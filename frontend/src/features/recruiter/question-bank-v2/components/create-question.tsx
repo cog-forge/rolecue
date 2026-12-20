@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { gooeyToast } from "goey-toast";
@@ -59,6 +60,7 @@ import { invalidateQuestionBankCaches } from "../api/invalidate";
 import {
   listCustomFields,
   listLabels,
+  getQuestion,
   patchQuestion,
   qbankKeys,
 } from "../api/qbank2";
@@ -67,6 +69,7 @@ import type { BankOption, LabelRef, RequirableField } from "../api/types";
 import { useBankOptions, useBankPrefs } from "../hooks/use-bank-options";
 import { dotStyle } from "../utils/colors";
 import { missingRequired } from "../utils/options";
+import { sameQuestionText } from "../utils/duplicate";
 import { LabelChip } from "./label-chip";
 import { LabelPicker } from "./label-picker";
 import { UsageBanner, useBankUsage } from "./usage-banner";
@@ -113,7 +116,16 @@ export function CreateQuestion() {
   const errorMessage = useApiErrorMessage();
   const [formRef, fieldErrors] = useServerFieldErrors();
   const usage = useBankUsage();
+  const duplicateOf = useSearchParams().get("from");
   const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [textTaken, setTextTaken] = useState(false);
+  // A duplicate starts from a copy of the question it was made from.
+  const source = useQuery({
+    queryKey: qbankKeys.detail(user.id, duplicateOf ?? ""),
+    queryFn: ({ signal }) => getQuestion(duplicateOf ?? "", signal),
+    enabled: !!duplicateOf,
+    staleTime: 60_000,
+  });
   const [conflict, setConflict] = useState<ParsedDuplicateConflict | null>(
     null,
   );
@@ -137,6 +149,7 @@ export function CreateQuestion() {
   );
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => {
     setDraft((d) => ({ ...d, [k]: v }));
+    if (k === "content") setTextTaken(false);
     // The API names the field it refused; editing that field retires its message.
     fieldErrors.clear(k);
   };
@@ -151,6 +164,24 @@ export function CreateQuestion() {
     queryFn: ({ signal }) => listReusableBankTopics(signal),
     staleTime: 5 * 60_000,
   });
+
+  const copied = useRef(false);
+  useEffect(() => {
+    const original = source.data;
+    if (copied.current || !original) return;
+    copied.current = true;
+    setDraft({
+      content: original.content,
+      answer: original.expected_answer ?? "",
+      rubricId: original.rubric_id ?? "",
+      topicId: original.topic_id,
+      levelId: original.level_id ?? "",
+      difficulty: original.difficulty ?? "",
+      type: original.question_type ?? "",
+      labels: original.labels,
+    });
+    setCustom(original.custom_fields ?? {});
+  }, [source.data]);
 
   // The account's defaults pre-fill the form once, as soon as they are known and only while the form is untouched.
   const prefilled = useRef(false);
@@ -236,16 +267,21 @@ export function CreateQuestion() {
       fieldErrors.clear();
       return createReusableQuestion(body(allowSimilar));
     },
-    onSuccess: (q) => {
+    onSuccess: () => {
       void invalidateQuestionBankCaches(cache, user.id, "items");
       setConflict(null);
       gooeyToast.success(t("created"));
-      guard.replaceAfterSave(
-        `${routes.recruiter.questionBank}?peek=${encodeURIComponent(q.id)}`,
-      );
+      guard.replaceAfterSave(routes.recruiter.questionBank);
     },
     onError: (e) => {
       const parsed = extractDuplicateConflict(e);
+      // A duplicate never offers "save anyway" for text that already exists: the text has to change.
+      if (
+        parsed &&
+        duplicateOf &&
+        parsed.code === "QUESTION_BANK_DUPLICATE_ACTIVE"
+      )
+        return setTextTaken(true);
       if (parsed) return setConflict(parsed);
       if (fieldErrors.capture(e, { name: createFieldName })) return;
       gooeyToast.error(errorMessage(e));
@@ -276,15 +312,11 @@ export function CreateQuestion() {
           : {}),
       });
     },
-    onSuccess: (updated) => {
+    onSuccess: () => {
       void invalidateQuestionBankCaches(cache, user.id, "items");
       setConflict(null);
       gooeyToast.success(t("replaced"));
-      guard.replaceAfterSave(
-        updated?.id
-          ? `${routes.recruiter.questionBank}?peek=${encodeURIComponent(updated.id)}`
-          : routes.recruiter.questionBank,
-      );
+      guard.replaceAfterSave(routes.recruiter.questionBank);
     },
     onError: (e) => gooeyToast.error(errorMessage(e)),
   });
@@ -303,8 +335,13 @@ export function CreateQuestion() {
   );
 
   const words = wordCount(draft.answer);
+  // A duplicate may not keep the text it was copied from; the API also refuses any other identical question.
+  const sameAsOriginal =
+    !!source.data && sameQuestionText(draft.content, source.data.content);
   const invalid =
     draft.content.trim() === "" ||
+    sameAsOriginal ||
+    textTaken ||
     missing.length > 0 ||
     missingCustom.length > 0;
   const full = usage.level === "full";
@@ -332,6 +369,11 @@ export function CreateQuestion() {
         description={t("description")}
       />
       <UsageBanner />
+      {duplicateOf && source.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {t("duplicate.loadFailed")}
+        </p>
+      )}
       <form
         ref={formRef}
         className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start"
@@ -371,6 +413,16 @@ export function CreateQuestion() {
               {fieldErrors.errors.content && (
                 <FieldError id="qb-new-content-error">
                   {fieldErrors.errors.content}
+                </FieldError>
+              )}
+              {!fieldErrors.errors.content && sameAsOriginal && (
+                <FieldError id="qb-new-content-error">
+                  {t("duplicate.sameText", { key: source.data?.key ?? "" })}
+                </FieldError>
+              )}
+              {!fieldErrors.errors.content && textTaken && (
+                <FieldError id="qb-new-content-taken">
+                  {t("duplicate.exists")}
                 </FieldError>
               )}
             </div>
@@ -564,7 +616,7 @@ export function CreateQuestion() {
                   <ClipboardCheck className="size-4" aria-hidden />
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-sm font-semibold">{t("readiness")}</h2>
+                  <h2 className="text-lg font-semibold">{t("readiness")}</h2>
                   <p className="text-xs text-muted-foreground tabular-nums">
                     {t("progress", { done: doneCount, total: checks.length })}
                   </p>
@@ -708,7 +760,7 @@ function Section({
             <Icon className="size-4" aria-hidden />
           </span>
           <div className="min-w-0">
-            <h2 className="text-base leading-8 font-semibold">{title}</h2>
+            <h2 className="text-lg leading-8 font-semibold">{title}</h2>
             {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
           </div>
         </div>

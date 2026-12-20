@@ -5,7 +5,8 @@ import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SlidingTabs } from "@/components/ui/sliding-tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { aiCosts } from "../api/ai-costs";
 import type { Currency } from "../lib/money";
 import { Analysis, presetRange } from "./analysis";
@@ -72,7 +73,6 @@ export function AiCosts() {
                   {environment}
                 </span>
               )}
-              <span className="text-xs">UTC reporting</span>
             </>
           }
         />
@@ -83,33 +83,30 @@ export function AiCosts() {
         activationMode="manual"
         className="min-w-0 gap-4 sm:gap-5"
       >
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b pb-2">
-          <TabsList
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b">
+          <SlidingTabs
             aria-label="AI Costs views"
-            variant="line"
-            className="!h-11 max-w-full p-0"
-          >
-            {tabs.map((name) => (
-              <TabsTrigger
-                key={name}
-                value={name}
-                className="min-h-11 px-3 capitalize motion-reduce:transition-none"
-              >
-                {name}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+            tabs={tabs.map((name) => ({
+              value: name,
+              label: <span className="capitalize">{name}</span>,
+            }))}
+            value={tab}
+            onValueChange={changeTab}
+            className="min-w-0 flex-1 gap-0"
+            listClassName="border-b-0"
+            triggerClassName="min-h-10 px-2 py-2 sm:px-4"
+          />
           {tab !== "settings" && (
             <div
               role="group"
               aria-label="Display currency"
-              className="flex rounded-lg bg-muted p-1"
+              className="mb-1 flex rounded-lg bg-muted p-0.5"
             >
               {(["usd", "vnd"] as const).map((value) => (
                 <Button
                   key={value}
                   variant={currency === value ? "outline" : "ghost"}
-                  className="min-h-11 motion-reduce:transition-none"
+                  className="h-8 motion-reduce:transition-none"
                   aria-pressed={currency === value}
                   onClick={() => setCurrency(value)}
                 >

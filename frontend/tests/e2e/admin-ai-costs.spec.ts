@@ -383,7 +383,7 @@ test("admin opens the cost alert, drills into Groq, exports its calls, and saves
   expect(api.thresholds).toHaveLength(0);
 
   await amount.fill("50.5");
-  await expect(page.getByText("≈ ₫1,267,550")).toBeVisible();
+  await expect(page.getByText("≈ 1,267,550 ₫")).toBeVisible();
   await page.getByRole("button", { name: "Save threshold" }).click();
   await expect(page.getByText("Threshold saved.")).toBeVisible();
   expect(api.thresholds).toEqual([{ usd: "50.5" }]);
@@ -419,7 +419,7 @@ test("empty reports keep the chart hidden and explain unavailable VND", async ({
 
 test("a recalculation submits once while pending", async ({ page }) => {
   const api = await mockCosts(page);
-  await page.goto("/admin/ai-costs?tab=settings");
+  await page.goto("/admin/ai-costs?tab=settings#recalculations");
   await page.getByRole("button", { name: "Recalculate past costs" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Recalculate from (UTC)").fill("2026-12-01");

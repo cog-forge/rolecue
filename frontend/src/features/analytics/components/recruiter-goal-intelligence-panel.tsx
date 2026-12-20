@@ -159,7 +159,7 @@ export function RecruiterGoalIntelligencePanel({
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Target className="size-4 text-primary" aria-hidden />
-            <h2 className="text-base font-semibold tracking-tight">
+            <h2 className="text-lg font-semibold tracking-tight">
               Hiring Goal &amp; Funnel Intelligence
             </h2>
             <Badge
@@ -492,7 +492,7 @@ export function RecruiterGoalIntelligencePanel({
           {/* Bottleneck Suggestions with 1-click Deep-Links */}
           {data.suggestions.length > 0 && (
             <div className="space-y-2">
-              <h3 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+              <h3 className="flex items-center gap-1.5 text-lg font-semibold text-foreground">
                 <Sparkles className="size-3.5" aria-hidden />
                 Data-Driven Suggestions
               </h3>
@@ -566,7 +566,7 @@ export function RecruiterGoalIntelligencePanel({
           {/* Anonymized Question Health (only when n >= 5, Fairness Boundary preserved) */}
           {data.question_health.length > 0 && (
             <div className="space-y-2">
-              <h3 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+              <h3 className="flex items-center gap-1.5 text-lg font-semibold text-foreground">
                 <BarChart3 className="size-3.5" aria-hidden />
                 Anonymized Question Bank Health (n ≥ 5)
               </h3>

@@ -253,7 +253,7 @@ function ListingEditor({
         <div className="min-w-0 space-y-6">
           {snapshot?.review_note && (
             <section className="space-y-2 rounded-xl border border-destructive/25 bg-destructive/5 p-5">
-              <h2 className="text-sm font-semibold">{t("reviewNote")}</h2>
+              <h2 className="text-base font-semibold">{t("reviewNote")}</h2>
               <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
                 {snapshot.review_note}
               </p>

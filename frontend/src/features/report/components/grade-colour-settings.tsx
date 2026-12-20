@@ -50,7 +50,7 @@ function GradeColourCard({ userId }: { userId: string }) {
     <section
       id="grade-colours"
       aria-labelledby="grade-colours-title"
-      className="mt-6 scroll-mt-24 space-y-4 rounded-xl border bg-card p-5 shadow-sm sm:p-6"
+      className="scroll-mt-24 space-y-4 rounded-xl border bg-card p-5 shadow-sm sm:p-6"
     >
       <div className="space-y-1">
         <h2 id="grade-colours-title" className="text-lg font-semibold">

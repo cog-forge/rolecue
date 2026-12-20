@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BankSettings } from "@/features/recruiter/question-bank-v2/components/bank-settings";
-import { ArchiveDialog } from "@/features/recruiter/question-bank-v2/components/archive-dialog";
+import { DeleteQuestionDialog } from "@/features/recruiter/question-bank-v2/components/delete-dialog";
 import { HistoryTabs } from "@/features/recruiter/question-bank-v2/components/history-tabs";
 import { useValueNames } from "@/features/recruiter/question-bank-v2/filters/use-value-names";
 import type {
@@ -27,7 +27,7 @@ const mocks = vi.hoisted(() => ({
   getLinks: vi.fn(),
   getVersions: vi.fn(),
   revertVersion: vi.fn(),
-  bulkArchive: vi.fn(),
+  deleteQuestion: vi.fn(),
   replace: vi.fn(),
   params: new URLSearchParams(),
   success: vi.fn(),
@@ -46,7 +46,7 @@ vi.mock("@/features/recruiter/question-bank-v2/api/qbank2", async (orig) => ({
   getLinks: mocks.getLinks,
   getVersions: mocks.getVersions,
   revertVersion: mocks.revertVersion,
-  bulkArchive: mocks.bulkArchive,
+  deleteQuestion: mocks.deleteQuestion,
 }));
 // The settings tabs that are not under test render their own data; keep them out of the way.
 vi.mock(
@@ -212,59 +212,59 @@ describe("BankSettings navigation", () => {
   });
 });
 
-describe("ArchiveDialog reasons", () => {
-  const target = [
-    { id: "q1", key: "QB-1", updated_at: "2026-12-02T10:00:00Z" },
-  ];
+describe("DeleteQuestionDialog", () => {
+  const one = [{ id: "q1", key: "QB-1" }];
 
-  it("lists the account's reasons, custom ones included and hidden ones left out", async () => {
+  it("asks first, then deletes and reports it", async () => {
+    mocks.deleteQuestion.mockResolvedValue(undefined);
+    const done = vi.fn();
     renderWithProviders(
-      <ArchiveDialog open onOpenChange={() => {}} items={target} />,
+      <DeleteQuestionDialog
+        open
+        onOpenChange={() => {}}
+        items={one}
+        onDone={done}
+      />,
     );
-    await vi.waitFor(() => expect(mocks.getOptionSets).toHaveBeenCalled());
-    fireEvent.keyDown(
-      await screen.findByRole("combobox", { name: "Reason (optional)" }),
-      { key: "ArrowDown" },
+    expect(
+      await screen.findByRole("dialog", { name: "Delete this question?" }),
+    ).toBeInTheDocument();
+    expect(mocks.deleteQuestion).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() =>
+      expect(mocks.deleteQuestion).toHaveBeenCalledWith("q1"),
     );
-    await screen.findByRole("option", { name: "Outdated" });
-    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
-      "No reason",
-      "Outdated",
-      "Policy change",
-    ]);
+    await waitFor(() => expect(done).toHaveBeenCalled());
+    expect(mocks.success).toHaveBeenCalled();
   });
 
-  it("archives with the chosen custom reason key", async () => {
-    mocks.bulkArchive.mockResolvedValue({
-      items: [{ id: "q1", outcome: "archived" }],
-    });
+  it("names how many questions go when several are selected", async () => {
     renderWithProviders(
-      <ArchiveDialog open onOpenChange={() => {}} items={target} />,
+      <DeleteQuestionDialog
+        open
+        onOpenChange={() => {}}
+        items={[...one, { id: "q2", key: "QB-2" }]}
+      />,
     );
-    fireEvent.keyDown(
-      await screen.findByRole("combobox", { name: "Reason (optional)" }),
-      { key: "ArrowDown" },
-    );
-    fireEvent.keyDown(
-      await screen.findByRole("option", { name: "Policy change" }),
-      { key: "Enter" },
-    );
-    fireEvent.click(screen.getByRole("button", { name: /^Archive/ }));
-    await waitFor(() => expect(mocks.bulkArchive).toHaveBeenCalledTimes(1));
-    expect(mocks.bulkArchive.mock.calls[0][1]).toBe("policy");
+    expect(
+      await screen.findByRole("dialog", { name: "Delete 2 questions?" }),
+    ).toBeInTheDocument();
   });
 
-  it("archives without a reason by default", async () => {
-    mocks.bulkArchive.mockResolvedValue({
-      items: [{ id: "q1", outcome: "archived" }],
-    });
+  it("shows the API error and keeps the dialog when nothing could be deleted", async () => {
+    mocks.deleteQuestion.mockRejectedValue(new Error("boom"));
+    const done = vi.fn();
     renderWithProviders(
-      <ArchiveDialog open onOpenChange={() => {}} items={target} />,
+      <DeleteQuestionDialog
+        open
+        onOpenChange={() => {}}
+        items={one}
+        onDone={done}
+      />,
     );
-    await screen.findByRole("combobox", { name: "Reason (optional)" });
-    fireEvent.click(screen.getByRole("button", { name: /^Archive/ }));
-    await waitFor(() => expect(mocks.bulkArchive).toHaveBeenCalled());
-    expect(mocks.bulkArchive.mock.calls[0][1]).toBeUndefined();
+    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(mocks.error).toHaveBeenCalled());
+    expect(done).not.toHaveBeenCalled();
   });
 });
 

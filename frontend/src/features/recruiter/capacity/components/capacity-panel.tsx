@@ -1,8 +1,6 @@
 "use client";
 import { ErrorState } from "@/components/ui/error-state";
 
-import Link from "next/link";
-import { routes } from "@/config/routes";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { gooeyToast } from "goey-toast";
@@ -217,7 +215,7 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
     >
       <CardHeader className="pb-3">
         <CardTitle className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold">{t("title")}</h2>
+          <h2 className="text-xl font-semibold">{t("title")}</h2>
           {posting.funded && posting.interview_slot !== null && (
             <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
               {fmt.number(posting.cv_approvals)} /{" "}
@@ -227,14 +225,45 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
-        <section className="space-y-3" aria-labelledby="capacity-slots-heading">
-          <h3
-            id="capacity-slots-heading"
-            className="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+        {open && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-background p-4">
+            <div className="min-w-0 flex-1 space-y-1">
+              <h3
+                id="capacity-close-heading"
+                className="text-lg font-semibold text-foreground"
+              >
+                {posting.funded ? t("intake.title") : t("intake.unfundedTitle")}
+              </h3>
+              <p className="text-muted-foreground">
+                {posting.funded
+                  ? t("intake.description")
+                  : t("intake.unfundedDescription")}
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="destructive"
+              className="h-11 shrink-0 border-destructive/40 px-5 font-semibold"
+              onClick={() => {
+                close.reset();
+                setCloseOpen(true);
+              }}
+            >
+              {posting.funded ? t("intake.close") : t("intake.closeUnfunded")}
+            </Button>
+          </div>
+        )}
+        {posting.funded && posting.interview_slot !== null && (
+          <section
+            className="space-y-3"
+            aria-labelledby="capacity-slots-heading"
           >
-            {t("slots.title")}
-          </h3>
-          {posting.funded && posting.interview_slot !== null ? (
+            <h3
+              id="capacity-slots-heading"
+              className="text-lg font-semibold text-foreground"
+            >
+              {t("slots.title")}
+            </h3>
             <div className="space-y-2.5">
               <dl className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
                 <CapacityFigure
@@ -272,39 +301,8 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
                 />
               </div>
             </div>
-          ) : (
-            <p className="text-muted-foreground">
-              {open ? t("slots.approvedUnfunded") : t("slots.notFunded")}
-            </p>
-          )}
-        </section>
-
-        <section
-          className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-border/60 pt-3"
-          aria-labelledby="capacity-cvs-heading"
-        >
-          <div className="flex flex-wrap items-baseline gap-2">
-            <h3
-              id="capacity-cvs-heading"
-              className="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-            >
-              {t("cvs.title")}
-              <span aria-hidden>:</span>
-            </h3>
-            <SubmittedCount
-              takesApplications={takesApplications}
-              query={submitted}
-            />
-          </div>
-          {open && !posting.funded && (
-            <p className="text-xs text-muted-foreground">
-              {t("cvs.applyAfterFunding")}
-            </p>
-          )}
-          <p className="min-w-0 flex-1 basis-64 text-xs leading-relaxed text-muted-foreground">
-            {t("cvs.note")}
-          </p>
-        </section>
+          </section>
+        )}
 
         {!posting.funded && open && (
           <section
@@ -313,28 +311,10 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
           >
             <h3
               id="capacity-fund-heading"
-              className="text-sm font-semibold text-foreground"
+              className="text-lg font-semibold text-foreground"
             >
               {t("fund.title")}
             </h3>
-            <p className="text-muted-foreground">{t("fund.note")}</p>
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/70 bg-muted/40 px-3.5 py-2.5">
-              <p className="font-medium text-foreground">
-                {wallet.isSuccess
-                  ? t("fund.walletBalance", {
-                      amount: fmt.coins(wallet.data.balance),
-                    })
-                  : wallet.isPending
-                    ? t("fund.walletLoading")
-                    : t("fund.walletUnavailable")}
-              </p>
-              <Link
-                href={routes.recruiter.billing}
-                className="inline-flex min-h-11 items-center text-sm font-semibold text-rolecue-brand underline underline-offset-4 dark:text-sky-300"
-              >
-                {t("fund.viewWallet")}
-              </Link>
-            </div>
             <FundCapacityForm
               pricePerSlot={posting.price_per_slot}
               walletBalance={wallet.data?.balance}
@@ -367,29 +347,6 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
               ? t("fund.intakeClosed")
               : t("fund.awaitingApproval")}
           </p>
-        )}
-
-        {open && (
-          <section
-            className="space-y-3"
-            aria-labelledby="capacity-close-heading"
-          >
-            <h3 id="capacity-close-heading" className="font-semibold">
-              {t("intake.title")}
-            </h3>
-            <p className="text-muted-foreground">{t("intake.description")}</p>
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11 bg-background"
-              onClick={() => {
-                close.reset();
-                setCloseOpen(true);
-              }}
-            >
-              {t("intake.close")}
-            </Button>
-          </section>
         )}
 
         {closed && posting.interview_slot === null && (
@@ -571,38 +528,6 @@ function CapacityFigure({
         </dd>
       </div>
     </div>
-  );
-}
-
-function SubmittedCount({
-  takesApplications,
-  query,
-}: {
-  takesApplications: boolean;
-  query: {
-    isPending: boolean;
-    isError: boolean;
-    data?: { pagination: { total: number } };
-  };
-}) {
-  const t = useTranslations("recruiter.capacity.submitted");
-  const fmt = useFormatters();
-  if (!takesApplications)
-    return <p className="text-muted-foreground">{t("notOpen")}</p>;
-
-  if (query.isPending)
-    return (
-      <>
-        <Skeleton className="h-6 w-16 rounded-md" />
-        <span className="sr-only">{t("loading")}</span>
-      </>
-    );
-  if (query.isError || !query.data)
-    return <p className="text-muted-foreground">{t("failed")}</p>;
-  return (
-    <p className="text-lg font-semibold tabular-nums">
-      {fmt.number(query.data.pagination.total)}
-    </p>
   );
 }
 

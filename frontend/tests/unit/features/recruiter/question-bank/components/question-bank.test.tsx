@@ -246,10 +246,7 @@ describe("QuestionBank", () => {
     );
     mount();
     expect(
-      await screen.findByText("1 / 1 interview questions ready"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Add from Question Bank" }),
+      await screen.findByRole("button", { name: "Add from Question Bank" }),
     ).toBeDisabled();
     expect(
       screen.getByRole("button", { name: "All questions added" }),

@@ -190,10 +190,7 @@ func TestReusableBankCRUDDedupAndLifecycle(t *testing.T) {
 		t.Fatalf("expected 2 needs_attention items after rubric delete, got %d err=%v", len(listNeeds.Items), err)
 	}
 
-	// 7. Archive, idempotent re-archive, archived-edit 409, permanent delete, and active-delete 409.
-	if err := svc.Delete(ctx, owner, "recruiter", q2.ID); !apperror.IsCode(err, apperror.CodeQuestionBankNotArchived) {
-		t.Fatalf("expected QUESTION_BANK_NOT_ARCHIVED, got %v", err)
-	}
+	// 7. Archive, idempotent re-archive, archived-edit 409 and permanent delete (an active question can be deleted too).
 	archived, err := svc.Update(ctx, owner, "recruiter", q2.ID, domain.UpdatePatch{
 		ExpectedUpdatedAt: q2.UpdatedAt,
 		IsActive:          boolPtr(false),

@@ -2,14 +2,17 @@
 
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { gooeyToast } from "goey-toast";
 import {
-  Archive,
+  CopyPlus,
+  Trash2,
   ArchiveRestore,
   CircleHelp,
   Copy,
+  Ellipsis,
   ExternalLink,
   Flag,
   ListChecks,
@@ -23,6 +26,12 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -48,6 +57,7 @@ import { useServerFieldErrors } from "@/lib/forms/use-server-field-errors";
 import { onlyFields } from "@/lib/forms/server-field-errors";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { routes } from "@/config/routes";
 import { cn } from "@/lib/utils";
 import { invalidateQuestionBankCaches } from "../api/invalidate";
 import { getQuestion, listCustomFields, qbankKeys } from "../api/qbank2";
@@ -56,7 +66,7 @@ import { FieldConflictError, saveFields } from "../utils/save";
 import { useBankOptions } from "../hooks/use-bank-options";
 import { dotStyle } from "../utils/colors";
 import { OptionChip } from "./option-chip";
-import { ArchiveDialog } from "./archive-dialog";
+import { DeleteQuestionDialog } from "./delete-dialog";
 import { HistoryTabs } from "./history-tabs";
 import { PerformanceCard } from "./performance-card";
 import { LabelChip } from "./label-chip";
@@ -122,6 +132,7 @@ function DetailBody({
   onClose?: () => void;
 }) {
   const t = useTranslations("qbank.detail");
+  const tDel = useTranslations("qbank.delete");
   const bank = useBankOptions();
   const user = useSessionUser();
   const cache = useQueryClient();
@@ -131,7 +142,9 @@ function DetailBody({
   const dateTime = (v: string) => date(v, "calendarDayTime");
   const archived = item.status === "archived";
 
-  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const router = useRouter();
+  const duplicateHref = `${routes.recruiter.questionBankNew}?from=${encodeURIComponent(item.key)}`;
   const restore = useRestore(item);
 
   const rubrics = useQuery({
@@ -180,9 +193,6 @@ function DetailBody({
   const rubricName =
     rubrics.data?.find((r) => r.id === item.rubric_id)?.name ??
     item.rubric_name;
-  const statusLabel = bank.label("status", item.status);
-  const customStatuses = bank.pickable("status").filter((o) => !o.system);
-  const autoStatus = item.ready_for_import ? "ready" : "draft";
 
   const peek = mode === "peek";
   return (
@@ -190,27 +200,22 @@ function DetailBody({
       ref={formRef}
       className={cn(peek ? "flex h-full min-h-0 flex-col" : "space-y-6")}
     >
-      <header
-        className={cn(
-          "flex flex-wrap items-center gap-2",
-          peek
-            ? "shrink-0 border-b bg-muted/30 py-3 pr-14 pl-6"
-            : "rounded-2xl border bg-card p-4 shadow-sm",
-        )}
-      >
-        <span className="rounded-md bg-brand-primary/15 px-2 py-0.5 font-mono text-sm font-semibold text-brand-primary-ink ">
-          {item.key}
-        </span>
-        <OptionChip
-          name={statusLabel}
-          color={bank.color("status", item.status)}
-          className="px-2.5 py-1 text-xs font-semibold"
-        />
-        {item.needs_attention && (
-          <Badge variant="destructive">{t("needsAttention")}</Badge>
-        )}
-        <div className="ml-auto flex items-center gap-1">
-          {mode === "peek" && (
+      {peek ? (
+        <header className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-muted/30 py-3 pr-14 pl-6">
+          <span className="rounded-md bg-brand-primary/15 px-2 py-0.5 font-mono text-sm font-semibold text-brand-primary-ink ">
+            {item.key}
+          </span>
+          {archived && (
+            <OptionChip
+              name={bank.label("status", "archived")}
+              color={bank.color("status", "archived")}
+              className="px-2.5 py-1 text-xs font-semibold"
+            />
+          )}
+          {item.needs_attention && (
+            <Badge variant="destructive">{t("needsAttention")}</Badge>
+          )}
+          <div className="ml-auto flex items-center gap-1">
             <Button
               asChild
               variant="outline"
@@ -226,53 +231,112 @@ function DetailBody({
                 {t("openFull")}
               </Link>
             </Button>
-          )}
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t("copyLink")}
-            onClick={() => {
-              void navigator.clipboard?.writeText(
-                `${window.location.origin}/recruiter/question-bank/${item.key}`,
-              );
-              gooeyToast.success(t("linkCopied"));
-            }}
-          >
-            <Copy className="size-4" />
-          </Button>
-          {archived ? (
             <Button
-              size="sm"
-              className="cursor-pointer gap-1.5 bg-emerald-600 text-white hover:bg-emerald-500"
-              onClick={() => restore.run()}
-              disabled={restore.pending}
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t("copyLink")}
+              onClick={() => {
+                void navigator.clipboard?.writeText(
+                  `${window.location.origin}/recruiter/question-bank/${item.key}`,
+                );
+                gooeyToast.success(t("linkCopied"));
+              }}
             >
-              <ArchiveRestore className="size-4" aria-hidden />
-              {t("restore")}
+              <Copy className="size-4" />
             </Button>
-          ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              className="cursor-pointer gap-1.5 border-amber-500/50 bg-amber-500/10 font-semibold text-amber-800 hover:bg-amber-500 hover:text-white dark:text-amber-200"
-              onClick={() => setArchiveOpen(true)}
-            >
-              <Archive className="size-4" aria-hidden />
-              {t("archive")}
-            </Button>
-          )}
-        </div>
-        <div className="mt-1 flex basis-full flex-col gap-2">
-          <h1
-            className={cn(
-              "line-clamp-2 font-semibold text-balance",
-              peek ? "text-lg" : "text-xl",
+            {archived ? (
+              <Button
+                size="sm"
+                className="cursor-pointer gap-1.5 bg-emerald-600 text-white hover:bg-emerald-500"
+                onClick={() => restore.run()}
+                disabled={restore.pending}
+              >
+                <ArchiveRestore className="size-4" aria-hidden />
+                {t("restore")}
+              </Button>
+            ) : (
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="cursor-pointer gap-1.5"
+              >
+                <Link href={duplicateHref}>
+                  <CopyPlus className="size-4" aria-hidden />
+                  {tDel("duplicate")}
+                </Link>
+              </Button>
             )}
-          >
+            <Button
+              variant="destructive"
+              size="sm"
+              className="cursor-pointer gap-1.5 font-semibold"
+              onClick={() => setDeleteOpen(true)}
+            >
+              <Trash2 className="size-4" aria-hidden />
+              {tDel("action")}
+            </Button>
+          </div>
+          <h1 className="mt-1 line-clamp-2 basis-full text-lg font-semibold text-balance">
             {item.content}
           </h1>
+        </header>
+      ) : (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {archived && (
+            <OptionChip
+              name={bank.label("status", "archived")}
+              color={bank.color("status", "archived")}
+              className="px-2.5 py-1 text-xs font-semibold"
+            />
+          )}
+          {item.needs_attention && (
+            <Badge variant="destructive">{t("needsAttention")}</Badge>
+          )}
+          <div className="ml-auto">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon-sm"
+                  className="cursor-pointer"
+                  aria-label={t("actions")}
+                >
+                  <Ellipsis className="size-4" aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {archived ? (
+                  <DropdownMenuItem
+                    className="cursor-pointer"
+                    disabled={restore.pending}
+                    onSelect={() => restore.run()}
+                  >
+                    <ArchiveRestore className="size-4" aria-hidden />
+                    {t("restore")}
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem
+                    className="cursor-pointer"
+                    onSelect={() => router.push(duplicateHref)}
+                  >
+                    <CopyPlus className="size-4" aria-hidden />
+                    {tDel("duplicate")}
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem
+                  variant="destructive"
+                  className="cursor-pointer"
+                  onSelect={() => setDeleteOpen(true)}
+                >
+                  <Trash2 className="size-4" aria-hidden />
+                  {tDel("action")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
-      </header>
+      )}
 
       <div
         className={cn(
@@ -416,7 +480,7 @@ function DetailBody({
             className="h-fit space-y-4 rounded-xl border bg-muted/40 p-4 text-sm lg:sticky lg:top-0"
             aria-label={t("details")}
           >
-            <h2 className="text-base font-semibold">{t("details")}</h2>
+            <h2 className="text-lg font-semibold">{t("details")}</h2>
 
             <Row label={t("labels")}>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -472,35 +536,6 @@ function DetailBody({
               />
             </Row>
 
-            <Row label={t("status")}>
-              {customStatuses.length > 0 || item.status_key ? (
-                <SimpleSelect
-                  label={t("status")}
-                  value={item.status_key}
-                  disabled={archived}
-                  options={bank
-                    .pickable("status", item.status_key)
-                    .filter((o) => !o.system)
-                    .map((o) => ({
-                      id: o.key,
-                      label: bank.nameOf(o),
-                      color: o.color,
-                    }))}
-                  none={t("statusAuto", {
-                    status: bank.label("status", autoStatus),
-                  })}
-                  onChange={(v) => save({ status_key: v })}
-                />
-              ) : (
-                <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <OptionChip
-                    name={statusLabel}
-                    color={bank.color("status", item.status)}
-                    className="px-2 py-0.5"
-                  />
-                </p>
-              )}
-            </Row>
             <Row label={t("level")}>
               <SimpleSelect
                 label={t("level")}
@@ -596,12 +631,13 @@ function DetailBody({
         </div>
       </div>
 
-      <ArchiveDialog
-        open={archiveOpen}
-        onOpenChange={setArchiveOpen}
+      <DeleteQuestionDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
         items={[item]}
         onDone={() => {
           if (mode === "peek") onClose?.();
+          else router.replace(routes.recruiter.questionBank);
         }}
       />
       <RestoreConflictDialog
@@ -668,7 +704,7 @@ function Panel({
         >
           <Icon className="size-4" aria-hidden />
         </span>
-        <h2 className="text-base font-semibold">{title}</h2>
+        <h2 className="text-lg font-semibold">{title}</h2>
         <div className="ml-auto text-xs text-muted-foreground tabular-nums">
           {right}
         </div>

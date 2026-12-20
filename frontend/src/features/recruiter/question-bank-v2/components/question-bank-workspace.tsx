@@ -21,8 +21,8 @@ import { useTranslations } from "next-intl";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
 import { gooeyToast } from "goey-toast";
 import {
-  Archive,
   ArchiveRestore,
+  Trash2,
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
@@ -115,7 +115,7 @@ import {
   sameColumns,
   type ColumnKey,
 } from "../utils/columns";
-import { ArchiveDialog } from "./archive-dialog";
+import { DeleteQuestionDialog } from "./delete-dialog";
 import { OptionChip } from "./option-chip";
 import { LabelChip } from "./label-chip";
 import { LabelPicker } from "./label-picker";
@@ -420,7 +420,7 @@ export function QuestionBankWorkspace() {
     },
   });
 
-  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const restoreMany = useMutation({
     mutationFn: () =>
       bulkRestore(
@@ -568,14 +568,14 @@ export function QuestionBankWorkspace() {
                 )}
                 {t("tabs.active", { count: counts?.active ?? 0 })}
               </TabsTrigger>
-              {bank.list("status").map((o) => (
+              {(["archived"] as const).map((key) => (
                 <TabsTrigger
-                  key={o.key}
-                  value={o.key}
+                  key={key}
+                  value={key}
                   aria-controls={undefined}
                   className="isolate flex-none cursor-pointer gap-1.5 data-active:bg-transparent data-active:shadow-none dark:data-active:border-transparent dark:data-active:bg-transparent"
                 >
-                  {tab === o.key && (
+                  {tab === key && (
                     <motion.span
                       aria-hidden="true"
                       layoutId="qbank-tab-pill"
@@ -585,14 +585,9 @@ export function QuestionBankWorkspace() {
                       className="pointer-events-none absolute inset-0 -z-10 rounded-md border border-transparent bg-background shadow-sm dark:border-input dark:bg-input/30"
                     />
                   )}
-                  <span
-                    className="size-2 shrink-0 rounded-full"
-                    style={dotStyle(o.color)}
-                    aria-hidden
-                  />
                   {t("tabs.named", {
-                    name: bank.nameOf(o),
-                    count: counts?.[o.key] ?? 0,
+                    name: bank.label("status", key),
+                    count: counts?.[key] ?? 0,
                   })}
                 </TabsTrigger>
               ))}
@@ -738,16 +733,6 @@ export function QuestionBankWorkspace() {
               {t("bulk.removeLabel")}
             </Button>
           </LabelPicker>
-          {tab !== "archived" &&
-            bank.pickable("status").some((o) => !o.system) && (
-              <BulkSelect
-                label={t("bulk.setStatus")}
-                clearLabel={t("bulk.autoStatus")}
-                options={bank.pickable("status").filter((o) => !o.system)}
-                nameOf={bank.nameOf}
-                onPick={(v) => bulkSet.mutate({ status_key: v })}
-              />
-            )}
           <BulkSelect
             label={t("bulk.setDifficulty")}
             clearLabel={t("bulk.clearDifficulty")}
@@ -762,7 +747,7 @@ export function QuestionBankWorkspace() {
             nameOf={bank.nameOf}
             onPick={(v) => bulkSet.mutate({ question_type: v })}
           />
-          {tab === "archived" ? (
+          {tab === "archived" && (
             <Button
               size="sm"
               className="gap-1.5"
@@ -772,17 +757,16 @@ export function QuestionBankWorkspace() {
               <ArchiveRestore className="size-4" aria-hidden />
               {t("bulk.restore")}
             </Button>
-          ) : (
-            <Button
-              size="sm"
-              variant="outline"
-              className="gap-1.5"
-              onClick={() => setArchiveOpen(true)}
-            >
-              <Archive className="size-4" aria-hidden />
-              {t("bulk.archive")}
-            </Button>
           )}
+          <Button
+            size="sm"
+            variant="destructive"
+            className="gap-1.5 font-semibold"
+            onClick={() => setDeleteOpen(true)}
+          >
+            <Trash2 className="size-4" aria-hidden />
+            {t("bulk.delete")}
+          </Button>
           <Button
             size="sm"
             variant="ghost"
@@ -866,9 +850,6 @@ export function QuestionBankWorkspace() {
                   </TableHead>
                 )}
                 <TableHead>{t("columns.summary")}</TableHead>
-                {showColumn("status") && (
-                  <TableHead className="w-28">{t("columns.status")}</TableHead>
-                )}
                 {showColumn("labels") && (
                   <TableHead className="w-56">{t("columns.labels")}</TableHead>
                 )}
@@ -946,14 +927,6 @@ export function QuestionBankWorkspace() {
                         {item.content}
                       </button>
                     </TableCell>
-                    {showColumn("status") && (
-                      <TableCell>
-                        <OptionChip
-                          name={bank.label("status", item.status)}
-                          color={bank.color("status", item.status)}
-                        />
-                      </TableCell>
-                    )}
                     {showColumn("labels") && (
                       <TableCell>
                         <div className="flex flex-wrap items-center gap-1 overflow-hidden">
@@ -1066,9 +1039,9 @@ export function QuestionBankWorkspace() {
         </div>
       )}
 
-      <ArchiveDialog
-        open={archiveOpen}
-        onOpenChange={setArchiveOpen}
+      <DeleteQuestionDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
         items={selectedItems}
         onDone={() => setSelected(new Set())}
       />

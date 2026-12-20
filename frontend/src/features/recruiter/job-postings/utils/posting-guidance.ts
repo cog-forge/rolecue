@@ -81,13 +81,6 @@ export function primaryAction(
         label: t("action.editAndResubmit"),
         href: routes.recruiter.jobPostingQuestions(posting.id),
       };
-    case "open":
-      return posting.interview_slot === null
-        ? { label: t("action.fundAndPublish"), href: "#interview-capacity" }
-        : {
-            label: t("action.reviewApplications"),
-            href: postingInboxHref(posting.id),
-          };
     default:
       return null;
   }
@@ -153,9 +146,12 @@ export function nextStep(
       if (posting.core_question_count > 0 && readiness?.coverageBlocked)
         return t("next.coverageIncomplete");
       return t("next.rejected");
-    default:
-      return posting.status === "open" && posting.interview_slot === null
+    case "open":
+      // Shown until the slots are funded; the Fund & publish button lives in the capacity card.
+      return posting.interview_slot === null
         ? t("next.approvedUnfunded")
-        : t("next.approved");
+        : null;
+    default:
+      return t("next.approved");
   }
 }

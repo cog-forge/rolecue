@@ -1,6 +1,7 @@
 "use client";
 
 import { Controller, useForm, useWatch } from "react-hook-form";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { useTranslations } from "next-intl";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -106,25 +107,12 @@ export function GuidelinesForm({
             aria-labelledby="style-heading"
             className="space-y-6 p-4 sm:p-5"
           >
-            <div className="flex items-start gap-3">
-              <span
-                aria-hidden
-                className="grid size-9 shrink-0 place-items-center rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300" // gate-ignore: semantic section hue (UI-RULES §1b)
-              >
-                <Palette className="size-4.5" />
-              </span>
-              <div>
-                <h2
-                  id="style-heading"
-                  className="text-lg font-semibold tracking-tight"
-                >
-                  {t("sections.style.title")}
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {t("sections.style.description")}
-                </p>
-              </div>
-            </div>
+            <SectionHeading
+              id="style-heading"
+              icon={Palette}
+              title={t("sections.style.title")}
+              hint={t("sections.style.description")}
+            />
             <GuidelineField name="tone" legend={tFields("tone.label")}>
               <Controller
                 control={form.control}
@@ -199,25 +187,12 @@ export function GuidelinesForm({
             aria-labelledby="limits-heading"
             className="space-y-6 p-4 sm:p-5"
           >
-            <div className="flex items-start gap-3">
-              <span
-                aria-hidden
-                className="grid size-9 shrink-0 place-items-center rounded-lg bg-violet-500/15 text-violet-700 dark:text-violet-300" // gate-ignore: semantic section hue (UI-RULES §1b)
-              >
-                <Gauge className="size-4.5" />
-              </span>
-              <div>
-                <h2
-                  id="limits-heading"
-                  className="text-lg font-semibold tracking-tight"
-                >
-                  {t("sections.limits.title")}
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {t("sections.limits.description")}
-                </p>
-              </div>
-            </div>
+            <SectionHeading
+              id="limits-heading"
+              icon={Gauge}
+              title={t("sections.limits.title")}
+              hint={t("sections.limits.description")}
+            />
             <GuidelineField
               name="length"
               legend={tFields("questionLength.label")}
@@ -373,7 +348,7 @@ export function GuidelinesForm({
           <Card className="gap-0 rounded-xl border border-border py-0 shadow-none ring-0">
             <CardContent className="space-y-5 p-5">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold">{t("summary.title")}</h2>
+                <h2 className="text-lg font-semibold">{t("summary.title")}</h2>
                 <MessageCircle
                   className="size-4 text-workspace-accent"
                   aria-hidden

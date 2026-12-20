@@ -77,7 +77,7 @@ function StatusBreakdown({
     >
       <div className="flex flex-wrap items-start justify-between gap-x-3">
         <div className="flex items-center gap-1.5 pt-1">
-          <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+          <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
           <InfoTip label={title}>{description}</InfoTip>
         </div>
         {href && (
@@ -186,7 +186,10 @@ export function OverviewBody({ overview }: { overview: Overview }) {
         className="min-w-0 space-y-3 xl:col-span-12"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h2 id="admin-overview-key-metrics" className="text-sm font-semibold">
+          <h2
+            id="admin-overview-key-metrics"
+            className="text-base font-semibold"
+          >
             {t("metrics.title")}
           </h2>
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -299,7 +302,7 @@ export function OverviewBody({ overview }: { overview: Overview }) {
           })}
         </ul>
         <div className="mt-auto border-t pt-4">
-          <h3 className="text-sm font-medium">{t("attention.accounts")}</h3>
+          <h3 className="text-base font-medium">{t("attention.accounts")}</h3>
           <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2">
             <div className="min-w-0 space-y-1">
               <dt className="text-xs text-muted-foreground">

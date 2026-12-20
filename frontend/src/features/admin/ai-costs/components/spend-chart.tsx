@@ -2,7 +2,9 @@ import { formatNumber } from "@/lib/i18n/formatters";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChartColumn } from "lucide-react";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { SectionHeading } from "@/components/ui/section-heading";
 import {
   ChartContainer,
   ChartTooltip,
@@ -59,12 +61,12 @@ export function SpendChart({
   return (
     <Card className="min-w-0">
       <CardHeader className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <CardTitle className="text-base font-semibold">
-            Spend over time
-          </CardTitle>
-          <p className="text-xs text-muted-foreground">{label}</p>
-        </div>
+        <SectionHeading
+          icon={ChartColumn}
+          title="Spend over time"
+          hint={label}
+          hintLabel="Chart range"
+        />
         <div
           role="group"
           aria-label="Chart interval"

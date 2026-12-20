@@ -468,7 +468,7 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
                 </div>
               </dl>
               <div className="space-y-2 border-t pt-5">
-                <h3 className="text-sm font-medium">
+                <h3 className="text-lg font-semibold">
                   {t("creating.beforeTitle")}
                 </h3>
                 <p className="text-xs leading-relaxed text-muted-foreground">
@@ -476,7 +476,7 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
                 </p>
               </div>
               <div className="space-y-2 border-t pt-5">
-                <h3 className="text-sm font-medium">
+                <h3 className="text-lg font-semibold">
                   {t("creating.finalTitle")}
                 </h3>
                 <p className="text-xs leading-relaxed text-muted-foreground">

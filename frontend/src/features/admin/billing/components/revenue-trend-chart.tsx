@@ -2,7 +2,9 @@
 
 import { useTranslations } from "next-intl";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChartColumn } from "lucide-react";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { SectionHeading } from "@/components/ui/section-heading";
 import {
   ChartContainer,
   ChartTooltip,
@@ -66,10 +68,11 @@ export function RevenueTrendChart({
   return (
     <section aria-label={t("label")} className="lg:col-span-2">
       <Card className="h-full">
-        <CardHeader className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <CardTitle className="text-base font-semibold">
-            {t("title", { granularity: report.granularity })}
-          </CardTitle>
+        <CardHeader className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <SectionHeading
+            icon={ChartColumn}
+            title={t("title", { granularity: report.granularity })}
+          />
           <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <li className="flex items-center gap-1.5">
               <span

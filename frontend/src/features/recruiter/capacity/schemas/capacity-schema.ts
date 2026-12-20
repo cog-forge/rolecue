@@ -37,6 +37,7 @@ export function createFundCapacitySchema(v: CapacityValidation) {
     slots: z
       .string()
       .trim()
+      .min(1, v("required"))
       .regex(/^\d+$/, v("wholeNumber"))
       .transform(Number)
       .pipe(

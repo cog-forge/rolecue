@@ -500,7 +500,7 @@
     },
     "skipped": "Đã bỏ qua.",
     "gradeColours": {
-      "title": "Màu theo mức điểm",
+      "title": "Chấm điểm",
       "description": "Tô màu điểm trên kết quả phỏng vấn. Thêm bao nhiêu khoảng tuỳ bạn; mỗi khoảng kết thúc ở một tỉ lệ phần trăm số điểm.",
       "loading": "Đang tải màu điểm…",
       "loadFailed": "Không tải được màu điểm.",
@@ -1588,7 +1588,9 @@
     },
     "previewHint": "Đây là bản xem trước từ máy của bạn. Chưa có gì được tải lên.",
     "viewerLabel": "Xem trước 3D của {name}",
-    "form": { "label": "Thông tin avatar" },
+    "form": {
+      "label": "Thông tin avatar"
+    },
     "model": {
       "file": "Tệp",
       "authors": "Tác giả",

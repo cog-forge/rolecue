@@ -90,9 +90,7 @@
         "finishGrading": "Finish grading setup",
         "fixCoverage": "Fix metric coverage",
         "reviewAndSubmit": "Review & submit",
-        "editAndResubmit": "Edit and resubmit",
-        "fundAndPublish": "Fund & publish",
-        "reviewApplications": "Review applications"
+        "editAndResubmit": "Edit and resubmit"
       },
       "line": {
         "waitingForReview": "Waiting for admin review",
@@ -864,27 +862,10 @@
       "funded": "Funded slots",
       "approved": "CVs approved",
       "openForApproval": "Open slots",
-      "started": "Interviews started",
-      "approvedUnfunded": "Approved by an administrator. Fund interview slots to open intake: candidates can't see or apply to this posting until you do.",
-      "notFunded": "Interview slots are not funded yet. No CV can be approved until they are."
-    },
-    "cvs": {
-      "title": "CVs submitted",
-      "applyAfterFunding": "Candidates can apply once you fund interview slots.",
-      "note": "Submitted CVs do not use interview slots. Approving a CV reserves eligibility; a slot is consumed when the candidate first starts the interview."
-    },
-    "submitted": {
-      "notOpen": "Candidates can apply once intake opens.",
-      "loading": "Loading the number of submitted CVs…",
-      "failed": "We couldn't load the number of submitted CVs."
+      "started": "Interviews started"
     },
     "fund": {
       "title": "Fund interview slots",
-      "note": "Fund once per posting; additional slots cannot be added later. Funding publishes the posting on the Job Board.",
-      "walletBalance": "Wallet balance: {amount}",
-      "walletLoading": "Loading wallet balance…",
-      "walletUnavailable": "Wallet balance unavailable.",
-      "viewWallet": "View wallet & buy coins",
       "buyCoins": "Buy coins",
       "toast": "Funded {slots, plural, one {# interview slot} other {# interview slots}}",
       "toastDescription": "This posting is now live on the Job Board.",
@@ -905,20 +886,24 @@
       "confirmCost": "Total cost",
       "confirmBalanceAfter": "Balance after funding",
       "confirmAction": "Confirm & fund",
-      "submit": "Fund interview slots",
+      "submit": "Fund & publish",
       "funding": "Funding…"
     },
     "validation": {
+      "required": "Enter how many interview slots you want to fund.",
       "wholeNumber": "Enter a whole number of slots.",
       "min": "Fund at least {min, plural, one {# slot} other {# slots}}.",
       "max": "Fund at most {max, plural, one {# slot} other {# slots}}."
     },
     "intake": {
-      "title": "Intake",
+      "title": "Stop new applications",
       "description": "Close intake to stop new applications. Pending applications are rejected; approved candidates still interview.",
       "close": "Close intake",
       "closedToast": "Intake closed",
-      "closedToastDescription": "No new applications will be accepted for this posting."
+      "closedToastDescription": "No new applications will be accepted for this posting.",
+      "unfundedTitle": "Not ready to fund?",
+      "unfundedDescription": "Close this posting without funding. It will never go live on the Job Board, and this cannot be undone.",
+      "closeUnfunded": "Close without funding"
     },
     "closeDialog": {
       "title": "Close intake for this posting?",
@@ -934,7 +919,10 @@
       "refundableHint": "Up to {amount} ({slots, plural, one {# unused slot} other {# unused slots}}) will return to your wallet once remaining interviews finish.",
       "refundableNone": "All funded slots have been started, so no coins will be refunded.",
       "confirm": "Close intake",
-      "pending": "Closing intake…"
+      "pending": "Closing intake…",
+      "titleUnfunded": "Close this posting without funding?",
+      "confirmUnfunded": "Close without funding",
+      "pendingUnfunded": "Closing posting…"
     },
     "closeFailed": "We couldn't close intake. Try again.",
     "closedUnfunded": {
@@ -1146,6 +1134,7 @@
       "answer": "Reference answer",
       "noAnswer": "No reference answer yet.",
       "noRubric": "No scoring guide · needs configuration",
+      "questionLabel": "Question {number}",
       "counter": "{words} words · {characters} characters",
       "mustReview": "Review the expected answer",
       "reviewHint": "Check the answer against this rubric. Leaving it blank saves an incomplete draft.",
@@ -1211,8 +1200,6 @@
       "viewFull": "View scoring setup for question {number}"
     },
     "hybrid": {
-      "poolProgress": "{current} / {target} interview questions ready",
-      "poolProgressNoTarget": "{current} interview questions ready (max {max})",
       "targetLabel": "Total Interview Questions",
       "targetHelper": "Every candidate will be asked all configured Main Questions in their interview.",
       "targetSaved": "Total interview questions updated.",

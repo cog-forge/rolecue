@@ -1,5 +1,7 @@
 import { useTranslations } from "next-intl";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Coins, Wallet } from "lucide-react";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { formatCoins, formatVND } from "../lib/format";
 import type { RevenueReport } from "../schemas/billing-schema";
@@ -34,9 +36,7 @@ export function CoinFlow({ report }: { report: RevenueReport }) {
     <section aria-label={t("title")} className="lg:col-span-2">
       <Card className="h-full">
         <CardHeader>
-          <CardTitle className="text-base font-semibold">
-            {t("title")}
-          </CardTitle>
+          <SectionHeading icon={Coins} title={t("title")} />
         </CardHeader>
         <CardContent className="space-y-5">
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -101,9 +101,7 @@ export function OutstandingCoins({ report }: { report: RevenueReport }) {
     <section aria-label={t("title")}>
       <Card className="h-full">
         <CardHeader>
-          <CardTitle className="text-base font-semibold">
-            {t("title")}
-          </CardTitle>
+          <SectionHeading icon={Wallet} title={t("title")} />
         </CardHeader>
         <CardContent className="space-y-2">
           <p className="text-2xl font-semibold tracking-tight text-foreground tabular-nums">

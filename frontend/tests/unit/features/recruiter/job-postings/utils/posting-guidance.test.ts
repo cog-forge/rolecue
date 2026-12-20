@@ -65,10 +65,10 @@ describe("primaryAction", () => {
       label: "Set up questions",
       href: `/recruiter/job-postings/${postingId}/questions`,
     });
+    // Funding lives in the capacity card, so an approved posting has no header action.
     expect(
-      primaryAction(posting({ status: "open", interview_slot: null }), t)
-        ?.label,
-    ).toBe("Fund & publish");
+      primaryAction(posting({ status: "open", interview_slot: null }), t),
+    ).toBeNull();
     expect(primaryAction(posting({ status: "closed" }), t)).toBeNull();
   });
 
@@ -97,8 +97,8 @@ describe("primaryAction", () => {
         ?.label,
     ).toBe("Chỉnh sửa và gửi lại");
     expect(
-      primaryAction(posting({ status: "open", interview_slot: 3 }), t)?.label,
-    ).toBe("Xem đơn ứng tuyển");
+      primaryAction(posting({ status: "open", interview_slot: 3 }), t),
+    ).toBeNull();
   });
 });
 

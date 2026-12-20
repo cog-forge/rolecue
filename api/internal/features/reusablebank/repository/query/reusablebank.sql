@@ -367,9 +367,9 @@ SET content = @content::text,
     updated_at = GREATEST(clock_timestamp(), updated_at + interval '1 microsecond')
 WHERE id = @id::uuid AND owner_id = @owner_id::uuid;
 
--- name: DeleteArchivedReusableQuestion :execrows
+-- name: DeleteReusableQuestion :execrows
 DELETE FROM public.reusable_questions
-WHERE id = @id::uuid AND owner_id = @owner_id::uuid AND is_active = false;
+WHERE id = @id::uuid AND owner_id = @owner_id::uuid;
 
 -- Authoritative posting read for Step 1 preview and Step 2 confirm (allowed from any owned posting status).
 -- name: GetOwnedPostingJD :one

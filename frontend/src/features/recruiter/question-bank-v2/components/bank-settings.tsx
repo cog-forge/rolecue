@@ -12,6 +12,7 @@ import {
   FolderTree,
   Gauge,
   GraduationCap,
+  Palette,
   LayoutList,
   ListChecks,
   Pencil,
@@ -75,6 +76,7 @@ import {
   ListViewPrefs,
   NewQuestionPrefs,
 } from "./bank-preferences";
+import { GradeColourSettings } from "@/features/report/components/grade-colour-settings";
 import { OptionsManager } from "./options-manager";
 import { TopicsManager } from "./topics-manager";
 import { ColorField } from "./color-field";
@@ -88,7 +90,7 @@ const GROUPS = [
   { id: "organise", tabs: ["topics", "labels", "fields"] },
   {
     id: "values",
-    tabs: ["difficulty", "question_type", "seniority"],
+    tabs: ["difficulty", "question_type", "seniority", "grades"],
   },
   {
     id: "preferences",
@@ -107,6 +109,7 @@ const TAB_ICON: Record<SettingsTab, LucideIcon> = {
   difficulty: Gauge,
   question_type: Shapes,
   seniority: GraduationCap,
+  grades: Palette,
   new: FilePlus2,
   view: LayoutList,
   filters: SlidersHorizontal,
@@ -219,6 +222,9 @@ export function BankSettings() {
               <OptionsManager kind={kind} />
             </TabsContent>
           ))}
+          <TabsContent value="grades" className={PANEL}>
+            <GradeColourSettings />
+          </TabsContent>
           <TabsContent value="new" className={PANEL}>
             <NewQuestionPrefs />
           </TabsContent>
@@ -373,7 +379,7 @@ export function LabelsManager({
       aria-labelledby="qb-labels-h"
     >
       <div>
-        <h2 id="qb-labels-h" className="text-base font-semibold">
+        <h2 id="qb-labels-h" className="text-lg font-semibold">
           {t("title")}
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -784,7 +790,7 @@ export function FieldsManager({
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 id="qb-fields-h" className="text-base font-semibold">
+          <h2 id="qb-fields-h" className="text-lg font-semibold">
             {t("title")}
           </h2>
           <p className="text-sm text-muted-foreground">{t("description")}</p>

@@ -986,7 +986,7 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
         {/* Requirements as Scannable Grouped Skill Chips */}
         <section className="space-y-4 rounded-xl border bg-card p-5 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-bold tracking-tight text-foreground">
+            <h2 className="text-lg font-bold tracking-tight text-foreground">
               {t("requirements.title")}
             </h2>
             <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
@@ -1036,7 +1036,7 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
         {/* Job Description — Collapsible Document Card */}
         <section className="space-y-3 rounded-xl border bg-card p-5 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="inline-flex items-center gap-2 text-base font-bold tracking-tight text-foreground">
+            <h2 className="inline-flex items-center gap-2 text-lg font-bold tracking-tight text-foreground">
               <FileText className="size-4 text-muted-foreground" aria-hidden />
               {t("jobDescription.title")}
             </h2>
@@ -1090,7 +1090,7 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
         <PostingApplications posting={posting} />
 
         <section className="space-y-3 rounded-xl border bg-card p-4 shadow-xs">
-          <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <h2 className="text-lg font-semibold text-foreground">
             AI Interview Setup
           </h2>
 

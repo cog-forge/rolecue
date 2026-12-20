@@ -19,7 +19,7 @@ export function PostingContent({
     <Card>
       <CardContent className="space-y-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-base font-semibold">{t("title")}</h2>
+          <h2 className="text-lg font-semibold">{t("title")}</h2>
           {posting.interview_duration !== null && (
             <p className="text-sm text-muted-foreground tabular-nums">
               {t("interviewLength", { minutes: posting.interview_duration })}
@@ -27,7 +27,7 @@ export function PostingContent({
           )}
         </div>
         <section className="space-y-3">
-          <h3 className="text-sm font-semibold">{tBoard("skillsHeading")}</h3>
+          <h3 className="text-lg font-semibold">{tBoard("skillsHeading")}</h3>
           {posting.requirements.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               {tBoard("noSkills")}
@@ -37,7 +37,7 @@ export function PostingContent({
           )}
         </section>
         <section className="space-y-3">
-          <h3 className="text-sm font-semibold">{tBoard("description")}</h3>
+          <h3 className="text-lg font-semibold">{tBoard("description")}</h3>
           <JobDescription text={posting.raw_text} />
         </section>
       </CardContent>

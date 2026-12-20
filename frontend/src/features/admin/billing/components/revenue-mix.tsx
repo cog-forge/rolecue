@@ -1,5 +1,7 @@
 import { useTranslations } from "next-intl";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PieChart } from "lucide-react";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { formatVND } from "../lib/format";
 import type { RevenueMixItem } from "../schemas/billing-schema";
 import { ComparisonDelta } from "./comparison-delta";
@@ -89,9 +91,7 @@ export function RevenueMix({
     <section aria-label={t("title")}>
       <Card className="h-full">
         <CardHeader>
-          <CardTitle className="text-base font-semibold">
-            {t("title")}
-          </CardTitle>
+          <SectionHeading icon={PieChart} title={t("title")} />
         </CardHeader>
         <CardContent className="space-y-6">
           <MixList

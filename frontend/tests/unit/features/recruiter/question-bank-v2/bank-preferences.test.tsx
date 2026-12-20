@@ -262,14 +262,14 @@ describe("ListViewPrefs", () => {
           page_size: 25,
           sort_field: "updated",
           sort_dir: "desc",
-          columns: ["status", "updated"],
+          columns: ["difficulty", "updated"],
         },
       }),
     );
     renderWithProviders(<ListViewPrefs />);
     const key = await screen.findByRole("checkbox", { name: "Key" });
     expect(screen.getByRole("checkbox", { name: "Question" })).toBeDisabled();
-    expect(screen.getByRole("checkbox", { name: "Status" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Difficulty" })).toBeChecked();
     expect(key).not.toBeChecked();
     fireEvent.click(key);
     fireEvent.click(screen.getByRole("checkbox", { name: "Updated" }));
@@ -277,7 +277,7 @@ describe("ListViewPrefs", () => {
     await waitFor(() => expect(mocks.setPreferences).toHaveBeenCalled());
     expect(
       (mocks.setPreferences.mock.calls[0][0] as BankPrefs).view.columns,
-    ).toEqual(["key", "status"]);
+    ).toEqual(["key", "difficulty"]);
   });
 
   it("resets the columns to the defaults", async () => {
@@ -298,7 +298,7 @@ describe("ListViewPrefs", () => {
     await waitFor(() => expect(mocks.setPreferences).toHaveBeenCalled());
     expect(
       (mocks.setPreferences.mock.calls[0][0] as BankPrefs).view.columns,
-    ).toEqual(["status", "difficulty", "updated"]);
+    ).toEqual(["difficulty", "updated"]);
   });
 
   it("allows an empty set of optional columns", async () => {
@@ -308,12 +308,14 @@ describe("ListViewPrefs", () => {
           page_size: 25,
           sort_field: "updated",
           sort_dir: "desc",
-          columns: ["status"],
+          columns: ["difficulty"],
         },
       }),
     );
     renderWithProviders(<ListViewPrefs />);
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Status" }));
+    fireEvent.click(
+      await screen.findByRole("checkbox", { name: "Difficulty" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(mocks.setPreferences).toHaveBeenCalled());
     expect(

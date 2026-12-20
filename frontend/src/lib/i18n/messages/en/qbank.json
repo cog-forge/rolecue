@@ -77,13 +77,11 @@
       "removeLabel": "Remove label",
       "setDifficulty": "Set difficulty",
       "clearDifficulty": "Clear difficulty",
-      "archive": "Archive",
       "restore": "Restore",
       "clear": "Clear selection",
-      "setStatus": "Set status",
-      "autoStatus": "Back to automatic",
       "setType": "Set type",
-      "clearType": "Clear type"
+      "clearType": "Clear type",
+      "delete": "Delete"
     },
     "bulkSomeFailed": "{count, plural, one {# question} other {# questions}} could not be changed. Reload and try again.",
     "restored": "{count, plural, one {# question restored} other {# questions restored}}",
@@ -185,7 +183,7 @@
     "openFull": "Open full page",
     "copyLink": "Copy link",
     "linkCopied": "Link copied",
-    "archive": "Archive",
+    "actions": "Question actions",
     "restore": "Restore",
     "needsAttention": "Needs attention",
     "archivedTitle": "This question is archived",
@@ -227,8 +225,7 @@
     "remove": "Remove",
     "shortcuts": "Shortcuts: e edit · [ previous · ] next",
     "archivedAs": "Archived as {reason}",
-    "status": "Status",
-    "statusAuto": "Automatic ({status})"
+    "status": "Status"
   },
   "history": {
     "activity": "Activity",
@@ -298,15 +295,6 @@
   "archive": {
     "title": "{count, plural, one {Archive # question?} other {Archive # questions?}}",
     "description": "Archived questions leave your active list and free a slot. You can restore them later.",
-    "reason": "Reason (optional)",
-    "noReason": "No reason",
-    "note": "Note (optional)",
-    "cancel": "Cancel",
-    "confirm": "Archive",
-    "archivedToast": "{count, plural, one {# question archived} other {# questions archived}}",
-    "someFailed": "{count, plural, one {# question} other {# questions}} could not be archived.",
-    "noneArchived": "Nothing was archived. Reload and try again.",
-    "undo": "Undo",
     "restoredToast": "{key} restored",
     "capacityFull": "Your Question Bank is full. Archive another question first.",
     "stale": "This question changed elsewhere. Reload and try again.",
@@ -372,7 +360,12 @@
     },
     "summaryHint": "The question as you would ask it in an interview.",
     "classifyHint": "Helps you find, filter and reuse this question later.",
-    "progress": "{done} of {total} done"
+    "progress": "{done} of {total} done",
+    "duplicate": {
+      "sameText": "Change the question text. It still matches {key}, and two questions cannot have the same text.",
+      "exists": "A question with this text already exists in your bank. Change the text to save a duplicate.",
+      "loadFailed": "We couldn't load the question to duplicate."
+    }
   },
   "settings": {
     "title": "Question Bank settings",
@@ -561,7 +554,8 @@
       "archive_reason": "Archive reasons",
       "new": "New question",
       "view": "List view",
-      "filters": "Filter fields"
+      "filters": "Filter fields",
+      "grades": "Grading"
     },
     "prefs": {
       "saved": "Preferences saved",
@@ -846,5 +840,15 @@
     "deleteConfirmPrompt": "Delete “{name}”?",
     "delete": "Delete",
     "cancel": "Cancel"
+  },
+  "delete": {
+    "title": "{count, plural, one {Delete this question?} other {Delete # questions?}}",
+    "descriptionOne": "This permanently deletes {key}. It can't be undone.",
+    "descriptionMany": "This permanently deletes {count} questions. It can't be undone.",
+    "confirm": "Delete",
+    "deletedToast": "{count, plural, one {Question deleted} other {# questions deleted}}",
+    "someFailed": "{count, plural, one {1 question could not be deleted.} other {# questions could not be deleted.}}",
+    "action": "Delete",
+    "duplicate": "Duplicate"
   }
 }
