@@ -69,9 +69,11 @@ func (r *Repository) Postings(ctx context.Context, recruiterID uuid.UUID) (domai
 // Activity pairs applications received and interviews completed at the same offset of each window.
 func (r *Repository) Activity(ctx context.Context, recruiterID uuid.UUID, window, previous domain.RecruiterOverviewWindow) (domain.RecruiterOverviewActivity, error) {
 	bucketDays := 1
-	if window.Days == 90 {
+	// Up to a month reads day by day; longer ranges read week by week.
+	if window.Days > 31 {
 		bucketDays = 7
 	}
+	bucketSpan := time.Duration(bucketDays) * 24 * time.Hour
 	rows, err := r.queries.CountRecruiterOverviewActivity(ctx, CountRecruiterOverviewActivityParams{
 		BucketSeconds: int32(bucketDays * 24 * 60 * 60), RecruiterID: recruiterID,
 		WindowFrom: timestamp(window.From), WindowTo: timestamp(window.To), PreviousFrom: timestamp(previous.From),
@@ -81,7 +83,7 @@ func (r *Repository) Activity(ctx context.Context, recruiterID uuid.UUID, window
 	}
 	activity := domain.RecruiterOverviewActivity{
 		BucketDays: bucketDays,
-		Buckets:    make([]domain.RecruiterActivityBucket, (window.Days+bucketDays-1)/bucketDays),
+		Buckets:    make([]domain.RecruiterActivityBucket, int((window.To.Sub(window.From)+bucketSpan-1)/bucketSpan)),
 	}
 	for _, row := range rows {
 		if int(row.BucketIndex) < 0 || int(row.BucketIndex) >= len(activity.Buckets) {

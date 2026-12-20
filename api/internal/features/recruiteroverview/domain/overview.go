@@ -22,6 +22,9 @@ const DefaultWindowDays = 30
 // WindowDays lists the windows a Recruiter can ask for.
 var WindowDays = []int{7, 30, 90}
 
+// MaxRangeDays is the longest from-to range a Recruiter can ask for.
+const MaxRangeDays = 365
+
 // TopPostingLimit is how many Job Postings the overview ranks.
 const TopPostingLimit = 5
 

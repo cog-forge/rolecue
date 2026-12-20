@@ -7443,6 +7443,12 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "boolean",
+                        "description": "Filter by drafts withdrawn from admin review",
+                        "name": "withdrawn",
+                        "in": "query"
+                    },
+                    {
                         "enum": [
                             "updated_desc",
                             "updated_asc",
@@ -13767,6 +13773,20 @@ const docTemplate = `{
                         "description": "Window in days",
                         "name": "days",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Start of a custom range (RFC 3339). Send with to; replaces days",
+                        "name": "from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "End of a custom range (RFC 3339), clamped to now. Send with from; replaces days",
+                        "name": "to",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -14318,11 +14338,11 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Refuses active questions with 409 QUESTION_BANK_NOT_ARCHIVED. Trusted Origin required.",
+                "description": "Permanently deletes an active or archived question. Trusted Origin required.",
                 "tags": [
                     "recruiter-question-bank"
                 ],
-                "summary": "Permanently delete an archived question from the Recruiter's private Question Bank",
+                "summary": "Permanently delete a question from the Recruiter's private Question Bank",
                 "parameters": [
                     {
                         "type": "string",

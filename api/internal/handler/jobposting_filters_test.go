@@ -53,3 +53,19 @@ func TestPostingStatusFilterRepeats(t *testing.T) {
 		}
 	}
 }
+
+func TestPostingWithdrawnFilter(t *testing.T) {
+	for raw, want := range map[string]bool{"true": true, "false": false} {
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest("GET", "/job-postings?withdrawn="+raw, nil)
+		filter, ok := jobPostingFilter(c)
+		if !ok || filter.Withdrawn == nil || *filter.Withdrawn != want {
+			t.Fatalf("withdrawn=%s not preserved: %+v", raw, filter)
+		}
+	}
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest("GET", "/job-postings?withdrawn=maybe", nil)
+	if _, ok := jobPostingFilter(c); ok {
+		t.Error("accepted withdrawn=maybe")
+	}
+}
