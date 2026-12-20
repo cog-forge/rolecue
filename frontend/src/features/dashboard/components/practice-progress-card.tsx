@@ -105,8 +105,8 @@ export function PracticeProgressCard({
           {scored.length ? (
             <>
               <PracticeScoreChart key={window} data={data} />
-              <details className="mt-4 border-t pt-3 text-xs text-muted-foreground">
-                <summary className="min-h-11 cursor-pointer rounded-md py-3 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
+              <details className="mt-2 border-t pt-2 text-xs text-muted-foreground">
+                <summary className="cursor-pointer rounded-md py-1 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
                   {t("scope", { count: recent.length })} · {t("viewValues")}
                 </summary>
                 <ul className="space-y-2 pb-2">
