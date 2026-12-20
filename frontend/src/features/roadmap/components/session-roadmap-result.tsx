@@ -126,18 +126,20 @@ function TopicResults({
                     touched.length ? "resultDescription" : "noSessionEvidence",
                   )}
                 </p>
-                <ul className="divide-y">
+                <ul className="space-y-3">
                   {touched.map((item) => (
                     <li
                       key={item.id}
-                      className="grid gap-3 py-4 sm:grid-cols-[1fr_auto]"
+                      className="grid items-center gap-3 rounded-xl border bg-muted/20 p-4 sm:grid-cols-[1fr_auto]"
                     >
-                      <div className="space-y-2">
-                        <h3 className="font-medium [overflow-wrap:anywhere]">
-                          {item.title}
-                        </h3>
-                        <TopicStatus item={item} />
-                        <p className="text-xs text-muted-foreground">
+                      <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="font-semibold [overflow-wrap:anywhere]">
+                            {item.title}
+                          </h3>
+                          <TopicStatus item={item} />
+                        </div>
+                        <p className="text-xs text-muted-foreground tabular-nums">
                           {t("evidence", {
                             count: item.evidence_question_count,
                             total: data.window_size,
@@ -152,12 +154,6 @@ function TopicResults({
                     </li>
                   ))}
                 </ul>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {t("rules", {
-                    count: data.window_size,
-                    threshold: data.achieved_threshold,
-                  })}
-                </p>
               </>
             )}
           </>
@@ -165,8 +161,7 @@ function TopicResults({
       )}
       <Button
         asChild
-        variant="outline"
-        className="h-auto min-h-11 gap-2 rounded-xl border-brand-primary/25 bg-brand-secondary/50 px-4 py-2 font-semibold whitespace-normal text-brand-secondary-foreground hover:bg-brand-secondary"
+        className="h-auto min-h-11 gap-2 rounded-xl px-4 py-2 font-semibold whitespace-normal shadow-sm"
       >
         <Link href={routes.roleProfiles.roadmap(profileId)}>
           {t("openRoadmap")}

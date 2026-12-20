@@ -10,7 +10,6 @@ import {
   CircleAlert,
   Clock,
   FileText,
-  Info,
   LoaderCircle,
   Play,
   ShieldCheck,
@@ -69,12 +68,9 @@ export function ReportBody({
     <div className="space-y-5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 space-y-2">
-          <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.12em] text-brand-primary-ink uppercase">
+          <h1 className="flex items-center gap-2 text-xs font-semibold tracking-[0.12em] text-brand-primary-ink uppercase">
             <FileText className="size-4 shrink-0" aria-hidden="true" />
             {t("eyebrow")}
-          </p>
-          <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-[1.75rem] sm:leading-tight">
-            {t(`type.${type}`)}
           </h1>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
             <ReportStatusBadge status={status} />
@@ -107,8 +103,6 @@ export function ReportBody({
       {finished && type === "practice" && !report.injection_flagged && (
         <PostSessionDeltaCard interviewId={report.interview_id} />
       )}
-
-      <EndNotice report={report} />
 
       <StatusNotice
         interviewId={report.interview_id}
@@ -336,14 +330,17 @@ function GradingOf({
 // The Candidate's answer to one question and its feedback once evaluated.
 function TurnDetails({ item }: { item: ReportQuestion }) {
   const t = useTranslations("candidate.report");
+  if (item.skipped && !item.feedback) return null;
   return (
     <dl className="space-y-3 text-sm leading-relaxed">
-      <div className="space-y-1">
-        <dt className="font-semibold">{t("answer")}</dt>
-        <dd className="wrap-anywhere whitespace-pre-line text-muted-foreground">
-          {item.skipped ? t("skipped") : (item.answer ?? t("noAnswer"))}
-        </dd>
-      </div>
+      {!item.skipped && (
+        <div className="space-y-1">
+          <dt className="font-semibold">{t("answer")}</dt>
+          <dd className="wrap-anywhere whitespace-pre-line text-muted-foreground">
+            {item.answer ?? t("noAnswer")}
+          </dd>
+        </div>
+      )}
       {item.feedback && (
         <div className="space-y-1 rounded-xl border border-primary/15 bg-primary/5 px-3 py-2.5">
           <dt className="font-semibold text-brand-primary-ink">
@@ -355,65 +352,6 @@ function TurnDetails({ item }: { item: ReportQuestion }) {
         </div>
       )}
     </dl>
-  );
-}
-
-// An interview the Candidate left, that ended without activity, that ran out of time or that the
-// interviewer stopped early (KAN-392) says so, with how many core questions were answered. Unanswered questions have no entry in the list and are not scored.
-const endKey = {
-  left: "left",
-  abandoned: "abandoned",
-  timed_out: "timedOut",
-  stopped_early: "stoppedEarly",
-} as const;
-
-function EndNotice({ report }: { report: Report }) {
-  const t = useTranslations("candidate.report.end");
-  const fmt = useFormatters();
-  const reason = report.end_reason;
-  if (
-    reason !== "left" &&
-    reason !== "abandoned" &&
-    reason !== "timed_out" &&
-    reason !== "stopped_early"
-  )
-    return null;
-  const total = report.question_count;
-  const answered = report.questions
-    ? report.questions.filter(
-        (item) => item.kind === "core" && item.answer !== null,
-      ).length
-    : null;
-  return (
-    <section
-      aria-labelledby="report-end-title"
-      data-testid="report-end-notice"
-      className="rounded-xl border bg-muted/40 p-4 sm:p-5"
-    >
-      <div className="flex items-start gap-2.5">
-        <Info
-          className="mt-0.5 size-4 shrink-0 text-brand-primary-ink"
-          aria-hidden="true"
-        />
-        <div className="min-w-0 space-y-2">
-          <h2 id="report-end-title" className="font-semibold">
-            {t(`${endKey[reason]}Title`)}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {t(`${endKey[reason]}Text`)}
-          </p>
-          {answered !== null && total !== undefined && total > 0 ? (
-            <p className="text-sm text-muted-foreground tabular-nums">
-              {t("answered", {
-                answered: fmt.number(answered),
-                total: fmt.number(total),
-                unanswered: Math.max(total - answered, 0),
-              })}
-            </p>
-          ) : null}
-        </div>
-      </div>
-    </section>
   );
 }
 

@@ -164,7 +164,7 @@ describe("ReportOverview", () => {
     );
 
     expect(
-      await screen.findByRole("heading", { name: "Practice interview" }),
+      await screen.findByRole("heading", { name: "Interview report" }),
     ).toBeInTheDocument();
     expect(screen.getByTestId("overall-score")).toHaveTextContent(
       "72.00 / 100",
@@ -219,7 +219,7 @@ describe("ReportOverview", () => {
       ),
     );
     renderReport();
-    await screen.findByRole("heading", { name: "Practice interview" });
+    await screen.findByRole("heading", { name: "Interview report" });
     expect(
       screen.getAllByTestId("question-difficulty").map((el) => el.textContent),
     ).toEqual(["Difficulty: Hard", "Difficulty: Easy"]);
@@ -238,81 +238,6 @@ describe("ReportOverview", () => {
       "72.00 / 100",
     );
     expect(mocks.get).toHaveBeenCalledTimes(1);
-  });
-
-  it("says the Candidate left early and counts the unanswered questions", async () => {
-    const answered = {
-      position: 1,
-      question_number: 1,
-      kind: "core",
-      question: "Q1",
-      answer: "A1",
-      feedback: null,
-    };
-    mocks.get.mockResolvedValue(
-      envelope(
-        report({
-          end_reason: "left",
-          question_count: 8,
-          questions: [
-            answered,
-            { ...answered, position: 2, question_number: 2 },
-          ],
-        }),
-      ),
-    );
-    renderReport();
-    const notice = await screen.findByTestId("report-end-notice");
-    expect(
-      within(notice).getByRole("heading", {
-        name: "You left the interview early",
-      }),
-    ).toBeInTheDocument();
-    expect(notice).toHaveTextContent(
-      "2 of 8 questions answered; 6 questions not answered.",
-    );
-  });
-
-  it("explains an interview that ran out of time", async () => {
-    mocks.get.mockResolvedValue(
-      envelope(report({ end_reason: "timed_out", question_count: 2 })),
-    );
-    renderReport();
-    const notice = await screen.findByTestId("report-end-notice");
-    expect(
-      within(notice).getByRole("heading", {
-        name: "This interview ended because time ran out",
-      }),
-    ).toBeInTheDocument();
-  });
-
-  it("explains an interview the interviewer stopped early (KAN-392)", async () => {
-    mocks.get.mockResolvedValue(
-      envelope(report({ end_reason: "stopped_early", question_count: 4 })),
-    );
-    renderReport();
-    const notice = await screen.findByTestId("report-end-notice");
-    expect(
-      within(notice).getByRole("heading", {
-        name: "This interview ended early",
-      }),
-    ).toBeInTheDocument();
-  });
-
-  it("explains an abandoned interview and shows nothing for a normal completion", async () => {
-    mocks.get.mockResolvedValue(
-      envelope(report({ end_reason: "abandoned", question_count: 2 })),
-    );
-    const view = renderReport();
-    expect(
-      await screen.findByText("This interview ended because it was inactive"),
-    ).toBeInTheDocument();
-    view.unmount();
-
-    mocks.get.mockResolvedValue(envelope(report({ end_reason: "completed" })));
-    renderReport();
-    await screen.findByRole("heading", { name: "Practice interview" });
-    expect(screen.queryByTestId("report-end-notice")).not.toBeInTheDocument();
   });
 
   it("shows a follow-up under its core question, numbered by core questions", async () => {
@@ -574,7 +499,7 @@ describe("ReportOverview", () => {
     );
     renderReport();
     expect(
-      await screen.findByRole("heading", { name: "Recruitment interview" }),
+      await screen.findByRole("heading", { name: "Interview report" }),
     ).toBeInTheDocument();
     // A recruitment Candidate gets no score at all: the Recruiter announces the result.
     expect(screen.queryByTestId("scoring-summary")).not.toBeInTheDocument();
@@ -628,7 +553,7 @@ describe("ReportOverview", () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(
-      await screen.findByRole("heading", { name: "Practice interview" }),
+      await screen.findByRole("heading", { name: "Interview report" }),
     ).toBeInTheDocument();
   });
 
@@ -730,7 +655,7 @@ describe("ReportOverview", () => {
         envelope(report({ status: "failed", overall_score: null })),
       );
       renderReport();
-      await screen.findByText("Practice interview");
+      await screen.findByText("Interview report");
       await act(() => vi.advanceTimersByTimeAsync(REPORT_POLL_MS * 3));
       expect(mocks.get).toHaveBeenCalledTimes(1);
     });
@@ -771,7 +696,7 @@ describe("ReportOverview", () => {
     expect(await screen.findByTestId("question-skipped")).toHaveTextContent(
       "Skipped: counted as 0 points.",
     );
-    expect(screen.getByText("Skipped.")).toBeInTheDocument();
+    expect(screen.queryByText("Skipped.")).not.toBeInTheDocument();
     const open = screen.getByTestId("report-unanswered");
     expect(open).toHaveTextContent("What would you change?");
     expect(open).toHaveTextContent("Recording failed");
