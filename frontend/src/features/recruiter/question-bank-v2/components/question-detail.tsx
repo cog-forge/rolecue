@@ -2,11 +2,13 @@
 
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { gooeyToast } from "goey-toast";
 import {
-  Archive,
+  CopyPlus,
+  Trash2,
   ArchiveRestore,
   CircleHelp,
   Copy,
@@ -55,6 +57,7 @@ import { useServerFieldErrors } from "@/lib/forms/use-server-field-errors";
 import { onlyFields } from "@/lib/forms/server-field-errors";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { routes } from "@/config/routes";
 import { cn } from "@/lib/utils";
 import { invalidateQuestionBankCaches } from "../api/invalidate";
 import { getQuestion, listCustomFields, qbankKeys } from "../api/qbank2";
@@ -63,7 +66,7 @@ import { FieldConflictError, saveFields } from "../utils/save";
 import { useBankOptions } from "../hooks/use-bank-options";
 import { dotStyle } from "../utils/colors";
 import { OptionChip } from "./option-chip";
-import { ArchiveDialog } from "./archive-dialog";
+import { DeleteQuestionDialog } from "./delete-dialog";
 import { HistoryTabs } from "./history-tabs";
 import { PerformanceCard } from "./performance-card";
 import { LabelChip } from "./label-chip";
@@ -129,6 +132,7 @@ function DetailBody({
   onClose?: () => void;
 }) {
   const t = useTranslations("qbank.detail");
+  const tDel = useTranslations("qbank.delete");
   const bank = useBankOptions();
   const user = useSessionUser();
   const cache = useQueryClient();
@@ -138,7 +142,9 @@ function DetailBody({
   const dateTime = (v: string) => date(v, "calendarDayTime");
   const archived = item.status === "archived";
 
-  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const router = useRouter();
+  const duplicateHref = `${routes.recruiter.questionBankNew}?from=${encodeURIComponent(item.key)}`;
   const restore = useRestore(item);
 
   const rubrics = useQuery({
@@ -250,15 +256,26 @@ function DetailBody({
               </Button>
             ) : (
               <Button
+                asChild
                 variant="outline"
                 size="sm"
-                className="cursor-pointer gap-1.5 border-amber-500/50 bg-amber-500/10 font-semibold text-amber-800 hover:bg-amber-500 hover:text-white dark:text-amber-200"
-                onClick={() => setArchiveOpen(true)}
+                className="cursor-pointer gap-1.5"
               >
-                <Archive className="size-4" aria-hidden />
-                {t("archive")}
+                <Link href={duplicateHref}>
+                  <CopyPlus className="size-4" aria-hidden />
+                  {tDel("duplicate")}
+                </Link>
               </Button>
             )}
+            <Button
+              variant="destructive"
+              size="sm"
+              className="cursor-pointer gap-1.5 font-semibold"
+              onClick={() => setDeleteOpen(true)}
+            >
+              <Trash2 className="size-4" aria-hidden />
+              {tDel("action")}
+            </Button>
           </div>
           <h1 className="mt-1 line-clamp-2 basis-full text-lg font-semibold text-balance">
             {item.content}
@@ -289,18 +306,6 @@ function DetailBody({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                {peek && (
-                  <DropdownMenuItem asChild className="cursor-pointer">
-                    <Link
-                      href={`/recruiter/question-bank/${item.key}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <ExternalLink className="size-4" aria-hidden />
-                      {t("openFull")}
-                    </Link>
-                  </DropdownMenuItem>
-                )}
                 {archived ? (
                   <DropdownMenuItem
                     className="cursor-pointer"
@@ -313,12 +318,20 @@ function DetailBody({
                 ) : (
                   <DropdownMenuItem
                     className="cursor-pointer"
-                    onSelect={() => setArchiveOpen(true)}
+                    onSelect={() => router.push(duplicateHref)}
                   >
-                    <Archive className="size-4" aria-hidden />
-                    {t("archive")}
+                    <CopyPlus className="size-4" aria-hidden />
+                    {tDel("duplicate")}
                   </DropdownMenuItem>
                 )}
+                <DropdownMenuItem
+                  variant="destructive"
+                  className="cursor-pointer"
+                  onSelect={() => setDeleteOpen(true)}
+                >
+                  <Trash2 className="size-4" aria-hidden />
+                  {tDel("action")}
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -618,12 +631,13 @@ function DetailBody({
         </div>
       </div>
 
-      <ArchiveDialog
-        open={archiveOpen}
-        onOpenChange={setArchiveOpen}
+      <DeleteQuestionDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
         items={[item]}
         onDone={() => {
           if (mode === "peek") onClose?.();
+          else router.replace(routes.recruiter.questionBank);
         }}
       />
       <RestoreConflictDialog

@@ -114,6 +114,9 @@ export const getFieldOptions = (
 export const getQuestion = (ref: string, signal?: AbortSignal) =>
   get<WorkItem>(`${BASE}/${encodeURIComponent(ref)}`, signal);
 
+export const deleteQuestion = (id: string) =>
+  send<void>("delete", `${BASE}/${id}`);
+
 export const patchQuestion = (id: string, body: PatchBody) =>
   send<WorkItem>("patch", `${BASE}/${id}/work-item`, body);
 

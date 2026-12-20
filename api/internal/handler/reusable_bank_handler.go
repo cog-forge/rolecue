@@ -776,8 +776,8 @@ func (h *ReusableBankHandler) Update(c *gin.Context) {
 }
 
 // Delete godoc
-// @Summary Permanently delete an archived question from the Recruiter's private Question Bank
-// @Description Refuses active questions with 409 QUESTION_BANK_NOT_ARCHIVED. Trusted Origin required.
+// @Summary Permanently delete a question from the Recruiter's private Question Bank
+// @Description Permanently deletes an active or archived question. Trusted Origin required.
 // @Tags recruiter-question-bank
 // @Security SessionCookie
 // @Param Origin header string true "Trusted frontend origin"

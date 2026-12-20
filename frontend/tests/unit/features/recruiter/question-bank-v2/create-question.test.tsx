@@ -23,6 +23,8 @@ const mocks = vi.hoisted(() => ({
   listRubrics: vi.fn(),
   listTopics: vi.fn(),
   replace: vi.fn(),
+  search: new URLSearchParams(),
+  getQuestion: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
 }));
@@ -37,6 +39,7 @@ vi.mock("@/features/recruiter/question-bank-v2/api/qbank2", async (orig) => ({
   listLabels: mocks.listLabels,
   listCustomFields: mocks.listCustomFields,
   patchQuestion: mocks.patchQuestion,
+  getQuestion: mocks.getQuestion,
 }));
 vi.mock(
   "@/features/recruiter/reusable-bank/api/reusable-bank",
@@ -60,6 +63,7 @@ vi.mock("goey-toast", () => ({
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: mocks.replace }),
+  useSearchParams: () => mocks.search,
 }));
 
 polyfillSelect();
@@ -116,7 +120,10 @@ function load(p: BankPrefs = prefs()) {
   });
 }
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.search = new URLSearchParams();
+});
 
 async function renderForm(p?: BankPrefs, fields: unknown[] = []) {
   load(p);
@@ -496,5 +503,99 @@ describe("server field errors", () => {
       "aria-invalid",
       "true",
     );
+  });
+});
+
+describe("duplicating a question", () => {
+  const original = {
+    id: "00000000-0000-4000-8000-000000000027",
+    key: "QB-27",
+    content: "Explain how closures capture variables in Go.",
+    expected_answer: "They capture by reference.",
+    rubric_id: null,
+    topic_id: null,
+    level_id: null,
+    difficulty: null,
+    question_type: null,
+    labels: [],
+    custom_fields: {},
+  };
+
+  async function renderDuplicate() {
+    mocks.search = new URLSearchParams({ from: "QB-27" });
+    mocks.getQuestion.mockResolvedValue(original);
+    await renderForm();
+    await screen.findByText(/You are duplicating QB-27/);
+  }
+
+  it("starts from a copy of the original and asks for different text", async () => {
+    await renderDuplicate();
+    expect(screen.getByLabelText("Question")).toHaveValue(original.content);
+    expect(screen.getByText(/It still matches QB-27/)).toBeInTheDocument();
+    expect(submit()).toBeDisabled();
+  });
+
+  it("treats a change of case, spacing or punctuation as the same text", async () => {
+    await renderDuplicate();
+    write("  EXPLAIN how closures   capture variables in Go?! ");
+    expect(screen.getByText(/It still matches QB-27/)).toBeInTheDocument();
+    expect(submit()).toBeDisabled();
+  });
+
+  it("saves once the text really differs", async () => {
+    await renderDuplicate();
+    write("Explain how closures capture loop variables in Go 1.22.");
+    expect(screen.queryByText(/It still matches QB-27/)).toBeNull();
+    await waitFor(() => expect(submit()).toBeEnabled());
+    fireEvent.click(submit());
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
+    expect(mocks.create.mock.calls[0][0]).toMatchObject({
+      content: "Explain how closures capture loop variables in Go 1.22.",
+      expected_answer: "They capture by reference.",
+    });
+  });
+
+  it("shows an error, not a save-anyway choice, when the API finds identical text", async () => {
+    await renderDuplicate();
+    write("Explain closures in Go.");
+    mocks.create.mockRejectedValue(
+      new AxiosError("Conflict", "ERR_BAD_RESPONSE", undefined, undefined, {
+        status: 409,
+        statusText: "Conflict",
+        headers: new AxiosHeaders(),
+        config: { headers: new AxiosHeaders() },
+        data: {
+          success: false,
+          error: {
+            code: "QUESTION_BANK_DUPLICATE_ACTIVE",
+            message: "an identical active question already exists",
+            details: {
+              similarity_score: 1,
+              existing: {
+                id: "00000000-0000-4000-8000-000000000555",
+                content: "Explain closures in Go.",
+                rubric_id: null,
+                expected_answer: null,
+                tags: [],
+                topic_id: null,
+                topic_name: null,
+                topic_path: null,
+                level_id: null,
+                difficulty: null,
+                question_type: null,
+                updated_at: "2026-12-02T10:00:00Z",
+              },
+            },
+          },
+        },
+      }),
+    );
+    await waitFor(() => expect(submit()).toBeEnabled());
+    fireEvent.click(submit());
+    expect(
+      await screen.findByText(/already exists in your bank/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(submit()).toBeDisabled();
   });
 });

@@ -77,11 +77,11 @@
       "removeLabel": "Gỡ nhãn",
       "setDifficulty": "Đặt độ khó",
       "clearDifficulty": "Xoá độ khó",
-      "archive": "Lưu trữ",
       "restore": "Khôi phục",
       "clear": "Bỏ chọn",
       "setType": "Đặt loại",
-      "clearType": "Xoá loại"
+      "clearType": "Xoá loại",
+      "delete": "Xóa"
     },
     "bulkSomeFailed": "{count} câu hỏi không thể thay đổi. Hãy tải lại và thử lại.",
     "restored": "Đã khôi phục {count} câu hỏi",
@@ -184,7 +184,6 @@
     "copyLink": "Sao chép liên kết",
     "linkCopied": "Đã sao chép liên kết",
     "actions": "Thao tác với câu hỏi",
-    "archive": "Lưu trữ",
     "restore": "Khôi phục",
     "needsAttention": "Cần xử lý",
     "archivedTitle": "Câu hỏi này đã được lưu trữ",
@@ -296,15 +295,6 @@
   "archive": {
     "title": "Lưu trữ {count} câu hỏi?",
     "description": "Câu hỏi đã lưu trữ rời khỏi danh sách đang dùng và giải phóng chỗ. Bạn có thể khôi phục sau.",
-    "reason": "Lý do (tuỳ chọn)",
-    "noReason": "Không có lý do",
-    "note": "Ghi chú (tuỳ chọn)",
-    "cancel": "Huỷ",
-    "confirm": "Lưu trữ",
-    "archivedToast": "Đã lưu trữ {count} câu hỏi",
-    "someFailed": "{count} câu hỏi không thể lưu trữ.",
-    "noneArchived": "Chưa lưu trữ được câu hỏi nào. Hãy tải lại và thử lại.",
-    "undo": "Hoàn tác",
     "restoredToast": "Đã khôi phục {key}",
     "capacityFull": "Ngân hàng câu hỏi đã đầy. Hãy lưu trữ bớt một câu hỏi trước.",
     "stale": "Câu hỏi này đã thay đổi ở nơi khác. Hãy tải lại và thử lại.",
@@ -370,7 +360,13 @@
     },
     "summaryHint": "Câu hỏi đúng như bạn sẽ hỏi trong buổi phỏng vấn.",
     "classifyHint": "Giúp bạn tìm, lọc và dùng lại câu hỏi này sau này.",
-    "progress": "Xong {done}/{total}"
+    "progress": "Xong {done}/{total}",
+    "duplicate": {
+      "banner": "Bạn đang nhân bản {key}. Hãy đổi nội dung câu hỏi trước khi lưu: hai câu hỏi không được trùng nội dung.",
+      "sameText": "Hãy đổi nội dung câu hỏi. Nội dung vẫn trùng với {key}, mà hai câu hỏi không được trùng nội dung.",
+      "exists": "Đã có câu hỏi trùng nội dung này trong ngân hàng của bạn. Hãy đổi nội dung để lưu bản nhân bản.",
+      "loadFailed": "Không tải được câu hỏi cần nhân bản."
+    }
   },
   "settings": {
     "title": "Cài đặt ngân hàng câu hỏi",
@@ -845,5 +841,15 @@
     "deleteConfirmPrompt": "Xóa “{name}”?",
     "delete": "Xóa",
     "cancel": "Huỷ"
+  },
+  "delete": {
+    "title": "{count, plural, other {Xóa # câu hỏi?}}",
+    "descriptionOne": "{key} sẽ bị xóa vĩnh viễn cùng lịch sử, nhãn và liên kết. Câu hỏi phỏng vấn đã sao chép vào tin tuyển dụng vẫn giữ bản của chúng. Không thể hoàn tác.",
+    "descriptionMany": "{count} câu hỏi sẽ bị xóa vĩnh viễn cùng lịch sử, nhãn và liên kết. Câu hỏi phỏng vấn đã sao chép vào tin tuyển dụng vẫn giữ bản của chúng. Không thể hoàn tác.",
+    "confirm": "Xóa",
+    "deletedToast": "{count, plural, other {Đã xóa # câu hỏi}}",
+    "someFailed": "{count, plural, other {# câu hỏi không xóa được.}}",
+    "action": "Xóa",
+    "duplicate": "Nhân bản"
   }
 }

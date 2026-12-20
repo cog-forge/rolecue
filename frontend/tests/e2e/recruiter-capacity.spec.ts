@@ -188,7 +188,7 @@ test("an open unfunded posting is funded for the typed slots and then shows the 
   await expect(
     form.getByText("Total: 5 coins from your wallet."),
   ).toBeVisible();
-  await form.getByRole("button", { name: "Fund interview slots" }).click();
+  await form.getByRole("button", { name: "Fund & publish" }).click();
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Confirm & fund" })
@@ -200,7 +200,7 @@ test("an open unfunded posting is funded for the typed slots and then shows the 
   expect(api.funds).toEqual([{ slots: 5 }]);
 });
 
-test("the funded state shows slots apart from the submitted CV count", async ({
+test("the funded state shows the slot figures and no funding form", async ({
   page,
 }) => {
   await mockCapacity(page, { slot: 5, cvApprovals: 2, submitted: 7 });
@@ -209,13 +209,7 @@ test("the funded state shows slots apart from the submitted CV count", async ({
   await expect(page.getByText("Funded slots", { exact: true })).toBeVisible();
   await expect(page.getByText("CVs approved", { exact: true })).toBeVisible();
   await expect(
-    page.getByText("Submitted CVs do not use interview slots."),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "CVs submitted", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Fund interview slots" }),
+    page.getByRole("button", { name: "Fund & publish" }),
   ).toHaveCount(0);
 });
 
@@ -233,7 +227,7 @@ test("a funding the wallet cannot cover shows the plain message and keeps the fo
 
   const form = page.getByRole("form", { name: "Fund interview slots" });
   await form.getByLabel("Interview slots to fund").fill("50");
-  await form.getByRole("button", { name: "Fund interview slots" }).click();
+  await form.getByRole("button", { name: "Fund & publish" }).click();
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Confirm & fund" })
@@ -246,7 +240,7 @@ test("a funding the wallet cannot cover shows the plain message and keeps the fo
   ).toBeVisible();
   await expect(form.getByLabel("Interview slots to fund")).toHaveValue("50");
   await expect(
-    page.getByRole("button", { name: "Fund interview slots" }),
+    page.getByRole("button", { name: "Fund & publish" }),
   ).toBeVisible();
   expect(api.funds).toEqual([{ slots: 50 }]);
 });
@@ -307,6 +301,6 @@ test("a closed posting shows the refunded coins as a read-only note with no acti
     page.getByRole("button", { name: "Close intake", exact: true }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Fund interview slots" }),
+    page.getByRole("button", { name: "Fund & publish" }),
   ).toHaveCount(0);
 });

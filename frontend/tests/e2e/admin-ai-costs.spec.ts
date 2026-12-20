@@ -419,7 +419,7 @@ test("empty reports keep the chart hidden and explain unavailable VND", async ({
 
 test("a recalculation submits once while pending", async ({ page }) => {
   const api = await mockCosts(page);
-  await page.goto("/admin/ai-costs?tab=settings");
+  await page.goto("/admin/ai-costs?tab=settings#recalculations");
   await page.getByRole("button", { name: "Recalculate past costs" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Recalculate from (UTC)").fill("2026-12-01");

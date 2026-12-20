@@ -21,8 +21,8 @@ import { useTranslations } from "next-intl";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
 import { gooeyToast } from "goey-toast";
 import {
-  Archive,
   ArchiveRestore,
+  Trash2,
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
@@ -115,7 +115,7 @@ import {
   sameColumns,
   type ColumnKey,
 } from "../utils/columns";
-import { ArchiveDialog } from "./archive-dialog";
+import { DeleteQuestionDialog } from "./delete-dialog";
 import { OptionChip } from "./option-chip";
 import { LabelChip } from "./label-chip";
 import { LabelPicker } from "./label-picker";
@@ -420,7 +420,7 @@ export function QuestionBankWorkspace() {
     },
   });
 
-  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const restoreMany = useMutation({
     mutationFn: () =>
       bulkRestore(
@@ -747,7 +747,7 @@ export function QuestionBankWorkspace() {
             nameOf={bank.nameOf}
             onPick={(v) => bulkSet.mutate({ question_type: v })}
           />
-          {tab === "archived" ? (
+          {tab === "archived" && (
             <Button
               size="sm"
               className="gap-1.5"
@@ -757,17 +757,16 @@ export function QuestionBankWorkspace() {
               <ArchiveRestore className="size-4" aria-hidden />
               {t("bulk.restore")}
             </Button>
-          ) : (
-            <Button
-              size="sm"
-              variant="outline"
-              className="gap-1.5"
-              onClick={() => setArchiveOpen(true)}
-            >
-              <Archive className="size-4" aria-hidden />
-              {t("bulk.archive")}
-            </Button>
           )}
+          <Button
+            size="sm"
+            variant="destructive"
+            className="gap-1.5 font-semibold"
+            onClick={() => setDeleteOpen(true)}
+          >
+            <Trash2 className="size-4" aria-hidden />
+            {t("bulk.delete")}
+          </Button>
           <Button
             size="sm"
             variant="ghost"
@@ -1040,9 +1039,9 @@ export function QuestionBankWorkspace() {
         </div>
       )}
 
-      <ArchiveDialog
-        open={archiveOpen}
-        onOpenChange={setArchiveOpen}
+      <DeleteQuestionDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
         items={selectedItems}
         onDone={() => setSelected(new Set())}
       />
