@@ -674,7 +674,7 @@ test("vi: the setup steps speak Vietnamese and keep stored names as they are", a
   await expect(summary).toContainText(roleProfile.title);
   await expect(summary).toContainText("Ava – English");
   const start = page.getByRole("button", {
-    name: "Bắt đầu phỏng vấn · 5 xu",
+    name: "Bắt đầu phỏng vấn",
   });
   await expect(start).toBeDisabled();
   await expect(page.getByText("Hãy bật micro để bắt đầu.")).toBeVisible();
