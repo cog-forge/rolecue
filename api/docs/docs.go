@@ -5166,6 +5166,61 @@ const docTemplate = `{
                 }
             }
         },
+        "/interviews/practice-price": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Candidate only. What a practice session you start now would be charged, in coins: your own price when an Admin set one, otherwise the price in the business settings (GET /public/pricing). It is the amount POST /interviews debits, so the setup screen can show it and decide whether the wallet is needed (0 means free). Reads nothing else and charges nothing. Errors: FORBIDDEN (not a Candidate).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "interviews"
+                ],
+                "summary": "Your practice session price",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.PracticePrice"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
         "/interviews/speech-check": {
             "post": {
                 "security": [
@@ -21243,6 +21298,15 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/domain.Weight"
                     }
+                }
+            }
+        },
+        "domain.PracticePrice": {
+            "type": "object",
+            "properties": {
+                "practice_coins": {
+                    "type": "integer",
+                    "example": 5
                 }
             }
         },
