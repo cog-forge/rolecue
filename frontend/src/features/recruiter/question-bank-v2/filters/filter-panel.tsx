@@ -75,10 +75,18 @@ export function FilterPanel(props: Props) {
       <div className="flex shrink-0 items-center justify-between gap-2 border-b p-3">
         <Tabs value={mode} onValueChange={(v) => switchMode(v as Mode)}>
           <TabsList>
-            <TabsTrigger value="basic" className={TAB_ON}>
+            <TabsTrigger
+              value="basic"
+              className={TAB_ON}
+              aria-controls={undefined}
+            >
               {t("modes.basic")}
             </TabsTrigger>
-            <TabsTrigger value="advanced" className={TAB_ON}>
+            <TabsTrigger
+              value="advanced"
+              className={TAB_ON}
+              aria-controls={undefined}
+            >
               {t("modes.advanced")}
             </TabsTrigger>
           </TabsList>
@@ -396,10 +404,18 @@ function AdvancedPane({
           onValueChange={(v) => emit(nodes, v as "and" | "or")}
         >
           <TabsList>
-            <TabsTrigger value="and" className={TAB_ON}>
+            <TabsTrigger
+              value="and"
+              className={TAB_ON}
+              aria-controls={undefined}
+            >
               {t("joinAnd")}
             </TabsTrigger>
-            <TabsTrigger value="or" className={TAB_ON}>
+            <TabsTrigger
+              value="or"
+              className={TAB_ON}
+              aria-controls={undefined}
+            >
               {t("joinOr")}
             </TabsTrigger>
           </TabsList>

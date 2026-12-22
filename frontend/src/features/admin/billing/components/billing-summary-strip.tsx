@@ -52,7 +52,8 @@ export function BillingSummaryStrip({
   return (
     <section aria-label={t("label")}>
       <Card className="gap-0 p-0">
-        <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Each figure is a labelled group with its own term and values: a dl may not hold role groups. */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
           {(isLoading || !summary ? Array.from({ length: 4 }) : figures).map(
             (figure, index) => {
               const item = figure as (typeof figures)[number] | undefined;
@@ -73,7 +74,7 @@ export function BillingSummaryStrip({
                   )}
                 >
                   {item ? (
-                    <>
+                    <dl className="flex flex-col gap-1">
                       <dt className="text-sm text-muted-foreground">
                         {item.label}
                       </dt>
@@ -83,7 +84,7 @@ export function BillingSummaryStrip({
                       <dd className="text-xs text-muted-foreground">
                         {item.note}
                       </dd>
-                    </>
+                    </dl>
                   ) : (
                     <>
                       <Skeleton className="h-4 w-24" />
@@ -95,7 +96,7 @@ export function BillingSummaryStrip({
               );
             },
           )}
-        </dl>
+        </div>
       </Card>
     </section>
   );

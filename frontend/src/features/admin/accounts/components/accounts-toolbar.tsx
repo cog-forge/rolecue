@@ -45,7 +45,9 @@ export function AccountsToolbar({
   return (
     <div role="search" aria-label={t("label")} className="w-full space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* A filter: the tabs drive the account list below and own no panels, so they point at none. */}
         <Tabs
+          className="w-full sm:w-auto"
           value={query.role}
           onValueChange={(value) =>
             onChange({
@@ -57,9 +59,17 @@ export function AccountsToolbar({
             })
           }
         >
-          <TabsList>
+          <TabsList
+            aria-label={t("roleFilterLabel")}
+            className="max-sm:grid max-sm:h-auto max-sm:w-full max-sm:grid-cols-2"
+          >
             {roleTabs.map((tab) => (
-              <TabsTrigger key={tab.id} value={tab.id} disabled={disabled}>
+              <TabsTrigger
+                key={tab.id}
+                value={tab.id}
+                disabled={disabled}
+                aria-controls={undefined}
+              >
                 {tab.label}
               </TabsTrigger>
             ))}

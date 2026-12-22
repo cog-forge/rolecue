@@ -453,7 +453,8 @@
       "statusFilterLabel": "Lọc theo trạng thái tài khoản",
       "statusAll": "Tất cả trạng thái",
       "statusActive": "Đang hoạt động",
-      "lockedHint": "Hiển thị các tài khoản đang bị hạn chế truy cập."
+      "lockedHint": "Hiển thị các tài khoản đang bị hạn chế truy cập.",
+      "roleFilterLabel": "Lọc tài khoản theo vai trò"
     },
     "status": {
       "loading": "Đang tải tài khoản…",
