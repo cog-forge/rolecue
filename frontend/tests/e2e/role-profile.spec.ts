@@ -664,8 +664,9 @@ test("a very long title stays inside the library, the delete dialog and the deta
     await page.keyboard.press("Escape");
 
     await page.goto(`/role-profiles/${id}`);
+    // A confirmed profile is titled by its role.
     await expect(
-      page.getByRole("heading", { level: 2, name: title }),
+      page.getByRole("heading", { level: 1, name: title }),
     ).toBeVisible();
     await expect(page.locator("body")).toHaveJSProperty("scrollWidth", width);
   }
