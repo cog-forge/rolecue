@@ -14,6 +14,12 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }));
 
+// The header asks Better Auth for the session. A real session store schedules its cleanup a second after the
+// last render, which can fire after this file's jsdom is gone ("window is not defined"), so a visitor is fixed.
+vi.mock("@/lib/auth/client", () => ({
+  authClient: { useSession: () => ({ data: null, isPending: false }) },
+}));
+
 it("renders the landing hero, navigation and footer in Vietnamese", () => {
   renderWithIntl(<RoleCueLanding />, { locale: "vi" });
 
