@@ -185,3 +185,47 @@ func TestRoleProfileConfirmationStreamsProgressAndResult(t *testing.T) {
 		})
 	}
 }
+
+type detachedService struct {
+	RoleProfileService
+	finished *bool
+}
+
+func (s detachedService) Confirm(ctx context.Context, _ uuid.UUID, _ string, id uuid.UUID) (domain.RoleProfile, error) {
+	roadmapdomain.ReportPreparationProgress(ctx, roadmapdomain.PreparingTopics)
+	if ctx.Err() != nil {
+		return domain.RoleProfile{}, ctx.Err()
+	}
+	if _, ok := ctx.Deadline(); !ok {
+		return domain.RoleProfile{}, errors.New("confirmation has no deadline")
+	}
+	*s.finished = true
+	return domain.RoleProfile{ID: id, Status: domain.Confirmed}, nil
+}
+
+// U25: a closed or reloaded tab must not cancel the roadmap generation half way.
+func TestRoleProfileConfirmationOutlivesTheClient(t *testing.T) {
+	for _, accept := range []string{roleConfirmationStream, "application/json"} {
+		t.Run(accept, func(t *testing.T) {
+			finished := false
+			h := NewRoleProfileHandler(detachedService{finished: &finished}, nil)
+			r := gin.New()
+			r.POST("/:id", func(c *gin.Context) {
+				c.Set("auth.middleware.currentUser", authdomain.User{ID: uuid.New(), Role: "candidate"})
+				h.Confirm(c)
+			})
+			client, leave := context.WithCancel(context.Background())
+			leave()
+			req := httptest.NewRequest(http.MethodPost, "/"+uuid.NewString(), nil).WithContext(client)
+			req.Header.Set("Accept", accept)
+			w := &deadlineWriter{ResponseRecorder: httptest.NewRecorder()}
+			r.ServeHTTP(w, req)
+			if !finished {
+				t.Fatal("confirmation was cancelled with the client")
+			}
+			if accept == roleConfirmationStream && strings.TrimSpace(w.Body.String()) != "" {
+				t.Fatalf("events written after the client left: %q", w.Body.String())
+			}
+		})
+	}
+}

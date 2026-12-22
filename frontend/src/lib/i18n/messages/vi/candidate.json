@@ -1023,7 +1023,8 @@
       "notReady": "Mô tả công việc này chưa sẵn sàng cho thao tác đó. Hãy làm mới trang và thử lại.",
       "generic": "Chúng tôi không thể hoàn tất bước đó. Vui lòng thử lại.",
       "pdfUnavailable": "Hiện không thể đọc PDF. Hãy dán văn bản JD của bạn để tiếp tục.",
-      "extractionFailed": "Phân tích không thành công. Hãy thử lại với bản nháp đã lưu."
+      "extractionFailed": "Phân tích không thành công. Hãy thử lại với bản nháp đã lưu.",
+      "preparationUnfinished": "Lộ trình chưa được chuẩn bị xong. Hãy xác nhận vị trí lần nữa để thử lại."
     },
     "steps": {
       "ariaLabel": "Tiến trình hồ sơ vị trí",

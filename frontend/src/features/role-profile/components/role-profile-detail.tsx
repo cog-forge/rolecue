@@ -3,7 +3,7 @@ import { ErrorState } from "@/components/ui/error-state";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { isAxiosError } from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -25,7 +25,12 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
-import { confirmRoleProfile } from "../api/confirmation";
+import {
+  awaitRoleConfirmation,
+  confirmationInFlight,
+  forgetConfirmation,
+  rememberConfirmation,
+} from "../api/confirmation";
 import {
   analyzeRoleProfile,
   getRoleProfile,
@@ -82,6 +87,11 @@ export function RoleProfileDetail({
     cache.setQueryData(key, profile);
     void cache.invalidateQueries({ queryKey: roleProfileKeys.lists(user.id) });
   };
+  // A reload aborts the request without an answer while the API keeps preparing: remember it until the API answers.
+  const settleConfirmation = (error: unknown) => {
+    if (!error || (isAxiosError(error) && error.response))
+      forgetConfirmation(id);
+  };
   const review = useMutation({
     mutationFn: async (action: ReviewAction) => {
       if (action.kind === "confirm") setConfirmationPhase("saving");
@@ -89,7 +99,8 @@ export function RoleProfileDetail({
       if (action.kind === "save") return saved;
       update(saved);
       setConfirmationPhase("waiting");
-      const confirmed = await confirmRoleProfile(id, setConfirmationPhase);
+      rememberConfirmation(id);
+      const confirmed = await awaitRoleConfirmation(id, setConfirmationPhase);
       setConfirmationPhase("ready");
       return confirmed;
     },
@@ -97,7 +108,48 @@ export function RoleProfileDetail({
     onError: () => {
       void query.refetch();
     },
+    onSettled: (_data, error) => settleConfirmation(error),
   });
+  const continueAfterConfirmation = () =>
+    openRoadmap(() =>
+      router.push(
+        forPractice
+          ? setupHref(routes.interviews.new.interviewer, {
+              roleProfileId: id,
+            })
+          : routes.roleProfiles.roadmap(id),
+      ),
+    );
+  // This tab started a confirmation and was reloaded before it finished: the API is still preparing the roadmap.
+  const resume = useMutation({
+    mutationFn: async () => {
+      setConfirmationPhase("waiting");
+      const confirmed = await awaitRoleConfirmation(id, setConfirmationPhase);
+      setConfirmationPhase("ready");
+      return confirmed;
+    },
+    onSuccess: (confirmed) => {
+      update(confirmed);
+      continueAfterConfirmation();
+    },
+    onError: () => {
+      void query.refetch();
+    },
+    onSettled: (_data, error) => settleConfirmation(error),
+  });
+  const { mutate: resumeConfirmation } = resume;
+  const resumed = useRef(false);
+  const status = query.data?.status;
+  useEffect(() => {
+    if (!status || resumed.current) return;
+    if (status !== "review") {
+      forgetConfirmation(id);
+      return;
+    }
+    if (!confirmationInFlight(id)) return;
+    resumed.current = true;
+    resumeConfirmation();
+  }, [id, status, resumeConfirmation]);
   const prepare = useMutation({
     mutationFn: () => analyzeRoleProfile(id),
     onSuccess: update,
@@ -105,9 +157,11 @@ export function RoleProfileDetail({
       void query.refetch();
     },
   });
-  const busy = review.isPending || prepare.isPending;
+  const busy = review.isPending || prepare.isPending || resume.isPending;
   const waitingForRoadmap =
-    (review.isPending && review.variables.kind === "confirm") || openingRoadmap;
+    (review.isPending && review.variables.kind === "confirm") ||
+    resume.isPending ||
+    openingRoadmap;
   const profile = query.data;
   const error = review.error ?? prepare.error;
   const staleReview =
@@ -297,6 +351,9 @@ export function RoleProfileDetail({
       {(!reviewing || staleReview) && error && (
         <ErrorState variant="compact" description={roleError(error)} />
       )}
+      {reviewing && resume.error && (
+        <ErrorState variant="compact" description={roleError(resume.error)} />
+      )}
       {reviewing ? (
         <RoleReviewForm
           key={profile.id}
@@ -312,19 +369,7 @@ export function RoleProfileDetail({
           onConfirm={(values) =>
             review.mutateAsync(
               { kind: "confirm", review: values },
-              {
-                onSuccess: () => {
-                  openRoadmap(() =>
-                    router.push(
-                      forPractice
-                        ? setupHref(routes.interviews.new.interviewer, {
-                            roleProfileId: id,
-                          })
-                        : routes.roleProfiles.roadmap(id),
-                    ),
-                  );
-                },
-              },
+              { onSuccess: continueAfterConfirmation },
             )
           }
         />

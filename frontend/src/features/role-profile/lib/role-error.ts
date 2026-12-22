@@ -2,6 +2,7 @@ import { isAxiosError } from "axios";
 import type { useTranslations } from "next-intl";
 import { apiErrorMessage, readApiError } from "@/lib/i18n/api-errors";
 import type { ErrorTranslator } from "@/lib/i18n/api-errors";
+import { PreparationUnfinishedError } from "../api/confirmation";
 
 export type RoleErrorTranslator = ReturnType<
   typeof useTranslations<"candidate.roleProfiles.errors">
@@ -15,6 +16,8 @@ export function roleErrorMessage(
 ) {
   if (isAxiosError(error) && error.code === "ERR_CANCELED")
     return t("canceled");
+  if (error instanceof PreparationUnfinishedError)
+    return t("preparationUnfinished");
   const { code, status } = readApiError(error);
   if (code === "PDF_UNAVAILABLE") return t("pdfUnavailable");
   if (code === "EXTRACTION_FAILED") return t("extractionFailed");

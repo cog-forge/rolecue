@@ -1023,7 +1023,8 @@
       "notReady": "This job description is not ready for that action. Refresh and try again.",
       "generic": "We couldn't complete that step. Please try again.",
       "pdfUnavailable": "PDF reading is unavailable. Paste your JD text to continue.",
-      "extractionFailed": "Analysis failed. Retry your saved draft."
+      "extractionFailed": "Analysis failed. Retry your saved draft.",
+      "preparationUnfinished": "The roadmap was not prepared in time. Confirm the role again to retry."
     },
     "steps": {
       "ariaLabel": "Role Profile progress",
