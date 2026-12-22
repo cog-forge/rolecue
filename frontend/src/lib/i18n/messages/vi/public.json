@@ -188,7 +188,7 @@
     "recruitmentDataTitle": "Bản ghi tuyển dụng",
     "recruitmentDataBody": "Phỏng vấn tuyển dụng sử dụng bản ghi camera và microphone. Ứng viên được thông báo trước khi bắt đầu. Ứng viên xem được trạng thái bản ghi; việc xem lại được giới hạn cho nhà tuyển dụng sở hữu theo quy tắc xem hồ sơ ứng tuyển.",
     "accessTitle": "Lưu giữ và truy cập",
-    "accessBody": "Quyết định sản phẩm quy định xóa bản ghi tuyển dụng sau 90 ngày kể từ quyết định cuối cùng của hồ sơ ứng tuyển. Tác vụ xóa tự động chưa được triển khai. Chi tiết về lưu giữ, truy cập và quyền riêng tư cần được xác nhận trước khi công bố.",
+    "accessBody": "Bản ghi tuyển dụng được tự động xóa sau 90 ngày kể từ quyết định cuối cùng của hồ sơ ứng tuyển. Chi tiết về lưu giữ, truy cập và quyền riêng tư cần được xác nhận trước khi công bố.",
     "termsSectionLabel": "Sử dụng dịch vụ",
     "termsSectionTitle": "Những điều cần biết.",
     "accountTitle": "Tài khoản của bạn",
