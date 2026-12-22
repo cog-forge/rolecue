@@ -97,6 +97,10 @@ describe("list filters", () => {
     ["approved", { status: "open", funded: "false" }],
     ["open", { status: "open", funded: "true" }],
     ["draft", { status: "pending", review_submitted: "false" }],
+    [
+      "withdrawn",
+      { status: "pending", review_submitted: "false", withdrawn: "true" },
+    ],
     ["preparing", { status: "pending", review_submitted: "false" }],
     ["pending", { status: "pending", review_submitted: "true" }],
   ] as const)(

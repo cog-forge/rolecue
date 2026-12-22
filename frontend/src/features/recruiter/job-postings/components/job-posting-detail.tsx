@@ -1,4 +1,5 @@
 "use client";
+import { ConfirmDialog as LeaveConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ErrorState } from "@/components/ui/error-state";
 import { levelLabel } from "../utils/levels";
 
@@ -449,12 +450,14 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
                 ),
               })}
             </span>
-            <span>
-              {t("slots")}{" "}
-              <span className="font-semibold text-foreground tabular-nums">
-                {posting.interview_slot ?? t("notFunded")}
+            {posting.interview_slot == null && (
+              <span>
+                {t("slots")}{" "}
+                <span className="font-semibold text-foreground">
+                  {t("notFunded")}
+                </span>
               </span>
-            </span>
+            )}
             {line && (
               <span className="font-medium text-foreground">{line}</span>
             )}
@@ -861,37 +864,15 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
         />
       )}
 
-      <Dialog
+      <LeaveConfirmDialog
         open={guard.leaving}
-        onOpenChange={(open) => {
-          if (!open) guard.stay();
-        }}
-      >
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{tLeave("title")}</DialogTitle>
-            <DialogDescription>{tLeave("description")}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11 cursor-pointer"
-              onClick={guard.stay}
-            >
-              {tLeave("stay")}
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              className="h-11 cursor-pointer"
-              onClick={guard.leave}
-            >
-              {tLeave("leave")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        title={tLeave("title")}
+        description={tLeave("description")}
+        cancelLabel={tLeave("stay")}
+        confirmLabel={tLeave("leave")}
+        onCancel={guard.stay}
+        onConfirm={guard.leave}
+      />
     </section>
   );
 }

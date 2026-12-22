@@ -196,11 +196,20 @@ test("the dashboard compares this period with the previous one and can change th
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Pipeline" })).toBeVisible();
 
-  await page.getByRole("tab", { name: "7 days" }).click();
+  const from = new Date();
+  from.setDate(from.getDate() - 6);
+  await page
+    .getByLabel("From")
+    .fill(
+      `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, "0")}-${String(from.getDate()).padStart(2, "0")}`,
+    );
   await expect(received).toContainText("Previous 7 days: 8");
   expect(
     api.queries.some(
-      ({ path, query }) => path === "/recruiter/overview" && query.days === "7",
+      ({ path, query }) =>
+        path === "/recruiter/overview" &&
+        Boolean(query.from) &&
+        Boolean(query.to),
     ),
   ).toBe(true);
 });

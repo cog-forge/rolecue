@@ -28,6 +28,11 @@ func (s *recruiterOverviewStub) Get(_ context.Context, id uuid.UUID, _ string, d
 	return overviewdomain.RecruiterOverview{TopPostings: []overviewdomain.RecruiterTopPosting{}}, nil
 }
 
+func (s *recruiterOverviewStub) GetRange(_ context.Context, id uuid.UUID, _ string, _, _ time.Time) (overviewdomain.RecruiterOverview, error) {
+	s.reached, s.caller = true, id
+	return overviewdomain.RecruiterOverview{TopPostings: []overviewdomain.RecruiterTopPosting{}}, nil
+}
+
 // GET /recruiter/overview is for Recruiters: other roles and anonymous callers never reach the handler,
 // a Recruiter does, and the service is asked about the caller and nobody else.
 func TestRecruiterOverviewRouteIsForRecruitersOnly(t *testing.T) {

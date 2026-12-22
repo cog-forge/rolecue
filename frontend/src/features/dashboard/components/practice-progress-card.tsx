@@ -77,7 +77,7 @@ export function PracticeProgressCard({
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-sm text-muted-foreground">{t("latest")}</p>
-              <p className="mt-2 text-5xl font-semibold tracking-tight tabular-nums sm:text-6xl">
+              <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">
                 {latest ? formatScore(latest.score, fmt.number) : "—"}
                 <span className="ml-2 text-lg font-normal tracking-normal text-muted-foreground">
                   / 100
@@ -105,8 +105,8 @@ export function PracticeProgressCard({
           {scored.length ? (
             <>
               <PracticeScoreChart key={window} data={data} />
-              <details className="mt-4 border-t pt-3 text-xs text-muted-foreground">
-                <summary className="min-h-11 cursor-pointer rounded-md py-3 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
+              <details className="mt-2 border-t text-xs text-muted-foreground">
+                <summary className="flex min-h-9 cursor-pointer items-center rounded-md py-2 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
                   {t("scope", { count: recent.length })} · {t("viewValues")}
                 </summary>
                 <ul className="space-y-2 pb-2">

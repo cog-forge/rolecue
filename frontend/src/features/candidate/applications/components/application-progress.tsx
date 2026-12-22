@@ -7,7 +7,7 @@ const labels = ["applied", "review", "interview", "decision"] as const;
 type StepState = "done" | "current" | "ended" | "upcoming";
 
 const barClass: Record<StepState, string> = {
-  done: "bg-foreground/75",
+  done: "bg-emerald-500",
   current: "bg-brand-primary",
   ended: "bg-destructive",
   upcoming: "bg-muted",
@@ -21,7 +21,7 @@ const stepIcon: Record<StepState, LucideIcon> = {
 };
 
 const stepIconClass: Record<StepState, string> = {
-  done: "text-foreground/75",
+  done: "text-emerald-500",
   current: "text-brand-primary-ink",
   ended: "text-destructive",
   upcoming: "text-muted-foreground/60",
@@ -75,7 +75,7 @@ export function ApplicationProgress({
   return (
     <ol
       aria-label={t("label")}
-      className={cn("grid grid-cols-4 gap-2.5", className)}
+      className={cn("grid grid-cols-4 items-start gap-2.5", className)}
     >
       {labels.map((label, i) => {
         const state = states[i];
@@ -92,7 +92,7 @@ export function ApplicationProgress({
             />
             <span
               className={cn(
-                "flex items-center gap-1 text-[11px]",
+                "flex items-center gap-1 text-[11px] whitespace-nowrap",
                 state === "upcoming"
                   ? "text-muted-foreground"
                   : "font-medium text-foreground",
@@ -102,7 +102,7 @@ export function ApplicationProgress({
                 aria-hidden
                 className={cn("size-3 shrink-0", stepIconClass[state])}
               />
-              <span className="min-w-0 [overflow-wrap:normal]">
+              <span className="min-w-0 truncate">
                 {t(`steps.${label}`)}
                 <span className="sr-only">
                   {t("stateAnnounce", { state: t(`state.${state}`) })}

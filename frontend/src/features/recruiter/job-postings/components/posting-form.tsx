@@ -766,7 +766,10 @@ export function PostingForm({
         description={t("details.description")}
       >
         <div className="space-y-2">
-          <label htmlFor="posting-location" className="text-sm font-medium">
+          <label
+            htmlFor="posting-location"
+            className={cn("text-sm font-medium", requiredStar)}
+          >
             {t("details.location")}
           </label>
           <Controller
@@ -799,7 +802,7 @@ export function PostingForm({
         <div className="min-w-0 space-y-2">
           <label
             htmlFor="posting-employment-type"
-            className="text-sm font-medium"
+            className={cn("text-sm font-medium", requiredStar)}
           >
             {t("details.employmentType")}
           </label>
@@ -863,6 +866,7 @@ export function PostingForm({
         </div>
         <TextField
           id="posting-salary-min"
+          required
           label={t("details.salaryMin")}
           placeholder={t("details.salaryMinPlaceholder")}
           inputMode="numeric"
@@ -872,6 +876,7 @@ export function PostingForm({
         />
         <TextField
           id="posting-salary-max"
+          required
           label={t("details.salaryMax")}
           placeholder={t("details.salaryMaxPlaceholder")}
           inputMode="numeric"
@@ -895,6 +900,7 @@ export function PostingForm({
         />
         <TextField
           id="posting-target-questions"
+          required
           label={th("targetLabel")}
           hint={th("targetHelper", { coreQuestions: 8 })}
           placeholder="1–100"

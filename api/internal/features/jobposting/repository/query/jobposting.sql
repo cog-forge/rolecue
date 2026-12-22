@@ -81,6 +81,7 @@ WHERE jp.recruiter_id = @recruiter_id
   AND (sqlc.narg(search)::text IS NULL OR jp.title ILIKE '%' || sqlc.narg(search)::text || '%')
   AND (sqlc.narg(funded)::boolean IS NULL OR (jp.interview_slot IS NOT NULL) = sqlc.narg(funded)::boolean)
   AND (sqlc.narg(review_submitted)::boolean IS NULL OR jp.review_submitted = sqlc.narg(review_submitted)::boolean)
+  AND (sqlc.narg(withdrawn)::boolean IS NULL OR (jp.review_withdrawn_at IS NOT NULL AND NOT jp.review_submitted) = sqlc.narg(withdrawn)::boolean)
 ORDER BY
   CASE WHEN @sort::text = 'updated_asc' THEN jp.updated_at END ASC,
   CASE WHEN @sort::text = 'created_asc' THEN jp.created_at END ASC,
@@ -97,7 +98,8 @@ WHERE jp.recruiter_id = @recruiter_id
   AND (sqlc.narg(statuses)::text[] IS NULL OR jp.status::text = ANY(sqlc.narg(statuses)::text[]))
   AND (sqlc.narg(search)::text IS NULL OR jp.title ILIKE '%' || sqlc.narg(search)::text || '%')
   AND (sqlc.narg(funded)::boolean IS NULL OR (jp.interview_slot IS NOT NULL) = sqlc.narg(funded)::boolean)
-  AND (sqlc.narg(review_submitted)::boolean IS NULL OR jp.review_submitted = sqlc.narg(review_submitted)::boolean);
+  AND (sqlc.narg(review_submitted)::boolean IS NULL OR jp.review_submitted = sqlc.narg(review_submitted)::boolean)
+  AND (sqlc.narg(withdrawn)::boolean IS NULL OR (jp.review_withdrawn_at IS NOT NULL AND NOT jp.review_submitted) = sqlc.narg(withdrawn)::boolean);
 
 -- The row lock serializes an edit with an Admin decision and with question-bank generation, which
 -- locks the same row before saving. Anything read from other tables must be read by a later

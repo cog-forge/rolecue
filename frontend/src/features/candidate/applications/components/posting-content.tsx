@@ -1,5 +1,11 @@
 "use client";
 import { useTranslations } from "next-intl";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   JobDescription,
@@ -36,10 +42,16 @@ export function PostingContent({
             <Skills requirements={posting.requirements} />
           )}
         </section>
-        <section className="space-y-3">
-          <h3 className="text-lg font-semibold">{tBoard("description")}</h3>
-          <JobDescription text={posting.raw_text} />
-        </section>
+        <Accordion type="single" collapsible className="rounded-xl border px-4">
+          <AccordionItem value="description" className="border-b-0">
+            <AccordionTrigger className="cursor-pointer text-lg font-semibold hover:no-underline">
+              {tBoard("description")}
+            </AccordionTrigger>
+            <AccordionContent>
+              <JobDescription text={posting.raw_text} />
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
       </CardContent>
     </Card>
   );

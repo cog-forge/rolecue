@@ -137,3 +137,36 @@ func TestGetStopsAtTheFirstFailingBlock(t *testing.T) {
 		}
 	}
 }
+
+func TestGetRangeUsesTheChosenBoundsAndAnEqualPreviousRange(t *testing.T) {
+	repo := &fakeRepository{}
+	svc := newTestService(t, repo)
+	from := fixedNow.Add(-10 * 24 * time.Hour)
+	to := fixedNow.Add(-3 * 24 * time.Hour)
+	out, err := svc.GetRange(context.Background(), uuid.New(), "recruiter", from, to)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !out.Window.From.Equal(from) || !out.Window.To.Equal(to) || out.Window.Days != 7 {
+		t.Fatalf("window %+v", out.Window)
+	}
+	if !out.PreviousWindow.To.Equal(from) || !out.PreviousWindow.From.Equal(from.Add(-7*24*time.Hour)) {
+		t.Fatalf("previous window %+v", out.PreviousWindow)
+	}
+}
+
+func TestGetRangeClampsTheEndToNowAndRefusesBadRanges(t *testing.T) {
+	svc := newTestService(t, &fakeRepository{})
+	out, err := svc.GetRange(context.Background(), uuid.New(), "recruiter", fixedNow.Add(-48*time.Hour), fixedNow.Add(24*time.Hour))
+	if err != nil || !out.Window.To.Equal(fixedNow) {
+		t.Fatalf("future end not clamped: %+v %v", out.Window, err)
+	}
+	for name, span := range map[string][2]time.Duration{"empty": {-time.Minute, 0}, "too long": {-400 * 24 * time.Hour, 0}, "reversed": {0, -time.Hour}} {
+		if _, err := svc.GetRange(context.Background(), uuid.New(), "recruiter", fixedNow.Add(span[0]), fixedNow.Add(span[1])); err == nil {
+			t.Errorf("%s: want a validation error", name)
+		}
+	}
+	if _, err := svc.GetRange(context.Background(), uuid.New(), "candidate", fixedNow.Add(-48*time.Hour), fixedNow); err == nil {
+		t.Error("a candidate must be refused")
+	}
+}

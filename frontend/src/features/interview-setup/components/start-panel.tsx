@@ -28,7 +28,6 @@ import { AlertCircle, ArrowRight } from "lucide-react";
 import { CoinIcon } from "@/components/icons/coin-icon";
 import { Button } from "@/components/ui/button";
 import { MorphButton } from "@/components/ui/morph-button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { getWallet, walletKeys } from "@/features/billing/api/wallet";
@@ -294,9 +293,7 @@ export function StartPanel({
         : t("label.starting")
       : resume
         ? tSetup("resume.action")
-        : paid
-          ? t("label.startPaid", { cost: fmt.coins(practiceCoins) })
-          : t("label.start");
+        : t("label.start");
   const hint = !micReady
     ? t(`hint.${micHintKeys[readiness]}`)
     : setupBlocked
@@ -359,11 +356,7 @@ export function StartPanel({
     plan.kind === "new" &&
     plan.request.type === "practice" &&
     Boolean(plan.request.focusItemId);
-  const baseLabel = resume
-    ? tSetup("resume.action")
-    : paid
-      ? t("label.startPaid", { cost: fmt.coins(practiceCoins) })
-      : t("label.start");
+  const baseLabel = resume ? tSetup("resume.action") : t("label.start");
   const startButton = (
     <MorphButton
       className={cn("w-full sm:w-auto", practice && "sm:min-w-60")}
@@ -496,27 +489,12 @@ export function StartPanel({
       )}
       {bar(
         paid ? (
-          <dl className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
+          <dl className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2 text-sm">
               <dt className="text-muted-foreground">{t("price")}</dt>
               <dd className="flex items-center gap-1.5 font-semibold tabular-nums">
                 <CoinIcon className="size-4 shrink-0" />
                 {fmt.coins(practiceCoins)}
-              </dd>
-            </div>
-            <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
-              <dt>{t("balance")}</dt>
-              <dd className="font-medium tabular-nums [overflow-wrap:anywhere]">
-                {wallet.isPending ? (
-                  <Skeleton className="h-5 w-16" />
-                ) : wallet.isError ? (
-                  "—"
-                ) : (
-                  t("balanceValue", {
-                    amount:
-                      balance === undefined ? "" : fmt.coinAmount(balance),
-                  })
-                )}
               </dd>
             </div>
           </dl>

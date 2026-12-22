@@ -77,7 +77,6 @@ import { useEmploymentType } from "@/lib/i18n/employment-type";
 // The list and the selected posting sit side by side from Tailwind's lg breakpoint.
 const DESKTOP = "(min-width: 1024px)";
 // How many skills a card previews before "+N".
-const CARD_SKILLS = 4;
 
 function subscribeDesktop(onChange: () => void) {
   const media = window.matchMedia(DESKTOP);
@@ -92,6 +91,9 @@ function useDesktop() {
     () => false,
   );
 }
+
+// Posted salaries are whole VND amounts (tens of millions), so the steps are on that scale.
+const SALARY_STEPS = [10_000_000, 20_000_000, 30_000_000, 50_000_000];
 
 const boardHref = (filters: BoardFilters) =>
   `${routes.jobs}${boardSearch(filters)}`;
@@ -350,11 +352,6 @@ function PostingCard({
     levelText(posting.seniority_level, t),
     salary,
   ].filter(Boolean);
-  const skills = posting.top_skills?.slice(0, CARD_SKILLS) ?? [];
-  const more = Math.max(
-    0,
-    (posting.required_skill_count ?? skills.length) - skills.length,
-  );
   return (
     <li
       aria-current={selected || undefined}
@@ -414,27 +411,6 @@ function PostingCard({
           aria-hidden
         />
       </div>
-      {skills.length > 0 && (
-        <ul
-          aria-label={t("board.skills")}
-          className="mt-3 flex flex-wrap gap-1.5"
-        >
-          {skills.map((skill) => (
-            <li
-              key={skill}
-              className="rounded-md border border-brand-primary/20 bg-brand-secondary/70 px-2 py-0.5 text-xs font-medium text-brand-secondary-foreground [overflow-wrap:anywhere]"
-            >
-              {skill}
-            </li>
-          ))}
-          {more > 0 && (
-            <li className="px-1 py-0.5 text-xs text-muted-foreground">
-              +{fmt.number(more)}
-              <span className="sr-only"> {t("board.moreSkills")}</span>
-            </li>
-          )}
-        </ul>
-      )}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
         <ul
           aria-label={t("board.details")}
@@ -494,6 +470,7 @@ const ALL_FILTER = "__all__";
 function FilterForm({ filters }: { filters: BoardFilters }) {
   const employmentType = useEmploymentType();
   const t = useTranslations("candidate.jobBoard.filters");
+  const fmt = useFormatters();
   const [search, setSearch] = useState(filters.search);
   const user = useSessionUser();
   const [location, setLocation] = useState(filters.location);
@@ -690,9 +667,11 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
           <SelectContent position="popper" align="start">
             <SelectItem value={ALL_FILTER}>{t("salary.all")}</SelectItem>
             <SelectItem value="1">{t("salary.disclosed")}</SelectItem>
-            <SelectItem value="1000">{t("salary.from1000")}</SelectItem>
-            <SelectItem value="2000">{t("salary.from2000")}</SelectItem>
-            <SelectItem value="3000">{t("salary.from3000")}</SelectItem>
+            {SALARY_STEPS.map((step) => (
+              <SelectItem key={step} value={String(step)}>
+                {t("salary.from", { amount: fmt.number(step) })}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
 

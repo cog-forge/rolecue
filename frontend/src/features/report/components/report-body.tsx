@@ -73,9 +73,7 @@ export function ReportBody({
             <FileText className="size-4 shrink-0" aria-hidden="true" />
             {t("eyebrow")}
           </p>
-          <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-[1.75rem] sm:leading-tight">
-            {t(`type.${type}`)}
-          </h1>
+          <h1 className="sr-only">{t(`type.${type}`)}</h1>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
             <ReportStatusBadge status={status} />
             <span className="tabular-nums">
@@ -108,7 +106,9 @@ export function ReportBody({
         <PostSessionDeltaCard interviewId={report.interview_id} />
       )}
 
-      <EndNotice report={report} />
+      {!(report.graded_questions ?? []).some((q) => q.counted_as_zero) && (
+        <EndNotice report={report} />
+      )}
 
       <StatusNotice
         interviewId={report.interview_id}
@@ -338,12 +338,14 @@ function TurnDetails({ item }: { item: ReportQuestion }) {
   const t = useTranslations("candidate.report");
   return (
     <dl className="space-y-3 text-sm leading-relaxed">
-      <div className="space-y-1">
-        <dt className="font-semibold">{t("answer")}</dt>
-        <dd className="wrap-anywhere whitespace-pre-line text-muted-foreground">
-          {item.skipped ? t("skipped") : (item.answer ?? t("noAnswer"))}
-        </dd>
-      </div>
+      {!item.skipped && (
+        <div className="space-y-1">
+          <dt className="font-semibold">{t("answer")}</dt>
+          <dd className="wrap-anywhere whitespace-pre-line text-muted-foreground">
+            {item.answer ?? t("noAnswer")}
+          </dd>
+        </div>
+      )}
       {item.feedback && (
         <div className="space-y-1 rounded-xl border border-primary/15 bg-primary/5 px-3 py-2.5">
           <dt className="font-semibold text-brand-primary-ink">

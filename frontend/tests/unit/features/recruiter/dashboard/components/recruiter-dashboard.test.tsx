@@ -430,23 +430,20 @@ describe("RecruiterDashboard", () => {
     await waitFor(() => expect(received).toHaveTextContent("Up from zero"));
   });
 
-  it("asks for another reporting period and keeps the old figures while it loads", async () => {
+  it("asks for another from-to range and keeps the old figures while it loads", async () => {
     serve({ pending: 1 });
     mount();
     await screen.findByText("Applications received");
-    fireEvent.mouseDown(screen.getByRole("tab", { name: "90 days" }), {
-      button: 0,
+    fireEvent.change(screen.getByLabelText("From"), {
+      target: { value: "2026-01-02" },
     });
     await waitFor(() =>
       expect(mocks.get).toHaveBeenCalledWith("/recruiter/overview", {
-        params: { days: 90 },
+        params: { from: expect.any(String), to: expect.any(String) },
         signal: expect.any(AbortSignal),
       }),
     );
-    expect(screen.getByRole("tab", { name: "90 days" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    expect(screen.getByLabelText("From")).toHaveValue("2026-01-02");
   });
 
   it("ranks the busiest postings and links each to its page, and shows where applications stand", async () => {

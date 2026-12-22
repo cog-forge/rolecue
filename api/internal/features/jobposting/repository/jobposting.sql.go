@@ -78,6 +78,7 @@ WHERE jp.recruiter_id = $1
   AND ($3::text IS NULL OR jp.title ILIKE '%' || $3::text || '%')
   AND ($4::boolean IS NULL OR (jp.interview_slot IS NOT NULL) = $4::boolean)
   AND ($5::boolean IS NULL OR jp.review_submitted = $5::boolean)
+  AND ($6::boolean IS NULL OR (jp.review_withdrawn_at IS NOT NULL AND NOT jp.review_submitted) = $6::boolean)
 `
 
 type CountOwnedPostingsParams struct {
@@ -86,6 +87,7 @@ type CountOwnedPostingsParams struct {
 	Search          *string
 	Funded          *bool
 	ReviewSubmitted *bool
+	Withdrawn       *bool
 }
 
 func (q *Queries) CountOwnedPostings(ctx context.Context, arg CountOwnedPostingsParams) (int64, error) {
@@ -95,6 +97,7 @@ func (q *Queries) CountOwnedPostings(ctx context.Context, arg CountOwnedPostings
 		arg.Search,
 		arg.Funded,
 		arg.ReviewSubmitted,
+		arg.Withdrawn,
 	)
 	var count int64
 	err := row.Scan(&count)
@@ -456,14 +459,15 @@ WHERE jp.recruiter_id = $1
   AND ($3::text IS NULL OR jp.title ILIKE '%' || $3::text || '%')
   AND ($4::boolean IS NULL OR (jp.interview_slot IS NOT NULL) = $4::boolean)
   AND ($5::boolean IS NULL OR jp.review_submitted = $5::boolean)
+  AND ($6::boolean IS NULL OR (jp.review_withdrawn_at IS NOT NULL AND NOT jp.review_submitted) = $6::boolean)
 ORDER BY
-  CASE WHEN $6::text = 'updated_asc' THEN jp.updated_at END ASC,
-  CASE WHEN $6::text = 'created_asc' THEN jp.created_at END ASC,
-  CASE WHEN $6::text = 'created_desc' THEN jp.created_at END DESC,
-  CASE WHEN $6::text = 'title_asc' THEN lower(jp.title) END ASC,
-  CASE WHEN $6::text = 'title_desc' THEN lower(jp.title) END DESC,
+  CASE WHEN $7::text = 'updated_asc' THEN jp.updated_at END ASC,
+  CASE WHEN $7::text = 'created_asc' THEN jp.created_at END ASC,
+  CASE WHEN $7::text = 'created_desc' THEN jp.created_at END DESC,
+  CASE WHEN $7::text = 'title_asc' THEN lower(jp.title) END ASC,
+  CASE WHEN $7::text = 'title_desc' THEN lower(jp.title) END DESC,
   jp.updated_at DESC, jp.created_at DESC, jp.id DESC
-LIMIT $8 OFFSET $7
+LIMIT $9 OFFSET $8
 `
 
 type ListOwnedPostingsParams struct {
@@ -472,6 +476,7 @@ type ListOwnedPostingsParams struct {
 	Search          *string
 	Funded          *bool
 	ReviewSubmitted *bool
+	Withdrawn       *bool
 	Sort            string
 	PageOffset      int32
 	PageLimit       int32
@@ -501,6 +506,7 @@ func (q *Queries) ListOwnedPostings(ctx context.Context, arg ListOwnedPostingsPa
 		arg.Search,
 		arg.Funded,
 		arg.ReviewSubmitted,
+		arg.Withdrawn,
 		arg.Sort,
 		arg.PageOffset,
 		arg.PageLimit,

@@ -3,15 +3,7 @@ import { SkipForward } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Toolbar } from "radix-ui";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 /**
  * "I don't know": passes the open question on purpose, after a confirmation. The caller pauses the
@@ -49,27 +41,22 @@ export function RoomSkip({
           <span className="max-sm:sr-only">{t("action")}</span>
         </Button>
       </Toolbar.Button>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t("title")}</DialogTitle>
-            <DialogDescription>
-              {t(followUp ? "followUp" : "description")}
-            </DialogDescription>
-          </DialogHeader>
-          {discards && (
-            <p className="text-sm text-muted-foreground">{t("discards")}</p>
-          )}
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="outline">{t("stay")}</Button>
-            </DialogClose>
-            <Button onClick={onConfirm} disabled={disabled}>
-              {t("confirm")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={open}
+        tone="warning"
+        icon={SkipForward}
+        title={t("title")}
+        description={
+          <>
+            {t(followUp ? "followUp" : "description")}
+            {discards && <> {t("discards")}</>}
+          </>
+        }
+        cancelLabel={t("stay")}
+        confirmLabel={t("confirm")}
+        onCancel={() => onOpenChange(false)}
+        onConfirm={disabled ? undefined : onConfirm}
+      />
     </>
   );
 }

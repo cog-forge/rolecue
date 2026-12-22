@@ -12,10 +12,16 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { ChevronRight, ClipboardCheck, RefreshCw, X } from "lucide-react";
+import { ChevronRight, ClipboardCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SlidingTabs } from "@/components/ui/sliding-tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { TableSkeleton } from "@/components/ui/skeleton-presets";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
@@ -76,49 +82,39 @@ export function ModerationQueue({ filters }: { filters: QueueFilters }) {
 
   return (
     <section className="mx-auto w-full max-w-6xl space-y-6">
-      <PageHeader
-        title={t("title")}
-        description={t("description")}
-        actions={
-          <Button
-            type="button"
-            variant="outline"
-            className="h-10"
-            disabled={query.isFetching}
-            onClick={() => void query.refetch()}
-          >
-            <RefreshCw
-              className={cn(
-                "size-4",
-                query.isFetching && "motion-safe:animate-spin",
-              )}
-              aria-hidden
-            />
-            {t("refresh")}
-          </Button>
-        }
-      />
+      <PageHeader title={t("title")} description={t("description")} />
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <SlidingTabs
-          aria-label={t("statusFilter")}
-          value={filters.status}
-          onValueChange={(status) =>
-            router.push(
-              queueHref({
-                ...filters,
-                status: status as QueueStatus,
-                page: 1,
-              }),
-              { scroll: false },
-            )
-          }
-          tabs={tabs.map((tab) => ({
-            value: tab,
-            label: tab === "all" ? tCommon("labels.all") : t(`tabs.${tab}`),
-          }))}
-          triggerClassName="min-h-11"
-        />
+        <div className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground">
+          <span id="queue-status-label">{t("statusFilter")}</span>
+          <Select
+            value={filters.status}
+            onValueChange={(status) =>
+              router.push(
+                queueHref({
+                  ...filters,
+                  status: status as QueueStatus,
+                  page: 1,
+                }),
+                { scroll: false },
+              )
+            }
+          >
+            <SelectTrigger
+              aria-labelledby="queue-status-label"
+              className="h-10 w-48 cursor-pointer bg-background text-sm text-foreground"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {tabs.map((tab) => (
+                <SelectItem key={tab} value={tab}>
+                  {tab === "all" ? tCommon("labels.all") : t(`tabs.${tab}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
         <DateFilter key={`${filters.from}-${filters.to}`} filters={filters} />
       </div>
 

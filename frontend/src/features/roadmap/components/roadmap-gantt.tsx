@@ -1,14 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import {
-  ArrowDownRight,
-  ArrowRight,
-  Check,
-  Circle,
-  History,
-  Target,
-} from "lucide-react";
+import { ArrowDownRight, ArrowRight, Check, History } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
@@ -36,13 +29,6 @@ export function RoadmapGantt({ roadmap }: { roadmap: Roadmap }) {
     <div className="overflow-hidden rounded-xl border bg-card">
       <div className="flex flex-wrap items-start justify-between gap-5 border-b p-5 sm:p-6">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            <Target
-              className="size-4 text-brand-primary-ink"
-              aria-hidden="true"
-            />
-            {t("mapEyebrow")}
-          </div>
           <h2 className="text-xl font-semibold tracking-tight">
             {t("mapTitle")}
           </h2>
@@ -169,13 +155,6 @@ export function RoadmapGantt({ roadmap }: { roadmap: Roadmap }) {
           aria-label={t("topicDetails")}
           className="min-w-0 space-y-5 border-t bg-muted/20 p-5 sm:p-6 lg:border-t-0 lg:border-l"
         >
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Circle
-              className="size-3 text-brand-primary-ink"
-              aria-hidden="true"
-            />
-            {t("selectedTopic")}
-          </div>
           <div
             className="t-panel-slide space-y-3"
             data-open="true"

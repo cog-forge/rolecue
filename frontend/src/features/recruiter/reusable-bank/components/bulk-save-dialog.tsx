@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { gooeyToast } from "goey-toast";
@@ -1540,9 +1541,64 @@ function BulkSaveToBankDialogInner({
         </DialogContent>
       </Dialog>
 
+      {/* Partial / unclassified batch: one small confirmation, three clear choices */}
+      <ConfirmDialog
+        open={
+          confirmPromptMode === "partial" ||
+          confirmPromptMode === "none_classified"
+        }
+        tone="primary"
+        title={
+          confirmPromptMode === "partial"
+            ? `Save ${classifiedActiveItems.length} classified ${classifiedActiveItems.length === 1 ? "question" : "questions"}?`
+            : "No questions classified yet"
+        }
+        description={
+          confirmPromptMode === "partial"
+            ? tq("partialDescription", {
+                classified: classifiedActiveItems.length,
+                total: activeSaveItems.length,
+                unclassified: unclassifiedActiveItems.length,
+              })
+            : `None of the ${activeSaveItems.length} questions have Category, Type, and Difficulty assigned yet. Classify at least one question (or click Categorize with AI), or save them all without full classification.`
+        }
+        cancelLabel="Cancel"
+        pending={confirmMut.isPending}
+        onCancel={() => setConfirmPromptMode(null)}
+        confirmLabel={
+          confirmPromptMode === "partial"
+            ? `Save ${classifiedActiveItems.length} classified`
+            : undefined
+        }
+        onConfirm={() => submitSave(true)}
+      >
+        <Button
+          type="button"
+          variant={confirmPromptMode === "partial" ? "outline" : "default"}
+          className="h-10 cursor-pointer"
+          disabled={
+            confirmMut.isPending ||
+            (confirmPromptMode === "partial" && allExceedsCapacity)
+          }
+          title={
+            confirmPromptMode === "partial" && allExceedsCapacity
+              ? tq("saveAllOverCapacity", {
+                  need: allNewToSave,
+                  free: remainingSlots,
+                })
+              : undefined
+          }
+          onClick={() => submitSave(false)}
+        >
+          {confirmMut.isPending
+            ? t("saving")
+            : tq("saveAllAnyway", { count: activeSaveItems.length })}
+        </Button>
+      </ConfirmDialog>
+
       {/* Confirmation / Capacity Overflow popup */}
       <Dialog
-        open={confirmPromptMode !== null}
+        open={confirmPromptMode === "capacity_exceeded"}
         onOpenChange={(isOpen) =>
           !isOpen && !confirmMut.isPending && setConfirmPromptMode(null)
         }

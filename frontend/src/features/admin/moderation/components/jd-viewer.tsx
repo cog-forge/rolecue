@@ -59,21 +59,12 @@ export function JdViewer({
       {file?.isPdf ? (
         <>
           <iframe
-            src={file.url.href}
+            // The browser viewer opens with its page-thumbnail sidebar closed, so the page gets the room.
+            src={`${file.url.href}#navpanes=0`}
             title={t("pdfTitle")}
             referrerPolicy="no-referrer"
             className="h-[70vh] w-full rounded-lg border bg-muted/30"
           />
-          {documentUrl && rawText !== null && (
-            <details className="rounded-lg border p-3 text-sm">
-              <summary className="cursor-pointer rounded-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                {t("textFromPdf")}
-              </summary>
-              <div className="mt-3 max-h-96 overflow-y-auto leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
-                {rawText}
-              </div>
-            </details>
-          )}
         </>
       ) : rawText !== null ? (
         <div
