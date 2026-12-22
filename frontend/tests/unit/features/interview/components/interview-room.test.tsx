@@ -664,8 +664,12 @@ it("asks before leaving, then submits at once and opens the report", async () =>
     name: "Leave and end this interview?",
   });
   expect(dialog).toHaveTextContent("It is not a pause");
-  expect(dialog).toHaveTextContent(
-    "The coins for this practice are not refunded.",
+  // The line waits for this Candidate's practice price, read when Leave opens; this mock answers every GET
+  // with the session, so the price read fails and the default (paid) price keeps the line.
+  await waitFor(() =>
+    expect(dialog).toHaveTextContent(
+      "The coins for this practice are not refunded.",
+    ),
   );
   fireEvent.click(screen.getByRole("button", { name: "Keep interviewing" }));
   expect(mocks.post).not.toHaveBeenCalled();
