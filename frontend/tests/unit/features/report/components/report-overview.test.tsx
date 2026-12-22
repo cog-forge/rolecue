@@ -771,7 +771,8 @@ describe("ReportOverview", () => {
     expect(await screen.findByTestId("question-skipped")).toHaveTextContent(
       "Skipped: counted as 0 points.",
     );
-    expect(screen.getByText("Skipped.")).toBeInTheDocument();
+    // The grading line already says it; the answer block no longer repeats "Skipped.".
+    expect(screen.queryByText("Skipped.")).toBeNull();
     const open = screen.getByTestId("report-unanswered");
     expect(open).toHaveTextContent("What would you change?");
     expect(open).toHaveTextContent("Recording failed");

@@ -68,10 +68,11 @@ const base = {
     { name: "Go", target: "programming_language", type: "required" },
   ],
   location: "Hanoi",
-  employment_type: null as string | null,
-  salary_min: null,
-  salary_max: null,
+  employment_type: "Full-time" as string | null,
+  salary_min: 1000,
+  salary_max: 5000,
   interview_duration: 45,
+  target_question_count: 20,
   interview_slot: null as number | null,
   required_avatar: { id: avatarId, name: "Linh" },
   required_voice: { id: voiceId, name: "Ava" },
@@ -670,7 +671,8 @@ describe("JobPostingDetail", () => {
       "href",
       `/recruiter/job-postings/${postingId}/evaluation`,
     );
-    expect(screen.getByText("Interview slots:")).toHaveTextContent("5");
+    // A funded posting no longer repeats the slot count in its header; the capacity card shows it.
+    expect(screen.queryByText("Interview slots:")).not.toBeInTheDocument();
   });
 
   it("says when interview slots are not funded yet", async () => {

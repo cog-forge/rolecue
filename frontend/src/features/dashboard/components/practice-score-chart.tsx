@@ -38,7 +38,7 @@ export function PracticeScoreChart({ data }: { data: ScorePoint[] }) {
           color: "var(--brand-primary)",
         },
       }}
-      className="mt-6 h-48 w-full aspect-auto sm:h-52 [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground"
+      className="mt-3 h-40 w-full aspect-auto sm:h-44 [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground"
       aria-label={t("chartLabel")}
     >
       <AreaChart

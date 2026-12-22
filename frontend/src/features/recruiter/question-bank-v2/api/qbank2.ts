@@ -82,7 +82,8 @@ export const searchQuestions = (req: SearchRequest, signal?: AbortSignal) =>
 
 export const getFields = (signal?: AbortSignal) =>
   get<{ fields: FieldDescriptor[] }>(`${BASE}/fields`, signal).then(
-    (d) => d.fields,
+    // Questions are deleted, not archived, so status is no longer a field to filter on.
+    (d) => d.fields.filter((f) => f.key !== "status"),
   );
 
 export const setPinnedFields = (keys: string[]) =>

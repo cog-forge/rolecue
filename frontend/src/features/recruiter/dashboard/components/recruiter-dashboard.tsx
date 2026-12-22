@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { CapacityNotice } from "@/features/recruiter/question-bank-v2/components/capacity-notice";
 import { ErrorState } from "@/components/ui/error-state";
-import { SlidingTabs } from "@/components/ui/sliding-tabs";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
@@ -36,9 +36,9 @@ import {
 } from "../api/dashboard";
 import { getRecruiterOverview, overviewKeys } from "../api/overview";
 import {
-  defaultOverviewDays,
-  overviewDays,
-  type OverviewDays,
+  defaultRangeDays,
+  MAX_RANGE_DAYS,
+  type OverviewRange,
 } from "../schemas/overview-schema";
 import { percentChange, pointChange } from "../utils/compare";
 import { ActivityCard } from "./activity-card";
@@ -73,10 +73,14 @@ export function RecruiterDashboard() {
   const fmt = useFormatters();
   const user = useSessionUser();
   const cache = useQueryClient();
-  const [days, setDays] = useState<OverviewDays>(defaultOverviewDays);
+  const [range, setRange] = useState<OverviewRange>(() => ({
+    from: dayKey(daysAgo(defaultRangeDays - 1)),
+    to: dayKey(daysAgo(0)),
+  }));
+  const days = inclusiveDays(range);
   const overview = useQuery({
-    queryKey: overviewKeys.window(user.id, days),
-    queryFn: ({ signal }) => getRecruiterOverview(days, signal),
+    queryKey: overviewKeys.window(user.id, range),
+    queryFn: ({ signal }) => getRecruiterOverview(range, signal),
     placeholderData: keepPreviousData,
     ...queryOptions,
   });
@@ -183,18 +187,12 @@ export function RecruiterDashboard() {
         title={t("title")}
         description={t("description")}
         actions={
-          <SlidingTabs
-            variant="pill"
-            aria-label={t("window.label")}
-            value={String(days)}
-            onValueChange={(value) => setDays(Number(value) as OverviewDays)}
-            tabs={overviewDays.map((option) => ({
-              value: String(option),
-              label: t("window.option", { days: option }),
-            }))}
-            className="w-auto"
-            listClassName="h-auto w-auto bg-muted/60 p-1"
-            triggerClassName="h-auto min-h-9 flex-none px-3 py-1.5 text-xs font-medium"
+          <RangePicker
+            label={t("window.label")}
+            fromLabel={t("window.from")}
+            toLabel={t("window.to")}
+            range={range}
+            onChange={setRange}
           />
         }
       />
@@ -331,5 +329,71 @@ export function RecruiterDashboard() {
       )}
       {!denied && <AccountUsageCard />}
     </section>
+  );
+}
+
+const DAY_MS = 86_400_000;
+const todayStart = () => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+};
+const daysAgo = (n: number) => new Date(todayStart() - n * DAY_MS);
+const dayKey = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const dayTime = (key: string) => new Date(`${key}T00:00:00`).getTime();
+const inclusiveDays = (range: OverviewRange) =>
+  Math.round((dayTime(range.to) - dayTime(range.from)) / DAY_MS) + 1;
+
+// From and to are calendar days, both included; the earlier one can never pass the later one, and the
+// range stays inside what the API accepts.
+function RangePicker({
+  label,
+  fromLabel,
+  toLabel,
+  range,
+  onChange,
+}: {
+  label: string;
+  fromLabel: string;
+  toLabel: string;
+  range: OverviewRange;
+  onChange: (range: OverviewRange) => void;
+}) {
+  const today = dayKey(daysAgo(0));
+  const earliest = dayKey(daysAgo(MAX_RANGE_DAYS - 1));
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="flex flex-wrap items-end gap-2 text-xs font-medium text-muted-foreground"
+    >
+      <label className="grid gap-1">
+        {fromLabel}
+        <Input
+          type="date"
+          value={range.from}
+          min={earliest}
+          max={range.to}
+          onChange={(e) =>
+            e.target.value && onChange({ ...range, from: e.target.value })
+          }
+          className="h-9 w-40 text-sm text-foreground"
+        />
+      </label>
+      <label className="grid gap-1">
+        {toLabel}
+        <Input
+          type="date"
+          value={range.to}
+          min={range.from}
+          max={today}
+          onChange={(e) =>
+            e.target.value && onChange({ ...range, to: e.target.value })
+          }
+          className="h-9 w-40 text-sm text-foreground"
+        />
+      </label>
+    </div>
   );
 }

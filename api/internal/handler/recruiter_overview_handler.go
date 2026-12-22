@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"time"
 
 	overviewdomain "github.com/cog-forge/rolecue/api/internal/features/recruiteroverview/domain"
 	"github.com/cog-forge/rolecue/api/internal/middleware"
@@ -13,6 +14,7 @@ import (
 
 type RecruiterOverviewService interface {
 	Get(ctx context.Context, recruiterID uuid.UUID, role string, days int) (overviewdomain.RecruiterOverview, error)
+	GetRange(ctx context.Context, recruiterID uuid.UUID, role string, from, to time.Time) (overviewdomain.RecruiterOverview, error)
 }
 
 type RecruiterOverviewHandler struct{ service RecruiterOverviewService }
@@ -28,6 +30,8 @@ func NewRecruiterOverviewHandler(service RecruiterOverviewService) *RecruiterOve
 // @Produce json
 // @Security SessionCookie
 // @Param days query int false "Window in days" Enums(7, 30, 90) default(30)
+// @Param from query string false "Start of a custom range (RFC 3339). Send with to; replaces days" format(date-time)
+// @Param to query string false "End of a custom range (RFC 3339), clamped to now. Send with from; replaces days" format(date-time)
 // @Success 200 {object} response.Envelope{data=domain.RecruiterOverview}
 // @Failure 400 {object} response.Envelope
 // @Failure 401 {object} response.Envelope
@@ -40,6 +44,17 @@ func (h *RecruiterOverviewHandler) Get(c *gin.Context) {
 		response.Error(c, apperror.New(apperror.CodeInvalidToken, "authentication required"))
 		return
 	}
+	if from, to, custom, ok := overviewRange(c); !ok {
+		return
+	} else if custom {
+		result, err := h.service.GetRange(c.Request.Context(), user.ID, user.Role, from, to)
+		if err != nil {
+			response.Error(c, err)
+			return
+		}
+		response.OK(c, result)
+		return
+	}
 	days, ok := adminOverviewDays(c)
 	if !ok {
 		return
@@ -50,4 +65,27 @@ func (h *RecruiterOverviewHandler) Get(c *gin.Context) {
 		return
 	}
 	response.OK(c, result)
+}
+
+// overviewRange reads the optional custom range: from and to together, each once, as RFC 3339 times, and not
+// together with days. A partial or malformed range is a validation error.
+func overviewRange(c *gin.Context) (from, to time.Time, custom, ok bool) {
+	rawFrom, hasFrom := c.GetQueryArray("from")
+	rawTo, hasTo := c.GetQueryArray("to")
+	if !hasFrom && !hasTo {
+		return from, to, false, true
+	}
+	fail := func() (time.Time, time.Time, bool, bool) {
+		response.Error(c, apperror.New(apperror.CodeValidation, "from and to must both be given once as RFC 3339 times, without days"))
+		return time.Time{}, time.Time{}, false, false
+	}
+	if _, hasDays := c.GetQueryArray("days"); hasDays || len(rawFrom) != 1 || len(rawTo) != 1 {
+		return fail()
+	}
+	from, errFrom := time.Parse(time.RFC3339, rawFrom[0])
+	to, errTo := time.Parse(time.RFC3339, rawTo[0])
+	if errFrom != nil || errTo != nil {
+		return fail()
+	}
+	return from, to, true, true
 }

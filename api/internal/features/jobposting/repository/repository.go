@@ -186,12 +186,12 @@ func (r *Repository) List(ctx context.Context, recruiterID uuid.UUID, filter dom
 		statuses = append(statuses, string(status))
 	}
 	rows, err := r.queries.ListOwnedPostings(ctx, ListOwnedPostingsParams{
-		RecruiterID: recruiterID, Statuses: statuses, Search: filter.Search, Funded: filter.Funded, ReviewSubmitted: filter.ReviewSubmitted, Sort: filter.Sort, PageLimit: filter.Limit, PageOffset: filter.Offset,
+		RecruiterID: recruiterID, Statuses: statuses, Search: filter.Search, Funded: filter.Funded, ReviewSubmitted: filter.ReviewSubmitted, Withdrawn: filter.Withdrawn, Sort: filter.Sort, PageLimit: filter.Limit, PageOffset: filter.Offset,
 	})
 	if err != nil {
 		return nil, 0, persistenceError(err)
 	}
-	total, err := r.queries.CountOwnedPostings(ctx, CountOwnedPostingsParams{RecruiterID: recruiterID, Statuses: statuses, Search: filter.Search, Funded: filter.Funded, ReviewSubmitted: filter.ReviewSubmitted})
+	total, err := r.queries.CountOwnedPostings(ctx, CountOwnedPostingsParams{RecruiterID: recruiterID, Statuses: statuses, Search: filter.Search, Funded: filter.Funded, ReviewSubmitted: filter.ReviewSubmitted, Withdrawn: filter.Withdrawn})
 	if err != nil {
 		return nil, 0, persistenceError(err)
 	}

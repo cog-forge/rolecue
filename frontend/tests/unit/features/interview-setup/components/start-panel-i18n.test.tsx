@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, AxiosHeaders } from "axios";
@@ -77,7 +77,7 @@ beforeEach(() => {
   mocks.post.mockReset();
 });
 
-it("shows the cost in xu, the balance, and a Vietnamese start button", async () => {
+it("shows the cost in xu, and a Vietnamese start button", async () => {
   wallet(1500);
   renderPanel();
   expect(
@@ -85,9 +85,11 @@ it("shows the cost in xu, the balance, and a Vietnamese start button", async () 
   ).toBeInTheDocument();
   // The price section appears once the live price is known (GET /public/pricing).
   expect(await screen.findByText("Giá")).toBeInTheDocument();
-  expect(await screen.findByText("1.500 xu")).toBeInTheDocument();
+  expect(await screen.findByText("5 xu")).toBeInTheDocument();
+  // The balance is not repeated in the bar.
+  expect(screen.queryByText("1.500 xu")).not.toBeInTheDocument();
   expect(
-    screen.getByRole("button", { name: "Bắt đầu phỏng vấn · 5 xu" }),
+    screen.getByRole("button", { name: "Bắt đầu phỏng vấn" }),
   ).toBeEnabled();
 });
 
@@ -104,7 +106,7 @@ it("explains a missing microphone and a short balance in Vietnamese", async () =
     screen.getByText("Hãy bật tiếng micro để bắt đầu."),
   ).toBeInTheDocument();
   expect(
-    screen.getByRole("button", { name: "Bắt đầu phỏng vấn · 5 xu" }),
+    screen.getByRole("button", { name: "Bắt đầu phỏng vấn" }),
   ).toBeDisabled();
 });
 
@@ -123,7 +125,10 @@ it("translates a refused start by its code, never the server text", async () => 
     }),
   );
   renderPanel();
-  await screen.findByText("9 xu");
+  await screen.findByText("5 xu");
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  });
   fireEvent.click(screen.getByRole("button", { name: /Bắt đầu phỏng vấn/ }));
   await waitFor(() =>
     expect(screen.getByRole("alert")).toHaveTextContent(

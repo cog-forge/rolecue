@@ -1,8 +1,9 @@
 import { z } from "zod";
 
-export const overviewDays = [7, 30, 90] as const;
-export type OverviewDays = (typeof overviewDays)[number];
-export const defaultOverviewDays: OverviewDays = 30;
+// A reporting period is a from-to range of calendar days (inclusive), not a fixed 7/30/90 choice.
+export const MAX_RANGE_DAYS = 365;
+export const defaultRangeDays = 30;
+export type OverviewRange = { from: string; to: string };
 
 const count = z.number().int().nonnegative();
 const windowSchema = z.object({

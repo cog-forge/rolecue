@@ -27,7 +27,6 @@
       },
       "emptyHint": "Các tin mới sẽ xuất hiện tại đây khi nhà tuyển dụng gửi lên.",
       "resetFilters": "Đặt lại bộ lọc",
-      "refresh": "Làm mới",
       "oneRecruiter": "Đang hiển thị một nhà tuyển dụng.",
       "showAllRecruiters": "Hiện tất cả nhà tuyển dụng",
       "loading": "Đang tải tin tuyển dụng…",
@@ -204,7 +203,6 @@
       "openInNewTab": "Mở trong tab mới",
       "openInNewTabSr": "(tệp mô tả công việc)",
       "pdfTitle": "Tệp PDF mô tả công việc",
-      "textFromPdf": "Văn bản đọc từ tệp PDF",
       "textLabel": "Nội dung mô tả công việc",
       "notPdf": "Mô tả công việc này không phải tệp PDF nên không thể hiển thị tại đây. Hãy mở trong tab mới để đọc.",
       "missing": "Không tìm thấy mô tả công việc của tin này nên không thể hiển thị. Hãy từ chối tin và yêu cầu nhà tuyển dụng gửi lại."

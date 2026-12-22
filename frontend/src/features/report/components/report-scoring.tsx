@@ -70,10 +70,10 @@ export function ScoringSummary({
   );
   const zeroedNote = zeroed.length > 0 && (
     <p
-      className="flex max-w-prose items-start gap-2 rounded-lg bg-amber-500/15 p-3 text-sm leading-relaxed text-amber-800 dark:text-amber-300"
+      className="flex items-center gap-2.5 rounded-lg bg-amber-500/15 px-3.5 py-3 text-sm leading-relaxed text-amber-800 dark:text-amber-300"
       data-testid="unanswered-counted-zero"
     >
-      <TriangleAlert className="mt-1 size-4 shrink-0" aria-hidden="true" />
+      <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
       {t("countedZeroSummary", {
         count: zeroed.length,
         numbers: fmt.list(

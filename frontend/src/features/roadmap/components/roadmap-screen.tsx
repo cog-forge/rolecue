@@ -13,7 +13,6 @@ import {
   ChartGantt,
   Clock,
   LoaderCircle,
-  RefreshCw,
   RotateCcw,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -130,27 +129,6 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
             />
             {t("backToProfile")}
           </Link>
-          <Button
-            type="button"
-            variant="ghost"
-            className="h-auto min-h-11 min-w-11 rounded-xl px-3 py-2 text-muted-foreground"
-            aria-label={t("refresh")}
-            title={t("refresh")}
-            disabled={running || query.isFetching}
-            aria-busy={query.isFetching}
-            onClick={() => {
-              prepare.reset();
-              void query.refetch();
-            }}
-          >
-            <RefreshCw
-              className={
-                query.isFetching ? "motion-safe:animate-spin" : undefined
-              }
-              aria-hidden="true"
-            />
-            <span className="hidden sm:inline">{t("refresh")}</span>
-          </Button>
         </div>
         <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
           {t("heading")}

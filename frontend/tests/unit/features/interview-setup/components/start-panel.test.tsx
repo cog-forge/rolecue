@@ -5,6 +5,7 @@ import {
   screen,
   waitFor,
   within,
+  act,
 } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -104,6 +105,14 @@ function notReady(blockers: unknown, details = true) {
   });
 }
 
+// The bar shows the price only; the balance is read behind it, so give the wallet request a moment to land.
+async function priceLoaded(options?: { timeout: number }) {
+  const price = await screen.findByText("5 coins", {}, options);
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  });
+  return price;
+}
 function wallet(balance: number) {
   mocks.get.mockImplementation((url: string) =>
     url === "/wallet"
@@ -195,11 +204,9 @@ describe("a new practice interview", () => {
     });
     const view = renderPanel(practice, "not-ready");
     // The price (GET /public/pricing) and the balance (GET /wallet) both load before the panel shows them.
-    expect(
-      await screen.findByText("9 coins", {}, { timeout: 4000 }),
-    ).toBeInTheDocument();
+    expect(await priceLoaded({ timeout: 4000 })).toBeInTheDocument();
     expect(screen.getByText("5 coins")).toBeInTheDocument();
-    expect(startButton()).toHaveAccessibleName("Start interview · 5 coins");
+    expect(startButton()).toHaveAccessibleName("Start interview");
     expect(startButton()).toBeDisabled();
     expect(
       screen.getByText("Turn on your microphone to start."),
@@ -229,7 +236,7 @@ describe("a new practice interview", () => {
     renderPanel(practice);
     expect(await screen.findByText(/1 more coin\b/)).toBeInTheDocument();
     expect(screen.getByText("7 coins")).toBeInTheDocument();
-    expect(startButton()).toHaveAccessibleName("Start interview · 7 coins");
+    expect(startButton()).toHaveAccessibleName("Start interview");
     expect(startButton()).toBeDisabled();
   });
 
@@ -237,7 +244,7 @@ describe("a new practice interview", () => {
     walletAndPrice(7, 7);
     renderPanel(practice);
     await waitFor(() => expect(startButton()).toBeEnabled());
-    expect(startButton()).toHaveAccessibleName("Start interview · 7 coins");
+    expect(startButton()).toHaveAccessibleName("Start interview");
     expect(screen.queryByText(/more coin/)).toBeNull();
   });
 
@@ -281,7 +288,7 @@ describe("a new practice interview", () => {
         data: { success: true, data: session() },
       });
     renderPanel(practice);
-    await screen.findByText("9 coins");
+    await priceLoaded();
     fireEvent.click(startButton());
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "You won't be charged twice.",
@@ -309,7 +316,7 @@ describe("a new practice interview", () => {
         data: { success: true, data: session() },
       });
     renderPanel(practice);
-    await screen.findByText("9 coins");
+    await priceLoaded();
     fireEvent.click(startButton());
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Your interview questions are still being prepared.",
@@ -326,7 +333,7 @@ describe("a new practice interview", () => {
     wallet(9);
     mocks.post.mockRejectedValue(apiFailure(422, "INSUFFICIENT_BALANCE"));
     renderPanel(practice);
-    await screen.findByText("9 coins");
+    await priceLoaded();
     fireEvent.click(startButton());
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("You need 5 coins");
@@ -341,7 +348,7 @@ describe("a new practice interview", () => {
       apiFailure(400, "VALIDATION_ERROR", "avatar not found"),
     );
     renderPanel(practice);
-    await screen.findByText("9 coins");
+    await priceLoaded();
     fireEvent.click(startButton());
     expect(
       await screen.findByRole("link", { name: "Change interviewer" }),
@@ -510,7 +517,9 @@ it("asks to continue a server-returned general session when a focused start race
       focusItemId: applicationId,
     },
   });
-  const control = await screen.findByRole("button", { name: /Start.*5/ });
+  const control = await screen.findByRole("button", {
+    name: /^Start interview/,
+  });
   await waitFor(() => expect(control).toBeEnabled());
   fireEvent.click(control);
   await screen.findByRole("dialog");
@@ -526,7 +535,7 @@ describe("the saved setup's readiness", () => {
   it("keeps Start off with a hint while the setup is not ready", async () => {
     wallet(9);
     renderPanel(practice, "ready", undefined, false);
-    expect(await screen.findByText("9 coins")).toBeInTheDocument();
+    expect(await priceLoaded()).toBeInTheDocument();
     expect(startButton()).toBeDisabled();
     expect(screen.getByText("Finish your setup to start.")).toBeInTheDocument();
   });
@@ -534,7 +543,7 @@ describe("the saved setup's readiness", () => {
   it("starts once the setup is ready", async () => {
     wallet(9);
     renderPanel(practice, "ready", undefined, true);
-    expect(await screen.findByText("9 coins")).toBeInTheDocument();
+    expect(await priceLoaded()).toBeInTheDocument();
     expect(startButton()).toBeEnabled();
     expect(
       screen.queryByText("Finish your setup to start."),
@@ -555,7 +564,7 @@ describe("a start the saved setup refuses (SETUP_NOT_READY)", () => {
     );
     const view = renderPanel(practice);
     view.client.setQueryData(key, practiceView({ ready: true, blockers: [] }));
-    expect(await screen.findByText("9 coins")).toBeInTheDocument();
+    expect(await priceLoaded()).toBeInTheDocument();
     fireEvent.click(startButton());
     expect(
       await screen.findByText(/setup isn't ready, so nothing was started/),
@@ -583,7 +592,7 @@ describe("a start the saved setup refuses (SETUP_NOT_READY)", () => {
     mocks.post.mockRejectedValue(notReady(null, false));
     const view = renderPanel(practice);
     view.client.setQueryData(key, practiceView({ ready: true, blockers: [] }));
-    expect(await screen.findByText("9 coins")).toBeInTheDocument();
+    expect(await priceLoaded()).toBeInTheDocument();
     fireEvent.click(startButton());
     expect(
       await screen.findByText(/setup isn't ready, so nothing was started/),
@@ -593,11 +602,11 @@ describe("a start the saved setup refuses (SETUP_NOT_READY)", () => {
 });
 
 describe("the start bar", () => {
-  it("keeps the price, the balance and the one action together in the bar", async () => {
+  it("keeps the price and the one action together in the bar", async () => {
     wallet(9);
     renderPanel(practice);
     const bar = screen.getByRole("region", { name: "Start your interview" });
-    expect(await within(bar).findByText("9 coins")).toBeInTheDocument();
+    await priceLoaded();
     expect(within(bar).getByText("5 coins")).toBeInTheDocument();
     expect(
       within(bar).getByRole("button", { name: /Start interview/ }),
@@ -610,7 +619,7 @@ describe("the start bar", () => {
     let finish!: (value: unknown) => void;
     mocks.post.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     renderPanel(practice);
-    await screen.findByText("9 coins");
+    await priceLoaded();
     fireEvent.click(startButton());
     const busy = await screen.findByRole("button", { name: "Starting…" });
     expect(busy).toHaveAttribute("aria-busy", "true");

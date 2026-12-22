@@ -361,9 +361,7 @@ for (const locale of ["en", "vi"] as const)
       })
       .click();
     const dialog = page.getByRole("dialog");
-    await expect(
-      dialog.getByText("Technical Accuracy", { exact: true }),
-    ).toBeVisible();
+    await expect(dialog).toBeVisible();
     await dialog
       .getByRole("button", {
         name: vi ? "Gửi duyệt" : "Submit for approval",

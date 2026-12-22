@@ -27,7 +27,6 @@
       },
       "emptyHint": "New submissions appear here as recruiters send them.",
       "resetFilters": "Reset filters",
-      "refresh": "Refresh",
       "oneRecruiter": "Showing one recruiter.",
       "showAllRecruiters": "Show all recruiters",
       "loading": "Loading job postings…",
@@ -204,7 +203,6 @@
       "openInNewTab": "Open in new tab",
       "openInNewTabSr": "(job description file)",
       "pdfTitle": "Job description PDF",
-      "textFromPdf": "Text read from the PDF",
       "textLabel": "Job description text",
       "notPdf": "This job description isn't a PDF, so it can't be shown here. Open it in a new tab to read it.",
       "missing": "The job description for this posting can't be found, so it can't be shown. Reject the posting and ask the recruiter to submit it again."
