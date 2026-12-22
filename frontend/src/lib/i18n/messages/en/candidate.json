@@ -1981,6 +1981,12 @@
           "approved": "Approved",
           "rejected": "Not selected"
         }
+      },
+      "device": {
+        "handheldTitle": "Use a computer for this interview",
+        "handheldBody": "The interview room is designed for desktop browsers. On a phone, a tablet or a narrow window the 3D interviewer may not load and answering is harder. You can still continue.",
+        "noWebglTitle": "This browser cannot show the 3D interviewer",
+        "noWebglBody": "3D graphics (WebGL) are turned off or not supported, so the room uses a simpler view. Turn on hardware acceleration, or use Chrome or Edge on a computer, for the full room."
       }
     },
     "startPanel": {

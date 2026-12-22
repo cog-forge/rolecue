@@ -1981,6 +1981,12 @@
           "approved": "Đã được duyệt",
           "rejected": "Không được chọn"
         }
+      },
+      "device": {
+        "handheldTitle": "Nên dùng máy tính cho buổi phỏng vấn này",
+        "handheldBody": "Phòng phỏng vấn được thiết kế cho trình duyệt trên máy tính. Trên điện thoại, máy tính bảng hoặc cửa sổ hẹp, người phỏng vấn 3D có thể không tải được và việc trả lời sẽ khó hơn. Bạn vẫn có thể tiếp tục.",
+        "noWebglTitle": "Trình duyệt này không hiển thị được người phỏng vấn 3D",
+        "noWebglBody": "Đồ họa 3D (WebGL) đang tắt hoặc không được hỗ trợ, nên phòng sẽ dùng giao diện đơn giản hơn. Hãy bật tăng tốc phần cứng, hoặc dùng Chrome hay Edge trên máy tính để có đầy đủ phòng phỏng vấn."
       }
     },
     "startPanel": {

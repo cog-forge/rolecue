@@ -55,6 +55,7 @@ import { CandidateApplicationStatusBadge } from "@/features/candidate/applicatio
 import { ShortWindowNotice } from "@/features/candidate/applications/components/short-window-notice";
 import { useNow } from "@/features/candidate/applications/utils/use-now";
 import { AvatarPortrait } from "./avatar-portrait";
+import { DeviceNotice } from "./device-notice";
 import { PreflightCheck, type MicrophoneReadiness } from "./preflight-check";
 import { PracticeProgress, ResumeCallout } from "./resume-callout";
 import { RecruitmentEnvironment } from "./recruitment-environment";
@@ -516,6 +517,7 @@ function PracticeReadiness({
           onPaymentReturn={onPaymentReturn}
         />
       </Suspense>
+      <DeviceNotice />
       <div className="grid gap-4 md:grid-cols-2">
         {summary}
         <div className="grid min-w-0 rounded-2xl border bg-card p-4 sm:p-5">
@@ -750,6 +752,7 @@ function RecruitmentReadiness({
     <section className="space-y-8">
       {back}
       {header}
+      {!blocked && <DeviceNotice />}
       {!inProgress && !blocked && (
         <RecruitmentEnvironment applicationId={applicationId} setup={setup} />
       )}
