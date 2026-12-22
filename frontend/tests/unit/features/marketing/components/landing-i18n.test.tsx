@@ -120,7 +120,7 @@ it("renders the FAQ in Vietnamese and opens an answer", async () => {
   fireEvent.click(question);
   await waitFor(() =>
     expect(
-      screen.getByText(/Bắt đầu một buổi luyện tập tốn 5 coin/),
+      screen.getByText(/Bắt đầu một buổi luyện tập tốn 5 xu/),
     ).toBeVisible(),
   );
 });

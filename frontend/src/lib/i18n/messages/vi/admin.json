@@ -1325,7 +1325,7 @@
   },
   "businessSettings": {
     "title": "Cấu hình nghiệp vụ",
-    "description": "Đặt giá bằng coin, số câu hỏi và thời gian chờ của phiên phỏng vấn.",
+    "description": "Đặt giá bằng xu, số câu hỏi và thời gian chờ của phiên phỏng vấn.",
     "status": {
       "version": "Phiên bản {version}",
       "notSaved": "Chưa lưu lần nào",
@@ -1347,7 +1347,7 @@
     "groups": {
       "prices": {
         "title": "Giá",
-        "description": "Giá bằng coin cho phỏng vấn, chỗ lưu avatar và sản phẩm trên chợ."
+        "description": "Giá bằng xu cho phỏng vấn, chỗ lưu avatar và sản phẩm trên chợ."
       },
       "interview": {
         "title": "Nội dung phỏng vấn",
@@ -1363,7 +1363,7 @@
       }
     },
     "units": {
-      "coins": "coin",
+      "coins": "xu",
       "count": "câu hỏi",
       "minutes": "phút",
       "followUps": "câu đào sâu",

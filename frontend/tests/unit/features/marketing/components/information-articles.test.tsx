@@ -92,8 +92,8 @@ describe("pricing copy", () => {
       <InformationArticles ids={["practice", "recruitment", "avatar"]} />,
       "vi",
     );
-    expect(await screen.findByText("Luyện tập · 6 coin")).toBeInTheDocument();
-    expect(screen.getByText("Tuyển dụng · 3 coin mỗi lượt")).toBeVisible();
-    expect(screen.getByText("Lưu avatar · 4 coin mỗi chỗ")).toBeVisible();
+    expect(await screen.findByText("Luyện tập · 6 xu")).toBeInTheDocument();
+    expect(screen.getByText("Tuyển dụng · 3 xu mỗi lượt")).toBeVisible();
+    expect(screen.getByText("Lưu avatar · 4 xu mỗi chỗ")).toBeVisible();
   });
 });
