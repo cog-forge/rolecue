@@ -378,7 +378,9 @@ describe("PostingReview", () => {
     expect(screen.getByText("Cog Forge")).toBeInTheDocument();
     expect(screen.getByText("30 phút")).toBeInTheDocument();
     expect(screen.getByText("1.500 – 2.500")).toBeInTheDocument();
-    expect(screen.getByText(/12 thg 10, 2026.*UTC/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/(UTC|GMT[+-]\d{1,2}).*1[23] thg 10, 2026/),
+    ).toBeInTheDocument();
     const decision = screen.getByRole("region", { name: "Quyết định" });
     expect(within(decision).getByText("câu hỏi cốt lõi")).toBeInTheDocument();
     expect(

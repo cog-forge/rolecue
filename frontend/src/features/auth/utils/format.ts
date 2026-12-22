@@ -12,8 +12,8 @@ export function securityDate(
   t: SecurityTranslator,
 ) {
   if (!value) return t("unavailable");
-  const text = fmt.date(value, "calendarDayTime");
-  return text ? t("format.utc", { date: text }) : t("unavailable");
+  // The viewer's own time zone, named ("GMT+7"), like every other moment in the app (U21).
+  return fmt.date(value, "moment") || t("unavailable");
 }
 
 export function securityDay(

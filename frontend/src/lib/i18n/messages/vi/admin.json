@@ -106,7 +106,6 @@
         "title": "Chi tiết tin tuyển dụng",
         "recruiter": "Nhà tuyển dụng",
         "created": "Ngày tạo",
-        "createdAt": "{date} UTC",
         "company": "Công ty",
         "seniority": "Cấp bậc",
         "location": "Địa điểm",
