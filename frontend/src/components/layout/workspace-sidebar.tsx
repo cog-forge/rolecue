@@ -120,7 +120,10 @@ export function WorkspaceSidebar({
                 <span className="block text-lg font-bold tracking-tight">
                   RoleCue
                 </span>
-                <span className="block text-xs wrap-break-word text-muted-foreground">
+                <span
+                  className="block truncate text-xs text-muted-foreground"
+                  title={t("workspaceOf", { role: user.role })}
+                >
                   {t("workspaceOf", { role: user.role })}
                 </span>
               </span>

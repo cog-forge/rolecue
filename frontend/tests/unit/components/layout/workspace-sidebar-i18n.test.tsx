@@ -100,7 +100,8 @@ describe("workspace sidebar", () => {
     expect(
       within(nav).getByRole("link", { name: "Đơn ứng tuyển của tôi" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Không gian ứng viên")).toBeInTheDocument();
+    // The workspace subtitle under the logo (the user card names the role as well).
+    expect(screen.getByTitle("Ứng viên")).toHaveTextContent("Ứng viên");
     // A closed group carries the count of its hidden links.
     fireEvent.click(jobs);
     expect(jobs).toHaveAccessibleDescription("3 tin tuyển dụng mới hôm nay");
