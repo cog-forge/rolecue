@@ -1146,7 +1146,7 @@
       "description": {
         "review": "Check the role and the requirements extracted from your job description.",
         "analysis": "Your original job description is saved. Extract its technical requirements to begin your review.",
-        "confirmed": "Your reviewed requirements, seniority and refinement note are saved for the next step."
+        "confirmed": "The requirements, seniority and note you confirmed. Practise against them, or follow your learning roadmap."
       },
       "refreshFailed": "Unable to refresh. Your current review is still here; try refreshing again.",
       "analyzing": "Analyzing technical requirements. You can refresh to check the saved status.",

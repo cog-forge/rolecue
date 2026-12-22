@@ -154,11 +154,7 @@ export function CandidateGoalInsightsPanel({
           </p>
         </div>
 
-        <Button
-          variant={data.goal ? "outline" : "default"}
-          size="sm"
-          onClick={() => openEditor(data)}
-        >
+        <Button variant="outline" size="sm" onClick={() => openEditor(data)}>
           {data.goal ? "Edit Goal" : "Set Practice Goal"}
         </Button>
       </div>

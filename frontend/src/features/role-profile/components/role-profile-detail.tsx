@@ -7,13 +7,20 @@ import { useState, useTransition } from "react";
 import { isAxiosError } from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, ArrowRight, FileText, RefreshCw } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  FileText,
+  MapIcon,
+  RefreshCw,
+} from "lucide-react";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
@@ -38,6 +45,7 @@ import { RoleProfileStatus } from "./role-profile-status";
 import { RoleProfileSteps } from "./role-profile-steps";
 import { RoleReviewForm } from "./role-review-form";
 import { RoleReviewSummary } from "./role-review-summary";
+import { seniorityLabel } from "../lib/labels";
 import { setupHref } from "@/features/interview-setup/lib/setup-params";
 import { CandidateGoalInsightsPanel } from "@/features/analytics/components/candidate-goal-insights-panel";
 
@@ -54,6 +62,8 @@ export function RoleProfileDetail({
 }) {
   const t = useTranslations("candidate.roleProfiles.detail");
   const roadmapT = useTranslations("candidate.roadmap");
+  const summaryT = useTranslations("candidate.roleProfiles.summary");
+  const labels = useTranslations("candidate.roleProfiles.labels");
   const roleError = useRoleError();
   const user = useSessionUser();
   const cache = useQueryClient();
@@ -156,6 +166,7 @@ export function RoleProfileDetail({
   const reviewing = profile.status === "review";
   const analysis = profile.status === "draft" || profile.status === "analyzing";
   const running = profile.status === "analyzing";
+  const confirmed = !reviewing && !analysis;
   const original = (
     <div className="min-w-0 space-y-3">
       <Accordion
@@ -223,20 +234,58 @@ export function RoleProfileDetail({
             </Button>
           </div>
         </div>
-        <h1 className="max-w-4xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-          {t(
-            `title.${reviewing ? "review" : analysis ? "analysis" : "confirmed"}`,
-          )}
-        </h1>
+        {confirmed ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 className="max-w-4xl min-w-0 text-3xl font-semibold tracking-tight text-balance [overflow-wrap:anywhere] sm:text-4xl">
+              {profile.title}
+            </h1>
+            {profile.seniorityLevel && (
+              <Badge variant="secondary" className="h-7 px-3 text-sm">
+                {seniorityLabel(labels, profile.seniorityLevel)}
+              </Badge>
+            )}
+          </div>
+        ) : (
+          <h1 className="max-w-4xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+            {t(`title.${reviewing ? "review" : "analysis"}`)}
+          </h1>
+        )}
         <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
           {t(
             `description.${reviewing ? "review" : analysis ? "analysis" : "confirmed"}`,
           )}
         </p>
+        {confirmed && (
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <Button asChild className="h-auto min-h-11 py-2 whitespace-normal">
+              <Link
+                href={setupHref(routes.interviews.new.interviewer, {
+                  roleProfileId: id,
+                })}
+              >
+                {summaryT("continue")}
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </Button>
+            <Button
+              asChild
+              variant="outline"
+              className="h-auto min-h-11 py-2 whitespace-normal"
+            >
+              <Link href={routes.roleProfiles.roadmap(id)}>
+                <MapIcon
+                  className="text-brand-primary-ink"
+                  aria-hidden="true"
+                />
+                {roadmapT("openRoadmap")}
+              </Link>
+            </Button>
+          </div>
+        )}
       </header>
-      <RoleProfileSteps
-        current={reviewing ? "review" : analysis ? "input" : "confirmed"}
-      />
+      {!confirmed && (
+        <RoleProfileSteps current={reviewing ? "review" : "input"} />
+      )}
       {query.error && (
         <ErrorState
           variant="compact"
@@ -247,14 +296,6 @@ export function RoleProfileDetail({
       )}
       {(!reviewing || staleReview) && error && (
         <ErrorState variant="compact" description={roleError(error)} />
-      )}
-      {profile.status === "confirmed" && (
-        <Button asChild className="min-h-11">
-          <Link href={routes.roleProfiles.roadmap(id)}>
-            {roadmapT("openRoadmap")}
-            <ArrowRight aria-hidden="true" />
-          </Link>
-        </Button>
       )}
       {reviewing ? (
         <RoleReviewForm
@@ -315,7 +356,7 @@ export function RoleProfileDetail({
         </div>
       ) : (
         <>
-          <RoleReviewSummary profile={profile} />
+          <RoleReviewSummary profile={profile} embedded />
           <CandidateGoalInsightsPanel roleProfileId={profile.id} />
         </>
       )}

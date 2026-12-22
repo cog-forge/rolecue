@@ -354,8 +354,9 @@ test("confirmation saves review edits and opens the roadmap when it is ready", a
     ],
   });
   await page.goBack();
+  // A confirmed profile is titled by its role; the creation steps are over and stay hidden.
   await expect(
-    page.getByRole("heading", { name: "Your role review is saved." }),
+    page.getByRole("heading", { level: 1, name: "Backend Engineer" }),
   ).toBeVisible();
   // The generated question bank is private to the application.
   await expect(page.getByText(/question|blueprint/i)).toHaveCount(0);
@@ -363,14 +364,12 @@ test("confirmation saves review edits and opens the roadmap when it is ready", a
     "Proficient",
   );
   await expect(
-    page
-      .getByRole("list", { name: "Role Profile progress" })
-      .locator('[aria-current="step"]'),
-  ).toContainText("Confirmed");
+    page.getByRole("list", { name: "Role Profile progress" }),
+  ).toHaveCount(0);
   expect(api.errors).toEqual([]);
 });
 
-test("a confirmed Role Profile can be left for later or continued to the interviewer", async ({
+test("a confirmed Role Profile opens its roadmap or continues to the interviewer", async ({
   page,
 }) => {
   const api = await mockRoleProfileApi(
@@ -378,10 +377,10 @@ test("a confirmed Role Profile can be left for later or continued to the intervi
     roleProfile({ status: "confirmed" }),
   );
   await page.goto(`/role-profiles/${id}`);
-  await page.getByRole("link", { name: "Practice later" }).click();
-  await expect(page).toHaveURL(/\/role-profiles$/);
+  await expect(
+    page.getByRole("link", { name: "View learning roadmap" }),
+  ).toHaveAttribute("href", `/role-profiles/${id}/roadmap`);
   expect(api.calls).toEqual([]);
-  await page.goBack();
   await page.getByRole("link", { name: "Continue to interviewer" }).click();
   await expect(page).toHaveURL(
     new RegExp(`/interviews/new/interviewer\\?roleProfileId=${id}$`),

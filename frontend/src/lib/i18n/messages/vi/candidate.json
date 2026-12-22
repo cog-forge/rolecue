@@ -1146,7 +1146,7 @@
       "description": {
         "review": "Kiểm tra vị trí và các yêu cầu được trích xuất từ mô tả công việc.",
         "analysis": "Bản mô tả công việc gốc của bạn đã được lưu. Hãy trích xuất các yêu cầu kỹ thuật để bắt đầu xem lại.",
-        "confirmed": "Các yêu cầu, cấp bậc và ghi chú tinh chỉnh bạn đã xem lại được lưu cho bước tiếp theo."
+        "confirmed": "Các yêu cầu, cấp bậc và ghi chú bạn đã xác nhận. Luyện tập theo hồ sơ này hoặc theo lộ trình luyện tập của bạn."
       },
       "refreshFailed": "Không thể làm mới. Bản xem lại hiện tại của bạn vẫn còn đây; hãy thử làm mới lại.",
       "analyzing": "Đang phân tích các yêu cầu kỹ thuật. Bạn có thể làm mới để kiểm tra trạng thái đã lưu.",
