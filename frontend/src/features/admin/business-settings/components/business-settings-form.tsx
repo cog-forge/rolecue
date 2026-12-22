@@ -213,7 +213,7 @@ export function BusinessSettingsForm({
 
       {error && !confirming && <SaveError error={error} />}
 
-      <div className="grid min-w-0 items-start gap-5 @min-[44rem]:grid-cols-[14rem_minmax(0,1fr)]">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-5 @min-[44rem]:grid-cols-[14rem_minmax(0,1fr)]">
         <div className="space-y-4 @min-[44rem]:sticky @min-[44rem]:top-20">
           <nav
             aria-label={t("sectionNavigation")}
