@@ -234,7 +234,7 @@ test("a completed practice report shows the score, the breakdown and each questi
   await expect(page.getByTestId("metric-list")).toContainText("Weight 60.0%");
   await expect(
     page.getByText(/Question totals are for reference only/),
-  ).toBeVisible();
+  ).toHaveCount(0);
   // KAN-394: the report says how hard the question that was asked is.
   await expect(page.getByTestId("question-difficulty")).toHaveText(
     "Difficulty: Hard",
@@ -479,7 +479,6 @@ test("in Vietnamese the report chrome is translated while the AI feedback stays 
   await expect(page.getByTestId("overall-score")).toHaveText("72,00 / 100");
   await expect(page.getByTestId("scoring-outcome")).toHaveText("Một phần");
   await page.getByText("Cách tính điểm tổng", { exact: true }).click();
-  await expect(page.getByText(/Điểm từng câu chỉ để tham khảo/)).toBeVisible();
   await expect(
     page.getByText("Clear answers with one gap in system design."),
   ).toBeVisible();

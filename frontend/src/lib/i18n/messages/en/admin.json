@@ -160,6 +160,7 @@
       },
       "aiReview": {
         "title": "AI Review Assistant",
+        "criteriaIntro": "The AI reviews this posting against:",
         "description": "Get an instant summary checking consistency between JD & questions, technical correctness, and seniority alignment.",
         "run": "Run AI review",
         "rerun": "Re-run AI review",

@@ -21,7 +21,13 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { TableSkeleton } from "@/components/ui/skeleton-presets";
-import { SlidingTabs } from "@/components/ui/sliding-tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableHeader,
@@ -43,7 +49,9 @@ import type {
   TransactionStatus,
 } from "../schemas/wallet-schema";
 
-const filters = ["all", "in", "out", "topup", "spend", "trade"] as const;
+// The specific kinds come before "in" and "out", so when two filters would list the
+// same rows the more descriptive name is the one that stays.
+const filters = ["all", "topup", "spend", "trade", "in", "out"] as const;
 type FilterTab = (typeof filters)[number];
 
 const statusStyles: Record<
@@ -107,23 +115,43 @@ export function TransactionHistory({
   const hasMultiplePages = total > pageSize;
   const busy = isLoading || isFetching;
 
-  const rows = items
-    .map((tx) => {
-      const { kind, positive } = classifyTransaction(tx, currentUserId);
-      return {
-        tx,
-        kind,
-        positive,
-        coinDelta: postedCoinDelta(tx, currentUserId),
-      };
-    })
-    .filter(
-      ({ kind, coinDelta }) =>
-        activeTab === "all" ||
-        kind === activeTab ||
-        (activeTab === "in" && coinDelta > 0) ||
-        (activeTab === "out" && coinDelta < 0),
-    );
+  const allRows = items.map((tx) => {
+    const { kind, positive } = classifyTransaction(tx, currentUserId);
+    return {
+      tx,
+      kind,
+      positive,
+      coinDelta: postedCoinDelta(tx, currentUserId),
+    };
+  });
+  const matches = (
+    tab: FilterTab,
+    { kind, coinDelta }: (typeof allRows)[number],
+  ) =>
+    tab === "all" ||
+    kind === tab ||
+    (tab === "in" && coinDelta > 0) ||
+    (tab === "out" && coinDelta < 0);
+  // A filter that would list exactly the same rows as an earlier one adds
+  // nothing, so it is left out (for example "Top-ups" when every row on the
+  // page is a top-up). The chosen filter always stays.
+  const seen = new Set<string>();
+  const options = filters.filter((tab) => {
+    const key = allRows
+      .filter((row) => matches(tab, row))
+      .map((row) => row.tx.id)
+      .join("|");
+    if (tab === activeTab) {
+      seen.add(key);
+      return true;
+    }
+    if (key === "" || !seen.has(key)) {
+      seen.add(key);
+      return true;
+    }
+    return false;
+  });
+  const rows = allRows.filter((row) => matches(activeTab, row));
 
   const formatDate = (date?: string) =>
     !date || date.startsWith("0001-01-01")
@@ -184,17 +212,29 @@ export function TransactionHistory({
           </Badge>
         )}
       </div>
-      <SlidingTabs
-        variant="line"
-        value={activeTab}
-        onValueChange={(value) => setActiveTab(value as FilterTab)}
-        aria-label={t("filterLabel")}
-        aria-describedby={`${id}-filter-scope`}
-        tabs={filters.map((tab) => ({ value: tab, label: t(`tabs.${tab}`) }))}
-        listClassName="grid w-full grid-cols-6 items-stretch gap-1 sm:flex sm:flex-wrap"
-        triggerClassName="col-span-2 h-full min-h-11 justify-center px-2 py-1 text-center text-xs leading-tight whitespace-normal nth-[n+4]:col-span-3 sm:justify-start sm:px-3"
-        panelClassName="rounded-xl focus-visible:ring-inset"
-      >
+      <div className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground">
+        <span id={`${id}-filter-label`}>{t("filterLabel")}</span>
+        <Select
+          value={activeTab}
+          onValueChange={(value) => setActiveTab(value as FilterTab)}
+        >
+          <SelectTrigger
+            aria-labelledby={`${id}-filter-label`}
+            aria-describedby={`${id}-filter-scope`}
+            className="h-10 w-full cursor-pointer bg-background text-sm text-foreground sm:w-60"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {options.map((tab) => (
+              <SelectItem key={tab} value={tab}>
+                {t(`tabs.${tab}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-4">
         {isLoading ? (
           <TableSkeleton columns={3} label={t("tableLabel")} />
         ) : error ? (
@@ -331,6 +371,12 @@ export function TransactionHistory({
                               {t("order", { code: tx.payos_order_code })}
                             </p>
                           )}
+                          <p className="text-xs text-muted-foreground">
+                            {t("transactionId")}{" "}
+                            <code className="font-mono select-all">
+                              {tx.id}
+                            </code>
+                          </p>
                         </div>
                       </TableCell>
                       <TableCell className="px-1 whitespace-normal sm:px-3">
@@ -413,7 +459,7 @@ export function TransactionHistory({
             </Table>
           </div>
         )}
-      </SlidingTabs>
+      </div>
 
       {!isLoading && !error && (
         <p role="status" className="text-xs text-muted-foreground tabular-nums">

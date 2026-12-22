@@ -6,7 +6,7 @@
     "queue": "Yêu cầu tăng hạn mức",
     "title": "Hạn mức của bạn",
     "description": "Chọn hạn mức và nhập tổng số bạn muốn sử dụng.",
-    "review": "So sánh hạn mức hiện tại với mức đề nghị. Bạn có thể duyệt một mức khác.",
+    "review": "Người dùng xin tăng hạn mức hiện có. So sánh hai con số; bạn có thể duyệt một mức khác.",
     "loading": "Đang tải yêu cầu…",
     "retry": "Thử lại",
     "waiting": "Yêu cầu của bạn đang chờ duyệt.",

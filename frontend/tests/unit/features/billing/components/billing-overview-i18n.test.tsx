@@ -1,8 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BillingOverview } from "@/features/billing/components/billing-overview";
+
+// Radix Select scrolls the chosen option into view; jsdom has no layout.
+if (!HTMLElement.prototype.scrollIntoView)
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    configurable: true,
+    value: vi.fn(),
+  });
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
@@ -125,11 +132,16 @@ describe("BillingOverview in Vietnamese", () => {
     expect(
       screen.getByRole("table", { name: "Giao dịch xu" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Tất cả giao dịch" })).toBeVisible();
-    expect(screen.getByRole("tab", { name: "Nạp xu (PayOS)" })).toBeVisible();
+    const filter = screen.getByRole("combobox", { name: "Loại giao dịch" });
+    expect(filter).toHaveTextContent("Tất cả giao dịch");
+    fireEvent.keyDown(filter, { key: "Enter" });
     expect(
-      screen.queryByRole("tab", { name: "Hoàn xu" }),
+      await screen.findByRole("option", { name: "Nạp xu (PayOS)" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("option", { name: "Hoàn xu" }),
     ).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
 
     // Ledger wording is mapped to labels; VND keeps its Vietnamese format.
     expect(await screen.findByText("Gói Standard")).toBeInTheDocument();

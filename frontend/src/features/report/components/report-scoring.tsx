@@ -123,8 +123,7 @@ export function ScoringSummary({
       {t("graded", {
         graded: fmt.number(scoring.graded_questions),
         assigned: fmt.number(scoring.assigned_questions),
-      })}{" "}
-      {t("questionTotalNote")}
+      })}
     </p>
   );
   const calibrationNote = (
@@ -324,12 +323,7 @@ function MetricRow({
   const fmt = useFormatters();
   const weight = metric.weight ?? 0;
   return (
-    <li
-      className={cn(
-        "min-w-0 space-y-2",
-        candidate && "rounded-xl border bg-muted/20 p-3 sm:px-4",
-      )}
-    >
+    <li className="min-w-0 space-y-2 rounded-xl border bg-muted/20 p-3 sm:px-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
         <span className="font-medium [overflow-wrap:anywhere]">
           {metric.name}

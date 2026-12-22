@@ -1,8 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { TransactionHistory } from "@/features/billing/components/transaction-history";
 import type { TransactionPage } from "@/features/billing/schemas/wallet-schema";
+
+// Radix Select scrolls the chosen option into view; jsdom has no layout.
+if (!HTMLElement.prototype.scrollIntoView)
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    configurable: true,
+    value: vi.fn(),
+  });
 
 // Panels swap without an exit animation, so a test sees one panel at a time.
 vi.mock("motion/react", async (importOriginal) => ({
@@ -10,7 +17,14 @@ vi.mock("motion/react", async (importOriginal) => ({
   useReducedMotion: () => true,
 }));
 
-it("scopes filters and counts to the current page, preserving access to matching later pages", () => {
+async function chooseFilter(name: string) {
+  fireEvent.keyDown(screen.getByRole("combobox", { name: "Type" }), {
+    key: "Enter",
+  });
+  fireEvent.click(await screen.findByRole("option", { name }));
+}
+
+it("scopes filters and counts to the current page, preserving access to matching later pages", async () => {
   const props = {
     currentUserId: "user",
     isLoading: false,
@@ -36,15 +50,10 @@ it("scopes filters and counts to the current page, preserving access to matching
   const { rerender } = renderWithIntl(
     <TransactionHistory {...props} data={firstPage} />,
   );
-  fireEvent.mouseDown(screen.getByRole("tab", { name: "Coin Spending" }), {
-    button: 0,
-    ctrlKey: false,
-  });
-  expect(screen.getByRole("tab", { name: "Coin Spending" })).toHaveAttribute(
-    "aria-selected",
-    "true",
+  await chooseFilter("Coin Spending");
+  expect(screen.getByRole("combobox", { name: "Type" })).toHaveTextContent(
+    "Coin Spending",
   );
-  expect(screen.getByRole("tabpanel")).toHaveAccessibleName("Coin Spending");
   expect(
     screen.getByText(
       "No spend transactions on this page. Other pages may contain matching transactions.",
@@ -183,7 +192,7 @@ describe("what each row says", () => {
     onRefresh: vi.fn(),
   };
 
-  it("labels received and spent coins and filters out unposted transactions from both directions", () => {
+  it("labels received and spent coins and filters out unposted transactions from both directions", async () => {
     renderWithIntl(
       <TransactionHistory
         {...base}
@@ -226,17 +235,12 @@ describe("what each row says", () => {
     expect(screen.getByRole("cell", incoming)).toBeInTheDocument();
     expect(screen.getByRole("cell", outgoing)).toBeInTheDocument();
     expect(screen.getByRole("cell", pending)).toBeInTheDocument();
-    fireEvent.mouseDown(screen.getByRole("tab", { name: "Coins in" }), {
-      button: 0,
-      ctrlKey: false,
-    });
+    await chooseFilter("Coins in");
     expect(screen.getByRole("cell", incoming)).toBeInTheDocument();
     expect(screen.queryByRole("cell", outgoing)).not.toBeInTheDocument();
     expect(screen.queryByRole("cell", pending)).not.toBeInTheDocument();
-    fireEvent.mouseDown(screen.getByRole("tab", { name: "Coins out" }), {
-      button: 0,
-      ctrlKey: false,
-    });
+    // "Coin Spending" lists the same rows as "Coins out" here, so only it is offered.
+    await chooseFilter("Coin Spending");
     expect(screen.getByRole("cell", outgoing)).toBeInTheDocument();
     expect(screen.queryByRole("cell", incoming)).not.toBeInTheDocument();
     expect(screen.queryByRole("cell", pending)).not.toBeInTheDocument();
@@ -346,7 +350,7 @@ describe("marketplace trade directions", () => {
       expect(screen.getByText("Refund Bot")).toBeVisible();
       expect(screen.getByText("+20")).toBeVisible();
       expect(
-        screen.queryByRole("tab", {
+        screen.queryByRole("option", {
           name: locale === "en" ? "Refunds" : "Hoàn xu",
         }),
       ).not.toBeInTheDocument();
@@ -449,5 +453,58 @@ describe("status affordance, empty CTA and WCAG 2.5.3 refresh label", () => {
     expect(successBadge?.querySelector("svg")).toBeTruthy();
     const failedBadge = screen.getByText("Failed").closest("[data-slot=badge]");
     expect(failedBadge?.querySelector("svg")).toBeTruthy();
+  });
+});
+
+describe("filters and transaction id", () => {
+  const base = {
+    currentUserId: "user",
+    isLoading: false,
+    isFetching: false,
+    error: null,
+    page: 1,
+    onPageChange: vi.fn(),
+    onRefresh: vi.fn(),
+  };
+  const topup = (i: number) => ({
+    id: `topup-${i}`,
+    to: "user",
+    amount: 50,
+    currency: "COIN" as const,
+    status: "success" as const,
+    payos_order_code: i + 100,
+  });
+
+  it("leaves out a filter that would list exactly the same rows as another", async () => {
+    renderWithIntl(
+      <TransactionHistory
+        {...base}
+        data={{ items: [topup(1), topup(2)], total: 2, page: 1, page_size: 20 }}
+      />,
+    );
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Type" }), {
+      key: "Enter",
+    });
+    const list = await screen.findByRole("listbox");
+    // Every row is a top-up that added coins, so "Coins in" and "Top-ups" are
+    // the same list as "All Transactions".
+    expect(
+      within(list).getByRole("option", { name: "All Transactions" }),
+    ).toBeVisible();
+    expect(within(list).queryByRole("option", { name: "Coins in" })).toBeNull();
+    expect(
+      within(list).queryByRole("option", { name: "Top-ups (PayOS)" }),
+    ).toBeNull();
+  });
+
+  it("shows the transaction id on every row, to quote to an admin", () => {
+    renderWithIntl(
+      <TransactionHistory
+        {...base}
+        data={{ items: [topup(1)], total: 1, page: 1, page_size: 20 }}
+      />,
+    );
+    expect(screen.getByText("Transaction ID")).toBeVisible();
+    expect(screen.getByText("topup-1")).toBeVisible();
   });
 });

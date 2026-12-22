@@ -160,6 +160,7 @@
       },
       "aiReview": {
         "title": "Trợ lý AI kiểm duyệt",
+        "criteriaIntro": "AI đánh giá posting này theo các tiêu chí:",
         "description": "Tạo bản tóm tắt đánh giá độ nhất quán giữa JD và câu hỏi, độ chính xác chuyên môn và sự phù hợp với cấp bậc.",
         "run": "Chạy đánh giá AI",
         "rerun": "Đánh giá lại",
