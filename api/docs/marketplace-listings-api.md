@@ -42,7 +42,12 @@ service checks the role again.
 - **Create**: `{ avatar_id, title, description?, default_personality, price_coins, rights_note }`. `seller_id` is the session
   user and is never accepted; the asset is resolved from `avatar_id`.
 - **Edit** (`PUT`, full replacement): `{ expected_updated_at, title, description?, default_personality, price_coins, rights_note }`.
-- **Submit / Delist / Approve**: `{ expected_updated_at }`.
+- **Submit**: `{ expected_updated_at, image_sharing_consent }`. `image_sharing_consent` must be `true`: the seller agrees to
+  share the avatar's personal image (an avatar made from a photo can carry their face, which is personal data) with other
+  users. Missing or `false` is 400 `VALIDATION_ERROR` and nothing is written. Every submit and resubmit records
+  `image_sharing_consent_at` (now) and `image_sharing_consent_version` (the wording, `domain.ImageSharingConsentVersion`) on
+  the listing; bump that version whenever the consent text in the frontend changes.
+- **Delist / Approve**: `{ expected_updated_at }`.
 - **Reject**: `{ expected_updated_at, reason }`. **Suspend**: `{ reason }`.
 - `expected_updated_at` is the `updated_at` (RFC 3339, microsecond precision) of the listing as the caller last loaded it.
   Send it back unchanged.
@@ -58,7 +63,9 @@ review_note, reviewed_at, preview_url, can_edit, can_submit, can_delist, created
 `reviewed_at` are filled only while the status is `rejected` or `suspended` (the reason to show the seller).
 
 **Admin listing**: `id, asset_id, asset_ready, seller{display_name}, seller_id, status, title, description,
-default_personality, price_coins, rights_note, reviewed_by, reviewed_at, review_note, preview_url, created_at, updated_at`.
+default_personality, price_coins, rights_note, reviewed_by, reviewed_at, review_note, image_sharing_consent_at,
+image_sharing_consent_version, preview_url, created_at, updated_at`. The consent fields are null for a listing not submitted
+since the consent existed; buyers never see them.
 
 **Catalog item**: `id, title, description, default_personality, price_coins, seller{display_name}, already_owned,
 is_own_listing, preview_url, created_at`.

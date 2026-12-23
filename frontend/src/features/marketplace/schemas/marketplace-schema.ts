@@ -51,6 +51,9 @@ export const adminListingSchema = z.object({
   seller_id: z.string().uuid(),
   asset_ready: z.boolean(),
   reviewed_by: z.string().uuid().nullable(),
+  // When the seller agreed to share the avatar's personal image, and to which wording (null before the consent existed).
+  image_sharing_consent_at: timestamp.nullable().optional(),
+  image_sharing_consent_version: z.string().nullable().optional(),
 });
 export type AdminListing = z.infer<typeof adminListingSchema>;
 export const envelope = <T extends z.ZodType>(data: T) => z.object({ data });
@@ -129,5 +132,9 @@ export type ListingFormValues = z.infer<
 export const listingFormSchema = createListingFormSchema((key) => key);
 export const expectedVersionSchema = z.object({
   expected_updated_at: timestamp,
+});
+// The API refuses a submit without the seller's consent to share the avatar's personal image.
+export const submitListingSchema = expectedVersionSchema.extend({
+  image_sharing_consent: z.literal(true),
 });
 export const reasonSchema = text(2000, true, "reasonInvalid");

@@ -1,13 +1,14 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { LoaderCircle } from "lucide-react";
+import { LoaderCircle, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -33,7 +34,8 @@ export function ListingActionDialog({
 }: {
   action: ListingAction;
   targetName?: string;
-  onConfirm: (reason: string) => Promise<void>;
+  // imageSharingConsent is the seller's answer to the consent shown on submit (false for other actions).
+  onConfirm: (reason: string, imageSharingConsent: boolean) => Promise<void>;
   onClose: () => void;
   onReload: () => void;
 }) {
@@ -41,6 +43,10 @@ export function ListingActionDialog({
   const message = useApiErrorMessage();
   const busy = useRef(false);
   const requiresReason = action === "reject" || action === "suspend";
+  // An avatar built from a photo can carry the seller's face, which is personal data. Listing it
+  // shares that image with other users, so the seller consents to the sharing before review.
+  const requiresSharingConsent = action === "submit";
+  const [sharingConsent, setSharingConsent] = useState(false);
   const form = useForm({
     defaultValues: { reason: "" },
     resolver: zodResolver(
@@ -50,7 +56,8 @@ export function ListingActionDialog({
   });
   const invalid = Boolean(form.formState.errors.reason);
   const mutation = useMutation({
-    mutationFn: ({ reason }: { reason: string }) => onConfirm(reason),
+    mutationFn: ({ reason }: { reason: string }) =>
+      onConfirm(reason, requiresSharingConsent && sharingConsent),
     onSuccess: onClose,
     retry: false,
   });
@@ -58,6 +65,7 @@ export function ListingActionDialog({
     readApiError(mutation.error).code === "MARKETPLACE_LISTING_STALE";
   function confirm(values: { reason: string }) {
     if (busy.current || stale) return;
+    if (requiresSharingConsent && !sharingConsent) return;
     busy.current = true;
     mutation.mutate(values, {
       onSettled: () => {
@@ -129,6 +137,44 @@ export function ListingActionDialog({
               )}
             </div>
           )}
+          {requiresSharingConsent && (
+            <section
+              aria-labelledby="sharing-consent-title"
+              className="space-y-3 rounded-xl border border-brand-primary/20 bg-brand-primary/5 p-4"
+            >
+              <div className="flex gap-3">
+                <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-primary/10 text-brand-primary-ink">
+                  <ShieldCheck aria-hidden className="size-4" />
+                </span>
+                <div className="space-y-1">
+                  <h3
+                    id="sharing-consent-title"
+                    className="text-sm font-semibold"
+                  >
+                    {t("sharingConsentTitle")}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    {t("sharingConsentBody")}
+                  </p>
+                </div>
+              </div>
+              <label
+                htmlFor="listing-sharing-consent"
+                className="flex cursor-pointer items-start gap-3 rounded-lg bg-background/70 p-3 text-sm leading-relaxed"
+              >
+                <Checkbox
+                  id="listing-sharing-consent"
+                  className="mt-0.5"
+                  checked={sharingConsent}
+                  onCheckedChange={(checked) =>
+                    setSharingConsent(checked === true)
+                  }
+                  disabled={mutation.isPending}
+                />
+                <span>{t("sharingConsentConfirm")}</span>
+              </label>
+            </section>
+          )}
           {mutation.isError && (
             <ErrorState
               variant="compact"
@@ -167,7 +213,16 @@ export function ListingActionDialog({
                   : "default"
               }
               className="min-h-11"
-              disabled={mutation.isPending || stale}
+              disabled={
+                mutation.isPending ||
+                stale ||
+                (requiresSharingConsent && !sharingConsent)
+              }
+              title={
+                requiresSharingConsent && !sharingConsent
+                  ? t("sharingConsentRequired")
+                  : undefined
+              }
               aria-busy={mutation.isPending}
             >
               {mutation.isPending && (

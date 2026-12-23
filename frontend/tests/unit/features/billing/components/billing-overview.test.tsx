@@ -55,11 +55,7 @@ function renderComponent() {
   return renderWithIntl(
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <WalletPurchase
-          userId={mocks.user.id}
-          role={mocks.user.role}
-          collapsed={false}
-        />
+        <WalletPurchase userId={mocks.user.id} role={mocks.user.role} />
         <BillingOverview />
       </TooltipProvider>
     </QueryClientProvider>,

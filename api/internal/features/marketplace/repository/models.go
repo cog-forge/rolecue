@@ -10,18 +10,20 @@ import (
 )
 
 type AvatarListing struct {
-	ID                 uuid.UUID
-	SellerID           uuid.UUID
-	AssetID            uuid.UUID
-	Title              string
-	Description        *string
-	DefaultPersonality string
-	PriceCoins         int32
-	Status             string
-	RightsNote         string
-	ReviewedBy         pgtype.UUID
-	ReviewedAt         pgtype.Timestamptz
-	ReviewNote         *string
-	CreatedAt          pgtype.Timestamptz
-	UpdatedAt          pgtype.Timestamptz
+	ID                         uuid.UUID
+	SellerID                   uuid.UUID
+	AssetID                    uuid.UUID
+	Title                      string
+	Description                *string
+	DefaultPersonality         string
+	PriceCoins                 int32
+	Status                     string
+	RightsNote                 string
+	ReviewedBy                 pgtype.UUID
+	ReviewedAt                 pgtype.Timestamptz
+	ReviewNote                 *string
+	CreatedAt                  pgtype.Timestamptz
+	UpdatedAt                  pgtype.Timestamptz
+	ImageSharingConsentAt      pgtype.Timestamptz
+	ImageSharingConsentVersion *string
 }

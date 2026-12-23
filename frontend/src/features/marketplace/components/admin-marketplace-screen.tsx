@@ -329,6 +329,18 @@ function ReviewListing({
               ...(snapshot.reviewed_by
                 ? [{ label: t("reviewedBy"), value: snapshot.reviewed_by }]
                 : []),
+              {
+                label: t("imageSharingConsent"),
+                value: snapshot.image_sharing_consent_at
+                  ? t("imageSharingConsentGiven", {
+                      date: fmt.date(
+                        snapshot.image_sharing_consent_at,
+                        "localDateTime",
+                      ),
+                      version: snapshot.image_sharing_consent_version ?? "—",
+                    })
+                  : t("imageSharingConsentMissing"),
+              },
             ].map((row) => (
               <div key={row.label} className="min-w-0 space-y-1">
                 <dt className="text-muted-foreground">{row.label}</dt>
