@@ -26,7 +26,11 @@ import { CandidateQuestions } from "@/features/recruiter/knowledge/components/ca
 import { InterviewResult } from "./interview-result";
 import { InterviewEvidence } from "./interview-evidence";
 
-export function InterviewResults() {
+export function InterviewResults({
+  sectionTabs,
+}: {
+  sectionTabs?: React.ReactNode;
+} = {}) {
   const t = useTranslations("recruiter.applications.results");
   const { filters } = useApplicationPage(undefined, true);
 
@@ -42,6 +46,7 @@ export function InterviewResults() {
             : undefined
         }
         title={t("title")}
+        tabs={sectionTabs}
       />
       <div className="rounded-xl border border-rolecue-brand/15 bg-rolecue-brand/5 p-4">
         <ApplicationToolbar interviewResults />

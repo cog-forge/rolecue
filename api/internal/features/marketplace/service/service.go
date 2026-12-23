@@ -29,7 +29,7 @@ type Repository interface {
 	ListSeller(ctx context.Context, seller uuid.UUID, status *domain.Status, limit, offset int32) ([]domain.Listing, int64, error)
 	ListAdmin(ctx context.Context, status *domain.Status, limit, offset int32) ([]domain.Listing, int64, error)
 	Update(ctx context.Context, id, seller uuid.UUID, expected time.Time, p domain.Payload) (bool, error)
-	Submit(ctx context.Context, id, seller uuid.UUID, expected time.Time) (bool, error)
+	Submit(ctx context.Context, id, seller uuid.UUID, expected time.Time, consentVersion string) (bool, error)
 	Delist(ctx context.Context, id, seller uuid.UUID, expected time.Time) (bool, error)
 	Approve(ctx context.Context, id, admin uuid.UUID, expected time.Time) (bool, error)
 	Reject(ctx context.Context, id, admin uuid.UUID, expected time.Time, reason string) (bool, error)
@@ -288,11 +288,15 @@ func (s *Service) Edit(ctx context.Context, seller, id uuid.UUID, expected time.
 	return s.own(ctx, seller, id)
 }
 
-func (s *Service) Submit(ctx context.Context, seller, id uuid.UUID, expected time.Time) (domain.Listing, error) {
+func (s *Service) Submit(ctx context.Context, seller, id uuid.UUID, expected time.Time, imageSharingConsent bool) (domain.Listing, error) {
+	// A listed avatar can carry the seller's face, which is personal data: no review without the consent to share it.
+	if !imageSharingConsent {
+		return domain.Listing{}, apperror.New(apperror.CodeValidation, "consent to share the avatar's personal image is required")
+	}
 	if err := s.repo.EnsureUser(ctx, seller); err != nil {
 		return domain.Listing{}, err
 	}
-	ok, err := s.repo.Submit(ctx, id, seller, expected)
+	ok, err := s.repo.Submit(ctx, id, seller, expected, domain.ImageSharingConsentVersion)
 	if err != nil {
 		return domain.Listing{}, err
 	}

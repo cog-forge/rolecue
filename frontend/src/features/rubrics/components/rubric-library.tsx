@@ -80,7 +80,13 @@ import {
   writeRubric,
 } from "../api/rubrics";
 
-export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
+export function RubricLibrary({
+  role,
+  sectionTabs,
+}: {
+  role: "admin" | "recruiter";
+  sectionTabs?: React.ReactNode;
+}) {
   const t = useTranslations("admin.rubrics");
   const fmt = useFormatters();
   const user = useSessionUser();
@@ -230,6 +236,7 @@ export function RubricLibrary({ role }: { role: "admin" | "recruiter" }) {
     >
       <PageHeader
         titleRef={heading}
+        tabs={sectionTabs}
         title={
           selected
             ? selected === "new"

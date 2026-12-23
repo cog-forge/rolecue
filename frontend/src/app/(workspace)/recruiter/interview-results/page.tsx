@@ -3,9 +3,6 @@ import { InterviewResults } from "@/features/recruiter/applications/components/i
 
 export default function Page() {
   return (
-    <>
-      <SectionTabs section="candidates" />
-      <InterviewResults />
-    </>
+    <InterviewResults sectionTabs={<SectionTabs section="candidates" />} />
   );
 }

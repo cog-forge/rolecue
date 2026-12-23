@@ -264,7 +264,7 @@ func (q *Queries) GetCatalogListing(ctx context.Context, arg GetCatalogListingPa
 }
 
 const getListing = `-- name: GetListing :one
-SELECT l.id, l.seller_id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.status, l.rights_note, l.reviewed_by, l.reviewed_at, l.review_note, l.created_at, l.updated_at, a.status AS asset_status, u.name AS seller_name
+SELECT l.id, l.seller_id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.status, l.rights_note, l.reviewed_by, l.reviewed_at, l.review_note, l.created_at, l.updated_at, l.image_sharing_consent_at, l.image_sharing_consent_version, a.status AS asset_status, u.name AS seller_name
 FROM public.avatar_listings l
 JOIN public.avatar_assets a ON a.id = l.asset_id
 JOIN public.users u ON u.id = l.seller_id
@@ -295,6 +295,8 @@ func (q *Queries) GetListing(ctx context.Context, id uuid.UUID) (GetListingRow, 
 		&i.AvatarListing.ReviewNote,
 		&i.AvatarListing.CreatedAt,
 		&i.AvatarListing.UpdatedAt,
+		&i.AvatarListing.ImageSharingConsentAt,
+		&i.AvatarListing.ImageSharingConsentVersion,
 		&i.AssetStatus,
 		&i.SellerName,
 	)
@@ -468,7 +470,7 @@ func (q *Queries) IsSellerLocked(ctx context.Context, id uuid.UUID) (bool, error
 }
 
 const listAdminListings = `-- name: ListAdminListings :many
-SELECT l.id, l.seller_id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.status, l.rights_note, l.reviewed_by, l.reviewed_at, l.review_note, l.created_at, l.updated_at, a.status AS asset_status, u.name AS seller_name
+SELECT l.id, l.seller_id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.status, l.rights_note, l.reviewed_by, l.reviewed_at, l.review_note, l.created_at, l.updated_at, l.image_sharing_consent_at, l.image_sharing_consent_version, a.status AS asset_status, u.name AS seller_name
 FROM public.avatar_listings l
 JOIN public.avatar_assets a ON a.id = l.asset_id
 JOIN public.users u ON u.id = l.seller_id
@@ -513,6 +515,8 @@ func (q *Queries) ListAdminListings(ctx context.Context, arg ListAdminListingsPa
 			&i.AvatarListing.ReviewNote,
 			&i.AvatarListing.CreatedAt,
 			&i.AvatarListing.UpdatedAt,
+			&i.AvatarListing.ImageSharingConsentAt,
+			&i.AvatarListing.ImageSharingConsentVersion,
 			&i.AssetStatus,
 			&i.SellerName,
 		); err != nil {
@@ -772,7 +776,7 @@ func (q *Queries) ListEligibleAvatars(ctx context.Context, userID uuid.UUID) ([]
 }
 
 const listSellerListings = `-- name: ListSellerListings :many
-SELECT l.id, l.seller_id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.status, l.rights_note, l.reviewed_by, l.reviewed_at, l.review_note, l.created_at, l.updated_at, a.status AS asset_status, u.name AS seller_name
+SELECT l.id, l.seller_id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.status, l.rights_note, l.reviewed_by, l.reviewed_at, l.review_note, l.created_at, l.updated_at, l.image_sharing_consent_at, l.image_sharing_consent_version, a.status AS asset_status, u.name AS seller_name
 FROM public.avatar_listings l
 JOIN public.avatar_assets a ON a.id = l.asset_id
 JOIN public.users u ON u.id = l.seller_id
@@ -823,6 +827,8 @@ func (q *Queries) ListSellerListings(ctx context.Context, arg ListSellerListings
 			&i.AvatarListing.ReviewNote,
 			&i.AvatarListing.CreatedAt,
 			&i.AvatarListing.UpdatedAt,
+			&i.AvatarListing.ImageSharingConsentAt,
+			&i.AvatarListing.ImageSharingConsentVersion,
 			&i.AssetStatus,
 			&i.SellerName,
 		); err != nil {
@@ -937,9 +943,10 @@ func (q *Queries) RejectListing(ctx context.Context, arg RejectListingParams) (u
 
 const submitListing = `-- name: SubmitListing :one
 UPDATE public.avatar_listings l
-SET status = 'pending', updated_at = now()
-WHERE l.id = $1 AND l.seller_id = $2 AND l.status IN ('draft', 'rejected')
-  AND l.updated_at = $3
+SET status = 'pending', updated_at = now(),
+    image_sharing_consent_at = now(), image_sharing_consent_version = $1::text
+WHERE l.id = $2 AND l.seller_id = $3 AND l.status IN ('draft', 'rejected')
+  AND l.updated_at = $4
   AND (l.status = 'draft' OR l.updated_at > l.reviewed_at)
   AND EXISTS (SELECT 1 FROM public.avatar_assets a WHERE a.id = l.asset_id AND a.status = 'ready' AND a.created_by = l.seller_id)
   AND EXISTS (SELECT 1 FROM public.avatars av JOIN public.inventories inv ON inv.id = av.inventory_id
@@ -948,6 +955,7 @@ RETURNING id
 `
 
 type SubmitListingParams struct {
+	ConsentVersion    string
 	ID                uuid.UUID
 	SellerID          uuid.UUID
 	ExpectedUpdatedAt pgtype.Timestamptz
@@ -955,8 +963,14 @@ type SubmitListingParams struct {
 
 // A rejected listing may only be resubmitted after an edit: rejection stamps updated_at = reviewed_at, an
 // edit moves updated_at past it. The seller must still own an avatar of the asset and the asset must be ready.
+// Every submit records the seller's consent to share the avatar's personal image, and which wording it was.
 func (q *Queries) SubmitListing(ctx context.Context, arg SubmitListingParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, submitListing, arg.ID, arg.SellerID, arg.ExpectedUpdatedAt)
+	row := q.db.QueryRow(ctx, submitListing,
+		arg.ConsentVersion,
+		arg.ID,
+		arg.SellerID,
+		arg.ExpectedUpdatedAt,
+	)
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err

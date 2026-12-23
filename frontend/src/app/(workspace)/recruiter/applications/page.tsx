@@ -6,11 +6,10 @@ import { ReceivedApplications } from "@/features/recruiter/applications/componen
 // re-render this route on the server.
 export default function Page() {
   return (
-    <>
-      <SectionTabs section="candidates" />
-      <Suspense>
-        <ReceivedApplications />
-      </Suspense>
-    </>
+    <Suspense>
+      <ReceivedApplications
+        sectionTabs={<SectionTabs section="candidates" />}
+      />
+    </Suspense>
   );
 }

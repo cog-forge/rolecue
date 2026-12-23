@@ -60,7 +60,8 @@ func listingOf(l AvatarListing, assetStatus, sellerName string) domain.Listing {
 		Payload: domain.Payload{Title: l.Title, Description: l.Description, DefaultPersonality: l.DefaultPersonality,
 			RightsNote: l.RightsNote, PriceCoins: l.PriceCoins},
 		Status: domain.Status(l.Status), ReviewedBy: optionalUUID(l.ReviewedBy), ReviewedAt: optionalTime(l.ReviewedAt),
-		ReviewNote: l.ReviewNote, CreatedAt: l.CreatedAt.Time, UpdatedAt: l.UpdatedAt.Time,
+		ReviewNote: l.ReviewNote, ImageSharingConsentAt: optionalTime(l.ImageSharingConsentAt),
+		ImageSharingConsentVersion: l.ImageSharingConsentVersion, CreatedAt: l.CreatedAt.Time, UpdatedAt: l.UpdatedAt.Time,
 	}
 }
 
@@ -195,8 +196,9 @@ func (r *Repository) Update(ctx context.Context, id, seller uuid.UUID, expected 
 		Title: p.Title, Description: p.Description, DefaultPersonality: p.DefaultPersonality, PriceCoins: p.PriceCoins, RightsNote: p.RightsNote}))
 }
 
-func (r *Repository) Submit(ctx context.Context, id, seller uuid.UUID, expected time.Time) (bool, error) {
-	return matched(r.queries.SubmitListing(ctx, SubmitListingParams{ID: id, SellerID: seller, ExpectedUpdatedAt: stamp(expected)}))
+func (r *Repository) Submit(ctx context.Context, id, seller uuid.UUID, expected time.Time, consentVersion string) (bool, error) {
+	return matched(r.queries.SubmitListing(ctx, SubmitListingParams{ID: id, SellerID: seller, ExpectedUpdatedAt: stamp(expected),
+		ConsentVersion: consentVersion}))
 }
 
 func (r *Repository) Delist(ctx context.Context, id, seller uuid.UUID, expected time.Time) (bool, error) {

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { ArrowRight, Plus } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CoinIcon } from "@/components/icons/coin-icon";
 import { Button } from "@/components/ui/button";
@@ -36,11 +38,9 @@ import { useTranslations } from "next-intl";
 export function WalletPurchase({
   userId,
   role,
-  collapsed,
 }: {
   userId: string;
   role: ProductRole;
-  collapsed: boolean;
 }) {
   const fmt = useFormatters();
   const t = useTranslations("candidate.billing.purchase");
@@ -61,6 +61,9 @@ export function WalletPurchase({
       onOpenChange={setOpen}
       userId={userId}
       role={role}
+      transactionsHref={
+        role === "recruiter" ? routes.recruiter.billing : routes.billing
+      }
     >
       <Tooltip open={!open && previewOpen} onOpenChange={setPreviewOpen}>
         <TooltipTrigger asChild>
@@ -72,32 +75,27 @@ export function WalletPurchase({
                   ? t("buyCoins")
                   : `${balance} ${t("buyCoins")}`
               }
-              className={
-                collapsed
-                  ? "mx-auto flex h-auto min-h-9 w-full flex-col gap-0.5 rounded-lg border border-border bg-muted/50 px-1 py-1.5 hover:bg-muted"
-                  : "h-9 w-full justify-between gap-2 rounded-lg border border-border bg-muted/50 px-2.5 py-1 hover:bg-muted"
-              }
+              className="h-9 cursor-pointer gap-2 rounded-full border border-border bg-background py-1 pr-1 pl-2.5 shadow-xs transition-colors duration-150 hover:bg-muted"
             >
-              <span className="inline-flex min-w-0 items-center gap-1.5">
-                <CoinIcon className="size-4 shrink-0" />
-                {wallet.isLoading ? (
-                  <Skeleton className="h-4 w-8" />
-                ) : (
-                  <span className="max-w-full truncate text-sm font-semibold tabular-nums text-foreground">
-                    {balance ?? "—"}
-                  </span>
-                )}
-              </span>
-              {!collapsed && (
-                <span className="shrink-0 text-xs font-semibold text-brand-primary-ink">
-                  +
+              <CoinIcon className="size-4 shrink-0" />
+              {wallet.isLoading ? (
+                <Skeleton className="h-4 w-8" />
+              ) : (
+                <span className="max-w-24 truncate text-sm font-semibold tabular-nums text-foreground">
+                  {balance ?? "—"}
                 </span>
               )}
+              <span
+                aria-hidden
+                className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-primary text-brand-primary-foreground"
+              >
+                <Plus className="size-3.5" />
+              </span>
             </Button>
           </DialogTrigger>
         </TooltipTrigger>
         <TooltipContent
-          side="right"
+          side="bottom"
           sideOffset={8}
           className="z-110 whitespace-nowrap duration-(--duration-quick) ease-out data-[state=closed]:animate-none motion-reduce:animate-none"
         >
@@ -121,6 +119,7 @@ export function AddCoinsDialog({
   userId,
   role,
   returnPath,
+  transactionsHref,
   children,
 }: {
   open: boolean;
@@ -128,6 +127,8 @@ export function AddCoinsDialog({
   userId: string;
   role: "candidate" | "recruiter";
   returnPath?: string;
+  // Shown from the header balance, where the transaction history is otherwise a menu away.
+  transactionsHref?: string;
   children?: React.ReactNode;
 }) {
   const errorsT = useTranslations("errors");
@@ -181,6 +182,19 @@ export function AddCoinsDialog({
             {t("dialogTitle")}
           </DialogTitle>
           <DialogDescription>{t("dialogDescription")}</DialogDescription>
+          {transactionsHref && (
+            <Link
+              href={transactionsHref}
+              onClick={() => onOpenChange(false)}
+              className="group inline-flex min-h-11 w-fit cursor-pointer items-center gap-1.5 rounded-md text-sm font-medium text-brand-primary-ink outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              {t("viewTransactions")}
+              <ArrowRight
+                aria-hidden
+                className="size-4 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
+              />
+            </Link>
+          )}
         </DialogHeader>
         <div className="min-h-0 overflow-y-auto overscroll-contain px-6 pb-6">
           <PackageGrid

@@ -428,12 +428,22 @@ describe("seller", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Submit for review" }));
     const dialog = screen.getByRole("dialog");
+    const confirmSubmit = within(dialog).getByRole("button", {
+      name: "Submit for review",
+    });
+    // The avatar may carry the seller's face: submitting waits for consent to share it.
+    expect(confirmSubmit).toBeDisabled();
     fireEvent.click(
-      within(dialog).getByRole("button", { name: "Submit for review" }),
+      within(dialog).getByRole("checkbox", {
+        name: /agree to share the personal image/,
+      }),
     );
+    expect(confirmSubmit).toBeEnabled();
+    fireEvent.click(confirmSubmit);
     await waitFor(() => expect(mocks.post).toHaveBeenCalled());
     expect(mocks.post.mock.calls[0][1]).toEqual({
       expected_updated_at: nextVersion,
+      image_sharing_consent: true,
     });
   });
   it("limits the price to the range an Admin set and says what it is", async () => {

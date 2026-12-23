@@ -1347,7 +1347,8 @@
       "tooltip": "Add coins",
       "tooltipUnavailable": "Balance unavailable · Add coins",
       "dialogTitle": "Add coins",
-      "dialogDescription": "One-time payment · PayOS"
+      "dialogDescription": "One-time payment · PayOS",
+      "viewTransactions": "View transactions"
     },
     "paymentBanner": {
       "verifyingTitle": "Verifying Payment",

@@ -2,9 +2,9 @@ import { SectionTabs } from "@/features/recruiter/navigation/components/section-
 import { RubricLibrary } from "@/features/rubrics/components/rubric-library";
 export default function RubricsPage() {
   return (
-    <>
-      <SectionTabs section="library" />
-      <RubricLibrary role="recruiter" />
-    </>
+    <RubricLibrary
+      role="recruiter"
+      sectionTabs={<SectionTabs section="library" />}
+    />
   );
 }
