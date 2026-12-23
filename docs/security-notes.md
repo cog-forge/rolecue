@@ -19,6 +19,7 @@ Accepted risks and exceptions from the security-hardening review. Revisit when t
 `@lottiefiles/dotlottie-react`, `axios` and `sonner` were pinned to the versions already resolved in
 `frontend/bun.lock` (0.20.0, 1.20.0, 2.0.8). Only the workspace specifiers in `package.json` and
 `bun.lock` changed; no resolution changed.
+`axios` was later raised to 1.21.1 for GHSA-6746-99mh-37fc.
 
 ## Audit exception GHSA-vfj7-8cjw-p6xm (KAN-306e)
 

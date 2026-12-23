@@ -1,6 +1,6 @@
 # Hash-locked patches for the Python bundled with Blender (see api/Dockerfile, blender stage).
 # Installed with: pip install --require-hashes --no-deps --only-binary=:all: -r blender-requirements.txt
-# All are pure-Python (py3-none-any) wheels; hashes come from the PyPI JSON API.
+# All of them are pure-Python (py3-none-any) wheels; hashes come from the PyPI JSON API.
 # packaging is listed explicitly because wheel requires it and --no-deps skips resolution.
 # To bump: update the version and the sha256 of the py3-none-any wheel from
 # https://pypi.org/pypi/<name>/<version>/json (urls[].digests.sha256).
