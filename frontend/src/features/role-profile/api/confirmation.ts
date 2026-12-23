@@ -1,7 +1,9 @@
 import { AxiosError, type AxiosResponse } from "axios";
 import { z } from "zod";
 import { apiClient } from "@/lib/api/client";
+import { readApiError } from "@/lib/i18n/api-errors";
 import { profileEnvelopeSchema } from "../schemas/role-profile-schema";
+import { getRoleProfile } from "./requests";
 
 const streamType = "text/event-stream";
 const phaseSchema = z.enum(["topics", "questions", "publishing"]);
@@ -80,5 +82,64 @@ export async function confirmRoleProfile(
     }
   } finally {
     await reader.cancel().catch(() => undefined);
+  }
+}
+
+// The API keeps preparing the roadmap when the page that asked for it is reloaded or closed. This tab remembers the
+// confirmation it started, so a reload waits for that work instead of showing the review form again.
+const resumeWindow = 210_000;
+const pollEvery = 4_000;
+const resumeKey = (id: string) => `rolecue:role-confirmation:${id}`;
+
+export function rememberConfirmation(id: string) {
+  try {
+    window.sessionStorage.setItem(resumeKey(id), String(Date.now()));
+  } catch {
+    // Storage can be unavailable (private mode, quota); a reload then shows the review form as before.
+  }
+}
+
+export function forgetConfirmation(id: string) {
+  try {
+    window.sessionStorage.removeItem(resumeKey(id));
+  } catch {
+    // See rememberConfirmation.
+  }
+}
+
+export function confirmationInFlight(id: string) {
+  try {
+    const started = Number(window.sessionStorage.getItem(resumeKey(id)));
+    return started > 0 && Date.now() - started < resumeWindow;
+  } catch {
+    return false;
+  }
+}
+
+// The earlier request did not confirm the profile in time: it most likely failed after its page was reloaded.
+export class PreparationUnfinishedError extends Error {
+  constructor() {
+    super("The roadmap prepared by an earlier request did not finish in time");
+    this.name = "PreparationUnfinishedError";
+  }
+}
+
+// Confirms the profile. When an earlier request is still preparing its roadmap, the API answers
+// ROADMAP_GENERATING: wait for that request to finish instead of failing.
+export async function awaitRoleConfirmation(
+  id: string,
+  onPhase: (phase: PreparationPhase) => void,
+) {
+  try {
+    return await confirmRoleProfile(id, onPhase);
+  } catch (error) {
+    if (readApiError(error).code !== "ROADMAP_GENERATING") throw error;
+    const deadline = Date.now() + resumeWindow;
+    while (Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, pollEvery));
+      const profile = await getRoleProfile(id);
+      if (profile.status === "confirmed") return profile;
+    }
+    throw new PreparationUnfinishedError();
   }
 }

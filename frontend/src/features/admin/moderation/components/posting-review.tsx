@@ -407,9 +407,7 @@ function DetailsCard({ posting }: { posting: ReviewPosting }) {
     [
       t("created"),
       <time key="t" dateTime={posting.created_at}>
-        {t("createdAt", {
-          date: fmt.date(posting.created_at, "calendarDayTime"),
-        })}
+        {fmt.date(posting.created_at, "moment")}
       </time>,
     ],
     [t("company"), posting.company_name ?? null],

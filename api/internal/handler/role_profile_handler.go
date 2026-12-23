@@ -333,7 +333,9 @@ func (h *RoleProfileHandler) Confirm(c *gin.Context) {
 		h.streamConfirmation(c, user, id)
 		return
 	}
-	p, e := h.service.Confirm(c.Request.Context(), user.ID, user.Role, id)
+	ctx, cancel := confirmationContext(c.Request.Context())
+	defer cancel()
+	p, e := h.service.Confirm(ctx, user.ID, user.Role, id)
 	roleResult(c, p, e)
 }
 

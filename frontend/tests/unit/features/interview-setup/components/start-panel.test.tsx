@@ -126,7 +126,8 @@ function wallet(balance: number) {
   );
 }
 
-// The wallet answers "/wallet"; the live prices (GET /public/pricing) answer with the practice price given.
+// The wallet answers "/wallet"; the Candidate's own practice price (GET /interviews/practice-price) answers
+// with the price given. The public price list answers 5, so a test that sees another number reads the own one.
 function walletAndPrice(balance: number, practiceCoins: number) {
   mocks.get.mockImplementation((url: string) => {
     if (url === "/wallet")
@@ -136,12 +137,16 @@ function walletAndPrice(balance: number, practiceCoins: number) {
           data: { id: "w", user_id: mocks.user.id, balance },
         },
       });
+    if (url === "/interviews/practice-price")
+      return Promise.resolve({
+        data: { success: true, data: { practice_coins: practiceCoins } },
+      });
     if (url === "/public/pricing")
       return Promise.resolve({
         data: {
           success: true,
           data: {
-            practice_coins: practiceCoins,
+            practice_coins: 5,
             interview_slot_coins: 1,
             avatar_slot_coins: 1,
             marketplace_min_coins: 1,
@@ -203,7 +208,8 @@ describe("a new practice interview", () => {
       data: { success: true, data: session() },
     });
     const view = renderPanel(practice, "not-ready");
-    // The price (GET /public/pricing) and the balance (GET /wallet) both load before the panel shows them.
+    // The price (GET /interviews/practice-price) and the balance (GET /wallet) both load before the panel
+    // shows them. The price read fails here, so the default price stands.
     expect(await priceLoaded({ timeout: 4000 })).toBeInTheDocument();
     expect(screen.getByText("5 coins")).toBeInTheDocument();
     expect(startButton()).toHaveAccessibleName("Start interview");
@@ -231,7 +237,7 @@ describe("a new practice interview", () => {
     expect(mocks.info).not.toHaveBeenCalled();
   });
 
-  it("shows the live practice price an Admin set, not the old fixed one", async () => {
+  it("shows the practice price an Admin set for this Candidate, not the public one", async () => {
     walletAndPrice(6, 7);
     renderPanel(practice);
     expect(await screen.findByText(/1 more coin\b/)).toBeInTheDocument();
@@ -240,7 +246,7 @@ describe("a new practice interview", () => {
     expect(startButton()).toBeDisabled();
   });
 
-  it("starts when the balance covers the live price", async () => {
+  it("starts when the balance covers the Candidate's price", async () => {
     walletAndPrice(7, 7);
     renderPanel(practice);
     await waitFor(() => expect(startButton()).toBeEnabled());
@@ -248,12 +254,22 @@ describe("a new practice interview", () => {
     expect(screen.queryByText(/more coin/)).toBeNull();
   });
 
-  it("is free, reads no wallet and shows no price when an Admin made practice free", async () => {
+  it("is free, reads no wallet and shows no price when an Admin made practice free for this Candidate", async () => {
+    // U24: the public price is 5, the account's own price is 0, and 0 is what POST /interviews charges.
     walletAndPrice(0, 0);
     renderPanel(practice);
     await waitFor(() => expect(startButton()).toBeEnabled());
     expect(startButton()).toHaveAccessibleName("Start interview");
+    expect(mocks.get).toHaveBeenCalledWith(
+      "/interviews/practice-price",
+      expect.anything(),
+    );
+    expect(mocks.get).not.toHaveBeenCalledWith(
+      "/public/pricing",
+      expect.anything(),
+    );
     expect(mocks.get).not.toHaveBeenCalledWith("/wallet", expect.anything());
+    expect(screen.queryByText("5 coins")).toBeNull();
     expect(screen.queryByText("Price")).toBeNull();
     // Nobody else pays for a free practice session, so the company note must not appear.
     expect(

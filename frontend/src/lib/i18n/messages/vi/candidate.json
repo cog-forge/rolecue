@@ -1019,7 +1019,8 @@
       "notReady": "Mô tả công việc này chưa sẵn sàng cho thao tác đó. Hãy làm mới trang và thử lại.",
       "generic": "Chúng tôi không thể hoàn tất bước đó. Vui lòng thử lại.",
       "pdfUnavailable": "Hiện không thể đọc PDF. Hãy dán văn bản JD của bạn để tiếp tục.",
-      "extractionFailed": "Phân tích không thành công. Hãy thử lại với bản nháp đã lưu."
+      "extractionFailed": "Phân tích không thành công. Hãy thử lại với bản nháp đã lưu.",
+      "preparationUnfinished": "Lộ trình chưa được chuẩn bị xong. Hãy xác nhận vị trí lần nữa để thử lại."
     },
     "steps": {
       "ariaLabel": "Tiến trình hồ sơ vị trí",
@@ -1142,7 +1143,7 @@
       "description": {
         "review": "Kiểm tra vị trí và các yêu cầu được trích xuất từ mô tả công việc.",
         "analysis": "Bản mô tả công việc gốc của bạn đã được lưu. Hãy trích xuất các yêu cầu kỹ thuật để bắt đầu xem lại.",
-        "confirmed": "Các yêu cầu, cấp bậc và ghi chú tinh chỉnh bạn đã xem lại được lưu cho bước tiếp theo."
+        "confirmed": "Các yêu cầu, cấp bậc và ghi chú bạn đã xác nhận. Luyện tập theo hồ sơ này hoặc theo lộ trình luyện tập của bạn."
       },
       "refreshFailed": "Không thể làm mới. Bản xem lại hiện tại của bạn vẫn còn đây; hãy thử làm mới lại.",
       "analyzing": "Đang phân tích các yêu cầu kỹ thuật. Bạn có thể làm mới để kiểm tra trạng thái đã lưu.",
@@ -1978,6 +1979,12 @@
           "approved": "Đã được duyệt",
           "rejected": "Không được chọn"
         }
+      },
+      "device": {
+        "handheldTitle": "Nên dùng máy tính cho buổi phỏng vấn này",
+        "handheldBody": "Phòng phỏng vấn được thiết kế cho trình duyệt trên máy tính. Trên điện thoại, máy tính bảng hoặc cửa sổ hẹp, người phỏng vấn 3D có thể không tải được và việc trả lời sẽ khó hơn. Bạn vẫn có thể tiếp tục.",
+        "noWebglTitle": "Trình duyệt này không hiển thị được người phỏng vấn 3D",
+        "noWebglBody": "Đồ họa 3D (WebGL) đang tắt hoặc không được hỗ trợ, nên phòng sẽ dùng giao diện đơn giản hơn. Hãy bật tăng tốc phần cứng, hoặc dùng Chrome hay Edge trên máy tính để có đầy đủ phòng phỏng vấn."
       }
     },
     "startPanel": {

@@ -147,6 +147,13 @@ the request body are optional:
 A recruitment start takes the posting's avatar and voice and still refuses a body that names its own (`VALIDATION_ERROR`).
 Starts that return an existing session ignore the body, as before.
 
+**Price of a practice start.** `GET /interviews/practice-price` (Candidate only, `Cache-Control: no-store`) answers
+`{"practice_coins": n}`: what a new practice session started now would debit, the Candidate's own price when an Admin
+set one (`user_configs.practice_price_coins`), otherwise the price in the business settings that `GET /public/pricing`
+shows. It is the same lookup `POST /interviews` charges with, so the setup screen shows that price and does not ask for
+the wallet when it is `0`. It reads nothing else and charges nothing; a resume and a recruitment start cost nothing and
+do not need it.
+
 The capacity of a recruitment posting is still checked by the start itself (`INTERVIEW_CAPACITY_NOT_FUNDED`,
 `INTERVIEW_CAPACITY_FULL`), under the posting lock.
 

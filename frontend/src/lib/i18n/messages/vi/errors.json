@@ -167,8 +167,8 @@
     "KNOWLEDGE_INVALID_STATE": "Tài liệu không thể làm việc này ở trạng thái hiện tại.",
     "REAUTHENTICATION_REQUIRED": "Nhập mật khẩu hiện tại hoặc mã xác thực, hoặc đăng nhập lại.",
     "REAUTHENTICATION_FAILED": "Mật khẩu hoặc mã không đúng.",
-    "ACCOUNT_HAS_PENDING_PAYMENT": "Một giao dịch nạp coin đang được xử lý. Hãy thử lại khi giao dịch xong.",
-    "WALLET_FORFEIT_NOT_CONFIRMED": "Hãy xác nhận số coin còn lại trong ví sẽ bị mất.",
+    "ACCOUNT_HAS_PENDING_PAYMENT": "Một giao dịch nạp xu đang được xử lý. Hãy thử lại khi giao dịch xong.",
+    "WALLET_FORFEIT_NOT_CONFIRMED": "Hãy xác nhận số xu còn lại trong ví sẽ bị mất.",
     "STORAGE_UPLOAD_FAILED": "Không tải tệp lên được. Hãy kiểm tra kết nối rồi thử lại."
   },
   "auth": {

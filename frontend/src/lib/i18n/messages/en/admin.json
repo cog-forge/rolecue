@@ -105,7 +105,6 @@
         "title": "Posting details",
         "recruiter": "Recruiter",
         "created": "Created",
-        "createdAt": "{date} UTC",
         "company": "Company",
         "seniority": "Seniority",
         "location": "Location",
@@ -451,7 +450,8 @@
       "statusFilterLabel": "Account status filter",
       "statusAll": "All statuses",
       "statusActive": "Active",
-      "lockedHint": "Shows accounts with a restriction that is currently active."
+      "lockedHint": "Shows accounts with a restriction that is currently active.",
+      "roleFilterLabel": "Filter accounts by role"
     },
     "status": {
       "loading": "Loading accounts…",

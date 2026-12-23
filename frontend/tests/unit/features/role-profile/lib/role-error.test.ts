@@ -3,6 +3,7 @@ import { AxiosError, AxiosHeaders } from "axios";
 import { createTranslator } from "next-intl";
 import { errorsFor, messagesFor } from "@tests/helpers/intl";
 import { roleErrorMessage } from "@/features/role-profile/lib/role-error";
+import { PreparationUnfinishedError } from "@/features/role-profile/api/confirmation";
 
 function failure(status: number, code: string) {
   return new AxiosError("x", "ERR_BAD_RESPONSE", undefined, undefined, {
@@ -44,6 +45,9 @@ describe("roleErrorMessage", () => {
       "Chúng tôi không thể hoàn tất bước đó. Vui lòng thử lại.",
     );
     expect(vi(new AxiosError("c", "ERR_CANCELED"))).toContain("Đã hủy");
+    expect(vi(new PreparationUnfinishedError())).toContain(
+      "xác nhận vị trí lần nữa",
+    );
   });
 
   it("keeps the English fallbacks", () => {

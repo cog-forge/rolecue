@@ -283,7 +283,7 @@ export function ApplicationToolbar({
               aria-selected={active}
               onClick={() => pushUrl(href({ ...filters, status, page: 1 }))}
               className={cn(
-                "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors max-sm:min-h-10",
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors max-sm:min-h-11",
                 active
                   ? "border-foreground/20 bg-foreground text-background shadow-xs"
                   : "border-transparent bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground",

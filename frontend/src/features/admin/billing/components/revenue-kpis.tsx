@@ -102,63 +102,66 @@ export function RevenueKpis({
   return (
     <section aria-label={t("label")}>
       <Card className="gap-0 p-0">
-        <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Each figure is a labelled group with its own term and values: a dl may not hold role groups. */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
           {figures.map((figure, index) => (
             <div
               key={figure.label}
               role="group"
               aria-label={figure.label}
               className={cn(
-                "flex flex-col gap-1.5 border-t-4 border-border/70 p-5",
+                "border-t-4 border-border/70 p-5",
                 PANEL[index].bar,
                 index > 0 && "lg:border-l",
               )}
             >
-              <dt className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                <span
-                  aria-hidden
+              <dl className="flex flex-col gap-1.5">
+                <dt className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "grid size-7 place-items-center rounded-md",
+                      PANEL[index].chip,
+                    )}
+                  >
+                    {(() => {
+                      const Icon = PANEL[index].icon;
+                      return <Icon className="size-4" />;
+                    })()}
+                  </span>
+                  {figure.label}
+                </dt>
+                <dd
                   className={cn(
-                    "grid size-7 place-items-center rounded-md",
-                    PANEL[index].chip,
+                    "font-semibold tracking-tight whitespace-nowrap text-foreground tabular-nums",
+                    index === 0
+                      ? "text-2xl sm:text-[1.875rem] sm:leading-9"
+                      : "text-xl sm:text-2xl",
                   )}
                 >
-                  {(() => {
-                    const Icon = PANEL[index].icon;
-                    return <Icon className="size-4" />;
-                  })()}
-                </span>
-                {figure.label}
-              </dt>
-              <dd
-                className={cn(
-                  "font-semibold tracking-tight whitespace-nowrap text-foreground tabular-nums",
-                  index === 0
-                    ? "text-2xl sm:text-[1.875rem] sm:leading-9"
-                    : "text-xl sm:text-2xl",
+                  <SwapValue value={figure.value} />
+                </dd>
+                <dd className="text-sm">
+                  <ComparisonDelta
+                    current={figure.current}
+                    previous={figure.previous}
+                    kind={figure.kind}
+                  />
+                </dd>
+                {index === 0 && (
+                  <dd className="text-xs text-muted-foreground">
+                    {t("versus", { range: comparisonRange })}
+                  </dd>
                 )}
-              >
-                <SwapValue value={figure.value} />
-              </dd>
-              <dd className="text-sm">
-                <ComparisonDelta
-                  current={figure.current}
-                  previous={figure.previous}
-                  kind={figure.kind}
-                />
-              </dd>
-              {index === 0 && (
-                <dd className="text-xs text-muted-foreground">
-                  {t("versus", { range: comparisonRange })}
-                </dd>
-              )}
-              {figure.note && (
-                <dd className="mt-1 text-xs text-muted-foreground">
-                  {figure.note}
-                </dd>
-              )}
+                {figure.note && (
+                  <dd className="mt-1 text-xs text-muted-foreground">
+                    {figure.note}
+                  </dd>
+                )}
+              </dl>
             </div>
           ))}
-        </dl>
+        </div>
       </Card>
     </section>
   );

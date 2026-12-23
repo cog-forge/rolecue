@@ -80,7 +80,7 @@ describe("account security components in Vietnamese", () => {
       screen.getByRole("button", { name: "Đăng xuất Safari trên macOS" }),
     ).toBeInTheDocument();
     expect(screen.getAllByText(/203\.0\.113\.7 · Hoạt động/)).toHaveLength(2);
-    expect(screen.getAllByText(/UTC/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/UTC|GMT/).length).toBeGreaterThan(0);
     expect(
       screen.getByRole("button", { name: "Đăng xuất các phiên khác" }),
     ).toBeEnabled();

@@ -83,7 +83,8 @@ it("shows the cost in xu, and a Vietnamese start button", async () => {
   expect(
     screen.getByRole("region", { name: "Bắt đầu phỏng vấn" }),
   ).toBeInTheDocument();
-  // The price section appears once the live price is known (GET /public/pricing).
+  // The price section appears once the Candidate's price is known (GET /interviews/practice-price; the read
+  // fails here, so the default price stands).
   expect(await screen.findByText("Giá")).toBeInTheDocument();
   expect(await screen.findByText("5 xu")).toBeInTheDocument();
   // The balance is not repeated in the bar.
