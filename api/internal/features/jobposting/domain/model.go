@@ -213,6 +213,8 @@ type ListFilter struct {
 	Search          *string
 	Funded          *bool
 	ReviewSubmitted *bool
+	// Withdrawn selects drafts the Recruiter pulled back from review (true) or every other posting (false).
+	Withdrawn *bool
 	// Sort is one of ListSorts; empty means updated_desc.
 	Sort   string
 	Limit  int32

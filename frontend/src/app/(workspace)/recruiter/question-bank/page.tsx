@@ -5,11 +5,8 @@ import { QuestionBankWorkspace } from "@/features/recruiter/question-bank-v2/com
 export default function RecruiterQuestionBankPage() {
   // useSearchParams (shareable filters in the URL) needs a Suspense boundary.
   return (
-    <>
-      <SectionTabs section="library" />
-      <Suspense>
-        <QuestionBankWorkspace />
-      </Suspense>
-    </>
+    <Suspense>
+      <QuestionBankWorkspace sectionTabs={<SectionTabs section="library" />} />
+    </Suspense>
   );
 }

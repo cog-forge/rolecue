@@ -533,11 +533,12 @@ function ListingEditor({
           targetName={snapshot.title}
           onClose={() => setAction(null)}
           onReload={() => void reloadLatest()}
-          onConfirm={async () => {
+          onConfirm={async (_reason, imageSharingConsent) => {
             const result = await sellerAction(
               snapshot.id,
               action,
               snapshot.updated_at,
+              imageSharingConsent,
             );
             setSnapshot(result);
             form.reset(initialValues(result));

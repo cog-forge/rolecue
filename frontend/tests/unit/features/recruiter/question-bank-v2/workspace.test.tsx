@@ -263,7 +263,7 @@ describe("question list", () => {
           page_size: 25,
           sort_field: "updated",
           sort_dir: "desc",
-          columns: ["key", "used"],
+          columns: ["key", "updated"],
         },
       }),
     });
@@ -273,10 +273,10 @@ describe("question list", () => {
       .getAllByRole("columnheader")
       .map((h) => h.textContent);
     expect(headers).toContain("Key");
-    expect(headers).toContain("Imported");
+    expect(headers).toContain("Updated");
     expect(headers).not.toContain("Status");
     expect(headers).not.toContain("Difficulty");
-    expect(headers).not.toContain("Updated");
+    expect(headers).not.toContain("Imported");
   });
 
   it("asks for the page size and sort the account saved", async () => {

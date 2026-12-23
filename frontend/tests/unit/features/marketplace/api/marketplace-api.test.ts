@@ -134,17 +134,29 @@ it("creates a draft and edits the full payload with the untouched microsecond ve
   expect(body).not.toHaveProperty("avatar_id");
   expect(body.title).toBe("Refund Bot");
 });
-it.each(["submit", "delist"] as const)(
-  "sends the original version to %s",
-  async (action) => {
-    mocks.post.mockResolvedValue(ok(sellerListing()));
-    await sellerAction(listingId, action, version);
-    expect(mocks.post).toHaveBeenCalledWith(
-      `/marketplace/my-listings/${listingId}/${action}`,
-      { expected_updated_at: version },
-    );
-  },
-);
+it("sends the original version to delist", async () => {
+  mocks.post.mockResolvedValue(ok(sellerListing()));
+  await sellerAction(listingId, "delist", version);
+  expect(mocks.post).toHaveBeenCalledWith(
+    `/marketplace/my-listings/${listingId}/delist`,
+    { expected_updated_at: version },
+  );
+});
+it("submits the original version with the image-sharing consent", async () => {
+  mocks.post.mockResolvedValue(ok(sellerListing()));
+  await sellerAction(listingId, "submit", version, true);
+  expect(mocks.post).toHaveBeenCalledWith(
+    `/marketplace/my-listings/${listingId}/submit`,
+    { expected_updated_at: version, image_sharing_consent: true },
+  );
+});
+it("never submits without the image-sharing consent", async () => {
+  await expect(sellerAction(listingId, "submit", version)).rejects.toThrow();
+  await expect(
+    sellerAction(listingId, "submit", version, false),
+  ).rejects.toThrow();
+  expect(mocks.post).not.toHaveBeenCalled();
+});
 it.each(["approve", "reject", "suspend"] as const)(
   "matches the exact %s body",
   async (action) => {

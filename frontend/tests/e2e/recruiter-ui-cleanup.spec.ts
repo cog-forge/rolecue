@@ -473,19 +473,19 @@ test("a posting's header offers one next action, its sections as tabs and where 
     "Screening (current step)",
   );
 
-  // Approved but not funded: funding is the next step, and its Fund & publish button lives in
-  // the funding card rather than in the header.
+  // Approved but not funded: funding is the next step, and its button lives in the funding card
+  // rather than as a header link.
   await page.goto(`/recruiter/job-postings/${id(1)}`);
+  await expect(
+    page.getByText("Approved: fund interview slots to publish"),
+  ).toBeVisible();
   await expect(page.getByRole("link", { name: "Fund & publish" })).toHaveCount(
     0,
   );
   await expect(
     page
-      .locator("#interview-capacity")
+      .getByRole("region", { name: "Fund interview slots" })
       .getByRole("button", { name: "Fund & publish" }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Approved: fund interview slots to publish"),
   ).toBeVisible();
 
   // A draft without questions: nothing to review yet, and Applications stays off with its reason.

@@ -158,7 +158,7 @@ func (w *world) draft(seller, avatar uuid.UUID, title string, price int32) domai
 func (w *world) pending(seller, avatar uuid.UUID, title string, price int32) domain.Listing {
 	w.t.Helper()
 	l := w.draft(seller, avatar, title, price)
-	l, err := w.svc.Submit(w.ctx, seller, l.ID, l.UpdatedAt)
+	l, err := w.svc.Submit(w.ctx, seller, l.ID, l.UpdatedAt, true)
 	if err != nil {
 		w.t.Fatalf("submit: %v", err)
 	}
@@ -208,11 +208,23 @@ func TestSellerLifecycle(t *testing.T) {
 	_, err = w.svc.Edit(w.ctx, seller, l.ID, edited.UpdatedAt, payload("x", 0))
 	wantCode(t, err, apperror.CodeValidation)
 
-	pending, err := w.svc.Submit(w.ctx, seller, l.ID, edited.UpdatedAt)
+	// Without consent to share the avatar's personal image nothing is written: still a draft, no consent recorded.
+	_, err = w.svc.Submit(w.ctx, seller, l.ID, edited.UpdatedAt, false)
+	wantCode(t, err, apperror.CodeValidation)
+	if still, err := w.svc.MyListing(w.ctx, seller, l.ID); err != nil || still.Status != domain.StatusDraft ||
+		still.ImageSharingConsentAt != nil || still.ImageSharingConsentVersion != nil || !still.UpdatedAt.Equal(edited.UpdatedAt) {
+		t.Fatalf("refused submit must not write: %+v %v", still, err)
+	}
+
+	pending, err := w.svc.Submit(w.ctx, seller, l.ID, edited.UpdatedAt, true)
 	if err != nil || pending.Status != domain.StatusPending {
 		t.Fatalf("submit: %+v %v", pending, err)
 	}
-	_, err = w.svc.Submit(w.ctx, seller, l.ID, edited.UpdatedAt)
+	if pending.ImageSharingConsentAt == nil || pending.ImageSharingConsentVersion == nil ||
+		*pending.ImageSharingConsentVersion != domain.ImageSharingConsentVersion {
+		t.Fatalf("submit must record the image-sharing consent: %+v", pending)
+	}
+	_, err = w.svc.Submit(w.ctx, seller, l.ID, edited.UpdatedAt, true)
 	wantCode(t, err, apperror.CodeMarketplaceInvalidTransition) // double submit
 	_, err = w.svc.Edit(w.ctx, seller, l.ID, pending.UpdatedAt, payload("sneaky", 1))
 	wantCode(t, err, apperror.CodeMarketplaceInvalidTransition) // pending payload is frozen
@@ -225,7 +237,7 @@ func TestSellerLifecycle(t *testing.T) {
 	}
 	_, err = w.svc.Edit(w.ctx, seller, l.ID, active.UpdatedAt, payload("sneaky", 1))
 	wantCode(t, err, apperror.CodeMarketplaceInvalidTransition) // active payload is never silently edited
-	_, err = w.svc.Submit(w.ctx, seller, l.ID, active.UpdatedAt)
+	_, err = w.svc.Submit(w.ctx, seller, l.ID, active.UpdatedAt, true)
 	wantCode(t, err, apperror.CodeMarketplaceInvalidTransition)
 
 	// A buyer holds a copy before the delist; the delist must not touch it, the asset or the listing row.
@@ -245,7 +257,7 @@ func TestSellerLifecycle(t *testing.T) {
 	if err := w.pool.QueryRow(w.ctx, `SELECT count(*) FROM public.avatars WHERE id = $1 AND asset_id = $2`, copyID, asset).Scan(&n); err != nil || n != 1 {
 		t.Fatalf("buyer avatar must survive a delist: %d %v", n, err)
 	}
-	_, err = w.svc.Submit(w.ctx, seller, l.ID, delisted.UpdatedAt)
+	_, err = w.svc.Submit(w.ctx, seller, l.ID, delisted.UpdatedAt, true)
 	wantCode(t, err, apperror.CodeMarketplaceInvalidTransition) // no relist
 
 	mine, total, err := w.svc.MyListings(w.ctx, seller, nil, 20, 0)
@@ -279,7 +291,7 @@ func TestEligibility(t *testing.T) {
 
 	// Erasure of the creator (created_by NULL) makes the asset unsellable by anyone.
 	w.exec(`UPDATE public.avatar_assets SET created_by = NULL WHERE id = $1`, asset)
-	_, err = w.svc.Submit(w.ctx, seller, first.ID, first.UpdatedAt)
+	_, err = w.svc.Submit(w.ctx, seller, first.ID, first.UpdatedAt, true)
 	wantCode(t, err, apperror.CodeMarketplaceAssetNotEligible)
 
 	// A blocked asset cannot be listed or submitted.
@@ -300,7 +312,7 @@ func TestSellerCannotSellWhenAvatarGone(t *testing.T) {
 	avatar, _ := w.avatar(seller)
 	l := w.draft(seller, avatar, "Gone", 5)
 	w.exec(`DELETE FROM public.avatars WHERE id = $1`, avatar)
-	_, err := w.svc.Submit(w.ctx, seller, l.ID, l.UpdatedAt)
+	_, err := w.svc.Submit(w.ctx, seller, l.ID, l.UpdatedAt, true)
 	wantCode(t, err, apperror.CodeMarketplaceAssetNotEligible)
 }
 
@@ -330,14 +342,14 @@ func TestReviewIsByExactPayload(t *testing.T) {
 	}
 	_, err = w.svc.Approve(w.ctx, admin, "admin", l.ID, rejected.UpdatedAt)
 	wantCode(t, err, apperror.CodeMarketplaceInvalidTransition)
-	_, err = w.svc.Submit(w.ctx, seller, l.ID, rejected.UpdatedAt) // resubmit needs an edit first
+	_, err = w.svc.Submit(w.ctx, seller, l.ID, rejected.UpdatedAt, true) // resubmit needs an edit first
 	wantCode(t, err, apperror.CodeMarketplaceInvalidTransition)
 
 	edited, err := w.svc.Edit(w.ctx, seller, l.ID, rejected.UpdatedAt, payload("Reviewed again", 10))
 	if err != nil || edited.Status != domain.StatusRejected {
 		t.Fatalf("edit rejected: %+v %v", edited, err)
 	}
-	resubmitted, err := w.svc.Submit(w.ctx, seller, l.ID, edited.UpdatedAt)
+	resubmitted, err := w.svc.Submit(w.ctx, seller, l.ID, edited.UpdatedAt, true)
 	if err != nil || resubmitted.Status != domain.StatusPending {
 		t.Fatalf("resubmit: %+v %v", resubmitted, err)
 	}

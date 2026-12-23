@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { getActiveNavigation, workspaceNavigation } from "@/config/navigation";
+import {
+  getActiveNavigation,
+  getActiveSectionTab,
+  workspaceNavigation,
+} from "@/config/navigation";
 import { routes } from "@/config/routes";
 
 describe("recruiter navigation", () => {
@@ -33,5 +37,37 @@ describe("recruiter navigation", () => {
     [routes.recruiter.rubrics, "Library"],
   ])("marks %s as %s", (path, label) => {
     expect(getActiveNavigation("recruiter", path)?.label).toBe(label);
+  });
+});
+
+describe("section tabs in the header breadcrumb", () => {
+  it.each([
+    [routes.recruiter.applications, "candidates", "candidates.inbox"],
+    [
+      `${routes.recruiter.applications}?status=new`,
+      "candidates",
+      "candidates.inbox",
+    ],
+    [routes.recruiter.interviewResults, "candidates", "candidates.results"],
+    [routes.recruiter.questionBank, "library", "library.questions"],
+    [routes.recruiter.rubrics, "library", "library.scoringGuides"],
+  ])("resolves %s to %s › %s", (path, section, key) => {
+    const active = getActiveSectionTab(path);
+    expect(active?.section).toBe(section);
+    expect(active?.tab.key).toBe(key);
+  });
+
+  it("has no section tab on a page without sub-sections", () => {
+    expect(getActiveSectionTab(routes.recruiter.dashboard)).toBeUndefined();
+    expect(getActiveSectionTab(routes.recruiter.jobPostings)).toBeUndefined();
+  });
+
+  it("never adds section tabs to the sidebar", () => {
+    const labels = [
+      workspaceNavigation.recruiter.overview,
+      ...workspaceNavigation.recruiter.groups.flatMap((g) => g.items),
+    ].map((i) => i.href);
+    expect(labels).not.toContain(routes.recruiter.interviewResults);
+    expect(labels).not.toContain(routes.recruiter.rubrics);
   });
 });

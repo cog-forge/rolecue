@@ -194,6 +194,10 @@ test("seller saves, submits and sees the frozen payload; unsaved changes are gua
     .click();
   await page
     .getByRole("dialog")
+    .getByRole("checkbox", { name: /agree to share the personal image/ })
+    .check();
+  await page
+    .getByRole("dialog")
     .getByRole("button", { name: "Submit for review", exact: true })
     .click();
   await expect(
@@ -204,6 +208,7 @@ test("seller saves, submits and sees the frozen payload; unsaved changes are gua
   await expect(page.getByRole("textbox")).toHaveCount(0);
   expect(calls.writes.at(-1)?.body).toEqual({
     expected_updated_at: nextVersion,
+    image_sharing_consent: true,
   });
 });
 test("admin reviews rights, approves the version and can suspend with a reason", async ({

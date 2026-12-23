@@ -78,7 +78,7 @@ func TestSellerViewHidesReviewNoteUnlessRejectedOrSuspended(t *testing.T) {
 
 func TestAdminViewCarriesReviewPayloadWithoutEmail(t *testing.T) {
 	raw, _ := json.Marshal(adminListingView(sampleListing(domain.StatusPending)))
-	for _, want := range []string{"rights_note", "asset_ready", "updated_at", "display_name"} {
+	for _, want := range []string{"rights_note", "asset_ready", "updated_at", "display_name", "image_sharing_consent_at", "image_sharing_consent_version"} {
 		if !strings.Contains(string(raw), want) {
 			t.Errorf("admin JSON must contain %q", want)
 		}

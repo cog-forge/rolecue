@@ -322,3 +322,40 @@ export const interviewSteps = [
   { label: "Interviewer & room", href: routes.interviews.new.interviewer },
   { label: "Check & start", href: routes.interviews.new.preflight },
 ];
+
+// Sub-sections of one sidebar destination, shown as in-page tabs under the page title and as the
+// second step of the header breadcrumb. They are deliberately not sidebar entries.
+export type WorkspaceSection = "library" | "candidates";
+export interface WorkspaceSectionTab {
+  // The label's message key under common.shell.sections.
+  key:
+    | "library.questions"
+    | "library.scoringGuides"
+    | "candidates.inbox"
+    | "candidates.results";
+  href: string;
+}
+export const workspaceSections: Record<
+  WorkspaceSection,
+  readonly WorkspaceSectionTab[]
+> = {
+  library: [
+    { key: "library.questions", href: routes.recruiter.questionBank },
+    { key: "library.scoringGuides", href: routes.recruiter.rubrics },
+  ],
+  candidates: [
+    { key: "candidates.inbox", href: routes.recruiter.applications },
+    { key: "candidates.results", href: routes.recruiter.interviewResults },
+  ],
+};
+export function isSectionTabActive(tab: WorkspaceSectionTab, url: string) {
+  const pathname = url.split(/[?#]/)[0];
+  return pathname === tab.href || pathname.startsWith(`${tab.href}/`);
+}
+export function getActiveSectionTab(url: string) {
+  for (const [section, tabs] of Object.entries(workspaceSections))
+    for (const tab of tabs)
+      if (isSectionTabActive(tab, url))
+        return { section: section as WorkspaceSection, tab };
+  return undefined;
+}

@@ -15,7 +15,6 @@ export const OPTIONAL_COLUMNS: ColumnKey[] = [
   "difficulty",
   "level",
   "type",
-  "used",
   "updated",
 ];
 export const DEFAULT_COLUMNS: ColumnKey[] = ["difficulty", "updated"];

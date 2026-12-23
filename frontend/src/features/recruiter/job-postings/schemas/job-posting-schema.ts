@@ -326,6 +326,17 @@ export const createPostingFormSchema = (
           path: ["seniority_level"],
           message: t("seniorityRequired"),
         });
+      // Every detail but the interview time limit is required.
+      const required: [keyof typeof values, string][] = [
+        ["location", t("locationRequired")],
+        ["employment_type", t("employmentTypeRequired")],
+        ["salary_min", t("salaryMinRequired")],
+        ["salary_max", t("salaryMaxRequired")],
+        ["target_question_count", t("targetQuestionCountRequired")],
+      ];
+      for (const [field, message] of required)
+        if (String(values[field]).trim() === "")
+          ctx.addIssue({ code: "custom", path: [field], message });
       const seen = new Set<string>();
       values.requirements.forEach((row, index) => {
         const key = `${row.name.trim().toLowerCase()}\u0000${row.target}`;

@@ -171,11 +171,6 @@
     "pageProfile": "Your Profile",
     "pageSecurity": "Account Security",
     "pageDefault": "Workspace",
-    "tagline": {
-      "candidate": "A steady place to prepare.",
-      "recruiter": "Your recruitment workspace.",
-      "admin": "Platform governance."
-    },
     "account": {
       "fallbackName": "Your account",
       "open": "Open account menu",
@@ -285,7 +280,8 @@
       "signedInWelcome": "Welcome back to RoleCue.",
       "verifiedTitle": "Email verified",
       "verifiedDescription": "Your account is ready. Welcome to RoleCue."
-    }
+    },
+    "breadcrumb": "Breadcrumb"
   },
   "dataTable": {
     "results": "{start}–{end} of {total} · Page {page} of {pages}",

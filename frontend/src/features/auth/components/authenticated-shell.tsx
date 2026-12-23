@@ -73,17 +73,10 @@ export function AuthenticatedShell({
     <ApplicationShell
       user={user}
       navigationBadges={navigationBadges}
-      sidebarFooter={
-        user.role === "admin"
-          ? undefined
-          : (collapsed) => (
-              <WalletPurchase
-                key={user.id}
-                userId={user.id}
-                role={user.role}
-                collapsed={collapsed}
-              />
-            )
+      headerActions={
+        user.role === "admin" ? undefined : (
+          <WalletPurchase key={user.id} userId={user.id} role={user.role} />
+        )
       }
       onSignOut={signOut}
       signingOut={pending}

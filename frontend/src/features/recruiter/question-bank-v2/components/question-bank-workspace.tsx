@@ -145,7 +145,11 @@ const SORT_CHOICES = [
 const LEGACY_COLUMN_STORAGE = "qb2.columns.v3";
 const LEGACY_PAGE_SIZE_STORAGE = "qb2.pageSize";
 
-export function QuestionBankWorkspace() {
+export function QuestionBankWorkspace({
+  sectionTabs,
+}: {
+  sectionTabs?: React.ReactNode;
+} = {}) {
   const t = useTranslations("qbank.list");
   const bank = useBankOptions();
   const { prefs, loaded: prefsLoaded, settled: prefsSettled } = useBankPrefs();
@@ -520,6 +524,7 @@ export function QuestionBankWorkspace() {
       <PageHeader
         title={t("title")}
         description={t("description")}
+        tabs={sectionTabs}
         actions={
           <>
             <Button asChild variant="outline" className={pillClass}>

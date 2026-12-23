@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Menu } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -14,7 +15,7 @@ import {
 } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getActiveNavigation } from "@/config/navigation";
+import { getActiveNavigation, getActiveSectionTab } from "@/config/navigation";
 import { useWorkspacePreferences } from "@/providers/workspace-provider";
 import {
   WorkspaceSidebar,
@@ -32,13 +33,14 @@ import { BackToTop } from "./back-to-top";
 export function ApplicationShell({
   children,
   user,
-  sidebarFooter,
+  headerActions,
   navigationBadges,
   ...actions
 }: {
   children: React.ReactNode;
   user: WorkspaceUser;
-  sidebarFooter?: (collapsed: boolean) => React.ReactNode;
+  // Account-level controls (the coin balance) shown on every page, right of the breadcrumb.
+  headerActions?: React.ReactNode;
   navigationBadges?: NavigationBadges;
 } & WorkspaceAccountActions) {
   const common = useTranslations("common");
@@ -117,6 +119,12 @@ export function ApplicationShell({
       : pathname === "/settings"
         ? t("pageSecurity")
         : t("pageDefault");
+  // The header names where you are (page, then its section tab) and nothing else: the role and
+  // workspace are already in the sidebar, and the page itself carries the h1.
+  const activeSection = activeItem ? getActiveSectionTab(pathname) : undefined;
+  const sectionLabel = activeSection
+    ? t(`sections.${activeSection.tab.key}`)
+    : undefined;
   return (
     <TooltipProvider delayDuration={150}>
       <a
@@ -141,7 +149,6 @@ export function ApplicationShell({
               user={user}
               navigationBadges={navigationBadges}
               collapsed={preferences.collapsed}
-              footer={sidebarFooter?.(preferences.collapsed)}
               onToggle={preferences.toggleCollapsed}
               onSearch={openSearch}
               onNavigate={closeNavigation}
@@ -150,7 +157,7 @@ export function ApplicationShell({
           </aside>
         )}
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex min-h-20 items-center gap-3 border-b border-border/60 px-5 md:px-8">
+          <header className="flex min-h-14 items-center gap-3 border-b border-border/60 px-5 md:px-8">
             {preferences.mobile && (
               <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
                 <SheetTrigger asChild>
@@ -177,7 +184,6 @@ export function ApplicationShell({
                     user={user}
                     navigationBadges={navigationBadges}
                     collapsed={false}
-                    footer={sidebarFooter?.(false)}
                     onSearch={openSearch}
                     onNavigate={closeNavigation}
                     {...actions}
@@ -185,20 +191,49 @@ export function ApplicationShell({
                 </SheetContent>
               </Sheet>
             )}
-            <div className="min-w-0">
-              <p className="text-[10px] font-semibold tracking-[.14em] text-muted-foreground uppercase">
-                {t("workspaceOf", { role: user.role })}
-              </p>
-              <MotionPresenceSwap swapKey={pageLabel} y={3}>
-                <p className="mt-1 text-sm font-semibold wrap-break-word">
-                  {pageLabel}
-                </p>
+            <nav aria-label={t("breadcrumb")} className="min-w-0">
+              <MotionPresenceSwap
+                swapKey={`${pageLabel}/${sectionLabel ?? ""}`}
+                y={3}
+              >
+                <ol className="flex min-w-0 items-center gap-1.5 text-sm">
+                  <li className="min-w-0">
+                    {sectionLabel && activeItem ? (
+                      <Link
+                        href={activeItem.href}
+                        className="block truncate rounded-sm text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      >
+                        {pageLabel}
+                      </Link>
+                    ) : (
+                      <span
+                        aria-current="page"
+                        className="block truncate font-semibold"
+                      >
+                        {pageLabel}
+                      </span>
+                    )}
+                  </li>
+                  {sectionLabel && (
+                    <>
+                      <li aria-hidden className="text-muted-foreground/70">
+                        <ChevronRight className="size-3.5" />
+                      </li>
+                      <li className="min-w-0">
+                        <span
+                          aria-current="page"
+                          className="block truncate font-semibold"
+                        >
+                          {sectionLabel}
+                        </span>
+                      </li>
+                    </>
+                  )}
+                </ol>
               </MotionPresenceSwap>
-            </div>
-            <div className="ml-auto flex items-center gap-3">
-              <span className="hidden text-xs text-muted-foreground sm:block">
-                {t(`tagline.${user.role}`)}
-              </span>
+            </nav>
+            <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+              {headerActions}
               <LanguageSwitcher />
             </div>
           </header>

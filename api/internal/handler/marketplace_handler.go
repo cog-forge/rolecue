@@ -24,7 +24,7 @@ type MarketplaceService interface {
 	MyListings(ctx context.Context, seller uuid.UUID, status *domain.Status, limit, offset int32) ([]domain.Listing, int64, error)
 	MyListing(ctx context.Context, seller, id uuid.UUID) (domain.Listing, error)
 	Edit(ctx context.Context, seller, id uuid.UUID, expected time.Time, p domain.Payload) (domain.Listing, error)
-	Submit(ctx context.Context, seller, id uuid.UUID, expected time.Time) (domain.Listing, error)
+	Submit(ctx context.Context, seller, id uuid.UUID, expected time.Time, imageSharingConsent bool) (domain.Listing, error)
 	Delist(ctx context.Context, seller, id uuid.UUID, expected time.Time) (domain.Listing, error)
 	AdminList(ctx context.Context, role string, status *domain.Status, limit, offset int32) ([]domain.Listing, int64, error)
 	AdminGet(ctx context.Context, role string, id uuid.UUID) (domain.Listing, error)
@@ -107,9 +107,12 @@ type AdminListingView struct {
 	ReviewedBy         *uuid.UUID       `json:"reviewed_by"`
 	ReviewedAt         *time.Time       `json:"reviewed_at"`
 	ReviewNote         *string          `json:"review_note"`
-	PreviewURL         string           `json:"preview_url"`
-	CreatedAt          time.Time        `json:"created_at"`
-	UpdatedAt          time.Time        `json:"updated_at"`
+	// When the seller last agreed to share the avatar's personal image, and to which wording; null before that consent existed.
+	ImageSharingConsentAt      *time.Time `json:"image_sharing_consent_at"`
+	ImageSharingConsentVersion *string    `json:"image_sharing_consent_version"`
+	PreviewURL                 string     `json:"preview_url"`
+	CreatedAt                  time.Time  `json:"created_at"`
+	UpdatedAt                  time.Time  `json:"updated_at"`
 }
 
 func adminListingView(l domain.Listing) AdminListingView {
@@ -117,7 +120,9 @@ func adminListingView(l domain.Listing) AdminListingView {
 		ID: l.ID, AssetID: l.AssetID, AssetReady: l.AssetStatus == "ready", Seller: SellerPublicView{DisplayName: l.SellerName},
 		SellerID: l.SellerID, Status: string(l.Status), Title: l.Title, Description: l.Description,
 		DefaultPersonality: l.DefaultPersonality, PriceCoins: l.PriceCoins, RightsNote: l.RightsNote, ReviewedBy: l.ReviewedBy,
-		ReviewedAt: l.ReviewedAt, ReviewNote: l.ReviewNote, PreviewURL: "/admin/marketplace/listings/" + l.ID.String() + "/preview", CreatedAt: l.CreatedAt, UpdatedAt: l.UpdatedAt,
+		ReviewedAt: l.ReviewedAt, ReviewNote: l.ReviewNote, ImageSharingConsentAt: l.ImageSharingConsentAt,
+		ImageSharingConsentVersion: l.ImageSharingConsentVersion,
+		PreviewURL:                 "/admin/marketplace/listings/" + l.ID.String() + "/preview", CreatedAt: l.CreatedAt, UpdatedAt: l.UpdatedAt,
 	}
 }
 
@@ -176,6 +181,13 @@ type EditListingRequest struct {
 // ExpectedRequest carries the version (updated_at) the caller last saw.
 type ExpectedRequest struct {
 	ExpectedUpdatedAt *time.Time `json:"expected_updated_at" binding:"required"`
+}
+
+// SubmitListingRequest submits the version last seen at expected_updated_at. image_sharing_consent must be
+// true: the seller agrees to share the avatar's personal image (which can include their face) with other users.
+type SubmitListingRequest struct {
+	ExpectedUpdatedAt   *time.Time `json:"expected_updated_at" binding:"required"`
+	ImageSharingConsent *bool      `json:"image_sharing_consent" binding:"required"`
 }
 
 // RejectListingRequest rejects the pending payload last seen at expected_updated_at.
@@ -434,14 +446,14 @@ func (h *MarketplaceHandler) Edit(c *gin.Context) {
 
 // Submit godoc
 // @Summary Submit or resubmit a listing for review
-// @Description Candidate and Recruiter. Trusted Origin required. draft to pending, or rejected to pending after an edit made since the rejection. The payload is validated again and the avatar's model must still be ready and owned by the seller. Stale expected_updated_at is 409 MARKETPLACE_LISTING_STALE.
+// @Description Candidate and Recruiter. Trusted Origin required. draft to pending, or rejected to pending after an edit made since the rejection. image_sharing_consent must be true (the seller agrees to share the avatar's personal image, which can include their face); otherwise 400 VALIDATION_ERROR and nothing is written. Each submit records the consent time and wording version on the listing. The payload is validated again and the avatar's model must still be ready and owned by the seller. Stale expected_updated_at is 409 MARKETPLACE_LISTING_STALE.
 // @Tags marketplace-seller
 // @Accept json
 // @Produce json
 // @Security SessionCookie
 // @Param Origin header string true "Trusted frontend origin"
 // @Param id path string true "Listing ID" format(uuid)
-// @Param request body ExpectedRequest true "The version being submitted"
+// @Param request body SubmitListingRequest true "The version being submitted and the image-sharing consent"
 // @Success 200 {object} response.Envelope{data=SellerListingView}
 // @Failure 400 {object} response.Envelope
 // @Failure 401 {object} response.Envelope
@@ -451,7 +463,24 @@ func (h *MarketplaceHandler) Edit(c *gin.Context) {
 // @Failure 422 {object} response.Envelope
 // @Router /marketplace/my-listings/{id}/submit [post]
 func (h *MarketplaceHandler) Submit(c *gin.Context) {
-	h.sellerAction(c, h.service.Submit)
+	user, _, ok := marketplaceUser(c)
+	if !ok {
+		return
+	}
+	id, ok := marketplaceID(c)
+	if !ok {
+		return
+	}
+	var req SubmitListingRequest
+	if !marketplaceBody(c, &req, func() bool { return req.ExpectedUpdatedAt != nil && req.ImageSharingConsent != nil }) {
+		return
+	}
+	l, err := h.service.Submit(c.Request.Context(), user, id, *req.ExpectedUpdatedAt, *req.ImageSharingConsent)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, sellerListingView(l))
 }
 
 // Delist godoc

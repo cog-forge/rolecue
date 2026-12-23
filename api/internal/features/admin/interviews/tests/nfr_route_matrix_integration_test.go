@@ -262,7 +262,9 @@ func matrixBody(t *testing.T, f matrixFixtures, route string, target matrixTarge
 		body = fmt.Sprintf(`{"avatar_id":%q,"title":"Matrix avatar","default_personality":"calm","price_coins":5,"rights_note":"Original test avatar"}`, f.unlistedAvatars[target.owner].String())
 	case "PUT /marketplace/my-listings/:id":
 		body = `{"expected_updated_at":"2026-01-01T00:00:00Z","title":"Matrix edit","default_personality":"calm","price_coins":5,"rights_note":"Original test avatar"}`
-	case "POST /marketplace/my-listings/:id/submit", "POST /marketplace/my-listings/:id/delist":
+	case "POST /marketplace/my-listings/:id/submit":
+		body = `{"expected_updated_at":"2026-01-01T00:00:00Z","image_sharing_consent":true}`
+	case "POST /marketplace/my-listings/:id/delist":
 		body = `{"expected_updated_at":"2026-01-01T00:00:00Z"}`
 	case "PATCH /rubrics/:id":
 		body = `{"updated_at":"2026-01-01T00:00:00Z","name":"Matrix updated rubric"}`

@@ -7443,6 +7443,12 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "boolean",
+                        "description": "Filter by drafts withdrawn from admin review",
+                        "name": "withdrawn",
+                        "in": "query"
+                    },
+                    {
                         "enum": [
                             "updated_desc",
                             "updated_asc",
@@ -12699,7 +12705,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Candidate and Recruiter. Trusted Origin required. draft to pending, or rejected to pending after an edit made since the rejection. The payload is validated again and the avatar's model must still be ready and owned by the seller. Stale expected_updated_at is 409 MARKETPLACE_LISTING_STALE.",
+                "description": "Candidate and Recruiter. Trusted Origin required. draft to pending, or rejected to pending after an edit made since the rejection. image_sharing_consent must be true (the seller agrees to share the avatar's personal image, which can include their face); otherwise 400 VALIDATION_ERROR and nothing is written. Each submit records the consent time and wording version on the listing. The payload is validated again and the avatar's model must still be ready and owned by the seller. Stale expected_updated_at is 409 MARKETPLACE_LISTING_STALE.",
                 "consumes": [
                     "application/json"
                 ],
@@ -12727,12 +12733,12 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "description": "The version being submitted",
+                        "description": "The version being submitted and the image-sharing consent",
                         "name": "request",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/handler.ExpectedRequest"
+                            "$ref": "#/definitions/handler.SubmitListingRequest"
                         }
                     }
                 ],
@@ -13767,6 +13773,20 @@ const docTemplate = `{
                         "description": "Window in days",
                         "name": "days",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Start of a custom range (RFC 3339). Send with to; replaces days",
+                        "name": "from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "End of a custom range (RFC 3339), clamped to now. Send with from; replaces days",
+                        "name": "to",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -14318,11 +14338,11 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Refuses active questions with 409 QUESTION_BANK_NOT_ARCHIVED. Trusted Origin required.",
+                "description": "Permanently deletes an active or archived question. Trusted Origin required.",
                 "tags": [
                     "recruiter-question-bank"
                 ],
-                "summary": "Permanently delete an archived question from the Recruiter's private Question Bank",
+                "summary": "Permanently delete a question from the Recruiter's private Question Bank",
                 "parameters": [
                     {
                         "type": "string",
@@ -23792,6 +23812,13 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "image_sharing_consent_at": {
+                    "description": "When the seller last agreed to share the avatar's personal image, and to which wording; null before that consent existed.",
+                    "type": "string"
+                },
+                "image_sharing_consent_version": {
+                    "type": "string"
+                },
                 "preview_url": {
                     "type": "string"
                 },
@@ -25206,6 +25233,21 @@ const docTemplate = `{
                 },
                 "text": {
                     "type": "string"
+                }
+            }
+        },
+        "handler.SubmitListingRequest": {
+            "type": "object",
+            "required": [
+                "expected_updated_at",
+                "image_sharing_consent"
+            ],
+            "properties": {
+                "expected_updated_at": {
+                    "type": "string"
+                },
+                "image_sharing_consent": {
+                    "type": "boolean"
                 }
             }
         },

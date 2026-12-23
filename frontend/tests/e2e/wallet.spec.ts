@@ -79,7 +79,7 @@ async function walletSession(
 }
 
 for (const role of ["candidate", "recruiter"] as const) {
-  test(`${role} can open coin packages from the collapsed sidebar and return to transactions`, async ({
+  test(`${role} can open coin packages with the sidebar collapsed and return to transactions`, async ({
     page,
   }) => {
     await walletSession(page, role);
@@ -126,15 +126,17 @@ for (const role of ["candidate", "recruiter"] as const) {
   });
 }
 
-test("mobile coin dialog traps focus and closes back into navigation", async ({
+test("mobile coin dialog traps focus and closes back to the header balance", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
   await walletSession(page, "candidate");
   await page.goto("/billing");
-  await page.getByRole("button", { name: "Open workspace navigation" }).click();
-  const trigger = page.getByRole("button", { name: /Buy coins/ });
+  // The balance lives in the header on every width, so no navigation drawer is opened first.
+  const trigger = page
+    .getByRole("banner")
+    .getByRole("button", { name: /Buy coins/ });
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Add coins" });
   await expect(

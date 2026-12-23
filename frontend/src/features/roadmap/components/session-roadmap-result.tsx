@@ -152,12 +152,6 @@ function TopicResults({
                     </li>
                   ))}
                 </ul>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {t("rules", {
-                    count: data.window_size,
-                    threshold: data.achieved_threshold,
-                  })}
-                </p>
               </>
             )}
           </>
@@ -165,8 +159,7 @@ function TopicResults({
       )}
       <Button
         asChild
-        variant="outline"
-        className="h-auto min-h-11 gap-2 rounded-xl border-brand-primary/25 bg-brand-secondary/50 px-4 py-2 font-semibold whitespace-normal text-brand-secondary-foreground hover:bg-brand-secondary"
+        className="h-auto min-h-11 w-fit gap-2 rounded-xl px-4 py-2 font-semibold whitespace-normal"
       >
         <Link href={routes.roleProfiles.roadmap(profileId)}>
           {t("openRoadmap")}

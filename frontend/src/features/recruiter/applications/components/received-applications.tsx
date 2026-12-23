@@ -26,7 +26,11 @@ import { ReviewPanel } from "./review-panel";
 // The Recruiter's review inbox: every Application on their postings, with the selected one open
 // beside the list. Without a selection the first CV awaiting review opens, and a screening
 // decision moves straight to the next one, so repeated screening needs no page changes.
-export function ReceivedApplications() {
+export function ReceivedApplications({
+  sectionTabs,
+}: {
+  sectionTabs?: React.ReactNode;
+} = {}) {
   const t = useTranslations("recruiter.applications.received");
   const tApps = useTranslations("recruiter.applications");
   const params = useSearchParams();
@@ -132,6 +136,7 @@ export function ReceivedApplications() {
         }
         title={t("title")}
         description={t("description")}
+        tabs={sectionTabs}
       />
       <ApplicationToolbar />
       {offPage && requested && (

@@ -4,64 +4,24 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { routes } from "@/config/routes";
-
-type Section = "library" | "candidates";
-
-const sections: Record<
-  Section,
-  readonly { key: string; href: string; match: readonly string[] }[]
-> = {
-  library: [
-    {
-      key: "questions",
-      href: routes.recruiter.questionBank,
-      match: [routes.recruiter.questionBank],
-    },
-    {
-      key: "scoringGuides",
-      href: routes.recruiter.rubrics,
-      match: [routes.recruiter.rubrics],
-    },
-  ],
-  candidates: [
-    {
-      key: "inbox",
-      href: routes.recruiter.applications,
-      match: [routes.recruiter.applications],
-    },
-    {
-      key: "results",
-      href: routes.recruiter.interviewResults,
-      match: [routes.recruiter.interviewResults],
-    },
-  ],
-};
+import {
+  isSectionTabActive,
+  workspaceSections,
+  type WorkspaceSection,
+} from "@/config/navigation";
 
 // A local navigation layer for a destination that groups two related lists (Candidates: CV inbox
-// and interview results; Library: questions and scoring guides). Plain links, so every tab is
-// deep-linkable and keyboard reachable; the active tab is marked by weight, an indicator and
-// aria-current rather than colour alone.
-export function SectionTabs({ section }: { section: Section }) {
+// and interview results; Library: questions and scoring guides). It sits under the page title,
+// never in the sidebar. Plain links, so every tab is deep-linkable and keyboard reachable; the
+// active tab is marked by weight, an indicator and aria-current rather than colour alone.
+export function SectionTabs({ section }: { section: WorkspaceSection }) {
   const t = useTranslations("common.shell.sections");
   const pathname = usePathname() ?? "";
-  const labels: Record<string, string> = {
-    questions: t("library.questions"),
-    scoringGuides: t("library.scoringGuides"),
-    documents: t("library.documents"),
-    inbox: t("candidates.inbox"),
-    results: t("candidates.results"),
-  };
-  const navLabel =
-    section === "library" ? t("library.label") : t("candidates.label");
   return (
-    <nav aria-label={navLabel} className="mb-4 -mt-2">
+    <nav aria-label={t(`${section}.label`)}>
       <ul className="flex flex-wrap gap-1 border-b border-border">
-        {sections[section].map((tab) => {
-          const active = tab.match.some(
-            (prefix) =>
-              pathname === prefix || pathname.startsWith(`${prefix}/`),
-          );
+        {workspaceSections[section].map((tab) => {
+          const active = isSectionTabActive(tab, pathname);
           return (
             <li key={tab.key}>
               <Link
@@ -74,7 +34,7 @@ export function SectionTabs({ section }: { section: Section }) {
                     : "border-transparent text-muted-foreground hover:text-foreground",
                 )}
               >
-                {labels[tab.key]}
+                {t(tab.key)}
               </Link>
             </li>
           );

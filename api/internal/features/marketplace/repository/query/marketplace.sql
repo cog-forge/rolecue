@@ -74,8 +74,10 @@ RETURNING id;
 -- A rejected listing may only be resubmitted after an edit: rejection stamps updated_at = reviewed_at, an
 -- edit moves updated_at past it. The seller must still own an avatar of the asset and the asset must be ready.
 -- name: SubmitListing :one
+-- Every submit records the seller's consent to share the avatar's personal image, and which wording it was.
 UPDATE public.avatar_listings l
-SET status = 'pending', updated_at = now()
+SET status = 'pending', updated_at = now(),
+    image_sharing_consent_at = now(), image_sharing_consent_version = sqlc.arg(consent_version)::text
 WHERE l.id = sqlc.arg(id) AND l.seller_id = sqlc.arg(seller_id) AND l.status IN ('draft', 'rejected')
   AND l.updated_at = sqlc.arg(expected_updated_at)
   AND (l.status = 'draft' OR l.updated_at > l.reviewed_at)
