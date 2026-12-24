@@ -143,9 +143,10 @@ export function SlidingTabs({
             aria-describedby={ariaDescribedBy}
             className={cn(
               "group-data-horizontal/tabs:h-auto",
+              // Narrow screens wrap the tabs onto a second row instead of pushing the page sideways.
               pill
-                ? "h-auto"
-                : "h-auto w-full items-stretch justify-start gap-1 border-b p-0",
+                ? "h-auto max-w-full flex-wrap"
+                : "h-auto w-full items-stretch justify-start gap-1 border-b p-0 max-sm:flex-wrap",
               actions != null && !pill && "flex-auto border-b-0",
               listClassName,
             )}

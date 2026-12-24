@@ -13,6 +13,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
 import { getInterviewDelta } from "../api/analytics";
+import { useFormatters } from "@/lib/i18n/use-formatters";
+
+// One decimal in the reader's locale ("7.5" / "7,5"), like the rest of the report (U21).
+const oneDecimal = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
 
 interface PostSessionDeltaCardProps {
   interviewId: string;
@@ -27,6 +31,7 @@ function DeltaBadge({
   suffix?: string;
   neutral?: boolean;
 }) {
+  const fmt = useFormatters();
   if (value === null || Math.abs(value) < 0.05) return null;
   const positive = value > 0;
   return (
@@ -46,7 +51,9 @@ function DeltaBadge({
         <ArrowDownRight className="size-3" aria-hidden />
       )}
       {positive ? "+" : ""}
-      {Number.isInteger(value) ? value : value.toFixed(1)}
+      {Number.isInteger(value)
+        ? fmt.number(value)
+        : fmt.number(value, oneDecimal)}
       {suffix}
     </Badge>
   );
@@ -55,6 +62,7 @@ function DeltaBadge({
 export function PostSessionDeltaCard({
   interviewId,
 }: PostSessionDeltaCardProps) {
+  const fmt = useFormatters();
   const { data, isLoading, isError } = useQuery({
     queryKey: ["analytics", "interview-delta", interviewId],
     queryFn: () => getInterviewDelta(interviewId),
@@ -103,14 +111,14 @@ export function PostSessionDeltaCard({
           <div className="mt-1 flex items-center gap-2">
             <span className="text-xl font-bold tabular-nums">
               {typeof data.current_score === "number"
-                ? data.current_score.toFixed(1)
+                ? fmt.number(data.current_score, oneDecimal)
                 : "—"}
             </span>
             <DeltaBadge value={data.score_delta ?? null} suffix=" pts" />
           </div>
           {typeof data.baseline_avg_score === "number" && (
             <p className="mt-0.5 text-[11px] text-muted-foreground">
-              Prior avg: {data.baseline_avg_score.toFixed(1)}
+              Prior avg: {fmt.number(data.baseline_avg_score, oneDecimal)}
             </p>
           )}
         </div>
@@ -122,13 +130,13 @@ export function PostSessionDeltaCard({
           <div className="mt-1 flex items-center gap-2">
             <span className="text-xl font-bold tabular-nums">
               {typeof data.current_thinking_ms === "number"
-                ? `${(data.current_thinking_ms / 1000).toFixed(1)}s`
+                ? `${fmt.number(data.current_thinking_ms / 1000, oneDecimal)}s`
                 : "—"}
             </span>
             <DeltaBadge value={thinkingDeltaSec} suffix="s" neutral />
           </div>
           <p className="mt-0.5 text-[11px] text-muted-foreground">
-            Avg retakes: {(data.current_avg_retakes ?? 0).toFixed(1)}
+            Avg retakes: {fmt.number(data.current_avg_retakes ?? 0, oneDecimal)}
           </p>
         </div>
 

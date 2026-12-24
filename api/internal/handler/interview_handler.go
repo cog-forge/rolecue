@@ -26,6 +26,7 @@ type InterviewService interface {
 	Resume(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (domain.Session, error)
 	AppendTurn(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, position int32, answer string) (domain.Session, error)
 	Complete(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (domain.Session, error)
+	PracticePrice(ctx context.Context, candidateID uuid.UUID, role string) (domain.PracticePrice, error)
 }
 
 type InterviewHandler struct{ service InterviewService }

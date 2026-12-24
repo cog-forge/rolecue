@@ -188,7 +188,7 @@
     "recruitmentDataTitle": "Recruitment recordings",
     "recruitmentDataBody": "Recruitment interviews use camera and microphone recording. Candidates are told before starting. Recording status is visible to the candidate; playback is limited to the owning recruiter under the application review rules.",
     "accessTitle": "Retention and access",
-    "accessBody": "The product decision specifies deletion of recruitment recordings 90 days after the application’s final decision. The automated deletion job is not yet implemented. Detailed retention, access and privacy rights require confirmation before publication.",
+    "accessBody": "Recruitment recordings are deleted automatically 90 days after the application’s final decision. Detailed retention, access and privacy rights require confirmation before publication.",
     "termsSectionLabel": "Using the service",
     "termsSectionTitle": "The essentials, in context.",
     "accountTitle": "Your account",

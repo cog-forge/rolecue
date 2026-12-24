@@ -3,22 +3,34 @@ import { ErrorState } from "@/components/ui/error-state";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { isAxiosError } from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, ArrowRight, FileText, RefreshCw } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  FileText,
+  MapIcon,
+  RefreshCw,
+} from "lucide-react";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
-import { confirmRoleProfile } from "../api/confirmation";
+import {
+  awaitRoleConfirmation,
+  confirmationInFlight,
+  forgetConfirmation,
+  rememberConfirmation,
+} from "../api/confirmation";
 import {
   analyzeRoleProfile,
   getRoleProfile,
@@ -38,6 +50,7 @@ import { RoleProfileStatus } from "./role-profile-status";
 import { RoleProfileSteps } from "./role-profile-steps";
 import { RoleReviewForm } from "./role-review-form";
 import { RoleReviewSummary } from "./role-review-summary";
+import { seniorityLabel } from "../lib/labels";
 import { setupHref } from "@/features/interview-setup/lib/setup-params";
 import { CandidateGoalInsightsPanel } from "@/features/analytics/components/candidate-goal-insights-panel";
 
@@ -54,6 +67,8 @@ export function RoleProfileDetail({
 }) {
   const t = useTranslations("candidate.roleProfiles.detail");
   const roadmapT = useTranslations("candidate.roadmap");
+  const summaryT = useTranslations("candidate.roleProfiles.summary");
+  const labels = useTranslations("candidate.roleProfiles.labels");
   const roleError = useRoleError();
   const user = useSessionUser();
   const cache = useQueryClient();
@@ -72,6 +87,11 @@ export function RoleProfileDetail({
     cache.setQueryData(key, profile);
     void cache.invalidateQueries({ queryKey: roleProfileKeys.lists(user.id) });
   };
+  // A reload aborts the request without an answer while the API keeps preparing: remember it until the API answers.
+  const settleConfirmation = (error: unknown) => {
+    if (!error || (isAxiosError(error) && error.response))
+      forgetConfirmation(id);
+  };
   const review = useMutation({
     mutationFn: async (action: ReviewAction) => {
       if (action.kind === "confirm") setConfirmationPhase("saving");
@@ -79,7 +99,8 @@ export function RoleProfileDetail({
       if (action.kind === "save") return saved;
       update(saved);
       setConfirmationPhase("waiting");
-      const confirmed = await confirmRoleProfile(id, setConfirmationPhase);
+      rememberConfirmation(id);
+      const confirmed = await awaitRoleConfirmation(id, setConfirmationPhase);
       setConfirmationPhase("ready");
       return confirmed;
     },
@@ -87,7 +108,48 @@ export function RoleProfileDetail({
     onError: () => {
       void query.refetch();
     },
+    onSettled: (_data, error) => settleConfirmation(error),
   });
+  const continueAfterConfirmation = () =>
+    openRoadmap(() =>
+      router.push(
+        forPractice
+          ? setupHref(routes.interviews.new.interviewer, {
+              roleProfileId: id,
+            })
+          : routes.roleProfiles.roadmap(id),
+      ),
+    );
+  // This tab started a confirmation and was reloaded before it finished: the API is still preparing the roadmap.
+  const resume = useMutation({
+    mutationFn: async () => {
+      setConfirmationPhase("waiting");
+      const confirmed = await awaitRoleConfirmation(id, setConfirmationPhase);
+      setConfirmationPhase("ready");
+      return confirmed;
+    },
+    onSuccess: (confirmed) => {
+      update(confirmed);
+      continueAfterConfirmation();
+    },
+    onError: () => {
+      void query.refetch();
+    },
+    onSettled: (_data, error) => settleConfirmation(error),
+  });
+  const { mutate: resumeConfirmation } = resume;
+  const resumed = useRef(false);
+  const status = query.data?.status;
+  useEffect(() => {
+    if (!status || resumed.current) return;
+    if (status !== "review") {
+      forgetConfirmation(id);
+      return;
+    }
+    if (!confirmationInFlight(id)) return;
+    resumed.current = true;
+    resumeConfirmation();
+  }, [id, status, resumeConfirmation]);
   const prepare = useMutation({
     mutationFn: () => analyzeRoleProfile(id),
     onSuccess: update,
@@ -95,9 +157,11 @@ export function RoleProfileDetail({
       void query.refetch();
     },
   });
-  const busy = review.isPending || prepare.isPending;
+  const busy = review.isPending || prepare.isPending || resume.isPending;
   const waitingForRoadmap =
-    (review.isPending && review.variables.kind === "confirm") || openingRoadmap;
+    (review.isPending && review.variables.kind === "confirm") ||
+    resume.isPending ||
+    openingRoadmap;
   const profile = query.data;
   const error = review.error ?? prepare.error;
   const staleReview =
@@ -156,6 +220,7 @@ export function RoleProfileDetail({
   const reviewing = profile.status === "review";
   const analysis = profile.status === "draft" || profile.status === "analyzing";
   const running = profile.status === "analyzing";
+  const confirmed = !reviewing && !analysis;
   const original = (
     <div className="min-w-0 space-y-3">
       <Accordion
@@ -223,20 +288,58 @@ export function RoleProfileDetail({
             </Button>
           </div>
         </div>
-        <h1 className="max-w-4xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-          {t(
-            `title.${reviewing ? "review" : analysis ? "analysis" : "confirmed"}`,
-          )}
-        </h1>
+        {confirmed ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 className="max-w-4xl min-w-0 text-3xl font-semibold tracking-tight text-balance [overflow-wrap:anywhere] sm:text-4xl">
+              {profile.title}
+            </h1>
+            {profile.seniorityLevel && (
+              <Badge variant="secondary" className="h-7 px-3 text-sm">
+                {seniorityLabel(labels, profile.seniorityLevel)}
+              </Badge>
+            )}
+          </div>
+        ) : (
+          <h1 className="max-w-4xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+            {t(`title.${reviewing ? "review" : "analysis"}`)}
+          </h1>
+        )}
         <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
           {t(
             `description.${reviewing ? "review" : analysis ? "analysis" : "confirmed"}`,
           )}
         </p>
+        {confirmed && (
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <Button asChild className="h-auto min-h-11 py-2 whitespace-normal">
+              <Link
+                href={setupHref(routes.interviews.new.interviewer, {
+                  roleProfileId: id,
+                })}
+              >
+                {summaryT("continue")}
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </Button>
+            <Button
+              asChild
+              variant="outline"
+              className="h-auto min-h-11 py-2 whitespace-normal"
+            >
+              <Link href={routes.roleProfiles.roadmap(id)}>
+                <MapIcon
+                  className="text-brand-primary-ink"
+                  aria-hidden="true"
+                />
+                {roadmapT("openRoadmap")}
+              </Link>
+            </Button>
+          </div>
+        )}
       </header>
-      <RoleProfileSteps
-        current={reviewing ? "review" : analysis ? "input" : "confirmed"}
-      />
+      {!confirmed && (
+        <RoleProfileSteps current={reviewing ? "review" : "input"} />
+      )}
       {query.error && (
         <ErrorState
           variant="compact"
@@ -248,13 +351,8 @@ export function RoleProfileDetail({
       {(!reviewing || staleReview) && error && (
         <ErrorState variant="compact" description={roleError(error)} />
       )}
-      {profile.status === "confirmed" && (
-        <Button asChild className="min-h-11">
-          <Link href={routes.roleProfiles.roadmap(id)}>
-            {roadmapT("openRoadmap")}
-            <ArrowRight aria-hidden="true" />
-          </Link>
-        </Button>
+      {reviewing && resume.error && (
+        <ErrorState variant="compact" description={roleError(resume.error)} />
       )}
       {reviewing ? (
         <RoleReviewForm
@@ -271,19 +369,7 @@ export function RoleProfileDetail({
           onConfirm={(values) =>
             review.mutateAsync(
               { kind: "confirm", review: values },
-              {
-                onSuccess: () => {
-                  openRoadmap(() =>
-                    router.push(
-                      forPractice
-                        ? setupHref(routes.interviews.new.interviewer, {
-                            roleProfileId: id,
-                          })
-                        : routes.roleProfiles.roadmap(id),
-                    ),
-                  );
-                },
-              },
+              { onSuccess: continueAfterConfirmation },
             )
           }
         />
@@ -315,7 +401,7 @@ export function RoleProfileDetail({
         </div>
       ) : (
         <>
-          <RoleReviewSummary profile={profile} />
+          <RoleReviewSummary profile={profile} embedded />
           <CandidateGoalInsightsPanel roleProfileId={profile.id} />
         </>
       )}

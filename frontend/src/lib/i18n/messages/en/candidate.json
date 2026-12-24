@@ -1019,7 +1019,8 @@
       "notReady": "This job description is not ready for that action. Refresh and try again.",
       "generic": "We couldn't complete that step. Please try again.",
       "pdfUnavailable": "PDF reading is unavailable. Paste your JD text to continue.",
-      "extractionFailed": "Analysis failed. Retry your saved draft."
+      "extractionFailed": "Analysis failed. Retry your saved draft.",
+      "preparationUnfinished": "The roadmap was not prepared in time. Confirm the role again to retry."
     },
     "steps": {
       "ariaLabel": "Role Profile progress",
@@ -1142,7 +1143,7 @@
       "description": {
         "review": "Check the role and the requirements extracted from your job description.",
         "analysis": "Your original job description is saved. Extract its technical requirements to begin your review.",
-        "confirmed": "Your reviewed requirements, seniority and refinement note are saved for the next step."
+        "confirmed": "The requirements, seniority and note you confirmed. Practise against them, or follow your learning roadmap."
       },
       "refreshFailed": "Unable to refresh. Your current review is still here; try refreshing again.",
       "analyzing": "Analyzing technical requirements. You can refresh to check the saved status.",
@@ -1977,6 +1978,12 @@
           "approved": "Approved",
           "rejected": "Not selected"
         }
+      },
+      "device": {
+        "handheldTitle": "Use a computer for this interview",
+        "handheldBody": "The interview room is designed for desktop browsers. On a phone, a tablet or a narrow window the 3D interviewer may not load and answering is harder. You can still continue.",
+        "noWebglTitle": "This browser cannot show the 3D interviewer",
+        "noWebglBody": "3D graphics (WebGL) are turned off or not supported, so the room uses a simpler view. Turn on hardware acceleration, or use Chrome or Edge on a computer, for the full room."
       }
     },
     "startPanel": {

@@ -624,7 +624,8 @@ export function QuestionBankWorkspace({
           />
         )}
 
-        <div className="ml-auto flex items-center gap-1.5">
+        {/* Wraps on a phone: saved filters, sort and columns never push the page sideways. */}
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1.5">
           <SavedFiltersMenu
             filter={filter}
             sort={sort}
@@ -649,7 +650,7 @@ export function QuestionBankWorkspace({
           >
             <SelectTrigger
               size="sm"
-              className="h-8 w-auto min-w-40 cursor-pointer gap-1.5"
+              className="h-8 w-auto min-w-0 cursor-pointer gap-1.5 sm:min-w-40"
               aria-label={t("sort.label")}
             >
               <ArrowUpDown className="size-4" aria-hidden />

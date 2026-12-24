@@ -36,7 +36,7 @@ test.describe("public pages language", () => {
       ]);
     await page.goto("/pricing");
     await expect(
-      page.getByRole("heading", { name: "Coin cho từng nhu cầu." }),
+      page.getByRole("heading", { name: "Xu cho từng nhu cầu." }),
     ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "RoleCue", exact: true }),

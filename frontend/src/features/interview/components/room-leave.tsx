@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { routes } from "@/config/routes";
+import { usePracticePriceState } from "@/features/interview-setup/api/practice-price";
 
 const leaveButton =
   "h-10 cursor-pointer rounded-full border border-white/15 bg-(--rolecue-surface-dark-raised)/70 px-4 text-xs text-(--rolecue-on-dark) shadow-lg backdrop-blur-xl hover:bg-(--rolecue-surface-dark-raised)/90 hover:text-(--rolecue-on-dark)";
@@ -27,6 +28,7 @@ const leaveButton =
 export function RoomLeave({
   live,
   sessionType,
+  userId,
   exitHref = routes.history,
   submitting,
   onLeave,
@@ -34,12 +36,22 @@ export function RoomLeave({
   /** The session can still be ended from this room. */
   live: boolean;
   sessionType: "practice" | "recruitment" | null;
+  /** The signed-in Candidate, whose practice price says whether there are coins not to refund. */
+  userId: string;
   exitHref?: string;
   submitting: boolean;
   onLeave: () => void;
 }) {
   const t = useTranslations("candidate.interviewRoom");
   const [open, setOpen] = useState(false);
+  // The session does not record what it was charged, so the dialog reads this Candidate's practice price
+  // when it opens: an account an Admin priced at 0 is not told its coins are not refunded (U24). Until the
+  // price is known the line is left out rather than shown and taken back; a failed read keeps it.
+  const price = usePracticePriceState({
+    userId,
+    enabled: open && sessionType === "practice",
+  });
+  const practicePaid = price.settled && price.coins > 0;
   if (!live)
     return (
       <Button asChild variant="ghost" className={leaveButton}>
@@ -76,7 +88,9 @@ export function RoomLeave({
           </DialogHeader>
           <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
             <li>{t("leaveDialog.answers")}</li>
-            {sessionType === "practice" && <li>{t("leaveDialog.practice")}</li>}
+            {sessionType === "practice" && practicePaid && (
+              <li>{t("leaveDialog.practice")}</li>
+            )}
             {sessionType === "recruitment" && (
               <li>{t("leaveDialog.recruitment")}</li>
             )}

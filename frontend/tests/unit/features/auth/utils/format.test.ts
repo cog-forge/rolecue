@@ -19,9 +19,9 @@ const securityT = (locale: AppLocale = "en") =>
 const t = securityT();
 
 describe("security formatting", () => {
-  it("formats dates in UTC and hides invalid values", () => {
-    expect(securityDate("2026-10-10T10:00:00.000Z", fmt, t)).toBe(
-      "Oct 10, 2026, 10:00 AM UTC",
+  it("formats dates in the viewer's named time zone and hides invalid values", () => {
+    expect(securityDate("2026-10-10T10:00:00.000Z", fmt, t)).toMatch(
+      /^Oct 10, 2026, \d{1,2}:\d{2}\s?[AP]M (UTC|GMT[+-]\d{1,2}(:\d{2})?)$/,
     );
     expect(securityDate("not a date", fmt, t)).toBe("Unavailable");
     expect(securityDate(null, fmt, t)).toBe("Unavailable");
@@ -59,7 +59,10 @@ describe("security formatting", () => {
       "Safari trên macOS",
     );
     expect(deviceLabel(null, vi)).toBe("Thiết bị không xác định");
-    expect(securityDate("2026-10-10T10:00:00.000Z", viFmt, vi)).toMatch(/UTC$/);
+    // Vietnamese puts the time and zone before the day: "17:00 GMT+7 10 thg 10, 2026".
+    expect(securityDate("2026-10-10T10:00:00.000Z", viFmt, vi)).toMatch(
+      /(UTC|GMT[+-]\d{1,2}).*thg 10, 2026/,
+    );
     expect(securityDay(undefined, viFmt, vi)).toBe("Không có");
   });
 });

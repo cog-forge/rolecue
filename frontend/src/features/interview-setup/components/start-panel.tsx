@@ -35,6 +35,7 @@ import { AddCoinsDialog } from "@/features/billing/components/wallet-purchase";
 import { candidateApplicationKeys } from "@/features/candidate/applications/api/applications";
 import { historyKeys } from "@/features/history/api/history";
 import { savedSetupKeys, type SavedSetup } from "../api/saved-setup";
+import { usePracticePriceState } from "../api/practice-price";
 import { interviewSetupKeys } from "../api/setup-catalog";
 import {
   createInterviewSession,
@@ -47,7 +48,6 @@ import { setupHref } from "../lib/setup-params";
 import { describeStartFailure, type StartAction } from "../lib/start-errors";
 import type { MicrophoneReadiness } from "./preflight-check";
 import { useFormatters } from "@/lib/i18n/use-formatters";
-import { usePublicPricesState } from "@/lib/pricing/use-public-prices";
 import { cn } from "@/lib/utils";
 
 // What pressing the button does. A resume names the session the server already has; a new start
@@ -125,11 +125,13 @@ export function StartPanel({
   const attempt = useRef<{ key: string; signature: string } | null>(null);
   const type = plan.kind === "new" ? plan.request.type : plan.type;
   const practice = type === "practice";
-  // What a new practice session costs now; a free one (price 0) never asks for the wallet.
-  const pricing = usePublicPricesState({
+  // What a new practice session costs this Candidate now, an own price an Admin set included (U24); a free
+  // one (price 0) never asks for the wallet.
+  const pricing = usePracticePriceState({
+    userId: user.id,
     enabled: plan.kind === "new" && practice,
   });
-  const practiceCoins = pricing.prices.practice_coins;
+  const practiceCoins = pricing.coins;
   // Until the live price is known the panel does not decide between paid and free, and does not offer Start.
   const paid =
     plan.kind === "new" && practice && pricing.settled && practiceCoins > 0;

@@ -234,7 +234,8 @@ export function VoiceCatalog({ filters }: { filters: VoiceFilters }) {
         </p>
       )}
 
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      {/* Side by side only from lg: at tablet width the status tabs and the search do not fit one row. */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <SlidingTabs
           aria-label={t("filters.label")}
           value={filters.status}
@@ -501,9 +502,9 @@ function SearchForm({ filters }: { filters: VoiceFilters }) {
       role="search"
       aria-label={t("form")}
       onSubmit={submit}
-      className="flex w-full flex-wrap items-center gap-2 md:w-auto"
+      className="flex w-full flex-wrap items-center gap-2 lg:w-auto"
     >
-      <div className="min-w-0 flex-1 md:flex-initial">
+      <div className="min-w-0 flex-1 lg:flex-initial">
         <label htmlFor="voice-search" className="sr-only">
           {t("label")}
         </label>
@@ -513,7 +514,7 @@ function SearchForm({ filters }: { filters: VoiceFilters }) {
           placeholder={t("placeholder")}
           value={q}
           onChange={(event) => setQ(event.target.value)}
-          className="h-10 w-full rounded-full md:w-64"
+          className="h-10 w-full rounded-full lg:w-64"
           aria-invalid={tooLong}
           aria-describedby={tooLong ? "voice-search-error" : undefined}
         />

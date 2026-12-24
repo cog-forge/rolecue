@@ -158,7 +158,7 @@
     "openNavigation": "Mở điều hướng không gian làm việc",
     "navigationTitle": "Điều hướng không gian làm việc",
     "navigationDescription": "{role, select, candidate {Các trang và thao tác tài khoản dành cho ứng viên.} recruiter {Các trang và thao tác tài khoản dành cho nhà tuyển dụng.} other {Các trang và thao tác tài khoản dành cho quản trị viên.}}",
-    "workspaceOf": "{role, select, candidate {Không gian ứng viên} recruiter {Không gian nhà tuyển dụng} other {Không gian quản trị viên}}",
+    "workspaceOf": "{role, select, candidate {Ứng viên} recruiter {Nhà tuyển dụng} other {Quản trị viên}}",
     "roleNavigation": "{role, select, candidate {Điều hướng ứng viên} recruiter {Điều hướng nhà tuyển dụng} other {Điều hướng quản trị viên}}",
     "roles": {
       "candidate": "Ứng viên",

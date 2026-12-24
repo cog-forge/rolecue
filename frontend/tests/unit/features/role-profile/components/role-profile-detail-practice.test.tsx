@@ -26,8 +26,9 @@ vi.mock("@/features/role-profile/api/requests", async (load) => ({
   getRoleProfile: async () => profile,
   saveRoleProfile: async () => profile,
 }));
-vi.mock("@/features/role-profile/api/confirmation", () => ({
-  confirmRoleProfile: async () => ({ ...profile, status: "confirmed" }),
+vi.mock("@/features/role-profile/api/confirmation", async (load) => ({
+  ...(await load<object>()),
+  awaitRoleConfirmation: async () => ({ ...profile, status: "confirmed" }),
 }));
 vi.mock("@/features/role-profile/components/role-review-form", () => ({
   RoleReviewForm: ({
@@ -52,7 +53,10 @@ async function confirm(forPractice: boolean) {
   await waitFor(() => expect(mocks.push).toHaveBeenCalledOnce());
 }
 
-beforeEach(() => mocks.push.mockReset());
+beforeEach(() => {
+  mocks.push.mockReset();
+  window.sessionStorage.clear();
+});
 
 it("returns to the practice wizard's interviewer step after confirming from it", async () => {
   await confirm(true);
@@ -64,4 +68,42 @@ it("returns to the practice wizard's interviewer step after confirming from it",
 it("opens the roadmap after confirming from the Role Profile library", async () => {
   await confirm(false);
   expect(mocks.push).toHaveBeenCalledWith(`/role-profiles/${id}/roadmap`);
+});
+
+it("waits for a confirmation this tab started before it was reloaded", async () => {
+  window.sessionStorage.setItem(
+    `rolecue:role-confirmation:${id}`,
+    String(Date.now()),
+  );
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <IntlWrapper locale="en">
+        <RoleProfileDetail id={id} />
+      </IntlWrapper>
+    </QueryClientProvider>,
+  );
+  await waitFor(() =>
+    expect(mocks.push).toHaveBeenCalledWith(`/role-profiles/${id}/roadmap`),
+  );
+  expect(
+    window.sessionStorage.getItem(`rolecue:role-confirmation:${id}`),
+  ).toBeNull();
+});
+
+it("shows the review form when no confirmation of this tab is pending", async () => {
+  window.sessionStorage.setItem(
+    `rolecue:role-confirmation:${id}`,
+    String(Date.now() - 600_000),
+  );
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <IntlWrapper locale="en">
+        <RoleProfileDetail id={id} />
+      </IntlWrapper>
+    </QueryClientProvider>,
+  );
+  expect(
+    await screen.findByRole("button", { name: "Confirm role" }),
+  ).toBeVisible();
+  expect(mocks.push).not.toHaveBeenCalled();
 });

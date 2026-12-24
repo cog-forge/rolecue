@@ -490,6 +490,7 @@ function LiveRoom({
             <RoomLeave
               live={canLeave}
               sessionType={sessionType}
+              userId={userId}
               exitHref={exitHref}
               submitting={view.leaving === "submitting"}
               onLeave={() => {
