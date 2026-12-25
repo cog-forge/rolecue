@@ -188,9 +188,9 @@ export function ProfileForm({
       aria-label={t("form.label")}
       noValidate
       onSubmit={submit}
-      className="min-w-0 space-y-6"
+      className="min-w-0 space-y-4"
     >
-      <Card className="gap-5 py-6">
+      <Card className="gap-4 py-5">
         <CardHeader className="px-6">
           <CardTitle>
             <span className="flex items-center gap-2.5">
@@ -221,7 +221,7 @@ export function ProfileForm({
         </CardContent>
       </Card>
       {profile.role === "recruiter" && (
-        <Card className="gap-5 py-6">
+        <Card className="gap-4 py-5">
           <CardHeader className="px-6">
             <CardTitle>
               <span className="flex items-center gap-2.5">
@@ -232,7 +232,7 @@ export function ProfileForm({
               </span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-5 px-6">
+          <CardContent className="grid items-start gap-4 px-6 lg:grid-cols-2">
             <ProfileField
               id="profile-company"
               label={t("form.companyName")}

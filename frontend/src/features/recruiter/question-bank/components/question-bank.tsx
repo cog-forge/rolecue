@@ -682,6 +682,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
           )}
 
           <PostingProgress
+            postingId={postingId}
             posting={{
               status: query.data.posting_status,
               review_submitted: query.data.review_submitted,
@@ -978,7 +979,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                   </p>
                 )}
                 {generate.isPending && (
-                  <AiLoader stage="generating" size="sm" className="py-1" />
+                  <AiLoader stage="generating" variant="compact" />
                 )}
                 {formError(generate, t("generate.failed")) && (
                   <p role="alert" className="text-sm text-destructive">

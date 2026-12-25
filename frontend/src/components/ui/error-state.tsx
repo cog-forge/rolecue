@@ -71,7 +71,7 @@ export function ErrorState({
       aria-busy={isRetrying}
       className={cn(
         "flex w-full flex-col items-center justify-center text-center",
-        "animate-in fade-in-50 zoom-in-95 duration-200 motion-reduce:animate-none",
+        "animate-in fade-in-50 zoom-in-95 duration-(--duration-fast) motion-reduce:animate-none",
         variant === "card" &&
           "min-h-[22rem] rounded-2xl border bg-card p-8 sm:p-10",
         variant === "full-page" &&

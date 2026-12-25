@@ -142,11 +142,6 @@
         "funding": "Nạp lượt",
         "screening": "Sàng lọc"
       },
-      "state": {
-        "done": "(đã xong)",
-        "current": "(bước hiện tại)",
-        "blocked": "(cần chỉnh sửa)"
-      },
       "detail": {
         "requirementsSaved": "Đã xem lại và lưu",
         "requirementsReview": "Xem lại những gì RoleCue đã trích xuất",
@@ -262,7 +257,9 @@
         "form": "Tìm tin tuyển dụng của bạn",
         "label": "Tìm theo tiêu đề",
         "tooLong": "Từ khóa tìm kiếm tối đa {max} ký tự."
-      }
+      },
+      "allStatuses": "Tất cả trạng thái",
+      "count": "{count} tin tuyển dụng"
     },
     "new": {
       "title": "Tin tuyển dụng mới",
@@ -497,14 +494,13 @@
       "searchInputLabel": "Tìm theo tên hoặc email",
       "searchPlaceholder": "Tìm theo tên hoặc email",
       "searchTooLong": "Nội dung tìm kiếm tối đa {max} ký tự.",
-      "clearSearch": "Xóa tìm kiếm",
       "postingSearchPlaceholder": "Tìm tin tuyển dụng…",
       "postingsEmpty": "Không có tin tuyển dụng phù hợp.",
       "postingsLoading": "Đang tải tin tuyển dụng…",
-      "clearPosting": "Hiện tất cả tin tuyển dụng",
       "postingsMore": "Đang hiện {shown} / {total}. Nhập để tìm thêm.",
       "postingsError": "Không tải được tin tuyển dụng.",
-      "postingsRetry": "Thử lại"
+      "postingsRetry": "Thử lại",
+      "count": "{count} đơn ứng tuyển"
     },
     "list": {
       "loading": "Đang tải đơn ứng tuyển…",

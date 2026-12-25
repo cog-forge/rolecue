@@ -100,7 +100,7 @@ function PracticeRow({ item }: { item: InterviewHistoryItem }) {
     <li>
       <Link
         href={routes.reports.detail(item.id)}
-        className="group -mx-2 flex min-h-20 cursor-pointer items-center justify-between gap-4 rounded-md px-2 py-3 outline-none transition-colors duration-150 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="group -mx-2 flex min-h-20 cursor-pointer items-center justify-between gap-4 rounded-md px-2 py-3 outline-none transition-colors duration-(--duration-quick) hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <div className="min-w-0 space-y-1">
           <p className="truncate text-sm font-medium group-hover:underline underline-offset-4">

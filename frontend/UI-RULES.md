@@ -30,7 +30,16 @@ If a rule cannot be followed, say so in the hand-off. Do not skip it silently.
   `onClick={openRow}` to the row as well. The link stays the one keyboard stop.
 - **Dates and money**: `useFormatters()` only. A date reads the same way everywhere in one language. Salaries are US dollars
   (`fmt.usd`), coin packs are VND (`fmt.vnd`).
-- **Search**: results follow the typing after a short rest; the count sits beside the filters and the sort order on the far side.
+- **One filter bar**: every list uses `FilterBar` (`components/data-table/filter-bar`) with `FilterSelect` or `FilterMenu`, and
+  `FilterChips` in `segments` when the list has one main split of up to about six parts. Search follows the typing through
+  `useTypedFilter`. A filter in force is its own chip, so never add a second row of chips. The question bank keeps its own
+  builder.
+- **One step bar**: every flow with steps uses `StepBar` (`components/ui/step-bar`). Give a finished step an `href` when it has a
+  page to go back to; leave it out when going back would lose work.
+- **Motion**: `duration-(--duration-quick|fast|slow)` with `ease-(--ease-smooth-out)` in classes, `MOTION_FAST`, `MOTION_NORMAL` or
+  `MOTION_SECONDS` in code. No other length or curve in the workspace, except springs and looping loaders.
+- **While the account loads** the page shows `ShellSkeleton`, and a page on its way shows `PageSkeleton`. Never a lone spinner on a
+  blank screen.
 - **Cue, the mascot** (`components/cue`): one per screen, always beside a line that says the same thing without it. It greets,
   waits, celebrates a complete score that beats the earlier ones, and stands in for the icon when a whole page is empty. Never
   in the interview room, beside bad news, or in tables and forms. Rules and moods: `role-cue-design/design-system/mascot.md`.
@@ -58,7 +67,7 @@ If a rule cannot be followed, say so in the hand-off. Do not skip it silently.
   and only on the primary action or a hero. Dark and light themes are both polished.
 - **Depth and detail**: cards with soft borders, hover lift or background change, sticky table headers, zebra or hover
   rows, avatars or icons next to names, icons beside every primary label, tabular data aligned.
-- **Motion**: 150-200 ms transitions on hover, focus, open and close; skeleton shimmer while loading; gentle enter
+- **Motion**: short transitions on hover, focus, open and close (the three lengths above); skeleton shimmer while loading; gentle enter
   animations with `motion` where it helps. Always respect `prefers-reduced-motion`. No motion that delays the user.
 - **Empty and first-use screens** get a friendly illustration or icon, one line of copy and a highlighted action.
 - **Consistency beats novelty**: reuse the same patterns, components and icon set (lucide) across portals.

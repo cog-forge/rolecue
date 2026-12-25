@@ -50,7 +50,7 @@ export function UsageBanner() {
       <section
         aria-label={t("title")}
         className={cn(
-          "rounded-xl p-3 text-sm transition-colors duration-200 bg-muted",
+          "rounded-xl p-3 text-sm transition-colors duration-(--duration-fast) bg-muted",
           level === "full" && "bg-tone-rose-soft",
           level === "critical" && "border-tone-sun/25 bg-tone-sun-soft",
           level === "warning" && "border-tone-sun/25",

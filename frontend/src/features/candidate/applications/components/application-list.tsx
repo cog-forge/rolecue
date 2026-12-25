@@ -114,7 +114,7 @@ export function CandidateApplicationList() {
   if (items.length === 0 && filtered && !switching)
     return (
       <div className="space-y-4">
-        <ApplicationFilters filters={filters} onChange={apply} />
+        <ApplicationFilters filters={filters} total={0} onChange={apply} />
         <EmptyState
           icons={[Inbox]}
           cue="think"
@@ -126,7 +126,7 @@ export function CandidateApplicationList() {
             className="h-11 cursor-pointer"
             onClick={() => apply({ ...filters, statuses: [] })}
           >
-            {t("filters.clearAll")}
+            {t("filters.showAll")}
           </Button>
         </EmptyState>
       </div>
@@ -145,7 +145,11 @@ export function CandidateApplicationList() {
 
   return (
     <div className="space-y-4">
-      <ApplicationFilters filters={filters} onChange={apply} />
+      <ApplicationFilters
+        filters={filters}
+        total={switching ? null : total}
+        onChange={apply}
+      />
       {switching ? (
         <ListSkeleton label={t("list.loading")} />
       ) : (
@@ -239,7 +243,7 @@ function ApplicationItem({
     deadline !== null &&
     isDeadlinePassed(deadline, now);
   return (
-    <li className="grid gap-4 p-4 transition-colors duration-150 first:rounded-t-2xl last:rounded-b-2xl hover:bg-muted/60 sm:px-5 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)_10.5rem] md:items-center md:gap-6">
+    <li className="grid gap-4 p-4 transition-colors duration-(--duration-quick) first:rounded-t-2xl last:rounded-b-2xl hover:bg-muted/60 sm:px-5 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)_10.5rem] md:items-center md:gap-6">
       <div className="min-w-0 space-y-1.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Link

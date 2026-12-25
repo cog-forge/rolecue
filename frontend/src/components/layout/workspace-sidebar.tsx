@@ -78,7 +78,7 @@ export function WorkspaceSidebar({
   const preferences = useWorkspacePreferences();
   const accountTrigger = useRef<HTMLButtonElement>(null);
   const labelClass = cn(
-    "min-w-0 transition-opacity duration-200 motion-reduce:transition-none",
+    "min-w-0 transition-opacity duration-(--duration-fast) motion-reduce:transition-none",
     collapsed
       ? "pointer-events-none absolute left-14 whitespace-nowrap opacity-0"
       : "wrap-break-word",
@@ -114,7 +114,7 @@ export function WorkspaceSidebar({
               onClick={onNavigate}
               className="group/brand flex min-w-0 flex-1 items-center gap-2 rounded-xl transition-transform duration-(--duration-quick) ease-(--ease-smooth-out) focus-visible:outline-2 focus-visible:outline-ring motion-safe:active:scale-[0.98]"
             >
-              <RoleCueMark className="size-10 shrink-0 object-contain transition-transform duration-200 ease-(--ease-smooth-out) motion-safe:group-hover/brand:scale-105" />
+              <RoleCueMark className="size-10 shrink-0 object-contain transition-transform duration-(--duration-fast) ease-(--ease-smooth-out) motion-safe:group-hover/brand:scale-105" />
               <span className="min-w-0">
                 <span className="block text-lg font-bold tracking-tight">
                   RoleCue

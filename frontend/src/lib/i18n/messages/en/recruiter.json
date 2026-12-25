@@ -142,11 +142,6 @@
         "funding": "Fund slots",
         "screening": "Screening"
       },
-      "state": {
-        "done": "(done)",
-        "current": "(current step)",
-        "blocked": "(needs changes)"
-      },
       "detail": {
         "requirementsSaved": "Reviewed and saved",
         "requirementsReview": "Review what RoleCue extracted",
@@ -262,7 +257,9 @@
         "form": "Search your job postings",
         "label": "Search by title",
         "tooLong": "Keep the search to {max} characters or fewer."
-      }
+      },
+      "allStatuses": "All statuses",
+      "count": "{count, plural, one {# posting} other {# postings}}"
     },
     "new": {
       "title": "New job posting",
@@ -497,14 +494,13 @@
       "searchInputLabel": "Search by name or email",
       "searchPlaceholder": "Search name or email",
       "searchTooLong": "Keep the search to {max} characters or fewer.",
-      "clearSearch": "Clear search",
       "postingSearchPlaceholder": "Search job postings…",
       "postingsEmpty": "No job postings match.",
       "postingsLoading": "Loading job postings…",
-      "clearPosting": "Show all job postings",
       "postingsMore": "Showing {shown} of {total}. Type to find the rest.",
       "postingsError": "We couldn't load your job postings.",
-      "postingsRetry": "Try again"
+      "postingsRetry": "Try again",
+      "count": "{count, plural, one {# application} other {# applications}}"
     },
     "list": {
       "loading": "Loading applications…",

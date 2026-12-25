@@ -2,8 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { MOTION_FAST } from "@/components/motion";
 import { Trash2, X } from "lucide-react";
-import { MOTION_EASE } from "@/components/motion";
 import type { FieldDescriptor, FilterNode } from "../api/types";
 import { clausesOf, removeClause } from "./ast";
 import { useValueNames } from "./use-value-names";
@@ -33,9 +33,7 @@ export function ActiveFilterBar({
     <motion.div
       initial={reducedMotion ? false : { opacity: 0, y: -4 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={
-        reducedMotion ? { duration: 0 } : { duration: 0.18, ease: MOTION_EASE }
-      }
+      transition={reducedMotion ? { duration: 0 } : MOTION_FAST}
       className="flex basis-full flex-wrap items-center gap-2.5 rounded-xl bg-brand-secondary/60 px-3.5 py-3"
       aria-live="polite"
     >

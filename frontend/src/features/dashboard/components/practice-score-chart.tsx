@@ -106,7 +106,7 @@ export function PracticeScoreChart({ data }: { data: ScorePoint[] }) {
           isAnimationActive="auto"
           animationBegin={200}
           animationDuration={1200}
-          animationEasing="ease-in-out"
+          animationEasing="ease-out"
           dot={{ r: 3, strokeWidth: 2, fill: "var(--background)" }}
           activeDot={{ r: 5 }}
         />

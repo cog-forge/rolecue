@@ -1,12 +1,10 @@
 "use client";
 
-import { InfoTip } from "@/components/ui/info-tip";
 import Link from "next/link";
 import { type UseQueryResult } from "@tanstack/react-query";
 import { ChevronRight, BellRing } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Cue } from "@/components/cue/cue";
-import { Button } from "@/components/ui/button";
 import { CreateButton } from "@/components/ui/create-button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,11 +24,11 @@ export type TodoRowProps = {
   // Screen-reader text while the count loads.
   loading: string;
   href: string;
-  // Extra words that depend on the loaded numbers, shown under the description.
+  // Extra words that depend on the loaded numbers, shown under the title.
   explain?: (todo: Todo) => string;
 };
 
-// What needs the Recruiter now: one row per kind of work, with how much there is and where to do it. When
+// What needs the Recruiter now: one tile per kind of work, with how much there is and where to do it. When
 // every count loaded and is exactly zero it says so and offers a new posting.
 export function AttentionCard({
   todos,
@@ -54,22 +52,26 @@ export function AttentionCard({
       {allClear ? (
         <div
           role="status"
-          className="grid justify-items-center gap-3 py-6 text-center"
+          className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left"
         >
-          <Cue mood="happy" className="w-32" />
-          <p className="font-medium">{t("allClear.title")}</p>
-          <p className="max-w-xs text-sm text-muted-foreground">
-            {t("allClear.description")}
-          </p>
+          <Cue mood="happy" className="w-24 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">{t("allClear.title")}</p>
+            <p className="text-sm text-muted-foreground">
+              {t("allClear.description")}
+            </p>
+          </div>
           <CreateButton
             variant="outline"
             href={routes.recruiter.jobPostingNew}
             label={t("allClear.create")}
-            className="mt-2"
           />
         </div>
       ) : (
-        <ul aria-label={t("todosLabel")} className="-mx-2 divide-y">
+        <ul
+          aria-label={t("todosLabel")}
+          className="grid grid-cols-[repeat(auto-fit,minmax(min(15rem,100%),1fr))] gap-3"
+        >
           {todos.map((todo) => (
             <TodoRow key={todo.id} {...todo} />
           ))}
@@ -95,16 +97,15 @@ function TodoRow({
   if (query.isPending)
     return (
       <li>
-        <div role="status" className="flex items-center gap-4 px-2 py-3">
-          <Skeleton className="h-8 w-12 rounded-md" />
-          <Skeleton className="h-10 flex-1 rounded-md" />
+        <div role="status">
+          <Skeleton className="h-24 w-full rounded-2xl" />
           <span className="sr-only">{loading}</span>
         </div>
       </li>
     );
   if (query.isError)
     return (
-      <li className="px-2 py-3">
+      <li>
         <ErrorState
           variant="compact"
           title={title}
@@ -121,33 +122,43 @@ function TodoRow({
   const extra = explain?.(todo);
   const hue = HUES[hash(id) % HUES.length];
   return (
-    <li className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 px-2 py-2.5">
-      <p
-        className={cn(
-          "grid h-10 place-items-center rounded-xl text-2xl font-heading font-bold tabular-nums",
-          hue,
-        )}
-        aria-label={
-          todo.atLeast
-            ? t("atLeast", { count: fmt.number(todo.count) })
-            : fmt.number(todo.count)
-        }
+    <li>
+      <Link
+        href={href}
+        title={description}
+        className="group flex h-full items-center gap-4 rounded-2xl bg-muted p-4 transition-colors duration-(--duration-quick) outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
       >
-        {fmt.number(todo.count)}
-        {todo.atLeast && "+"}
-      </p>
-      <p className="flex min-w-0 items-center gap-1.5 text-sm leading-snug font-medium">
-        <span className="min-w-0">{title}</span>
-        <InfoTip label={title}>
-          {description}
-          {extra ? ` ${extra}` : ""}
-        </InfoTip>
-      </p>
-      <Button asChild variant="outline" size="icon">
-        <Link href={href} aria-label={action} title={action}>
-          <ChevronRight aria-hidden />
-        </Link>
-      </Button>
+        <span
+          className={cn(
+            "grid h-14 min-w-14 shrink-0 place-items-center rounded-2xl px-2 font-heading text-3xl font-bold tabular-nums",
+            hue,
+          )}
+        >
+          {todo.atLeast ? (
+            <>
+              <span aria-hidden>{fmt.number(todo.count)}+</span>
+              <span className="sr-only">
+                {t("atLeast", { count: fmt.number(todo.count) })}
+              </span>
+            </>
+          ) : (
+            fmt.number(todo.count)
+          )}
+        </span>
+        <span className="min-w-0 flex-1 text-sm">
+          <span className="block leading-snug font-semibold">{title}</span>
+          {extra && (
+            <span className="block text-xs text-muted-foreground">{extra}</span>
+          )}
+          <span className="mt-1 inline-flex items-center gap-1 font-medium text-brand-primary-ink">
+            {action}
+            <ChevronRight
+              aria-hidden
+              className="size-4 transition-transform duration-(--duration-quick) group-hover:translate-x-0.5 motion-reduce:transition-none"
+            />
+          </span>
+        </span>
+      </Link>
     </li>
   );
 }

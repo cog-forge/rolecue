@@ -191,7 +191,9 @@ export function EvaluationCriteria({ postingId }: { postingId: string }) {
         title={t("title")}
         description={t("description")}
       />
-      {posting.data && <PostingProgress posting={posting.data} />}
+      {posting.data && (
+        <PostingProgress posting={posting.data} postingId={postingId} />
+      )}
       <PostingTabs
         postingId={postingId}
         active="evaluation"
@@ -428,7 +430,7 @@ function WeightsForm({
                       <TooltipTrigger asChild>
                         <div
                           className={cn(
-                            "h-full transition-all duration-200 first:rounded-l-full last:rounded-r-full",
+                            "h-full transition-all duration-(--duration-fast) first:rounded-l-full last:rounded-r-full",
                             metricBarColors[index % metricBarColors.length],
                           )}
                           style={{ width: `${pct}%` }}
@@ -479,7 +481,7 @@ function WeightsForm({
                     >
                       <div
                         className={cn(
-                          "h-full rounded-full transition-all duration-200",
+                          "h-full rounded-full transition-all duration-(--duration-fast)",
                           metricBarColors[index % metricBarColors.length],
                         )}
                         style={{ width: `${barPct}%` }}

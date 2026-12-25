@@ -264,8 +264,6 @@
         "salary_desc": "Highest salary"
       },
       "tooLong": "Keep this to {max} characters or fewer.",
-      "submit": "Search",
-      "clear": "Clear filters",
       "count": "{count, plural, one {# job} other {# jobs}}"
     },
     "detail": {
@@ -303,7 +301,8 @@
       "description": "Job description",
       "noDescription": "The recruiter hasn't added a job description.",
       "showFull": "Show the full description",
-      "showLess": "Show less"
+      "showLess": "Show less",
+      "postedBy": "Posted by {name}"
     },
     "level": {
       "intern": "Intern",
@@ -1013,15 +1012,11 @@
       "ariaLabel": "Role Profile progress",
       "input": "Add JD",
       "review": "Review role",
-      "confirmed": "Confirmed",
-      "complete": ", complete",
-      "current": ", current step",
-      "upcoming": ", upcoming"
+      "confirmed": "Confirmed"
     },
     "library": {
       "heading": "Role Profiles",
       "add": "Add Role Profile",
-      "saved": "Saved profiles",
       "summary": "{total, plural, one {# Role Profile} other {# Role Profiles}}",
       "matches": "{total, plural, one {# matching profile} other {# matching profiles}}",
       "loading": "Loading Role Profiles",
@@ -1225,9 +1220,8 @@
       "refreshAria": "Refresh transaction history",
       "refresh": "Refresh",
       "refreshing": "Refreshing…",
-      "filterLabel": "Filter transactions on this page",
+      "filterLabel": "Filter transactions",
       "currentPageOnly": "Current page only",
-      "pageSummary": "Page {page} of {pages} ({total} total)",
       "showAllOnPage": "Show all on this page",
       "tabs": {
         "all": "All Transactions",
@@ -1275,7 +1269,6 @@
       "coinsAriaPending": "{coins} Coins pending",
       "whenPaid": "when paid",
       "notPosted": "Not posted",
-      "showing": "Showing {shown} of {total} transactions on this page.",
       "pagesLabel": "Transaction pages",
       "csv": {
         "export": "Export CSV",
@@ -1290,7 +1283,10 @@
       },
       "trade": "Trade",
       "tradeSpent": "Marketplace purchase · spent",
-      "tradeReceived": "Marketplace sale · received"
+      "tradeReceived": "Marketplace sale · received",
+      "type": "Type",
+      "transactionId": "Transaction ID",
+      "count": "{count, plural, one {# transaction} other {# transactions}}"
     },
     "describe": {
       "pack": "{name} pack",
@@ -1518,16 +1514,17 @@
       }
     },
     "filters": {
-      "button": "Filter",
       "sortLabel": "Sort applications",
-      "remove": "Remove the {name} filter",
-      "clearAll": "Clear all",
       "sort": {
         "recent": "Newest first",
         "oldest": "Oldest first",
         "updated_desc": "Recently updated",
         "updated_asc": "Least recently updated"
-      }
+      },
+      "label": "Filter applications",
+      "status": "Status",
+      "showAll": "Show all applications",
+      "count": "{count, plural, one {# application} other {# applications}}"
     }
   },
   "avatarUpload": {
@@ -1704,10 +1701,7 @@
       "save": {
         "title": "Save",
         "description": "Your personal avatar"
-      },
-      "complete": ", complete",
-      "current": ", current step",
-      "upcoming": ", upcoming"
+      }
     },
     "photoGuide": {
       "label": "Photo preparation guide",

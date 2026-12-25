@@ -253,12 +253,12 @@ export function PaymentStatusBanner({
       <div
         role="alert"
         aria-live="polite"
-        className="relative overflow-hidden rounded-xl border border-(--rolecue-cue-green)/35 bg-(--rolecue-status-on-bg) p-4 text-(--rolecue-status-on-ink) shadow-xs transition-colors duration-200 motion-reduce:transition-none"
+        className="relative overflow-hidden rounded-xl border border-(--rolecue-cue-green)/35 bg-(--rolecue-status-on-bg) p-4 text-(--rolecue-status-on-ink) shadow-xs transition-colors duration-(--duration-fast) motion-reduce:transition-none"
       >
         <div className="flex items-start gap-3">
           <div className="mt-0.5 shrink-0 rounded-full bg-(--rolecue-cue-green)/15 p-1 text-(--rolecue-status-on-ink)">
             <CheckCircle2
-              className="size-5 animate-in zoom-in-75 duration-200 motion-reduce:animate-none"
+              className="size-5 animate-in zoom-in-75 duration-(--duration-fast) motion-reduce:animate-none"
               aria-hidden="true"
             />
           </div>
@@ -293,7 +293,7 @@ export function PaymentStatusBanner({
       <div
         role="alert"
         aria-live="polite"
-        className="relative overflow-hidden rounded-xl bg-muted p-4 text-foreground transition-colors duration-200 motion-reduce:transition-none"
+        className="relative overflow-hidden rounded-xl bg-muted p-4 text-foreground transition-colors duration-(--duration-fast) motion-reduce:transition-none"
       >
         <div className="flex items-start gap-3">
           <div className="mt-0.5 shrink-0 rounded-full bg-muted p-1 text-muted-foreground">
@@ -329,7 +329,7 @@ export function PaymentStatusBanner({
     <div
       role="alert"
       aria-live="assertive"
-      className="relative overflow-hidden rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-destructive shadow-xs transition-colors duration-200 motion-reduce:transition-none dark:bg-destructive/15"
+      className="relative overflow-hidden rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-destructive shadow-xs transition-colors duration-(--duration-fast) motion-reduce:transition-none dark:bg-destructive/15"
     >
       <div className="flex items-start gap-3">
         <div className="mt-0.5 shrink-0 rounded-full bg-destructive/15 p-1 text-destructive">

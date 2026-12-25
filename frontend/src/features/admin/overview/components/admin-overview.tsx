@@ -91,7 +91,7 @@ export function AdminOverview() {
         <div
           aria-busy={query.isPlaceholderData}
           className={cn(
-            "transition-opacity duration-200 motion-reduce:transition-none",
+            "transition-opacity duration-(--duration-fast) motion-reduce:transition-none",
             // The numbers still belong to the previous window until the new one arrives.
             query.isPlaceholderData && "opacity-60",
           )}

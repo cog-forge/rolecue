@@ -263,7 +263,7 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
                 className="h-2 w-full overflow-hidden rounded-full bg-muted"
               >
                 <div
-                  className="h-full rounded-full bg-rolecue-brand transition-all duration-300"
+                  className="h-full rounded-full bg-rolecue-brand transition-all duration-(--duration-fast)"
                   style={{ width: `${utilizationPct}%` }}
                 />
               </div>

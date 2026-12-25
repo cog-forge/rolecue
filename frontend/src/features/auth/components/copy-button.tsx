@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const iconMotion =
-  "col-start-1 row-start-1 size-4 motion-safe:transition-[opacity,scale,rotate] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)]";
+  "col-start-1 row-start-1 size-4 motion-safe:transition-[opacity,scale,rotate] motion-safe:duration-(--duration-fast) motion-safe:ease-(--ease-smooth-out)";
 
 // Copies a secret to the clipboard; the icon swaps to a check while it is confirmed.
 export function CopyButton({

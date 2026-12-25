@@ -46,7 +46,7 @@ export function DataPanel({
     <div
       data-slot="data-panel"
       className={cn(
-        "flex w-full min-w-0 flex-col gap-4 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200",
+        "flex w-full min-w-0 flex-col gap-4 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-(--duration-fast)",
         className,
       )}
     >
@@ -276,7 +276,7 @@ export function PanelPagination({
             onClick={() => onPageChange(page - 1)}
           >
             <ChevronLeft
-              className="transition-transform duration-150 ease-(--ease-smooth-out) motion-safe:group-hover/prev:-translate-x-0.5"
+              className="transition-transform duration-(--duration-quick) ease-(--ease-smooth-out) motion-safe:group-hover/prev:-translate-x-0.5"
               aria-hidden
             />
           </Button>
@@ -288,7 +288,7 @@ export function PanelPagination({
             onClick={() => onPageChange(page + 1)}
           >
             <ChevronRight
-              className="transition-transform duration-150 ease-(--ease-smooth-out) motion-safe:group-hover/next:translate-x-0.5"
+              className="transition-transform duration-(--duration-quick) ease-(--ease-smooth-out) motion-safe:group-hover/next:translate-x-0.5"
               aria-hidden
             />
           </Button>

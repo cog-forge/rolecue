@@ -428,7 +428,7 @@ function TopicTreeNode({
       {hasChildren ? (
         <ChevronRight
           className={cn(
-            "size-4 shrink-0 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none",
+            "size-4 shrink-0 text-muted-foreground transition-transform duration-(--duration-quick) motion-reduce:transition-none",
             isOpen && "rotate-90 text-foreground",
           )}
           aria-hidden="true"

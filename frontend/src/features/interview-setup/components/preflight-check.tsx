@@ -242,7 +242,7 @@ export function PreflightCheck({
           aria-label={t("meterLabel")}
           value={Math.round(state.level * 100)}
           className="h-2"
-          indicatorClassName="bg-(--rolecue-cue-green) duration-75"
+          indicatorClassName="bg-(--rolecue-cue-green) duration-(--duration-quick)"
         />
       </div>
 

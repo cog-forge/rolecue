@@ -221,7 +221,7 @@ export function RoadmapOverview() {
                 return (
                   <li
                     key={profile.id}
-                    className="px-4 py-3 transition-colors duration-150 hover:bg-muted/30"
+                    className="px-4 py-3 transition-colors duration-(--duration-quick) hover:bg-muted/30"
                   >
                     <RoadmapOverviewRow
                       open={previewId === profile.id}

@@ -87,7 +87,7 @@ export function EmptyState({
       }
       className={cn(
         "flex min-h-[16rem] w-full flex-col items-center justify-center p-8 text-center sm:p-12",
-        "animate-in fade-in-50 zoom-in-95 duration-200 motion-reduce:animate-none",
+        "animate-in fade-in-50 zoom-in-95 duration-(--duration-fast) motion-reduce:animate-none",
         variant === "default" &&
           "rounded-3xl bg-card shadow-card ring-1 ring-border/70",
         variant === "dashed" &&
@@ -104,7 +104,7 @@ export function EmptyState({
       ) : displayIcons.length > 0 ? (
         <div className="relative mb-5 flex items-center justify-center">
           {displayIcons.length === 1 && (
-            <div className="flex size-14 items-center justify-center rounded-2xl bg-brand-secondary text-brand-secondary-foreground transition-transform duration-300 hover:scale-105 motion-reduce:transition-none">
+            <div className="flex size-14 items-center justify-center rounded-2xl bg-brand-secondary text-brand-secondary-foreground transition-transform duration-(--duration-fast) hover:scale-105 motion-reduce:transition-none">
               {(() => {
                 const Icon = displayIcons[0];
                 return (
@@ -116,7 +116,7 @@ export function EmptyState({
 
           {displayIcons.length === 2 && (
             <div className="group/icons relative flex h-14 w-20 items-center justify-center">
-              <div className="absolute -left-1 flex size-11 items-center justify-center -rotate-6 rounded-xl bg-tone-lilac-soft text-tone-lilac transition-transform duration-250 ease-(--ease-smooth-out) motion-safe:group-hover/icons:-translate-x-1 motion-safe:group-hover/icons:-rotate-12">
+              <div className="absolute -left-1 flex size-11 items-center justify-center -rotate-6 rounded-xl bg-tone-lilac-soft text-tone-lilac transition-transform duration-(--duration-fast) ease-(--ease-smooth-out) motion-safe:group-hover/icons:-translate-x-1 motion-safe:group-hover/icons:-rotate-12">
                 {(() => {
                   const Icon = displayIcons[1];
                   return (
@@ -124,7 +124,7 @@ export function EmptyState({
                   );
                 })()}
               </div>
-              <div className="relative z-10 flex size-12 items-center justify-center rounded-xl bg-brand-secondary text-brand-secondary-foreground ring-4 ring-card transition-transform duration-250 ease-(--ease-smooth-out) motion-safe:group-hover/icons:-translate-y-0.5">
+              <div className="relative z-10 flex size-12 items-center justify-center rounded-xl bg-brand-secondary text-brand-secondary-foreground ring-4 ring-card transition-transform duration-(--duration-fast) ease-(--ease-smooth-out) motion-safe:group-hover/icons:-translate-y-0.5">
                 {(() => {
                   const Icon = displayIcons[0];
                   return (
@@ -137,7 +137,7 @@ export function EmptyState({
 
           {displayIcons.length >= 3 && (
             <div className="group/icons relative flex h-14 w-28 items-center justify-center">
-              <div className="absolute -left-2 flex size-11 items-center justify-center -rotate-12 rounded-xl bg-tone-lilac-soft text-tone-lilac transition-transform duration-250 ease-(--ease-smooth-out) motion-safe:group-hover/icons:-translate-x-1.5 motion-safe:group-hover/icons:-rotate-18">
+              <div className="absolute -left-2 flex size-11 items-center justify-center -rotate-12 rounded-xl bg-tone-lilac-soft text-tone-lilac transition-transform duration-(--duration-fast) ease-(--ease-smooth-out) motion-safe:group-hover/icons:-translate-x-1.5 motion-safe:group-hover/icons:-rotate-18">
                 {(() => {
                   const Icon = displayIcons[1];
                   return (
@@ -145,7 +145,7 @@ export function EmptyState({
                   );
                 })()}
               </div>
-              <div className="absolute -right-2 flex size-11 items-center justify-center rotate-12 rounded-xl bg-tone-sun-soft text-tone-sun transition-transform duration-250 ease-(--ease-smooth-out) motion-safe:group-hover/icons:translate-x-1.5 motion-safe:group-hover/icons:rotate-18">
+              <div className="absolute -right-2 flex size-11 items-center justify-center rotate-12 rounded-xl bg-tone-sun-soft text-tone-sun transition-transform duration-(--duration-fast) ease-(--ease-smooth-out) motion-safe:group-hover/icons:translate-x-1.5 motion-safe:group-hover/icons:rotate-18">
                 {(() => {
                   const Icon = displayIcons[2];
                   return (
@@ -153,7 +153,7 @@ export function EmptyState({
                   );
                 })()}
               </div>
-              <div className="relative z-10 flex size-13 items-center justify-center rounded-2xl bg-brand-secondary text-brand-secondary-foreground ring-4 ring-card transition-transform duration-250 ease-(--ease-smooth-out) motion-safe:group-hover/icons:-translate-y-0.5">
+              <div className="relative z-10 flex size-13 items-center justify-center rounded-2xl bg-brand-secondary text-brand-secondary-foreground ring-4 ring-card transition-transform duration-(--duration-fast) ease-(--ease-smooth-out) motion-safe:group-hover/icons:-translate-y-0.5">
                 {(() => {
                   const Icon = displayIcons[0];
                   return (

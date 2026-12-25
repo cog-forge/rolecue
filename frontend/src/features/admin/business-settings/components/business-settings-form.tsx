@@ -229,7 +229,7 @@ export function BusinessSettingsForm({
                   aria-current={active ? "page" : undefined}
                   onClick={() => choose(group.id)}
                   className={cn(
-                    "flex min-h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex min-h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors duration-(--duration-quick) outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     active
                       ? "bg-brand-primary text-brand-primary-foreground shadow-sm"
                       : "text-muted-foreground hover:bg-brand-primary/10 hover:text-foreground",

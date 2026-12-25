@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
-import { Camera, Check, ScanFace, Sun, UserRound } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Camera, ScanFace, Sun, UserRound } from "lucide-react";
+import { StepBar } from "@/components/ui/step-bar";
 
 const steps = ["details", "create", "save"] as const;
 
@@ -13,58 +13,21 @@ export function StudioJourney({
 }) {
   const t = useTranslations("candidate.avatarStudio.journey");
   return (
-    <ol
-      aria-label={t("label")}
-      className="grid grid-cols-3 rounded-2xl bg-card p-4 shadow-card ring-1 ring-border/70 sm:p-5"
-    >
-      {steps.map((step, index) => {
-        const done = complete || index < current;
-        return (
-          <li
-            key={step}
-            aria-current={!complete && current === index ? "step" : undefined}
-            className={cn(
-              "flex min-w-0 items-center gap-2 sm:gap-3",
-              index > 0 && "border-l pl-3 sm:pl-6",
-            )}
-          >
-            <span
-              aria-hidden
-              className={cn(
-                "flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-medium transition-colors duration-(--duration-fast) motion-reduce:transition-none sm:size-9",
-                done
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : current === index
-                    ? "border-rolecue-brand bg-rolecue-brand/10 text-foreground"
-                    : "text-muted-foreground",
-              )}
-            >
-              {done ? <Check className="size-4" /> : `0${index + 1}`}
-            </span>
-            <div className="min-w-0">
-              <p
-                className={cn(
-                  "text-sm font-medium",
-                  current < index && !complete && "text-muted-foreground",
-                )}
-              >
-                {t(`${step}.title`)}
-                <span className="sr-only">
-                  {done
-                    ? t("complete")
-                    : current === index
-                      ? t("current")
-                      : t("upcoming")}
-                </span>
-              </p>
-              <p className="mt-0.5 hidden text-xs text-muted-foreground sm:block">
-                {t(`${step}.description`)}
-              </p>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
+    <StepBar
+      label={t("label")}
+      steps={steps.map((step, index) => ({
+        id: step,
+        label: t(`${step}.title`),
+        detail: t(`${step}.description`),
+        // No way back from here: leaving the creator loses the draft, so only its own close button does that.
+        state:
+          complete || index < current
+            ? "done"
+            : index === current
+              ? "current"
+              : "upcoming",
+      }))}
+    />
   );
 }
 

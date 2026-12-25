@@ -264,8 +264,6 @@
         "salary_desc": "Lương cao nhất"
       },
       "tooLong": "Chỉ nhập tối đa {max} ký tự.",
-      "submit": "Tìm kiếm",
-      "clear": "Xóa bộ lọc",
       "count": "{count} việc làm"
     },
     "detail": {
@@ -303,7 +301,8 @@
       "description": "Mô tả công việc",
       "noDescription": "Nhà tuyển dụng chưa thêm mô tả công việc.",
       "showFull": "Xem toàn bộ mô tả",
-      "showLess": "Thu gọn"
+      "showLess": "Thu gọn",
+      "postedBy": "Người đăng: {name}"
     },
     "level": {
       "intern": "Thực tập sinh",
@@ -1013,15 +1012,11 @@
       "ariaLabel": "Tiến trình hồ sơ vị trí",
       "input": "Thêm JD",
       "review": "Xem lại vị trí",
-      "confirmed": "Đã xác nhận",
-      "complete": ", đã hoàn tất",
-      "current": ", bước hiện tại",
-      "upcoming": ", sắp tới"
+      "confirmed": "Đã xác nhận"
     },
     "library": {
       "heading": "Hồ sơ vị trí",
       "add": "Thêm hồ sơ vị trí",
-      "saved": "Hồ sơ đã lưu",
       "summary": "{total} hồ sơ vị trí",
       "matches": "{total} hồ sơ phù hợp",
       "loading": "Đang tải hồ sơ vị trí",
@@ -1225,9 +1220,8 @@
       "refreshAria": "Làm mới lịch sử giao dịch",
       "refresh": "Làm mới",
       "refreshing": "Đang làm mới…",
-      "filterLabel": "Lọc giao dịch trên trang này",
+      "filterLabel": "Lọc giao dịch",
       "currentPageOnly": "Chỉ trang hiện tại",
-      "pageSummary": "Trang {page}/{pages} (tổng {total})",
       "showAllOnPage": "Hiện tất cả trên trang này",
       "tabs": {
         "all": "Tất cả giao dịch",
@@ -1275,7 +1269,6 @@
       "coinsAriaPending": "{coins} xu đang chờ ghi nhận",
       "whenPaid": "khi đã thanh toán",
       "notPosted": "Chưa ghi nhận",
-      "showing": "Hiển thị {shown} trong {total} giao dịch trên trang này.",
       "pagesLabel": "Các trang giao dịch",
       "csv": {
         "export": "Xuất CSV",
@@ -1290,7 +1283,10 @@
       },
       "trade": "Giao dịch chợ avatar",
       "tradeSpent": "Mua avatar · đã chi",
-      "tradeReceived": "Bán avatar · đã nhận"
+      "tradeReceived": "Bán avatar · đã nhận",
+      "type": "Loại",
+      "transactionId": "Mã giao dịch",
+      "count": "{count} giao dịch"
     },
     "describe": {
       "pack": "Gói {name}",
@@ -1518,16 +1514,17 @@
       }
     },
     "filters": {
-      "button": "Lọc",
       "sortLabel": "Sắp xếp đơn ứng tuyển",
-      "remove": "Bỏ lọc {name}",
-      "clearAll": "Xoá tất cả",
       "sort": {
         "recent": "Mới nộp nhất",
         "oldest": "Cũ nhất",
         "updated_desc": "Mới cập nhật",
         "updated_asc": "Cập nhật lâu nhất"
-      }
+      },
+      "label": "Lọc đơn ứng tuyển",
+      "status": "Trạng thái",
+      "showAll": "Hiện tất cả đơn",
+      "count": "{count} đơn ứng tuyển"
     }
   },
   "avatarUpload": {
@@ -1704,10 +1701,7 @@
       "save": {
         "title": "Lưu",
         "description": "Avatar cá nhân của bạn"
-      },
-      "complete": ", đã hoàn tất",
-      "current": ", bước hiện tại",
-      "upcoming": ", sắp tới"
+      }
     },
     "photoGuide": {
       "label": "Hướng dẫn chuẩn bị ảnh",

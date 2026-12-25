@@ -1,7 +1,8 @@
 "use client";
 
 import type { HTMLAttributes, ReactNode } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "motion/react";
+import { MOTION_NORMAL } from "@/components/motion";
 import { Cue } from "@/components/cue/cue";
 import { cn } from "@/lib/utils";
 
@@ -45,7 +46,7 @@ export function OnboardingFrame({
       <motion.div
         initial={reduceMotion ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, ease: [0.2, 0, 0, 1] }}
+        transition={MOTION_NORMAL}
         className="mx-auto max-w-xl px-5 pt-6 pb-6 sm:px-8 sm:pb-8"
       >
         {progress}

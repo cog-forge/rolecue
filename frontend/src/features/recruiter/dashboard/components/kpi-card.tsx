@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
 import { IconTile, type IconTileTone } from "@/components/ui/icon-tile";
 import type { Change } from "../utils/compare";
-import { CountUp } from "./count-up";
+import { CountUp } from "@/components/motion/count-up";
 import { Delta } from "./delta";
 
 // One headline figure: a label, the number counting up and how it moved against the previous period.

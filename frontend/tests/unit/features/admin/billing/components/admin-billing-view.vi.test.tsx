@@ -128,11 +128,12 @@ describe("AdminBillingView in Vietnamese", () => {
       screen.getByRole("heading", { name: "Giao dịch thanh toán" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("tab", { name: "Nạp xu qua PayOS" }),
+      screen.getByRole("radio", { name: "Nạp xu qua PayOS" }),
     ).toBeInTheDocument();
+    // Nothing is filtered yet, so there is nothing to clear.
     expect(
-      screen.getByRole("button", { name: "Đặt lại bộ lọc" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: "Xóa bộ lọc" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByPlaceholderText("Tìm tên, email, đơn hàng hoặc mã"),
     ).toBeInTheDocument();

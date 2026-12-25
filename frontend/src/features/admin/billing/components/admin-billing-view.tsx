@@ -250,6 +250,8 @@ export function AdminBillingView() {
           }}
           timeWindowError={timeWindow.error}
           onReset={handleReset}
+          filtered={hasActiveFilters}
+          total={transactionsQuery.data?.total ?? null}
         />
 
         {/* Error State */}

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, screen } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { RoleReviewSummary } from "@/features/role-profile/components/role-review-summary";
 import { RoleProfileSteps } from "@/features/role-profile/components/role-profile-steps";
@@ -101,10 +101,15 @@ describe("RoleReviewSummary exits", () => {
 
 describe("RoleProfileSteps", () => {
   it("announces progress in the active language", () => {
-    renderWithIntl(<RoleProfileSteps current="review" />, { locale: "vi" });
+    const open = vi.fn();
+    renderWithIntl(<RoleProfileSteps current="review" onOpenSource={open} />, {
+      locale: "vi",
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Thêm JD/ }));
+    expect(open).toHaveBeenCalledOnce();
     const list = screen.getByRole("list", { name: "Tiến trình hồ sơ vị trí" });
-    expect(list).toHaveTextContent("Thêm JD, đã hoàn tất");
-    expect(list).toHaveTextContent("Xem lại vị trí, bước hiện tại");
-    expect(list).toHaveTextContent("Đã xác nhận, sắp tới");
+    expect(list).toHaveTextContent("Thêm JD (đã xong)");
+    expect(list).toHaveTextContent("Xem lại vị trí (bước hiện tại)");
+    expect(list).toHaveTextContent("Đã xác nhận");
   });
 });

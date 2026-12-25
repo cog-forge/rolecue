@@ -222,7 +222,7 @@ export function TopicsManager() {
           >
             <ChevronRight
               className={cn(
-                "size-4 transition-transform duration-150 motion-reduce:transition-none",
+                "size-4 transition-transform duration-(--duration-quick) motion-reduce:transition-none",
                 isOpen && "rotate-90",
               )}
             />

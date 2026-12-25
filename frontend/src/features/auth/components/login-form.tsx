@@ -306,7 +306,7 @@ export function LoginForm({
                       }
                     }}
                     aria-busy={isConnecting}
-                    className="group h-12 w-full rounded-xl border-border bg-card px-2 text-sm font-medium text-foreground shadow-2xs transition-[border-color,background-color,box-shadow,transform] duration-150 hover:border-foreground/30 hover:bg-muted/60 hover:shadow-sm motion-safe:active:scale-[0.99]"
+                    className="group h-12 w-full rounded-xl border-border bg-card px-2 text-sm font-medium text-foreground shadow-2xs transition-[border-color,background-color,box-shadow,transform] duration-(--duration-quick) hover:border-foreground/30 hover:bg-muted/60 hover:shadow-sm motion-safe:active:scale-[0.99]"
                   >
                     {isConnecting ? (
                       <LoaderCircle
@@ -315,7 +315,7 @@ export function LoginForm({
                       />
                     ) : (
                       <Icon
-                        className={`size-4 shrink-0 motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:scale-110 ${className}`}
+                        className={`size-4 shrink-0 motion-safe:transition-transform motion-safe:duration-(--duration-quick) motion-safe:group-hover:scale-110 ${className}`}
                       />
                     )}
                     <span>{isConnecting ? t("connecting") : name}</span>

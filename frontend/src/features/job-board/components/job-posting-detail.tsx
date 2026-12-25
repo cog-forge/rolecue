@@ -15,6 +15,7 @@ import {
   Clock,
   ExternalLink,
   MapPin,
+  UserRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -159,10 +160,10 @@ export function JobPostingDetail({
     <section className="w-full space-y-6">
       <Link
         href={backHref}
-        className="group -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm font-medium text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="group -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm font-medium text-muted-foreground transition-colors duration-(--duration-quick) outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <ArrowLeft
-          className="size-4 transition-transform duration-150 group-hover:-translate-x-0.5 motion-reduce:transition-none"
+          className="size-4 transition-transform duration-(--duration-quick) group-hover:-translate-x-0.5 motion-reduce:transition-none"
           aria-hidden
         />
         {t("back")}
@@ -246,6 +247,12 @@ function PostingContent({
         <span className="inline-flex items-center gap-1.5 [overflow-wrap:anywhere]">
           <MapPin className="size-4 shrink-0" aria-hidden />
           {posting.location}
+        </span>
+      )}
+      {posting.posted_by && (
+        <span className="inline-flex items-center gap-1.5 [overflow-wrap:anywhere]">
+          <UserRound className="size-4 shrink-0" aria-hidden />
+          {t("detail.postedBy", { name: posting.posted_by })}
         </span>
       )}
       <span className="inline-flex items-center gap-1.5">
@@ -369,7 +376,7 @@ function PostingContent({
     );
 
   return (
-    <article className="space-y-7 duration-300 animate-in fade-in motion-reduce:animate-none">
+    <article className="space-y-7 duration-(--duration-fast) animate-in fade-in motion-reduce:animate-none">
       <header className="space-y-4">
         <div className="space-y-2">
           <h2 className="text-2xl leading-tight font-extrabold text-balance [overflow-wrap:anywhere] sm:text-3xl sm:leading-tight">

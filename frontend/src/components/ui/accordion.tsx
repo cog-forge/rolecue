@@ -53,7 +53,7 @@ function AccordionTrigger({
         {showIndicator ? (
           <ChevronDownIcon
             data-slot="accordion-trigger-icon"
-            className="pointer-events-none shrink-0 transition-transform duration-200 ease-(--ease-smooth-out) group-aria-expanded/accordion-trigger:rotate-180 motion-reduce:transition-none"
+            className="pointer-events-none shrink-0 transition-transform duration-(--duration-fast) ease-(--ease-smooth-out) group-aria-expanded/accordion-trigger:rotate-180 motion-reduce:transition-none"
           />
         ) : null}
       </AccordionPrimitive.Trigger>

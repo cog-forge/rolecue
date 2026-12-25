@@ -516,7 +516,7 @@ describe("AdminBillingView", () => {
     expect(screen.getByText(/Vietnam time \(UTC\+07:00\)/)).toBeInTheDocument();
   });
 
-  it("clears the window on Reset Filters", async () => {
+  it("clears the window with the other filters", async () => {
     renderComponent();
     await screen.findByText("Oct 27, 2026, 1:16 PM");
     await chooseOption("Time window", "Today");
@@ -526,7 +526,7 @@ describe("AdminBillingView", () => {
       );
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /reset filters/i }));
+    fireEvent.click(screen.getByRole("button", { name: /clear filters/i }));
 
     await waitFor(() => {
       expect(lastParams("/admin/billing/transactions")).not.toHaveProperty(

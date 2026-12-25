@@ -105,7 +105,7 @@ export function RegisterForm() {
 
   if (submittedEmail) {
     return (
-      <section className="w-full text-center motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200">
+      <section className="w-full text-center motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-(--duration-fast)">
         <RoleCueMark className="mx-auto size-28 object-contain" priority />
         <div
           className="mx-auto mt-3 flex size-11 items-center justify-center rounded-xl bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)"

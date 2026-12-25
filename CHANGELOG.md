@@ -12,6 +12,9 @@ What changed for people who use RoleCue. The newest entry is first. The format f
 - **A way on from every practice report.** The report now has a button for the topic to practise next.
 - **How many jobs match**, beside the filters of the Job Board.
 - **The practice goal in Vietnamese.** The card was only in English.
+- **Who posted a job.** A posting on the Job Board names the recruiter behind it.
+- **The transaction ID** on every row of your coin history, ready to copy.
+- **What the AI checks** when an administrator reviews a posting, listed before the review runs.
 
 ### Changed
 
@@ -27,6 +30,17 @@ What changed for people who use RoleCue. The newest entry is first. The format f
 - **Dates look the same on every page** in each language.
 - **Lists and tables** use larger text, and a click anywhere on a row opens it.
 - **The landing page** shows pictures of the current app.
+- **One filter bar for every list.** Search first, then the filters, then how many results there are and the order. Lists follow
+  your typing, and a filter in use turns into a chip you can take off with one click.
+- **One step bar** for role profiles, interview setup, job postings, avatars and sign-up. A finished step takes you back to it.
+- **Role Profile:** each skill takes one line, with its level written out instead of "Saved target".
+- **Coin history:** one "Type" list replaces the tabs, and it leaves out types that would show the same rows twice.
+- **Recruiter dashboard:** what needs your attention comes first, before the figures and charts.
+- **Opening the app:** the sidebar and header are there at once while your account is checked.
+- **Motion** uses three speeds and one curve everywhere. A title moves from its row to the page it opens, and a practice score
+  counts up the first time you see it. Nothing moves if your device asks for less motion.
+- **AI costs (administrators):** provider, model and task are picked from a list, and VND is off until there is an exchange rate.
+- **Profile:** company name and website share a row.
 
 ### Removed
 

@@ -63,11 +63,12 @@ describe("studio journey in Vietnamese", () => {
     const list = screen.getByRole("list", { name: "Tiến trình tạo avatar" });
     const steps = within(list).getAllByRole("listitem");
     expect(steps).toHaveLength(3);
-    expect(steps[0]).toHaveTextContent("Thông tin, đã hoàn tất");
+    expect(steps[0]).toHaveTextContent("Thông tin (đã xong)");
     expect(steps[0]).toHaveTextContent("Tên và tính cách");
-    expect(steps[1]).toHaveTextContent("Tạo, bước hiện tại");
+    expect(steps[1]).toHaveTextContent("Tạo (bước hiện tại)");
     expect(steps[1]).toHaveAttribute("aria-current", "step");
-    expect(steps[2]).toHaveTextContent("Lưu, sắp tới");
+    expect(steps[2]).toHaveTextContent("Lưu");
+    expect(steps[2]).not.toHaveAttribute("aria-current");
   });
 
   it("translates the photo guide", () => {

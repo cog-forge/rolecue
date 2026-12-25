@@ -121,7 +121,7 @@ export function MorphButton({
           {Trailing && phase === "idle" && (
             <span
               aria-hidden="true"
-              className="inline-flex w-0 -translate-x-1 overflow-hidden opacity-0 transition-[width,opacity,transform] duration-200 ease-(--ease-smooth-out) group-hover/button:w-4 group-hover/button:translate-x-0 group-hover/button:opacity-100 group-focus-visible/button:w-4 group-focus-visible/button:translate-x-0 group-focus-visible/button:opacity-100 motion-reduce:transition-none"
+              className="inline-flex w-0 -translate-x-1 overflow-hidden opacity-0 transition-[width,opacity,transform] duration-(--duration-fast) ease-(--ease-smooth-out) group-hover/button:w-4 group-hover/button:translate-x-0 group-hover/button:opacity-100 group-focus-visible/button:w-4 group-focus-visible/button:translate-x-0 group-focus-visible/button:opacity-100 motion-reduce:transition-none"
             >
               <Trailing className="size-4 shrink-0" />
             </span>

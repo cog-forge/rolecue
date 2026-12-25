@@ -36,6 +36,7 @@ import {
   PanelPagination,
   PanelTable,
 } from "@/components/data-table/data-panel";
+import { FilterBar } from "@/components/data-table/filter-bar";
 import { FilterChips } from "@/components/data-table/panel-controls";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
@@ -136,17 +137,23 @@ function HistoryPanel({
   return (
     <DataPanel
       toolbar={
-        <FilterChips<HistoryTypeFilter>
+        <FilterBar
           label={t("filter")}
-          value={current}
-          disabled={loading}
-          onChange={(type) =>
-            go({ type: type === "all" ? undefined : type, page: 1 })
+          count={loading ? null : t("summary", { total })}
+          segments={
+            <FilterChips<HistoryTypeFilter>
+              label={t("filter")}
+              value={current}
+              disabled={loading}
+              onChange={(type) =>
+                go({ type: type === "all" ? undefined : type, page: 1 })
+              }
+              options={historyTypeFilters.map((type) => ({
+                id: type,
+                label: t(`types.${type}`),
+              }))}
+            />
           }
-          options={historyTypeFilters.map((type) => ({
-            id: type,
-            label: t(`types.${type}`),
-          }))}
         />
       }
       footer={
@@ -162,9 +169,6 @@ function HistoryPanel({
         )
       }
     >
-      <p role="status" aria-live="polite" className="sr-only">
-        {loading ? t("loading") : t("summary", { total })}
-      </p>
       {loading ? (
         <TableSkeleton columns={5} label={t("loading")} />
       ) : pastEnd ? (

@@ -145,6 +145,9 @@ export function RoleProfileDetail({
   });
   const { mutate: resumeConfirmation } = resume;
   const resumed = useRef(false);
+  // The job description this profile came from; the first step of the bar opens it again.
+  const sourceRef = useRef<HTMLDivElement>(null);
+  const [source, setSource] = useState("");
   const status = query.data?.status;
   useEffect(() => {
     if (!status || resumed.current) return;
@@ -229,8 +232,14 @@ export function RoleProfileDetail({
   const running = profile.status === "analyzing";
   const confirmed = !reviewing && !analysis;
   const original = (
-    <div className="min-w-0 space-y-3">
-      <Accordion type="single" collapsible className="rounded-xl bg-muted px-3">
+    <div ref={sourceRef} className="min-w-0 scroll-mt-6 space-y-3">
+      <Accordion
+        type="single"
+        collapsible
+        value={source}
+        onValueChange={setSource}
+        className="rounded-xl bg-muted px-3"
+      >
         <AccordionItem value="original">
           <AccordionTrigger className="min-h-12 items-center justify-start gap-2.5 px-2">
             <FileText
@@ -308,7 +317,16 @@ export function RoleProfileDetail({
         }
       />
       {!confirmed && (
-        <RoleProfileSteps current={reviewing ? "review" : "input"} />
+        <RoleProfileSteps
+          current={reviewing ? "review" : "input"}
+          onOpenSource={() => {
+            setSource("original");
+            sourceRef.current?.scrollIntoView({
+              block: "nearest",
+              behavior: "smooth",
+            });
+          }}
+        />
       )}
       {query.error && (
         <ErrorState

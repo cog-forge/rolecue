@@ -10,32 +10,15 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import {
-  FileText,
-  Plus,
-  Search,
-  SlidersHorizontal,
-  Trash2,
-} from "lucide-react";
+import { FileText, Plus, Search, Trash2 } from "lucide-react";
 import type { DataTableColumn } from "@/components/data-table/data-table";
+import { FilterBar, FilterSelect } from "@/components/data-table/filter-bar";
 import {
   DataPanel,
   PanelPagination,
   PanelTable,
 } from "@/components/data-table/data-panel";
 import { Button } from "@/components/ui/button";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -132,6 +115,12 @@ export function RoleProfileLibrary() {
       });
     },
   });
+  const clearFilters = () => {
+    setSearch("");
+    setStatus("all");
+    setOffset(0);
+    searchInput.current?.focus();
+  };
   const columns: DataTableColumn<RoleSummary>[] = [
     {
       id: "role",
@@ -197,50 +186,42 @@ export function RoleProfileLibrary() {
       />
       <DataPanel
         toolbar={
-          <div className="grid w-full gap-2.5 sm:flex sm:items-center sm:justify-between">
-            <InputGroup className="h-11 bg-card sm:max-w-sm">
-              <InputGroupAddon>
-                <Search aria-hidden="true" />
-              </InputGroupAddon>
-              <InputGroupInput
-                ref={searchInput}
-                type="search"
-                aria-label={t("library.searchLabel")}
-                placeholder={t("library.searchPlaceholder")}
-                value={search}
-                onChange={(event) => {
-                  setSearch(event.target.value);
-                  setOffset(0);
-                }}
-              />
-            </InputGroup>
-            <Select
+          <FilterBar
+            label={t("library.searchLabel")}
+            searchRef={searchInput}
+            search={{
+              value: search,
+              label: t("library.searchLabel"),
+              placeholder: t("library.searchPlaceholder"),
+              onChange: (value) => {
+                setSearch(value);
+                setOffset(0);
+              },
+            }}
+            count={
+              loading || results.isError
+                ? null
+                : t(filtered ? "library.matches" : "library.summary", { total })
+            }
+            onClear={filtered ? clearFilters : undefined}
+          >
+            <FilterSelect
+              label={t("library.statusFilter")}
               value={status}
-              onValueChange={(value) => {
-                setStatus(value === "all" ? value : statusSchema.parse(value));
+              rest="all"
+              options={[
+                { value: "all", label: t("library.allStatuses") },
+                ...statusSchema.options.map((value) => ({
+                  value,
+                  label: statusLabel(labels, value),
+                })),
+              ]}
+              onChange={(value) => {
+                setStatus(value);
                 setOffset(0);
               }}
-            >
-              <SelectTrigger
-                aria-label={t("library.statusFilter")}
-                className="w-full gap-2 bg-card px-3 hover:bg-muted data-[size=default]:h-11 sm:w-44"
-              >
-                <SlidersHorizontal
-                  className="size-4 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent position="popper" align="end">
-                <SelectItem value="all">{t("library.allStatuses")}</SelectItem>
-                {statusSchema.options.map((value) => (
-                  <SelectItem key={value} value={value}>
-                    {statusLabel(labels, value)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+            />
+          </FilterBar>
         }
         footer={
           !results.isError &&
@@ -259,11 +240,6 @@ export function RoleProfileLibrary() {
           )
         }
       >
-        <p role="status" aria-live="polite" className="sr-only">
-          {loading || results.isError
-            ? t("library.saved")
-            : t(filtered ? "library.matches" : "library.summary", { total })}
-        </p>
         {loading ? (
           <TableSkeleton
             columns={columns.length + 1}
@@ -288,12 +264,7 @@ export function RoleProfileLibrary() {
               <Button
                 variant="outline"
                 className="mt-4 min-h-11"
-                onClick={() => {
-                  setSearch("");
-                  setStatus("all");
-                  setOffset(0);
-                  searchInput.current?.focus();
-                }}
+                onClick={clearFilters}
               >
                 {t("library.clearFilters")}
               </Button>

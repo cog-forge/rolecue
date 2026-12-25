@@ -100,7 +100,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
         <div
           role="status"
           aria-live="polite"
-          className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card p-5 text-center text-sm leading-6 text-muted-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200"
+          className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card p-5 text-center text-sm leading-6 text-muted-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-(--duration-fast)"
         >
           <span
             className="flex size-10 items-center justify-center rounded-xl bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)"

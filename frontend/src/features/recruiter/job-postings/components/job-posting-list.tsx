@@ -3,13 +3,7 @@ import { CreateButton } from "@/components/ui/create-button";
 import { ErrorState } from "@/components/ui/error-state";
 import { EmptyState } from "@/components/ui/empty-state";
 
-import {
-  useEffect,
-  useState,
-  type ComponentProps,
-  type FormEvent,
-  type MouseEvent,
-} from "react";
+import { useEffect, type ComponentProps, type MouseEvent } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
@@ -18,10 +12,14 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { ChevronRight, Search, X } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { openRow } from "@/components/data-table/data-panel";
+import {
+  FilterBar,
+  FilterSelect,
+  useTypedFilter,
+} from "@/components/data-table/filter-bar";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
@@ -39,13 +37,6 @@ import {
   type ListFilters,
   type ListStatus,
 } from "../utils/list-filters";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Notice } from "./notice";
 import { PageHeader, pillClass } from "@/components/layout/page-header";
 import { PostingStatus } from "./posting-status";
@@ -74,6 +65,12 @@ const listHref = (filters: ListFilters) =>
 function pushFilters(filters: ListFilters) {
   window.history.pushState(null, "", listHref(filters));
 }
+
+// Typing rewrites the current entry, so Back does not walk through half-typed words.
+function replaceFilters(filters: ListFilters) {
+  window.history.replaceState(null, "", listHref(filters));
+}
+const searchFits = (value: string) => Array.from(value).length <= SEARCH_MAX;
 
 // A real link (open in new tab and copy link still work) whose plain click stays on the page.
 function FilterLink({
@@ -121,6 +118,11 @@ export function JobPostingList() {
   const user = useSessionUser();
   const cache = useQueryClient();
   const filters = useListFilters();
+  const [search, setSearch] = useTypedFilter(
+    filters.search,
+    (value) => replaceFilters({ ...filters, search: value, page: 1 }),
+    searchFits,
+  );
   const query = useQuery({
     queryKey: jobPostingKeys.list(user.id, filters),
     queryFn: ({ signal }) => listPostings(filters, signal),
@@ -151,63 +153,54 @@ export function JobPostingList() {
           <CreateButton
             href={routes.recruiter.jobPostingNew}
             label={t("create")}
+            className="h-11 min-w-44 px-5 text-sm"
           />
         }
       />
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2">
-          <label htmlFor="posting-status" className="text-sm font-medium">
-            {t("statusLabel")}
-          </label>
-          <Select
-            value={filters.status}
-            onValueChange={(status) =>
-              pushFilters({ ...filters, status: status as ListStatus, page: 1 })
-            }
-          >
-            <SelectTrigger
-              id="posting-status"
-              className="w-56 max-w-full rounded-full bg-card shadow-none data-[size=default]:h-9"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent position="popper" align="start">
-              {statusOptions.map((status) => (
-                <SelectItem key={status} value={status}>
-                  {status === "all" ? tCommon("labels.all") : ts(status)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex items-center gap-2">
-          <label htmlFor="posting-sort" className="text-sm font-medium">
-            {t("sort.label")}
-          </label>
-          <Select
-            value={filters.sort}
-            onValueChange={(sort) =>
-              pushFilters({ ...filters, sort: sort as PostingSort, page: 1 })
-            }
-          >
-            <SelectTrigger
-              id="posting-sort"
-              className="w-52 max-w-full rounded-full bg-card shadow-none data-[size=default]:h-9"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent position="popper" align="start">
-              {postingSorts.map((sort) => (
-                <SelectItem key={sort} value={sort}>
-                  {t(`sort.${sort}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <SearchForm key={filters.search} filters={filters} />
-      </div>
+      <FilterBar
+        label={t("search.form")}
+        search={{
+          id: "posting-search",
+          value: search,
+          onChange: setSearch,
+          label: t("search.label"),
+          placeholder: t("search.label"),
+          error: searchFits(search.trim())
+            ? undefined
+            : t("search.tooLong", { max: SEARCH_MAX }),
+        }}
+        count={
+          query.isSuccess && !switching ? t("count", { count: total }) : null
+        }
+        onClear={
+          filtered
+            ? () =>
+                pushFilters({ ...filters, status: "all", search: "", page: 1 })
+            : undefined
+        }
+        sort={{
+          label: t("sort.label"),
+          value: filters.sort,
+          options: postingSorts.map((sort) => ({
+            value: sort,
+            label: t(`sort.${sort}`),
+          })),
+          onChange: (sort) =>
+            pushFilters({ ...filters, sort: sort as PostingSort, page: 1 }),
+        }}
+      >
+        <FilterSelect
+          label={t("statusLabel")}
+          value={filters.status}
+          rest="all"
+          options={statusOptions.map((status) => ({
+            value: status,
+            label: status === "all" ? t("allStatuses") : ts(status),
+          }))}
+          onChange={(status) => pushFilters({ ...filters, status, page: 1 })}
+        />
+      </FilterBar>
 
       {query.isPending || switching ? (
         <div role="status" className="space-y-3">
@@ -467,71 +460,5 @@ function PageLink({
     <Button asChild variant="outline" className={pillClass}>
       <FilterLink filters={filters}>{label}</FilterLink>
     </Button>
-  );
-}
-
-function SearchForm({ filters }: { filters: ListFilters }) {
-  const t = useTranslations("recruiter.postings.list.search");
-  const tCommon = useTranslations("common");
-  const [value, setValue] = useState(filters.search);
-  const tooLong = Array.from(value.trim()).length > SEARCH_MAX;
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (tooLong) return;
-    pushFilters({ ...filters, search: value.trim(), page: 1 });
-  };
-  return (
-    <form
-      role="search"
-      noValidate
-      aria-label={t("form")}
-      onSubmit={submit}
-      className="flex flex-wrap items-center gap-2"
-    >
-      <label htmlFor="posting-search" className="sr-only">
-        {t("label")}
-      </label>
-      <div className="relative">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden
-        />
-        <Input
-          id="posting-search"
-          type="search"
-          placeholder={t("label")}
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-          className="h-9 w-60 max-w-full rounded-full pl-9"
-          aria-invalid={tooLong}
-          aria-describedby={tooLong ? "posting-search-error" : undefined}
-        />
-      </div>
-      <Button
-        type="submit"
-        variant="outline"
-        className="h-9 rounded-full px-4"
-        disabled={tooLong}
-      >
-        {tCommon("actions.search")}
-      </Button>
-      {filters.search && (
-        <Button asChild variant="ghost" className="h-9 rounded-full px-3">
-          <FilterLink filters={{ ...filters, search: "", page: 1 }}>
-            <X aria-hidden />
-            {tCommon("actions.clearSearch")}
-          </FilterLink>
-        </Button>
-      )}
-      {tooLong && (
-        <p
-          id="posting-search-error"
-          role="alert"
-          className="w-full text-xs text-destructive"
-        >
-          {t("tooLong", { max: SEARCH_MAX })}
-        </p>
-      )}
-    </form>
   );
 }

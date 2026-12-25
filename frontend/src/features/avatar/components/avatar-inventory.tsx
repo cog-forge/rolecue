@@ -273,7 +273,7 @@ function PersonalInventory({
           </Button>
         </div>
       ) : (
-        <div className="space-y-6 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-250 motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)]">
+        <div className="space-y-6 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-(--duration-fast) motion-safe:ease-(--ease-smooth-out)">
           <ul
             key={page}
             aria-label={t("slotsList", {

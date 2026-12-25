@@ -192,7 +192,7 @@ function NavigationDisclosure({
         </Collapsible.Trigger>
       </WorkspaceSidebarHint>
       <Collapsible.Content>
-        <ul className="mt-0.5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150">
+        <ul className="mt-0.5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-(--duration-quick)">
           {children}
         </ul>
       </Collapsible.Content>

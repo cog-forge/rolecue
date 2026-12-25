@@ -5,19 +5,12 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ArrowUpRight, Check, Search, Store } from "lucide-react";
+import { ArrowUpRight, Check, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
+import { FilterBar, useTypedFilter } from "@/components/data-table/filter-bar";
 import { MotionStagger, MotionStaggerItem } from "@/components/motion";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { syncDepositStatus, walletKeys } from "@/features/billing/api/wallet";
@@ -58,13 +51,19 @@ export function useMarketplaceParams() {
     Number.isSafeInteger(rawOffset) && rawOffset >= 0 && rawOffset <= 10_000
       ? rawOffset
       : 0;
-  function update(values: Record<string, string>) {
+  function update(
+    values: Record<string, string>,
+    // Typing rewrites the current entry, so Back does not walk through half-typed words.
+    history: "push" | "replace" = "push",
+  ) {
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(values)) {
       if (value && value !== "0") next.set(key, value);
       else next.delete(key);
     }
-    router.push(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
+    router[history](`${pathname}${next.size ? `?${next}` : ""}`, {
+      scroll: false,
+    });
   }
   return { params, offset, update };
 }
@@ -75,6 +74,9 @@ export function CatalogScreen() {
   const q = Array.from(params.get("q")?.trim() ?? "")
     .slice(0, 100)
     .join("");
+  const [search, setSearch] = useTypedFilter(q, (value) =>
+    update({ q: value, offset: "0" }, "replace"),
+  );
   const parsedSort = catalogSortSchema.safeParse(params.get("sort"));
   const sort = parsedSort.success ? parsedSort.data : "newest";
   const catalog = useQuery({
@@ -84,50 +86,31 @@ export function CatalogScreen() {
   });
   return (
     <MarketplaceShell>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <form
-          key={q}
-          className="flex w-full gap-2 sm:max-w-md"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const data = new FormData(event.currentTarget);
-            update({ q: String(data.get("q") ?? "").trim(), offset: "0" });
-          }}
-        >
-          <div className="relative min-w-0 flex-1">
-            <Search
-              aria-hidden
-              className="pointer-events-none absolute left-3 top-3.5 size-4 text-muted-foreground"
-            />
-            <Input
-              aria-label={t("search")}
-              name="q"
-              defaultValue={q}
-              maxLength={100}
-              placeholder={t("searchPlaceholder")}
-              className="h-11 pl-9"
-            />
-          </div>
-          <Button type="submit" variant="outline" className="h-11">
-            {t("searchSubmit")}
-          </Button>
-        </form>
-        <Select
-          value={sort}
-          onValueChange={(value) => update({ sort: value, offset: "0" })}
-        >
-          <SelectTrigger aria-label={t("sort")} className="h-11 w-full sm:w-52">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {catalogSortSchema.options.map((value) => (
-              <SelectItem key={value} value={value}>
-                {t(value)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <FilterBar
+        label={t("search")}
+        search={{
+          value: search,
+          onChange: setSearch,
+          label: t("search"),
+          placeholder: t("searchPlaceholder"),
+          maxLength: 100,
+        }}
+        count={
+          catalog.data
+            ? t("results", { count: catalog.data.pagination.total })
+            : null
+        }
+        onClear={q ? () => update({ q: "", offset: "0" }) : undefined}
+        sort={{
+          label: t("sort"),
+          value: sort,
+          options: catalogSortSchema.options.map((value) => ({
+            value,
+            label: t(value),
+          })),
+          onChange: (value) => update({ sort: value, offset: "0" }),
+        }}
+      />
       {catalog.isPending ? (
         <MarketplaceLoading />
       ) : catalog.isError ? (
@@ -187,7 +170,7 @@ export function CatalogScreen() {
 function CatalogCard({ item }: { item: CatalogItem }) {
   const t = useTranslations("marketplace");
   return (
-    <article className="group min-w-0 rounded-2xl border bg-card transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 shadow-card">
+    <article className="group min-w-0 rounded-2xl border bg-card transition-[transform,box-shadow,border-color] duration-(--duration-fast) hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 shadow-card">
       <Link
         href={marketplaceRoutes.detail(item.id)}
         className="block rounded-xl outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"

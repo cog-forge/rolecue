@@ -103,7 +103,7 @@ export function PackageGrid({
               <Card
                 key={pkg.id}
                 className={cn(
-                  "group relative min-h-64 overflow-hidden border p-0 transition-shadow duration-200 hover:shadow-md motion-reduce:transition-none",
+                  "group relative min-h-64 overflow-hidden border p-0 transition-shadow duration-(--duration-fast) hover:shadow-md motion-reduce:transition-none",
                   accent
                     ? "border-primary bg-primary text-primary-foreground"
                     : dark
@@ -173,7 +173,7 @@ function PackageArtwork({ variant }: { variant: number }) {
       viewBox="0 0 320 384"
       fill="currentColor"
       aria-hidden="true"
-      className="pointer-events-none absolute -right-16 top-4 h-full w-80 opacity-[0.08] transition-transform duration-300 group-hover:-translate-y-2 group-focus-within:-translate-y-2 motion-reduce:transform-none motion-reduce:transition-none"
+      className="pointer-events-none absolute -right-16 top-4 h-full w-80 opacity-[0.08] transition-transform duration-(--duration-fast) group-hover:-translate-y-2 group-focus-within:-translate-y-2 motion-reduce:transform-none motion-reduce:transition-none"
     >
       {variant === 0 ? (
         <>

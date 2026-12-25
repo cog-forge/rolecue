@@ -626,7 +626,7 @@ export function CreateQuestion() {
                 className="h-1.5 overflow-hidden rounded-full bg-muted"
               >
                 <div
-                  className="h-full rounded-full bg-brand-primary transition-[width] duration-200"
+                  className="h-full rounded-full bg-brand-primary transition-[width] duration-(--duration-fast)"
                   style={{ width: `${(doneCount / checks.length) * 100}%` }}
                 />
               </div>

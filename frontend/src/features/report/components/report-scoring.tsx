@@ -14,6 +14,7 @@ import {
   SignalMedium,
   TriangleAlert,
 } from "lucide-react";
+import { CountUp } from "@/components/motion/count-up";
 import { Badge } from "@/components/ui/badge";
 import { CometCard } from "@/components/ui/comet-card";
 import type { InterviewDelta } from "@/features/analytics/api/analytics";
@@ -55,6 +56,7 @@ export function ScoringSummary({
   interviewFacts,
   delta,
   next,
+  countKey,
 }: {
   report: Scored & Partial<Pick<Report, "summary">>;
   interviewFacts?: React.ReactNode;
@@ -62,6 +64,8 @@ export function ScoringSummary({
   delta?: InterviewDelta;
   /** What to do after reading the score. */
   next?: React.ReactNode;
+  /** Names the interview, for the owner's report: its score counts up the first time it is opened. */
+  countKey?: string;
   presentation?: "standard" | "candidate";
 }) {
   const t = useTranslations("candidate.report.scoring");
@@ -186,7 +190,17 @@ export function ScoringSummary({
           )}
           data-testid="overall-score"
         >
-          {t("outOf100", { score: formatScore(overall, fmt.number) })}
+          {countKey ? (
+            <CountUp
+              value={overall}
+              once={countKey}
+              format={(value) =>
+                t("outOf100", { score: formatScore(value, fmt.number) })
+              }
+            />
+          ) : (
+            t("outOf100", { score: formatScore(overall, fmt.number) })
+          )}
         </p>
       ) : (
         <div

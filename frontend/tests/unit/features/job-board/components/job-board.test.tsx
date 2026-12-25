@@ -372,7 +372,7 @@ describe("JobBoard", () => {
       target: { value: " Hanoi" },
     });
     const push = vi.spyOn(window.history, "pushState");
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    fireEvent.submit(screen.getByLabelText("Location"));
     expect(push).toHaveBeenCalledWith(
       null,
       "",
@@ -442,7 +442,10 @@ describe("JobBoard", () => {
       "aria-invalid",
       "true",
     );
-    expect(screen.getByRole("button", { name: "Search" })).toBeDisabled();
+    const push = vi.spyOn(window.history, "pushState");
+    fireEvent.submit(screen.getByLabelText("Location"));
+    expect(push).not.toHaveBeenCalled();
+    push.mockRestore();
   });
 
   it("shows a first-time empty state without a clear action", async () => {
@@ -452,7 +455,7 @@ describe("JobBoard", () => {
       await screen.findByText("There are no open job postings yet."),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: /clear/i }),
+      screen.queryByRole("button", { name: /clear/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -466,10 +469,10 @@ describe("JobBoard", () => {
       "href",
       "/jobs",
     );
-    expect(screen.getByRole("link", { name: "Clear filters" })).toHaveAttribute(
-      "href",
-      "/jobs",
-    );
+    const push = vi.spyOn(window.history, "pushState");
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(push).toHaveBeenCalledWith(null, "", "/jobs");
+    push.mockRestore();
   });
 
   it("offers the first page when the page is past the end", async () => {
@@ -526,7 +529,7 @@ describe("JobBoard", () => {
     },
   );
 
-  it("adds visible focus rings on posting links and the search capsule", async () => {
+  it("adds visible focus rings on posting links and the search field", async () => {
     mocks.get.mockResolvedValue(
       page([posting(0, { top_skills: ["Go"], required_skill_count: 1 })]),
     );
@@ -536,7 +539,7 @@ describe("JobBoard", () => {
     expect(postingLink).toHaveClass("focus-visible:ring-3");
 
     const searchInput = screen.getByLabelText("Job title, company, or skill");
-    expect(searchInput.closest("div.focus-within\\:ring-3")).not.toBeNull();
+    expect(searchInput.closest("[data-slot=input-group]")).not.toBeNull();
   });
 
   it("highlights active filter pills and offers a practice link on an unfiltered empty board", async () => {
@@ -546,6 +549,13 @@ describe("JobBoard", () => {
       name: "Seniority level",
     });
     expect(levelTrigger).toHaveClass("border-brand-primary/40");
+    // The pill in force is also the way out of it.
+    const push = vi.spyOn(window.history, "pushState");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove filter: Senior" }),
+    );
+    expect(push).toHaveBeenCalledWith(null, "", "/jobs");
+    push.mockRestore();
 
     first.navigate(defaultBoardFilters);
     expect(

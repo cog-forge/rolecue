@@ -8,7 +8,6 @@ import {
   useState,
   useSyncExternalStore,
   type ComponentProps,
-  type FormEvent,
   type MouseEvent,
   type ReactNode,
 } from "react";
@@ -20,17 +19,14 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { Briefcase, Check, ChevronDown, Inbox, Layers } from "lucide-react";
 import {
-  Briefcase,
-  Check,
-  ChevronsUpDown,
-  Inbox,
-  Layers,
-  Search,
-  X,
-} from "lucide-react";
+  ClearFilter,
+  FilterBar,
+  useTypedFilter,
+} from "@/components/data-table/filter-bar";
+import { FilterChips } from "@/components/data-table/panel-controls";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Command,
   CommandEmpty,
@@ -121,6 +117,8 @@ export function useSplitView() {
     () => false,
   );
 }
+
+const searchFits = (value: string) => Array.from(value).length <= SEARCH_MAX;
 
 // Filter changes update the URL with the History API instead of a route navigation, so the page
 // is not re-rendered by the server and the current rows stay visible while the next page loads.
@@ -257,64 +255,68 @@ export function ApplicationToolbar({
     interviewResults,
   );
   const statuses = interviewResults ? interviewResultStatuses : statusFilters;
-  const total = query.data?.pagination.total;
-
+  const [search, setSearch] = useTypedFilter(
+    filters.search,
+    (value) => pushUrl(href({ ...filters, search: value, page: 1 })),
+    searchFits,
+  );
+  const first = statuses[0];
+  const filtered =
+    filters.search !== "" ||
+    filters.status !== first ||
+    (!postingId && filters.posting !== null);
   return (
-    <div className="space-y-3">
-      {/* ATS Pipeline Stage Tabs (Greenhouse / Lever / Ashby style) */}
-      <div
-        role="tablist"
-        aria-label={t("toolbar.statusFilter")}
-        className="flex flex-wrap items-center gap-1.5 border-b pb-3"
-      >
-        {statuses.map((status) => {
-          const active = filters.status === status;
-          const label =
-            status === "all"
-              ? tCommon("labels.all")
-              : interviewResults && status === "interviewed"
-                ? t("results.awaitingDecision")
-                : t(`status.${status}`);
-          return (
-            <button
-              key={status}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => pushUrl(href({ ...filters, status, page: 1 }))}
-              className={cn(
-                "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors max-sm:min-h-11",
-                active
-                  ? "border-transparent bg-brand-primary text-brand-primary-foreground"
-                  : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-accent-foreground",
-              )}
-            >
-              <span
-                aria-hidden
-                className={cn(
-                  "size-1.5 shrink-0 rounded-full",
-                  active
-                    ? "bg-brand-primary-foreground"
-                    : stageDotClass[status],
-                )}
-              />
-              <span>{label}</span>
-              {active && total !== undefined && (
-                <span className="ml-0.5 rounded-full bg-black/15 px-1.5 dark:bg-white/30 py-0.25 text-xs tabular-nums">
-                  {total}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Compact Filter Row: Live Search + Job Posting Selector */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <SearchForm filters={filters} href={href} />
-        {!postingId && <PostingFilter filters={filters} href={href} />}
-      </div>
-    </div>
+    <FilterBar
+      label={t("toolbar.searchLabel")}
+      segments={
+        <FilterChips<ApplicationStatusFilter>
+          label={t("toolbar.statusFilter")}
+          value={filters.status}
+          onChange={(status) => pushUrl(href({ ...filters, status, page: 1 }))}
+          options={statuses.map((status) => ({
+            id: status,
+            dot: stageDotClass[status],
+            label:
+              status === "all"
+                ? tCommon("labels.all")
+                : interviewResults && status === "interviewed"
+                  ? t("results.awaitingDecision")
+                  : t(`status.${status}`),
+          }))}
+        />
+      }
+      search={{
+        id: "application-search",
+        value: search,
+        onChange: setSearch,
+        label: t("toolbar.searchInputLabel"),
+        placeholder: t("toolbar.searchPlaceholder"),
+        error: searchFits(search.trim())
+          ? undefined
+          : t("toolbar.searchTooLong", { max: SEARCH_MAX }),
+      }}
+      count={
+        query.isSuccess && !query.isPlaceholderData
+          ? t("toolbar.count", { count: query.data.pagination.total })
+          : null
+      }
+      onClear={
+        filtered
+          ? () =>
+              pushUrl(
+                href({
+                  ...filters,
+                  status: first,
+                  search: "",
+                  posting: postingId ? filters.posting : null,
+                  page: 1,
+                }),
+              )
+          : undefined
+      }
+    >
+      {!postingId && <PostingFilter filters={filters} href={href} />}
+    </FilterBar>
   );
 }
 
@@ -377,7 +379,7 @@ function PostingFilter({
   };
 
   return (
-    <div className="relative w-full sm:w-72">
+    <div className="relative min-w-0 sm:w-72">
       <Popover
         open={open}
         onOpenChange={(next) => {
@@ -395,10 +397,10 @@ function PostingFilter({
             aria-label={t("facts.jobPosting")}
             title={label}
             className={cn(
-              "h-9 w-full cursor-pointer justify-start gap-1.5 bg-card px-3 text-xs font-normal shadow-none transition-colors",
-              selectedId &&
-                "border-transparent bg-brand-secondary text-brand-secondary-foreground hover:bg-brand-primary/15",
-              selectedId ? "pr-14" : "pr-8",
+              "h-11 w-full cursor-pointer justify-start gap-2 bg-card px-4 text-sm font-medium shadow-none",
+              selectedId
+                ? "border-brand-primary/40 bg-brand-secondary/60 pr-12 text-brand-secondary-foreground hover:bg-brand-secondary"
+                : "pr-10",
             )}
           >
             <Briefcase
@@ -411,10 +413,12 @@ function PostingFilter({
             <span className="truncate">{label}</span>
           </Button>
         </PopoverTrigger>
-        <ChevronsUpDown
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-        />
+        {!selectedId && (
+          <ChevronDown
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+        )}
         <PopoverContent align="end" className="w-[min(26rem,92vw)] p-0">
           <Command shouldFilter={false}>
             <CommandInput
@@ -575,17 +579,7 @@ function PostingFilter({
           </Command>
         </PopoverContent>
       </Popover>
-      {selectedId && (
-        <button
-          type="button"
-          onClick={() => choose(null)}
-          aria-label={t("toolbar.clearPosting")}
-          title={t("toolbar.clearPosting")}
-          className="absolute top-1/2 right-7 flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-brand-primary-ink transition-colors hover:bg-brand-primary/20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          <X aria-hidden className="size-3.5" />
-        </button>
-      )}
+      {selectedId && <ClearFilter name={label} onClear={() => choose(null)} />}
     </div>
   );
 }
@@ -891,90 +885,5 @@ function PageLink({
     <Button asChild variant="outline" className="h-9 rounded-full">
       <FilterLink href={href}>{label}</FilterLink>
     </Button>
-  );
-}
-
-function SearchForm({
-  filters,
-  href,
-}: {
-  filters: ApplicationFilters;
-  href: (filters: ApplicationFilters) => string;
-}) {
-  const t = useTranslations("recruiter.applications.toolbar");
-  const [value, setValue] = useState(filters.search);
-  // Follow changes that come from outside (for example Clear filters) without remounting the form,
-  // which would drop focus while the recruiter is typing.
-  const [seenSearch, setSeenSearch] = useState(filters.search);
-  if (filters.search !== seenSearch) {
-    setSeenSearch(filters.search);
-    if (filters.search !== value.trim()) setValue(filters.search);
-  }
-  const tooLong = Array.from(value.trim()).length > SEARCH_MAX;
-
-  useEffect(() => {
-    const trimmed = value.trim();
-    if (trimmed === filters.search || tooLong) return;
-    const timer = setTimeout(() => {
-      pushUrl(href({ ...filters, search: trimmed, page: 1 }));
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [value, filters, href, tooLong]);
-
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (tooLong) return;
-    pushUrl(href({ ...filters, search: value.trim(), page: 1 }));
-  };
-  return (
-    <form
-      role="search"
-      noValidate
-      aria-label={t("searchLabel")}
-      onSubmit={submit}
-      className="flex flex-1 flex-wrap items-center gap-2"
-    >
-      <label htmlFor="application-search" className="sr-only">
-        {t("searchInputLabel")}
-      </label>
-      <div className="relative min-w-56 flex-1 sm:max-w-sm">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden
-        />
-        <Input
-          id="application-search"
-          type="search"
-          placeholder={t("searchPlaceholder")}
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-          className="h-9 w-full rounded-lg bg-card pr-8 pl-9 text-sm"
-          aria-invalid={tooLong}
-          aria-describedby={tooLong ? "application-search-error" : undefined}
-        />
-        {value && (
-          <button
-            type="button"
-            aria-label={t("clearSearch")}
-            onClick={() => {
-              setValue("");
-              pushUrl(href({ ...filters, search: "", page: 1 }));
-            }}
-            className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <X className="size-3.5" aria-hidden />
-          </button>
-        )}
-      </div>
-      {tooLong && (
-        <p
-          id="application-search-error"
-          role="alert"
-          className="w-full text-xs text-destructive"
-        >
-          {t("searchTooLong", { max: SEARCH_MAX })}
-        </p>
-      )}
-    </form>
   );
 }

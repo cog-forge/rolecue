@@ -120,11 +120,8 @@ describe("BillingOverview in Vietnamese", () => {
     expect(
       screen.getByRole("table", { name: "Giao dịch xu" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Tất cả giao dịch" })).toBeVisible();
-    expect(screen.getByRole("tab", { name: "Nạp xu (PayOS)" })).toBeVisible();
-    expect(
-      screen.queryByRole("tab", { name: "Hoàn xu" }),
-    ).not.toBeInTheDocument();
+    const type = screen.getByRole("combobox", { name: "Loại" });
+    expect(type).toHaveTextContent("Tất cả giao dịch");
 
     // Ledger wording is mapped to labels; VND keeps its Vietnamese format.
     expect(await screen.findByText("Gói Standard")).toBeInTheDocument();
@@ -144,9 +141,7 @@ describe("BillingOverview in Vietnamese", () => {
     expect(
       screen.getByRole("cell", { name: "25 xu đang chờ ghi nhận" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("Hiển thị 3 trong 3 giao dịch trên trang này."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("3 giao dịch")).toBeInTheDocument();
   });
 
   it("translates the empty ledger", async () => {

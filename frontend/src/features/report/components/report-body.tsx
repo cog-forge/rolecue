@@ -76,7 +76,7 @@ export function ReportBody({
   );
 
   return (
-    <div className="space-y-5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200">
+    <div className="space-y-5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-(--duration-fast)">
       <PageHeader
         icon={FileText}
         tone={subjectTone.score}
@@ -134,6 +134,7 @@ export function ReportBody({
                 presentation="candidate"
                 delta={delta}
                 next={next}
+                countKey={report.interview_id}
               />
             ) : report.summary ? (
               <div className="space-y-2">

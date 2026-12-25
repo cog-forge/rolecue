@@ -275,7 +275,7 @@ export function RubricLibrary({
         >
           <Check
             aria-hidden
-            className="motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-75 motion-safe:duration-200"
+            className="motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-75 motion-safe:duration-(--duration-fast)"
           />
           <AlertDescription className="text-inherit">
             {t("saved")}

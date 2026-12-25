@@ -47,7 +47,7 @@ function CoverageMeter({ coverage, tone }: { coverage: Coverage; tone: Tone }) {
             key={index}
             aria-hidden
             className={cn(
-              "h-full min-w-0 flex-1 rounded-full transition-colors duration-300 motion-reduce:transition-none",
+              "h-full min-w-0 flex-1 rounded-full transition-colors duration-(--duration-fast) motion-reduce:transition-none",
               index < coverage.covered ? fill[tone] : "bg-muted-foreground/20",
             )}
           />

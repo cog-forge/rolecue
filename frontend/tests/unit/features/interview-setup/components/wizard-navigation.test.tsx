@@ -29,9 +29,9 @@ beforeEach(() => {
 it("has three steps and locks the later ones until a Role Profile is chosen", () => {
   mount();
   expect(steps().map((step) => step.textContent)).toEqual([
-    "1Role & topic",
-    "2Interviewer & roomChoose a Role Profile first.",
-    "3Check & startChoose a Role Profile first.",
+    "1Role & topic (current step)",
+    "2Interviewer & room Choose a Role Profile first.",
+    "3Check & start Choose a Role Profile first.",
   ]);
   expect(screen.getAllByRole("link")).toHaveLength(1);
 });
@@ -48,7 +48,7 @@ it("links every step and keeps the choices once a Role Profile is chosen", () =>
   mocks.pathname = "/interviews/new/interviewer";
   mocks.search = `roleProfileId=${profileId}`;
   mount();
-  expect(steps()[0]).toHaveTextContent(/^Role & topic$/);
+  expect(steps()[0]).toHaveTextContent(/^Role & topic \(done\)$/);
   expect(screen.getByRole("link", { name: "Check & start" })).toHaveAttribute(
     "href",
     `/interviews/new/preflight?roleProfileId=${profileId}`,

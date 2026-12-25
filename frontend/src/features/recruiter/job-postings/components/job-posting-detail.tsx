@@ -469,6 +469,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
         }
       />
       <PostingProgress
+        postingId={posting.id}
         posting={{
           ...posting,
           grading_ready: readiness?.gradingReady,

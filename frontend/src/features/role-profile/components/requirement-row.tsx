@@ -46,14 +46,14 @@ export function RequirementRow({
   const knownTarget = isKnownTarget(item.target);
   const customTarget = isCustomTarget(item);
   return (
-    <fieldset className="min-w-0 border-t px-3 py-2.5 sm:px-4">
+    <fieldset className="min-w-0 border-t px-3 py-1 sm:px-4">
       <legend className="sr-only">{t("legend", { number: index + 1 })}</legend>
       <Accordion type="single" collapsible>
         <AccordionItem
           value="details"
-          className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_2.75rem] items-center gap-x-2 gap-y-1 @lg/requirements:grid-cols-[minmax(0,1fr)_minmax(8rem,10rem)_auto_2.75rem] [&>[data-slot=accordion-content]]:col-span-full"
+          className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_2.75rem] items-center gap-x-2 @lg/requirements:grid-cols-[minmax(0,1fr)_minmax(8rem,11rem)_auto_2.75rem] [&>[data-slot=accordion-content]]:col-span-full"
         >
-          <div className="col-span-full min-w-0 @lg/requirements:col-span-1">
+          <div className="col-span-full flex min-w-0 items-center gap-2 @lg/requirements:col-span-1">
             <label htmlFor={`${prefix}-name`} className="sr-only">
               {t("nameLabel", { number: String(index + 1).padStart(2, "0") })}
             </label>
@@ -61,11 +61,14 @@ export function RequirementRow({
               id={`${prefix}-name`}
               {...form.register(`requirements.${index}.name`)}
               placeholder={t("namePlaceholder")}
-              className="h-11 rounded-xl border-transparent px-2 text-base font-semibold shadow-none hover:border-input hover:bg-muted/40 focus-visible:border-ring aria-invalid:border-destructive dark:bg-transparent"
+              className="h-11 min-w-0 flex-1 rounded-xl border-transparent px-2 text-base font-semibold shadow-none hover:border-input hover:bg-muted/40 focus-visible:border-ring aria-invalid:border-destructive dark:bg-transparent"
               aria-invalid={Boolean(errors?.name)}
               aria-describedby={`${prefix}-error`}
             />
-            <p className="px-2 pb-1 text-xs leading-snug text-muted-foreground">
+            <p
+              title={requirementLabel(labels, item)}
+              className="max-w-[55%] shrink-0 truncate text-xs text-muted-foreground"
+            >
               {requirementLabel(labels, item)}
             </p>
           </div>
@@ -86,6 +89,7 @@ export function RequirementRow({
                     id={`${prefix}-target`}
                     ref={field.ref}
                     onBlur={field.onBlur}
+                    title={customTarget ? item.target : undefined}
                     className="w-full rounded-xl bg-muted/40 px-3 data-[size=default]:h-11"
                     aria-invalid={Boolean(errors?.target)}
                     aria-describedby={`${prefix}-error`}
@@ -101,7 +105,7 @@ export function RequirementRow({
                     {item.target && !knownTarget && (
                       <SelectItem value={item.target}>
                         {customTarget
-                          ? labels("savedTarget")
+                          ? item.target
                           : proficiencyLabel(labels, "Unspecified")}
                       </SelectItem>
                     )}
@@ -134,11 +138,6 @@ export function RequirementRow({
           >
             <Trash2 className="size-4" aria-hidden="true" />
           </Button>
-          {customTarget && (
-            <p className="col-span-full px-2 text-sm wrap-anywhere text-muted-foreground">
-              {item.target}
-            </p>
-          )}
           <AccordionContent className="mb-1 space-y-4 rounded-xl bg-muted/40 p-3 sm:p-4">
             <RequirementDetails
               form={form}

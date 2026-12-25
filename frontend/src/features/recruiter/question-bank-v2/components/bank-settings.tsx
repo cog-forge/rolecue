@@ -99,7 +99,7 @@ const GROUPS = [
 ] as const;
 // Each panel eases in when its tab opens (tw-animate-css); users who prefer less motion get none.
 const PANEL =
-  "data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:slide-in-from-right-3 data-[state=active]:duration-300 motion-reduce:animate-none";
+  "data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:slide-in-from-right-3 data-[state=active]:duration-(--duration-fast) motion-reduce:animate-none";
 type SettingsTab = (typeof GROUPS)[number]["tabs"][number];
 const ALL_TABS: SettingsTab[] = GROUPS.flatMap((g) => [...g.tabs]);
 const TAB_ICON: Record<SettingsTab, LucideIcon> = {
@@ -169,7 +169,7 @@ export function BankSettings() {
                 <ChevronDown
                   aria-hidden
                   className={cn(
-                    "size-3.5 transition-transform duration-200",
+                    "size-3.5 transition-transform duration-(--duration-fast)",
                     folded[g.id] &&
                       !g.tabs.includes(tab as never) &&
                       "-rotate-90",
@@ -187,7 +187,7 @@ export function BankSettings() {
                       <TabsTrigger
                         key={id}
                         value={id}
-                        className="group/tab relative h-auto min-h-9 w-auto shrink-0 cursor-pointer justify-start gap-2.5 bg-transparent px-3 py-1.5 text-sm transition-colors duration-200 hover:bg-brand-primary/10 hover:text-foreground data-active:bg-transparent data-active:text-brand-primary-foreground data-active:shadow-none md:w-full dark:data-active:bg-transparent dark:data-active:text-brand-primary-foreground"
+                        className="group/tab relative h-auto min-h-9 w-auto shrink-0 cursor-pointer justify-start gap-2.5 bg-transparent px-3 py-1.5 text-sm transition-colors duration-(--duration-fast) hover:bg-brand-primary/10 hover:text-foreground data-active:bg-transparent data-active:text-brand-primary-foreground data-active:shadow-none md:w-full dark:data-active:bg-transparent dark:data-active:text-brand-primary-foreground"
                       >
                         {tab === id && (
                           <motion.span
@@ -206,7 +206,7 @@ export function BankSettings() {
                           />
                         )}
                         <Icon
-                          className="relative size-4 shrink-0 transition-transform duration-200 group-hover/tab:scale-110"
+                          className="relative size-4 shrink-0 transition-transform duration-(--duration-fast) group-hover/tab:scale-110"
                           aria-hidden
                         />
                         <span className="relative truncate">

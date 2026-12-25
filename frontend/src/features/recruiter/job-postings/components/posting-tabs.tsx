@@ -21,7 +21,7 @@ export type PostingTab =
   | "evaluation";
 
 const tabClass =
-  "inline-flex min-h-11 items-center border-b-2 border-transparent text-sm whitespace-nowrap transition-colors duration-[var(--duration-quick)] outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+  "inline-flex min-h-11 items-center border-b-2 border-transparent text-sm whitespace-nowrap transition-colors duration-(--duration-quick) outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
 // The sections of one posting, as real links so each has its own address. Applications opens the
 // review inbox for this posting and stays off until the posting can take applications.

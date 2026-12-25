@@ -621,7 +621,7 @@ export function PostingForm({
                     return (
                       <li
                         key={row.id}
-                        className="grid gap-2 rounded-lg border bg-card p-3 transition-colors duration-[var(--duration-quick)] focus-within:border-foreground/30 hover:border-foreground/20 sm:grid-cols-[minmax(0,1fr)_12rem_9rem_auto] sm:items-start"
+                        className="grid gap-2 rounded-lg border bg-card p-3 transition-colors duration-(--duration-quick) focus-within:border-foreground/30 hover:border-foreground/20 sm:grid-cols-[minmax(0,1fr)_12rem_9rem_auto] sm:items-start"
                       >
                         <div className="space-y-1">
                           <label

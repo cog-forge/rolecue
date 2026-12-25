@@ -27,8 +27,7 @@
       },
       "emptyHint": "New submissions appear here as recruiters send them.",
       "resetFilters": "Reset filters",
-      "oneRecruiter": "Showing one recruiter.",
-      "showAllRecruiters": "Show all recruiters",
+      "oneRecruiter": "One recruiter",
       "loading": "Loading job postings…",
       "denied": {
         "title": "You don't have access to moderation",
@@ -50,7 +49,9 @@
       "reviewLabel": "Review {title}",
       "pagination": {
         "summary": "Showing {first}–{last} of {total}"
-      }
+      },
+      "filters": "Filter job postings",
+      "count": "{count, plural, one {# posting} other {# postings}}"
     },
     "dateFilter": {
       "label": "Filter by created date",
@@ -161,6 +162,7 @@
       },
       "aiReview": {
         "title": "AI Review Assistant",
+        "criteriaIntro": "The AI reviews this posting against:",
         "description": "Get an instant summary checking consistency between JD & questions, technical correctness, and seniority alignment.",
         "run": "Run AI review",
         "rerun": "Re-run AI review",
@@ -451,7 +453,6 @@
       "statusFilterLabel": "Account status filter",
       "statusAll": "All statuses",
       "statusActive": "Active",
-      "lockedHint": "Shows accounts with a restriction that is currently active.",
       "roleFilterLabel": "Filter accounts by role"
     },
     "status": {
@@ -915,7 +916,6 @@
           "adjustment": "Adjustments",
           "trade": "Marketplace trades"
         },
-        "reset": "Reset Filters",
         "export": "Export CSV",
         "exporting": "Exporting...",
         "searchPlaceholder": "Search name, email, order or ID",
@@ -933,7 +933,9 @@
         "minAmountPlaceholder": "Min amount",
         "minAmountLabel": "Minimum amount",
         "maxAmountPlaceholder": "Max amount",
-        "maxAmountLabel": "Maximum amount"
+        "maxAmountLabel": "Maximum amount",
+        "filters": "Filter transactions",
+        "count": "{count, plural, one {# transaction} other {# transactions}}"
       },
       "table": {
         "columns": {

@@ -245,7 +245,7 @@ export function GuidelinesForm({
                       <label
                         key={value}
                         htmlFor={`max-${value}`}
-                        className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-2 text-center text-sm font-medium tabular-nums transition-[background-color,border-color,color] duration-[var(--duration-quick)] has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary has-[[data-state=checked]]:text-primary-foreground has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-disabled:cursor-not-allowed has-disabled:opacity-60 hover:bg-muted motion-reduce:transition-none"
+                        className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-2 text-center text-sm font-medium tabular-nums transition-[background-color,border-color,color] duration-(--duration-quick) has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary has-[[data-state=checked]]:text-primary-foreground has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-disabled:cursor-not-allowed has-disabled:opacity-60 hover:bg-muted motion-reduce:transition-none"
                       >
                         <RadioGroupItem
                           id={`max-${value}`}

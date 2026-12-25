@@ -67,8 +67,8 @@ function usePostingCount(status: ListStatus) {
   });
 }
 
-// The Recruiter's home: how the last period went against the one before it, what is moving in the
-// pipeline, and the work that needs them now.
+// The Recruiter's home: the work that needs them now, then how the last period went against the one before it
+// and what is moving in the pipeline.
 export function RecruiterDashboard() {
   const t = useTranslations("recruiter.dashboard");
   const tCommon = useTranslations("common");
@@ -207,7 +207,13 @@ export function RecruiterDashboard() {
         </Notice>
       ) : (
         <BentoGrid>
-          {/* Slot 1: the headline figures. */}
+          {/* What needs the Recruiter comes first; it stays mounted while the figures load or fail. */}
+          <AttentionCard
+            todos={todos}
+            allClear={allClear}
+            className="md:col-span-6 xl:col-span-12"
+          />
+          {/* The headline figures. */}
           {data ? (
             <>
               <KpiCard
@@ -288,14 +294,24 @@ export function RecruiterDashboard() {
               ))}
             </>
           )}
-          {/* Slot 2: the activity chart, or why it is missing. */}
+          {/* The activity chart, or why it is missing, beside where applications stand. */}
           {data ? (
-            <ActivityCard
-              overview={data}
-              className="md:col-span-6 xl:col-span-8 xl:col-start-1"
-            />
+            <>
+              <ActivityCard
+                overview={data}
+                className="md:col-span-6 xl:col-span-8"
+              />
+              <PipelineCard
+                overview={data}
+                className="md:col-span-6 xl:col-span-4"
+              />
+              <TopPostingsCard
+                overview={data}
+                className="md:col-span-6 xl:col-span-12"
+              />
+            </>
           ) : overview.isError ? (
-            <div className="md:col-span-6 xl:col-span-8">
+            <div className="md:col-span-6 xl:col-span-12">
               <ErrorState
                 variant="inline"
                 description={t("loadFailed")}
@@ -305,31 +321,11 @@ export function RecruiterDashboard() {
               />
             </div>
           ) : (
-            <Skeleton className="h-80 rounded-3xl md:col-span-6 xl:col-span-8 xl:col-start-1" />
-          )}
-          {/* Slot 3: what needs the Recruiter. It stays mounted while the figures load or fail. */}
-          <AttentionCard
-            todos={todos}
-            allClear={allClear}
-            className={
-              data || !overview.isError
-                ? "md:col-span-6 xl:col-span-4 xl:col-start-9 xl:row-span-2 xl:row-start-2"
-                : "md:col-span-6 xl:col-span-4 xl:col-start-9"
-            }
-          />
-          {/* Slot 4: where applications stand and which postings draw them. */}
-          {data ? (
             <>
-              <PipelineCard
-                overview={data}
-                className="md:col-span-3 xl:col-span-4"
-              />
-              <TopPostingsCard
-                overview={data}
-                className="md:col-span-3 xl:col-span-4"
-              />
+              <Skeleton className="h-80 rounded-3xl md:col-span-6 xl:col-span-8" />
+              <Skeleton className="h-80 rounded-3xl md:col-span-6 xl:col-span-4" />
             </>
-          ) : null}
+          )}
           {!data && !overview.isError && (
             <div role="status" className="sr-only">
               {t("loading")}

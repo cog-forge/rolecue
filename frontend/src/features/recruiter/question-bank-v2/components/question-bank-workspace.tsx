@@ -827,7 +827,7 @@ export function QuestionBankWorkspace({
       ) : (
         <div
           key={`${tab}-${page}`}
-          className="overflow-x-auto rounded-2xl motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200 bg-card shadow-card ring-1 ring-border/70"
+          className="overflow-x-auto rounded-2xl motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-(--duration-fast) bg-card shadow-card ring-1 ring-border/70"
         >
           <Table className="min-w-[46rem] table-fixed [&_td]:px-3 [&_td]:py-3 [&_th]:px-3">
             <TableHeader>

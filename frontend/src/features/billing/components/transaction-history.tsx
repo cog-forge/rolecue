@@ -16,12 +16,12 @@ import {
 import { useTranslations } from "next-intl";
 import { LiquidDots } from "@/components/amicro/liquid-dots";
 import { PanelPagination } from "@/components/data-table/data-panel";
+import { FilterBar, FilterSelect } from "@/components/data-table/filter-bar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { TableSkeleton } from "@/components/ui/skeleton-presets";
-import { SlidingTabs } from "@/components/ui/sliding-tabs";
 import {
   Table,
   TableHeader,
@@ -43,7 +43,8 @@ import type {
   TransactionStatus,
 } from "../schemas/wallet-schema";
 
-const filters = ["all", "in", "out", "topup", "spend", "trade"] as const;
+// The kinds come before "in" and "out": when two filters would list the same rows, the name that says more stays.
+const filters = ["all", "topup", "spend", "trade", "in", "out"] as const;
 type FilterTab = (typeof filters)[number];
 
 const statusStyles: Record<
@@ -103,27 +104,38 @@ export function TransactionHistory({
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
   const pageSize = data?.page_size ?? 20;
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const filtering = activeTab !== "all";
   const hasMultiplePages = total > pageSize;
   const busy = isLoading || isFetching;
 
-  const rows = items
-    .map((tx) => {
-      const { kind, positive } = classifyTransaction(tx, currentUserId);
-      return {
-        tx,
-        kind,
-        positive,
-        coinDelta: postedCoinDelta(tx, currentUserId),
-      };
-    })
-    .filter(
+  const allRows = items.map((tx) => {
+    const { kind, positive } = classifyTransaction(tx, currentUserId);
+    return {
+      tx,
+      kind,
+      positive,
+      coinDelta: postedCoinDelta(tx, currentUserId),
+    };
+  });
+  const rowsOf = (tab: FilterTab) =>
+    allRows.filter(
       ({ kind, coinDelta }) =>
-        activeTab === "all" ||
-        kind === activeTab ||
-        (activeTab === "in" && coinDelta > 0) ||
-        (activeTab === "out" && coinDelta < 0),
+        tab === "all" ||
+        kind === tab ||
+        (tab === "in" && coinDelta > 0) ||
+        (tab === "out" && coinDelta < 0),
     );
+  const rows = rowsOf(activeTab);
+  // A filter that lists exactly the rows of an earlier one adds nothing, so it is left out. The chosen one stays.
+  const seen = new Set<string>();
+  const options = filters.filter((tab) => {
+    const key = rowsOf(tab)
+      .map((row) => row.tx.id)
+      .join("|");
+    const repeats = key !== "" && seen.has(key);
+    seen.add(key);
+    return tab === activeTab || !repeats;
+  });
 
   const formatDate = (date?: string) =>
     !date || date.startsWith("0001-01-01")
@@ -135,55 +147,56 @@ export function TransactionHistory({
       <h2 id={`${id}-heading`} className="sr-only">
         {t("title")}
       </h2>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          {hasMultiplePages && (
-            <span className="tabular-nums">
-              {t("pageSummary", {
-                page,
-                pages: totalPages,
-                total: fmt.number(total),
-              })}
+      <FilterBar
+        label={t("filterLabel")}
+        count={
+          isLoading || error ? null : (
+            <span className="flex flex-wrap items-center gap-2">
+              {t("count", { count: filtering ? rows.length : total })}
+              {hasMultiplePages && filtering && (
+                <Badge variant="secondary">{t("currentPageOnly")}</Badge>
+              )}
             </span>
-          )}
-          {hasMultiplePages && activeTab !== "all" && (
-            <Badge variant="secondary">{t("currentPageOnly")}</Badge>
-          )}
-        </div>
-        <div className="flex flex-wrap items-start gap-2">
-          {exportAction}
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onRefresh}
-            disabled={busy}
-            aria-busy={busy}
-            aria-label={busy ? undefined : t("refreshAria")}
-            className="h-11 min-w-28 gap-2 bg-card px-3"
-          >
-            {busy ? (
-              <LiquidDots />
-            ) : (
-              <RefreshCw
-                className="size-4 text-muted-foreground"
-                aria-hidden="true"
-              />
-            )}
-            <span>{busy ? t("refreshing") : t("refresh")}</span>
-          </Button>
-        </div>
-      </div>
-
-      <SlidingTabs
-        variant="line"
-        value={activeTab}
-        onValueChange={(value) => setActiveTab(value as FilterTab)}
-        aria-label={t("filterLabel")}
-        tabs={filters.map((tab) => ({ value: tab, label: t(`tabs.${tab}`) }))}
-        listClassName="grid w-full grid-cols-6 items-stretch gap-1 sm:flex sm:flex-wrap"
-        triggerClassName="col-span-2 h-full min-h-11 justify-center px-2 py-1 text-center text-xs leading-tight whitespace-normal nth-[n+4]:col-span-3 sm:justify-start sm:px-3"
-        panelClassName="rounded-xl focus-visible:ring-inset"
+          )
+        }
+        actions={
+          <>
+            {exportAction}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onRefresh}
+              disabled={busy}
+              aria-busy={busy}
+              aria-label={busy ? undefined : t("refreshAria")}
+              className="h-11 min-w-28 gap-2 bg-card px-4"
+            >
+              {busy ? (
+                <LiquidDots />
+              ) : (
+                <RefreshCw
+                  className="size-4 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              )}
+              <span>{busy ? t("refreshing") : t("refresh")}</span>
+            </Button>
+          </>
+        }
       >
+        <FilterSelect
+          label={t("type")}
+          value={activeTab}
+          rest="all"
+          options={options.map((tab) => ({
+            value: tab,
+            label: t(`tabs.${tab}`),
+          }))}
+          onChange={setActiveTab}
+        />
+      </FilterBar>
+
+      <div>
         {isLoading ? (
           <TableSkeleton columns={3} label={t("tableLabel")} />
         ) : error ? (
@@ -315,6 +328,12 @@ export function TransactionHistory({
                               <span> · {described.detail}</span>
                             )}
                           </p>
+                          <p className="text-xs text-muted-foreground">
+                            {t("transactionId")}{" "}
+                            <code className="font-mono select-all">
+                              {tx.id}
+                            </code>
+                          </p>
                           {tx.payos_order_code != null && (
                             <p className="text-xs text-muted-foreground">
                               {t("order", { code: tx.payos_order_code })}
@@ -398,13 +417,8 @@ export function TransactionHistory({
             </Table>
           </div>
         )}
-      </SlidingTabs>
+      </div>
 
-      {!isLoading && !error && (
-        <p role="status" className="text-xs text-muted-foreground tabular-nums">
-          {t("showing", { shown: rows.length, total: items.length })}
-        </p>
-      )}
       {total > pageSize && !error && (
         <div className="border-t pt-4">
           <PanelPagination

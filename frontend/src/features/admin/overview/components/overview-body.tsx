@@ -91,7 +91,7 @@ function StatusBreakdown({
           >
             {linkLabel}
             <ArrowRight
-              className="size-4 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
+              className="size-4 transition-transform duration-(--duration-quick) group-hover:translate-x-0.5 motion-reduce:transition-none"
               aria-hidden
             />
           </Link>
@@ -111,7 +111,7 @@ function StatusBreakdown({
                 className="absolute inset-x-0 bottom-0 block h-2 overflow-hidden rounded-full bg-secondary dark:bg-muted"
               >
                 <span
-                  className="block h-full rounded-full bg-brand-primary transition-[width] duration-500 ease-(--ease-smooth-out) motion-reduce:transition-none"
+                  className="block h-full rounded-full bg-brand-primary transition-[width] duration-(--duration-slow) ease-(--ease-smooth-out) motion-reduce:transition-none"
                   style={{ width: `${total ? (count / total) * 100 : 0}%` }}
                 />
               </span>

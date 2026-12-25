@@ -7,6 +7,7 @@ import {
   MotionConfig,
   motion,
 } from "motion/react";
+import { MOTION_FAST } from "@/components/motion";
 import { X } from "lucide-react";
 import { UserAvatar } from "@/components/account/user-avatar";
 import { Badge } from "@/components/ui/badge";
@@ -21,7 +22,8 @@ export function FilterChips<T extends string>({
   onChange,
 }: {
   label: string;
-  options: { id: T; label: string }[];
+  /** `dot` is the colour of the state, for parts that stand for one. */
+  options: { id: T; label: string; dot?: string }[];
   value: T;
   disabled?: boolean;
   onChange: (value: T) => void;
@@ -68,9 +70,9 @@ export function FilterChips<T extends string>({
                 onClick={() => onChange(option.id)}
                 onKeyDown={(event) => move(event, option.id)}
                 className={cn(
-                  "relative isolate inline-flex h-9 cursor-pointer items-center rounded-full border px-3.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60",
+                  "relative isolate inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors duration-(--duration-quick) focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60",
                   active
-                    ? "border-primary/40 text-brand-primary-ink"
+                    ? "border-brand-primary/40 text-brand-secondary-foreground"
                     : "border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground",
                 )}
               >
@@ -84,7 +86,13 @@ export function FilterChips<T extends string>({
                       damping: 40,
                       mass: 0.85,
                     }}
-                    className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-primary/10"
+                    className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-brand-secondary/60"
+                  />
+                )}
+                {option.dot && (
+                  <span
+                    aria-hidden
+                    className={cn("size-2 shrink-0 rounded-full", option.dot)}
                   />
                 )}
                 {option.label}
@@ -117,7 +125,7 @@ export function FilterPills({ items }: { items: FilterPillItem[] }) {
               initial={{ opacity: 0, scale: 0.92 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.88 }}
-              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              transition={MOTION_FAST}
               className="inline-flex h-9 max-w-full items-center gap-1 rounded-full border border-primary/30 bg-primary/10 pr-1 pl-3.5 text-xs font-medium text-brand-primary-ink"
             >
               <span className="truncate">{item.label}</span>

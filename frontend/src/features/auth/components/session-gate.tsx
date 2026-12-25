@@ -10,7 +10,7 @@ export type { SessionUser } from "../schemas/session-schema";
 import { apiClient } from "@/lib/api/client";
 import { sessionExpiredHref } from "../utils/auth-navigation";
 import { ErrorState } from "@/components/ui/error-state";
-import { LoadingMorph } from "@/components/ui/loading-morph";
+import { ShellSkeleton } from "@/components/layout/shell-skeleton";
 import { authClient } from "@/lib/auth/client";
 import { VerificationNotice } from "./verification-notice";
 import { gooeyToast } from "@/components/ui/goey-toaster";
@@ -124,13 +124,9 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     t,
   ]);
   if (session.isPending || unauthorized || (!session.error && checkingEntry))
-    return (
-      <LoadingMorph label={t("checkingSession")} className="min-h-[60vh]" />
-    );
+    return <ShellSkeleton label={t("checkingSession")} />;
   if (forbidden && account.isPending)
-    return (
-      <LoadingMorph label={t("checkingAccount")} className="min-h-[60vh]" />
-    );
+    return <ShellSkeleton label={t("checkingAccount")} />;
   if (
     forbidden &&
     account.data &&

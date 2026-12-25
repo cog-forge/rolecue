@@ -30,7 +30,7 @@ export function LoginView({ children, scene = "login" }: LoginViewProps) {
           <div className="mx-auto flex w-full max-w-140 flex-1 flex-col justify-center px-4 py-8 sm:px-12 sm:py-10 lg:px-16">
             <section
               aria-label={t("access")}
-              className="relative mx-auto w-full max-w-100 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500"
+              className="relative mx-auto w-full max-w-100 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-(--duration-slow)"
             >
               {children}
             </section>
