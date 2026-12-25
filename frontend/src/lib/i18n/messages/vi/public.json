@@ -198,6 +198,19 @@
           "alt": "Lộ trình luyện tập của một vị trí"
         }
       }
+    },
+    "door": {
+      "title": "Rồi cánh cửa mở",
+      "alt": "Một cảnh trong app, nhìn từ ghế của ứng viên: người phỏng vấn mở cửa, bước vào, chào bạn rồi ngồi xuống phía bên kia bàn",
+      "soundOn": "Bật tiếng",
+      "soundOff": "Tắt tiếng",
+      "captions": {
+        "hands": "Bạn đặt tay lên bàn.",
+        "opens": "Cửa mở.",
+        "walks": "Người phỏng vấn bước vào.",
+        "hello": "“Hello!”",
+        "begin": "Bắt đầu thôi."
+      }
     }
   },
   "metadata": {

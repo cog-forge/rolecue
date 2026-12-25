@@ -198,6 +198,19 @@
           "alt": "The practice roadmap of a role"
         }
       }
+    },
+    "door": {
+      "title": "Then the door opens",
+      "alt": "A scene from the app, seen from the candidate’s chair: the interviewer opens the door, walks in, says hello and sits down across the desk",
+      "soundOn": "Turn sound on",
+      "soundOff": "Turn sound off",
+      "captions": {
+        "hands": "Hands on the table.",
+        "opens": "The door opens.",
+        "walks": "Your interviewer walks in.",
+        "hello": "“Hello!”",
+        "begin": "Here we go."
+      }
     }
   },
   "metadata": {
