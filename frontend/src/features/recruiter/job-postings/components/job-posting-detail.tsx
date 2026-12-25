@@ -61,7 +61,6 @@ import {
 import {
   DEFAULT_EARLY_STOP_RUN,
   EARLY_STOP_OFF,
-  mergeInputWarnings,
   postingLocks,
   postingPatch,
   postingValues,
@@ -79,7 +78,10 @@ import { nextStep, primaryAction, statusLine } from "../utils/posting-guidance";
 import { PostingApplications } from "./posting-applications";
 import { JdDocumentLink } from "./jd-document-link";
 import { PostingForm } from "./posting-form";
-import { InputWarningsNotice } from "./input-warnings-notice";
+import {
+  InputWarningsNotice,
+  useKeepInputWarnings,
+} from "./input-warnings-notice";
 import { Notice } from "./notice";
 import { PageHeader, pillClass } from "@/components/layout/page-header";
 import { PostingProgress } from "./posting-progress";
@@ -121,6 +123,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
   const fmt = useFormatters();
   const user = useSessionUser();
   const cache = useQueryClient();
+  const keepWarnings = useKeepInputWarnings();
   const key = jobPostingKeys.detail(user.id, postingId);
   const bankKey = questionBankKeys.detail(user.id, postingId);
   const [notice, setNotice] = useState<string | null>(null);
@@ -219,25 +222,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
       if (Object.keys(patch).length) {
         saved = await updatePosting(postingId, patch);
         cache.setQueryData(key, withoutInputWarnings(saved));
-        if (patch.requirements) {
-          const flagged = saved.input_warnings?.unrecognized_requirements ?? [];
-          const warningsKey = jobPostingKeys.inputWarnings(user.id, postingId);
-          cache.setQueryData(
-            warningsKey,
-            mergeInputWarnings(
-              cache.getQueryData<string[]>(warningsKey) ?? [],
-              flagged,
-              saved.requirements,
-            ),
-          );
-          if (flagged.length)
-            gooeyToast.warning(tp("toast.inputWarning"), {
-              description: tp("toast.inputWarningHint", {
-                count: flagged.length,
-              }),
-              duration: 12_000,
-            });
-        }
+        keepWarnings(saved, patch);
       }
       return { saved, clearedQuestions, goToQuestions };
     },

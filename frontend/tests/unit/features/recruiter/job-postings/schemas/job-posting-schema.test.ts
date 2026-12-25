@@ -8,6 +8,7 @@ import {
   documentEnvelopeSchema,
   documentLinkEnvelopeSchema,
   emptyPostingValues,
+  keepInputWarnings,
   mergeInputWarnings,
   postingEnvelopeSchema,
   createPostingFormSchema,
@@ -116,8 +117,18 @@ describe("job posting wire schemas", () => {
       documentEnvelopeSchema.safeParse({
         success: true,
         data: { document_id: documentId, raw_text: "JD text" },
-      }).success,
-    ).toBe(true);
+      }),
+    ).toMatchObject({ success: true, data: { data: { contact_details: [] } } });
+    expect(
+      documentEnvelopeSchema.parse({
+        success: true,
+        data: {
+          document_id: documentId,
+          raw_text: "JD text",
+          contact_details: ["hr@acme.example"],
+        },
+      }).data.contact_details,
+    ).toEqual(["hr@acme.example"]);
     expect(
       documentLinkEnvelopeSchema.safeParse({
         success: true,
@@ -548,6 +559,78 @@ describe("input warnings", () => {
       ),
     ).toEqual(["ChiBao", "Zork", "Qwerty"]);
     expect(mergeInputWarnings(["ChiBao"], [], rows("Go"))).toEqual([]);
+  });
+
+  it("reads a warning about one check only, whichever way the other is left out", () => {
+    for (const input_warnings of [
+      { contact_details: ["hr@acme.example"] },
+      { unrecognized_requirements: null, contact_details: ["hr@acme.example"] },
+      { unrecognized_requirements: ["ChiBao"], contact_details: null },
+    ])
+      expect(
+        postingEnvelopeSchema.safeParse({
+          success: true,
+          data: { ...posting, input_warnings },
+        }).success,
+      ).toBe(true);
+  });
+
+  describe("contact details", () => {
+    const saved = (...contact_details: string[]): JobPosting => ({
+      ...posting,
+      input_warnings: contact_details.length ? { contact_details } : undefined,
+    });
+    const kept = { requirements: [], contacts: ["hr@acme.example"] };
+
+    it("come from the create", () => {
+      expect(
+        keepInputWarnings(undefined, saved("hr@acme.example"), null),
+      ).toEqual(kept);
+      expect(keepInputWarnings(undefined, saved(), null).contacts).toEqual([]);
+    });
+
+    it("stay when a later save does not touch the JD", () => {
+      for (const patch of [
+        { title: "New title" },
+        { salary_min: 1500 },
+        { requirements: posting.requirements },
+      ])
+        expect(keepInputWarnings(kept, saved(), patch)).toEqual(kept);
+    });
+
+    it("are replaced by a new JD, and cleared when it has none", () => {
+      const patch = { document_id: documentId };
+      expect(
+        keepInputWarnings(kept, saved("Zalo 0912"), patch).contacts,
+      ).toEqual(["Zalo 0912"]);
+      expect(keepInputWarnings(kept, saved(), patch).contacts).toEqual([]);
+    });
+
+    it("are checked again with a new location", () => {
+      const patch = { location: "12 Lê Lợi, Đà Nẵng" };
+      expect(keepInputWarnings(kept, saved(), patch).contacts).toEqual([]);
+      expect(
+        keepInputWarnings(kept, saved("hr@acme.example"), patch).contacts,
+      ).toEqual(["hr@acme.example"]);
+    });
+
+    it("do not clear the requirement warnings", () => {
+      const requirements = [
+        ...posting.requirements,
+        {
+          name: "ChiBao",
+          target: "technology" as const,
+          type: "required" as const,
+        },
+      ];
+      expect(
+        keepInputWarnings(
+          { requirements: ["ChiBao"], contacts: [] },
+          { ...saved("hr@acme.example"), requirements },
+          { document_id: documentId },
+        ),
+      ).toEqual({ requirements: ["ChiBao"], contacts: ["hr@acme.example"] });
+    });
   });
 });
 

@@ -21,6 +21,7 @@ import {
   LoaderCircle,
   Plus,
   ScanText,
+  ScrollText,
   Trash2,
   TriangleAlert,
 } from "lucide-react";
@@ -68,6 +69,7 @@ import {
   type PostingValues,
 } from "../schemas/job-posting-schema";
 import { isAccessDenied } from "../utils/api-error";
+import { ContactWarning, PolicyLink } from "./contact-warning";
 import { InterviewerPreview } from "./interviewer-preview";
 import { SalaryAmountInput } from "./salary-amount-input";
 import { VoicePreviewButton } from "./voice-preview-button";
@@ -226,6 +228,9 @@ export function PostingForm({
     scrollToFirstFieldError(formRef.current);
   }, [serverFields, setError]);
   const [fileError, setFileError] = useState<string | null>(null);
+  // Contact details found in the last JD that was read, while it can still be replaced. Not taken from the
+  // upload request: a next upload that fails leaves this JD, and its warning, in place.
+  const [jdContacts, setJdContacts] = useState<string[]>([]);
 
   const avatars = useQuery({
     queryKey: jobPostingKeys.avatars(user.id),
@@ -290,6 +295,7 @@ export function PostingForm({
       setValue("document_id", document.document_id, options);
       setValue("file_name", file.name, options);
       setValue("raw_text", document.raw_text, options);
+      setJdContacts(document.contact_details);
     },
   });
 
@@ -431,6 +437,17 @@ export function PostingForm({
       noValidate
       onSubmit={handleFormSubmit}
     >
+      <p className="flex items-start gap-2 pb-5 text-sm leading-relaxed text-muted-foreground">
+        <ScrollText
+          className="mt-0.5 size-4 shrink-0 text-brand-primary-ink"
+          aria-hidden
+        />
+        <span>
+          {t.rich("policy", {
+            policy: (chunks) => <PolicyLink>{chunks}</PolicyLink>,
+          })}
+        </span>
+      </p>
       <FormSection
         step="01"
         title={t("jd.title")}
@@ -469,6 +486,7 @@ export function PostingForm({
                 </p>
               )}
             </div>
+            <ContactWarning excerpts={jdContacts} advice="chooseAgain" />
             {rawText && (
               <div className="space-y-1">
                 <p className="text-sm font-medium">{t("pdf.textRead")}</p>

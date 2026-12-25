@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   screen,
@@ -605,6 +606,66 @@ describe("JobPostingDetail", () => {
       expect(mocks.patch).toHaveBeenCalledWith(`/job-postings/${postingId}`, {
         document_id: newDocumentId,
       }),
+    );
+  });
+
+  it("keeps the contact warning until a new JD is saved, and says what to do in each state", async () => {
+    const warningsKey = [
+      "recruiter-job-postings",
+      mocks.user.id,
+      "input-warnings",
+      postingId,
+    ];
+    const title = "This posting may contain contact details";
+    serve({ ...base, review_submitted: false, core_question_count: 0 });
+    mocks.patch.mockImplementation((_: string, patch: object) =>
+      Promise.resolve(
+        envelope({
+          ...base,
+          review_submitted: false,
+          core_question_count: 0,
+          ...patch,
+        }),
+      ),
+    );
+    const client = mount();
+    await screen.findByRole("heading", { level: 1, name: "Backend Engineer" });
+    expect(screen.queryByText(title)).toBeNull();
+    act(() =>
+      client.setQueryData(warningsKey, {
+        requirements: [],
+        contacts: ["hr@acme.example"],
+      }),
+    );
+    const notice = (await screen.findByRole("heading", { name: title }))
+      .parentElement!;
+    expect(
+      within(notice).getByText("hr@acme.example", { selector: "li" }),
+    ).toBeInTheDocument();
+    // The JD of a posting that was never rejected is locked.
+    expect(notice).toHaveTextContent(/can't be replaced right now/);
+    expect(notice).toHaveTextContent(/only a warning and it can be wrong/);
+
+    fireEvent.change(screen.getByLabelText("Title"), {
+      target: { value: "Platform Engineer" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith("Changes saved"),
+    );
+    expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
+
+    // A rejected posting takes a new file.
+    act(() =>
+      client.setQueryData(
+        ["recruiter-job-postings", mocks.user.id, "detail", postingId],
+        { ...base, status: "rejected", core_question_count: 0 },
+      ),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: title }).parentElement,
+      ).toHaveTextContent(/upload it again before submitting/),
     );
   });
 

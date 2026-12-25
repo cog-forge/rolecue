@@ -766,10 +766,17 @@ describe("NewJobPosting input checks", () => {
   it(
     "saves with a warning for an unrecognised skill and still opens the question bank",
     async () => {
+      const saved = {
+        ...created,
+        requirements: [
+          ...created.requirements,
+          { name: "ChiBao", target: "technology", type: "required" },
+        ],
+      };
       const client = await readyToSave(() =>
         Promise.resolve(
           envelope({
-            ...created,
+            ...saved,
             input_warnings: { unrecognized_requirements: ["ChiBao"] },
           }),
         ),
@@ -793,7 +800,7 @@ describe("NewJobPosting input checks", () => {
           "input-warnings",
           postingId,
         ]),
-      ).toEqual(["ChiBao"]);
+      ).toEqual({ requirements: ["ChiBao"], contacts: [] });
       expect(
         client.getQueryData([
           "recruiter-job-postings",
@@ -801,7 +808,71 @@ describe("NewJobPosting input checks", () => {
           "detail",
           postingId,
         ]),
-      ).toEqual(created);
+      ).toEqual(saved);
+    },
+    LONG_FLOW_MS,
+  );
+
+  it(
+    "keeps the contact details the server found in the JD, and still opens the question bank",
+    async () => {
+      const client = await readyToSave(() =>
+        Promise.resolve(
+          envelope({
+            ...created,
+            input_warnings: {
+              unrecognized_requirements: [],
+              contact_details: ["hr@acme.example"],
+            },
+          }),
+        ),
+      );
+      save();
+      await waitFor(() =>
+        expect(mocks.replace).toHaveBeenCalledWith(
+          `/recruiter/job-postings/${postingId}/questions`,
+        ),
+      );
+      expect(
+        client.getQueryData([
+          "recruiter-job-postings",
+          mocks.user.id,
+          "input-warnings",
+          postingId,
+        ]),
+      ).toEqual({ requirements: [], contacts: ["hr@acme.example"] });
+    },
+    LONG_FLOW_MS,
+  );
+
+  it(
+    "puts a refused currency and amounts under their own fields",
+    async () => {
+      await readyToSave(() =>
+        Promise.reject(
+          failure(400, "VALIDATION_ERROR", "invalid salary", {
+            fields: [
+              { field: "salary_currency", reason: "invalid" },
+              { field: "salary_min", reason: "required" },
+              { field: "salary_max", reason: "required" },
+            ],
+          }),
+        ),
+      );
+      save();
+      const currency = screen.getByRole("combobox", { name: "Currency" });
+      await waitFor(() =>
+        expect(currency).toHaveAccessibleDescription(
+          expect.stringContaining("This value isn't valid."),
+        ),
+      );
+      expect(currency).toHaveAttribute("aria-invalid", "true");
+      for (const label of ["Minimum salary", "Maximum salary"])
+        expect(screen.getByLabelText(label)).toHaveAccessibleDescription(
+          expect.stringContaining("This field is required."),
+        );
+      // Every refused field shows its own message, so there is no banner.
+      expect(screen.queryByText(/We couldn't save the posting/)).toBeNull();
     },
     LONG_FLOW_MS,
   );

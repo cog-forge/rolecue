@@ -31,7 +31,15 @@
     "inputWarnings": {
       "title": "Một số yêu cầu có thể không phải kỹ năng thật",
       "intro": "{count} yêu cầu dưới đây không giống kỹ năng, công nghệ hay lĩnh vực mà hệ thống nhận ra, nên câu hỏi tạo từ chúng có thể kém chất lượng:",
-      "outro": "Hãy kiểm tra chính tả, hoặc thay hoặc xóa chúng trong phần yêu cầu. Hệ thống không chặn gì cả: bạn có thể giữ nguyên nếu chúng đúng."
+      "outro": "Hãy kiểm tra chính tả, hoặc thay hoặc xóa chúng trong phần yêu cầu. Hệ thống không chặn gì cả: bạn có thể giữ nguyên nếu chúng đúng.",
+      "contact": {
+        "title": "Tin có thể chứa thông tin liên hệ",
+        "intro": "<rule>Quy tắc JP-10</rule> không cho phép ghi thông tin liên hệ trong tin và JD. Hệ thống tìm thấy:",
+        "chooseAgain": "Hãy xóa các thông tin này khỏi tệp, rồi chọn lại tệp đã sửa ở đây.",
+        "uploadAgain": "Nếu nằm ở ô địa điểm, hãy sửa ô đó. Nếu nằm trong JD, hãy xóa khỏi tệp và tải tệp lên lại trước khi gửi duyệt.",
+        "locked": "Nếu nằm ở ô địa điểm, hãy sửa ô đó. Nếu nằm trong JD, hiện không thể thay tệp. Quản trị viên có thể từ chối tin vì lý do này, khi đó bạn sẽ thay được tệp.",
+        "maybeWrong": "Đây chỉ là cảnh báo và có thể sai. Hệ thống không chặn gì cả."
+      }
     },
     "level": {
       "intern": "Thực tập sinh",
@@ -331,6 +339,7 @@
     "form": {
       "createLabel": "Tạo tin tuyển dụng",
       "editLabel": "Chỉnh sửa tin tuyển dụng",
+      "policy": "Tin được duyệt theo <policy>Chính sách đăng tin tuyển dụng</policy>.",
       "next": "Tiếp theo, hãy xem lại ngân hàng câu hỏi và tiêu chí đánh giá trước khi gửi duyệt. Sau khi được duyệt, hãy nạp lượt phỏng vấn để đăng tuyển.",
       "jd": {
         "title": "Mô tả công việc",

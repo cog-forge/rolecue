@@ -31,7 +31,15 @@
     "inputWarnings": {
       "title": "Some requirements may not be real skills",
       "intro": "{count, plural, one {This requirement doesn't} other {These requirements don't}} look like a skill, technology or domain we recognise, so the questions generated from {count, plural, one {it} other {them}} may be poor:",
-      "outro": "Check the spelling, or replace or remove them in the requirements. Nothing is blocked: you can keep them if they are right."
+      "outro": "Check the spelling, or replace or remove them in the requirements. Nothing is blocked: you can keep them if they are right.",
+      "contact": {
+        "title": "This posting may contain contact details",
+        "intro": "<rule>Rule JP-10</rule> doesn't allow contact details in the posting or the JD. We found:",
+        "chooseAgain": "Remove them from the file, then choose the corrected file here.",
+        "uploadAgain": "If they are in the location, edit that field. If they are in the JD, remove them from the file and upload it again before submitting.",
+        "locked": "If they are in the location, edit that field. If they are in the JD, the file can't be replaced right now. An administrator may reject the posting for this, and you can replace the file then.",
+        "maybeWrong": "This is only a warning and it can be wrong. Nothing is blocked."
+      }
     },
     "level": {
       "intern": "Intern",
@@ -331,6 +339,7 @@
     "form": {
       "createLabel": "Create job posting",
       "editLabel": "Edit job posting",
+      "policy": "Postings are reviewed against the <policy>Job Posting Policy</policy>.",
       "next": "Next, review your interview questions and evaluation criteria before submitting. After approval, fund interview slots to publish this posting.",
       "jd": {
         "title": "Job description",

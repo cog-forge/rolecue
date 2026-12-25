@@ -28,7 +28,7 @@ export const jobPostingKeys = {
     [...jobPostingKeys.all(userId), "voices"] as const,
   avatars: (userId: string) =>
     [...jobPostingKeys.all(userId), "avatars"] as const,
-  // Requirement names the last save flagged as unrecognised. Kept only in this tab; the server stores nothing.
+  // What the last saves flagged (InputWarnings). Kept only in this tab; the server stores nothing.
   inputWarnings: (userId: string, id: string) =>
     [...jobPostingKeys.all(userId), "input-warnings", id] as const,
 };

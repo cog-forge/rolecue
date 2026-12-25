@@ -109,6 +109,9 @@ func (f *fakeRepository) Update(_ context.Context, recruiterID, _ uuid.UUID, pat
 		}
 		f.record.ContentPath, f.record.StoredText = document.ContentPath, &document.RawText
 	}
+	if patch.Location.Present {
+		f.record.Location = patch.Location.Value
+	}
 	return nil
 }
 

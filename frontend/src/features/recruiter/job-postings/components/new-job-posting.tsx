@@ -4,7 +4,6 @@ import { ConfirmDialog as LeaveConfirmDialog } from "@/components/ui/confirm-dia
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { gooeyToast } from "goey-toast";
 import { routes } from "@/config/routes";
 import { useUnsavedChangesGuard } from "@/lib/hooks/use-unsaved-changes-guard";
 import { useSessionUser } from "@/features/auth/components/session-gate";
@@ -18,6 +17,7 @@ import {
 import { isAccessDenied } from "../utils/api-error";
 import { PageHeader } from "@/components/layout/page-header";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
+import { useKeepInputWarnings } from "./input-warnings-notice";
 import { PostingProgress } from "./posting-progress";
 import { PostingForm } from "./posting-form";
 
@@ -28,6 +28,7 @@ export function NewJobPosting() {
   const errorMessage = useApiErrorMessage();
   const user = useSessionUser();
   const cache = useQueryClient();
+  const keepWarnings = useKeepInputWarnings();
   const [dirty, setDirty] = useState(false);
   // Validation is async, so two quick clicks can both reach onSubmit before isPending flips.
   const inFlight = useRef(false);
@@ -44,17 +45,7 @@ export function NewJobPosting() {
       );
       void cache.invalidateQueries({ queryKey: jobPostingKeys.lists(user.id) });
       void cache.invalidateQueries({ queryKey: dashboardKeys.all(user.id) });
-      const flagged = posting.input_warnings?.unrecognized_requirements ?? [];
-      cache.setQueryData(
-        jobPostingKeys.inputWarnings(user.id, posting.id),
-        flagged,
-      );
-      if (flagged.length) {
-        gooeyToast.warning(tp("toast.inputWarning"), {
-          description: tp("toast.inputWarningHint", { count: flagged.length }),
-          duration: 12_000,
-        });
-      }
+      keepWarnings(posting, null);
       guard.replaceAfterSave(routes.recruiter.jobPostingQuestions(posting.id));
     },
     onError: (error) => {
