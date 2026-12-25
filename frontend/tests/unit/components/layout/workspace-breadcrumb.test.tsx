@@ -34,7 +34,7 @@ describe("workspace breadcrumb", () => {
     expect(
       within(trail).getByRole("link", { name: "Java Developer" }),
     ).toHaveAttribute("href", `/recruiter/job-postings/${posting}`);
-    const current = within(trail).getByText("Interview questions");
+    const current = within(trail).getByText("Interview Questions");
     expect(current).toHaveAttribute("aria-current", "page");
     expect(within(trail).queryByText(">")).toBeNull();
     expect(trail.querySelectorAll("svg.lucide-slash")).toHaveLength(2);
