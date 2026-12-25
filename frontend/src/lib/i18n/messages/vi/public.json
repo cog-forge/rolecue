@@ -230,6 +230,12 @@
       },
       "example": "Đây là ví dụ. Tên, câu trả lời và điểm đều được đặt ra.",
       "cta": "RoleCue cho nhà tuyển dụng"
+    },
+    "ticket": {
+      "title": "{count, plural, =0 {Một vé cho các buổi luyện} =1 {Một vé, một buổi luyện} =4 {Một vé, bốn buổi luyện} other {Một vé, # buổi luyện}}",
+      "text": "Mua một lần, không tự gia hạn. Muốn nhiều hơn thì có gói lớn hơn.",
+      "cta": "Tạo tài khoản",
+      "session": "Buổi {session}, {coins}"
     }
   },
   "metadata": {

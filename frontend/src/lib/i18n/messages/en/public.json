@@ -230,6 +230,12 @@
       },
       "example": "An example. The names, answers and scores are made up.",
       "cta": "RoleCue for recruiters"
+    },
+    "ticket": {
+      "title": "{count, plural, =0 {One ticket for your practice} =1 {One ticket, one session} =4 {One ticket, four sessions} other {One ticket, # sessions}}",
+      "text": "Pay once. It never renews by itself. Bigger packs are there when you need them.",
+      "cta": "Create account",
+      "session": "Session {session}, {coins}"
     }
   },
   "metadata": {
