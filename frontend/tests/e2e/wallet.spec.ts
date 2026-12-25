@@ -191,8 +191,8 @@ test("the transaction history and coin dialog speak Vietnamese when NEXT_LOCALE 
   ).toBeVisible();
   await expect(page.getByRole("table", { name: "Giao dịch xu" })).toBeVisible();
   await expect(
-    page.getByRole("tab", { name: "Tất cả giao dịch" }),
-  ).toBeVisible();
+    page.getByRole("combobox", { name: "Loại giao dịch" }),
+  ).toHaveText("Tất cả giao dịch");
   await page.getByRole("button", { name: "Thêm xu" }).click();
   const dialog = page.getByRole("dialog", { name: "Thêm xu" });
   await expect(dialog).toBeVisible();

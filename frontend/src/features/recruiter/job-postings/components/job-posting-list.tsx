@@ -150,6 +150,7 @@ export function JobPostingList() {
           <CreateButton
             href={routes.recruiter.jobPostingNew}
             label={t("create")}
+            className="h-11 min-w-44 px-5 text-sm"
           />
         }
       />

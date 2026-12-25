@@ -636,6 +636,19 @@ function AIReviewPanel({ postingId }: { postingId: string }) {
         </p>
       )}
 
+      {!data && (
+        <div className="text-sm text-muted-foreground">
+          <p>{t("criteriaIntro")}</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5">
+            {(["consistency", "correctness", "level_alignment"] as const).map(
+              (key) => (
+                <li key={key}>{t(`dimensions.${key}`)}</li>
+              ),
+            )}
+          </ul>
+        </div>
+      )}
+
       {data && (
         <div className="space-y-4">
           <div className="space-y-2 rounded-lg border bg-card p-4">

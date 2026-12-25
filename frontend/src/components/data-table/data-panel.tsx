@@ -30,9 +30,10 @@ export function DataPanel({
   children,
   className,
 }: {
-  icon: LucideIcon;
+  /** Leave out `icon` and `summary` when the list has no header of its own. */
+  icon?: LucideIcon;
   /** Live text such as the entry count; announced politely when it changes. */
-  summary: ReactNode;
+  summary?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   toolbar?: ReactNode;
@@ -48,33 +49,37 @@ export function DataPanel({
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-4">
-        <div
-          className={cn(
-            "flex min-w-0 gap-3",
-            description ? "items-start" : "items-center",
-          )}
-        >
-          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-workspace-accent/10 text-workspace-accent">
-            <Icon className="size-4" aria-hidden />
-          </span>
-          <div className="flex min-w-0 flex-col gap-1">
-            <p
-              role="status"
-              aria-live="polite"
-              className="text-lg font-semibold tracking-[-0.01em]"
-            >
-              {summary}
-            </p>
-            {description && (
-              <p className="text-sm leading-5 text-muted-foreground">
-                {description}
-              </p>
+      {(summary || actions) && (
+        <div className="flex items-center justify-between gap-4">
+          <div
+            className={cn(
+              "flex min-w-0 gap-3",
+              description ? "items-start" : "items-center",
             )}
+          >
+            {Icon && (
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-workspace-accent/10 text-workspace-accent">
+                <Icon className="size-4" aria-hidden />
+              </span>
+            )}
+            <div className="flex min-w-0 flex-col gap-1">
+              <p
+                role="status"
+                aria-live="polite"
+                className="text-lg font-semibold tracking-[-0.01em]"
+              >
+                {summary}
+              </p>
+              {description && (
+                <p className="text-sm leading-5 text-muted-foreground">
+                  {description}
+                </p>
+              )}
+            </div>
           </div>
+          {actions && <div className="shrink-0">{actions}</div>}
         </div>
-        {actions && <div className="shrink-0">{actions}</div>}
-      </div>
+      )}
       {toolbar && (
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {toolbar}
@@ -112,7 +117,7 @@ export function PanelTable<T>({
   return (
     <div
       className={cn(
-        "min-w-0 overflow-hidden rounded-xl border border-border",
+        "min-w-0 overflow-x-auto rounded-xl border border-border",
         className,
       )}
     >

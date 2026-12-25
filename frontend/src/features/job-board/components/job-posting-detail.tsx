@@ -15,6 +15,7 @@ import {
   Clock,
   ExternalLink,
   MapPin,
+  UserRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -247,6 +248,12 @@ function PostingContent({
                   {posting.company_name}
                 </span>
               )
+            )}
+            {posting.posted_by && (
+              <span className="inline-flex items-center gap-1.5 [overflow-wrap:anywhere]">
+                <UserRound className="size-4 shrink-0" aria-hidden />
+                {t("detail.postedBy", { name: posting.posted_by })}
+              </span>
             )}
             {posting.location && (
               <span className="inline-flex items-center gap-1.5 [overflow-wrap:anywhere]">

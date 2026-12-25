@@ -6,6 +6,13 @@ import { WalletPurchase } from "@/features/billing/components/wallet-purchase";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { BillingOverview } from "@/features/billing/components/billing-overview";
 
+// Radix Select scrolls the chosen option into view; jsdom has no layout.
+if (!HTMLElement.prototype.scrollIntoView)
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    configurable: true,
+    value: vi.fn(),
+  });
+
 // Panels swap without an exit animation, so a test sees one panel at a time.
 vi.mock("motion/react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("motion/react")>()),
@@ -499,8 +506,12 @@ describe("BillingOverview", () => {
     });
 
     // Switch to Coin Spending tab
-    const spendingTab = screen.getByRole("tab", { name: "Coin Spending" });
-    fireEvent.mouseDown(spendingTab, { button: 0, ctrlKey: false });
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Type" }), {
+      key: "Enter",
+    });
+    fireEvent.click(
+      await screen.findByRole("option", { name: "Coin Spending" }),
+    );
 
     expect(
       screen.queryByText("Deposit: Starter Package"),
@@ -508,10 +519,12 @@ describe("BillingOverview", () => {
     expect(screen.getByText("Interview Practice Question")).toBeInTheDocument();
 
     // Switch to Top-ups tab
-    const topupsTab = screen.getByRole("tab", {
-      name: "Top-ups (PayOS)",
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Type" }), {
+      key: "Enter",
     });
-    fireEvent.mouseDown(topupsTab, { button: 0, ctrlKey: false });
+    fireEvent.click(
+      await screen.findByRole("option", { name: "Top-ups (PayOS)" }),
+    );
 
     expect(screen.getByText("Deposit: Starter Package")).toBeInTheDocument();
     expect(
