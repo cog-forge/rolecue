@@ -52,6 +52,7 @@ definitions:
     - QUESTION_GENERATION_FAILED
     - INVALID_QUESTION_GENERATION_OUTPUT
     - QUESTION_BANK_UNAVAILABLE
+    - DRAFT_CHECK_UNAVAILABLE
     - QUESTION_BANK_NOT_FOUND
     - QUESTION_BANK_STALE
     - QUESTION_BANK_ARCHIVED
@@ -102,6 +103,7 @@ definitions:
     - JOB_POSTING_LIMIT_REACHED
     - JOB_POSTING_SALARY_INVALID
     - JOB_POSTING_SALARY_ORDER
+    - JOB_POSTING_POLICY_NOT_ACCEPTED
     - JOB_POSTING_NOT_EDITABLE
     - JOB_POSTING_TEXT_LOCKED
     - JOB_POSTING_NOT_REJECTED
@@ -340,6 +342,8 @@ definitions:
     - ""
     - ""
     - ""
+    - ""
+    - ""
     x-enum-varnames:
     - CodeRoleConflict
     - CodeInvalidPDF
@@ -391,6 +395,7 @@ definitions:
     - CodeQuestionGenerationFailed
     - CodeInvalidQuestionGenerationOutput
     - CodeQuestionBankUnavailable
+    - CodeDraftCheckUnavailable
     - CodeReusableQuestionNotFound
     - CodeQuestionBankStale
     - CodeQuestionBankArchived
@@ -441,6 +446,7 @@ definitions:
     - CodeJobPostingLimitReached
     - CodeJobPostingSalaryInvalid
     - CodeJobPostingSalaryOrder
+    - CodeJobPostingPolicyNotAccepted
     - CodeJobPostingNotEditable
     - CodeJobPostingTextLocked
     - CodeJobPostingNotRejected
@@ -568,6 +574,36 @@ definitions:
           VoiceInterrupt lets a practice Candidate interrupt the interviewer by voice through Azure Voice Live
           (KAN-419). Off by default: it spends Voice Live audio.
         type: boolean
+    type: object
+  domain.AIReviewSummary:
+    properties:
+      created_at:
+        description: CreatedAt is set when the review is stored.
+        type: string
+      field_comparison:
+        description: FieldComparison holds every field of ReviewFields, in its order.
+        items:
+          $ref: '#/definitions/domain.FieldComparison'
+        type: array
+      jd_truncated:
+        description: JDTruncated is true when the JD is longer than the part the AI
+          read; the Admin reads the rest.
+        type: boolean
+      language:
+        description: 'Language is the interface language the summary and the suggestions
+          are written in: "en" or "vi".'
+        type: string
+      policy_checks:
+        description: PolicyChecks holds every rule of the policy, in its order.
+        items:
+          $ref: '#/definitions/domain.PolicyCheck'
+        type: array
+      policy_version:
+        type: string
+      recommendation:
+        type: string
+      summary:
+        type: string
     type: object
   domain.AccessAuditEntry:
     properties:
@@ -1148,6 +1184,11 @@ definitions:
         type: string
       required_skill_count:
         type: integer
+      salary_currency:
+        enum:
+        - USD
+        - VND
+        type: string
       salary_max:
         type: integer
       salary_min:
@@ -1200,6 +1241,11 @@ definitions:
         items:
           $ref: '#/definitions/domain.BoardRequirement'
         type: array
+      salary_currency:
+        enum:
+        - USD
+        - VND
+        type: string
       salary_max:
         type: integer
       salary_min:
@@ -1906,6 +1952,10 @@ definitions:
     type: object
   domain.Document:
     properties:
+      contact_details:
+        items:
+          type: string
+        type: array
       document_id:
         type: string
       raw_text:
@@ -1923,6 +1973,40 @@ definitions:
       expires_at:
         type: string
       url:
+        type: string
+    type: object
+  domain.DraftCheck:
+    properties:
+      issues:
+        items:
+          $ref: '#/definitions/domain.DraftIssue'
+        type: array
+    type: object
+  domain.DraftIssue:
+    properties:
+      field:
+        enum:
+        - requirement
+        - seniority_level
+        - refinement_note
+        - salary
+        - location
+        - employment_type
+        type: string
+      jd_value:
+        description: |-
+          JDValue is what the JD says instead, word for word; only for salary, location and employment_type, and
+          empty when the AI gave no exact quote.
+        type: string
+      reason:
+        description: Reason and Suggestion are written by the AI in the requested
+          language; for the other fields.
+        type: string
+      requirement:
+        description: Requirement is the name of the requirement, as sent; only for
+          field "requirement".
+        type: string
+      suggestion:
         type: string
     type: object
   domain.Driver:
@@ -1966,12 +2050,20 @@ definitions:
         items:
           type: object
         type: array
+      requirements_checked:
+        description: |-
+          RequirementsChecked changes nothing by itself: true when POST /job-postings/check-draft already read these
+          requirement names, so the save does not warn about them again.
+        type: boolean
+      salary_currency:
+        enum:
+        - USD
+        - VND
+        type: string
       salary_max:
         type: integer
-        x-nullable: true
       salary_min:
         type: integer
-        x-nullable: true
       seniority_level:
         enum:
         - intern
@@ -2238,6 +2330,8 @@ definitions:
         type: string
       published_at:
         type: string
+      salary_currency:
+        type: string
       salary_max:
         type: integer
       salary_min:
@@ -2464,6 +2558,17 @@ definitions:
         type: string
       spend_count:
         type: integer
+    type: object
+  domain.FieldComparison:
+    properties:
+      field:
+        type: string
+      jd_value:
+        type: string
+      posting_value:
+        type: string
+      result:
+        type: string
     type: object
   domain.FinalReview:
     properties:
@@ -2705,10 +2810,18 @@ definitions:
     type: object
   domain.InputWarnings:
     properties:
+      contact_details:
+        description: |-
+          ContactDetails lists up to MaxContactDetails excerpts of the JD or the location that look like contact
+          details, which rule JP-10 of the Job Posting Policy does not allow. Filled after a create and after an
+          edit that changed the JD or the location. It only warns: the check can be wrong, and an Admin decides.
+        items:
+          type: string
+        type: array
       unrecognized_requirements:
         description: |-
           UnrecognizedRequirements lists requirement names, as saved, that do not look like a real skill,
-          technology, tool or domain.
+          technology, tool or domain. The AI check behind it can be off or unavailable; the list is then empty.
         items:
           type: string
         type: array
@@ -2874,8 +2987,8 @@ definitions:
         allOf:
         - $ref: '#/definitions/domain.InputWarnings'
         description: |-
-          InputWarnings is set only in the response of a create or an edit, and only when the plausibility check
-          found something. It is never stored and never part of a later read.
+          InputWarnings is set only in the response of a create or an edit, and only when a check found something.
+          It is never stored and never part of a later read.
       interview_duration:
         type: integer
       interview_slot:
@@ -2890,6 +3003,12 @@ definitions:
         type: string
       reject_reason:
         type: string
+      reject_rule_ids:
+        description: RejectRuleIDs are the Job Posting Policy rules the active rejection
+          cites; empty otherwise.
+        items:
+          type: string
+        type: array
       required_avatar:
         $ref: '#/definitions/domain.Ref'
       required_voice:
@@ -2903,6 +3022,9 @@ definitions:
           from one still being prepared.
         type: boolean
       review_withdrawn_at:
+        type: string
+      salary_currency:
+        description: SalaryCurrency is USD or VND. Amounts are never converted.
         type: string
       salary_max:
         type: integer
@@ -3237,6 +3359,20 @@ definitions:
         type: string
       size_bytes:
         type: integer
+    type: object
+  domain.PolicyCheck:
+    properties:
+      evidence:
+        description: Evidence is a quote that was found in the posting, or empty.
+        type: string
+      rule_id:
+        type: string
+      severity:
+        type: string
+      status:
+        type: string
+      suggestion:
+        type: string
     type: object
   domain.PostingRequirement:
     properties:
@@ -4150,6 +4286,11 @@ definitions:
     type: object
   domain.ReviewPosting:
     properties:
+      ai_review:
+        allOf:
+        - $ref: '#/definitions/domain.AIReviewSummary'
+        description: AIReview is the latest AI review of this submission; null when
+          none was run.
       company_name:
         type: string
       company_website:
@@ -4203,7 +4344,18 @@ definitions:
         type: boolean
       last_reject_reason:
         type: string
+      last_reject_rule_ids:
+        items:
+          type: string
+        type: array
       location:
+        type: string
+      policy_accepted_at:
+        type: string
+      policy_accepted_version:
+        description: |-
+          PolicyAcceptedVersion and PolicyAcceptedAt record the Recruiter's agreement to the Job Posting Policy at
+          the last submission; null for postings submitted before the policy existed.
         type: string
       questions:
         description: Questions holds the posting's interview questions so the Admin
@@ -4223,6 +4375,13 @@ definitions:
         type: string
       reject_reason:
         type: string
+      reject_rule_ids:
+        description: |-
+          RejectRuleIDs are the policy rules the active rejection cites; LastRejectRuleIDs are those of the most
+          recent rejection, kept across resubmissions. Both are empty for rejections made before the policy.
+        items:
+          type: string
+        type: array
       required_avatar:
         $ref: '#/definitions/domain.NamedRef'
       required_voice:
@@ -4235,6 +4394,9 @@ definitions:
         description: ReviewSubmitted is false while the Recruiter is still preparing
           a pending posting.
         type: boolean
+      salary_currency:
+        description: SalaryCurrency is USD or VND. Amounts are never converted.
+        type: string
       salary_max:
         type: integer
       salary_min:
@@ -4841,16 +5003,16 @@ definitions:
     type: object
   domain.TurnKind:
     enum:
+    - reverse
     - core
     - follow_up
     - greeting
-    - reverse
     type: string
     x-enum-varnames:
+    - TurnReverse
     - TurnCore
     - TurnFollowUp
     - TurnGreeting
-    - TurnReverse
   domain.Type:
     enum:
     - practice
@@ -5391,6 +5553,39 @@ definitions:
       title:
         type: string
     type: object
+  handler.CheckJobPostingDraftRequest:
+    properties:
+      employment_type:
+        type: string
+      location:
+        type: string
+      raw_text:
+        type: string
+      refinement_note:
+        type: string
+      requirements:
+        items:
+          $ref: '#/definitions/domain.PostingRequirement'
+        type: array
+      salary_currency:
+        enum:
+        - USD
+        - VND
+        type: string
+      salary_max:
+        type: integer
+      salary_min:
+        type: integer
+      seniority_level:
+        type: string
+      title:
+        type: string
+    required:
+    - raw_text
+    - requirements
+    - seniority_level
+    - title
+    type: object
   handler.CreateInterviewRequest:
     properties:
       application_id:
@@ -5444,6 +5639,16 @@ definitions:
         items:
           $ref: '#/definitions/domain.PostingRequirement'
         type: array
+      requirements_checked:
+        description: |-
+          RequirementsChecked is true when POST /job-postings/check-draft already read these requirement names, so
+          the save does not warn about them again.
+        type: boolean
+      salary_currency:
+        enum:
+        - USD
+        - VND
+        type: string
       salary_max:
         type: integer
       salary_min:
@@ -5465,6 +5670,9 @@ definitions:
     - required_avatar_id
     - required_voice_id
     - requirements
+    - salary_currency
+    - salary_max
+    - salary_min
     - seniority_level
     - title
     type: object
@@ -5909,8 +6117,18 @@ definitions:
     properties:
       reject_reason:
         type: string
+      rule_ids:
+        description: RuleIDs are the Job Posting Policy rules the posting breaks,
+          1 to 15.
+        example:
+        - JP-08
+        - JP-10
+        items:
+          type: string
+        type: array
     required:
     - reject_reason
+    - rule_ids
     type: object
   handler.ReusableBankTagsResponse:
     properties:
@@ -6159,6 +6377,16 @@ definitions:
         type: string
       text:
         type: string
+    type: object
+  handler.SubmitJobPostingRequest:
+    properties:
+      policy_version:
+        description: PolicyVersion is the version the Recruiter read and accepted;
+          it must be the current one.
+        example: "1.0"
+        type: string
+    required:
+    - policy_version
     type: object
   handler.SubmitListingRequest:
     properties:
@@ -7949,7 +8177,10 @@ paths:
         the Admin reviews; core_question_count and grading_incomplete_count show whether
         the posting can be approved (it needs at least one), and coverage says whether
         the bank can cover every active evaluation metric within the interview question
-        limit (passes, covered of total, the missing metrics by name).'
+        limit (passes, covered of total, the missing metrics by name). reject_rule_ids
+        are the Job Posting Policy rules of the active rejection and last_reject_rule_ids
+        those of the latest one, kept after a resubmission. ai_review is the latest
+        AI review of the current submission, or null.'
       parameters:
       - description: Job posting ID
         format: uuid
@@ -7996,6 +8227,81 @@ paths:
       security:
       - SessionCookie: []
       summary: Get a Job Posting for review
+      tags:
+      - admin-job-postings
+  /admin/job-postings/{id}/ai-review:
+    post:
+      consumes:
+      - application/json
+      description: 'Admin only. Trusted Origin required. Checks the posting against
+        every Job Posting Policy rule and compares its fields with the JD. The result
+        only advises: the recommendation is computed by the backend from the rule
+        results, and the Admin decides. A review of a posting that is waiting for
+        a decision is stored and returned as ai_review by GET /admin/job-postings/{id}
+        until the posting is resubmitted.'
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: Job posting ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - default: en
+        description: Language of the summary and the suggestions
+        enum:
+        - en
+        - vi
+        in: query
+        name: language
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.AIReviewSummary'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Review a Job Posting with AI
       tags:
       - admin-job-postings
   /admin/job-postings/{id}/approve:
@@ -8075,9 +8381,12 @@ paths:
       consumes:
       - application/json
       description: Admin only. Trusted Origin required. Moves pending to rejected
-        and stores reject_reason (1-1000 characters) for the Recruiter. Rejecting
-        an already rejected posting returns it unchanged and keeps the first reason;
-        any other non-pending state is 409. Unknown fields reject the whole request.
+        and stores reject_reason (1-1000 characters) and rule_ids, the Job Posting
+        Policy rules the posting breaks, for the Recruiter. Both are required; rule_ids
+        takes 1 to 15 known rules and is stored without duplicates, in policy order.
+        A refused field is named in error.details.fields. Rejecting an already rejected
+        posting returns it unchanged and keeps the first reason and rules; any other
+        non-pending state is 409. Unknown fields reject the whole request.
       parameters:
       - description: Trusted frontend origin
         in: header
@@ -8090,7 +8399,7 @@ paths:
         name: id
         required: true
         type: string
-      - description: Reject reason; body limit 16 KiB
+      - description: Reject reason and policy rules; body limit 16 KiB
         in: body
         name: request
         required: true
@@ -11001,12 +11310,14 @@ paths:
       - inventory
   /job-board:
     get:
-      description: Candidate only. Job Postings an Admin approved and whose Recruiter
+      description: 'Candidate only. Job Postings an Admin approved and whose Recruiter
         funded interview slots, that still accept Applications, newest first by default
         (or salary_desc via sort). Search the title and location (case-insensitive,
-        part of the text) and filter by employment type, seniority level, minimum
-        salary, and publication window. Never includes the question bank, evaluation
-        weights, interview capacity or the reject reason.
+        part of the text) and filter by employment type, seniority level, salary currency,
+        minimum salary, and publication window. Salaries are in USD or VND and are
+        never converted: min_salary and sort=salary_desc need salary_currency and
+        return 400 VALIDATION_ERROR without it. Never includes the question bank,
+        evaluation weights, interview capacity or the reject reason.'
       parameters:
       - default: 20
         description: Page size
@@ -11055,14 +11366,22 @@ paths:
         in: query
         name: seniority_level
         type: string
+      - description: Only postings whose salary is in this currency; required with
+          min_salary and sort=salary_desc
+        enum:
+        - USD
+        - VND
+        in: query
+        name: salary_currency
+        type: string
       - description: Only postings whose maximum (or, when unset, minimum) salary
-          is at least this number; salaries have no currency, so the number is compared
-          as stored
+          is at least this amount in salary_currency; needs salary_currency
         in: query
         minimum: 0
         name: min_salary
         type: integer
-      - description: Order of the results; the default is newest first
+      - description: Order of the results; the default is newest first. salary_desc
+          needs salary_currency
         enum:
         - newest
         - salary_desc
@@ -11434,9 +11753,10 @@ paths:
         (read again on the server) with the requirements confirmed in review. The
         posting is created pending but not yet submitted: generate its question bank,
         then submit it for Admin approval. The interviewer avatar must be one of the
-        Recruiter''s own avatars and the voice must be active. Trusted Origin required.
-        Unknown fields reject the whole request. Requirement names and the refinement
-        note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID,
+        Recruiter''s own avatars and the voice must be active. salary_min, salary_max
+        and salary_currency (USD or VND) are required; amounts are never converted.
+        Trusted Origin required. Unknown fields reject the whole request. Requirement
+        names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID,
         with error.details {field, index (a requirement''s position), reason}, when
         a name is shorter than 2 characters (C and R excepted), has no letter, is
         one repeated character, or is a link, e-mail address or phone number, or when
@@ -11444,7 +11764,10 @@ paths:
         new requirement names that do not look like a real skill, technology, tool
         or domain come back in data.input_warnings.unrecognized_requirements; the
         save still succeeds, nothing is stored, and the check is skipped (no warning)
-        when it is off, the AI provider is not configured, or it fails or times out.'
+        when it is off, the AI provider is not configured, or it fails or times out.
+        Up to 5 excerpts of the JD or the location that look like contact details
+        (Job Posting Policy rule JP-10) come back the same way in data.input_warnings.contact_details;
+        this check needs no AI provider.'
       parameters:
       - description: Trusted frontend origin
         in: header
@@ -11617,7 +11940,10 @@ paths:
         do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements;
         the save still succeeds, nothing is stored, and the check is skipped (no warning)
         when it is off, the AI provider is not configured, or it fails or times out.
-        Only names the posting did not have before are checked for warnings. Trusted
+        Only names the posting did not have before are checked for warnings. data.input_warnings.contact_details
+        lists up to 5 excerpts that look like contact details (Job Posting Policy
+        rule JP-10) after an edit that changes the JD or the location. salary_min,
+        salary_max and salary_currency (USD or VND) can change but not be null. Trusted
         Origin required.'
       parameters:
       - description: Trusted frontend origin
@@ -13436,12 +13762,18 @@ paths:
       - job-posting-questions
   /job-postings/{id}/resubmit:
     post:
-      description: Recruiter only. Moves a rejected posting back to pending review
-        and clears the rejection reason. Needs a non-empty question bank whose questions
+      consumes:
+      - application/json
+      description: 'Recruiter only. Moves a rejected posting back to pending review
+        and clears the rejection reason and the policy rules it cites. The body names
+        the version of the Job Posting Policy the Recruiter accepts, as in submit:
+        409 JOB_POSTING_POLICY_NOT_ACCEPTED when it is missing or not the current
+        version. A posting without a salary range is refused with 400 VALIDATION_ERROR
+        naming the missing fields. Needs a non-empty question bank whose questions
         all have an active rubric and a valid expected answer (409 GRADING_CONFIG_INCOMPLETE
         otherwise) and a bank that covers every active evaluation metric (409 METRIC_COVERAGE_INCOMPLETE
         otherwise). Repeating it once the posting is pending review changes nothing;
-        open or closed postings return 409. Trusted Origin required.
+        open or closed postings return 409. Trusted Origin required.'
       parameters:
       - description: Trusted frontend origin
         in: header
@@ -13454,6 +13786,12 @@ paths:
         name: id
         required: true
         type: string
+      - description: The accepted policy version
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.SubmitJobPostingRequest'
       produces:
       - application/json
       responses:
@@ -13553,15 +13891,21 @@ paths:
       - knowledge
   /job-postings/{id}/submit:
     post:
-      description: Recruiter only. Puts a pending posting in the Admin review queue.
-        Needs a non-empty question bank in which every question has an active rubric
-        you may use and a valid expected answer (409 GRADING_CONFIG_INCOMPLETE otherwise;
-        GET /job-postings/{id}/questions lists what is missing), and whose questions
-        can together cover every active evaluation metric within the interview question
-        limit (409 METRIC_COVERAGE_INCOMPLETE otherwise; the same bank response names
-        the missing metrics). Generating the bank never submits on its own, and changing
-        a question afterwards withdraws the submission. Repeating it changes nothing;
-        a rejected posting uses resubmit. Trusted Origin required.
+      consumes:
+      - application/json
+      description: 'Recruiter only. Puts a pending posting in the Admin review queue.
+        The body names the version of the Job Posting Policy the Recruiter accepts,
+        which is stored with the submission: 409 JOB_POSTING_POLICY_NOT_ACCEPTED when
+        it is missing or not the current version. A posting without a salary range
+        is refused with 400 VALIDATION_ERROR naming the missing fields. Needs a non-empty
+        question bank in which every question has an active rubric you may use and
+        a valid expected answer (409 GRADING_CONFIG_INCOMPLETE otherwise; GET /job-postings/{id}/questions
+        lists what is missing), and whose questions can together cover every active
+        evaluation metric within the interview question limit (409 METRIC_COVERAGE_INCOMPLETE
+        otherwise; the same bank response names the missing metrics). Generating the
+        bank never submits on its own, and changing a question afterwards withdraws
+        the submission. Repeating it changes nothing; a rejected posting uses resubmit.
+        Trusted Origin required.'
       parameters:
       - description: Trusted frontend origin
         in: header
@@ -13574,6 +13918,12 @@ paths:
         name: id
         required: true
         type: string
+      - description: The accepted policy version
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.SubmitJobPostingRequest'
       produces:
       - application/json
       responses:
@@ -13677,6 +14027,75 @@ paths:
       summary: Withdraw your Job Posting from Admin review
       tags:
       - job-postings
+  /job-postings/check-draft:
+    post:
+      consumes:
+      - application/json
+      description: 'Recruiter only. AI reads the unsaved posting and lists what would
+        make poor interview questions or what an Admin would reject: a requirement
+        that is no skill or does not fit the job, a seniority the JD contradicts,
+        an unsuitable note, and a salary, location or employment type that differs
+        from the JD. An empty list means nothing was found. It only advises: nothing
+        is stored or blocked, and a posting can be saved without it. 503 DRAFT_CHECK_UNAVAILABLE
+        when the AI is not configured, fails or takes longer than 20 seconds. Input
+        that a save would refuse is refused with the same errors. Trusted Origin required.'
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - default: en
+        description: Language of the reasons and suggestions
+        enum:
+        - en
+        - vi
+        in: query
+        name: language
+        type: string
+      - description: Unsaved Job Posting
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.CheckJobPostingDraftRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.DraftCheck'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Check a Job Posting with AI before saving it
+      tags:
+      - job-postings
   /job-postings/document-uploads:
     post:
       consumes:
@@ -13733,10 +14152,10 @@ paths:
   /job-postings/document-uploads/{uploadId}/complete:
     post:
       description: 'Recruiter only. Reads the uploaded PDF back, checks it (type,
-        size, selectable text) and stores it. Returns the same document_id and raw_text
-        as POST /job-postings/documents. Errors: INVALID_PDF (not uploaded yet, not
-        yours, used, expired or not a readable PDF), PDF_TOO_LARGE, JD_TOO_SHORT,
-        JD_TOO_LONG. Trusted Origin required.'
+        size, selectable text) and stores it. Returns the same document_id, raw_text
+        and contact_details as POST /job-postings/documents. Errors: INVALID_PDF (not
+        uploaded yet, not yours, used, expired or not a readable PDF), PDF_TOO_LARGE,
+        JD_TOO_SHORT, JD_TOO_LONG. Trusted Origin required.'
       parameters:
       - description: Trusted frontend origin
         in: header
@@ -13789,10 +14208,12 @@ paths:
       deprecated: true
       description: 'Deprecated: kept for clients already in the field; new clients
         use POST /job-postings/document-uploads. Recruiter only. Stores the PDF (up
-        to 5 MB, with selectable text) and returns its document_id and the text read
-        from it. Pass document_id to POST /job-postings, or to PATCH /job-postings/{id}
-        on a rejected posting; pass raw_text to POST /job-postings/extract for suggestions.
-        Trusted Origin required.'
+        to 5 MB, with selectable text) and returns its document_id, the text read
+        from it and contact_details: up to 5 excerpts of that text that look like
+        contact details (Job Posting Policy rule JP-10), a warning only. Pass document_id
+        to POST /job-postings, or to PATCH /job-postings/{id} on a rejected posting;
+        pass raw_text to POST /job-postings/extract for suggestions. Trusted Origin
+        required.'
       parameters:
       - description: Trusted frontend origin
         in: header

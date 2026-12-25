@@ -2426,7 +2426,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Admin only. Read-only: the Admin cannot edit posting content, the 3D interviewer or the voice. content_path is the URL of the JD content the Admin reviews; core_question_count and grading_incomplete_count show whether the posting can be approved (it needs at least one), and coverage says whether the bank can cover every active evaluation metric within the interview question limit (passes, covered of total, the missing metrics by name).",
+                "description": "Admin only. Read-only: the Admin cannot edit posting content, the 3D interviewer or the voice. content_path is the URL of the JD content the Admin reviews; core_question_count and grading_incomplete_count show whether the posting can be approved (it needs at least one), and coverage says whether the bank can cover every active evaluation metric within the interview question limit (passes, covered of total, the missing metrics by name). reject_rule_ids are the Job Posting Policy rules of the active rejection and last_reject_rule_ids those of the latest one, kept after a resubmission. ai_review is the latest AI review of the current submission, or null.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2486,6 +2486,116 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/job-postings/{id}/ai-review": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Admin only. Trusted Origin required. Checks the posting against every Job Posting Policy rule and compares its fields with the JD. The result only advises: the recommendation is computed by the backend from the rule results, and the Admin decides. A review of a posting that is waiting for a decision is stored and returned as ai_review by GET /admin/job-postings/{id} until the posting is resubmitted.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin-job-postings"
+                ],
+                "summary": "Review a Job Posting with AI",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trusted frontend origin",
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Job posting ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "enum": [
+                            "en",
+                            "vi"
+                        ],
+                        "type": "string",
+                        "default": "en",
+                        "description": "Language of the summary and the suggestions",
+                        "name": "language",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.AIReviewSummary"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
                         "schema": {
                             "$ref": "#/definitions/response.Envelope"
                         }
@@ -2611,7 +2721,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Admin only. Trusted Origin required. Moves pending to rejected and stores reject_reason (1-1000 characters) for the Recruiter. Rejecting an already rejected posting returns it unchanged and keeps the first reason; any other non-pending state is 409. Unknown fields reject the whole request.",
+                "description": "Admin only. Trusted Origin required. Moves pending to rejected and stores reject_reason (1-1000 characters) and rule_ids, the Job Posting Policy rules the posting breaks, for the Recruiter. Both are required; rule_ids takes 1 to 15 known rules and is stored without duplicates, in policy order. A refused field is named in error.details.fields. Rejecting an already rejected posting returns it unchanged and keeps the first reason and rules; any other non-pending state is 409. Unknown fields reject the whole request.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2639,7 +2749,7 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "description": "Reject reason; body limit 16 KiB",
+                        "description": "Reject reason and policy rules; body limit 16 KiB",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -6942,7 +7052,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Candidate only. Job Postings an Admin approved and whose Recruiter funded interview slots, that still accept Applications, newest first by default (or salary_desc via sort). Search the title and location (case-insensitive, part of the text) and filter by employment type, seniority level, minimum salary, and publication window. Never includes the question bank, evaluation weights, interview capacity or the reject reason.",
+                "description": "Candidate only. Job Postings an Admin approved and whose Recruiter funded interview slots, that still accept Applications, newest first by default (or salary_desc via sort). Search the title and location (case-insensitive, part of the text) and filter by employment type, seniority level, salary currency, minimum salary, and publication window. Salaries are in USD or VND and are never converted: min_salary and sort=salary_desc need salary_currency and return 400 VALIDATION_ERROR without it. Never includes the question bank, evaluation weights, interview capacity or the reject reason.",
                 "produces": [
                     "application/json"
                 ],
@@ -7016,9 +7126,19 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "enum": [
+                            "USD",
+                            "VND"
+                        ],
+                        "type": "string",
+                        "description": "Only postings whose salary is in this currency; required with min_salary and sort=salary_desc",
+                        "name": "salary_currency",
+                        "in": "query"
+                    },
+                    {
                         "minimum": 0,
                         "type": "integer",
-                        "description": "Only postings whose maximum (or, when unset, minimum) salary is at least this number; salaries have no currency, so the number is compared as stored",
+                        "description": "Only postings whose maximum (or, when unset, minimum) salary is at least this amount in salary_currency; needs salary_currency",
                         "name": "min_salary",
                         "in": "query"
                     },
@@ -7028,7 +7148,7 @@ const docTemplate = `{
                             "salary_desc"
                         ],
                         "type": "string",
-                        "description": "Order of the results; the default is newest first",
+                        "description": "Order of the results; the default is newest first. salary_desc needs salary_currency",
                         "name": "sort",
                         "in": "query"
                     }
@@ -7576,7 +7696,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Recruiter only. Stores the JD PDF uploaded through POST /job-postings/documents (read again on the server) with the requirements confirmed in review. The posting is created pending but not yet submitted: generate its question bank, then submit it for Admin approval. The interviewer avatar must be one of the Recruiter's own avatars and the voice must be active. Trusted Origin required. Unknown fields reject the whole request. Requirement names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field, index (a requirement's position), reason}, when a name is shorter than 2 characters (C and R excepted), has no letter, is one repeated character, or is a link, e-mail address or phone number, or when a name or the note looks like a prompt injection. After a successful save, new requirement names that do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements; the save still succeeds, nothing is stored, and the check is skipped (no warning) when it is off, the AI provider is not configured, or it fails or times out.",
+                "description": "Recruiter only. Stores the JD PDF uploaded through POST /job-postings/documents (read again on the server) with the requirements confirmed in review. The posting is created pending but not yet submitted: generate its question bank, then submit it for Admin approval. The interviewer avatar must be one of the Recruiter's own avatars and the voice must be active. salary_min, salary_max and salary_currency (USD or VND) are required; amounts are never converted. Trusted Origin required. Unknown fields reject the whole request. Requirement names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field, index (a requirement's position), reason}, when a name is shorter than 2 characters (C and R excepted), has no letter, is one repeated character, or is a link, e-mail address or phone number, or when a name or the note looks like a prompt injection. After a successful save, new requirement names that do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements; the save still succeeds, nothing is stored, and the check is skipped (no warning) when it is off, the AI provider is not configured, or it fails or times out. Up to 5 excerpts of the JD or the location that look like contact details (Job Posting Policy rule JP-10) come back the same way in data.input_warnings.contact_details; this check needs no AI provider.",
                 "consumes": [
                     "application/json"
                 ],
@@ -7644,6 +7764,105 @@ const docTemplate = `{
                     },
                     "500": {
                         "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/job-postings/check-draft": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Recruiter only. AI reads the unsaved posting and lists what would make poor interview questions or what an Admin would reject: a requirement that is no skill or does not fit the job, a seniority the JD contradicts, an unsuitable note, and a salary, location or employment type that differs from the JD. An empty list means nothing was found. It only advises: nothing is stored or blocked, and a posting can be saved without it. 503 DRAFT_CHECK_UNAVAILABLE when the AI is not configured, fails or takes longer than 20 seconds. Input that a save would refuse is refused with the same errors. Trusted Origin required.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "job-postings"
+                ],
+                "summary": "Check a Job Posting with AI before saving it",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trusted frontend origin",
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "enum": [
+                            "en",
+                            "vi"
+                        ],
+                        "type": "string",
+                        "default": "en",
+                        "description": "Language of the reasons and suggestions",
+                        "name": "language",
+                        "in": "query"
+                    },
+                    {
+                        "description": "Unsaved Job Posting",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.CheckJobPostingDraftRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.DraftCheck"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
                         "schema": {
                             "$ref": "#/definitions/response.Envelope"
                         }
@@ -7746,7 +7965,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Recruiter only. Reads the uploaded PDF back, checks it (type, size, selectable text) and stores it. Returns the same document_id and raw_text as POST /job-postings/documents. Errors: INVALID_PDF (not uploaded yet, not yours, used, expired or not a readable PDF), PDF_TOO_LARGE, JD_TOO_SHORT, JD_TOO_LONG. Trusted Origin required.",
+                "description": "Recruiter only. Reads the uploaded PDF back, checks it (type, size, selectable text) and stores it. Returns the same document_id, raw_text and contact_details as POST /job-postings/documents. Errors: INVALID_PDF (not uploaded yet, not yours, used, expired or not a readable PDF), PDF_TOO_LARGE, JD_TOO_SHORT, JD_TOO_LONG. Trusted Origin required.",
                 "produces": [
                     "application/json"
                 ],
@@ -7824,7 +8043,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Deprecated: kept for clients already in the field; new clients use POST /job-postings/document-uploads. Recruiter only. Stores the PDF (up to 5 MB, with selectable text) and returns its document_id and the text read from it. Pass document_id to POST /job-postings, or to PATCH /job-postings/{id} on a rejected posting; pass raw_text to POST /job-postings/extract for suggestions. Trusted Origin required.",
+                "description": "Deprecated: kept for clients already in the field; new clients use POST /job-postings/document-uploads. Recruiter only. Stores the PDF (up to 5 MB, with selectable text) and returns its document_id, the text read from it and contact_details: up to 5 excerpts of that text that look like contact details (Job Posting Policy rule JP-10), a warning only. Pass document_id to POST /job-postings, or to PATCH /job-postings/{id} on a rejected posting; pass raw_text to POST /job-postings/extract for suggestions. Trusted Origin required.",
                 "consumes": [
                     "multipart/form-data"
                 ],
@@ -8297,7 +8516,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Recruiter only, while the posting is pending or rejected. Absent fields are unchanged; optional details may be cleared with null; unchanged values may be resent. document_id (a new PDF from POST /job-postings/documents) can change only on a rejected posting. Changing seniority, requirements or the JD while pending is refused once the question bank exists; on a rejected posting it clears the bank, which is regenerated after resubmitting. Saving does not resubmit. Requirement names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field, index (a requirement's position), reason}, when a name is shorter than 2 characters (C and R excepted), has no letter, is one repeated character, or is a link, e-mail address or phone number, or when a name or the note looks like a prompt injection. After a successful save, new requirement names that do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements; the save still succeeds, nothing is stored, and the check is skipped (no warning) when it is off, the AI provider is not configured, or it fails or times out. Only names the posting did not have before are checked for warnings. Trusted Origin required.",
+                "description": "Recruiter only, while the posting is pending or rejected. Absent fields are unchanged; optional details may be cleared with null; unchanged values may be resent. document_id (a new PDF from POST /job-postings/documents) can change only on a rejected posting. Changing seniority, requirements or the JD while pending is refused once the question bank exists; on a rejected posting it clears the bank, which is regenerated after resubmitting. Saving does not resubmit. Requirement names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field, index (a requirement's position), reason}, when a name is shorter than 2 characters (C and R excepted), has no letter, is one repeated character, or is a link, e-mail address or phone number, or when a name or the note looks like a prompt injection. After a successful save, new requirement names that do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements; the save still succeeds, nothing is stored, and the check is skipped (no warning) when it is off, the AI provider is not configured, or it fails or times out. Only names the posting did not have before are checked for warnings. data.input_warnings.contact_details lists up to 5 excerpts that look like contact details (Job Posting Policy rule JP-10) after an edit that changes the JD or the location. salary_min, salary_max and salary_currency (USD or VND) can change but not be null. Trusted Origin required.",
                 "consumes": [
                     "application/json"
                 ],
@@ -10951,7 +11170,10 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Recruiter only. Moves a rejected posting back to pending review and clears the rejection reason. Needs a non-empty question bank whose questions all have an active rubric and a valid expected answer (409 GRADING_CONFIG_INCOMPLETE otherwise) and a bank that covers every active evaluation metric (409 METRIC_COVERAGE_INCOMPLETE otherwise). Repeating it once the posting is pending review changes nothing; open or closed postings return 409. Trusted Origin required.",
+                "description": "Recruiter only. Moves a rejected posting back to pending review and clears the rejection reason and the policy rules it cites. The body names the version of the Job Posting Policy the Recruiter accepts, as in submit: 409 JOB_POSTING_POLICY_NOT_ACCEPTED when it is missing or not the current version. A posting without a salary range is refused with 400 VALIDATION_ERROR naming the missing fields. Needs a non-empty question bank whose questions all have an active rubric and a valid expected answer (409 GRADING_CONFIG_INCOMPLETE otherwise) and a bank that covers every active evaluation metric (409 METRIC_COVERAGE_INCOMPLETE otherwise). Repeating it once the posting is pending review changes nothing; open or closed postings return 409. Trusted Origin required.",
+                "consumes": [
+                    "application/json"
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -10974,6 +11196,15 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "description": "The accepted policy version",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.SubmitJobPostingRequest"
+                        }
                     }
                 ],
                 "responses": {
@@ -11125,7 +11356,10 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Recruiter only. Puts a pending posting in the Admin review queue. Needs a non-empty question bank in which every question has an active rubric you may use and a valid expected answer (409 GRADING_CONFIG_INCOMPLETE otherwise; GET /job-postings/{id}/questions lists what is missing), and whose questions can together cover every active evaluation metric within the interview question limit (409 METRIC_COVERAGE_INCOMPLETE otherwise; the same bank response names the missing metrics). Generating the bank never submits on its own, and changing a question afterwards withdraws the submission. Repeating it changes nothing; a rejected posting uses resubmit. Trusted Origin required.",
+                "description": "Recruiter only. Puts a pending posting in the Admin review queue. The body names the version of the Job Posting Policy the Recruiter accepts, which is stored with the submission: 409 JOB_POSTING_POLICY_NOT_ACCEPTED when it is missing or not the current version. A posting without a salary range is refused with 400 VALIDATION_ERROR naming the missing fields. Needs a non-empty question bank in which every question has an active rubric you may use and a valid expected answer (409 GRADING_CONFIG_INCOMPLETE otherwise; GET /job-postings/{id}/questions lists what is missing), and whose questions can together cover every active evaluation metric within the interview question limit (409 METRIC_COVERAGE_INCOMPLETE otherwise; the same bank response names the missing metrics). Generating the bank never submits on its own, and changing a question afterwards withdraws the submission. Repeating it changes nothing; a rejected posting uses resubmit. Trusted Origin required.",
+                "consumes": [
+                    "application/json"
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -11148,6 +11382,15 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "description": "The accepted policy version",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.SubmitJobPostingRequest"
+                        }
                     }
                 ],
                 "responses": {
@@ -16842,6 +17085,7 @@ const docTemplate = `{
                 "QUESTION_GENERATION_FAILED",
                 "INVALID_QUESTION_GENERATION_OUTPUT",
                 "QUESTION_BANK_UNAVAILABLE",
+                "DRAFT_CHECK_UNAVAILABLE",
                 "QUESTION_BANK_NOT_FOUND",
                 "QUESTION_BANK_STALE",
                 "QUESTION_BANK_ARCHIVED",
@@ -16892,6 +17136,7 @@ const docTemplate = `{
                 "JOB_POSTING_LIMIT_REACHED",
                 "JOB_POSTING_SALARY_INVALID",
                 "JOB_POSTING_SALARY_ORDER",
+                "JOB_POSTING_POLICY_NOT_ACCEPTED",
                 "JOB_POSTING_NOT_EDITABLE",
                 "JOB_POSTING_TEXT_LOCKED",
                 "JOB_POSTING_NOT_REJECTED",
@@ -17130,6 +17375,8 @@ const docTemplate = `{
                 "",
                 "",
                 "",
+                "",
+                "",
                 ""
             ],
             "x-enum-varnames": [
@@ -17183,6 +17430,7 @@ const docTemplate = `{
                 "CodeQuestionGenerationFailed",
                 "CodeInvalidQuestionGenerationOutput",
                 "CodeQuestionBankUnavailable",
+                "CodeDraftCheckUnavailable",
                 "CodeReusableQuestionNotFound",
                 "CodeQuestionBankStale",
                 "CodeQuestionBankArchived",
@@ -17233,6 +17481,7 @@ const docTemplate = `{
                 "CodeJobPostingLimitReached",
                 "CodeJobPostingSalaryInvalid",
                 "CodeJobPostingSalaryOrder",
+                "CodeJobPostingPolicyNotAccepted",
                 "CodeJobPostingNotEditable",
                 "CodeJobPostingTextLocked",
                 "CodeJobPostingNotRejected",
@@ -17381,6 +17630,46 @@ const docTemplate = `{
                 "voice_interrupt_enabled": {
                     "description": "VoiceInterrupt lets a practice Candidate interrupt the interviewer by voice through Azure Voice Live\n(KAN-419). Off by default: it spends Voice Live audio.",
                     "type": "boolean"
+                }
+            }
+        },
+        "domain.AIReviewSummary": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "description": "CreatedAt is set when the review is stored.",
+                    "type": "string"
+                },
+                "field_comparison": {
+                    "description": "FieldComparison holds every field of ReviewFields, in its order.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.FieldComparison"
+                    }
+                },
+                "jd_truncated": {
+                    "description": "JDTruncated is true when the JD is longer than the part the AI read; the Admin reads the rest.",
+                    "type": "boolean"
+                },
+                "language": {
+                    "description": "Language is the interface language the summary and the suggestions are written in: \"en\" or \"vi\".",
+                    "type": "string"
+                },
+                "policy_checks": {
+                    "description": "PolicyChecks holds every rule of the policy, in its order.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.PolicyCheck"
+                    }
+                },
+                "policy_version": {
+                    "type": "string"
+                },
+                "recommendation": {
+                    "type": "string"
+                },
+                "summary": {
+                    "type": "string"
                 }
             }
         },
@@ -18212,6 +18501,13 @@ const docTemplate = `{
                 "required_skill_count": {
                     "type": "integer"
                 },
+                "salary_currency": {
+                    "type": "string",
+                    "enum": [
+                        "USD",
+                        "VND"
+                    ]
+                },
                 "salary_max": {
                     "type": "integer"
                 },
@@ -18284,6 +18580,13 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/domain.BoardRequirement"
                     }
+                },
+                "salary_currency": {
+                    "type": "string",
+                    "enum": [
+                        "USD",
+                        "VND"
+                    ]
                 },
                 "salary_max": {
                     "type": "integer"
@@ -19287,6 +19590,12 @@ const docTemplate = `{
         "domain.Document": {
             "type": "object",
             "properties": {
+                "contact_details": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "document_id": {
                     "type": "string"
                 },
@@ -19313,6 +19622,48 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.DraftCheck": {
+            "type": "object",
+            "properties": {
+                "issues": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.DraftIssue"
+                    }
+                }
+            }
+        },
+        "domain.DraftIssue": {
+            "type": "object",
+            "properties": {
+                "field": {
+                    "type": "string",
+                    "enum": [
+                        "requirement",
+                        "seniority_level",
+                        "refinement_note",
+                        "salary",
+                        "location",
+                        "employment_type"
+                    ]
+                },
+                "jd_value": {
+                    "description": "JDValue is what the JD says instead, word for word; only for salary, location and employment_type, and\nempty when the AI gave no exact quote.",
+                    "type": "string"
+                },
+                "reason": {
+                    "description": "Reason and Suggestion are written by the AI in the requested language; for the other fields.",
+                    "type": "string"
+                },
+                "requirement": {
+                    "description": "Requirement is the name of the requirement, as sent; only for field \"requirement\".",
+                    "type": "string"
+                },
+                "suggestion": {
                     "type": "string"
                 }
             }
@@ -19372,13 +19723,22 @@ const docTemplate = `{
                         "type": "object"
                     }
                 },
+                "requirements_checked": {
+                    "description": "RequirementsChecked changes nothing by itself: true when POST /job-postings/check-draft already read these\nrequirement names, so the save does not warn about them again.",
+                    "type": "boolean"
+                },
+                "salary_currency": {
+                    "type": "string",
+                    "enum": [
+                        "USD",
+                        "VND"
+                    ]
+                },
                 "salary_max": {
-                    "type": "integer",
-                    "x-nullable": true
+                    "type": "integer"
                 },
                 "salary_min": {
-                    "type": "integer",
-                    "x-nullable": true
+                    "type": "integer"
                 },
                 "seniority_level": {
                     "type": "string",
@@ -19761,6 +20121,9 @@ const docTemplate = `{
                 "published_at": {
                     "type": "string"
                 },
+                "salary_currency": {
+                    "type": "string"
+                },
                 "salary_max": {
                     "type": "integer"
                 },
@@ -20108,6 +20471,23 @@ const docTemplate = `{
                 }
             }
         },
+        "domain.FieldComparison": {
+            "type": "object",
+            "properties": {
+                "field": {
+                    "type": "string"
+                },
+                "jd_value": {
+                    "type": "string"
+                },
+                "posting_value": {
+                    "type": "string"
+                },
+                "result": {
+                    "type": "string"
+                }
+            }
+        },
         "domain.FinalReview": {
             "type": "object",
             "properties": {
@@ -20450,8 +20830,15 @@ const docTemplate = `{
         "domain.InputWarnings": {
             "type": "object",
             "properties": {
+                "contact_details": {
+                    "description": "ContactDetails lists up to MaxContactDetails excerpts of the JD or the location that look like contact\ndetails, which rule JP-10 of the Job Posting Policy does not allow. Filled after a create and after an\nedit that changed the JD or the location. It only warns: the check can be wrong, and an Admin decides.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "unrecognized_requirements": {
-                    "description": "UnrecognizedRequirements lists requirement names, as saved, that do not look like a real skill,\ntechnology, tool or domain.",
+                    "description": "UnrecognizedRequirements lists requirement names, as saved, that do not look like a real skill,\ntechnology, tool or domain. The AI check behind it can be off or unavailable; the list is then empty.",
                     "type": "array",
                     "items": {
                         "type": "string"
@@ -20662,7 +21049,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "input_warnings": {
-                    "description": "InputWarnings is set only in the response of a create or an edit, and only when the plausibility check\nfound something. It is never stored and never part of a later read.",
+                    "description": "InputWarnings is set only in the response of a create or an edit, and only when a check found something.\nIt is never stored and never part of a later read.",
                     "allOf": [
                         {
                             "$ref": "#/definitions/domain.InputWarnings"
@@ -20688,6 +21075,13 @@ const docTemplate = `{
                 "reject_reason": {
                     "type": "string"
                 },
+                "reject_rule_ids": {
+                    "description": "RejectRuleIDs are the Job Posting Policy rules the active rejection cites; empty otherwise.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "required_avatar": {
                     "$ref": "#/definitions/domain.Ref"
                 },
@@ -20705,6 +21099,10 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "review_withdrawn_at": {
+                    "type": "string"
+                },
+                "salary_currency": {
+                    "description": "SalaryCurrency is USD or VND. Amounts are never converted.",
                     "type": "string"
                 },
                 "salary_max": {
@@ -21209,6 +21607,27 @@ const docTemplate = `{
                 },
                 "size_bytes": {
                     "type": "integer"
+                }
+            }
+        },
+        "domain.PolicyCheck": {
+            "type": "object",
+            "properties": {
+                "evidence": {
+                    "description": "Evidence is a quote that was found in the posting, or empty.",
+                    "type": "string"
+                },
+                "rule_id": {
+                    "type": "string"
+                },
+                "severity": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "suggestion": {
+                    "type": "string"
                 }
             }
         },
@@ -22472,6 +22891,14 @@ const docTemplate = `{
         "domain.ReviewPosting": {
             "type": "object",
             "properties": {
+                "ai_review": {
+                    "description": "AIReview is the latest AI review of this submission; null when none was run.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.AIReviewSummary"
+                        }
+                    ]
+                },
                 "company_name": {
                     "type": "string"
                 },
@@ -22533,7 +22960,20 @@ const docTemplate = `{
                 "last_reject_reason": {
                     "type": "string"
                 },
+                "last_reject_rule_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "location": {
+                    "type": "string"
+                },
+                "policy_accepted_at": {
+                    "type": "string"
+                },
+                "policy_accepted_version": {
+                    "description": "PolicyAcceptedVersion and PolicyAcceptedAt record the Recruiter's agreement to the Job Posting Policy at\nthe last submission; null for postings submitted before the policy existed.",
                     "type": "string"
                 },
                 "questions": {
@@ -22556,6 +22996,13 @@ const docTemplate = `{
                 "reject_reason": {
                     "type": "string"
                 },
+                "reject_rule_ids": {
+                    "description": "RejectRuleIDs are the policy rules the active rejection cites; LastRejectRuleIDs are those of the most\nrecent rejection, kept across resubmissions. Both are empty for rejections made before the policy.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "required_avatar": {
                     "$ref": "#/definitions/domain.NamedRef"
                 },
@@ -22571,6 +23018,10 @@ const docTemplate = `{
                 "review_submitted": {
                     "description": "ReviewSubmitted is false while the Recruiter is still preparing a pending posting.",
                     "type": "boolean"
+                },
+                "salary_currency": {
+                    "description": "SalaryCurrency is USD or VND. Amounts are never converted.",
+                    "type": "string"
                 },
                 "salary_max": {
                     "type": "integer"
@@ -23415,16 +23866,16 @@ const docTemplate = `{
         "domain.TurnKind": {
             "type": "string",
             "enum": [
+                "reverse",
                 "core",
                 "follow_up",
-                "greeting",
-                "reverse"
+                "greeting"
             ],
             "x-enum-varnames": [
+                "TurnReverse",
                 "TurnCore",
                 "TurnFollowUp",
-                "TurnGreeting",
-                "TurnReverse"
+                "TurnGreeting"
             ]
         },
         "domain.Type": {
@@ -24214,6 +24665,54 @@ const docTemplate = `{
                 }
             }
         },
+        "handler.CheckJobPostingDraftRequest": {
+            "type": "object",
+            "required": [
+                "raw_text",
+                "requirements",
+                "seniority_level",
+                "title"
+            ],
+            "properties": {
+                "employment_type": {
+                    "type": "string"
+                },
+                "location": {
+                    "type": "string"
+                },
+                "raw_text": {
+                    "type": "string"
+                },
+                "refinement_note": {
+                    "type": "string"
+                },
+                "requirements": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.PostingRequirement"
+                    }
+                },
+                "salary_currency": {
+                    "type": "string",
+                    "enum": [
+                        "USD",
+                        "VND"
+                    ]
+                },
+                "salary_max": {
+                    "type": "integer"
+                },
+                "salary_min": {
+                    "type": "integer"
+                },
+                "seniority_level": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
         "handler.CreateInterviewRequest": {
             "type": "object",
             "properties": {
@@ -24253,6 +24752,9 @@ const docTemplate = `{
                 "required_avatar_id",
                 "required_voice_id",
                 "requirements",
+                "salary_currency",
+                "salary_max",
+                "salary_min",
                 "seniority_level",
                 "title"
             ],
@@ -24288,6 +24790,17 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/domain.PostingRequirement"
                     }
+                },
+                "requirements_checked": {
+                    "description": "RequirementsChecked is true when POST /job-postings/check-draft already read these requirement names, so\nthe save does not warn about them again.",
+                    "type": "boolean"
+                },
+                "salary_currency": {
+                    "type": "string",
+                    "enum": [
+                        "USD",
+                        "VND"
+                    ]
                 },
                 "salary_max": {
                     "type": "integer"
@@ -24945,11 +25458,23 @@ const docTemplate = `{
         "handler.RejectPostingRequest": {
             "type": "object",
             "required": [
-                "reject_reason"
+                "reject_reason",
+                "rule_ids"
             ],
             "properties": {
                 "reject_reason": {
                     "type": "string"
+                },
+                "rule_ids": {
+                    "description": "RuleIDs are the Job Posting Policy rules the posting breaks, 1 to 15.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "JP-08",
+                        "JP-10"
+                    ]
                 }
             }
         },
@@ -25317,6 +25842,19 @@ const docTemplate = `{
                 },
                 "text": {
                     "type": "string"
+                }
+            }
+        },
+        "handler.SubmitJobPostingRequest": {
+            "type": "object",
+            "required": [
+                "policy_version"
+            ],
+            "properties": {
+                "policy_version": {
+                    "description": "PolicyVersion is the version the Recruiter read and accepted; it must be the current one.",
+                    "type": "string",
+                    "example": "1.0"
                 }
             }
         },
