@@ -165,7 +165,7 @@ func (r *Repository) Create(ctx context.Context, recruiterID uuid.UUID, input do
 			return err
 		}
 		record = domain.Record{ContentPath: input.ContentPath, StoredText: &input.RawText, JobPosting: domain.JobPosting{
-			ID: row.ID, Title: input.Title, Status: domain.StatusPending, SeniorityLevel: input.SeniorityLevel,
+			ID: row.ID, Title: input.Title, Status: domain.StatusPending, RejectRuleIDs: []string{}, SeniorityLevel: input.SeniorityLevel,
 			Requirements: input.Requirements, RefinementNote: input.RefinementNote, Location: input.Location, EmploymentType: input.EmploymentType,
 			SalaryMin: input.SalaryMin, SalaryMax: input.SalaryMax, SalaryCurrency: input.SalaryCurrency, InterviewDuration: input.InterviewDuration,
 			TargetQuestionCount: input.TargetQuestionCount, EarlyStopRun: input.EarlyStopRun,
@@ -219,7 +219,7 @@ func (r *Repository) Get(ctx context.Context, recruiterID, id uuid.UUID) (domain
 		return domain.Record{}, persistenceError(err)
 	}
 	record := domain.Record{ContentPath: storedPath(row.ContentPath), StoredText: row.RawText, JobPosting: domain.JobPosting{
-		ID: row.ID, Title: row.Title, Status: domain.Status(row.Status), RejectReason: row.RejectReason,
+		ID: row.ID, Title: row.Title, Status: domain.Status(row.Status), RejectReason: row.RejectReason, RejectRuleIDs: append([]string{}, row.RejectRuleIds...),
 		SeniorityLevel: domain.Level(row.LevelName), RefinementNote: row.RefinementNote, ReviewSubmitted: row.ReviewSubmitted,
 		ReviewWithdrawnAt: timePtr(row.ReviewWithdrawnAt),
 		Location:          row.Location, EmploymentType: row.EmploymentType,
@@ -323,27 +323,28 @@ func (r *Repository) Update(ctx context.Context, recruiterID, id uuid.UUID, patc
 }
 
 // Submit sends a prepared pending posting to the Admin queue. Resubmit does the same for a rejected
-// posting and clears the rejection reason. Both need a non-empty question bank; repeating either
+// posting and clears the rejection reason and its rules. Both need a salary and a non-empty question bank,
+// and store policyVersion as the Job Posting Policy version accepted with this submission; repeating either
 // once the posting is in the queue changes nothing.
-func (r *Repository) Submit(ctx context.Context, recruiterID, id uuid.UUID) error {
-	_, err := r.SubmitChanged(ctx, recruiterID, id)
+func (r *Repository) Submit(ctx context.Context, recruiterID, id uuid.UUID, policyVersion string) error {
+	_, err := r.SubmitChanged(ctx, recruiterID, id, policyVersion)
 	return err
 }
 
-func (r *Repository) Resubmit(ctx context.Context, recruiterID, id uuid.UUID) error {
-	_, err := r.ResubmitChanged(ctx, recruiterID, id)
+func (r *Repository) Resubmit(ctx context.Context, recruiterID, id uuid.UUID, policyVersion string) error {
+	_, err := r.ResubmitChanged(ctx, recruiterID, id, policyVersion)
 	return err
 }
 
 // SubmitChanged is Submit that also reports whether this call sent the posting to the Admin queue. Submitting a
 // posting that is already in the queue succeeds and reports false.
-func (r *Repository) SubmitChanged(ctx context.Context, recruiterID, id uuid.UUID) (bool, error) {
-	return r.submit(ctx, recruiterID, id, domain.StatusPending)
+func (r *Repository) SubmitChanged(ctx context.Context, recruiterID, id uuid.UUID, policyVersion string) (bool, error) {
+	return r.submit(ctx, recruiterID, id, policyVersion, domain.StatusPending)
 }
 
 // ResubmitChanged is Resubmit that also reports whether this call sent the posting to the Admin queue.
-func (r *Repository) ResubmitChanged(ctx context.Context, recruiterID, id uuid.UUID) (bool, error) {
-	return r.submit(ctx, recruiterID, id, domain.StatusRejected)
+func (r *Repository) ResubmitChanged(ctx context.Context, recruiterID, id uuid.UUID, policyVersion string) (bool, error) {
+	return r.submit(ctx, recruiterID, id, policyVersion, domain.StatusRejected)
 }
 
 // SubmissionNotice reads the posting and the Admin addresses the review email needs.
@@ -377,7 +378,7 @@ func (r *Repository) Withdraw(ctx context.Context, recruiterID, id uuid.UUID) er
 }
 
 // submit sends a posting that is in status from and reports whether it changed anything.
-func (r *Repository) submit(ctx context.Context, recruiterID, id uuid.UUID, from domain.Status) (bool, error) {
+func (r *Repository) submit(ctx context.Context, recruiterID, id uuid.UUID, policyVersion string, from domain.Status) (bool, error) {
 	changed := false
 	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		q := r.queries.WithTx(tx)
@@ -395,6 +396,15 @@ func (r *Repository) submit(ctx context.Context, recruiterID, id uuid.UUID, from
 			return domain.ErrResubmitRequired
 		case status == domain.StatusPending && from == domain.StatusRejected:
 			return domain.ErrNotRejected
+		}
+		// Checked once the posting is known to be the Recruiter's and ready to be sent: another Recruiter's posting
+		// stays not found, and repeating a submit that already reached the queue succeeds above.
+		if err := domain.CheckPolicyVersion(policyVersion); err != nil {
+			return err
+		}
+		// A posting created before salaries were required may have none; it needs one to be reviewed.
+		if err := domain.SalaryRequired(domain.MissingAmounts(current.SalaryMin, current.SalaryMax)...); err != nil {
+			return err
 		}
 		count, err := q.CountCoreQuestions(ctx, current.JdID)
 		if err != nil {
@@ -431,7 +441,7 @@ func (r *Repository) submit(ctx context.Context, recruiterID, id uuid.UUID, from
 		if _, _, err := checkReferences(ctx, q, recruiterID, &current.RequiredAvatarID, &current.RequiredVoiceID); err != nil {
 			return err
 		}
-		if err := q.SubmitPosting(ctx, SubmitPostingParams{ID: id, RecruiterID: recruiterID}); err != nil {
+		if err := q.SubmitPosting(ctx, SubmitPostingParams{ID: id, RecruiterID: recruiterID, PolicyVersion: policyVersion}); err != nil {
 			return err
 		}
 		changed = true

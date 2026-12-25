@@ -101,10 +101,12 @@ type Ref struct {
 // uploaded PDF (or the stored text of a posting created before PDF upload); HasDocument is true
 // when the JD is a PDF, which GET /job-postings/{id}/document opens.
 type JobPosting struct {
-	ID             uuid.UUID            `json:"id"`
-	Title          string               `json:"title"`
-	Status         Status               `json:"status"`
-	RejectReason   *string              `json:"reject_reason"`
+	ID           uuid.UUID `json:"id"`
+	Title        string    `json:"title"`
+	Status       Status    `json:"status"`
+	RejectReason *string   `json:"reject_reason"`
+	// RejectRuleIDs are the Job Posting Policy rules the active rejection cites; empty otherwise.
+	RejectRuleIDs  []string             `json:"reject_rule_ids"`
 	RawText        string               `json:"raw_text"`
 	HasDocument    bool                 `json:"has_document"`
 	SeniorityLevel Level                `json:"seniority_level"`

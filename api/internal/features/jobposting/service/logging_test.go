@@ -11,6 +11,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/jobposting/domain"
 	roleprofiledomain "github.com/cog-forge/rolecue/api/internal/features/roleprofile/domain"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
+	"github.com/cog-forge/rolecue/api/internal/pkg/postingpolicy"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
@@ -74,7 +75,7 @@ func TestSubmitAndResubmitLogTheStatusMove(t *testing.T) {
 
 	ctx, logs := observedContext()
 	repo := &fakeRepository{record: domain.Record{StoredText: &text, JobPosting: domain.JobPosting{ID: id, Status: domain.StatusPending}}}
-	if _, err := newService(t, repo, newStore()).Submit(ctx, recruiter, recruiterRole, id); err != nil {
+	if _, err := newService(t, repo, newStore()).Submit(ctx, recruiter, recruiterRole, id, postingpolicy.Version()); err != nil {
 		t.Fatal(err)
 	}
 	assertFields(t, onlyLog(t, logs, "job posting submitted"), map[string]string{
@@ -84,7 +85,7 @@ func TestSubmitAndResubmitLogTheStatusMove(t *testing.T) {
 
 	ctx, logs = observedContext()
 	repo = &fakeRepository{record: domain.Record{StoredText: &text, JobPosting: domain.JobPosting{ID: id, Status: domain.StatusRejected}}}
-	if _, err := newService(t, repo, newStore()).Resubmit(ctx, recruiter, recruiterRole, id); err != nil {
+	if _, err := newService(t, repo, newStore()).Resubmit(ctx, recruiter, recruiterRole, id, postingpolicy.Version()); err != nil {
 		t.Fatal(err)
 	}
 	assertFields(t, onlyLog(t, logs, "job posting resubmitted"), map[string]string{

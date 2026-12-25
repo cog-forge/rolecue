@@ -39,7 +39,7 @@ func TestApproveWithOneCoreQuestion(t *testing.T) {
 func TestRejectSubmittedPostingWithEmptyBank(t *testing.T) {
 	repo := postingIn(domain.PostingStatusPending)
 	repo.posting.CoreQuestionCount = 0
-	got, err := newService(t, repo).Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, "Add questions")
+	got, err := newService(t, repo).Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, "Add questions", citedRules)
 	if err != nil || got.Status != domain.PostingStatusRejected {
 		t.Fatalf("status=%s err=%v", got.Status, err)
 	}
@@ -63,7 +63,7 @@ func TestDecisionRequiresSubmission(t *testing.T) {
 			return err
 		},
 		"reject": func(s *Service, id uuid.UUID) error {
-			_, err := s.Reject(context.Background(), uuid.New(), "admin", id, "Not yet")
+			_, err := s.Reject(context.Background(), uuid.New(), "admin", id, "Not yet", citedRules)
 			return err
 		},
 	} {
@@ -89,7 +89,7 @@ func TestApproveNeedsCompleteGrading(t *testing.T) {
 	if repo.posting.Status != domain.PostingStatusPending || logs.Len() != 0 {
 		t.Fatal("a posting with incomplete grading was approved or audited")
 	}
-	if _, err := newService(t, repo).Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, "needs work"); err != nil {
+	if _, err := newService(t, repo).Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, "needs work", citedRules); err != nil {
 		t.Fatalf("rejecting must not depend on grading: %v", err)
 	}
 }

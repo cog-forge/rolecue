@@ -33,8 +33,10 @@ type Repository interface {
 	Quota(ctx context.Context, recruiterID uuid.UUID) (domain.Quota, error)
 	Get(ctx context.Context, recruiterID, id uuid.UUID) (domain.Record, error)
 	Update(ctx context.Context, recruiterID, id uuid.UUID, patch domain.Edit, document *domain.NewDocument) error
-	Submit(ctx context.Context, recruiterID, id uuid.UUID) error
-	Resubmit(ctx context.Context, recruiterID, id uuid.UUID) error
+	// Submit and Resubmit refuse a policyVersion that is not the current Job Posting Policy, and store it with
+	// the submission.
+	Submit(ctx context.Context, recruiterID, id uuid.UUID, policyVersion string) error
+	Resubmit(ctx context.Context, recruiterID, id uuid.UUID, policyVersion string) error
 	Withdraw(ctx context.Context, recruiterID, id uuid.UUID) error
 }
 
@@ -306,13 +308,14 @@ func (s *Service) Update(ctx context.Context, recruiterID uuid.UUID, role string
 	return posting, nil
 }
 
-// Submit sends the Recruiter's prepared posting for Admin review. Saving an edit or generating the
-// question bank never does this on its own. Repeating it is safe.
-func (s *Service) Submit(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error) {
+// Submit sends the Recruiter's prepared posting for Admin review. policyVersion is the Job Posting Policy
+// version the Recruiter accepted; the repository refuses any other than the current one. Saving an edit or
+// generating the question bank never submits on its own. Repeating it is safe.
+func (s *Service) Submit(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID, policyVersion string) (domain.JobPosting, error) {
 	if err := requireRecruiter(role); err != nil {
 		return domain.JobPosting{}, err
 	}
-	changed, err := s.submitReporting(ctx, recruiterID, id, false)
+	changed, err := s.submitReporting(ctx, recruiterID, id, policyVersion, false)
 	if err != nil {
 		return domain.JobPosting{}, err
 	}
@@ -338,13 +341,14 @@ func logSubmitted(ctx context.Context, op, message string, recruiterID, id uuid.
 		zap.String("to_status", string(domain.StatusPending)))
 }
 
-// Resubmit sends the Recruiter's rejected posting back for Admin review, clearing the old
-// rejection reason. Saving an edit never does this on its own. Repeating it is safe.
-func (s *Service) Resubmit(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error) {
+// Resubmit sends the Recruiter's rejected posting back for Admin review, clearing the old rejection
+// reason and the rules it cites. Like Submit it needs the current policy version. Saving an edit never does
+// this on its own. Repeating it is safe.
+func (s *Service) Resubmit(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID, policyVersion string) (domain.JobPosting, error) {
 	if err := requireRecruiter(role); err != nil {
 		return domain.JobPosting{}, err
 	}
-	changed, err := s.submitReporting(ctx, recruiterID, id, true)
+	changed, err := s.submitReporting(ctx, recruiterID, id, policyVersion, true)
 	if err != nil {
 		return domain.JobPosting{}, err
 	}

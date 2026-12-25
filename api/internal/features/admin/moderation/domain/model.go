@@ -76,42 +76,115 @@ type QuestionCommentResult struct {
 	AdminComment *string   `json:"admin_comment"`
 }
 
-type AIReviewDimension struct {
-	Status  string `json:"status"`
-	Summary string `json:"summary"`
+// Decision is an Admin's approval or rejection of a submitted posting.
+type Decision struct {
+	AdminID uuid.UUID
+	// Status is the posting's new status: open for an approval, rejected for a rejection.
+	Status PostingStatus
+	// Reason and RuleIDs are the text and the policy rules of a rejection; an approval has neither.
+	Reason  *string
+	RuleIDs []string
 }
 
+// Recommendation is computed by the backend from the rule results; the model never sets it.
+const (
+	RecommendApprove = "approve_recommended"
+	RecommendReview  = "needs_review"
+	RecommendReject  = "reject_recommended"
+)
+
+// Results of one policy rule in an AI review.
+const (
+	CheckPass      = "pass"
+	CheckWarning   = "warning"
+	CheckViolation = "violation"
+	// CheckInsufficientData: the posting or the JD does not hold what the rule needs.
+	CheckInsufficientData = "insufficient_data"
+	// CheckUnchecked: the model returned no usable result for the rule. It never counts as a pass.
+	CheckUnchecked = "unchecked"
+)
+
+// Results of comparing one field of the posting with the JD.
+const (
+	CompareMatch             = "match"
+	CompareMismatch          = "mismatch"
+	CompareNotInJD           = "not_in_jd"
+	CompareDifferentCurrency = "different_currency"
+	CompareUnchecked         = "unchecked"
+)
+
+// ReviewFields are the compared fields, in the order they are returned.
+var ReviewFields = []string{"title", "seniority_level", "salary", "location", "employment_type", "company"}
+
+// PolicyCheck is the result of one Job Posting Policy rule.
+type PolicyCheck struct {
+	RuleID   string `json:"rule_id"`
+	Severity string `json:"severity"`
+	Status   string `json:"status"`
+	// Evidence is a quote that was found in the posting, or empty.
+	Evidence   string `json:"evidence"`
+	Suggestion string `json:"suggestion"`
+}
+
+// FieldComparison sets one field of the posting beside what the JD says about it.
+type FieldComparison struct {
+	Field        string `json:"field"`
+	PostingValue string `json:"posting_value"`
+	JDValue      string `json:"jd_value"`
+	Result       string `json:"result"`
+}
+
+// AIReviewTimeout bounds one AI review, fallback providers included. The Admin waits for it on the page.
+const AIReviewTimeout = 90 * time.Second
+
+// AIReviewSummary is one AI review of a submitted posting. It only advises: the Admin decides.
 type AIReviewSummary struct {
-	Recommendation string            `json:"recommendation"`
-	Summary        string            `json:"summary"`
-	Consistency    AIReviewDimension `json:"consistency"`
-	Correctness    AIReviewDimension `json:"correctness"`
-	LevelAlignment AIReviewDimension `json:"level_alignment"`
-	Strengths      []string          `json:"strengths"`
-	Concerns       []string          `json:"concerns"`
+	Recommendation string `json:"recommendation"`
+	Summary        string `json:"summary"`
+	// Language is the interface language the summary and the suggestions are written in: "en" or "vi".
+	Language      string `json:"language"`
+	PolicyVersion string `json:"policy_version"`
+	// PolicyChecks holds every rule of the policy, in its order.
+	PolicyChecks []PolicyCheck `json:"policy_checks"`
+	// FieldComparison holds every field of ReviewFields, in its order.
+	FieldComparison []FieldComparison `json:"field_comparison"`
+	// JDTruncated is true when the JD is longer than the part the AI read; the Admin reads the rest.
+	JDTruncated bool `json:"jd_truncated"`
+	// CreatedAt is set when the review is stored.
+	CreatedAt time.Time `json:"created_at"`
 }
 
 type ReviewPosting struct {
-	CompanyName       *string                          `json:"company_name"`
-	CompanyWebsite    *string                          `json:"company_website"`
-	SeniorityLevel    string                           `json:"seniority_level"`
-	RefinementNote    string                           `json:"refinement_note"`
-	Requirements      []Requirement                    `json:"requirements"`
-	Evaluation        *evaluationdomain.PostingWeights `json:"evaluation"`
-	ID                uuid.UUID                        `json:"id"`
-	Title             string                           `json:"title"`
-	Status            PostingStatus                    `json:"status"`
-	RejectReason      *string                          `json:"reject_reason"`
-	LastRejectReason  *string                          `json:"last_reject_reason"`
-	SubmissionCount   int32                            `json:"submission_count"`
-	IsResubmission    bool                             `json:"is_resubmission"`
-	Recruiter         Recruiter                        `json:"recruiter"`
-	Location          *string                          `json:"location"`
-	EmploymentType    *string                          `json:"employment_type"`
-	SalaryMin         *int32                           `json:"salary_min"`
-	SalaryMax         *int32                           `json:"salary_max"`
-	InterviewSlot     *int32                           `json:"interview_slot"`
-	InterviewDuration *int32                           `json:"interview_duration"`
+	CompanyName      *string                          `json:"company_name"`
+	CompanyWebsite   *string                          `json:"company_website"`
+	SeniorityLevel   string                           `json:"seniority_level"`
+	RefinementNote   string                           `json:"refinement_note"`
+	Requirements     []Requirement                    `json:"requirements"`
+	Evaluation       *evaluationdomain.PostingWeights `json:"evaluation"`
+	ID               uuid.UUID                        `json:"id"`
+	Title            string                           `json:"title"`
+	Status           PostingStatus                    `json:"status"`
+	RejectReason     *string                          `json:"reject_reason"`
+	LastRejectReason *string                          `json:"last_reject_reason"`
+	// RejectRuleIDs are the policy rules the active rejection cites; LastRejectRuleIDs are those of the most
+	// recent rejection, kept across resubmissions. Both are empty for rejections made before the policy.
+	RejectRuleIDs     []string `json:"reject_rule_ids"`
+	LastRejectRuleIDs []string `json:"last_reject_rule_ids"`
+	// PolicyAcceptedVersion and PolicyAcceptedAt record the Recruiter's agreement to the Job Posting Policy at
+	// the last submission; null for postings submitted before the policy existed.
+	PolicyAcceptedVersion *string    `json:"policy_accepted_version"`
+	PolicyAcceptedAt      *time.Time `json:"policy_accepted_at"`
+	SubmissionCount       int32      `json:"submission_count"`
+	IsResubmission        bool       `json:"is_resubmission"`
+	Recruiter             Recruiter  `json:"recruiter"`
+	Location              *string    `json:"location"`
+	EmploymentType        *string    `json:"employment_type"`
+	SalaryMin             *int32     `json:"salary_min"`
+	SalaryMax             *int32     `json:"salary_max"`
+	// SalaryCurrency is USD or VND. Amounts are never converted.
+	SalaryCurrency    string `json:"salary_currency"`
+	InterviewSlot     *int32 `json:"interview_slot"`
+	InterviewDuration *int32 `json:"interview_duration"`
 	// EarlyStopRun is the Recruiter's early stop: null for the default (3), -1 for off.
 	EarlyStopRun   *int32    `json:"early_stop_run"`
 	RequiredAvatar *NamedRef `json:"required_avatar"`
@@ -140,6 +213,8 @@ type ReviewPosting struct {
 	GradingIncompleteCount int64 `json:"grading_incomplete_count"`
 	// ReviewSubmitted is false while the Recruiter is still preparing a pending posting.
 	ReviewSubmitted bool `json:"review_submitted"`
+	// AIReview is the latest AI review of this submission; null when none was run.
+	AIReview *AIReviewSummary `json:"ai_review"`
 	// WeightsConfigured is false when the Recruiter set no evaluation weights, so the posting will
 	// be scored with the default weights. It is informational and does not block approval.
 	WeightsConfigured bool `json:"weights_configured"`

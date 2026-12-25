@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/jobposting/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/postingpolicy"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
 	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
@@ -28,6 +29,7 @@ type fakeRepository struct {
 	filter                                                                      domain.ListFilter
 	patch                                                                       domain.Edit
 	document                                                                    *domain.NewDocument
+	policyVersion                                                               string
 }
 
 // RecordUpload keeps the grant; grants stays nil in tests that do not exercise ownership.
@@ -111,9 +113,9 @@ func (f *fakeRepository) Update(_ context.Context, recruiterID, _ uuid.UUID, pat
 }
 
 // Resubmit behaves like the SQL: rejected becomes pending without its reason, pending stays.
-func (f *fakeRepository) Resubmit(_ context.Context, recruiterID, _ uuid.UUID) error {
+func (f *fakeRepository) Resubmit(_ context.Context, recruiterID, _ uuid.UUID, policyVersion string) error {
 	f.resubmitCalls++
-	f.recruiter = recruiterID
+	f.recruiter, f.policyVersion = recruiterID, policyVersion
 	if f.err != nil {
 		return f.err
 	}
@@ -261,7 +263,7 @@ func TestNonRecruitersAreForbidden(t *testing.T) {
 			assertCode(t, err, apperror.CodeForbidden)
 			_, err = s.Update(ctx, uuid.New(), role, id, domain.Edit{})
 			assertCode(t, err, apperror.CodeForbidden)
-			_, err = s.Resubmit(ctx, uuid.New(), role, id)
+			_, err = s.Resubmit(ctx, uuid.New(), role, id, postingpolicy.Version())
 			assertCode(t, err, apperror.CodeForbidden)
 			_, err = s.Document(ctx, uuid.New(), role, id)
 			assertCode(t, err, apperror.CodeForbidden)
@@ -279,6 +281,6 @@ func (f *fakeRepository) Withdraw(_ context.Context, recruiterID, _ uuid.UUID) e
 	return f.err
 }
 
-func (f *fakeRepository) Submit(ctx context.Context, recruiterID, id uuid.UUID) error {
-	return f.Resubmit(ctx, recruiterID, id)
+func (f *fakeRepository) Submit(ctx context.Context, recruiterID, id uuid.UUID, policyVersion string) error {
+	return f.Resubmit(ctx, recruiterID, id, policyVersion)
 }

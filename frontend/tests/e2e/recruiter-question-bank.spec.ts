@@ -74,6 +74,7 @@ async function mockBank(
     employment_type: null,
     salary_min: null,
     salary_max: null,
+    salary_currency: "USD",
     interview_duration: null,
     interview_slot: null,
     required_avatar: null,
@@ -268,7 +269,12 @@ test("recruiter reviews generated questions, edits and explicitly submits", asyn
     review.getByText("Default criteria · equal weights"),
   ).toBeVisible();
   expect(api.submissions()).toBe(0);
-  await review.getByRole("button", { name: "Submit for approval" }).click();
+  const send = review.getByRole("button", { name: "Submit for approval" });
+  await expect(send).toBeDisabled();
+  await review
+    .getByRole("checkbox", { name: /agree to the Job Posting Policy/ })
+    .check();
+  await send.click();
   await expect(
     page
       .getByRole("region", { name: /Notifications/ })

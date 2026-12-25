@@ -294,6 +294,7 @@
       "rejectedSaveFirstHint": "Mở Câu hỏi phỏng vấn ở tab mới để giữ nguyên các chỉnh sửa chưa lưu tại đây.",
       "rejected": {
         "title": "Quản trị viên yêu cầu chỉnh sửa",
+        "rules": "Quy tắc tin này chưa đáp ứng",
         "body": "Hãy sửa tin tuyển dụng bên dưới và lưu lại, rồi gửi lại từ <bank>câu hỏi phỏng vấn</bank>."
       },
       "readOnly": {
@@ -1126,6 +1127,8 @@
       "customCriteria": "Tiêu chí đánh giá tùy chỉnh",
       "alreadyReviewed": "Tin tuyển dụng này đã được xem xét. Hãy đóng hộp thoại này và tải lại tin để xem trạng thái hiện tại.",
       "editCriteria": "Chỉnh sửa tiêu chí đánh giá",
+      "agree": "Tôi đã đọc và đồng ý với <policy>Chính sách đăng tin tuyển dụng</policy>",
+      "agreeHint": "Đánh dấu ô này thì mới gửi duyệt được.",
       "submitting": "Đang gửi…",
       "resubmit": "Gửi duyệt lại",
       "submit": "Gửi duyệt",

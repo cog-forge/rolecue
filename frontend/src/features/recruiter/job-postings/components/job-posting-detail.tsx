@@ -28,6 +28,7 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
+import { PolicyRules } from "@/components/feedback/policy-rules";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -594,10 +595,15 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
           className="rounded-xl border-destructive/40 bg-destructive/[0.06] p-4 sm:p-5"
         >
           {posting.reject_reason && (
-            <blockquote className="mt-1.5 rounded-lg border-l-2 border-destructive bg-background/80 px-3.5 py-2.5 text-sm leading-relaxed font-medium text-foreground [overflow-wrap:anywhere]">
+            <blockquote className="mt-1.5 rounded-lg border-l-2 border-destructive bg-background/80 px-3.5 py-2.5 text-sm leading-relaxed font-medium whitespace-pre-line text-foreground [overflow-wrap:anywhere]">
               “{posting.reject_reason}”
             </blockquote>
           )}
+          <PolicyRules
+            ruleIds={posting.reject_rule_ids ?? []}
+            label={t("rejected.rules")}
+            className="pt-2"
+          />
           <p className="pt-1 text-xs leading-relaxed text-muted-foreground">
             {t.rich("rejected.body", {
               bank: (chunks) => (

@@ -11,6 +11,7 @@ import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, AxiosHeaders } from "axios";
 import { JobPostingDetail } from "@/features/recruiter/job-postings/components/job-posting-detail";
+import { postingPolicy } from "@/lib/posting-policy/posting-policy";
 import { mockStoragePut, uploadTicket } from "@tests/helpers/storage-upload";
 
 const mocks = vi.hoisted(() => ({
@@ -62,6 +63,7 @@ const base = {
   title: "Backend Engineer",
   status: "pending",
   reject_reason: null as string | null,
+  reject_rule_ids: [] as string[],
   raw_text: "We build Go services on PostgreSQL for payments. ".repeat(3),
   has_document: true,
   seniority_level: "senior",
@@ -351,6 +353,67 @@ describe("JobPostingDetail", () => {
       screen.queryByRole("button", { name: /review again/i }),
     ).not.toBeInTheDocument();
   });
+
+  it.each([
+    [
+      "en",
+      "An administrator asked for changes",
+      "Rules this posting does not meet yet",
+      "Clear salary, location and job type (opens in a new tab)",
+      /then resubmit it from its/,
+    ],
+    [
+      "vi",
+      "Quản trị viên yêu cầu chỉnh sửa",
+      "Quy tắc tin này chưa đáp ứng",
+      "Lương, địa điểm, loại hình rõ ràng (mở trong tab mới)",
+      /rồi gửi lại từ/,
+    ],
+  ] as const)(
+    "lists the rules a rejection cites, with the next step, in %s",
+    async (locale, title, label, rule, next) => {
+      serve({
+        ...base,
+        status: "rejected",
+        reject_reason: "The salary is not in the JD.",
+        reject_rule_ids: ["JP-08", "JP-10"],
+      });
+      mount(locale);
+
+      const notice = (await screen.findByRole("heading", { name: title }))
+        .parentElement!;
+      expect(notice).toHaveTextContent("The salary is not in the JD.");
+      const rules = within(notice).getByRole("list", { name: label });
+      expect(within(rules).getAllByRole("listitem")).toHaveLength(2);
+      expect(within(rules).getByRole("link", { name: rule })).toHaveAttribute(
+        "href",
+        "/posting-policy#jp-08",
+      );
+      expect(notice).toHaveTextContent(next);
+    },
+  );
+
+  it.each([[[]], [undefined]])(
+    "shows only the reason when the rejection cites no rule (%s)",
+    async (ruleIds) => {
+      serve({
+        ...base,
+        status: "rejected",
+        reject_reason: "Vague.",
+        reject_rule_ids: ruleIds as unknown as string[],
+      });
+      mount();
+
+      const notice = (
+        await screen.findByRole("heading", {
+          name: "An administrator asked for changes",
+        })
+      ).parentElement!;
+      expect(notice).toHaveTextContent("Vague.");
+      expect(within(notice).queryByRole("list")).not.toBeInTheDocument();
+      expect(notice).not.toHaveTextContent("Rules this posting");
+    },
+  );
 
   it("saves changed requirements, generates the bank and opens it", async () => {
     const rejected = { ...base, status: "rejected", reject_reason: "Vague." };
@@ -1108,12 +1171,20 @@ describe("JobPostingDetail", () => {
     const confirmBtn = within(dialog).getByRole("button", {
       name: "Submit for approval",
     });
-    await waitFor(() => expect(confirmBtn).toBeEnabled());
+    await within(dialog).findByText("Default criteria · equal weights");
+    expect(confirmBtn).toBeDisabled();
+    fireEvent.click(
+      within(dialog).getByRole("checkbox", {
+        name: /I have read and agree to the Job Posting Policy/,
+      }),
+    );
+    expect(confirmBtn).toBeEnabled();
     fireEvent.click(confirmBtn);
 
     await waitFor(() =>
       expect(mocks.post).toHaveBeenCalledWith(
         `/job-postings/${postingId}/submit`,
+        { policy_version: postingPolicy.version },
       ),
     );
     expect(mocks.toast).toHaveBeenCalledWith("Submitted for approval");

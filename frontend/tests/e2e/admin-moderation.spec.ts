@@ -18,20 +18,76 @@ const recruiter = {
   email: "rec@example.com",
 };
 
+// Two problems and one unchecked rule; the other twelve pass.
+function reviewResult(language: string) {
+  const results: Record<string, [status: string, suggestion: string]> = {
+    "JP-08": ["violation", "State the salary range in the JD."],
+    "JP-10": ["warning", "Remove the email address."],
+    "JP-11": ["unchecked", ""],
+  };
+  const severity = (rule: number) =>
+    [1, 2, 3, 4, 5, 12, 14].includes(rule)
+      ? "block"
+      : rule === 15
+        ? "advice"
+        : "must_fix";
+  return {
+    recommendation: "reject_recommended",
+    summary: "The salary in the posting is not the one in the JD.",
+    language,
+    policy_version: "1.0",
+    policy_checks: Array.from({ length: 15 }, (_, index) => {
+      const rule_id = `JP-${String(index + 1).padStart(2, "0")}`;
+      const [status, suggestion] = results[rule_id] ?? ["pass", ""];
+      return {
+        rule_id,
+        severity: severity(index + 1),
+        status,
+        evidence: rule_id === "JP-10" ? "Send your CV to hr@example.com" : "",
+        suggestion,
+      };
+    }),
+    field_comparison: [
+      ["title", "Go Backend Engineer", "Go Backend Engineer", "match"],
+      ["seniority_level", "senior", "", "not_in_jd"],
+      ["salary", "1500 - 2500 USD", "1000 - 2000 USD", "mismatch"],
+      ["location", "Ho Chi Minh City", "TP.HCM", "match"],
+      ["employment_type", "Full-time", "Full-time", "match"],
+      ["company", "", "", "unchecked"],
+    ].map(([field, posting_value, jd_value, result]) => ({
+      field,
+      posting_value,
+      jd_value,
+      result,
+    })),
+    jd_truncated: true,
+    created_at: "2026-12-25T09:00:00Z",
+  };
+}
+
 async function mockModeration(page: Page) {
   let status = "pending";
   let rejectReason: string | null = null;
+  let rejectRuleIds: string[] = [];
+  let aiReview: ReturnType<typeof reviewResult> | null = null;
   const rejectBodies: unknown[] = [];
+  const reviewLanguages: (string | null)[] = [];
   const posting = () => ({
     id: postingId,
     title: "Go Backend Engineer",
     status,
     reject_reason: rejectReason,
+    reject_rule_ids: rejectRuleIds,
+    last_reject_rule_ids: rejectRuleIds,
+    policy_accepted_version: "1.0",
+    policy_accepted_at: "2026-12-25T08:00:00Z",
+    ai_review: aiReview,
     recruiter,
     location: "Ho Chi Minh City",
     employment_type: "Full-time",
     salary_min: 1500,
     salary_max: 2500,
+    salary_currency: "USD",
     interview_slot: 10,
     interview_duration: 30,
     required_avatar: null,
@@ -97,13 +153,29 @@ async function mockModeration(page: Page) {
       url.pathname === `/admin/job-postings/${postingId}/reject` &&
       method === "POST"
     ) {
-      const body = route.request().postDataJSON() as { reject_reason: string };
+      const body = route.request().postDataJSON() as {
+        reject_reason: string;
+        rule_ids: string[];
+      };
       rejectBodies.push(body);
       status = "rejected";
       rejectReason = body.reject_reason;
+      rejectRuleIds = body.rule_ids;
       return route.fulfill({
         headers,
         json: { success: true, data: posting() },
+      });
+    }
+    if (
+      url.pathname === `/admin/job-postings/${postingId}/ai-review` &&
+      method === "POST"
+    ) {
+      const language = url.searchParams.get("language");
+      reviewLanguages.push(language);
+      aiReview = reviewResult(language ?? "en");
+      return route.fulfill({
+        headers,
+        json: { success: true, data: aiReview },
       });
     }
     return route.fulfill({
@@ -115,10 +187,10 @@ async function mockModeration(page: Page) {
       },
     });
   });
-  return { rejectBodies };
+  return { rejectBodies, reviewLanguages };
 }
 
-test("admin reviews a pending posting and rejects it with a reason", async ({
+test("admin reviews a pending posting and rejects it with a rule and a reason", async ({
   page,
 }) => {
   const api = await mockModeration(page);
@@ -143,24 +215,76 @@ test("admin reviews a pending posting and rejects it with a reason", async ({
   await page.getByRole("button", { name: "Reject" }).click();
   const dialog = page.getByRole("dialog", { name: "Reject this posting?" });
   await dialog.getByRole("button", { name: "Reject posting" }).click();
-  await expect(dialog.getByRole("alert")).toContainText(
+  await expect(dialog.getByRole("alert")).toContainText([
+    "Choose at least one rule",
     "Tell the recruiter why",
-  );
+  ]);
 
+  await dialog.getByRole("checkbox", { name: /^JP-08/ }).check();
   await dialog
     .getByLabel(/Reason for the recruiter/)
     .fill("Salary range is missing.");
   await dialog.getByRole("button", { name: "Reject posting" }).click();
   await expect(dialog).toBeHidden();
+  const decision = page.getByRole("region", { name: "Decision" });
   await expect(page.getByText("“Salary range is missing.”")).toBeVisible();
+  await expect(
+    decision.getByRole("list", { name: "Rules cited" }).getByText("JP-08"),
+  ).toBeVisible();
   expect(api.rejectBodies).toEqual([
-    { reject_reason: "Salary range is missing." },
+    { reject_reason: "Salary range is missing.", rule_ids: ["JP-08"] },
   ]);
 
   await page.getByRole("link", { name: "Back to moderation queue" }).click();
   await expect(
     page.getByText("No postings are waiting for review."),
   ).toBeVisible();
+});
+
+test("the AI review fits a phone in Vietnamese and fills in the rejection", async ({
+  page,
+  context,
+}) => {
+  await context.addCookies([
+    { name: "NEXT_LOCALE", value: "vi", url: "http://127.0.0.1:3100" },
+  ]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const api = await mockModeration(page);
+  await page.goto(`/admin/job-postings/${postingId}`);
+
+  await page.getByRole("button", { name: "Chạy đánh giá AI" }).click();
+  const problems = page.getByRole("list", { name: "Quy tắc cần xem" });
+  await expect(problems.getByRole("listitem")).toHaveCount(3);
+  await expect(problems.getByRole("listitem").first()).toContainText("JP-08");
+  await expect(page.getByText(/JD dài hơn phần AI đã đọc/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "12 quy tắc đạt" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("row", { name: /^Mức lương/ }).getByText("Không khớp"),
+  ).toBeVisible();
+  expect(api.reviewLanguages).toEqual(["vi"]);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+
+  // The stored review is there after a reload, without a second run.
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Chạy lại" })).toBeVisible();
+  await expect(problems.getByRole("listitem")).toHaveCount(3);
+  expect(api.reviewLanguages).toHaveLength(1);
+
+  await page.getByRole("button", { name: "Từ chối" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("checkbox", { name: /^JP-08/ })).toBeChecked();
+  await expect(dialog.getByLabel(/Lý do gửi nhà tuyển dụng/)).toHaveValue(
+    "JP-08: State the salary range in the JD.",
+  );
+  await expect(
+    dialog.getByRole("button", { name: "Từ chối tin" }),
+  ).toBeInViewport();
 });
 
 test("queue filters live in the URL", async ({ page }) => {

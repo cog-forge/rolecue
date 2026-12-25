@@ -86,6 +86,13 @@
     "internship": "Internship",
     "freelance": "Freelance"
   },
+  "seniorityLevels": {
+    "intern": "Intern",
+    "junior": "Junior",
+    "mid": "Mid-level",
+    "senior": "Senior",
+    "lead": "Lead"
+  },
   "labels": {
     "all": "All",
     "notSet": "Not set",

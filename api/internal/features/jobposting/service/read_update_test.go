@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/cog-forge/rolecue/api/internal/features/jobposting/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/postingpolicy"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 )
@@ -276,7 +277,7 @@ func TestResubmitRejectedPosting(t *testing.T) {
 	s := newService(t, repo, store)
 	// Repeating it (a retry or a double click) succeeds and stays pending.
 	for call := 1; call <= 2; call++ {
-		got, err := s.Resubmit(context.Background(), recruiter, "recruiter", repo.record.ID)
+		got, err := s.Resubmit(context.Background(), recruiter, "recruiter", repo.record.ID, postingpolicy.Version())
 		if err != nil || got.Status != domain.StatusPending || got.RejectReason != nil || got.RawText != validText() {
 			t.Fatalf("call %d: status=%s reason=%v err=%v", call, got.Status, got.RejectReason, err)
 		}
@@ -289,10 +290,22 @@ func TestResubmitRejectedPosting(t *testing.T) {
 func TestResubmitPassesStateErrorsThrough(t *testing.T) {
 	repo, store := pdfPosting(t, validText())
 	repo.record.Status = domain.StatusOpen
-	_, err := newService(t, repo, store).Resubmit(context.Background(), uuid.New(), "recruiter", repo.record.ID)
+	_, err := newService(t, repo, store).Resubmit(context.Background(), uuid.New(), "recruiter", repo.record.ID, postingpolicy.Version())
 	assertCode(t, err, apperror.CodeJobPostingNotRejected)
 
 	repo = &fakeRepository{err: apperror.New(apperror.CodeJobPostingNotFound, "job posting not found")}
-	_, err = newService(t, repo, newStore()).Resubmit(context.Background(), uuid.New(), "recruiter", uuid.New())
+	_, err = newService(t, repo, newStore()).Resubmit(context.Background(), uuid.New(), "recruiter", uuid.New(), postingpolicy.Version())
 	assertCode(t, err, apperror.CodeJobPostingNotFound)
+}
+
+// The version the Recruiter accepted reaches the repository as sent: it decides under the posting lock.
+func TestSubmissionPassesTheAcceptedPolicyVersion(t *testing.T) {
+	repo, store := pdfPosting(t, validText())
+	s := newService(t, repo, store)
+	if _, err := s.Submit(context.Background(), uuid.New(), "recruiter", repo.record.ID, "submit-version"); err != nil || repo.policyVersion != "submit-version" {
+		t.Fatalf("submit passed %q, %v", repo.policyVersion, err)
+	}
+	if _, err := s.Resubmit(context.Background(), uuid.New(), "recruiter", repo.record.ID, "resubmit-version"); err != nil || repo.policyVersion != "resubmit-version" {
+		t.Fatalf("resubmit passed %q, %v", repo.policyVersion, err)
+	}
 }

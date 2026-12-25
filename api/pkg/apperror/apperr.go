@@ -136,9 +136,12 @@ const (
 	CodeJobPostingLimitReached  Code = "JOB_POSTING_LIMIT_REACHED"
 	CodeJobPostingSalaryInvalid Code = "JOB_POSTING_SALARY_INVALID"
 	CodeJobPostingSalaryOrder   Code = "JOB_POSTING_SALARY_ORDER"
-	CodeJobPostingNotEditable   Code = "JOB_POSTING_NOT_EDITABLE"
-	CodeJobPostingTextLocked    Code = "JOB_POSTING_TEXT_LOCKED"
-	CodeJobPostingNotRejected   Code = "JOB_POSTING_NOT_REJECTED"
+	// CodeJobPostingPolicyNotAccepted means a submission without agreement to the current version of the Job
+	// Posting Policy: the version is missing or is not the current one.
+	CodeJobPostingPolicyNotAccepted Code = "JOB_POSTING_POLICY_NOT_ACCEPTED"
+	CodeJobPostingNotEditable       Code = "JOB_POSTING_NOT_EDITABLE"
+	CodeJobPostingTextLocked        Code = "JOB_POSTING_TEXT_LOCKED"
+	CodeJobPostingNotRejected       Code = "JOB_POSTING_NOT_REJECTED"
 	// CodeJobPostingInputInvalid means a free-text field that reaches question generation, a requirement
 	// name or the refinement note, is not usable. The error details name the field and the requirement.
 	CodeJobPostingInputInvalid Code = "JOB_POSTING_INPUT_INVALID"

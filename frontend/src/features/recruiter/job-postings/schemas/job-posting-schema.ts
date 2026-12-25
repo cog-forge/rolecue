@@ -54,6 +54,8 @@ export const postingSchema = z.object({
   title: z.string(),
   status: postingStatusSchema,
   reject_reason: z.string().nullable(),
+  // The Job Posting Policy rules the active rejection cites.
+  reject_rule_ids: z.array(z.string()).optional(),
   // The text read from the JD PDF (or the stored text of a posting created before PDF upload).
   raw_text: z.string(),
   // True when the JD is a PDF, opened through GET /job-postings/:id/document.

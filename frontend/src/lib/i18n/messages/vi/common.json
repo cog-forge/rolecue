@@ -86,6 +86,13 @@
     "internship": "Thực tập",
     "freelance": "Làm việc tự do"
   },
+  "seniorityLevels": {
+    "intern": "Thực tập sinh",
+    "junior": "Junior",
+    "mid": "Middle",
+    "senior": "Senior",
+    "lead": "Trưởng nhóm"
+  },
   "labels": {
     "all": "Tất cả",
     "notSet": "Chưa đặt",

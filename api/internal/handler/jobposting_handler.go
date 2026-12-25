@@ -25,8 +25,8 @@ type JobPostingService interface {
 	Quota(ctx context.Context, recruiterID uuid.UUID, role string) (domain.Quota, error)
 	Get(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error)
 	Update(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID, patch domain.Edit) (domain.JobPosting, error)
-	Submit(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error)
-	Resubmit(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error)
+	Submit(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID, policyVersion string) (domain.JobPosting, error)
+	Resubmit(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID, policyVersion string) (domain.JobPosting, error)
 	Withdraw(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error)
 	Delete(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) error
 	UploadDocument(ctx context.Context, recruiterID uuid.UUID, role string, data []byte) (domain.Document, error)
@@ -86,10 +86,22 @@ type CreateJobPostingRequest struct {
 	EarlyStopRun     *int32     `json:"early_stop_run"`
 	RequiredAvatarID *uuid.UUID `json:"required_avatar_id" binding:"required"`
 	RequiredVoiceID  *uuid.UUID `json:"required_voice_id" binding:"required"`
+	// RequirementsChecked is true when POST /job-postings/check-draft already read these requirement names, so
+	// the save does not warn about them again.
+	RequirementsChecked bool `json:"requirements_checked"`
+}
+
+// SubmitJobPostingRequest records that the Recruiter agrees to the Job Posting Policy.
+type SubmitJobPostingRequest struct {
+	// PolicyVersion is the version the Recruiter read and accepted; it must be the current one.
+	PolicyVersion string `json:"policy_version" binding:"required" example:"1.0"`
 }
 
 // The JD text is up to 20,000 runes; escaped in JSON, a rune can take up to 12 bytes.
 const jobPostingBodyLimit = 512 << 10
+
+// jobPostingSubmitBodyLimit is plenty for a policy version.
+const jobPostingSubmitBodyLimit = 1 << 10
 
 // A JD PDF is up to 5 MB (the service checks it again); the rest covers the multipart framing.
 const (
@@ -138,6 +150,20 @@ func jobPostingJSON(c *gin.Context, target any) bool {
 		return false
 	}
 	return true
+}
+
+// jobPostingPolicyVersion reads the policy version a submission accepts. No body at all reads as no agreement,
+// so the answer is JOB_POSTING_POLICY_NOT_ACCEPTED and not a complaint about the Content-Type.
+func jobPostingPolicyVersion(c *gin.Context) (string, bool) {
+	if c.Request.ContentLength == 0 {
+		return "", true
+	}
+	var req SubmitJobPostingRequest
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, jobPostingSubmitBodyLimit)
+	if !jobPostingJSON(c, &req) {
+		return "", false
+	}
+	return req.PolicyVersion, true
 }
 
 func jobPostingSalaryError(err error) error {
@@ -479,12 +505,14 @@ func (h *JobPostingHandler) Update(c *gin.Context) {
 
 // Submit godoc
 // @Summary Submit your prepared Job Posting for Admin review
-// @Description Recruiter only. Puts a pending posting in the Admin review queue. Needs a non-empty question bank in which every question has an active rubric you may use and a valid expected answer (409 GRADING_CONFIG_INCOMPLETE otherwise; GET /job-postings/{id}/questions lists what is missing), and whose questions can together cover every active evaluation metric within the interview question limit (409 METRIC_COVERAGE_INCOMPLETE otherwise; the same bank response names the missing metrics). Generating the bank never submits on its own, and changing a question afterwards withdraws the submission. Repeating it changes nothing; a rejected posting uses resubmit. Trusted Origin required.
+// @Description Recruiter only. Puts a pending posting in the Admin review queue. The body names the version of the Job Posting Policy the Recruiter accepts, which is stored with the submission: 409 JOB_POSTING_POLICY_NOT_ACCEPTED when it is missing or not the current version. A posting without a salary range is refused with 400 VALIDATION_ERROR naming the missing fields. Needs a non-empty question bank in which every question has an active rubric you may use and a valid expected answer (409 GRADING_CONFIG_INCOMPLETE otherwise; GET /job-postings/{id}/questions lists what is missing), and whose questions can together cover every active evaluation metric within the interview question limit (409 METRIC_COVERAGE_INCOMPLETE otherwise; the same bank response names the missing metrics). Generating the bank never submits on its own, and changing a question afterwards withdraws the submission. Repeating it changes nothing; a rejected posting uses resubmit. Trusted Origin required.
 // @Tags job-postings
+// @Accept json
 // @Produce json
 // @Security SessionCookie
 // @Param Origin header string true "Trusted frontend origin"
 // @Param id path string true "Job Posting ID" format(uuid)
+// @Param request body SubmitJobPostingRequest true "The accepted policy version"
 // @Success 200 {object} response.Envelope{data=domain.JobPosting}
 // @Failure 400 {object} response.Envelope
 // @Failure 401 {object} response.Envelope
@@ -503,7 +531,11 @@ func (h *JobPostingHandler) Submit(c *gin.Context) {
 	if !ok {
 		return
 	}
-	result, err := h.service.Submit(c.Request.Context(), userID, role, id)
+	version, ok := jobPostingPolicyVersion(c)
+	if !ok {
+		return
+	}
+	result, err := h.service.Submit(c.Request.Context(), userID, role, id, version)
 	if err != nil {
 		response.Error(c, err)
 		return
@@ -546,12 +578,14 @@ func (h *JobPostingHandler) Withdraw(c *gin.Context) {
 
 // Resubmit godoc
 // @Summary Send your rejected Job Posting for review again
-// @Description Recruiter only. Moves a rejected posting back to pending review and clears the rejection reason. Needs a non-empty question bank whose questions all have an active rubric and a valid expected answer (409 GRADING_CONFIG_INCOMPLETE otherwise) and a bank that covers every active evaluation metric (409 METRIC_COVERAGE_INCOMPLETE otherwise). Repeating it once the posting is pending review changes nothing; open or closed postings return 409. Trusted Origin required.
+// @Description Recruiter only. Moves a rejected posting back to pending review and clears the rejection reason and the policy rules it cites. The body names the version of the Job Posting Policy the Recruiter accepts, as in submit: 409 JOB_POSTING_POLICY_NOT_ACCEPTED when it is missing or not the current version. A posting without a salary range is refused with 400 VALIDATION_ERROR naming the missing fields. Needs a non-empty question bank whose questions all have an active rubric and a valid expected answer (409 GRADING_CONFIG_INCOMPLETE otherwise) and a bank that covers every active evaluation metric (409 METRIC_COVERAGE_INCOMPLETE otherwise). Repeating it once the posting is pending review changes nothing; open or closed postings return 409. Trusted Origin required.
 // @Tags job-postings
+// @Accept json
 // @Produce json
 // @Security SessionCookie
 // @Param Origin header string true "Trusted frontend origin"
 // @Param id path string true "Job Posting ID" format(uuid)
+// @Param request body SubmitJobPostingRequest true "The accepted policy version"
 // @Success 200 {object} response.Envelope{data=domain.JobPosting}
 // @Failure 400 {object} response.Envelope
 // @Failure 401 {object} response.Envelope
@@ -570,7 +604,11 @@ func (h *JobPostingHandler) Resubmit(c *gin.Context) {
 	if !ok {
 		return
 	}
-	result, err := h.service.Resubmit(c.Request.Context(), userID, role, id)
+	version, ok := jobPostingPolicyVersion(c)
+	if !ok {
+		return
+	}
+	result, err := h.service.Resubmit(c.Request.Context(), userID, role, id, version)
 	if err != nil {
 		response.Error(c, err)
 		return

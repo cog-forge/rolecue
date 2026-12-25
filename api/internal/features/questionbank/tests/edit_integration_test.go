@@ -20,6 +20,7 @@ import (
 	qbservice "github.com/cog-forge/rolecue/api/internal/features/questionbank/service"
 	"github.com/cog-forge/rolecue/api/internal/handler"
 	"github.com/cog-forge/rolecue/api/internal/middleware"
+	"github.com/cog-forge/rolecue/api/internal/pkg/postingpolicy"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -45,7 +46,7 @@ func TestGradingEditsAtomicStaleAndPrivate(t *testing.T) {
 		_, err = f.bank.WriteQuestion(ctx, f.recruiter, f.posting, &first.ID, patch)
 		wantCode(t, err, apperror.CodeRubricNotFound)
 	}
-	if err := f.jobs.Submit(ctx, f.recruiter, f.posting); err != nil {
+	if err := f.jobs.Submit(ctx, f.recruiter, f.posting, postingpolicy.Version()); err != nil {
 		t.Fatal(err)
 	}
 	_, err = f.bank.ApplyRubric(ctx, f.recruiter, f.posting, domain.BulkRubricRequest{RubricID: f.rubric, QuestionIDs: []uuid.UUID{first.ID}, PreviousRevisions: map[uuid.UUID]string{first.ID: first.Revision}})
@@ -109,7 +110,7 @@ func TestApprovalRacingGradingEdit(t *testing.T) {
 	for i := 0; i < 12; i++ {
 		f := newGradingFixture(t, ctx, s)
 		saved := f.fill(t, ctx, f.goodQuestion("Original?"))
-		if err := f.jobs.Submit(ctx, f.recruiter, f.posting); err != nil {
+		if err := f.jobs.Submit(ctx, f.recruiter, f.posting, postingpolicy.Version()); err != nil {
 			t.Fatal(err)
 		}
 		start := make(chan struct{})
@@ -119,7 +120,7 @@ func TestApprovalRacingGradingEdit(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			<-start
-			approveErr = f.moderate.Decide(ctx, f.posting, moderationdomain.PostingStatusOpen, nil)
+			approveErr = f.moderate.Decide(ctx, f.posting, moderationdomain.Decision{Status: moderationdomain.PostingStatusOpen})
 		}()
 		go func() {
 			defer wg.Done()

@@ -183,7 +183,7 @@ func TestDecisionsReturnStoredJDText(t *testing.T) {
 
 	repo = postingIn(domain.PostingStatusPending)
 	s, _ = newServiceWithTexts(t, repo, storedTexts())
-	got, err := s.Reject(ctx, uuid.New(), "admin", repo.posting.ID, "Duplicate posting")
+	got, err := s.Reject(ctx, uuid.New(), "admin", repo.posting.ID, "Duplicate posting", citedRules)
 	if err != nil || got.RawText == nil || *got.RawText != storedText {
 		t.Fatalf("rejection: raw_text=%v err=%v", got.RawText, err)
 	}

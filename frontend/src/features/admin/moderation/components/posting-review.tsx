@@ -1,4 +1,5 @@
 "use client";
+import { usePlaceName } from "@/features/locations/places";
 import { ErrorState } from "@/components/ui/error-state";
 
 import { useEffect, useState, type ReactNode } from "react";
@@ -10,6 +11,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   CircleAlert,
+  ExternalLink,
   Gavel,
   History,
   Info,
@@ -18,7 +20,6 @@ import {
   MessageSquare,
   MessagesSquare,
   Scale,
-  Sparkles,
   XCircle,
 } from "lucide-react";
 import { gooeyToast } from "goey-toast";
@@ -28,8 +29,10 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Textarea } from "@/components/ui/textarea";
 import { MetricCoverage } from "@/components/feedback/metric-coverage";
+import { PolicyRules } from "@/components/feedback/policy-rules";
 import { Skeleton } from "@/components/ui/skeleton";
 import { coverageBlocks } from "@/lib/api/coverage-schema";
+import { salaryRange } from "@/lib/salary/salary-range";
 import { cn } from "@/lib/utils";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
@@ -39,39 +42,26 @@ import {
   getPosting,
   moderationKeys,
   rejectPosting,
-  reviewPostingWithAI,
 } from "../api/moderation";
-import type {
-  AIReviewSummary,
-  ReviewPosting,
-} from "../schemas/moderation-schema";
+import type { RejectValues, ReviewPosting } from "../schemas/moderation-schema";
 import { apiError, isAccessDenied } from "../utils/api-error";
+import { webUrl } from "../utils/web-url";
+import { AIReviewPanel } from "./ai-review-panel";
 import { DecisionDialog, type Decision } from "./decision-dialog";
 import { JdViewer } from "./jd-viewer";
+import { PolicyLink } from "./policy-link";
 import { PostingStatus } from "./posting-status";
-import type { Formatters } from "@/lib/i18n/formatters";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useEmploymentType } from "@/lib/i18n/employment-type";
+import { useSeniorityLevel } from "@/lib/i18n/seniority-level";
 import {
   DEFAULT_EARLY_STOP_RUN,
   EARLY_STOP_OFF,
 } from "@/features/recruiter/job-postings/schemas/job-posting-schema";
 
-type DetailsTranslator = ReturnType<
-  typeof useTranslations<"admin.moderation.review.details">
->;
-
-// Units and currency aren't defined in the schema yet, so numbers are shown as stored.
-function salary(posting: ReviewPosting, fmt: Formatters, t: DetailsTranslator) {
-  const { salary_min: min, salary_max: max } = posting;
-  if (min === null && max === null) return null;
-  if (min !== null && max !== null)
-    return t("salaryRange", { min: fmt.number(min), max: fmt.number(max) });
-  return min !== null
-    ? t("salaryFrom", { amount: fmt.number(min) })
-    : t("salaryUpTo", { amount: fmt.number(max!) });
-}
+type DecisionInput =
+  { decision: "approve" } | ({ decision: "reject" } & RejectValues);
 
 export function PostingReview({
   id,
@@ -96,10 +86,10 @@ export function PostingReview({
     retry: false,
   });
   const decide = useMutation({
-    mutationFn: (input: { decision: Decision; reason?: string }) =>
+    mutationFn: (input: DecisionInput) =>
       input.decision === "approve"
         ? approvePosting(id)
-        : rejectPosting(id, input.reason ?? ""),
+        : rejectPosting(id, input.reject_reason, input.rule_ids),
     retry: false,
     onSuccess: async (posting, input) => {
       await cache.cancelQueries({ queryKey: key });
@@ -141,7 +131,7 @@ export function PostingReview({
   const backHref = `${routes.admin.jobPostings}${backQuery ? `?${backQuery}` : ""}`;
   const dialogError =
     decision && decide.isError && apiError(decide.error).status !== 409
-      ? errorMessage(decide.error, t("saveFailed"))
+      ? decide.error
       : null;
 
   return (
@@ -259,9 +249,14 @@ export function PostingReview({
                       {query.data.last_reject_reason}
                     </blockquote>
                   </div>
+                  <PolicyRules
+                    ruleIds={query.data.last_reject_rule_ids ?? []}
+                    label={t("resubmission.previousRules")}
+                    className="mt-3"
+                  />
                 </div>
               )}
-              <AIReviewPanel postingId={query.data.id} />
+              <AIReviewPanel posting={query.data} />
               <PostingDossier posting={query.data} />
               <MetricCoverage coverage={query.data.coverage} audience="admin" />
               <ReviewQuestionsCard posting={query.data} />
@@ -288,11 +283,14 @@ export function PostingReview({
           <DecisionDialog
             decision={decision}
             title={query.data.title}
+            review={query.data.ai_review}
             pending={decide.isPending}
             error={dialogError}
             onCancel={() => setDecision(null)}
             onApprove={() => decide.mutate({ decision: "approve" })}
-            onReject={(reason) => decide.mutate({ decision: "reject", reason })}
+            onReject={(values) =>
+              decide.mutate({ decision: "reject", ...values })
+            }
           />
         </>
       )}
@@ -339,18 +337,26 @@ function DecisionPanel({
         </p>
       </div>
       {posting.status !== "pending" ? (
-        <p className="text-sm text-muted-foreground">
-          {t("decided")}
-          {posting.status === "rejected" && posting.reject_reason && (
-            <>
-              {" "}
-              {t("reasonGiven")}{" "}
-              <span className="text-foreground [overflow-wrap:anywhere]">
-                “{posting.reject_reason}”
-              </span>
-            </>
+        <>
+          <p className="text-sm text-muted-foreground">
+            {t("decided")}
+            {posting.status === "rejected" && posting.reject_reason && (
+              <>
+                {" "}
+                {t("reasonGiven")}{" "}
+                <span className="whitespace-pre-line text-foreground [overflow-wrap:anywhere]">
+                  “{posting.reject_reason}”
+                </span>
+              </>
+            )}
+          </p>
+          {posting.status === "rejected" && (
+            <PolicyRules
+              ruleIds={posting.reject_rule_ids ?? []}
+              label={t("rulesCited")}
+            />
           )}
-        </p>
+        </>
       ) : (
         <>
           {approveBlocked && (
@@ -387,6 +393,9 @@ function DecisionPanel({
               {t("reject")}
             </Button>
           </div>
+          <p className="text-center text-sm">
+            <PolicyLink />
+          </p>
         </>
       )}
     </section>
@@ -395,6 +404,8 @@ function DecisionPanel({
 
 function DetailsCard({ posting }: { posting: ReviewPosting }) {
   const employmentType = useEmploymentType();
+  const seniorityLevel = useSeniorityLevel();
+  const placeName = usePlaceName();
   const t = useTranslations("admin.moderation.review.details");
   const tCommon = useTranslations("common");
   const fmt = useFormatters();
@@ -415,13 +426,26 @@ function DetailsCard({ posting }: { posting: ReviewPosting }) {
       </time>,
     ],
     [t("company"), posting.company_name ?? null],
-    [t("seniority"), posting.seniority_level ?? null],
-    [t("location"), posting.location],
+    [
+      t("website"),
+      posting.company_website && <Website address={posting.company_website} />,
+    ],
+    [
+      t("seniority"),
+      posting.seniority_level && seniorityLevel(posting.seniority_level),
+    ],
+    [t("location"), placeName(posting.location)],
     [
       t("employmentType"),
       posting.employment_type && employmentType(posting.employment_type),
     ],
-    [t("salary"), salary(posting, fmt, t)],
+    [
+      t("salary"),
+      salaryRange(posting, fmt, {
+        from: (amount) => t("salaryFrom", { amount }),
+        upTo: (amount) => t("salaryUpTo", { amount }),
+      }),
+    ],
     [
       t("interviewSlots"),
       posting.interview_slot === null
@@ -444,6 +468,23 @@ function DetailsCard({ posting }: { posting: ReviewPosting }) {
     ],
     [t("avatar"), posting.required_avatar?.name ?? null],
     [t("voice"), posting.required_voice?.name ?? null],
+    [
+      t("policyAccepted"),
+      posting.policy_accepted_version && posting.policy_accepted_at ? (
+        <>
+          {t("policyVersion", { version: posting.policy_accepted_version })}
+          <time
+            dateTime={posting.policy_accepted_at}
+            className="block text-xs text-muted-foreground"
+          >
+            {fmt.date(posting.policy_accepted_at, "moment")}
+          </time>
+        </>
+      ) : (
+        // Submitted before the policy existed.
+        <span className="text-muted-foreground">{t("notRecorded")}</span>
+      ),
+    ],
   ];
   return (
     <Card>
@@ -461,7 +502,7 @@ function DetailsCard({ posting }: { posting: ReviewPosting }) {
                 {label}
               </dt>
               <dd className="min-w-0 [overflow-wrap:anywhere]">
-                {value ?? (
+                {value || (
                   <span className="text-muted-foreground">
                     {tCommon("labels.notSet")}
                   </span>
@@ -472,6 +513,28 @@ function DetailsCard({ posting }: { posting: ReviewPosting }) {
         </dl>
       </CardContent>
     </Card>
+  );
+}
+
+// The recruiter's own text, so it is a link only when it is a web address.
+function Website({ address }: { address: string }) {
+  const t = useTranslations("common.labels");
+  const url = webUrl(address);
+  if (!url) return address;
+  return (
+    <a
+      href={url.href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="rounded-sm text-brand-primary-ink underline underline-offset-4 outline-none hover:decoration-2 focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      {address}
+      <ExternalLink
+        className="ml-1 inline size-3.5 align-[-0.125em]"
+        aria-hidden
+      />{" "}
+      <span className="sr-only">{t("opensInNewTab")}</span>
+    </a>
   );
 }
 
@@ -568,186 +631,6 @@ function PostingDossier({ posting }: { posting: ReviewPosting }) {
         )}
       </section>
     </>
-  );
-}
-
-const recommendationStyles: Record<AIReviewSummary["recommendation"], string> =
-  {
-    approve_recommended:
-      "border-(--rolecue-cue-green)/35 bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)",
-    needs_review:
-      "border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-300", // gate-ignore: semantic warning chip
-    reject_recommended:
-      "border-destructive/35 bg-destructive/12 text-destructive",
-  };
-
-const dimensionStyles: Record<"pass" | "warn" | "fail", string> = {
-  pass: "border-(--rolecue-cue-green)/30 bg-(--rolecue-status-on-bg)/40",
-  warn: "border-amber-500/35 bg-amber-500/[0.06]", // gate-ignore: semantic warning tint
-  fail: "border-destructive/35 bg-destructive/[0.06]",
-};
-
-const dimensionBadgeStyles: Record<"pass" | "warn" | "fail", string> = {
-  pass: "border-(--rolecue-cue-green)/35 bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)",
-  warn: "border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-300", // gate-ignore: semantic warning chip
-  fail: "border-destructive/35 bg-destructive/12 text-destructive",
-};
-
-function AIReviewPanel({ postingId }: { postingId: string }) {
-  const t = useTranslations("admin.moderation.review.aiReview");
-  const errorMessage = useApiErrorMessage();
-  const review = useMutation({
-    mutationFn: () => reviewPostingWithAI(postingId),
-    retry: false,
-  });
-
-  const data = review.data;
-
-  return (
-    <section
-      aria-labelledby="ai-review-heading"
-      className="space-y-4 rounded-xl border border-rolecue-brand/30 bg-rolecue-brand/[0.04] p-5"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <SectionHeading
-          size="lg"
-          id="ai-review-heading"
-          icon={Sparkles}
-          title={t("title")}
-          hint={t("description")}
-          className="min-w-0 flex-1"
-        />
-        <Button
-          type="button"
-          size="sm"
-          variant={data ? "outline" : "default"}
-          className="h-9 rounded-full px-4"
-          disabled={review.isPending}
-          aria-busy={review.isPending}
-          onClick={() => review.mutate()}
-        >
-          {review.isPending ? (
-            <LoaderCircle
-              className="size-4 animate-spin motion-reduce:animate-none"
-              aria-hidden
-            />
-          ) : (
-            <Sparkles className="size-4" aria-hidden />
-          )}
-          {review.isPending ? t("running") : data ? t("rerun") : t("run")}
-        </Button>
-      </div>
-
-      {review.isError && (
-        <p
-          role="alert"
-          className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/8 px-3.5 py-2.5 text-sm text-destructive"
-        >
-          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-          {errorMessage(review.error, t("failed"))}
-        </p>
-      )}
-
-      {data && (
-        <div className="space-y-4">
-          <div className="space-y-2 rounded-lg border bg-card p-4">
-            <Badge
-              variant="outline"
-              className={cn(
-                "gap-1 text-xs font-semibold",
-                recommendationStyles[data.recommendation],
-              )}
-            >
-              {data.recommendation === "approve_recommended" ? (
-                <CheckCircle2 className="size-3.5" aria-hidden />
-              ) : data.recommendation === "needs_review" ? (
-                <AlertTriangle className="size-3.5" aria-hidden />
-              ) : (
-                <CircleAlert className="size-3.5" aria-hidden />
-              )}
-              {t(`recommendations.${data.recommendation}`)}
-            </Badge>
-            <p className="text-sm leading-relaxed text-foreground">
-              {data.summary}
-            </p>
-          </div>
-
-          <div className="grid gap-3 md:grid-cols-3">
-            {(
-              [
-                ["consistency", data.consistency],
-                ["correctness", data.correctness],
-                ["level_alignment", data.level_alignment],
-              ] as const
-            ).map(([key, dim]) => (
-              <div
-                key={key}
-                className={cn(
-                  "space-y-2 rounded-lg border p-3.5",
-                  dimensionStyles[dim.status],
-                )}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-xs font-semibold text-foreground">
-                    {t(`dimensions.${key}`)}
-                  </h3>
-                  <Badge
-                    variant="outline"
-                    className={cn(
-                      "gap-1 text-xs font-semibold",
-                      dimensionBadgeStyles[dim.status],
-                    )}
-                  >
-                    {dim.status === "pass" ? (
-                      <CheckCircle2 className="size-3" aria-hidden />
-                    ) : dim.status === "warn" ? (
-                      <AlertTriangle className="size-3" aria-hidden />
-                    ) : (
-                      <CircleAlert className="size-3" aria-hidden />
-                    )}
-                    {t(`statuses.${dim.status}`)}
-                  </Badge>
-                </div>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {dim.summary}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          {(data.strengths.length > 0 || data.concerns.length > 0) && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {data.strengths.length > 0 && (
-                <div className="space-y-1.5 rounded-lg border bg-card p-3.5">
-                  <h3 className="flex items-center gap-1.5 text-xs font-semibold text-(--rolecue-status-on-ink)">
-                    <CheckCircle2 className="size-3.5" aria-hidden />
-                    {t("strengths")}
-                  </h3>
-                  <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-muted-foreground">
-                    {data.strengths.map((item, i) => (
-                      <li key={i}>{item}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              {data.concerns.length > 0 && (
-                <div className="space-y-1.5 rounded-lg border border-amber-500/30 bg-card p-3.5">
-                  <h3 className="flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
-                    <AlertTriangle className="size-3.5" aria-hidden />
-                    {t("concerns")}
-                  </h3>
-                  <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-muted-foreground">
-                    {data.concerns.map((item, i) => (
-                      <li key={i}>{item}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-    </section>
   );
 }
 

@@ -1,5 +1,6 @@
 {
   "moderation": {
+    "readPolicy": "Read the Job Posting Policy",
     "status": {
       "pending": "Pending review",
       "resubmitted": "Resubmitted",
@@ -79,6 +80,7 @@
         "title": "Resubmitted after revision",
         "attempt": "Submission #{count}",
         "previousReason": "Previous rejection reason",
+        "previousRules": "Rules cited last time",
         "hint": "Verify that the recruiter addressed the concern below before approving."
       },
       "conflict": "This posting can't be decided right now. We refreshed it for you.",
@@ -95,6 +97,7 @@
         "coreQuestions": "{count, plural, one {core question} other {core questions}}",
         "decided": "This posting has already been decided.",
         "reasonGiven": "Reason given to the recruiter:",
+        "rulesCited": "Rules cited",
         "notSubmitted": "The recruiter is still preparing this posting and has not submitted it for review.",
         "noQuestions": "The recruiter must add core questions before this posting can be approved.",
         "gradingIncomplete": "{count, plural, one {# question has no active rubric or valid expected answer.} other {# questions have no active rubric or valid expected answer.}} The server will refuse approval until the recruiter fixes them.",
@@ -106,11 +109,11 @@
         "recruiter": "Recruiter",
         "created": "Created",
         "company": "Company",
+        "website": "Company website",
         "seniority": "Seniority",
         "location": "Location",
         "employmentType": "Employment type",
         "salary": "Salary",
-        "salaryRange": "{min} – {max}",
         "salaryFrom": "From {amount}",
         "salaryUpTo": "Up to {amount}",
         "interviewSlots": "Interview slots",
@@ -120,7 +123,10 @@
         "earlyStopRun": "{count, plural, one {After # weak answer} other {After # weak answers in a row}}",
         "earlyStopOff": "Off",
         "avatar": "3D interviewer",
-        "voice": "Voice profile"
+        "voice": "Voice profile",
+        "policyAccepted": "Policy accepted",
+        "policyVersion": "Version {version}",
+        "notRecorded": "Not recorded"
       },
       "dossier": {
         "requirementsTitle": "Confirmed requirements",
@@ -162,40 +168,77 @@
       },
       "aiReview": {
         "title": "AI Review Assistant",
-        "description": "Get an instant summary checking consistency between JD & questions, technical correctness, and seniority alignment.",
+        "intro": "AI checks the posting against the <policy>Job Posting Policy</policy>. It only advises; you decide.",
         "run": "Run AI review",
-        "rerun": "Re-run AI review",
-        "running": "Analyzing posting & questions…",
-        "failed": "AI review could not be generated right now. Please try again.",
+        "rerun": "Run again",
+        "running": "Checking the posting…",
+        "runningHint": "This can take up to a minute or so. You can keep reading the posting and decide in the meantime.",
+        "finished": "The AI review is ready.",
+        "failed": "The AI review isn't available right now.",
+        "notChecked": "The rules were not checked by AI. You can still review the posting yourself and decide, or run the AI review again later.",
+        "previousKept": "The result below is from the earlier run. You can still decide.",
+        "madeAt": "Checked on <time>{date}</time> · Policy version {version}",
         "recommendations": {
           "approve_recommended": "Looks ready to approve",
           "needs_review": "Needs closer review",
           "reject_recommended": "Changes recommended"
         },
-        "dimensions": {
-          "consistency": "JD & Question Consistency",
-          "correctness": "Correctness & Quality",
-          "level_alignment": "Seniority Level Fit"
+        "selfCheck": {
+          "title": "Check these yourself",
+          "jdTruncated": "The JD is longer than the part AI read. Read the rest of it before you decide.",
+          "unchecked": "{count, plural, one {AI has no result for # rule: {rules}.} other {AI has no result for # rules: {rules}.}}"
         },
+        "rulesTitle": "Rules to look at",
+        "noProblems": "AI found nothing to look at.",
+        "passed": "{count, plural, one {# rule passed} other {# rules passed}}",
+        "evidence": "Quote",
+        "suggestion": "Suggestion",
         "statuses": {
           "pass": "Pass",
-          "warn": "Watch",
-          "fail": "Issue"
+          "warning": "Take a look",
+          "violation": "Violation",
+          "insufficient_data": "Not enough information",
+          "unchecked": "Not checked"
         },
-        "strengths": "Strengths",
-        "concerns": "Potential concerns"
+        "comparison": {
+          "title": "The posting compared with the JD",
+          "field": "Detail",
+          "result": "Result",
+          "posting": "Posting",
+          "jd": "JD",
+          "fields": {
+            "title": "Job title",
+            "seniority_level": "Seniority",
+            "salary": "Salary",
+            "location": "Location",
+            "employment_type": "Employment type",
+            "company": "Company"
+          },
+          "results": {
+            "match": "Match",
+            "mismatch": "Different",
+            "not_in_jd": "Not in the JD",
+            "different_currency": "Different currency",
+            "unchecked": "Not checked"
+          }
+        }
       }
     },
     "dialog": {
       "approveTitle": "Approve this posting?",
       "rejectTitle": "Reject this posting?",
       "approveDescription": "<emphasis>{title}</emphasis> will be approved. Candidates can find it once the recruiter funds interview slots.",
-      "rejectDescription": "<emphasis>{title}</emphasis> won't be published. The recruiter will see your reason.",
+      "rejectDescription": "<emphasis>{title}</emphasis> won't be published. The recruiter will see the rules and your reason.",
       "approveForm": "Approve posting",
       "rejectForm": "Reject posting",
       "reasonLabel": "Reason for the recruiter",
       "required": "(required)",
+      "rulesLabel": "Rules this posting breaks",
+      "rulesSelected": "{count, plural, =0 {No rule chosen yet} one {# rule chosen: {rules}} other {# rules chosen: {rules}}}",
+      "rulesSuggested": "AI chose the marked rules in advance. Change the choice as you see fit.",
+      "suggestedBadge": "AI suggestion",
       "reasonHint": "Be specific so the recruiter knows what to fix.",
+      "reasonPrefilled": "Filled in from the AI suggestions. Check it before you send it.",
       "approving": "Approving…",
       "rejecting": "Rejecting…",
       "approve": "Approve posting",
@@ -211,6 +254,7 @@
       "missing": "The job description for this posting can't be found, so it can't be shown. Reject the posting and ask the recruiter to submit it again."
     },
     "validation": {
+      "rulesRequired": "Choose at least one rule this posting breaks.",
       "reasonRequired": "Tell the recruiter why this posting is rejected.",
       "reasonTooLong": "Keep the reason to {max, number} characters or fewer.",
       "reasonInvalid": "Remove the unsupported characters from the reason."

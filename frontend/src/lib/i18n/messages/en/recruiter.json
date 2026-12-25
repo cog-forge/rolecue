@@ -294,6 +294,7 @@
       "rejectedSaveFirstHint": "Opens Interview Questions in a new tab so your unsaved edits here stay intact.",
       "rejected": {
         "title": "An administrator asked for changes",
+        "rules": "Rules this posting does not meet yet",
         "body": "Correct the posting below and save, then resubmit it from its <bank>interview questions</bank>."
       },
       "readOnly": {
@@ -1126,6 +1127,8 @@
       "customCriteria": "Custom evaluation criteria",
       "alreadyReviewed": "This posting has already been reviewed. Close this dialog and reload the posting to see its current state.",
       "editCriteria": "Edit evaluation criteria",
+      "agree": "I have read and agree to the <policy>Job Posting Policy</policy>",
+      "agreeHint": "You can submit only after you tick this box.",
       "submitting": "Submitting…",
       "resubmit": "Resubmit for approval",
       "submit": "Submit for approval",

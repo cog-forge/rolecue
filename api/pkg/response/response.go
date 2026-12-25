@@ -118,6 +118,7 @@ var httpStatusByCode = map[apperror.Code]int{
 	apperror.CodeJobPostingNotEditable:            http.StatusConflict,
 	apperror.CodeJobPostingTextLocked:             http.StatusConflict,
 	apperror.CodeJobPostingNotRejected:            http.StatusConflict,
+	apperror.CodeJobPostingPolicyNotAccepted:      http.StatusConflict,
 	apperror.CodeEvaluationMetricUnknown:          http.StatusBadRequest,
 	apperror.CodeEvaluationMetricDuplicate:        http.StatusBadRequest,
 	apperror.CodeEvaluationWeightInvalid:          http.StatusBadRequest,

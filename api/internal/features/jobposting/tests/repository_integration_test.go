@@ -17,6 +17,7 @@ import (
 
 	"github.com/cog-forge/rolecue/api/internal/features/jobposting/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/jobposting/repository"
+	"github.com/cog-forge/rolecue/api/internal/pkg/postingpolicy"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -205,8 +206,11 @@ func TestCreateAndGet(t *testing.T) {
 	if got.RequiredAvatar == nil || got.RequiredAvatar.ID != f.avatar || got.RequiredVoice == nil || got.RequiredVoice.ID != f.voice {
 		t.Fatalf("refs avatar=%+v voice=%+v", got.RequiredAvatar, got.RequiredVoice)
 	}
-	if got.InterviewSlot != nil || got.CoreQuestionCount != 0 || *got.SalaryMax != 2000 {
-		t.Fatalf("slot=%v questions=%d salary_max=%v", got.InterviewSlot, got.CoreQuestionCount, got.SalaryMax)
+	if got.InterviewSlot != nil || got.CoreQuestionCount != 0 || *got.SalaryMax != 2000 || got.SalaryCurrency != domain.CurrencyUSD {
+		t.Fatalf("slot=%v questions=%d salary_max=%v %s", got.InterviewSlot, got.CoreQuestionCount, got.SalaryMax, got.SalaryCurrency)
+	}
+	if got.RejectRuleIDs == nil || len(got.RejectRuleIDs) != 0 {
+		t.Fatalf("reject rules = %#v, want an empty list", got.RejectRuleIDs)
 	}
 }
 
@@ -404,7 +408,8 @@ func TestCreateReturnsStoredPosting(t *testing.T) {
 	}
 	f.seed.track(record.ID)
 	if record.Status != domain.StatusPending || record.CreatedAt.IsZero() || record.RequiredAvatar.Name == nil ||
-		*record.RequiredAvatar.Name != "Ava" || record.RequiredVoice.Name == nil {
+		*record.RequiredAvatar.Name != "Ava" || record.RequiredVoice.Name == nil ||
+		record.SalaryCurrency != domain.CurrencyVND || record.RejectRuleIDs == nil {
 		t.Fatalf("record = %+v", record.JobPosting)
 	}
 }
@@ -569,15 +574,15 @@ func TestRejectedPostingCorrectionAndResubmit(t *testing.T) {
 	}
 
 	// Only the owner can resubmit.
-	if err := f.repo.Resubmit(ctx, other, id); codeOf(err) != apperror.CodeJobPostingNotFound {
+	if err := f.repo.Resubmit(ctx, other, id, postingpolicy.Version()); codeOf(err) != apperror.CodeJobPostingNotFound {
 		t.Fatalf("other recruiter: %v", err)
 	}
-	if err := f.repo.Resubmit(ctx, f.recruiter, id); codeOf(err) != apperror.CodeQuestionBankNotReady {
+	if err := f.repo.Resubmit(ctx, f.recruiter, id, postingpolicy.Version()); codeOf(err) != apperror.CodeQuestionBankNotReady {
 		t.Fatalf("empty resubmit: %v", err)
 	}
 	question()
 	for call := 1; call <= 2; call++ {
-		if err := f.repo.Resubmit(ctx, f.recruiter, id); err != nil {
+		if err := f.repo.Resubmit(ctx, f.recruiter, id, postingpolicy.Version()); err != nil {
 			t.Fatalf("resubmit call %d: %v", call, err)
 		}
 		if got := get(); got.Status != domain.StatusPending || got.RejectReason != nil {
@@ -600,10 +605,10 @@ func TestResubmitOnlyFromRejected(t *testing.T) {
 	ctx, f := newFixture(t)
 	id := f.create(t, ctx, "Open")
 	f.seed.exec(`UPDATE public.job_postings SET status = 'open' WHERE id = $1`, id)
-	if err := f.repo.Resubmit(ctx, f.recruiter, id); codeOf(err) != apperror.CodeJobPostingNotEditable {
+	if err := f.repo.Resubmit(ctx, f.recruiter, id, postingpolicy.Version()); codeOf(err) != apperror.CodeJobPostingNotEditable {
 		t.Fatalf("open posting: %v", err)
 	}
-	if err := f.repo.Resubmit(ctx, f.recruiter, uuid.New()); codeOf(err) != apperror.CodeJobPostingNotFound {
+	if err := f.repo.Resubmit(ctx, f.recruiter, uuid.New(), postingpolicy.Version()); codeOf(err) != apperror.CodeJobPostingNotFound {
 		t.Fatalf("missing posting: %v", err)
 	}
 }

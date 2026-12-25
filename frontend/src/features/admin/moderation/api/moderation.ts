@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api/client";
+import type { AppLocale } from "@/lib/i18n/config";
 import {
   aiReviewSummaryEnvelopeSchema,
   postingPageEnvelopeSchema,
@@ -16,6 +17,8 @@ export const moderationKeys = {
     [...moderationKeys.lists(userId), "pending-count"] as const,
   detail: (userId: string, id: string) =>
     [...moderationKeys.all(userId), "detail", id] as const,
+  aiReview: (userId: string, id: string) =>
+    [...moderationKeys.detail(userId, id), "ai-review"] as const,
 };
 
 const postingPath = (id: string) =>
@@ -42,16 +45,25 @@ export async function approvePosting(id: string) {
   return reviewPostingEnvelopeSchema.parse(response.data).data;
 }
 
-export async function rejectPosting(id: string, rejectReason: string) {
+export async function rejectPosting(
+  id: string,
+  rejectReason: string,
+  ruleIds: string[],
+) {
   const response = await apiClient.post<unknown>(`${postingPath(id)}/reject`, {
     reject_reason: rejectReason,
+    rule_ids: ruleIds,
   });
   return reviewPostingEnvelopeSchema.parse(response.data).data;
 }
 
-export async function reviewPostingWithAI(id: string) {
+// `language` is the one the summary and the suggestions are written in. A review usually takes 5 to 20 seconds
+// and may take 90, so this request has no client-side timeout.
+export async function reviewPostingWithAI(id: string, language: AppLocale) {
   const response = await apiClient.post<unknown>(
     `${postingPath(id)}/ai-review`,
+    undefined,
+    { params: { language } },
   );
   return aiReviewSummaryEnvelopeSchema.parse(response.data).data;
 }

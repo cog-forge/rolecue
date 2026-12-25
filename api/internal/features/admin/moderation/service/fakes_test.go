@@ -24,11 +24,32 @@ type fakeRepository struct {
 	listErr   error
 	getErr    error
 	decideErr error
+	saveErr   error
 
 	listCalls, getCalls, decideCalls int
 	filter                           domain.ListFilter
 	decidedStatus                    domain.PostingStatus
 	decidedReason                    *string
+	// decisions holds one entry per decision that was applied, like posting_moderation_decisions.
+	decisions []domain.Decision
+	saved     []savedReview
+}
+
+type savedReview struct {
+	postingID, adminID uuid.UUID
+	submissionCount    int32
+	review             domain.AIReviewSummary
+}
+
+// storedAt is when the fake database stores an AI review.
+var storedAt = time.Date(2026, 10, 2, 9, 30, 0, 0, time.UTC)
+
+func (f *fakeRepository) SaveAIReview(_ context.Context, postingID uuid.UUID, submissionCount int32, adminID uuid.UUID, review domain.AIReviewSummary) (time.Time, error) {
+	if f.saveErr != nil {
+		return time.Time{}, f.saveErr
+	}
+	f.saved = append(f.saved, savedReview{postingID: postingID, adminID: adminID, submissionCount: submissionCount, review: review})
+	return storedAt, nil
 }
 
 func (f *fakeRepository) List(_ context.Context, filter domain.ListFilter) ([]domain.PostingSummary, int64, error) {
@@ -55,7 +76,8 @@ func (f *fakeRepository) SetQuestionComment(_ context.Context, _, _ uuid.UUID, _
 	return nil
 }
 
-func (f *fakeRepository) Decide(_ context.Context, _ uuid.UUID, status domain.PostingStatus, reason *string) error {
+func (f *fakeRepository) Decide(_ context.Context, _ uuid.UUID, decision domain.Decision) error {
+	status, reason := decision.Status, decision.Reason
 	f.decideCalls++
 	if f.decideErr != nil {
 		return f.decideErr
@@ -75,7 +97,8 @@ func (f *fakeRepository) Decide(_ context.Context, _ uuid.UUID, status domain.Po
 		return domain.ErrGradingIncomplete
 	}
 	f.decidedStatus, f.decidedReason = status, reason
-	f.posting.Status, f.posting.RejectReason = status, reason
+	f.posting.Status, f.posting.RejectReason, f.posting.RejectRuleIDs = status, reason, decision.RuleIDs
+	f.decisions = append(f.decisions, decision)
 	return nil
 }
 
@@ -144,6 +167,9 @@ func postingIn(status domain.PostingStatus) *fakeRepository {
 	return &fakeRepository{posting: &domain.ReviewPosting{ID: uuid.New(), Status: status, ContentPath: storedKey, CoreQuestionCount: 50, ReviewSubmitted: true}}
 }
 
+// citedRules is a valid rule list for tests that are about something else.
+var citedRules = []string{"JP-08"}
+
 func assertCode(t *testing.T, err error, code apperror.Code) {
 	t.Helper()
 	var got *apperror.AppError
@@ -173,9 +199,13 @@ func TestNonAdminsAreForbidden(t *testing.T) {
 			assertCode(t, err, apperror.CodeForbidden)
 			_, err = s.Approve(ctx, uuid.New(), role, id)
 			assertCode(t, err, apperror.CodeForbidden)
-			_, err = s.Reject(ctx, uuid.New(), role, id, "Duplicate posting")
+			_, err = s.Reject(ctx, uuid.New(), role, id, "Duplicate posting", citedRules)
 			assertCode(t, err, apperror.CodeForbidden)
-			if repo.listCalls+repo.getCalls+repo.decideCalls != 0 {
+			reviewer := &fakeReviewer{}
+			s.SetAIReviewer(reviewer)
+			_, err = s.ReviewWithAI(ctx, uuid.New(), role, id, "en")
+			assertCode(t, err, apperror.CodeForbidden)
+			if repo.listCalls+repo.getCalls+repo.decideCalls+reviewer.calls != 0 {
 				t.Fatal("a non-admin request reached the repository")
 			}
 		})

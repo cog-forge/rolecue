@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api/client";
+import { postingPolicy } from "@/lib/posting-policy/posting-policy";
 import { uploadToStorage, type UploadOptions } from "@/lib/api/storage-upload";
 import {
   avatarPageEnvelopeSchema,
@@ -59,13 +60,19 @@ export async function updatePosting(id: string, patch: PostingPatch) {
   return postingEnvelopeSchema.parse(response.data).data;
 }
 
+// The body records that the recruiter agreed to this version of the Job Posting Policy.
 export async function submitPosting(id: string) {
-  const response = await apiClient.post<unknown>(`${postingPath(id)}/submit`);
+  const response = await apiClient.post<unknown>(`${postingPath(id)}/submit`, {
+    policy_version: postingPolicy.version,
+  });
   return postingEnvelopeSchema.parse(response.data).data;
 }
 
 export async function resubmitPosting(id: string) {
-  const response = await apiClient.post<unknown>(`${postingPath(id)}/resubmit`);
+  const response = await apiClient.post<unknown>(
+    `${postingPath(id)}/resubmit`,
+    { policy_version: postingPolicy.version },
+  );
   return postingEnvelopeSchema.parse(response.data).data;
 }
 

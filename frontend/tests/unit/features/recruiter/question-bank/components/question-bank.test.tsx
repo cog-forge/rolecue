@@ -4,6 +4,7 @@ import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, AxiosHeaders } from "axios";
 import { QuestionBank } from "@/features/recruiter/question-bank/components/question-bank";
+import { postingPolicy } from "@/lib/posting-policy/posting-policy";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
@@ -94,6 +95,7 @@ const posting = {
   employment_type: null,
   salary_min: null,
   salary_max: null,
+  salary_currency: "USD",
   interview_duration: null,
   interview_slot: null,
   required_avatar: null,
@@ -136,11 +138,18 @@ async function openAddForm() {
   return screen.findByRole("form", { name: "Add a question" });
 }
 
+const agreement = (review: HTMLElement) =>
+  within(review).getByRole("checkbox", {
+    name: /I have read and agree to the Job Posting Policy/,
+  });
+
 async function confirmReview(
   review: HTMLElement,
   name = "Submit for approval",
 ) {
   const confirm = within(review).getByRole("button", { name });
+  if (agreement(review).getAttribute("aria-checked") !== "true")
+    fireEvent.click(agreement(review));
   // The effective weights are fetched when review opens; wait until the user can confirm.
   await waitFor(() => expect(confirm).toBeEnabled());
   fireEvent.click(confirm);
@@ -593,6 +602,97 @@ describe("submission follows question review", () => {
     expect(mocks.post).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["pending", "Submit for approval", "submit"],
+    ["rejected", "Resubmit for approval", "resubmit"],
+  ])(
+    "keeps a %s posting from being sent until the recruiter agrees to the policy",
+    async (status, name, action) => {
+      mocks.get.mockResolvedValue(envelope(bank({ posting_status: status })));
+      mocks.getPosting.mockResolvedValue(envelope({ ...posting, status }));
+      mocks.post.mockResolvedValue(
+        envelope({ ...posting, review_submitted: true }),
+      );
+      mount();
+      const open = async () => {
+        fireEvent.click(await screen.findByRole("button", { name }));
+        const review = await screen.findByRole("dialog", {
+          name: "Review & submit",
+        });
+        await within(review).findByText("Default criteria · equal weights");
+        return review;
+      };
+
+      let review = await open();
+      const box = agreement(review);
+      expect(box).not.toBeChecked();
+      expect(box).toBeRequired();
+      expect(box).toHaveAccessibleDescription(
+        "You can submit only after you tick this box.",
+      );
+      const link = within(review).getByRole("link", {
+        name: "Job Posting Policy (opens in a new tab)",
+      });
+      expect(link).toHaveAttribute("href", "/posting-policy");
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(within(review).getByRole("button", { name })).toBeDisabled();
+      fireEvent.click(box);
+      expect(within(review).getByRole("button", { name })).toBeEnabled();
+      fireEvent.click(box);
+      expect(within(review).getByRole("button", { name })).toBeDisabled();
+
+      // Closing forgets the answer, so every opening asks again.
+      fireEvent.click(box);
+      fireEvent.click(within(review).getByRole("button", { name: "Cancel" }));
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+      review = await open();
+      expect(agreement(review)).not.toBeChecked();
+      expect(within(review).getByRole("button", { name })).toBeDisabled();
+      expect(mocks.post).not.toHaveBeenCalled();
+
+      await confirmReview(review, name);
+      await waitFor(() =>
+        expect(mocks.post).toHaveBeenCalledWith(
+          `/job-postings/${postingId}/${action}`,
+          { policy_version: postingPolicy.version },
+        ),
+      );
+    },
+  );
+
+  it.each([
+    [
+      "en",
+      "Submit for approval",
+      "The Job Posting Policy has a new version. Reload the page, read the new version and agree to it, then submit again.",
+    ],
+    [
+      "vi",
+      "Gửi duyệt",
+      "Chính sách đăng tin tuyển dụng đã có phiên bản mới. Hãy tải lại trang, đọc phiên bản mới và đồng ý, rồi gửi duyệt lại.",
+    ],
+  ] as const)(
+    "tells an old tab to reload when the policy changed, in %s",
+    async (locale, name, message) => {
+      mocks.get.mockResolvedValue(envelope(bank()));
+      mocks.post.mockRejectedValue(
+        failure(409, "JOB_POSTING_POLICY_NOT_ACCEPTED", "backend english"),
+      );
+      mount(locale);
+      fireEvent.click(await screen.findByRole("button", { name }));
+      const review = await screen.findByRole("dialog");
+      fireEvent.click(within(review).getByRole("checkbox"));
+      const confirm = within(review).getByRole("button", { name });
+      await waitFor(() => expect(confirm).toBeEnabled());
+      fireEvent.click(confirm);
+
+      expect(await within(review).findByText(message)).toBeInTheDocument();
+      expect(screen.queryByText("backend english")).not.toBeInTheDocument();
+    },
+  );
+
   it("asks for a second confirmation when the bank is short of its target", async () => {
     mocks.get.mockResolvedValue(
       envelope(bank({ questions: [q1], target_question_count: 3 })),
@@ -625,7 +725,14 @@ describe("submission follows question review", () => {
       ).not.toBeInTheDocument(),
     );
     expect(mocks.post).not.toHaveBeenCalled();
-    await confirmReview(review);
+    // Coming back keeps the agreement: it is asked for once per submission.
+    const again = await screen.findByRole("dialog", {
+      name: "Review & submit",
+    });
+    expect(agreement(again)).toBeChecked();
+    fireEvent.click(
+      within(again).getByRole("button", { name: "Submit for approval" }),
+    );
     fireEvent.click(
       within(
         await screen.findByRole("dialog", {
@@ -636,6 +743,7 @@ describe("submission follows question review", () => {
     await waitFor(() =>
       expect(mocks.post).toHaveBeenCalledWith(
         `/job-postings/${postingId}/submit`,
+        { policy_version: postingPolicy.version },
       ),
     );
   });
@@ -685,6 +793,7 @@ describe("submission follows question review", () => {
     await waitFor(() =>
       expect(mocks.post).toHaveBeenCalledWith(
         `/job-postings/${postingId}/submit`,
+        { policy_version: postingPolicy.version },
       ),
     );
     expect(mocks.push).toHaveBeenCalledWith("/recruiter/job-postings");
@@ -719,6 +828,7 @@ describe("submission follows question review", () => {
     await waitFor(() =>
       expect(mocks.post).toHaveBeenCalledWith(
         `/job-postings/${postingId}/resubmit`,
+        { policy_version: postingPolicy.version },
       ),
     );
   });
@@ -738,6 +848,7 @@ describe("submission follows question review", () => {
     expect(await within(review).findByRole("alert")).toHaveTextContent(
       "We couldn't load the criteria.",
     );
+    fireEvent.click(agreement(review));
     expect(
       within(review).getByRole("button", { name: "Submit for approval" }),
     ).toBeDisabled();
@@ -962,6 +1073,7 @@ describe("metric coverage of the bank", () => {
     expect(
       await within(review).findByText("Not measured:"),
     ).toBeInTheDocument();
+    fireEvent.click(agreement(review));
     expect(
       within(review).getByRole("button", { name: "Submit for approval" }),
     ).toBeDisabled();

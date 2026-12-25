@@ -54,6 +54,7 @@ const posting = (coverage: unknown) => ({
   employment_type: null,
   salary_min: null,
   salary_max: null,
+  salary_currency: "USD",
   interview_slot: null,
   interview_duration: null,
   required_avatar: null,

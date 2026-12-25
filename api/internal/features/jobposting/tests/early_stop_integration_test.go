@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/cog-forge/rolecue/api/internal/features/jobposting/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/postingpolicy"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 )
 
@@ -51,10 +52,10 @@ func TestTheEarlyStopIsBoundedByTheCoreQuestionCount(t *testing.T) {
 	}
 
 	// The run of 40 no longer fits a bank of 5: the posting cannot go to review.
-	if err := f.repo.Submit(ctx, f.recruiter, id); codeOf(err) != apperror.CodeJobPostingEarlyStopRun {
+	if err := f.repo.Submit(ctx, f.recruiter, id, postingpolicy.Version()); codeOf(err) != apperror.CodeJobPostingEarlyStopRun {
 		t.Fatalf("submit with a run longer than the bank: %v", err)
 	}
-	if fields := apperror.FieldsOf(f.repo.Submit(ctx, f.recruiter, id)); len(fields) != 1 || fields[0].Params["max"] != 5 {
+	if fields := apperror.FieldsOf(f.repo.Submit(ctx, f.recruiter, id, postingpolicy.Version())); len(fields) != 1 || fields[0].Params["max"] != 5 {
 		t.Fatalf("submit refusal fields = %+v, want max 5", fields)
 	}
 	// An edit is checked against the bank as it stands.
@@ -64,7 +65,7 @@ func TestTheEarlyStopIsBoundedByTheCoreQuestionCount(t *testing.T) {
 	if err := setRun(ptr(int32(5))); err != nil {
 		t.Fatalf("edit to the core question count: %v", err)
 	}
-	if err := f.repo.Submit(ctx, f.recruiter, id); err != nil {
+	if err := f.repo.Submit(ctx, f.recruiter, id, postingpolicy.Version()); err != nil {
 		t.Fatalf("submit with a run equal to the bank: %v", err)
 	}
 
@@ -73,7 +74,7 @@ func TestTheEarlyStopIsBoundedByTheCoreQuestionCount(t *testing.T) {
 		if err := setRun(run); err != nil {
 			t.Fatalf("edit to %v: %v", run, err)
 		}
-		if err := f.repo.Submit(ctx, f.recruiter, id); err != nil {
+		if err := f.repo.Submit(ctx, f.recruiter, id, postingpolicy.Version()); err != nil {
 			t.Fatalf("submit with %v: %v", run, err)
 		}
 	}

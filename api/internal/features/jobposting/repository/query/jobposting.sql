@@ -51,7 +51,7 @@ WHERE a.id = @avatar_id AND i.user_id = @user_id;
 SELECT name FROM public.voices WHERE id = @id AND is_active FOR SHARE;
 
 -- name: GetOwnedPosting :one
-SELECT jp.id, jp.jd_id, jp.title, jp.status::text AS status, jp.reject_reason, jp.location, jp.employment_type,
+SELECT jp.id, jp.jd_id, jp.title, jp.status::text AS status, jp.reject_reason, jp.reject_rule_ids, jp.location, jp.employment_type,
        jp.salary_min, jp.salary_max, jp.salary_currency, jp.interview_slot, jp.interview_duration, jp.target_question_count, jp.early_stop_run, jp.created_at, jp.updated_at,
        jp.required_avatar_id, a.name AS avatar_name, jp.required_voice_id, v.name AS voice_name,
        jd.content_path, jd.raw_text, COALESCE(jd.refinement_note, '')::text AS refinement_note, lower(l.name) AS level_name,
@@ -157,13 +157,17 @@ UPDATE public.job_postings SET
     review_submitted = CASE WHEN status = 'pending' AND review_submitted THEN false ELSE review_submitted END
 WHERE id = @id AND recruiter_id = @recruiter_id AND status IN ('pending', 'rejected');
 
--- Sends a prepared posting to the Admin queue; a rejected posting's active reject_reason is cleared
--- while last_reject_reason is preserved for Admin resubmission context.
+-- Sends a prepared posting to the Admin queue; a rejected posting's active reject_reason and the rules it
+-- cites are cleared while last_reject_reason is preserved for Admin resubmission context. Every submission
+-- records the version of the Job Posting Policy the Recruiter accepted with it.
 -- Called only after LockOwnedPosting and the bank and presentation checks.
 -- name: SubmitPosting :exec
 UPDATE public.job_postings
 SET status = 'pending',
     reject_reason = NULL,
+    reject_rule_ids = '{}',
+    policy_accepted_at = NOW(),
+    policy_accepted_version = @policy_version::text,
     review_submitted = true,
     review_withdrawn_at = NULL,
     submission_count = submission_count + 1

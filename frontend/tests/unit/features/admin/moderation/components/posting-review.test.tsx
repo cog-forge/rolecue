@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, AxiosHeaders } from "axios";
 import type { AppLocale } from "@/lib/i18n/config";
 import { PostingReview } from "@/features/admin/moderation/components/posting-review";
+import { aiReview } from "../ai-review-fixture";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
@@ -43,6 +44,7 @@ const posting = (overrides: Record<string, unknown> = {}) => ({
   employment_type: "Full-time",
   salary_min: 1500,
   salary_max: 2500,
+  salary_currency: "USD",
   interview_slot: 10,
   interview_duration: 30,
   required_avatar: { id: "55555555-5555-4555-8555-555555555555", name: "Linh" },
@@ -126,7 +128,7 @@ describe("PostingReview", () => {
     expect(screen.getByText("Go", { exact: true })).toBeInTheDocument();
     expect(screen.getByText("PostgreSQL", { exact: true })).toBeInTheDocument();
     expect(screen.getByText("Cog Forge")).toBeInTheDocument();
-    expect(screen.getByText("senior", { exact: true })).toBeInTheDocument();
+    expect(screen.getByText("Senior", { exact: true })).toBeInTheDocument();
     expect(screen.getByText("30 minutes")).toBeInTheDocument();
     expect(screen.getByText("Created", { exact: true })).toBeInTheDocument();
     expect(
@@ -200,7 +202,7 @@ describe("PostingReview", () => {
     expect(
       within(screen.getByRole("region", { name: "Decision" })).getByText("50"),
     ).toBeInTheDocument();
-    expect(screen.getByText("1,500 – 2,500")).toBeInTheDocument();
+    expect(screen.getByText("1,500 – 2,500 USD")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /back to moderation queue/i }),
     ).toHaveAttribute("href", "/admin/job-postings?status=all");
@@ -258,11 +260,15 @@ describe("PostingReview", () => {
     );
   });
 
-  it("requires a reason to reject and sends exactly what Go accepts", async () => {
+  it("requires a rule and a reason to reject and sends exactly what Go accepts", async () => {
     mocks.get.mockResolvedValue(envelope(posting()));
     mocks.post.mockResolvedValue(
       envelope(
-        posting({ status: "rejected", reject_reason: "Salary is missing" }),
+        posting({
+          status: "rejected",
+          reject_reason: "Salary is missing",
+          reject_rule_ids: ["JP-08"],
+        }),
       ),
     );
     mount();
@@ -273,12 +279,16 @@ describe("PostingReview", () => {
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Reject posting" }),
     );
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      /tell the recruiter why/i,
-    );
+    expect(
+      await within(dialog).findByText(/tell the recruiter why/i),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("Choose at least one rule this posting breaks."),
+    ).toBeInTheDocument();
     expect(mocks.post).not.toHaveBeenCalled();
     const reason = within(dialog).getByLabelText(/reason for the recruiter/i);
     expect(reason).toHaveAttribute("aria-invalid", "true");
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: /^JP-08/ }));
     fireEvent.change(reason, { target: { value: "  Salary is missing  " } });
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Reject posting" }),
@@ -288,10 +298,16 @@ describe("PostingReview", () => {
         `/admin/job-postings/${id}/reject`,
         {
           reject_reason: "Salary is missing",
+          rule_ids: ["JP-08"],
         },
       ),
     );
     expect(await screen.findByText(/“Salary is missing”/)).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("list", { name: "Rules cited" })).getByText(
+        "JP-08",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("keeps the reason and shows translated text, never the server message, when rejecting fails", async () => {
@@ -303,6 +319,7 @@ describe("PostingReview", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
     const dialog = await screen.findByRole("dialog");
     const reason = within(dialog).getByLabelText(/reason for the recruiter/i);
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: /^JP-01/ }));
     fireEvent.change(reason, { target: { value: "Duplicate posting" } });
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Reject posting" }),
@@ -314,6 +331,9 @@ describe("PostingReview", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("Database is down")).not.toBeInTheDocument();
     expect(reason).toHaveValue("Duplicate posting");
+    expect(
+      within(dialog).getByRole("checkbox", { name: /^JP-01/ }),
+    ).toBeChecked();
   });
 
   it("explains a 409 and reloads the posting", async () => {
@@ -377,7 +397,7 @@ describe("PostingReview", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Cog Forge")).toBeInTheDocument();
     expect(screen.getByText("30 phút")).toBeInTheDocument();
-    expect(screen.getByText("1.500 – 2.500")).toBeInTheDocument();
+    expect(screen.getByText("1.500 – 2.500 USD")).toBeInTheDocument();
     expect(
       screen.getByText(/(UTC|GMT[+-]\d{1,2}).*1[23] thg 10, 2026/),
     ).toBeInTheDocument();
@@ -390,6 +410,7 @@ describe("PostingReview", () => {
       screen.getByRole("link", { name: /quay lại hàng chờ/i }),
     ).toHaveAttribute("href", "/admin/job-postings?status=all");
     expect(screen.getByText("Chưa đặt")).toBeInTheDocument();
+    expect(screen.getByText("Chưa ghi nhận")).toBeInTheDocument();
     expect(screen.getAllByText("50%")).toHaveLength(2);
   });
 
@@ -406,13 +427,20 @@ describe("PostingReview", () => {
       name: "Từ chối tin tuyển dụng này?",
     });
     expect(dialog).toHaveTextContent(
-      "Go Backend Engineer sẽ không được đăng. Nhà tuyển dụng sẽ xem được lý do của bạn.",
+      "Go Backend Engineer sẽ không được đăng. Nhà tuyển dụng sẽ xem được các quy tắc và lý do bạn đưa ra.",
     );
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Từ chối tin" }),
     );
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "Hãy cho nhà tuyển dụng biết vì sao tin tuyển dụng này bị từ chối.",
+    expect(
+      await within(dialog).findByText(
+        "Hãy cho nhà tuyển dụng biết vì sao tin tuyển dụng này bị từ chối.",
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(dialog).getByRole("checkbox", {
+        name: "JP-08 Lương, địa điểm, loại hình rõ ràng",
+      }),
     );
     fireEvent.change(
       within(dialog).getByLabelText(/lý do gửi nhà tuyển dụng/i),
@@ -426,7 +454,7 @@ describe("PostingReview", () => {
     await waitFor(() =>
       expect(mocks.post).toHaveBeenCalledWith(
         `/admin/job-postings/${id}/reject`,
-        { reject_reason: "Thiếu mức lương" },
+        { reject_reason: "Thiếu mức lương", rule_ids: ["JP-08"] },
       ),
     );
     expect(mocks.toast).toHaveBeenCalledWith(
@@ -495,5 +523,153 @@ describe("PostingReview", () => {
     expect(
       screen.getByRole("textbox", { name: "Admin comment" }),
     ).toBeInTheDocument();
+  });
+
+  it("shows the company website, the salary in its currency and the accepted policy", async () => {
+    mocks.get.mockResolvedValue(
+      envelope(
+        posting({
+          salary_min: 20_000_000,
+          salary_max: 30_000_000,
+          salary_currency: "VND",
+          policy_accepted_version: "1.0",
+          policy_accepted_at: "2026-12-25T08:00:00Z",
+        }),
+      ),
+    );
+    mount();
+    const website = await screen.findByRole("link", {
+      name: "https://cogforge.example (opens in a new tab)",
+    });
+    expect(website).toHaveAttribute("href", "https://cogforge.example/");
+    expect(website).toHaveAttribute("target", "_blank");
+    expect(website.getAttribute("rel")).toContain("noopener");
+    expect(screen.getByText("20,000,000 – 30,000,000 VND")).toBeInTheDocument();
+    expect(screen.getByText("Version 1.0")).toBeInTheDocument();
+    expect(screen.queryByText("Not recorded")).not.toBeInTheDocument();
+  });
+
+  it("never links a website that is not a web address", async () => {
+    mocks.get.mockResolvedValue(
+      envelope(posting({ company_website: "javascript:alert(1)" })),
+    );
+    mount();
+    expect(await screen.findByText("javascript:alert(1)")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /javascript/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("links to the policy next to the decision buttons", async () => {
+    mocks.get.mockResolvedValue(envelope(posting()));
+    mount();
+    const decision = await screen.findByRole("region", { name: "Decision" });
+    expect(
+      within(decision).getByRole("link", {
+        name: "Read the Job Posting Policy (opens in a new tab)",
+      }),
+    ).toHaveAttribute("href", "/posting-policy");
+  });
+
+  it("shows the rules of the previous rejection on a resubmission", async () => {
+    mocks.get.mockResolvedValue(
+      envelope(
+        posting({
+          is_resubmission: true,
+          submission_count: 2,
+          last_reject_reason: "Salary is missing",
+          last_reject_rule_ids: ["JP-08", "JP-10"],
+        }),
+      ),
+    );
+    mount();
+    const note = await screen.findByRole("note");
+    expect(within(note).getByText("Salary is missing")).toBeInTheDocument();
+    expect(
+      within(
+        within(note).getByRole("list", { name: "Rules cited last time" }),
+      ).getAllByRole("listitem"),
+    ).toHaveLength(2);
+  });
+
+  it("opens a posting whose stored AI review cannot be read", async () => {
+    mocks.get.mockResolvedValue(
+      envelope(posting({ ai_review: { recommendation: 7 } })),
+    );
+    mount();
+    expect(
+      await screen.findByRole("button", { name: "Run AI review" }),
+    ).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Reject" })).toBeEnabled();
+  });
+
+  it("starts the rejection from the stored AI review", async () => {
+    mocks.get.mockResolvedValue(
+      envelope(
+        posting({
+          ai_review: aiReview({
+            checks: {
+              "JP-10": {
+                status: "violation",
+                suggestion: "Remove the email address.",
+              },
+            },
+          }),
+        }),
+      ),
+    );
+    mocks.post.mockResolvedValue(envelope(posting({ status: "rejected" })));
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Reject posting" }),
+    );
+    await waitFor(() =>
+      expect(mocks.post).toHaveBeenCalledExactlyOnceWith(
+        `/admin/job-postings/${id}/reject`,
+        {
+          reject_reason: "JP-10: Remove the email address.",
+          rule_ids: ["JP-10"],
+        },
+      ),
+    );
+  });
+
+  it("leaves both decisions usable while AI is running, then hands its result to the open dialog", async () => {
+    let finish: (response: unknown) => void = () => {};
+    mocks.get.mockResolvedValue(envelope(posting()));
+    mocks.post.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    mount();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Run AI review" }),
+    );
+    await screen.findByRole("button", { name: "Checking the posting…" });
+    expect(screen.getByRole("button", { name: "Approve" })).toBeEnabled();
+    const reject = screen.getByRole("button", { name: "Reject" });
+    expect(reject).toBeEnabled();
+    fireEvent.click(reject);
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByRole("checkbox", { name: /^JP-08/ }),
+    ).not.toBeChecked();
+
+    finish(
+      envelope(
+        aiReview({
+          checks: {
+            "JP-08": { status: "violation", suggestion: "Add the range." },
+          },
+        }),
+      ),
+    );
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole("checkbox", { name: /^JP-08/ }),
+      ).toBeChecked(),
+    );
+    expect(
+      within(dialog).getByLabelText(/reason for the recruiter/i),
+    ).toHaveValue("JP-08: Add the range.");
   });
 });

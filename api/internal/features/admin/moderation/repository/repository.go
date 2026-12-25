@@ -2,11 +2,14 @@ package repository
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
+	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
+	"github.com/cog-forge/rolecue/api/internal/pkg/postingpolicy"
 
 	"github.com/cog-forge/rolecue/api/internal/features/admin/moderation/domain"
 	evaluationdomain "github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
@@ -125,17 +128,24 @@ func (r *Repository) Get(ctx context.Context, id uuid.UUID) (domain.ReviewPostin
 	if err != nil {
 		return domain.ReviewPosting{}, persistenceError(err)
 	}
+	aiReview, err := r.latestAIReview(ctx, row.ID, row.SubmissionCount)
+	if err != nil {
+		return domain.ReviewPosting{}, persistenceError(err)
+	}
 	return domain.ReviewPosting{
 		Coverage:    &coverage,
 		CompanyName: row.CompanyName, CompanyWebsite: row.CompanyWebsite,
 		SeniorityLevel: row.SeniorityLevel, RefinementNote: row.RefinementNote, Requirements: confirmed,
 		ID: row.ID, Title: row.Title, Status: domain.PostingStatus(row.Status),
 		RejectReason: row.RejectReason, LastRejectReason: row.LastRejectReason,
+		RejectRuleIDs: ruleList(row.RejectRuleIds), LastRejectRuleIDs: ruleList(row.LastRejectRuleIds),
+		PolicyAcceptedVersion: row.PolicyAcceptedVersion, PolicyAcceptedAt: timePtr(row.PolicyAcceptedAt),
 		SubmissionCount: row.SubmissionCount,
 		IsResubmission:  isResubmission(row.Status, row.ReviewSubmitted, row.LastRejectReason),
 		Recruiter:       domain.Recruiter{ID: row.RecruiterID, Name: row.RecruiterName, Email: row.RecruiterEmail},
 		Location:        row.Location, EmploymentType: row.EmploymentType, SalaryMin: row.SalaryMin, SalaryMax: row.SalaryMax,
-		InterviewSlot: row.InterviewSlot, InterviewDuration: row.InterviewDuration, EarlyStopRun: row.EarlyStopRun,
+		SalaryCurrency: row.SalaryCurrency,
+		InterviewSlot:  row.InterviewSlot, InterviewDuration: row.InterviewDuration, EarlyStopRun: row.EarlyStopRun,
 		RequiredAvatar:         namedRef(row.RequiredAvatarID, row.AvatarName),
 		RequiredVoice:          namedRef(row.RequiredVoiceID, row.VoiceName),
 		CreatedAt:              row.CreatedAt.Time,
@@ -145,8 +155,59 @@ func (r *Repository) Get(ctx context.Context, id uuid.UUID) (domain.ReviewPostin
 		Questions:              questions,
 		GradingIncompleteCount: row.GradingIncompleteCount,
 		ReviewSubmitted:        row.ReviewSubmitted,
+		AIReview:               aiReview,
 		WeightsConfigured:      row.WeightsConfigured,
 	}, nil
+}
+
+// latestAIReview returns the latest AI review of one submission, or nil when none was stored. A stored result
+// that can no longer be read is logged and treated as none: the Admin can run a new review, and must be able to
+// open the posting either way.
+func (r *Repository) latestAIReview(ctx context.Context, postingID uuid.UUID, submissionCount int32) (*domain.AIReviewSummary, error) {
+	row, err := r.queries.GetLatestAIReview(ctx, GetLatestAIReviewParams{JobPostingID: postingID, SubmissionCount: submissionCount})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	review, err := decodeAIReview(row.Result)
+	if err != nil {
+		logger.FromContext(ctx).Warn("stored ai review could not be read", logger.Op("moderation.read_ai_review"),
+			logger.String("job_posting_id", postingID.String()), logger.Cause(err))
+		return nil, nil
+	}
+	review.CreatedAt = row.CreatedAt.Time
+	return &review, nil
+}
+
+// decodeAIReview also refuses JSON that decodes but is not a review of the policy, such as a result stored in
+// another shape: the page would show it as a review that found nothing.
+func decodeAIReview(result []byte) (domain.AIReviewSummary, error) {
+	var review domain.AIReviewSummary
+	if err := json.Unmarshal(result, &review); err != nil {
+		return domain.AIReviewSummary{}, err
+	}
+	if review.Recommendation == "" || review.PolicyChecks == nil || review.FieldComparison == nil {
+		return domain.AIReviewSummary{}, errors.New("the stored result is not a policy review")
+	}
+	return review, nil
+}
+
+// SaveAIReview stores a review under the submission the AI read and returns when it was stored.
+func (r *Repository) SaveAIReview(ctx context.Context, postingID uuid.UUID, submissionCount int32, adminID uuid.UUID, review domain.AIReviewSummary) (time.Time, error) {
+	result, err := json.Marshal(review)
+	if err != nil {
+		return time.Time{}, persistenceError(err)
+	}
+	createdAt, err := r.queries.InsertAIReview(ctx, InsertAIReviewParams{
+		JobPostingID: postingID, SubmissionCount: submissionCount, PolicyVersion: postingpolicy.Version(),
+		Result: result, RequestedBy: optionalID(adminID),
+	})
+	if err != nil {
+		return time.Time{}, persistenceError(err)
+	}
+	return createdAt.Time, nil
 }
 
 // Decide returns domain.ErrNotPending when the posting is not pending and submitted (the service then reads
@@ -154,8 +215,15 @@ func (r *Repository) Get(ctx context.Context, id uuid.UUID) (domain.ReviewPostin
 // question has an active permitted rubric and a valid expected answer (ErrGradingIncomplete, KAN-331).
 // Rejection needs neither. The checks run after the posting row is locked, in statements of their own, so
 // they see any bank change that committed before the lock was granted; every bank change also withdraws
-// the submission, which the guard on the locked row then catches.
-func (r *Repository) Decide(ctx context.Context, id uuid.UUID, status domain.PostingStatus, rejectReason *string) error {
+// the submission, which the guard on the locked row then catches. The row of posting_moderation_decisions is
+// written under the same lock and commits with the status, so every decision that took effect has exactly
+// one row and a refused or repeated one has none.
+func (r *Repository) Decide(ctx context.Context, id uuid.UUID, decision domain.Decision) error {
+	// Only a rejection has a reason and rules; an approval stores neither, whatever it was given.
+	recorded, reason, ruleIDs := "approved", (*string)(nil), []string{}
+	if decision.Status == domain.PostingStatusRejected {
+		recorded, reason, ruleIDs = "rejected", decision.Reason, ruleList(decision.RuleIDs)
+	}
 	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		q := r.queries.WithTx(tx)
 		locked, err := q.LockPostingForDecision(ctx, id)
@@ -168,7 +236,7 @@ func (r *Repository) Decide(ctx context.Context, id uuid.UUID, status domain.Pos
 		if locked.Status != string(domain.PostingStatusPending) || !locked.ReviewSubmitted {
 			return domain.ErrNotPending
 		}
-		if status == domain.PostingStatusOpen {
+		if decision.Status == domain.PostingStatusOpen {
 			count, err := q.CountCoreQuestions(ctx, locked.JdID)
 			if err != nil {
 				return err
@@ -198,14 +266,17 @@ func (r *Repository) Decide(ctx context.Context, id uuid.UUID, status domain.Pos
 				return domain.ErrMetricCoverageIncomplete
 			}
 		}
-		n, err := q.DecidePosting(ctx, DecidePostingParams{ID: id, NewStatus: string(status), RejectReason: rejectReason})
+		n, err := q.DecidePosting(ctx, DecidePostingParams{ID: id, NewStatus: string(decision.Status), RejectReason: reason, RejectRuleIds: ruleIDs})
 		if err != nil {
 			return err
 		}
 		if n == 0 {
 			return domain.ErrNotPending
 		}
-		return nil
+		return q.RecordDecision(ctx, RecordDecisionParams{
+			ID: id, AdminID: optionalID(decision.AdminID), Decision: recorded, RuleIds: ruleIDs, Reason: reason,
+			PolicyVersion: postingpolicy.Version(),
+		})
 	})
 	if err != nil && !isDomainError(err) {
 		return persistenceError(err)
@@ -251,6 +322,29 @@ func timeArg(t *time.Time) pgtype.Timestamptz {
 		return pgtype.Timestamptz{}
 	}
 	return pgtype.Timestamptz{Time: *t, Valid: true}
+}
+
+func timePtr(t pgtype.Timestamptz) *time.Time {
+	if !t.Valid {
+		return nil
+	}
+	return &t.Time
+}
+
+// optionalID stores the zero ID as NULL, which is what the admin columns hold once that account is deleted.
+func optionalID(id uuid.UUID) *uuid.UUID {
+	if id == uuid.Nil {
+		return nil
+	}
+	return &id
+}
+
+// ruleList never returns nil: the columns are NOT NULL and the API returns [] instead of null.
+func ruleList(ids []string) []string {
+	if ids == nil {
+		return []string{}
+	}
+	return ids
 }
 
 func namedRef(id *uuid.UUID, name *string) *domain.NamedRef {

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/cog-forge/rolecue/api/internal/pkg/postingpolicy"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 )
 
@@ -15,6 +16,10 @@ var (
 	// ErrTextLocked: the JD text is corrected only after a rejection, when it may be what the Admin
 	// objected to.
 	ErrTextLocked = apperror.New(apperror.CodeJobPostingTextLocked, "the job description text can only be corrected after a rejection")
+
+	// ErrPolicyNotAccepted: every submission agrees to the current version of the Job Posting Policy. See
+	// CheckPolicyVersion.
+	ErrPolicyNotAccepted = apperror.New(apperror.CodeJobPostingPolicyNotAccepted, "Read and accept the current Job Posting Policy before submitting.")
 
 	ErrNotRejected = apperror.New(apperror.CodeJobPostingNotRejected, "only a rejected job posting can be sent for review again")
 
@@ -53,6 +58,14 @@ var (
 	ErrSalaryRange  = apperror.New(apperror.CodeJobPostingSalaryOrder, "the maximum salary must be at least the minimum").
 			WithFields(apperror.Field("salary_max", apperror.ReasonOutOfRange))
 )
+
+// CheckPolicyVersion refuses a submission that names no policy version, or one that is not current.
+func CheckPolicyVersion(version string) error {
+	if version != postingpolicy.Version() {
+		return ErrPolicyNotAccepted
+	}
+	return nil
+}
 
 // EarlyStopRunError refuses an early stop that is not -1 (off) or a run from 1 to max core questions.
 func EarlyStopRunError(max int) error {

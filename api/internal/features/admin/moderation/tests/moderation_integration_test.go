@@ -89,6 +89,15 @@ func (s *seed) recruiter() uuid.UUID {
 	return id
 }
 
+// admin is a real account: a decision and an AI review reference the Admin who made them.
+func (s *seed) admin() uuid.UUID {
+	id := uuid.New()
+	s.exec(`INSERT INTO public.users (id, name, email, role, email_verified)
+		VALUES ($1, 'mod admin', $2, 'admin', true)`, id, fmt.Sprintf("mod-admin-%s@example.test", id))
+	s.later(`DELETE FROM public.users WHERE id = $1`, id)
+	return id
+}
+
 // submittedPosting adds a pending posting that is waiting for review, with one core question. A nil
 // contentPath stores NULL, as a posting created from a Role Profile draft does.
 func (s *seed) submittedPosting(recruiterID uuid.UUID, contentPath, rawText *string) uuid.UUID {
@@ -151,7 +160,7 @@ func TestApprovedPostingIsOpenWithoutCapacityForTheAdmin(t *testing.T) {
 	text := "Senior Go engineer."
 	postingID := s.submittedPosting(s.recruiter(), nil, &text)
 
-	approved, err := svc.Approve(ctx, uuid.New(), "admin", postingID)
+	approved, err := svc.Approve(ctx, s.admin(), "admin", postingID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -224,7 +233,7 @@ func (s *committedNoticeSender) Send(ctx context.Context, msg email.Message) err
 func TestModerationNoticeAfterCommit(t *testing.T) {
 	ctx, pool := openPool(t)
 	seed := newSeed(t, ctx, pool)
-	recruiter := seed.recruiter()
+	recruiter, admin := seed.recruiter(), seed.admin()
 	for _, status := range []string{"open", "rejected"} {
 		t.Run(status, func(t *testing.T) {
 			text := "Stored job description"
@@ -243,9 +252,9 @@ func TestModerationNoticeAfterCommit(t *testing.T) {
 			decide := func() {
 				var err error
 				if status == "open" {
-					_, err = svc.Approve(ctx, uuid.New(), "admin", id)
+					_, err = svc.Approve(ctx, admin, "admin", id)
 				} else {
-					_, err = svc.Reject(ctx, uuid.New(), "admin", id, "Add salary")
+					_, err = svc.Reject(ctx, admin, "admin", id, "Add salary", []string{"JP-08"})
 				}
 				if err != nil {
 					t.Fatal(err)
