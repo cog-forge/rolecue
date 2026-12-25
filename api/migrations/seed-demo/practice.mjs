@@ -17,14 +17,19 @@ export function jdFixture(add, reference, track, level, rich, hasPdf = false) {
   });
   if (rich) {
     for (const [index, [topic, tool]] of track.topics.entries()) {
+      const kind = requirementKinds[index % requirementKinds.length];
       add("requirements", {
         id: id("requirement", jdId, index),
         jd_id: jdId,
         target: "technology",
         name: tool,
         type: index < 2 ? "required" : "preferred",
-        kind: requirementKinds[index % requirementKinds.length],
-        category: requirementCategories[(index + [...jdId].reduce((sum, char) => sum + char.charCodeAt(0), 0)) % requirementCategories.length],
+        kind,
+        // The Role Profile schema accepts a category on skills only and rejects the whole profile otherwise.
+        category:
+          kind === "skill"
+            ? requirementCategories[(index + [...jdId].reduce((sum, char) => sum + char.charCodeAt(0), 0)) % requirementCategories.length]
+            : null,
         evidence_text: `${topic} using ${tool}`,
       });
     }
@@ -33,7 +38,7 @@ export function jdFixture(add, reference, track, level, rich, hasPdf = false) {
 }
 
 const difficulties = ["easy", "medium", "hard"];
-// A JD lists skills and domain knowledge besides technologies, in every category the editor offers.
+// A JD lists skills and domain knowledge besides technologies; the skills cover every category the editor offers.
 const requirementKinds = ["technology", "skill", "technology", "domain_knowledge", "technology"];
 const requirementCategories = ["programming_language", "framework", "database", "tool", "technology", "other"];
 
