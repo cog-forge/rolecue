@@ -112,7 +112,7 @@ func TestInvalidStructuredContent(t *testing.T) {
 }
 
 func TestServiceOwnsRegenerationAndValidation(t *testing.T) {
-	for _, content := range []string{"{", `{"title":"Only title"}`, strings.Replace(candidateJSON, "programming_language", "soft", 1), strings.Replace(candidateJSON, "required", "mandatory", 1)} {
+	for _, content := range []string{"{", `{"title":"Only title"}`, strings.Replace(candidateJSON, "programming_language", "soft", 1), strings.Replace(candidateJSON, `"requirement":"required"`, `"requirement":"required","target":"Guru"`, 1)} {
 		for _, retries := range []int{0, 1} {
 			f := &fakeChatModel{}
 			f.fn = func(context.Context, []*schema.Message, ...model.Option) (*schema.Message, error) {

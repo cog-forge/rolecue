@@ -53,6 +53,32 @@ func NormalizeInput(raw string) (string, error) {
 	return normalized, nil
 }
 
+// requirementWords maps the ways a model writes the priority of a skill to the two values RoleCue keeps.
+var requirementWords = map[string]domain.Requirement{
+	"required": domain.Required, "mandatory": domain.Required, "must have": domain.Required, "must": domain.Required,
+	"preferred": domain.Preferred, "optional": domain.Preferred, "nice to have": domain.Preferred, "bonus": domain.Preferred, "plus": domain.Preferred,
+}
+
+// TidyCandidate repairs the two slips that made a whole JD fail because of one skill: a priority written in
+// other words ("nice to have"), and a quote that joins lines the JD keeps apart. An unknown priority is left
+// out, and a level without a real quote becomes Unspecified, as the prompt asks. A skill the JD never mentions
+// keeps its false quote, so ValidateEvidence still rejects the answer.
+func TidyCandidate(c domain.ExtractionCandidate, normalizedJD string) domain.ExtractionCandidate {
+	source := normalizeForEvidence(normalizedJD)
+	for i := range c.Skills {
+		skill := &c.Skills[i]
+		words := strings.Fields(strings.NewReplacer("_", " ", "-", " ").Replace(strings.ToLower(string(skill.Requirement))))
+		skill.Requirement = requirementWords[strings.Join(words, " ")]
+		if skill.EvidenceText == nil || strings.Contains(source, normalizeForEvidence(*skill.EvidenceText)) {
+			continue
+		}
+		if evidenceMentionsSkill(skill.Name, source) {
+			skill.EvidenceText, skill.Target = nil, domain.Unspecified
+		}
+	}
+	return c
+}
+
 // ValidateCandidate never relies on the provider's schema enforcement. First
 // occurrence wins for case-insensitive duplicate names. Conflicting duplicate
 // skill metadata is rejected rather than silently inventing a resolution.
