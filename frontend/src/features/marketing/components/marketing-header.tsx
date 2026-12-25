@@ -24,8 +24,10 @@ import { cn } from "@/lib/utils";
 import { landingFocus, primaryButton } from "./rolecue-landing-styles";
 
 const navigation = [
-  { href: "#about", label: "features" },
-  { href: "#practice", label: "how" },
+  { href: "#how", label: "how" },
+  { href: "#room", label: "room" },
+  { href: "#recruiters", label: "recruiters" },
+  { href: "#pricing", label: "pricing" },
   { href: "#questions", label: "questions" },
 ] as const;
 

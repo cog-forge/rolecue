@@ -2,9 +2,11 @@
   "header": {
     "signIn": "Sign in",
     "openWorkspace": "Open workspace",
-    "features": "Features",
     "how": "How it works",
-    "questions": "Questions",
+    "room": "The room",
+    "recruiters": "For recruiters",
+    "pricing": "Pricing",
+    "questions": "FAQ",
     "mainNavigation": "Main navigation",
     "home": "RoleCue home",
     "openNavigation": "Open navigation",
