@@ -361,7 +361,7 @@ function HistoryStatusBadge({ status }: { status: HistoryItem["status"] }) {
     return (
       <Badge
         variant="outline"
-        className="h-6 gap-1.5 border-primary/25 bg-primary/10 px-2.5 text-brand-primary-ink"
+        className="h-6 gap-1.5 border-transparent bg-brand-secondary px-2.5 text-brand-secondary-foreground"
       >
         <LoaderCircle
           className="size-3.5 shrink-0 motion-safe:animate-spin"

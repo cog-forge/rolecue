@@ -182,7 +182,7 @@ export function RoleProfilePicker({
       {linkProblem && (
         <p
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+          className="flex items-start gap-2.5 rounded-xl bg-tone-rose-soft p-4 text-sm text-destructive"
         >
           <TriangleAlert
             aria-hidden="true"

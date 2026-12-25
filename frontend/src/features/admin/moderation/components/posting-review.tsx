@@ -230,7 +230,7 @@ export function PostingReview({
               {query.data.is_resubmission && query.data.last_reject_reason && (
                 <div
                   role="note"
-                  className="rounded-xl border border-primary/30 bg-primary/5 p-4 shadow-xs"
+                  className="rounded-xl bg-brand-secondary/60 p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-sm font-semibold text-brand-primary-ink">
@@ -576,7 +576,7 @@ const recommendationStyles: Record<AIReviewSummary["recommendation"], string> =
 const dimensionStyles: Record<"pass" | "warn" | "fail", string> = {
   pass: "border-(--rolecue-cue-green)/30 bg-(--rolecue-status-on-bg)/40",
   warn: "border-tone-sun/25 bg-tone-sun-soft", // gate-ignore: semantic warning tint
-  fail: "border-destructive/35 bg-destructive/[0.06]",
+  fail: "bg-tone-rose-soft",
 };
 
 const dimensionBadgeStyles: Record<"pass" | "warn" | "fail", string> = {
@@ -598,7 +598,7 @@ function AIReviewPanel({ postingId }: { postingId: string }) {
   return (
     <section
       aria-labelledby="ai-review-heading"
-      className="space-y-4 rounded-xl border border-rolecue-brand/30 bg-rolecue-brand/[0.04] p-5"
+      className="space-y-4 rounded-xl bg-brand-secondary/60 p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <SectionHeading

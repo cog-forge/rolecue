@@ -444,7 +444,7 @@ export function GuidelinesForm({
       {error && (
         <p
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm"
+          className="flex items-start gap-2 rounded-xl bg-tone-rose-soft p-4 text-sm"
         >
           <CircleAlert
             className="mt-0.5 size-4 shrink-0 text-destructive"

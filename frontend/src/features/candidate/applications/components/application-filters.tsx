@@ -109,7 +109,7 @@ export function ApplicationFilters({
         </Select>
       </div>
       {count > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-brand-primary/30 bg-brand-primary/5 px-3 py-2.5">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-brand-secondary/60 px-3 py-2.5">
           {filters.statuses.map((status) => (
             <span
               key={status}

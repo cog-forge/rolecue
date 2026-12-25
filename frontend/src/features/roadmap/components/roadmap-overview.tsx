@@ -128,6 +128,7 @@ export function RoadmapOverview() {
         description={t("intro")}
         actions={
           <CreateButton
+            variant="outline"
             href={routes.roleProfiles.new}
             label={t("createProfile")}
             className="h-11"

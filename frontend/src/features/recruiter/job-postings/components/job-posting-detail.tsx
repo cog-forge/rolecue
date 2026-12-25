@@ -586,10 +586,10 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
         <Notice
           tone="danger"
           title={t("rejected.title")}
-          className="rounded-xl border-destructive/40 bg-destructive/[0.06] p-4 sm:p-5"
+          className="rounded-2xl bg-card p-5 shadow-card ring-1 ring-border/70"
         >
           {posting.reject_reason && (
-            <blockquote className="mt-1.5 rounded-lg bg-card px-3.5 py-2.5 text-sm leading-relaxed font-medium text-foreground [overflow-wrap:anywhere]">
+            <blockquote className="mt-1.5 rounded-lg bg-tone-rose-soft px-3.5 py-2.5 text-sm leading-relaxed font-medium text-foreground [overflow-wrap:anywhere]">
               “{posting.reject_reason}”
             </blockquote>
           )}
@@ -920,7 +920,7 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
       {/* Left Main Column: Role Highlights, Grouped Skill Chips, Collapsible JD */}
       <div className="min-w-0 space-y-5">
         {/* At-a-Glance Role Highlights */}
-        <div className="grid gap-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5 sm:grid-cols-2 xl:grid-cols-4">
           <div className="space-y-1">
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <Briefcase className="size-3.5" aria-hidden />

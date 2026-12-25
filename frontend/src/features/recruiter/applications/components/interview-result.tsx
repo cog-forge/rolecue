@@ -133,7 +133,7 @@ export function InterviewResult({
           <div
             role="alert"
             data-testid="injection-flagged"
-            className="flex items-start gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm"
+            className="flex items-start gap-3 rounded-lg bg-tone-rose-soft p-3 text-sm"
           >
             <ShieldAlert
               className="mt-0.5 size-4 shrink-0 text-destructive"

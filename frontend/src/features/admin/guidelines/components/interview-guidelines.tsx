@@ -110,7 +110,7 @@ export function InterviewGuidelines() {
           {resetting && save.isError && !denied && (
             <p
               role="alert"
-              className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm"
+              className="flex items-start gap-2 rounded-xl bg-tone-rose-soft p-3 text-sm"
             >
               <CircleAlert
                 className="mt-0.5 size-4 shrink-0 text-destructive"
@@ -181,7 +181,7 @@ function Outcome({
         role={conflict ? "alert" : "status"}
         className={
           conflict
-            ? "flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4"
+            ? "flex flex-wrap items-start justify-between gap-3 rounded-xl bg-tone-rose-soft p-4"
             : "flex flex-wrap items-start justify-between gap-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4"
         }
       >

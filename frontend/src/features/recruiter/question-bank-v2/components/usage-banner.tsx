@@ -51,7 +51,7 @@ export function UsageBanner() {
         aria-label={t("title")}
         className={cn(
           "rounded-xl p-3 text-sm transition-colors duration-200 bg-muted",
-          level === "full" && "border-destructive/40 bg-destructive/5",
+          level === "full" && "bg-tone-rose-soft",
           level === "critical" && "border-tone-sun/25 bg-tone-sun-soft",
           level === "warning" && "border-tone-sun/25",
         )}

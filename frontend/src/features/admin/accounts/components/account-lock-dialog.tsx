@@ -125,7 +125,7 @@ export function AccountLockDialog({
           {error && (
             <p
               role="alert"
-              className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive"
+              className="rounded-lg bg-tone-rose-soft p-3 text-sm text-destructive"
             >
               {error}
             </p>

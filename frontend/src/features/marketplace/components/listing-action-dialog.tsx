@@ -140,7 +140,7 @@ export function ListingActionDialog({
           {requiresSharingConsent && (
             <section
               aria-labelledby="sharing-consent-title"
-              className="space-y-3 rounded-xl border border-brand-primary/20 bg-brand-primary/5 p-4"
+              className="space-y-3 rounded-xl bg-brand-secondary/60 p-4"
             >
               <div className="flex gap-3">
                 <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-primary/10 text-brand-primary-ink">

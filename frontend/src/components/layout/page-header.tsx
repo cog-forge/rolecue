@@ -45,7 +45,8 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "space-y-3 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-200",
+        // transition-none: the duration is for the entrance only, so a theme change is not eased on the title.
+        "space-y-3 transition-none motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-200",
         className,
       )}
     >

@@ -6,10 +6,10 @@ import { cn } from "@/lib/utils";
 type Tone = "info" | "warning" | "danger" | "locked";
 
 const toneClass: Record<Tone, string> = {
-  info: "border-rolecue-brand/15 bg-rolecue-brand/[0.04]",
-  warning: "border-tone-sun/25 bg-tone-sun-soft",
-  danger: "border-destructive/30 bg-destructive/5",
-  locked: "border-border bg-muted/60",
+  info: "bg-brand-secondary/60",
+  warning: "bg-tone-sun-soft",
+  danger: "bg-tone-rose-soft",
+  locked: "bg-muted",
 };
 const iconClass: Record<Tone, string> = {
   info: "text-rolecue-brand",
@@ -50,7 +50,7 @@ export function Notice({
     <div
       role={role}
       className={cn(
-        "flex gap-3 rounded-lg border px-4 py-3 text-sm leading-relaxed",
+        "flex gap-3 rounded-xl px-4 py-3 text-sm leading-relaxed",
         toneClass[tone],
         className,
       )}

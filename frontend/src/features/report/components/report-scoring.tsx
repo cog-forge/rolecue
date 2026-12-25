@@ -587,7 +587,7 @@ export function GradedQuestionList({
         {editHref && (
           <Link
             href={editHref}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-brand-primary/50 bg-brand-primary/10 px-3 py-1 text-xs font-semibold text-brand-primary-ink hover:bg-brand-primary hover:text-brand-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-transparent bg-brand-secondary px-3 py-1 text-xs font-semibold text-brand-secondary-foreground hover:bg-brand-primary hover:text-brand-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             <Palette className="size-3.5" aria-hidden />
             {t("editColours")}

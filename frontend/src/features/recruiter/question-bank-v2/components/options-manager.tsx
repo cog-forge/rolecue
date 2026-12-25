@@ -393,7 +393,7 @@ function OptionRow({
         <Button
           size="sm"
           variant="outline"
-          className="cursor-pointer gap-1.5 border-brand-primary/60 bg-brand-primary/10 font-semibold text-brand-primary-ink hover:bg-brand-primary hover:text-brand-primary-foreground "
+          className="cursor-pointer gap-1.5 border-transparent bg-brand-secondary font-semibold text-brand-secondary-foreground hover:bg-brand-primary hover:text-brand-primary-foreground "
           onClick={onEdit}
           aria-label={t("editAria", { name })}
         >

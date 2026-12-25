@@ -36,7 +36,7 @@ export function ActiveFilterBar({
       transition={
         reducedMotion ? { duration: 0 } : { duration: 0.18, ease: MOTION_EASE }
       }
-      className="flex basis-full flex-wrap items-center gap-2.5 rounded-xl border border-brand-primary/30 bg-brand-primary/5 px-3.5 py-3"
+      className="flex basis-full flex-wrap items-center gap-2.5 rounded-xl bg-brand-secondary/60 px-3.5 py-3"
       aria-live="polite"
     >
       {matching !== undefined && (

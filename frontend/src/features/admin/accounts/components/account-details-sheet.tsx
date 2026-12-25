@@ -186,7 +186,7 @@ export function AccountDetailsSheet({
                     {user.hasCustomConfig && (
                       <Badge
                         variant="outline"
-                        className="border-primary/35 bg-primary/10 text-xs font-medium text-brand-primary-ink"
+                        className="border-transparent bg-brand-secondary text-xs font-medium text-brand-secondary-foreground"
                       >
                         <SlidersHorizontal
                           className="mr-1 size-3"
@@ -278,7 +278,7 @@ export function AccountDetailsSheet({
                     </p>
                   )}
                   {user.banned && (
-                    <div className="space-y-1.5 rounded-lg border border-destructive/30 bg-destructive/5 p-3.5 text-xs">
+                    <div className="space-y-1.5 rounded-lg bg-tone-rose-soft p-3.5 text-xs">
                       <h3 className="font-bold text-foreground">
                         {expired
                           ? t("details.previousReason")

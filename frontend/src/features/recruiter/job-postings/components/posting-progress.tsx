@@ -165,11 +165,9 @@ const barClass: Record<StepState, string> = {
 
 const cardClass: Record<StepState, string> = {
   done: "border-transparent bg-transparent",
-  current:
-    "border-rolecue-brand/40 bg-rolecue-brand/[0.08] ring-1 ring-rolecue-brand/20",
+  current: "border-transparent bg-card shadow-card",
   upcoming: "border-transparent bg-transparent opacity-85",
-  blocked:
-    "border-destructive/45 bg-destructive/[0.08] ring-1 ring-destructive/20",
+  blocked: "border-transparent bg-tone-rose-soft",
 };
 
 const iconBadgeClass: Record<StepState, string> = {
@@ -192,7 +190,7 @@ export function PostingProgress({
   const t = useTranslations("recruiter.postings.progress");
   return (
     <TooltipProvider delayDuration={150}>
-      <div className={cn("rounded-xl bg-muted p-2", className)}>
+      <div className={cn("rounded-2xl bg-muted p-2", className)}>
         <ol
           aria-label={t("label")}
           className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 xl:grid-cols-6"
@@ -206,14 +204,14 @@ export function PostingProgress({
                     aria-current={step.state === "current" ? "step" : undefined}
                     title={step.detail}
                     className={cn(
-                      "flex min-w-0 flex-col justify-center gap-2 rounded-lg border px-3 py-2.5 transition-colors duration-[var(--duration-fast)]",
+                      "flex min-w-0 flex-col justify-center gap-2 rounded-xl border px-3 py-2.5 transition-colors duration-[var(--duration-fast)]",
                       cardClass[step.state],
                     )}
                   >
                     <span
                       aria-hidden
                       className={cn(
-                        "block h-1 w-full rounded-full transition-colors duration-[var(--duration-fast)] ease-[var(--ease-smooth-out)]",
+                        "block h-1.5 w-full rounded-full transition-colors duration-[var(--duration-fast)] ease-[var(--ease-smooth-out)]",
                         barClass[step.state],
                       )}
                     />

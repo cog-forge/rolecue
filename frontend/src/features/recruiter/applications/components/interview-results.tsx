@@ -48,7 +48,7 @@ export function InterviewResults({
         title={t("title")}
         tabs={sectionTabs}
       />
-      <div className="rounded-xl border border-rolecue-brand/15 bg-rolecue-brand/5 p-4">
+      <div className="rounded-xl bg-brand-secondary/60 p-4">
         <ApplicationToolbar interviewResults />
       </div>
       <ApplicationResults interviewResults />
@@ -144,7 +144,7 @@ export function InterviewResultDetail({
           {application.reject_reason && (
             <div
               data-testid="result-reject-reason"
-              className="flex items-start gap-2.5 rounded-xl border border-destructive/35 bg-destructive/[0.06] p-4 text-sm"
+              className="flex items-start gap-2.5 rounded-xl bg-tone-rose-soft p-4 text-sm"
             >
               <AlertCircle
                 className="mt-0.5 size-4 shrink-0 text-destructive"

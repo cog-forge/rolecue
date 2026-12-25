@@ -246,12 +246,12 @@ function DeleteAccountForm({
         <DialogTitle>{t("dialogTitle")}</DialogTitle>
         <DialogDescription>{t("dialogDescription")}</DialogDescription>
       </DialogHeader>
-      <div className="space-y-1.5 rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-sm text-foreground">
+      <div className="space-y-1.5 rounded-lg bg-tone-rose-soft px-3 py-2 text-sm text-foreground">
         <p>{t("walletWarning")}</p>
         {user.role === "recruiter" && <p>{t("recruiterWarning")}</p>}
       </div>
       {user.email && (
-        <p className="rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-sm font-medium text-foreground wrap-anywhere">
+        <p className="rounded-lg bg-tone-rose-soft px-3 py-2 text-sm font-medium text-foreground wrap-anywhere">
           {user.email}
         </p>
       )}
@@ -340,7 +340,7 @@ function DeleteAccountForm({
           <div
             id={`${inputId}-error`}
             role="alert"
-            className="flex items-start gap-2 rounded-lg border border-destructive/25 bg-destructive/5 p-3 text-sm text-destructive"
+            className="flex items-start gap-2 rounded-lg bg-tone-rose-soft p-3 text-sm text-destructive"
           >
             <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
             <p>{error}</p>

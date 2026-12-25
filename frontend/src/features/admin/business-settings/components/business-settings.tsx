@@ -77,7 +77,7 @@ export function BusinessSettings() {
               role={outcome.kind === "conflict" ? "alert" : "status"}
               className={
                 outcome.kind === "conflict"
-                  ? "flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-2"
+                  ? "flex flex-wrap items-center justify-between gap-2 rounded-xl bg-tone-rose-soft px-4 py-2"
                   : "flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[color:var(--rolecue-cue-green)]/30 bg-[var(--rolecue-status-on-bg)]/50 px-4 py-2"
               }
             >

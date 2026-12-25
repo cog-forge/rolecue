@@ -571,6 +571,12 @@ html:not(.dark):not(:has([data-rolecue-theme="light"])) {
   --rolecue-border: #d6e4f2;
   --rolecue-border-soft: #e6eff9;
   --rolecue-brand-blue: #2560b8;
+  /* The interview room stays a dark stage; navy rather than grey keeps it in the same family. */
+  --rolecue-surface-dark: #10203d;
+  --rolecue-surface-dark-raised: #1a2d50;
+  --rolecue-surface-dark-hover: #263c66;
+  --rolecue-on-dark: #ffffff;
+  --rolecue-on-dark-muted: #cbd9ee;
   --rolecue-status-on-bg: #d7f6e4;
   --rolecue-status-on-ink: #176e4a;
   --rolecue-shadow-low: 0 0.375rem 1.5rem rgb(34 86 173 / 8%);

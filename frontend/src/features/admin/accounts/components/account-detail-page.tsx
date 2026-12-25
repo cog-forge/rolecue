@@ -181,7 +181,7 @@ export function AccountDetailPage({
                     {user.planTier && (
                       <Badge
                         variant="outline"
-                        className="border-primary/35 bg-primary/10 text-xs capitalize text-brand-primary-ink"
+                        className="border-transparent bg-brand-secondary text-xs capitalize text-brand-secondary-foreground"
                       >
                         <Sparkles className="mr-1 size-3" aria-hidden />
                         {user.planTier}
@@ -241,7 +241,7 @@ export function AccountDetailPage({
                         {user.questionBankCustomLimit !== null && (
                           <Badge
                             variant="outline"
-                            className="h-5 border-primary/35 bg-primary/10 px-1.5 text-xs text-brand-primary-ink"
+                            className="h-5 border-transparent bg-brand-secondary px-1.5 text-xs text-brand-secondary-foreground"
                           >
                             {t("table.custom")}
                           </Badge>
@@ -290,7 +290,7 @@ export function AccountDetailPage({
                         {user.practicePriceCustom !== null && (
                           <Badge
                             variant="outline"
-                            className="h-5 border-primary/35 bg-primary/10 px-1.5 text-xs text-brand-primary-ink"
+                            className="h-5 border-transparent bg-brand-secondary px-1.5 text-xs text-brand-secondary-foreground"
                           >
                             {t("table.custom")}
                           </Badge>
@@ -405,7 +405,7 @@ export function AccountDetailPage({
               </div>
 
               {(locked || expired) && (
-                <div className="space-y-2 rounded-xl border border-destructive/30 bg-destructive/5 p-5 text-sm">
+                <div className="space-y-2 rounded-xl bg-tone-rose-soft p-5 text-sm">
                   <h3 className="font-bold">
                     {expired
                       ? t("details.previousReason")

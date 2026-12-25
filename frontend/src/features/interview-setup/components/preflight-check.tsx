@@ -247,7 +247,7 @@ export function PreflightCheck({
       {state.error && (
         <p
           role="alert"
-          className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+          className="flex items-start gap-2 rounded-lg bg-tone-rose-soft p-3 text-sm text-destructive"
         >
           <TriangleAlert
             aria-hidden="true"

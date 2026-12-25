@@ -90,7 +90,7 @@ export function CapacityNotice({
           {blocks.map((block) => (
             <li
               key={`${block.starts_at}-${block.expires_at}-${block.questions}`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-brand-primary/40 bg-brand-primary/10 px-2.5 py-1 font-medium text-brand-primary-ink tabular-nums"
+              className="inline-flex items-center gap-1.5 rounded-full border border-transparent bg-brand-secondary px-2.5 py-1 font-medium text-brand-secondary-foreground tabular-nums"
             >
               <CalendarClock className="size-3.5" aria-hidden />
               {t("plan", {
