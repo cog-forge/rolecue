@@ -475,7 +475,7 @@ test("the sidebar opens interview results and candidates can be browsed across p
   await expect(page).toHaveURL(resultsPath);
   await summaries;
   await expect(
-    page.getByRole("heading", { name: "Interview results" }),
+    page.getByRole("heading", { name: "Interview Results" }),
   ).toBeVisible();
   await expect(
     page.getByRole("tab", { name: /^Awaiting decision/, selected: true }),

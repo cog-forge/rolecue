@@ -93,7 +93,7 @@ describe("ModerationQueue", () => {
       /loading job postings/i,
     );
     expect(
-      screen.getByRole("heading", { level: 1, name: "Job posting moderation" }),
+      screen.getByRole("heading", { level: 1, name: "Job Posting Moderation" }),
     ).toBeInTheDocument();
     const table = await screen.findByRole("table");
     expect(within(table).getByText("Posting 1")).toBeInTheDocument();

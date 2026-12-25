@@ -113,7 +113,7 @@ test("admin sees interview sessions and filters them by type", async ({
   const { listTypes } = await mockAdminInterviews(page);
   await page.goto("/admin/interviews");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Interview sessions" }),
+    page.getByRole("heading", { level: 1, name: "Interview Sessions" }),
   ).toBeVisible();
 
   const table = page.getByRole("table", { name: "Interview sessions" });

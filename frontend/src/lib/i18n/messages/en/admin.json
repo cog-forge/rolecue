@@ -9,7 +9,7 @@
       "rejected": "Rejected"
     },
     "queue": {
-      "title": "Job posting moderation",
+      "title": "Job Posting Moderation",
       "description": "Review submitted postings and their interview configuration. Approval lets the recruiter fund slots and publish the posting.",
       "statusFilter": "Filter by status",
       "tabs": {
@@ -218,7 +218,7 @@
   },
   "accessAudit": {
     "label": "Recruiter access audit",
-    "title": "Access audit",
+    "title": "Access Audit",
     "description": "Every time a Recruiter opened a recording, a transcript or a video analysis, newest first. Only who, what and when are shown, never the content.",
     "action": {
       "recording_view": "Opened a recording",
@@ -289,7 +289,7 @@
     },
     "sessions": {
       "label": "Interview sessions",
-      "title": "Interview sessions",
+      "title": "Interview Sessions",
       "description": "Find interview sessions and review their operational details. Session content is not shown here.",
       "loading": "Loading interview sessions…",
       "count": "{filtered, select, true {{total, plural, one {{total} matching interview session} other {{total} matching interview sessions}}} other {{total, plural, one {{total} interview session} other {{total} interview sessions}}}}",
@@ -358,7 +358,7 @@
     }
   },
   "overview": {
-    "title": "Admin dashboard",
+    "title": "Admin Dashboard",
     "description": "Track platform activity, pending moderation items, and account health across reporting periods.",
     "updated": "Last {days} days · Updated {updated}",
     "loading": "Loading admin overview…",
@@ -1223,7 +1223,7 @@
   "rubrics": {
     "adminEyebrow": "Evaluation standards",
     "recruiterEyebrow": "Evaluation library",
-    "title": "Scoring rubrics",
+    "title": "Scoring Rubrics",
     "create": "Create rubric",
     "rubricDetail": "Rubric details",
     "adminDescription": "Build consistent system templates. Define what a good answer looks like, one criterion at a time.",
@@ -1325,7 +1325,7 @@
     }
   },
   "businessSettings": {
-    "title": "Business settings",
+    "title": "Business Settings",
     "description": "Set coin prices, interview question counts, and session timeouts.",
     "status": {
       "version": "Version {version}",

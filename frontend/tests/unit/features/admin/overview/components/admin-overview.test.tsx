@@ -186,7 +186,7 @@ describe("AdminOverview", () => {
     mocks.get.mockImplementation(() => ok(overview));
     renderPage();
 
-    await screen.findByRole("heading", { level: 1, name: "Admin dashboard" });
+    await screen.findByRole("heading", { level: 1, name: "Admin Dashboard" });
     const metrics = await screen.findByRole("region", { name: "Key metrics" });
     expect(metrics).toHaveTextContent("Current:");
     expect(metrics).toHaveTextContent("Previous:");

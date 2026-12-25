@@ -393,7 +393,7 @@ test("admin sees the complete read-only dossier and a total pending badge", asyn
   await expect(
     requirements.getByText("Focus on production debugging."),
   ).toBeVisible();
-  const evaluation = page.getByRole("region", { name: "Evaluation criteria" });
+  const evaluation = page.getByRole("region", { name: "Evaluation Criteria" });
   await expect(evaluation).toContainText("Custom evaluation criteria");
   await expect(evaluation).toContainText("60%");
   await expect(evaluation.getByRole("textbox")).toHaveCount(0);

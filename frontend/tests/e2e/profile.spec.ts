@@ -173,7 +173,7 @@ for (const role of ["candidate", "recruiter", "admin"] as const) {
     await mockProfile(page, role);
     await page.goto("/profile");
     await expect(
-      page.getByRole("heading", { name: "Your profile", exact: true }),
+      page.getByRole("heading", { name: "Your Profile", exact: true }),
     ).toBeVisible();
     await expect(
       page.getByRole("navigation", {

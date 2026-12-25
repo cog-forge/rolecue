@@ -1235,7 +1235,7 @@
       "adminDescription": "Coin balances and top-ups are reserved for candidate practice and recruiter posting workspaces.",
       "adminAlertTitle": "Administrator Accounts Do Not Have a Personal Wallet",
       "adminAlertBody": "Platform payment audits and revenue monitoring are governed under the Administrator Finance portal.",
-      "title": "Transaction history",
+      "title": "Transaction History",
       "description": "Track coin top-ups, spending, refunds and marketplace trades.",
       "balanceGroup": "Coin balance",
       "balance": "Available balance",
@@ -1568,7 +1568,7 @@
   },
   "avatarUpload": {
     "back": "Back to your avatars",
-    "title": "Upload your own avatar",
+    "title": "Upload Your Own Avatar",
     "intro": "Bring a ready-made VRM model. Look at it in 3D first, name it, and use it as your interviewer in practice interviews.",
     "dropHere": "Drop your VRM file here",
     "hint": "A .vrm file, VRM 1.0, up to {max} MB.",
@@ -1652,7 +1652,7 @@
     "header": {
       "back": "Personal Avatar Studio",
       "eyebrow": "Your interviewer, your way",
-      "title": "Create an avatar",
+      "title": "Create an Avatar",
       "intro": "A familiar face for your next interview. Add a personality, create the look in Avaturn, and make it part of your practice.",
       "slotsChecking": "Checking avatar slots…",
       "slotsFailed": "Couldn't check your avatar slots.",

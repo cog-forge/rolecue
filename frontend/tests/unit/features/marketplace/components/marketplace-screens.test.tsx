@@ -530,7 +530,7 @@ describe("admin", () => {
     mocks.role = "admin";
     mount(<AdminMarketplaceScreen />);
     const table = await screen.findByRole("table", {
-      name: "Marketplace review",
+      name: "Marketplace Review",
     });
     expect(within(table).getByText("Refund Bot")).toBeVisible();
     expect(
