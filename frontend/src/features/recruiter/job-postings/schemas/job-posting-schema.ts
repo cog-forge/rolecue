@@ -62,6 +62,8 @@ export const postingSchema = z.object({
   salary_min: z.number().int().nullable(),
   salary_max: z.number().int().nullable(),
   interview_duration: z.number().int().nullable(),
+  // Weak core answers in a row that end a recruitment interview: null is the default run, -1 is off.
+  early_stop_run: z.number().int().nullable().optional(),
   interview_slot: z.number().int().nullable(),
   required_avatar: refSchema.nullable(),
   required_voice: refSchema.nullable(),
@@ -191,6 +193,25 @@ export const REFINEMENT_NOTE_MAX = 2_000;
 const INT32_MAX = 2_147_483_647;
 export const MAX_INTERVIEW_DURATION_MINUTES = 120;
 export const MAX_TARGET_QUESTION_COUNT = 100;
+// The early stop an interview uses when the Recruiter sets none (the API's DefaultEarlyStopRun).
+export const DEFAULT_EARLY_STOP_RUN = 3;
+// The early_stop_run value that turns the early stop off.
+export const EARLY_STOP_OFF = -1;
+
+// The longest early stop a posting may set: the number of core questions its interviews ask. That is the
+// bank once it exists (every question is asked), before that the "Total Interview Questions" target, and the
+// largest bank while neither is known. The API applies the same rule.
+export const maxEarlyStopRun = (
+  coreQuestionCount?: number,
+  targetQuestionCount?: string,
+) => {
+  if (coreQuestionCount && coreQuestionCount > 0)
+    return Math.min(coreQuestionCount, MAX_TARGET_QUESTION_COUNT);
+  const target = Number(targetQuestionCount?.trim());
+  if (Number.isInteger(target) && target >= 1)
+    return Math.min(target, MAX_TARGET_QUESTION_COUNT);
+  return MAX_TARGET_QUESTION_COUNT;
+};
 export const DEFAULT_TARGET_QUESTION_COUNT = 20;
 
 export const runeLength = (value: string) => Array.from(value).length;
@@ -232,6 +253,7 @@ const optionalWhole = (
 export const createPostingFormSchema = (
   t: PostingValidation,
   existingInterviewDuration?: number | null,
+  coreQuestionCount?: number,
 ) => {
   const nameProblems: Record<RequirementNameProblem, string> = {
     tooShort: t("requirementNameTooShort"),
@@ -316,10 +338,28 @@ export const createPostingFormSchema = (
         MAX_TARGET_QUESTION_COUNT,
         t("targetQuestionCountLimit", { max: MAX_TARGET_QUESTION_COUNT }),
       ),
+      early_stop_run: z.string().trim(),
+      early_stop_off: z.boolean(),
       required_avatar_id: z.string().min(1, t("avatarRequired")),
       required_voice_id: z.string().min(1, t("voiceRequired")),
     })
     .superRefine((values, ctx) => {
+      // Blank uses the default run; with the early stop off the number is not used.
+      const run = values.early_stop_run;
+      const earlyStopMax = maxEarlyStopRun(
+        coreQuestionCount,
+        values.target_question_count,
+      );
+      if (
+        !values.early_stop_off &&
+        run !== "" &&
+        (!isWholeAtLeast(run, 1) || Number(run) > earlyStopMax)
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["early_stop_run"],
+          message: t("earlyStopRunLimit", { max: earlyStopMax }),
+        });
       if (values.seniority_level === "")
         ctx.addIssue({
           code: "custom",
@@ -381,6 +421,8 @@ export const emptyPostingValues: PostingValues = {
   salary_max: "",
   interview_duration: "",
   target_question_count: String(DEFAULT_TARGET_QUESTION_COUNT),
+  early_stop_run: "",
+  early_stop_off: false,
   required_avatar_id: "",
   required_voice_id: "",
 };
@@ -405,6 +447,11 @@ export function postingValues(posting: JobPosting): PostingValues {
     salary_max: numberText(posting.salary_max),
     interview_duration: numberText(posting.interview_duration),
     target_question_count: numberText(posting.target_question_count ?? null),
+    early_stop_run:
+      posting.early_stop_run === EARLY_STOP_OFF
+        ? ""
+        : numberText(posting.early_stop_run ?? null),
+    early_stop_off: posting.early_stop_run === EARLY_STOP_OFF,
     required_avatar_id: posting.required_avatar?.id ?? "",
     required_voice_id: posting.required_voice?.id ?? "",
   };
@@ -435,6 +482,9 @@ export function createBody(values: PostingValues) {
     salary_max: whole(values.salary_max),
     interview_duration: whole(values.interview_duration),
     target_question_count: whole(values.target_question_count),
+    early_stop_run: values.early_stop_off
+      ? EARLY_STOP_OFF
+      : whole(values.early_stop_run),
     required_avatar_id: values.required_avatar_id,
     required_voice_id: values.required_voice_id,
   };
@@ -479,6 +529,8 @@ export function postingPatch(
     patch.interview_duration = next.interview_duration;
   if (next.target_question_count !== (posting.target_question_count ?? null))
     patch.target_question_count = next.target_question_count;
+  if (next.early_stop_run !== (posting.early_stop_run ?? null))
+    patch.early_stop_run = next.early_stop_run;
   if (next.required_avatar_id !== (posting.required_avatar?.id ?? ""))
     patch.required_avatar_id = next.required_avatar_id;
   if (next.required_voice_id !== (posting.required_voice?.id ?? ""))

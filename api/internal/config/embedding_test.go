@@ -120,30 +120,3 @@ func TestInterviewReverseQuestionLimit(t *testing.T) {
 		t.Fatal("6 accepted")
 	}
 }
-
-func TestInterviewEarlyStopRun(t *testing.T) {
-	t.Setenv("PAYOS_CLIENT_ID", "test-client-id")
-	t.Setenv("PAYOS_API_KEY", "test-api-key")
-	t.Setenv("PAYOS_CHECKSUM_KEY", "test-checksum-key")
-	t.Setenv("INTERVIEW_EARLY_STOP_RUN", "")
-	if err := os.Unsetenv("INTERVIEW_EARLY_STOP_RUN"); err != nil {
-		t.Fatal(err)
-	}
-	cfg, err := Load(writeConfig(t, minimalYAML))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if cfg.Interview.EarlyStopRun != 3 {
-		t.Fatalf("default = %d, want 3", cfg.Interview.EarlyStopRun)
-	}
-	t.Setenv("INTERVIEW_EARLY_STOP_RUN", "5")
-	if cfg, err = Load(writeConfig(t, minimalYAML)); err != nil || cfg.Interview.EarlyStopRun != 5 {
-		t.Fatalf("5 from env: %v, %v", cfg.Interview.EarlyStopRun, err)
-	}
-	for _, bad := range []string{"-1", "21"} {
-		t.Setenv("INTERVIEW_EARLY_STOP_RUN", bad)
-		if _, err := Load(writeConfig(t, minimalYAML)); err == nil {
-			t.Fatalf("%s accepted", bad)
-		}
-	}
-}

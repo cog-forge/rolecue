@@ -74,6 +74,7 @@
       "salaryMax": "Hãy nhập mức lương tối đa là số nguyên từ 0 trở lên.",
       "interviewDuration": "Hãy nhập giới hạn thời gian phỏng vấn là số phút nguyên từ 1 trở lên.",
       "interviewDurationLimit": "Hãy nhập giới hạn thời gian phỏng vấn tối đa {max} phút.",
+      "earlyStopRunLimit": "Hãy đặt dừng sớm là số câu hỏi nguyên từ 1 đến {max}, hoặc tắt tính năng này.",
       "targetQuestionCount": "Hãy nhập mục tiêu số câu hỏi là số nguyên từ 1 đến {max}.",
       "targetQuestionCountLimit": "Hãy nhập mục tiêu số câu hỏi tối đa {max}.",
       "avatarRequired": "Hãy chọn mô hình người phỏng vấn mà ứng viên sẽ gặp.",
@@ -302,6 +303,9 @@
         "employmentType": "Hình thức làm việc",
         "salary": "Mức lương",
         "interviewLength": "Giới hạn thời gian phỏng vấn",
+        "earlyStop": "Dừng sớm",
+        "earlyStopRun": "{count, plural, other {Sau # câu trả lời yếu liên tiếp}}",
+        "earlyStopOff": "Tắt",
         "interviewerModel": "Mô hình người phỏng vấn",
         "interviewerVoice": "Giọng người phỏng vấn",
         "candidatesAllowed": "Số ứng viên được vào phỏng vấn",
@@ -424,7 +428,12 @@
         "previewLoading": "Đang tải bản nghe thử giọng {name}…",
         "previewError": "Không phát được giọng {name}. Hãy thử lại.",
         "voicePlaceholder": "Chọn một giọng nói",
-        "voiceEmpty": "Chưa có giọng nói nào. Quản trị viên sẽ thêm giọng nói vào danh mục."
+        "voiceEmpty": "Chưa có giọng nói nào. Quản trị viên sẽ thêm giọng nói vào danh mục.",
+        "earlyStop": "Dừng sớm (số câu trả lời yếu liên tiếp)",
+        "earlyStopPlaceholder": "Mặc định: {default}",
+        "earlyStopHint": "Buổi phỏng vấn kết thúc sớm sau ngần này câu trả lời yếu hoặc lạc đề liên tiếp. Từ 1 đến {max}; để trống để dùng mặc định ({default}).",
+        "earlyStopOff": "Không bao giờ dừng phỏng vấn sớm",
+        "earlyStopOffHint": "Mọi ứng viên trả lời hết mọi câu hỏi, dù câu trả lời thế nào."
       },
       "picker": {
         "loading": "Đang tải các lựa chọn…",

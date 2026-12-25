@@ -27,6 +27,7 @@ const codeFields: Readonly<Record<string, string>> = {
   QUESTION_TOPIC_NAME_LENGTH: "name",
   QUESTION_BANK_LABEL_EXISTS: "name",
   JOB_POSTING_INTERVIEW_DURATION: "interview_duration",
+  JOB_POSTING_EARLY_STOP_RUN: "early_stop_run",
   JOB_POSTING_SALARY_ORDER: "salary_max",
   JD_TOO_SHORT: "raw_text",
   JD_TOO_LONG: "raw_text",

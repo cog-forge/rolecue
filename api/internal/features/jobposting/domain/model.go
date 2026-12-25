@@ -9,6 +9,10 @@ import (
 // MaxInterviewDurationMinutes caps the estimated duration entered by recruiters.
 const MaxInterviewDurationMinutes = 120
 
+// EarlyStopDisabled is the early_stop_run that turns the early stop off for a posting's interviews. NULL
+// (nil) uses the interview's default run; any other value is a run of 1 to the posting's core question count.
+const EarlyStopDisabled int32 = -1
+
 // Bounds for a Job Posting's soft Question Pool Target and hard core-question bank cap.
 const (
 	MinTargetQuestionCount = 1
@@ -104,9 +108,12 @@ type JobPosting struct {
 	SalaryMin         *int32  `json:"salary_min"`
 	SalaryMax         *int32  `json:"salary_max"`
 	InterviewDuration *int32  `json:"interview_duration"`
-	InterviewSlot     *int32  `json:"interview_slot"`
-	RequiredAvatar    *Ref    `json:"required_avatar"`
-	RequiredVoice     *Ref    `json:"required_voice"`
+	// EarlyStopRun is how many weak or off-focus core answers in a row end a recruitment interview early:
+	// null uses the default (3), -1 turns the early stop off, otherwise 1 to CoreQuestionCount.
+	EarlyStopRun   *int32 `json:"early_stop_run"`
+	InterviewSlot  *int32 `json:"interview_slot"`
+	RequiredAvatar *Ref   `json:"required_avatar"`
+	RequiredVoice  *Ref   `json:"required_voice"`
 	// CoreQuestionCount shows whether the question bank exists; requirements lock once it does, and
 	// the posting can be submitted only with 1 to 100 questions.
 	CoreQuestionCount   int64  `json:"core_question_count"`
@@ -182,6 +189,7 @@ type CreateInput struct {
 	SalaryMax           *int32
 	InterviewDuration   *int32
 	TargetQuestionCount *int32
+	EarlyStopRun        *int32
 	RequiredAvatarID    uuid.UUID
 	RequiredVoiceID     uuid.UUID
 }

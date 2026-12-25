@@ -135,7 +135,7 @@ func (r *Repository) Get(ctx context.Context, id uuid.UUID) (domain.ReviewPostin
 		IsResubmission:  isResubmission(row.Status, row.ReviewSubmitted, row.LastRejectReason),
 		Recruiter:       domain.Recruiter{ID: row.RecruiterID, Name: row.RecruiterName, Email: row.RecruiterEmail},
 		Location:        row.Location, EmploymentType: row.EmploymentType, SalaryMin: row.SalaryMin, SalaryMax: row.SalaryMax,
-		InterviewSlot: row.InterviewSlot, InterviewDuration: row.InterviewDuration,
+		InterviewSlot: row.InterviewSlot, InterviewDuration: row.InterviewDuration, EarlyStopRun: row.EarlyStopRun,
 		RequiredAvatar:         namedRef(row.RequiredAvatarID, row.AvatarName),
 		RequiredVoice:          namedRef(row.RequiredVoiceID, row.VoiceName),
 		CreatedAt:              row.CreatedAt.Time,

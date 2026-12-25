@@ -138,6 +138,8 @@ export const reviewPostingEnvelopeSchema = z.object({
     salary_max: z.number().int().nullable(),
     interview_slot: z.number().int().nullable(),
     interview_duration: z.number().int().nullable(),
+    // The Recruiter's early stop: null is the default run (3), -1 is off.
+    early_stop_run: z.number().int().nullable().optional(),
     required_avatar: namedRefSchema,
     required_voice: namedRefSchema,
     created_at: z.iso.datetime({ offset: true }),

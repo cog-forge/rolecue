@@ -189,11 +189,13 @@ WHERE i.id = @id AND COALESCE(rp.candidate_id, a.candidate_id) = @candidate_id
 FOR UPDATE OF i;
 
 -- time_limit_minutes is the interview time limit of a recruitment session (its posting's interview duration),
--- NULL for practice; first_asked_at is when the interviewer delivered the first question, which starts the clock.
+-- NULL for practice; early_stop_run is its posting's early stop run (NULL: the default, -1: off), NULL for
+-- practice; first_asked_at is when the interviewer delivered the first question, which starts the clock.
 -- name: GetOwnedInterview :one
 SELECT i.id, i.type::text AS type, i.role_profile_id, i.application_id, i.avatar_id, i.voice_id,
        i.started_at, i.completed_at, i.end_reason, i.evaluation_status, i.focus_item_id,
        jp.interview_duration AS time_limit_minutes,
+       jp.early_stop_run,
        a.interview_deadline AS window_ends_at,
        (SELECT min(iq.asked_at) FROM public.interview_questions iq WHERE iq.interview_id = i.id)::timestamptz AS first_asked_at
 FROM public.interviews i

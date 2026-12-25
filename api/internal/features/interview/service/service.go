@@ -99,15 +99,14 @@ type ApplicationNotifier interface {
 // session is shown as text only. FollowUpLimit is the most follow-ups the live interviewer asks after one
 // core question; zero turns follow-ups off. FollowUpTimeout bounds one follow-up decision; zero uses the
 // default. AbandonTimeout is how long an unfinished session may go without activity before the System
-// Handler ends it (KAN-180); zero leaves idle sessions alone. EarlyStopRun is how many poor core questions in
-// a row end a session early; zero uses domain.DefaultEarlyStopRun.
+// Handler ends it (KAN-180); zero leaves idle sessions alone. The early stop run is not a setting: practice
+// uses domain.DefaultEarlyStopRun and a recruitment session its posting's run.
 type Settings struct {
 	QuestionLimit          int32
 	DefaultProviderVoiceID string
 	FollowUpLimit          int32
 	FollowUpTimeout        time.Duration
 	AbandonTimeout         time.Duration
-	EarlyStopRun           int
 }
 
 // FocusReader reads what a focused practice start needs before it generates or charges anything.
@@ -176,12 +175,6 @@ func New(repository Repository, settings Settings) (*Service, error) {
 	}
 	if settings.AbandonTimeout < 0 {
 		return nil, fmt.Errorf("interview abandon timeout must not be negative")
-	}
-	if settings.EarlyStopRun < 0 {
-		return nil, fmt.Errorf("interview early stop run must not be negative")
-	}
-	if settings.EarlyStopRun == 0 {
-		settings.EarlyStopRun = domain.DefaultEarlyStopRun
 	}
 	return &Service{repository: repository, settings: settings, now: time.Now}, nil
 }

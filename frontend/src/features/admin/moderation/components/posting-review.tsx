@@ -53,6 +53,10 @@ import type { Formatters } from "@/lib/i18n/formatters";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useEmploymentType } from "@/lib/i18n/employment-type";
+import {
+  DEFAULT_EARLY_STOP_RUN,
+  EARLY_STOP_OFF,
+} from "@/features/recruiter/job-postings/schemas/job-posting-schema";
 
 type DetailsTranslator = ReturnType<
   typeof useTranslations<"admin.moderation.review.details">
@@ -429,6 +433,14 @@ function DetailsCard({ posting }: { posting: ReviewPosting }) {
       posting.interview_duration === null
         ? null
         : t("minutes", { minutes: posting.interview_duration }),
+    ],
+    [
+      t("earlyStop"),
+      posting.early_stop_run === EARLY_STOP_OFF
+        ? t("earlyStopOff")
+        : t("earlyStopRun", {
+            count: posting.early_stop_run ?? DEFAULT_EARLY_STOP_RUN,
+          }),
     ],
     [t("avatar"), posting.required_avatar?.name ?? null],
     [t("voice"), posting.required_voice?.name ?? null],

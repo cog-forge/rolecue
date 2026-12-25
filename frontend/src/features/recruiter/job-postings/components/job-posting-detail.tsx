@@ -23,6 +23,7 @@ import {
   LoaderCircle,
   MapPin,
   Mic,
+  OctagonX,
   Sparkles,
   Users,
 } from "lucide-react";
@@ -55,6 +56,8 @@ import {
   updatePosting,
 } from "../api/job-postings";
 import {
+  DEFAULT_EARLY_STOP_RUN,
+  EARLY_STOP_OFF,
   mergeInputWarnings,
   postingLocks,
   postingPatch,
@@ -1085,6 +1088,20 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
                 {posting.interview_duration === null
                   ? notSet
                   : t("minutes", { count: posting.interview_duration })}
+              </dd>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <dt className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+                <OctagonX className="size-3.5 shrink-0" aria-hidden />
+                {t("earlyStop")}
+              </dt>
+              <dd className="font-semibold text-foreground tabular-nums">
+                {posting.early_stop_run === EARLY_STOP_OFF
+                  ? t("earlyStopOff")
+                  : t("earlyStopRun", {
+                      count: posting.early_stop_run ?? DEFAULT_EARLY_STOP_RUN,
+                    })}
               </dd>
             </div>
 

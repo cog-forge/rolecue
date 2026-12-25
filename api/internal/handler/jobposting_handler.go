@@ -65,8 +65,11 @@ type CreateJobPostingRequest struct {
 	SalaryMax           *int32                       `json:"salary_max"`
 	InterviewDuration   *int32                       `json:"interview_duration"`
 	TargetQuestionCount *int32                       `json:"target_question_count"`
-	RequiredAvatarID    *uuid.UUID                   `json:"required_avatar_id" binding:"required"`
-	RequiredVoiceID     *uuid.UUID                   `json:"required_voice_id" binding:"required"`
+	// EarlyStopRun: weak or off-focus core answers in a row that end an interview early. Omit or null for the
+	// default (3), -1 to turn it off.
+	EarlyStopRun     *int32     `json:"early_stop_run"`
+	RequiredAvatarID *uuid.UUID `json:"required_avatar_id" binding:"required"`
+	RequiredVoiceID  *uuid.UUID `json:"required_voice_id" binding:"required"`
 }
 
 // The JD text is up to 20,000 runes; escaped in JSON, a rune can take up to 12 bytes.
@@ -265,8 +268,8 @@ func (h *JobPostingHandler) Create(c *gin.Context) {
 		Title: *req.Title, DocumentID: *req.DocumentID, SeniorityLevel: domain.Level(*req.SeniorityLevel),
 		Requirements: *req.Requirements, RefinementNote: req.RefinementNote, Location: req.Location, EmploymentType: req.EmploymentType,
 		SalaryMin: req.SalaryMin, SalaryMax: req.SalaryMax, InterviewDuration: req.InterviewDuration,
-		TargetQuestionCount: req.TargetQuestionCount,
-		RequiredAvatarID:    *req.RequiredAvatarID, RequiredVoiceID: *req.RequiredVoiceID,
+		TargetQuestionCount: req.TargetQuestionCount, EarlyStopRun: req.EarlyStopRun,
+		RequiredAvatarID: *req.RequiredAvatarID, RequiredVoiceID: *req.RequiredVoiceID,
 	})
 	if err != nil {
 		response.Error(c, err)
