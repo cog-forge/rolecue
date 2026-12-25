@@ -21,7 +21,7 @@ import { workspaceHome } from "@/config/navigation";
 import type { ProductRole } from "@/config/permissions";
 import { authClient } from "@/lib/auth/client";
 import { cn } from "@/lib/utils";
-import { landingFocus, primaryButton } from "./rolecue-landing-styles";
+import { landingFocus } from "./rolecue-landing-styles";
 
 const navigation = [
   { href: "#how", label: "how" },
@@ -35,12 +35,15 @@ const compactHeaderThreshold = 48;
 
 const navLink = cn(
   landingFocus,
-  "grid min-h-11 place-items-center text-base font-medium text-(--rolecue-ink-muted) no-underline transition-colors duration-150 hover:text-(--rolecue-brand-blue) motion-reduce:transition-none",
+  "grid min-h-11 place-items-center rounded-full px-3.5 text-base font-semibold text-(--rolecue-ink) no-underline transition-colors duration-(--duration-quick) hover:bg-[rgb(28_92_196/9%)] motion-reduce:transition-none",
 );
+
+const accountLink =
+  "border-0 bg-(--rolecue-ink) font-semibold text-white shadow-none hover:bg-[#2a3f68] hover:text-white";
 
 const mobileNavLink = cn(
   landingFocus,
-  "flex min-h-11 items-center justify-between border-b border-(--rolecue-border-soft) px-3 text-[0.95rem] font-medium text-(--rolecue-ink) no-underline transition-colors duration-150 hover:text-(--rolecue-brand-blue) motion-reduce:transition-none",
+  "flex min-h-12 items-center justify-between border-b border-(--rolecue-border-soft) px-3 text-base font-medium text-(--rolecue-ink) no-underline transition-colors duration-150 hover:text-(--rolecue-brand-blue) motion-reduce:transition-none",
 );
 
 function resolveWorkspaceHref(role: unknown) {
@@ -89,7 +92,7 @@ export function MarketingHeader() {
           className={cn(
             "pointer-events-auto min-w-0 h-full transition-[width,height,margin,padding,border-radius,background-color,border-color,box-shadow] duration-400 ease-[cubic-bezier(0.22,0.61,0.36,1)] motion-reduce:transition-none! max-[760px]:px-3",
             isCompact
-              ? "mt-3 h-14 w-[min(80rem,calc(100%-2rem))] rounded-full border border-(--rolecue-border-soft) bg-[color-mix(in_srgb,var(--rolecue-surface)_94%,transparent)] px-3 shadow-(--rolecue-shadow-low) backdrop-blur-md"
+              ? "mt-3 h-14 w-[min(1240px,calc(100%-2rem))] rounded-full border border-(--rolecue-border-soft) bg-white/92 px-3 shadow-[0_8px_30px_rgb(10_30_70/14%)]"
               : "mt-2 sm:mt-3 lg:mt-4 h-[4.2rem] w-full max-w-[1440px] border-transparent bg-transparent shadow-none px-4 sm:px-8 lg:px-12 max-[760px]:w-[calc(100%-1.5rem)] sm:max-[760px]:w-[calc(100%-2.5rem)]",
           )}
         >
@@ -121,15 +124,15 @@ export function MarketingHeader() {
                   "font-bold tracking-tight text-(--rolecue-ink) transition-[opacity,font-size] duration-300 motion-reduce:transition-none",
                   isCompact
                     ? "text-lg max-[600px]:hidden"
-                    : "text-xl sm:text-2xl",
+                    : "text-xl max-[380px]:hidden sm:text-2xl",
                 )}
               >
                 RoleCue
               </span>
             </Link>
 
-            <div className="flex items-center justify-self-end gap-9 max-[920px]:gap-6 max-[760px]:gap-2">
-              <div className="flex items-center gap-9 max-[920px]:gap-6 max-[760px]:hidden">
+            <div className="flex items-center gap-2 justify-self-end">
+              <div className="flex items-center gap-1 max-[1080px]:hidden">
                 {navigation.map((item) => (
                   <a className={navLink} href={item.href} key={item.href}>
                     {t(item.label)}
@@ -145,9 +148,9 @@ export function MarketingHeader() {
               <Button
                 asChild
                 className={cn(
-                  primaryButton,
+                  accountLink,
                   landingFocus,
-                  "min-h-11 px-4 py-2 text-[0.8rem] max-[760px]:px-3 max-[760px]:text-xs",
+                  "h-11 px-5 text-base max-[760px]:px-4 max-[760px]:text-sm",
                 )}
               >
                 <Link href={accountHref}>{accountLabel}</Link>
@@ -160,7 +163,7 @@ export function MarketingHeader() {
                     title={t("openNavigation")}
                     className={cn(
                       landingFocus,
-                      "hidden size-11 cursor-pointer rounded-lg border-(--rolecue-border) bg-(--rolecue-surface) p-0 text-(--rolecue-ink) shadow-none hover:border-(--rolecue-border-strong) hover:bg-(--rolecue-surface-soft) max-[760px]:inline-flex",
+                      "hidden size-11 cursor-pointer rounded-full border-(--rolecue-border) bg-(--rolecue-surface) p-0 text-(--rolecue-ink) shadow-none hover:border-(--rolecue-border-strong) hover:bg-(--rolecue-surface-soft) max-[1080px]:inline-flex",
                     )}
                     size="icon"
                     type="button"
@@ -208,9 +211,9 @@ export function MarketingHeader() {
                     <SheetClose asChild>
                       <Link
                         className={cn(
-                          primaryButton,
+                          accountLink,
                           landingFocus,
-                          "group/button mt-3 min-h-11 w-full justify-between px-4 text-sm",
+                          "group/button mt-3 flex min-h-12 w-full items-center justify-between rounded-full px-5 text-base no-underline",
                         )}
                         href={accountHref}
                       >
