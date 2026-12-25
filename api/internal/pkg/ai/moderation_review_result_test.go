@@ -318,6 +318,28 @@ func TestModerationResultTakesBackFalseDifferences(t *testing.T) {
 			}
 		})
 	}
+	// A JD that states no salary is in order as long as the posting has the range.
+	silent := modelField{"salary", "", "not_in_jd"}
+	for _, tc := range []struct {
+		name   string
+		change func(*domain.ReviewPosting)
+		fields []modelField
+		quote  string
+		want   string
+	}{
+		{"the JD states no salary", func(*domain.ReviewPosting) {}, []modelField{silent}, "", domain.CheckPass},
+		{"the posting has no range", func(p *domain.ReviewPosting) { p.SalaryMin = nil }, []modelField{silent}, "", domain.CheckViolation},
+		{"another field differs", func(*domain.ReviewPosting) {}, []modelField{silent, {"employment_type", "Bán thời gian", "mismatch"}}, "", domain.CheckWarning},
+		{"another field was not compared", func(*domain.ReviewPosting) {}, []modelField{silent, {"location", "", "mismatch"}}, "", domain.CheckWarning},
+		{"the model quotes something", func(*domain.ReviewPosting) {}, []modelField{silent}, "viết unit test", domain.CheckViolation},
+	} {
+		p := samplePosting()
+		tc.change(&p)
+		got := reviewOf(t, p, "en", []modelCheck{{RuleID: "JP-08", Status: "violation", Evidence: tc.quote, Suggestion: "Fix it."}}, tc.fields...)
+		if check := policyCheck(t, got, "JP-08"); check.Status != tc.want {
+			t.Errorf("%s: check = %+v, want %s", tc.name, check, tc.want)
+		}
+	}
 	// A posting without a full range stays a finding, whatever the quote was.
 	p := samplePosting()
 	p.SalaryMin = nil

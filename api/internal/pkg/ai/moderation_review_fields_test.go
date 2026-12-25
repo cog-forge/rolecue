@@ -39,11 +39,22 @@ func TestSameValueLocation(t *testing.T) {
 			t.Errorf("%q and %q are the same place: %v, %v", pair[0], pair[1], placesIn(pair[0]), placesIn(pair[1]))
 		}
 	}
-	different := [][2]string{
-		{"Hồ Chí Minh", "Hà Nội"},
-		{"Hồ Chí Minh", "Hồ Chí Minh, Hà Nội"},
+	// The form takes one place, so one of the JD's places is enough. The other way round it is not.
+	oneOfSeveral := [][2]string{
+		{"Hồ Chí Minh", "Hồ Chí Minh (2 Tản Viên, Phường Tân Sơn Hòa); Đà Nẵng (346 Đường 2/9)"},
+		{"Đà Nẵng", "Hồ Chí Minh, Đà Nẵng"},
 		{"Hà Nội", "Hà Nội, Singapore"},
 		{"Hà Nội", "Hà Nội (hybrid)"},
+	}
+	for _, pair := range oneOfSeveral {
+		if !sameValue("location", pair[0], pair[1]) || sameValue("location", pair[1], pair[0]) {
+			t.Errorf("%q is one of the places in %q", pair[0], pair[1])
+		}
+	}
+	different := [][2]string{
+		{"Hồ Chí Minh", "Hà Nội"},
+		{"Hồ Chí Minh, Hà Nội", "Hồ Chí Minh"},
+		{"Cần Thơ", "Hồ Chí Minh; Đà Nẵng"},
 		{"Hà Nội", "Remote"},
 		{"Hà Nội", "Hà Nam"},
 		{"Đồng Nai", "Bình Dương"},
@@ -96,6 +107,14 @@ func TestSameValueOtherFields(t *testing.T) {
 		{"title", "C Developer", "C++ Developer", false},
 		{"seniority_level", "junior", "Junior", true},
 		{"seniority_level", "junior", "Senior", false},
+		{"seniority_level", "mid", "Nhân viên", true},
+		{"seniority_level", "intern", "Nhân viên", false},
+		{"seniority_level", "lead", "Nhân viên", false},
+		{"seniority_level", "senior", "Middle/Senior", true},
+		{"seniority_level", "junior", "Fresher", true},
+		{"seniority_level", "intern", "Thực tập sinh", true},
+		{"seniority_level", "mid", "Staff Engineer", false},
+		{"seniority_level", "junior", "Junior, 5 years of experience", false},
 		{"company", "Sao Mai Software", "SAO MAI SOFTWARE.", true},
 		{"company", "Sao Mai Software", "Sao Hôm Software", false},
 		{"company", "", "", false},

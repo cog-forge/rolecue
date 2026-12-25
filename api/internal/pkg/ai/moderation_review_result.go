@@ -177,17 +177,22 @@ func isFinding(status string) bool {
 }
 
 // settleFieldFinding takes back a finding whose only reason is a difference that is none: a field the backend
-// settled as the same value, or a salary in another currency, which nobody converts.
+// settled as the same value, a salary in another currency, which nobody converts, or a salary the JD is silent
+// about while the posting has a full range.
 func settleFieldFinding(check *domain.PolicyCheck, quote string, p domain.ReviewPosting, fields []comparedField, in moderationInput, text moderationTexts) {
 	var foreignSalary *comparedField
 	groundless := false // the quote only points at such a difference
+	unquotedSalary, compared := false, true
 	for i, field := range fields {
 		if !slices.Contains(ruleFields[check.RuleID], field.Field) {
 			continue
 		}
+		compared = compared && field.Result != domain.CompareUnchecked
 		switch {
 		case field.Result == domain.CompareMismatch:
 			return
+		case field.Field == "salary" && field.Result == domain.CompareNotInJD:
+			unquotedSalary = strings.TrimSpace(quote) == ""
 		case field.Result == domain.CompareDifferentCurrency:
 			foreignSalary = &fields[i]
 			groundless = groundless || quotesField(quote, field)
@@ -195,6 +200,7 @@ func settleFieldFinding(check *domain.PolicyCheck, quote string, p domain.Review
 			groundless = groundless || quotesField(quote, field)
 		}
 	}
+	groundless = groundless || unquotedSalary && compared && foreignSalary == nil
 	// A range the posting itself leaves out is a finding of its own.
 	if isFinding(check.Status) && (!groundless || check.RuleID == "JP-08" && salaryMissing(p)) {
 		return

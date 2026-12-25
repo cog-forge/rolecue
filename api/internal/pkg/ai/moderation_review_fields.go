@@ -132,8 +132,18 @@ func sameValue(field, posting, jd string) bool {
 	case "salary":
 		return false
 	case "location":
+		// The form holds one place, so a JD that lists several agrees with a posting that names one of them.
 		a, b := placesIn(posting), placesIn(jd)
-		return len(a) > 0 && maps.Equal(a, b)
+		for place := range a {
+			if !b[place] {
+				return false
+			}
+		}
+		return len(a) > 0
+	case "seniority_level":
+		if slices.Contains(levelsIn(jd), foldText(posting)) {
+			return true
+		}
 	case "employment_type":
 		a, b := jobTypesIn(posting), jobTypesIn(jd)
 		if len(a) > 0 || len(b) > 0 {
@@ -184,6 +194,32 @@ func jobTypesIn(text string) []string {
 	}
 	if len(found) == 0 && (strings.Contains(text, "remote") || strings.Contains(text, "tuxa")) {
 		found = append(found, "remote")
+	}
+	return found
+}
+
+// levelWords are the ways a JD writes the built-in levels. The form has no "fresher", which is the first job after
+// an internship.
+var levelWords = map[string][]string{
+	"intern": {"intern"}, "internship": {"intern"}, "thuc tap": {"intern"}, "thuc tap sinh": {"intern"},
+	"fresher": {"intern", "junior"}, "junior": {"junior"},
+	"mid": {"mid"}, "middle": {"mid"}, "mid level": {"mid"}, "midlevel": {"mid"},
+	"senior": {"senior"}, "lead": {"lead"}, "leader": {"lead"}, "team lead": {"lead"}, "truong nhom": {"lead"},
+	// Vietnamese job sites file everyone who is neither an intern nor a manager under "Nhân viên". Only the whole
+	// value counts: a "Staff Engineer" is a level above senior.
+	"nhan vien": {"junior", "mid", "senior"}, "staff": {"junior", "mid", "senior"},
+}
+
+// levelsIn returns the levels a JD value names, such as "Junior/Middle". A value with any other word in it, such
+// as "2 years of experience", names none and is left to the model.
+func levelsIn(text string) []string {
+	var found []string
+	for _, part := range strings.FieldsFunc(text, func(r rune) bool { return strings.ContainsRune("/,;|&", r) }) {
+		levels, ok := levelWords[foldText(part)]
+		if !ok {
+			return nil
+		}
+		found = append(found, levels...)
 	}
 	return found
 }
