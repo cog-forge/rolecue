@@ -290,6 +290,7 @@
       "checkingAccount": "Đang kiểm tra tài khoản…",
       "noAccess": "Bạn không có quyền truy cập trang này.",
       "checkFailed": "Không thể kiểm tra phiên đăng nhập. Vui lòng thử lại.",
+      "reconnecting": "Hiện chưa kết nối được với RoleCue. Trang sẽ tự mở lại khi có kết nối.",
       "retry": "Thử lại",
       "openingWorkspace": "Đang mở không gian làm việc của bạn…",
       "signedInTitle": "Đã đăng nhập",

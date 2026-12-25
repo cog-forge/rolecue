@@ -23,6 +23,16 @@ export function useSessionUser() {
   return user;
 }
 
+// The API restarting or the network dropping says nothing about the session, so those are asked again.
+// An answer such as 401 or 403, or one that cannot be read, is final.
+const RETRY_DELAYS = [1_000, 2_000, 4_000, 5_000];
+const RECOVERY_INTERVAL = 5_000;
+function isTemporary(error: unknown) {
+  if (!isAxiosError(error)) return false;
+  const status = error.response?.status;
+  return !status || status >= 500 || status === 408 || status === 429;
+}
+
 export function SessionGate({ children }: { children: React.ReactNode }) {
   const t = useTranslations("common.shell.session");
   const router = useRouter();
@@ -34,11 +44,14 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
-    retry: (count, error) =>
-      !(
-        isAxiosError(error) && [401, 403].includes(error.response?.status ?? 0)
-      ) && count < 1,
+    retry: (count, error) => isTemporary(error) && count < RETRY_DELAYS.length,
+    retryDelay: (count) => RETRY_DELAYS[count] ?? RECOVERY_INTERVAL,
+    // Leaves the error screen by itself once the API answers again.
+    refetchInterval: (query) =>
+      isTemporary(query.state.error) ? RECOVERY_INTERVAL : false,
   });
+  // A recheck after a first failure clears the error; the screen must not jump back to loading for it.
+  const recovering = session.isPending && session.errorUpdateCount > 0;
   // Revalidate cached data on entry without destroying mounted page state on
   // every background focus check. Any failed recheck still hides the content.
   const [initialSessionUpdates] = useState(
@@ -123,7 +136,11 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     account.isFetching,
     t,
   ]);
-  if (session.isPending || unauthorized || (!session.error && checkingEntry))
+  if (
+    (session.isPending && !recovering) ||
+    unauthorized ||
+    (!session.error && !recovering && checkingEntry)
+  )
     return (
       <LoadingMorph label={t("checkingSession")} className="min-h-[60vh]" />
     );
@@ -147,10 +164,14 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
   if (forbidden && !account.error)
     return <ErrorState statusCode={403} description={t("noAccess")} />;
   // An old successful result must never render protected content after a failed recheck.
-  if (session.error)
+  if (session.error || recovering)
     return (
       <ErrorState
-        description={t("checkFailed")}
+        description={t(
+          recovering || isTemporary(session.error)
+            ? "reconnecting"
+            : "checkFailed",
+        )}
         onRetry={retry}
         isRetrying={session.isFetching}
         retryLabel={t("retry")}

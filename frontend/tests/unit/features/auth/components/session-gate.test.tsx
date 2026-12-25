@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { RoleGate } from "@/features/auth/components/role-gate";
@@ -167,6 +167,72 @@ describe("validated workspace session", () => {
       await screen.findByRole("alert", {}, { timeout: 3000 }),
     ).toHaveTextContent("Unable to check your session");
     expect(screen.queryByText(/Protected/)).not.toBeInTheDocument();
+  });
+  describe("while the API cannot be reached", () => {
+    const down = (status?: number) => {
+      const error = new AxiosError("down");
+      if (status)
+        error.response = {
+          status,
+          data: {},
+          statusText: "",
+          headers: {},
+          config: { headers: new AxiosHeaders() },
+        };
+      return error;
+    };
+    const wait = (ms: number) =>
+      act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+      });
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("rides out a restart that takes a few seconds without an error screen", async () => {
+      mocks.get
+        .mockRejectedValueOnce(down())
+        .mockRejectedValueOnce(down(502))
+        .mockRejectedValueOnce(down(503))
+        .mockResolvedValue({ data: { success: true, data: user } });
+      mount("candidate");
+      await wait(3_500);
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      await wait(4_000);
+      expect(
+        screen.getByText("Protected candidate content"),
+      ).toBeInTheDocument();
+    });
+
+    it("says so after a longer outage, stays on that screen while it rechecks, and opens by itself", async () => {
+      mocks.get.mockRejectedValue(down());
+      mount("candidate");
+      await wait(12_500);
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "This page opens by itself once the connection is back.",
+      );
+      const calls = mocks.get.mock.calls.length;
+      await wait(5_500);
+      expect(mocks.get.mock.calls.length).toBeGreaterThan(calls);
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+      expect(screen.queryByText(/Protected/)).not.toBeInTheDocument();
+      mocks.get.mockResolvedValue({ data: { success: true, data: user } });
+      await wait(6_000);
+      expect(
+        screen.getByText("Protected candidate content"),
+      ).toBeInTheDocument();
+    });
+
+    it("never repeats a request the API refused", async () => {
+      mocks.getSession.mockResolvedValue({ data: null });
+      mocks.get.mockRejectedValue(down(403));
+      mount("candidate");
+      await wait(30_000);
+      expect(mocks.get).toHaveBeenCalledTimes(1);
+    });
   });
   it("cleans up the auth event before role-resolved navigation", async () => {
     window.history.replaceState(null, "", "/dashboard?auth=signed-in");

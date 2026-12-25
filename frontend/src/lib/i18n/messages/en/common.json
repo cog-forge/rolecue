@@ -290,6 +290,7 @@
       "checkingAccount": "Checking your account…",
       "noAccess": "You do not have access to this page.",
       "checkFailed": "Unable to check your session. Please try again.",
+      "reconnecting": "RoleCue can't be reached right now. This page opens by itself once the connection is back.",
       "retry": "Retry",
       "openingWorkspace": "Opening your workspace…",
       "signedInTitle": "Signed in",
