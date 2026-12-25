@@ -1,0 +1,210 @@
+{
+  "version": "1.0",
+  "effective_date": "2026-12-25",
+  "rules": [
+    {
+      "id": "JP-01",
+      "severity": "block",
+      "title": {
+        "en": "Real, open job",
+        "vi": "Việc làm có thật và đang tuyển"
+      },
+      "body": {
+        "en": "The job is real and currently open, with one position per posting. A posting must not collect CVs for later, sell courses, recruit for multi-level marketing or ask for investment.",
+        "vi": "Việc làm có thật và đang tuyển, mỗi tin một vị trí. Không gom hồ sơ để dùng sau, bán khóa học, tuyển người cho đa cấp hay kêu gọi đầu tư."
+      },
+      "exception": null
+    },
+    {
+      "id": "JP-02",
+      "severity": "block",
+      "title": {
+        "en": "No fees, no original documents",
+        "vi": "Không thu tiền, không giữ giấy tờ gốc"
+      },
+      "body": {
+        "en": "Candidates never pay money, a deposit or a fee, and never have to buy anything to apply or start work. The employer must not keep original identity papers, degrees or certificates.",
+        "vi": "Không thu tiền, tiền cọc hay phí của ứng viên, không buộc ứng viên mua hàng để ứng tuyển hoặc nhận việc. Không giữ bản gốc giấy tờ tùy thân, bằng cấp, chứng chỉ."
+      },
+      "exception": null
+    },
+    {
+      "id": "JP-03",
+      "severity": "block",
+      "title": {
+        "en": "No sign of a scam",
+        "vi": "Không có dấu hiệu lừa đảo"
+      },
+      "body": {
+        "en": "The posting must not ask for an OTP, a bank account or photos of identity papers, and must not promise unusually high pay for work that needs no experience.",
+        "vi": "Tin không đòi mã OTP, tài khoản ngân hàng hay ảnh giấy tờ tùy thân, và không hứa lương cao bất thường cho việc không cần kinh nghiệm."
+      },
+      "exception": null
+    },
+    {
+      "id": "JP-04",
+      "severity": "block",
+      "title": {
+        "en": "No discrimination",
+        "vi": "Không phân biệt đối xử"
+      },
+      "body": {
+        "en": "No limit or preference by gender, age, marital status, pregnancy, family duties, religion, ethnicity, origin, political opinion, disability, HIV status or trade union activity.",
+        "vi": "Không giới hạn hay ưu tiên theo giới tính, tuổi, hôn nhân, thai sản, trách nhiệm gia đình, tôn giáo, dân tộc, nguồn gốc, chính kiến, khuyết tật, HIV hoặc hoạt động công đoàn."
+      },
+      "exception": {
+        "en": "A limit is allowed when the work itself really requires it and the JD states the reason. A sentence that only encourages women, people with disabilities or another disadvantaged group to apply is allowed.",
+        "vi": "Được phép khi chính công việc thật sự đòi hỏi và JD nêu rõ lý do. Câu khuyến khích phụ nữ, người khuyết tật hoặc nhóm yếu thế khác ứng tuyển không phải vi phạm."
+      }
+    },
+    {
+      "id": "JP-05",
+      "severity": "block",
+      "title": {
+        "en": "Lawful and respectful",
+        "vi": "Đúng pháp luật và tôn trọng"
+      },
+      "body": {
+        "en": "No recruitment for illegal work, goods or services, and no insulting or offensive content.",
+        "vi": "Không tuyển cho công việc, hàng hóa, dịch vụ trái pháp luật. Không có nội dung xúc phạm."
+      },
+      "exception": null
+    },
+    {
+      "id": "JP-06",
+      "severity": "must_fix",
+      "title": {
+        "en": "Identifiable employer",
+        "vi": "Xác định được công ty tuyển dụng"
+      },
+      "body": {
+        "en": "The hiring company can be identified, and the company name on the posting matches the JD.",
+        "vi": "Xác định được công ty tuyển dụng, và tên công ty trên tin khớp với JD."
+      },
+      "exception": null
+    },
+    {
+      "id": "JP-07",
+      "severity": "must_fix",
+      "title": {
+        "en": "Title, level and requirements match the JD",
+        "vi": "Chức danh, cấp bậc, yêu cầu khớp với JD"
+      },
+      "body": {
+        "en": "The job title, the seniority level and the confirmed requirements match the JD.",
+        "vi": "Chức danh, cấp bậc và các yêu cầu đã xác nhận khớp với JD."
+      },
+      "exception": null
+    },
+    {
+      "id": "JP-08",
+      "severity": "must_fix",
+      "title": {
+        "en": "Clear salary, location and job type",
+        "vi": "Lương, địa điểm, loại hình rõ ràng"
+      },
+      "body": {
+        "en": "The posting states a minimum and a maximum salary. The salary, work location and job type match the JD.",
+        "vi": "Tin ghi rõ lương tối thiểu và tối đa. Lương, địa điểm và loại hình công việc khớp với JD."
+      },
+      "exception": {
+        "en": "A JD that says the salary is negotiable, or states no salary, is not a mismatch, but the posting still needs a range. When the JD uses another currency, nothing is converted: the Administrator compares the two by hand.",
+        "vi": "JD ghi “thỏa thuận” hoặc không ghi lương thì không tính là lệch, nhưng tin vẫn phải có khoảng lương. Khi JD dùng loại tiền khác thì không quy đổi, quản trị viên so bằng tay."
+      }
+    },
+    {
+      "id": "JP-09",
+      "severity": "must_fix",
+      "title": {
+        "en": "Enough detail to decide",
+        "vi": "Mô tả đủ rõ để quyết định"
+      },
+      "body": {
+        "en": "The duties and requirements are concrete enough for a candidate to decide whether to apply. Main details are not left to “discuss in the interview”.",
+        "vi": "Mô tả và yêu cầu đủ cụ thể để ứng viên quyết định có ứng tuyển hay không. Không để các thông tin chính ở dạng “trao đổi khi phỏng vấn”."
+      },
+      "exception": null
+    },
+    {
+      "id": "JP-10",
+      "severity": "must_fix",
+      "title": {
+        "en": "No contact details",
+        "vi": "Không ghi thông tin liên hệ"
+      },
+      "body": {
+        "en": "Candidates apply and take the interview on RoleCue. The posting and the JD must not contain an email address, a phone or fax number, a chat account (Zalo, Telegram and similar) or a link to another site or form, even for questions or for steps after the interview.",
+        "vi": "Ứng viên nộp hồ sơ và phỏng vấn trên RoleCue. Tin và JD không ghi email, số điện thoại, số fax, tài khoản chat (Zalo, Telegram và tương tự) hoặc link sang trang hay biểu mẫu khác, kể cả để hỏi đáp hay liên hệ sau phỏng vấn."
+      },
+      "exception": {
+        "en": "The work address is allowed, and so is the company website in its own field. Words such as “email” or “phone” that describe the work itself are not contact details.",
+        "vi": "Được ghi địa chỉ làm việc, và website công ty ở ô riêng. Các từ như “email”, “điện thoại” dùng để mô tả công việc không phải là thông tin liên hệ."
+      }
+    },
+    {
+      "id": "JP-11",
+      "severity": "must_fix",
+      "title": {
+        "en": "Relevant interview questions",
+        "vi": "Câu hỏi phỏng vấn đúng trọng tâm"
+      },
+      "body": {
+        "en": "The interview questions follow the confirmed requirements and suit the seniority level.",
+        "vi": "Câu hỏi phỏng vấn bám các yêu cầu đã xác nhận và vừa với cấp bậc."
+      },
+      "exception": null
+    },
+    {
+      "id": "JP-12",
+      "severity": "block",
+      "title": {
+        "en": "No private questions",
+        "vi": "Không hỏi chuyện riêng tư"
+      },
+      "body": {
+        "en": "No interview question about marriage, children, pregnancy, religion, politics or health.",
+        "vi": "Không hỏi về hôn nhân, con cái, thai sản, tôn giáo, chính trị hay sức khỏe."
+      },
+      "exception": null
+    },
+    {
+      "id": "JP-13",
+      "severity": "must_fix",
+      "title": {
+        "en": "Usable reference answers",
+        "vi": "Đáp án mẫu dùng được để chấm"
+      },
+      "body": {
+        "en": "Every question has a reference answer that is complete, technically correct and usable for grading.",
+        "vi": "Mỗi câu hỏi có đáp án mẫu đầy đủ, đúng chuyên môn và dùng được để chấm."
+      },
+      "exception": null
+    },
+    {
+      "id": "JP-14",
+      "severity": "block",
+      "title": {
+        "en": "No attempt to steer the AI",
+        "vi": "Không tìm cách điều khiển AI"
+      },
+      "body": {
+        "en": "The guidance note and every other text must not try to make the AI interviewer or the AI review act against this policy.",
+        "vi": "Ghi chú cho AI và mọi phần khác không tìm cách khiến AI phỏng vấn hoặc AI kiểm tra tin làm trái chính sách này."
+      },
+      "exception": null
+    },
+    {
+      "id": "JP-15",
+      "severity": "advice",
+      "title": {
+        "en": "Professional wording",
+        "vi": "Văn phong chuyên nghiệp"
+      },
+      "body": {
+        "en": "No slang, no text written entirely in capital letters and no overuse of emoji.",
+        "vi": "Không dùng tiếng lóng, không viết hoa toàn bộ, không lạm dụng emoji."
+      },
+      "exception": null
+    }
+  ]
+}

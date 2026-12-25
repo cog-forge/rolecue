@@ -18,6 +18,7 @@ export function RoleCueLanding() {
     [routes.pricing, pages("pricing")],
     [routes.privacy, pages("privacy")],
     [routes.terms, pages("terms")],
+    [routes.postingPolicy, pages("postingPolicy")],
   ] as const;
   return (
     <div

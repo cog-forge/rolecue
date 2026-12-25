@@ -389,5 +389,12 @@
     "exceeds": "Mỗi buổi phỏng vấn hỏi {limit} câu; bộ này cần {min} câu để phủ hết.",
     "blockedRecruiter": "Hãy phủ đủ mảng đánh giá để gửi duyệt.",
     "blockedAdmin": "Bộ câu hỏi phỏng vấn chưa phủ hết các mảng đánh giá."
+  },
+  "postingPolicy": {
+    "severity": {
+      "block": "Chặn",
+      "must_fix": "Phải sửa",
+      "advice": "Nhắc"
+    }
   }
 }

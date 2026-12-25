@@ -140,7 +140,7 @@ it("shows the landing header in the active language and offers the language swit
   ).toBeInTheDocument();
 });
 
-it("links to pricing, privacy and terms from a dedicated landing footer landmark", () => {
+it("links to pricing, privacy, terms and the posting policy from a dedicated landing footer landmark", () => {
   render(<RoleCueLanding />);
   const footerNav = screen.getByRole("navigation", {
     name: "Footer navigation",
@@ -154,6 +154,9 @@ it("links to pricing, privacy and terms from a dedicated landing footer landmark
   expect(
     within(footerNav).getByRole("link", { name: "Terms" }),
   ).toHaveAttribute("href", "/terms");
+  expect(
+    within(footerNav).getByRole("link", { name: "Job Posting Policy" }),
+  ).toHaveAttribute("href", "/posting-policy");
 });
 
 it("uses the defined --ring focus token and renders Lucide stickers instead of emoji in FAQ", () => {

@@ -389,5 +389,12 @@
     "exceeds": "An interview asks {limit, plural, one {# question} other {# questions}}; this pool needs {min} to cover every evaluation area.",
     "blockedRecruiter": "Cover every evaluation area to submit.",
     "blockedAdmin": "The interview questions don't cover every evaluation area yet."
+  },
+  "postingPolicy": {
+    "severity": {
+      "block": "Block",
+      "must_fix": "Must fix",
+      "advice": "Advice"
+    }
   }
 }

@@ -160,6 +160,7 @@
     "pricing": "Bảng giá",
     "privacy": "Bảo mật",
     "terms": "Điều khoản",
+    "postingPolicy": "Chính sách đăng tin",
     "pricingTitle": "Xu cho từng nhu cầu.",
     "pricingIntro": "Dùng ví cá nhân để luyện phỏng vấn, cấp lượt tuyển dụng và lưu avatar. Chọn gói xu khi bạn cần.",
     "privacyTitle": "Thông tin phỏng vấn của bạn.",
@@ -200,5 +201,37 @@
     "responsibilityTitle": "Điều khoản chính thức đang chờ",
     "responsibilityBody": "Các điều khoản thanh toán, hủy, gián đoạn kỹ thuật và điều khoản pháp lý khác cần chủ dự án và bộ phận pháp lý xem xét. Bản dự thảo này không xác lập chính sách hoàn tiền mặt.",
     "catalogSignIn": "Đăng nhập và hoàn tất thiết lập tài khoản để xem gói và giá hiện tại trong ví."
+  },
+  "postingPolicy": {
+    "title": "Chính sách đăng tin tuyển dụng",
+    "description": "Các quy tắc đăng tin tuyển dụng trên RoleCue và cách một tin được duyệt.",
+    "intro": "Các quy tắc mà mọi tin tuyển dụng trên RoleCue phải theo, để ứng viên gặp được việc làm có thật, rõ ràng và công bằng. Quản trị viên là người quyết định từng tin. AI chỉ hỗ trợ kiểm tra.",
+    "levelLink": "{level} ({count})",
+    "levels": {
+      "block": "Tin vi phạm một trong các quy tắc này sẽ bị từ chối. Vi phạm nhiều lần có thể dẫn đến khóa tài khoản.",
+      "must_fix": "Tin vi phạm một trong các quy tắc này sẽ bị từ chối kèm hướng dẫn. Hãy sửa rồi gửi duyệt lại.",
+      "advice": "Nhắc để tin tốt hơn. Tin vẫn có thể được duyệt."
+    },
+    "allowed": "Vẫn được phép:",
+    "reviewTitle": "Tin được duyệt thế nào",
+    "steps": {
+      "agreeTitle": "Nhà tuyển dụng đồng ý và gửi duyệt",
+      "agreeBody": "Nhà tuyển dụng đồng ý với chính sách này rồi gửi tin đi duyệt.",
+      "checkTitle": "AI hỗ trợ kiểm tra",
+      "checkBody": "AI đối chiếu tin, JD và các câu hỏi phỏng vấn với những quy tắc này rồi báo cáo cho quản trị viên. AI không duyệt hay từ chối tin.",
+      "decideTitle": "Quản trị viên quyết định",
+      "decideBody": "Quản trị viên xem tin và báo cáo của AI, rồi duyệt hoặc từ chối.",
+      "resultTitle": "Nhà tuyển dụng nhận kết quả",
+      "resultBody": "Tin bị từ chối sẽ ghi rõ các quy tắc cần sửa, nhà tuyển dụng có thể sửa rồi gửi duyệt lại. Tin đã duyệt thì không sửa được nữa."
+    }
+  },
+  "policy": {
+    "version": "Phiên bản",
+    "effective": "Có hiệu lực từ",
+    "onThisPage": "Trong trang này",
+    "contactTitle": "Liên hệ và thay đổi",
+    "contactEmail": "Gửi câu hỏi, khiếu nại hoặc yêu cầu về dữ liệu của bạn tới <email></email>.",
+    "contactMissing": "Nếu tài khoản của bạn bị khóa, email thông báo có địa chỉ hỗ trợ để bạn phản hồi.",
+    "changes": "Khi nội dung thay đổi, số phiên bản và ngày hiệu lực ở đầu trang này cũng thay đổi."
   }
 }

@@ -31,6 +31,7 @@ export const routes = {
   afterEmailVerification: "/dashboard?auth=email-verified",
   terms: "/terms",
   privacy: "/privacy",
+  postingPolicy: "/posting-policy",
   history: "/history",
   billing: "/billing",
   profile: "/profile",

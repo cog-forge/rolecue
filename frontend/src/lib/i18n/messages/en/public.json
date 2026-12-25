@@ -160,6 +160,7 @@
     "pricing": "Pricing",
     "privacy": "Privacy",
     "terms": "Terms",
+    "postingPolicy": "Job Posting Policy",
     "pricingTitle": "Coins for the work you do.",
     "pricingIntro": "Use a personal wallet for interview practice, recruitment slots and avatar storage. Choose a coin package when you need it.",
     "privacyTitle": "Your interview information.",
@@ -200,5 +201,37 @@
     "responsibilityTitle": "Final terms are pending",
     "responsibilityBody": "Payment, cancellation, technical disruption and other legal terms require project owner and legal review. This draft does not establish a cash refund policy.",
     "catalogSignIn": "Sign in and complete your account setup to see current packages and prices in your wallet."
+  },
+  "postingPolicy": {
+    "title": "Job Posting Policy",
+    "description": "The rules for job postings on RoleCue, and how a posting is reviewed.",
+    "intro": "The rules every job posting on RoleCue must follow, so that candidates find real, clear and fair jobs. An administrator decides on each posting. AI only helps to check it.",
+    "levelLink": "{level} ({count})",
+    "levels": {
+      "block": "A posting that breaks one of these rules is rejected. Repeated violations can lead to a locked account.",
+      "must_fix": "A posting that breaks one of these rules is rejected with guidance. Fix it and resubmit.",
+      "advice": "Reminders for a better posting. It can still be approved."
+    },
+    "allowed": "Still allowed:",
+    "reviewTitle": "How a posting is reviewed",
+    "steps": {
+      "agreeTitle": "The recruiter agrees and submits",
+      "agreeBody": "The recruiter agrees to this policy and submits the posting for approval.",
+      "checkTitle": "AI helps to check",
+      "checkBody": "AI compares the posting, the JD and the interview questions with these rules and reports to the administrator. It does not approve or reject anything.",
+      "decideTitle": "An administrator decides",
+      "decideBody": "An administrator reads the posting and the AI report, then approves or rejects it.",
+      "resultTitle": "The recruiter gets the result",
+      "resultBody": "A rejected posting shows which rules to fix, and can be edited and resubmitted. An approved posting can no longer be edited."
+    }
+  },
+  "policy": {
+    "version": "Version",
+    "effective": "In effect from",
+    "onThisPage": "On this page",
+    "contactTitle": "Contact and changes",
+    "contactEmail": "Send questions, complaints or requests about your data to <email></email>.",
+    "contactMissing": "If your account is locked, the email about it includes a support address you can reply to.",
+    "changes": "When the text changes, the version and the date at the top of this page change with it."
   }
 }
