@@ -30,6 +30,11 @@ type fakeRepository struct {
 	patch                                                                       domain.Edit
 	document                                                                    *domain.NewDocument
 	policyVersion                                                               string
+	questions                                                                   []domain.PostingQuestion
+}
+
+func (f *fakeRepository) Questions(context.Context, uuid.UUID, uuid.UUID) ([]domain.PostingQuestion, error) {
+	return f.questions, f.err
 }
 
 // RecordUpload keeps the grant; grants stays nil in tests that do not exercise ownership.

@@ -8,6 +8,7 @@ import {
   draftCheckEnvelopeSchema,
   postingEnvelopeSchema,
   postingPageEnvelopeSchema,
+  questionImpactEnvelopeSchema,
   suggestionEnvelopeSchema,
   voicePageEnvelopeSchema,
   type CreatePostingBody,
@@ -30,6 +31,19 @@ export const jobPostingKeys = {
     [...jobPostingKeys.all(userId), "voices"] as const,
   avatars: (userId: string) =>
     [...jobPostingKeys.all(userId), "avatars"] as const,
+  questionImpact: (
+    userId: string,
+    id: string,
+    body: DraftBody,
+    language: string,
+  ) =>
+    [
+      ...jobPostingKeys.all(userId),
+      "question-impact",
+      id,
+      body,
+      language,
+    ] as const,
   // What the last saves flagged (InputWarnings). Kept only in this tab; the server stores nothing.
   inputWarnings: (userId: string, id: string) =>
     [...jobPostingKeys.all(userId), "input-warnings", id] as const,
@@ -120,6 +134,21 @@ export async function checkDraft(
     { params: { language }, signal, timeout: 30_000 },
   );
   return draftCheckEnvelopeSchema.parse(response.data).data.issues;
+}
+
+// Compares the saved posting with the edit. Reasons are written in `language`.
+export async function checkQuestionImpact(
+  id: string,
+  body: DraftBody,
+  language: string,
+  signal?: AbortSignal,
+) {
+  const response = await apiClient.post<unknown>(
+    `${postingPath(id)}/question-impact`,
+    body,
+    { params: { language }, signal, timeout: 30_000 },
+  );
+  return questionImpactEnvelopeSchema.parse(response.data).data;
 }
 
 export async function listVoices(signal?: AbortSignal) {

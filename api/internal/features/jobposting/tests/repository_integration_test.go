@@ -601,6 +601,54 @@ func TestRejectedPostingCorrectionAndResubmit(t *testing.T) {
 	}
 }
 
+// The Recruiter can keep the questions of a rejected posting through an edit of what they were written from.
+func TestRejectedPostingEditKeepsTheQuestionsTheRecruiterWants(t *testing.T) {
+	ctx, f := newFixture(t)
+	id, foreign := f.create(t, ctx, "Keeps its questions"), f.create(t, ctx, "Another posting")
+	for _, posting := range []uuid.UUID{id, foreign} {
+		f.seed.exec(`UPDATE public.job_postings SET status = 'rejected', reject_reason = 'Too vague' WHERE id = $1`, posting)
+		f.seed.exec(`INSERT INTO public.core_questions (jd_id, content, rubric_id, expected_answer)
+			SELECT jd_id, 'Question ' || n, $2, 'Key points.' FROM public.job_postings, generate_series(1, 3) n WHERE id = $1`, posting, f.rubric)
+	}
+	questions, err := f.repo.Questions(ctx, f.recruiter, id)
+	if err != nil || len(questions) != 3 || questions[0].Content == "" {
+		t.Fatalf("questions = %+v, %v", questions, err)
+	}
+	if others, err := f.repo.Questions(ctx, f.seed.user("recruiter"), id); err != nil || len(others) != 0 {
+		t.Fatalf("another recruiter reads %+v, %v", others, err)
+	}
+	theirs, err := f.repo.Questions(ctx, f.recruiter, foreign)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	level := func(name string) domain.StringChange { return domain.StringChange{Present: true, Value: &name} }
+	if err := f.repo.Update(ctx, f.recruiter, id, domain.Edit{SeniorityLevel: level("senior"), KeepQuestions: true}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := f.repo.Get(ctx, f.recruiter, id); err != nil || got.SeniorityLevel != domain.Senior || got.CoreQuestionCount != 3 {
+		t.Fatalf("after keeping all: %s, %d questions, %v", got.SeniorityLevel, got.CoreQuestionCount, err)
+	}
+	document := &domain.NewDocument{ContentPath: f.grant(t, ctx, f.recruiter), RawText: "Corrected JD text"}
+	removed := []uuid.UUID{questions[0].ID, theirs[0].ID}
+	if err := f.repo.Update(ctx, f.recruiter, id, domain.Edit{KeepQuestions: true, RemoveQuestionIDs: removed}, document); err != nil {
+		t.Fatal(err)
+	}
+	left, err := f.repo.Questions(ctx, f.recruiter, id)
+	if err != nil || len(left) != 2 || left[0].ID == questions[0].ID || left[1].ID == questions[0].ID {
+		t.Fatalf("after dropping one: %+v, %v", left, err)
+	}
+	if theirs, err = f.repo.Questions(ctx, f.recruiter, foreign); err != nil || len(theirs) != 3 {
+		t.Fatalf("a question of another posting was dropped: %+v, %v", theirs, err)
+	}
+
+	// While pending the bank stays locked, whatever the edit asks for.
+	f.seed.exec(`UPDATE public.job_postings SET status = 'pending', reject_reason = NULL WHERE id = $1`, id)
+	if err := f.repo.Update(ctx, f.recruiter, id, domain.Edit{SeniorityLevel: level("lead"), KeepQuestions: true}, nil); !errors.Is(err, domain.ErrRequirementsLocked) {
+		t.Fatalf("pending posting: %v", err)
+	}
+}
+
 func TestResubmitOnlyFromRejected(t *testing.T) {
 	ctx, f := newFixture(t)
 	id := f.create(t, ctx, "Open")

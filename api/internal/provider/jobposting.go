@@ -44,6 +44,13 @@ func ProvideJobPostingService(repo *repository.Repository, store storage.Store, 
 	if check := ai.NewPostingInputCheck(logger.ToContext(context.Background(), log), cfg); check != nil {
 		svc.SetInputChecker(check)
 	}
+	// Without a usable model route the Recruiter decides about the questions without the AI's comparison.
+	comparer, err := ai.NewPostingQuestionComparer(context.Background(), cfg)
+	if err != nil {
+		log.Warn("job posting question comparison is off: evaluation model route could not be built", logger.Op("provider.question_impact"), logger.Cause(err))
+	} else {
+		svc.SetQuestionComparer(comparer)
+	}
 	return svc, nil
 }
 

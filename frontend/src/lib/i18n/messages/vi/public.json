@@ -298,8 +298,8 @@
         "processor": "Azure OpenAI, Cloudflare"
       },
       "draftCheck": {
-        "title": "Kiểm tra tin trước khi lưu",
-        "data": "Chức danh, cấp bậc, địa điểm, loại hình, lương, yêu cầu, ghi chú và JD",
+        "title": "Kiểm tra tin khi lưu",
+        "data": "Chức danh, cấp bậc, địa điểm, loại hình, lương, yêu cầu, ghi chú và JD. Khi sửa tin bị từ chối: cả bản trước, bản mới và các câu hỏi phỏng vấn",
         "processor": "Azure OpenAI, Cloudflare"
       },
       "postingReview": {

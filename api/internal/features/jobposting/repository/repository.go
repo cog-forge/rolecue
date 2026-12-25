@@ -235,6 +235,19 @@ func (r *Repository) Get(ctx context.Context, recruiterID, id uuid.UUID) (domain
 	return record, nil
 }
 
+// Questions lists the questions of the Recruiter's posting.
+func (r *Repository) Questions(ctx context.Context, recruiterID, id uuid.UUID) ([]domain.PostingQuestion, error) {
+	rows, err := r.queries.ListOwnedQuestions(ctx, ListOwnedQuestionsParams{ID: id, RecruiterID: recruiterID})
+	if err != nil {
+		return nil, persistenceError(err)
+	}
+	questions := make([]domain.PostingQuestion, 0, len(rows))
+	for _, row := range rows {
+		questions = append(questions, domain.PostingQuestion{ID: row.ID, Content: row.Content})
+	}
+	return questions, nil
+}
+
 // Update applies a validated patch to a pending or rejected posting. document, when set, is a
 // replacement JD PDF and its text (rejected postings only). The row is locked first; the question
 // count and current requirements are read by later statements, so they see whatever a concurrent
@@ -283,7 +296,7 @@ func (r *Repository) Update(ctx context.Context, recruiterID, id uuid.UUID, patc
 			}
 		}
 		if patch.SeniorityLevel.Present || patch.Requirements.Present || patch.RefinementNote.Present || document != nil {
-			if err := guardQuestionBank(ctx, q, current.JdID, status); err != nil {
+			if err := guardQuestionBank(ctx, q, current.JdID, status, patch); err != nil {
 				return err
 			}
 		}
@@ -454,9 +467,10 @@ func (r *Repository) submit(ctx context.Context, recruiterID, id uuid.UUID, poli
 }
 
 // guardQuestionBank keeps the bank from outliving the JD it was generated from. While pending, the
-// change is refused until the Recruiter deletes the questions. A rejected posting's bank is
-// cleared in the same transaction before reconfirmation when its inputs change.
-func guardQuestionBank(ctx context.Context, q *Queries, jdID uuid.UUID, status domain.Status) error {
+// change is refused until the Recruiter deletes the questions. A rejected posting's bank is cleared in the same
+// transaction when its inputs change, unless the Recruiter looked at the change and keeps the questions, all of
+// them or all but some.
+func guardQuestionBank(ctx context.Context, q *Queries, jdID uuid.UUID, status domain.Status, patch domain.Edit) error {
 	count, err := q.CountCoreQuestions(ctx, jdID)
 	if err != nil || count == 0 {
 		return err
@@ -464,7 +478,13 @@ func guardQuestionBank(ctx context.Context, q *Queries, jdID uuid.UUID, status d
 	if status == domain.StatusPending {
 		return domain.ErrRequirementsLocked
 	}
-	return q.DeleteCoreQuestions(ctx, jdID)
+	if !patch.KeepQuestions {
+		return q.DeleteCoreQuestions(ctx, jdID)
+	}
+	if len(patch.RemoveQuestionIDs) == 0 {
+		return nil
+	}
+	return q.DeleteSomeCoreQuestions(ctx, DeleteSomeCoreQuestionsParams{JdID: jdID, Ids: patch.RemoveQuestionIDs})
 }
 
 // dropUnchangedBankInputs removes the refinement note, seniority and requirements from the patch

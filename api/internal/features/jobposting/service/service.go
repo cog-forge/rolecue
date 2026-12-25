@@ -74,6 +74,7 @@ type Service struct {
 	documents  DocumentStore
 	parser     PDFParser
 	inputs     InputChecker
+	questions  QuestionComparer
 	cache      cache.Store
 	uploads    uploadgrant.Uploads
 }

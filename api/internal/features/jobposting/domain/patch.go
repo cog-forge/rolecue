@@ -87,6 +87,11 @@ type Edit struct {
 	// RequirementsChecked changes nothing by itself: true when POST /job-postings/check-draft already read these
 	// requirement names, so the save does not warn about them again.
 	RequirementsChecked bool `json:"requirements_checked"`
+	// KeepQuestions keeps the questions of a rejected posting although the JD, seniority, requirements or note
+	// they were written from change. Without it such an edit deletes them all.
+	KeepQuestions bool `json:"keep_questions"`
+	// RemoveQuestionIDs are questions to delete in the same edit; only with keep_questions.
+	RemoveQuestionIDs []uuid.UUID `json:"remove_question_ids" swaggertype:"array,string" format:"uuid"`
 }
 
 // SameRequirements reports whether two validated lists hold the same requirements, in any order.

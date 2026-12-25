@@ -243,6 +243,8 @@ func matrixBody(t *testing.T, f matrixFixtures, route string, target matrixTarge
 		return buf.Bytes(), writer.FormDataContentType()
 	case "PATCH /job-postings/:id":
 		body = `{"title":"Matrix edit"}`
+	case "POST /job-postings/:id/question-impact":
+		body = fmt.Sprintf(`{"title":"Matrix edit","seniority_level":"junior","requirements":[{"name":"PostgreSQL","target":"database","type":"required"}],"raw_text":%q}`, matrixJD)
 	case "POST /job-postings/:id/questions", "PATCH /job-postings/:id/questions/:questionId":
 		body = `{"content":"How do you review a database change?"}`
 	case "POST /job-postings/:id/questions/import":

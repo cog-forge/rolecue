@@ -50,6 +50,51 @@
       "unavailable": "AI could not check this posting",
       "unavailableHint": "The posting is still saved. Look over the requirements, seniority and salary yourself."
     },
+    "questionImpact": {
+      "checking": "AI is checking your questions…",
+      "checkingHint": "AI compares your changes with the saved posting to see whether {count, plural, one {its # question still fits} other {its # questions still fit}}. This usually takes a few seconds.",
+      "title": "Your changes affect the interview questions",
+      "description": "This posting has {count, plural, one {# question} other {# questions}} written before these changes. Choose what happens to them. AI can be wrong; you decide.",
+      "changesTitle": "What changed",
+      "before": "Before:",
+      "after": "Now:",
+      "gone": "Removed",
+      "kind": {
+        "profession": "Profession",
+        "domain": "Business field",
+        "seniority_level": "Seniority",
+        "technology": "Technology",
+        "responsibility": "Main duties",
+        "focus": "Interview focus"
+      },
+      "outdatedTitle": "{outdated, plural, one {# question no longer fits} other {# questions no longer fit}}",
+      "choiceTitle": "What to do with the questions",
+      "recommended": "AI suggests",
+      "option": {
+        "keep": {
+          "label": "{count, plural, one {Keep the question} other {Keep all # questions}}",
+          "hint": "You can still edit, add or delete single questions later."
+        },
+        "drop": {
+          "label": "{outdated, plural, one {Delete the # question that no longer fits} other {Delete the # questions that no longer fit}}",
+          "hint": "{left, plural, one {The other # question stays} other {The other # questions stay}}. After saving, AI can write more to fill the gap."
+        },
+        "all": {
+          "label": "Delete all and create a new set",
+          "hint": "{count, plural, one {The current question is} other {The # current questions are}} deleted and cannot be restored."
+        }
+      },
+      "saveToBank": "Save the current questions to your Question Bank first",
+      "back": "Go back and edit",
+      "save": {
+        "keep": "Save and keep the questions",
+        "drop": "{outdated, plural, one {Save and delete # question} other {Save and delete # questions}}",
+        "all": "{count, plural, one {Save and delete the question} other {Save and delete all # questions}}"
+      },
+      "unavailable": "AI could not compare the two versions right now. Check the questions yourself, then choose.",
+      "kept": "{count, plural, one {The question still fits, so it was kept.} other {The # questions still fit, so they were kept.}}",
+      "dropped": "{count, plural, one {# question was deleted.} other {# questions were deleted.}} Add new ones for what changed."
+    },
     "inputWarnings": {
       "title": "Some requirements may not be real skills",
       "intro": "{count, plural, one {This requirement doesn't} other {These requirements don't}} look like a skill, technology or domain we recognise, so the questions generated from {count, plural, one {it} other {them}} may be poor:",
@@ -321,7 +366,6 @@
       "slots": "Interview slots:",
       "notFunded": "not funded yet",
       "saveBeforeSubmit": "Save or discard your unsaved changes before submitting.",
-      "rejectedSaveFirstHint": "Opens Interview Questions in a new tab so your unsaved edits here stay intact.",
       "rejected": {
         "title": "An administrator asked for changes",
         "rules": "Rules this posting does not meet yet",
@@ -401,7 +445,7 @@
         "description": "Candidates are interviewed on these requirements, and interview questions are built from them.",
         "titleLabel": "Title",
         "titlePlaceholder": "e.g. Senior Backend Engineer",
-        "deleteWarning": "Replacing the job description PDF or changing the seniority, requirements or refinement note deletes the {count, plural, one {# question} other {# questions}} in this posting's interview questions. You can generate them again afterwards.",
+        "questionsWarning": "This posting's questions were written from the job description, seniority, requirements and refinement note. If you change these, the {count, plural, one {# question} other {# questions}} it has may no longer fit. None is deleted without your approval.",
         "seniorityLabel": "Seniority",
         "seniorityPlaceholder": "Choose seniority",
         "requirementsLegend": "Requirements (at least one)",
@@ -1270,10 +1314,6 @@
       "withdrawnBannerTitle": "Submission withdrawn",
       "withdrawnBannerBody": "Your posting is not in the admin review queue: you withdrew it, or its questions or weights changed. Review everything and submit again when ready.",
       "withdrawnSubmitAgain": "Submit again",
-      "rejectedClearModalTitle": "Save questions before clearing this posting's questions?",
-      "rejectedClearModalBody": "Changing the JD, seniority, requirements, or refinement note on a rejected posting will clear its {count, plural, one {# interview question} other {# interview questions}}. You can save them to your Question Bank first.",
-      "rejectedSaveFirst": "Save questions to Bank first",
-      "rejectedContinueClear": "Continue & clear questions",
       "inconsistentModalTitle": "Existing questions may become inconsistent",
       "inconsistentModalBody": "This posting already has {count, plural, one {# interview question} other {# interview questions}}. Updating the role title, requirements, or interview settings may make some existing questions out of sync.",
       "inconsistentSaveStay": "Save & stay here",

@@ -50,6 +50,51 @@
       "unavailable": "AI chưa kiểm tra được tin này",
       "unavailableHint": "Tin vẫn được lưu. Hãy tự xem lại yêu cầu, cấp bậc và mức lương."
     },
+    "questionImpact": {
+      "checking": "AI đang xem lại câu hỏi…",
+      "checkingHint": "AI so nội dung bạn vừa sửa với bản đã lưu để xem {count} câu hỏi hiện có còn phù hợp không. Thường mất vài giây.",
+      "title": "Thay đổi này ảnh hưởng đến câu hỏi phỏng vấn",
+      "description": "Tin này có {count} câu hỏi được viết trước khi bạn sửa. Hãy chọn cách xử lý. AI có thể nhầm, bạn là người quyết định.",
+      "changesTitle": "Nội dung đã đổi",
+      "before": "Trước:",
+      "after": "Bây giờ:",
+      "gone": "Đã bỏ",
+      "kind": {
+        "profession": "Nghề nghiệp",
+        "domain": "Lĩnh vực",
+        "seniority_level": "Cấp bậc",
+        "technology": "Công nghệ",
+        "responsibility": "Công việc chính",
+        "focus": "Trọng tâm phỏng vấn"
+      },
+      "outdatedTitle": "{outdated} câu hỏi không còn phù hợp",
+      "choiceTitle": "Xử lý câu hỏi hiện có",
+      "recommended": "AI đề xuất",
+      "option": {
+        "keep": {
+          "label": "Giữ cả {count} câu hỏi",
+          "hint": "Sau này bạn vẫn sửa, thêm hoặc xóa từng câu được."
+        },
+        "drop": {
+          "label": "Xóa {outdated} câu không còn phù hợp",
+          "hint": "Giữ {left} câu còn lại. Lưu xong, AI có thể viết thêm câu cho đủ."
+        },
+        "all": {
+          "label": "Xóa hết và tạo bộ câu hỏi mới",
+          "hint": "{count} câu hiện có sẽ bị xóa và không khôi phục được."
+        }
+      },
+      "saveToBank": "Lưu các câu hiện có vào Ngân hàng câu hỏi trước",
+      "back": "Quay lại sửa",
+      "save": {
+        "keep": "Lưu và giữ câu hỏi",
+        "drop": "Lưu và xóa {outdated} câu",
+        "all": "Lưu và xóa cả {count} câu"
+      },
+      "unavailable": "AI chưa so sánh được hai bản. Hãy tự xem lại câu hỏi rồi chọn.",
+      "kept": "{count} câu hỏi vẫn phù hợp nên được giữ nguyên.",
+      "dropped": "Đã xóa {count} câu hỏi. Hãy thêm câu mới cho phần vừa đổi."
+    },
     "inputWarnings": {
       "title": "Một số yêu cầu có thể không phải kỹ năng thật",
       "intro": "{count} yêu cầu dưới đây không giống kỹ năng, công nghệ hay lĩnh vực mà hệ thống nhận ra, nên câu hỏi tạo từ chúng có thể kém chất lượng:",
@@ -321,7 +366,6 @@
       "slots": "Lượt phỏng vấn:",
       "notFunded": "chưa nạp",
       "saveBeforeSubmit": "Hãy lưu hoặc hủy các thay đổi chưa lưu trước khi gửi duyệt.",
-      "rejectedSaveFirstHint": "Mở Câu hỏi phỏng vấn ở tab mới để giữ nguyên các chỉnh sửa chưa lưu tại đây.",
       "rejected": {
         "title": "Quản trị viên yêu cầu chỉnh sửa",
         "rules": "Quy tắc tin này chưa đáp ứng",
@@ -401,7 +445,7 @@
         "description": "Ứng viên được phỏng vấn dựa trên các yêu cầu này, và ngân hàng câu hỏi được tạo từ chúng.",
         "titleLabel": "Tiêu đề",
         "titlePlaceholder": "VD: Kỹ sư Backend cấp cao",
-        "deleteWarning": "Thay tệp PDF mô tả công việc, hoặc đổi cấp bậc, yêu cầu hay ghi chú tinh chỉnh sẽ xóa {count} câu hỏi trong ngân hàng câu hỏi của tin này. Bạn có thể tạo lại sau đó.",
+        "questionsWarning": "Câu hỏi của tin này được viết từ mô tả công việc, cấp bậc, yêu cầu và ghi chú tinh chỉnh. Nếu bạn đổi các mục này, {count} câu hỏi hiện có có thể không còn phù hợp. Không câu nào bị xóa khi bạn chưa đồng ý.",
         "seniorityLabel": "Cấp bậc",
         "seniorityPlaceholder": "Chọn cấp bậc",
         "requirementsLegend": "Yêu cầu (ít nhất một)",
@@ -1270,10 +1314,6 @@
       "withdrawnBannerTitle": "Đã rút yêu cầu duyệt",
       "withdrawnBannerBody": "Tin tuyển dụng không còn trong hàng chờ duyệt: bạn đã rút, hoặc câu hỏi/trọng số đã thay đổi. Hãy kiểm tra lại và gửi duyệt khi sẵn sàng.",
       "withdrawnSubmitAgain": "Gửi duyệt lại",
-      "rejectedClearModalTitle": "Lưu câu hỏi trước khi xóa bộ câu hỏi của tin?",
-      "rejectedClearModalBody": "Thay đổi JD, cấp bậc, yêu cầu hoặc ghi chú tinh chỉnh trên tin bị từ chối sẽ xóa {count} câu hỏi phỏng vấn hiện tại. Bạn có thể lưu chúng vào Ngân hàng câu hỏi trước.",
-      "rejectedSaveFirst": "Lưu câu hỏi vào Ngân hàng trước",
-      "rejectedContinueClear": "Tiếp tục & xóa câu hỏi",
       "inconsistentModalTitle": "Các câu hỏi hiện có có thể không còn nhất quán",
       "inconsistentModalBody": "Tin tuyển dụng này đã có {count} câu hỏi phỏng vấn. Thay đổi tiêu đề, yêu cầu hoặc cấu hình phỏng vấn có thể khiến một số câu hỏi đã tạo không còn khớp với tin tuyển dụng.",
       "inconsistentSaveStay": "Lưu & ở lại trang này",

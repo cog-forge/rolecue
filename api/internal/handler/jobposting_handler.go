@@ -25,6 +25,7 @@ type JobPostingService interface {
 	Quota(ctx context.Context, recruiterID uuid.UUID, role string) (domain.Quota, error)
 	Get(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error)
 	Update(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID, patch domain.Edit) (domain.JobPosting, error)
+	QuestionImpact(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID, draft domain.Draft, language string) (domain.QuestionImpact, error)
 	Submit(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID, policyVersion string) (domain.JobPosting, error)
 	Resubmit(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID, policyVersion string) (domain.JobPosting, error)
 	Withdraw(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error)
@@ -67,6 +68,14 @@ type CheckJobPostingDraftRequest struct {
 	SalaryMax      *int32                      `json:"salary_max"`
 	SalaryCurrency string                      `json:"salary_currency" enums:"USD,VND"`
 	RawText        string                      `json:"raw_text" binding:"required"`
+}
+
+func (r CheckJobPostingDraftRequest) draft() domain.Draft {
+	return domain.Draft{
+		Title: r.Title, SeniorityLevel: domain.Level(r.SeniorityLevel), Requirements: r.Requirements,
+		RefinementNote: r.RefinementNote, Location: r.Location, EmploymentType: r.EmploymentType,
+		SalaryMin: r.SalaryMin, SalaryMax: r.SalaryMax, SalaryCurrency: r.SalaryCurrency, RawText: r.RawText,
+	}
 }
 
 // CreateJobPostingRequest carries the Recruiter's uploaded JD PDF and the requirements they
@@ -400,11 +409,54 @@ func (h *JobPostingHandler) CheckDraft(c *gin.Context) {
 	if !roleWriteDeadline(c, domain.DraftCheckTimeout+10*time.Second) {
 		return
 	}
-	result, err := h.drafts.Check(c.Request.Context(), role, domain.Draft{
-		Title: req.Title, SeniorityLevel: domain.Level(req.SeniorityLevel), Requirements: req.Requirements,
-		RefinementNote: req.RefinementNote, Location: req.Location, EmploymentType: req.EmploymentType,
-		SalaryMin: req.SalaryMin, SalaryMax: req.SalaryMax, SalaryCurrency: req.SalaryCurrency, RawText: req.RawText,
-	}, language)
+	result, err := h.drafts.Check(c.Request.Context(), role, req.draft(), language)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, result)
+}
+
+// QuestionImpact godoc
+// @Summary Check what an unsaved edit means for a Job Posting's questions
+// @Description Recruiter only. AI compares the saved posting with the edit and lists the changes that matter for the interview questions (profession, business domain, seniority, main technologies, main duties, focus of the note) and the questions that no longer fit. Contact details, salary, location and wording never count. Both lists are empty when the questions still fit; an edit that changes none of the questions' inputs is answered without the AI. Nothing is stored and nothing is blocked: PATCH /job-postings/{id} with keep_questions keeps the questions, remove_question_ids drops some of them, and without either such an edit deletes them all. 503 DRAFT_CHECK_UNAVAILABLE when the AI is off, fails or takes more than 20 seconds. Trusted Origin required.
+// @Tags job-postings
+// @Accept json
+// @Produce json
+// @Security SessionCookie
+// @Param Origin header string true "Trusted frontend origin"
+// @Param id path string true "Job Posting ID" format(uuid)
+// @Param language query string false "Language of the reasons" Enums(en, vi) default(en)
+// @Param request body CheckJobPostingDraftRequest true "The posting as edited, not saved"
+// @Success 200 {object} response.Envelope{data=domain.QuestionImpact}
+// @Failure 400 {object} response.Envelope
+// @Failure 401 {object} response.Envelope
+// @Failure 403 {object} response.Envelope
+// @Failure 404 {object} response.Envelope
+// @Failure 429 {object} response.Envelope
+// @Failure 503 {object} response.Envelope
+// @Router /job-postings/{id}/question-impact [post]
+func (h *JobPostingHandler) QuestionImpact(c *gin.Context) {
+	recruiterID, role, ok := jobPostingUser(c)
+	if !ok {
+		return
+	}
+	id, ok := jobPostingID(c)
+	if !ok {
+		return
+	}
+	language, ok := moderationLanguage(c)
+	if !ok {
+		return
+	}
+	var req CheckJobPostingDraftRequest
+	if !jobPostingJSON(c, &req) {
+		return
+	}
+	if !roleWriteDeadline(c, domain.DraftCheckTimeout+10*time.Second) {
+		return
+	}
+	result, err := h.service.QuestionImpact(c.Request.Context(), recruiterID, role, id, req.draft(), language)
 	if err != nil {
 		response.Error(c, err)
 		return
@@ -511,7 +563,7 @@ func (h *JobPostingHandler) Get(c *gin.Context) {
 
 // Update godoc
 // @Summary Edit your pending or rejected Job Posting
-// @Description Recruiter only, while the posting is pending or rejected. Absent fields are unchanged; optional details may be cleared with null; unchanged values may be resent. document_id (a new PDF from POST /job-postings/documents) can change only on a rejected posting. Changing seniority, requirements or the JD while pending is refused once the question bank exists; on a rejected posting it clears the bank, which is regenerated after resubmitting. Saving does not resubmit. Requirement names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field, index (a requirement's position), reason}, when a name is shorter than 2 characters (C and R excepted), has no letter, is one repeated character, or is a link, e-mail address or phone number, or when a name or the note looks like a prompt injection. After a successful save, new requirement names that do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements; the save still succeeds, nothing is stored, and the check is skipped (no warning) when it is off, the AI provider is not configured, or it fails or times out. Only names the posting did not have before are checked for warnings. data.input_warnings.contact_details lists up to 5 excerpts that look like contact details (Job Posting Policy rule JP-10) after an edit that changes the JD or the location. salary_min, salary_max and salary_currency (USD or VND) can change but not be null. Trusted Origin required.
+// @Description Recruiter only, while the posting is pending or rejected. Absent fields are unchanged; optional details may be cleared with null; unchanged values may be resent. document_id (a new PDF from POST /job-postings/documents) can change only on a rejected posting. Changing seniority, requirements or the JD while pending is refused once the question bank exists; on a rejected posting it clears the bank, unless keep_questions is true: then the questions stay, except those in remove_question_ids (POST /job-postings/{id}/question-impact suggests which). Saving does not resubmit. Requirement names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field, index (a requirement's position), reason}, when a name is shorter than 2 characters (C and R excepted), has no letter, is one repeated character, or is a link, e-mail address or phone number, or when a name or the note looks like a prompt injection. After a successful save, new requirement names that do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements; the save still succeeds, nothing is stored, and the check is skipped (no warning) when it is off, the AI provider is not configured, or it fails or times out. Only names the posting did not have before are checked for warnings. data.input_warnings.contact_details lists up to 5 excerpts that look like contact details (Job Posting Policy rule JP-10) after an edit that changes the JD or the location. salary_min, salary_max and salary_currency (USD or VND) can change but not be null. Trusted Origin required.
 // @Tags job-postings
 // @Accept json
 // @Produce json

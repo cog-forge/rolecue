@@ -23,6 +23,8 @@ const (
 	maxNameLength      = 200
 	maxRequirements    = 100
 	maxRefinementNote  = 2_000
+	// A question bank holds at most this many.
+	maxRemovedQuestions = 100
 )
 
 func invalid(msg string) error { return apperror.New(apperror.CodeValidation, msg) }
@@ -130,6 +132,9 @@ func validatePatch(p domain.Edit) (domain.Edit, error) {
 			return p, err
 		}
 		p.Requirements.Value = &rows
+	}
+	if len(p.RemoveQuestionIDs) > 0 && (!p.KeepQuestions || len(p.RemoveQuestionIDs) > maxRemovedQuestions) {
+		return p, refuse("remove_question_ids needs keep_questions and takes at most 100 ids", apperror.Field("remove_question_ids", apperror.ReasonInvalid))
 	}
 	if p.RefinementNote.Present {
 		// null clears the note, like an empty one.

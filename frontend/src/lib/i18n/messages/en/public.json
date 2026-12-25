@@ -298,8 +298,8 @@
         "processor": "Azure OpenAI, Cloudflare"
       },
       "draftCheck": {
-        "title": "Checking a posting before it is saved",
-        "data": "Title, level, location, job type, salary, requirements, notes and job description",
+        "title": "Checking a posting when it is saved",
+        "data": "Title, level, location, job type, salary, requirements, notes and job description. When a rejected posting is edited: the earlier and the new version, and the interview questions",
         "processor": "Azure OpenAI, Cloudflare"
       },
       "postingReview": {

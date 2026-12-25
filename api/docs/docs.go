@@ -8516,7 +8516,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Recruiter only, while the posting is pending or rejected. Absent fields are unchanged; optional details may be cleared with null; unchanged values may be resent. document_id (a new PDF from POST /job-postings/documents) can change only on a rejected posting. Changing seniority, requirements or the JD while pending is refused once the question bank exists; on a rejected posting it clears the bank, which is regenerated after resubmitting. Saving does not resubmit. Requirement names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field, index (a requirement's position), reason}, when a name is shorter than 2 characters (C and R excepted), has no letter, is one repeated character, or is a link, e-mail address or phone number, or when a name or the note looks like a prompt injection. After a successful save, new requirement names that do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements; the save still succeeds, nothing is stored, and the check is skipped (no warning) when it is off, the AI provider is not configured, or it fails or times out. Only names the posting did not have before are checked for warnings. data.input_warnings.contact_details lists up to 5 excerpts that look like contact details (Job Posting Policy rule JP-10) after an edit that changes the JD or the location. salary_min, salary_max and salary_currency (USD or VND) can change but not be null. Trusted Origin required.",
+                "description": "Recruiter only, while the posting is pending or rejected. Absent fields are unchanged; optional details may be cleared with null; unchanged values may be resent. document_id (a new PDF from POST /job-postings/documents) can change only on a rejected posting. Changing seniority, requirements or the JD while pending is refused once the question bank exists; on a rejected posting it clears the bank, unless keep_questions is true: then the questions stay, except those in remove_question_ids (POST /job-postings/{id}/question-impact suggests which). Saving does not resubmit. Requirement names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field, index (a requirement's position), reason}, when a name is shorter than 2 characters (C and R excepted), has no letter, is one repeated character, or is a link, e-mail address or phone number, or when a name or the note looks like a prompt injection. After a successful save, new requirement names that do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements; the save still succeeds, nothing is stored, and the check is skipped (no warning) when it is off, the AI provider is not configured, or it fails or times out. Only names the posting did not have before are checked for warnings. data.input_warnings.contact_details lists up to 5 excerpts that look like contact details (Job Posting Policy rule JP-10) after an edit that changes the JD or the location. salary_min, salary_max and salary_currency (USD or VND) can change but not be null. Trusted Origin required.",
                 "consumes": [
                     "application/json"
                 ],
@@ -10447,6 +10447,119 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/job-postings/{id}/question-impact": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Recruiter only. AI compares the saved posting with the edit and lists the changes that matter for the interview questions (profession, business domain, seniority, main technologies, main duties, focus of the note) and the questions that no longer fit. Contact details, salary, location and wording never count. Both lists are empty when the questions still fit; an edit that changes none of the questions' inputs is answered without the AI. Nothing is stored and nothing is blocked: PATCH /job-postings/{id} with keep_questions keeps the questions, remove_question_ids drops some of them, and without either such an edit deletes them all. 503 DRAFT_CHECK_UNAVAILABLE when the AI is off, fails or takes more than 20 seconds. Trusted Origin required.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "job-postings"
+                ],
+                "summary": "Check what an unsaved edit means for a Job Posting's questions",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trusted frontend origin",
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Job Posting ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "enum": [
+                            "en",
+                            "vi"
+                        ],
+                        "type": "string",
+                        "default": "en",
+                        "description": "Language of the reasons",
+                        "name": "language",
+                        "in": "query"
+                    },
+                    {
+                        "description": "The posting as edited, not saved",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.CheckJobPostingDraftRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/domain.QuestionImpact"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
                         "schema": {
                             "$ref": "#/definitions/response.Envelope"
                         }
@@ -19701,6 +19814,10 @@ const docTemplate = `{
                     "type": "integer",
                     "x-nullable": true
                 },
+                "keep_questions": {
+                    "description": "KeepQuestions keeps the questions of a rejected posting although the JD, seniority, requirements or note\nthey were written from change. Without it such an edit deletes them all.",
+                    "type": "boolean"
+                },
                 "location": {
                     "type": "string",
                     "x-nullable": true
@@ -19708,6 +19825,14 @@ const docTemplate = `{
                 "refinement_note": {
                     "type": "string",
                     "x-nullable": true
+                },
+                "remove_question_ids": {
+                    "description": "RemoveQuestionIDs are questions to delete in the same edit; only with keep_questions.",
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
                 },
                 "required_avatar_id": {
                     "type": "string",
@@ -21925,6 +22050,50 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.QuestionImpact": {
+            "type": "object",
+            "properties": {
+                "changes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.QuestionInputChange"
+                    }
+                },
+                "outdated_question_ids": {
+                    "description": "OutdatedQuestionIDs are the questions that no longer fit the edited posting.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "domain.QuestionInputChange": {
+            "type": "object",
+            "properties": {
+                "after": {
+                    "type": "string"
+                },
+                "before": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "profession",
+                        "domain",
+                        "seniority_level",
+                        "technology",
+                        "responsibility",
+                        "focus"
+                    ]
+                },
+                "reason": {
+                    "description": "Reason is written by the AI in the requested language.",
                     "type": "string"
                 }
             }

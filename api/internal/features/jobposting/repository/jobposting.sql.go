@@ -171,6 +171,20 @@ func (q *Queries) DeleteRequirements(ctx context.Context, jdID uuid.UUID) error 
 	return err
 }
 
+const deleteSomeCoreQuestions = `-- name: DeleteSomeCoreQuestions :exec
+DELETE FROM public.core_questions WHERE jd_id = $1 AND id = ANY($2::uuid[])
+`
+
+type DeleteSomeCoreQuestionsParams struct {
+	JdID uuid.UUID
+	Ids  []uuid.UUID
+}
+
+func (q *Queries) DeleteSomeCoreQuestions(ctx context.Context, arg DeleteSomeCoreQuestionsParams) error {
+	_, err := q.db.Exec(ctx, deleteSomeCoreQuestions, arg.JdID, arg.Ids)
+	return err
+}
+
 const getJDLevelName = `-- name: GetJDLevelName :one
 SELECT lower(l.name) AS level_name
 FROM public.job_descriptions jd
@@ -543,6 +557,44 @@ func (q *Queries) ListOwnedPostings(ctx context.Context, arg ListOwnedPostingsPa
 			&i.ReviewWithdrawnAt,
 			&i.CoreQuestionCount,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOwnedQuestions = `-- name: ListOwnedQuestions :many
+SELECT cq.id, cq.content
+FROM public.core_questions cq
+JOIN public.job_postings jp ON jp.jd_id = cq.jd_id
+WHERE jp.id = $1 AND jp.recruiter_id = $2
+ORDER BY cq.id
+`
+
+type ListOwnedQuestionsParams struct {
+	ID          uuid.UUID
+	RecruiterID uuid.UUID
+}
+
+type ListOwnedQuestionsRow struct {
+	ID      uuid.UUID
+	Content string
+}
+
+func (q *Queries) ListOwnedQuestions(ctx context.Context, arg ListOwnedQuestionsParams) ([]ListOwnedQuestionsRow, error) {
+	rows, err := q.db.Query(ctx, listOwnedQuestions, arg.ID, arg.RecruiterID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListOwnedQuestionsRow
+	for rows.Next() {
+		var i ListOwnedQuestionsRow
+		if err := rows.Scan(&i.ID, &i.Content); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

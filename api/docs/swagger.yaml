@@ -2034,12 +2034,24 @@ definitions:
       interview_duration:
         type: integer
         x-nullable: true
+      keep_questions:
+        description: |-
+          KeepQuestions keeps the questions of a rejected posting although the JD, seniority, requirements or note
+          they were written from change. Without it such an edit deletes them all.
+        type: boolean
       location:
         type: string
         x-nullable: true
       refinement_note:
         type: string
         x-nullable: true
+      remove_question_ids:
+        description: RemoveQuestionIDs are questions to delete in the same edit; only
+          with keep_questions.
+        items:
+          format: uuid
+          type: string
+        type: array
       required_avatar_id:
         format: uuid
         type: string
@@ -3580,6 +3592,38 @@ definitions:
       topic_path:
         type: string
       updated_at:
+        type: string
+    type: object
+  domain.QuestionImpact:
+    properties:
+      changes:
+        items:
+          $ref: '#/definitions/domain.QuestionInputChange'
+        type: array
+      outdated_question_ids:
+        description: OutdatedQuestionIDs are the questions that no longer fit the
+          edited posting.
+        items:
+          type: string
+        type: array
+    type: object
+  domain.QuestionInputChange:
+    properties:
+      after:
+        type: string
+      before:
+        type: string
+      kind:
+        enum:
+        - profession
+        - domain
+        - seniority_level
+        - technology
+        - responsibility
+        - focus
+        type: string
+      reason:
+        description: Reason is written by the AI in the requested language.
         type: string
     type: object
   domain.QuestionMutation:
@@ -11930,15 +11974,17 @@ paths:
         values may be resent. document_id (a new PDF from POST /job-postings/documents)
         can change only on a rejected posting. Changing seniority, requirements or
         the JD while pending is refused once the question bank exists; on a rejected
-        posting it clears the bank, which is regenerated after resubmitting. Saving
-        does not resubmit. Requirement names and the refinement note are checked before
-        anything is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field,
-        index (a requirement''s position), reason}, when a name is shorter than 2
-        characters (C and R excepted), has no letter, is one repeated character, or
-        is a link, e-mail address or phone number, or when a name or the note looks
-        like a prompt injection. After a successful save, new requirement names that
-        do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements;
-        the save still succeeds, nothing is stored, and the check is skipped (no warning)
+        posting it clears the bank, unless keep_questions is true: then the questions
+        stay, except those in remove_question_ids (POST /job-postings/{id}/question-impact
+        suggests which). Saving does not resubmit. Requirement names and the refinement
+        note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID,
+        with error.details {field, index (a requirement''s position), reason}, when
+        a name is shorter than 2 characters (C and R excepted), has no letter, is
+        one repeated character, or is a link, e-mail address or phone number, or when
+        a name or the note looks like a prompt injection. After a successful save,
+        new requirement names that do not look like a real skill, technology, tool
+        or domain come back in data.input_warnings.unrecognized_requirements; the
+        save still succeeds, nothing is stored, and the check is skipped (no warning)
         when it is off, the AI provider is not configured, or it fails or times out.
         Only names the posting did not have before are checked for warnings. data.input_warnings.contact_details
         lists up to 5 excerpts that look like contact details (Job Posting Policy
@@ -13286,6 +13332,87 @@ paths:
       summary: Choose the documents a posting answers reverse questions from
       tags:
       - knowledge
+  /job-postings/{id}/question-impact:
+    post:
+      consumes:
+      - application/json
+      description: 'Recruiter only. AI compares the saved posting with the edit and
+        lists the changes that matter for the interview questions (profession, business
+        domain, seniority, main technologies, main duties, focus of the note) and
+        the questions that no longer fit. Contact details, salary, location and wording
+        never count. Both lists are empty when the questions still fit; an edit that
+        changes none of the questions'' inputs is answered without the AI. Nothing
+        is stored and nothing is blocked: PATCH /job-postings/{id} with keep_questions
+        keeps the questions, remove_question_ids drops some of them, and without either
+        such an edit deletes them all. 503 DRAFT_CHECK_UNAVAILABLE when the AI is
+        off, fails or takes more than 20 seconds. Trusted Origin required.'
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: Job Posting ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - default: en
+        description: Language of the reasons
+        enum:
+        - en
+        - vi
+        in: query
+        name: language
+        type: string
+      - description: The posting as edited, not saved
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.CheckJobPostingDraftRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.QuestionImpact'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Check what an unsaved edit means for a Job Posting's questions
+      tags:
+      - job-postings
   /job-postings/{id}/questions:
     get:
       description: 'Recruiter only. Candidates never receive the bank. Each question

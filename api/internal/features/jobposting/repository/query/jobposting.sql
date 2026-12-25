@@ -137,6 +137,16 @@ WHERE cq.jd_id = @jd_id
 -- name: DeleteCoreQuestions :exec
 DELETE FROM public.core_questions WHERE jd_id = @jd_id;
 
+-- name: DeleteSomeCoreQuestions :exec
+DELETE FROM public.core_questions WHERE jd_id = @jd_id AND id = ANY(@ids::uuid[]);
+
+-- name: ListOwnedQuestions :many
+SELECT cq.id, cq.content
+FROM public.core_questions cq
+JOIN public.job_postings jp ON jp.jd_id = cq.jd_id
+WHERE jp.id = @id AND jp.recruiter_id = @recruiter_id
+ORDER BY cq.id;
+
 -- name: UpdateJDDocument :exec
 UPDATE public.job_descriptions SET content_path = @content_path, raw_text = @raw_text WHERE id = @id;
 

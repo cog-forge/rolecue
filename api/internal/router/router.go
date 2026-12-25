@@ -349,6 +349,7 @@ func (r *Router) Setup() *gin.Engine {
 	jobPostings.GET("/locations", middleware.RequireRole("recruiter"), r.jobBoardHandler.Locations)
 	jobPostings.GET("/:id", r.jobPostingHandler.Get)
 	jobPostings.PATCH("/:id", r.jobPostingHandler.Update)
+	jobPostings.POST("/:id/question-impact", with(limits.llm, r.jobPostingHandler.QuestionImpact)...)
 	jobPostings.POST("/:id/submit", r.jobPostingHandler.Submit)
 	jobPostings.POST("/:id/resubmit", r.jobPostingHandler.Resubmit)
 	jobPostings.POST("/:id/withdraw", r.jobPostingHandler.Withdraw)

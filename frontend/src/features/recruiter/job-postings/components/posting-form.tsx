@@ -619,7 +619,7 @@ export function PostingForm({
           <>
             {mode === "edit" && questionCount > 0 && (
               <Notice tone="warning">
-                <p>{t("role.deleteWarning", { count: questionCount })}</p>
+                <p>{t("role.questionsWarning", { count: questionCount })}</p>
               </Notice>
             )}
             <div className="space-y-2">

@@ -7,7 +7,7 @@ import { levelLabel } from "../utils/levels";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { gooeyToast } from "goey-toast";
 import {
   AlertTriangle,
@@ -52,6 +52,7 @@ import {
 } from "@/features/recruiter/capacity/api/capacity";
 import { CapacityPanel } from "@/features/recruiter/capacity/components/capacity-panel";
 import {
+  checkQuestionImpact,
   getPosting,
   jobPostingKeys,
   resubmitPosting,
@@ -61,11 +62,15 @@ import {
 import {
   DEFAULT_EARLY_STOP_RUN,
   EARLY_STOP_OFF,
+  draftBody,
   postingLocks,
   postingPatch,
   postingValues,
   withoutInputWarnings,
+  type DraftBody,
   type JobPosting,
+  type PostingPatch,
+  type QuestionImpact,
 } from "../schemas/job-posting-schema";
 import {
   getBank,
@@ -87,6 +92,10 @@ import { PageHeader, pillClass } from "@/components/layout/page-header";
 import { PostingProgress } from "./posting-progress";
 import { PostingStatus } from "./posting-status";
 import { PostingTabs } from "./posting-tabs";
+import {
+  QuestionImpactDialog,
+  type QuestionChoice,
+} from "./question-impact-dialog";
 import { WithdrawReviewDialog } from "./withdraw-review-dialog";
 import { RecruiterGoalIntelligencePanel } from "@/features/analytics/components/recruiter-goal-intelligence-panel";
 import { PreFlightReadinessCard } from "@/features/analytics/components/preflight-readiness-card";
@@ -111,10 +120,15 @@ const submitStaleCodes = new Set([
   "JOB_POSTING_NOT_EDITABLE",
 ]);
 
+const isUnaffected = (impact: QuestionImpact) =>
+  impact.changes.length + impact.outdated_question_ids.length === 0;
+
 export function JobPostingDetail({ postingId }: { postingId: string }) {
   const t = useTranslations("recruiter.postings.detail");
   const tCommon = useTranslations("common");
   const tp = useTranslations("recruiter.postings");
+  const tImpact = useTranslations("recruiter.postings.questionImpact");
+  const locale = useLocale();
   const tg = useTranslations("recruiter.postings.guidance");
   const tLeave = useTranslations("recruiter.postings.form.leaveDialog");
   const tQb = useTranslations("recruiter.questionBank");
@@ -131,18 +145,22 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
   const [reviewOpen, setReviewOpen] = useState(false);
   // Remounts the form with the saved values after each successful save.
   const [version, setVersion] = useState(0);
-  // Confirmation before a rejected posting edit clears existing core_questions via guardQuestionBank.
-  const [pendingRejectedClear, setPendingRejectedClear] = useState<{
-    patch: Parameters<typeof updatePosting>[1];
+  // An edit of a rejected posting that changes what its questions were written from. It waits here for what AI
+  // says about the questions and for the Recruiter's choice; undefined means AI is still reading.
+  const [pendingQuestions, setPendingQuestions] = useState<{
+    patch: PostingPatch;
     current: JobPosting;
+    impact?: QuestionImpact | null;
   } | null>(null);
+  const impactRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => impactRequest.current?.abort(), []);
   // Confirmation before saving role/interview changes when questions already exist, warning of potential inconsistency.
   const [pendingInconsistentSave, setPendingInconsistentSave] = useState<{
-    patch: Parameters<typeof updatePosting>[1];
+    patch: PostingPatch;
     current: JobPosting;
   } | null>(null);
   const [pendingWithdrawSave, setPendingWithdrawSave] = useState<{
-    patch: Parameters<typeof updatePosting>[1];
+    patch: PostingPatch;
     current: JobPosting;
     inconsistentQuestionCount: number;
   } | null>(null);
@@ -212,11 +230,14 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
       current,
       clearedQuestions,
       goToQuestions = false,
+      savedNote,
     }: {
-      patch: Parameters<typeof updatePosting>[1];
+      patch: PostingPatch;
       current: JobPosting;
       clearedQuestions: boolean;
       goToQuestions?: boolean;
+      // What happened to the questions, shown under "Changes saved".
+      savedNote?: string;
     }) => {
       let saved = current;
       if (Object.keys(patch).length) {
@@ -224,12 +245,12 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
         cache.setQueryData(key, withoutInputWarnings(saved));
         keepWarnings(saved, patch);
       }
-      return { saved, clearedQuestions, goToQuestions };
+      return { saved, clearedQuestions, goToQuestions, savedNote };
     },
     retry: false,
-    onSuccess: ({ saved, clearedQuestions, goToQuestions }) => {
+    onSuccess: ({ saved, clearedQuestions, goToQuestions, savedNote }) => {
       setNotice(null);
-      setPendingRejectedClear(null);
+      setPendingQuestions(null);
       setPendingInconsistentSave(null);
       setPendingWithdrawSave(null);
       applySaved(withoutInputWarnings(saved));
@@ -242,13 +263,15 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
         guard.replaceAfterSave(routes.recruiter.jobPostingQuestions(postingId));
         return;
       }
-      gooeyToast.success(t("saved"));
+      void cache.invalidateQueries({ queryKey: bankKey });
+      if (savedNote) gooeyToast.success(t("saved"), { description: savedNote });
+      else gooeyToast.success(t("saved"));
       if (goToQuestions) {
         guard.replaceAfterSave(routes.recruiter.jobPostingQuestions(postingId));
       }
     },
     onError: (error) => {
-      setPendingRejectedClear(null);
+      setPendingQuestions(null);
       setPendingInconsistentSave(null);
       setPendingWithdrawSave(null);
       onStale(error);
@@ -278,6 +301,82 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
       }
     },
   });
+
+  const saveChoice = (
+    pending: {
+      patch: PostingPatch;
+      current: JobPosting;
+      impact?: QuestionImpact | null;
+    },
+    choice: QuestionChoice,
+  ) => {
+    if (saving.current) return;
+    saving.current = true;
+    const removed =
+      choice === "drop" ? (pending.impact?.outdated_question_ids ?? []) : [];
+    save.mutate(
+      {
+        patch:
+          choice === "all"
+            ? pending.patch
+            : {
+                ...pending.patch,
+                keep_questions: true,
+                ...(removed.length > 0 && { remove_question_ids: removed }),
+              },
+        current: pending.current,
+        clearedQuestions: choice === "all",
+        goToQuestions: choice === "drop",
+        savedNote:
+          choice === "drop"
+            ? tImpact("dropped", { count: removed.length })
+            : choice === "keep" &&
+                pending.impact &&
+                isUnaffected(pending.impact)
+              ? tImpact("kept", { count: pending.current.core_question_count })
+              : undefined,
+      },
+      {
+        onSettled: () => {
+          saving.current = false;
+        },
+      },
+    );
+  };
+  // Questions that still fit are kept without asking. Anything else, no answer from AI included, is the
+  // Recruiter's choice: nothing is deleted before it.
+  const askAboutQuestions = async (
+    patch: PostingPatch,
+    current: JobPosting,
+    body: DraftBody,
+  ) => {
+    impactRequest.current?.abort();
+    const request = new AbortController();
+    impactRequest.current = request;
+    setPendingQuestions({ patch, current });
+    let impact: QuestionImpact | null = null;
+    try {
+      impact = await cache.fetchQuery({
+        queryKey: jobPostingKeys.questionImpact(
+          user.id,
+          postingId,
+          body,
+          locale,
+        ),
+        queryFn: () =>
+          checkQuestionImpact(postingId, body, locale, request.signal),
+        staleTime: 5 * 60_000,
+        retry: false,
+      });
+    } catch (error) {
+      if (!request.signal.aborted) onStale(error);
+    }
+    if (request.signal.aborted) return;
+    // The dialog stays on "checking" while this saves, so it never shows a choice nobody has to make.
+    if (impact && isUnaffected(impact))
+      saveChoice({ patch, current, impact }, "keep");
+    else setPendingQuestions({ patch, current, impact });
+  };
 
   const guard = useUnsavedChangesGuard(
     dirty && !save.isPending && !sendForReview.isPending,
@@ -634,7 +733,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
               posting.core_question_count > 0 &&
               touchesBankInputs
             ) {
-              setPendingRejectedClear({ patch, current: posting });
+              void askAboutQuestions(patch, posting, draftBody(values));
               return;
             }
             if (posting.status === "pending" && posting.review_submitted) {
@@ -778,74 +877,21 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
         </DialogContent>
       </Dialog>
 
-      <Dialog
-        open={pendingRejectedClear != null}
-        onOpenChange={(open) =>
-          !open && !save.isPending && setPendingRejectedClear(null)
+      <QuestionImpactDialog
+        open={pendingQuestions !== null}
+        postingId={posting.id}
+        impact={pendingQuestions?.impact}
+        questions={bankQuery.data?.questions ?? []}
+        total={posting.core_question_count}
+        saving={save.isPending}
+        onBack={() => {
+          impactRequest.current?.abort();
+          setPendingQuestions(null);
+        }}
+        onSave={(choice) =>
+          pendingQuestions && saveChoice(pendingQuestions, choice)
         }
-      >
-        <DialogContent className="p-6 sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{th("rejectedClearModalTitle")}</DialogTitle>
-            <DialogDescription>
-              {th("rejectedClearModalBody", {
-                count: posting.core_question_count,
-              })}
-            </DialogDescription>
-          </DialogHeader>
-          <p className="text-xs text-muted-foreground">
-            {t("rejectedSaveFirstHint")}
-          </p>
-          <DialogFooter className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={save.isPending}
-              className="cursor-pointer"
-              onClick={() => setPendingRejectedClear(null)}
-            >
-              {tCommon("actions.cancel")}
-            </Button>
-            <Button asChild variant="outline" className="cursor-pointer">
-              <Link
-                href={routes.recruiter.jobPostingQuestions(posting.id)}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {th("rejectedSaveFirst")}
-                <span className="sr-only">
-                  {" "}
-                  {tCommon("labels.opensInNewTab")}
-                </span>
-              </Link>
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              className="cursor-pointer"
-              disabled={save.isPending}
-              onClick={() => {
-                if (!pendingRejectedClear || saving.current) return;
-                saving.current = true;
-                save.mutate(
-                  {
-                    patch: pendingRejectedClear.patch,
-                    current: pendingRejectedClear.current,
-                    clearedQuestions: true,
-                  },
-                  {
-                    onSettled: () => {
-                      saving.current = false;
-                    },
-                  },
-                );
-              }}
-            >
-              {th("rejectedContinueClear")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      />
 
       {reviewOpen && (
         <ReviewSubmissionDialog

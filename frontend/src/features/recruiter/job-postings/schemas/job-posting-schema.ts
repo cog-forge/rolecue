@@ -188,6 +188,28 @@ export const draftIssueSchema = z.object({
 });
 export type DraftIssue = z.infer<typeof draftIssueSchema>;
 
+// POST /job-postings/:id/question-impact: what an unsaved edit means for the posting's questions.
+export const questionImpactSchema = z.object({
+  changes: z.array(
+    z.object({
+      kind: z.enum([
+        "profession",
+        "domain",
+        "seniority_level",
+        "technology",
+        "responsibility",
+        "focus",
+      ]),
+      // Empty for something new, and `after` for something that is gone.
+      before: z.string(),
+      after: z.string(),
+      reason: z.string().optional(),
+    }),
+  ),
+  outdated_question_ids: z.array(z.uuid()),
+});
+export type QuestionImpact = z.infer<typeof questionImpactSchema>;
+
 // POST /job-postings/documents: the stored PDF and the text read from it.
 export const documentSchema = z.object({
   document_id: z.uuid(),
@@ -238,6 +260,7 @@ export const suggestionEnvelopeSchema = envelope(suggestionSchema);
 export const draftCheckEnvelopeSchema = envelope(
   z.object({ issues: z.array(draftIssueSchema) }),
 );
+export const questionImpactEnvelopeSchema = envelope(questionImpactSchema);
 export const documentEnvelopeSchema = envelope(documentSchema);
 export const documentLinkEnvelopeSchema = envelope(documentLinkSchema);
 export const voicePageEnvelopeSchema = envelope(page(voiceSchema));
@@ -579,7 +602,11 @@ export function draftBody(values: PostingValues) {
   };
 }
 export type DraftBody = ReturnType<typeof draftBody>;
-export type PostingPatch = Partial<CreatePostingBody>;
+export type PostingPatch = Partial<CreatePostingBody> & {
+  // Without it, an edit of what a rejected posting's questions were written from deletes them all.
+  keep_questions?: boolean;
+  remove_question_ids?: string[];
+};
 
 const sameRequirements = (a: Requirement[], b: Requirement[]) =>
   a.length === b.length &&
