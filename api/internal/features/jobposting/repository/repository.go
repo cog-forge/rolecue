@@ -157,6 +157,7 @@ func (r *Repository) Create(ctx context.Context, recruiterID uuid.UUID, input do
 			JdID: jdID, RecruiterID: recruiterID, Title: input.Title, Location: input.Location,
 			EmploymentType: input.EmploymentType, SalaryMin: input.SalaryMin, SalaryMax: input.SalaryMax,
 			InterviewDuration: input.InterviewDuration, TargetQuestionCount: input.TargetQuestionCount,
+			EarlyStopRun:     input.EarlyStopRun,
 			RequiredAvatarID: input.RequiredAvatarID,
 			RequiredVoiceID:  input.RequiredVoiceID,
 		})
@@ -167,9 +168,9 @@ func (r *Repository) Create(ctx context.Context, recruiterID uuid.UUID, input do
 			ID: row.ID, Title: input.Title, Status: domain.StatusPending, SeniorityLevel: input.SeniorityLevel,
 			Requirements: input.Requirements, RefinementNote: input.RefinementNote, Location: input.Location, EmploymentType: input.EmploymentType,
 			SalaryMin: input.SalaryMin, SalaryMax: input.SalaryMax, InterviewDuration: input.InterviewDuration,
-			TargetQuestionCount: input.TargetQuestionCount,
-			RequiredAvatar:      &domain.Ref{ID: input.RequiredAvatarID, Name: avatar},
-			RequiredVoice:       &domain.Ref{ID: input.RequiredVoiceID, Name: voice}, CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time,
+			TargetQuestionCount: input.TargetQuestionCount, EarlyStopRun: input.EarlyStopRun,
+			RequiredAvatar: &domain.Ref{ID: input.RequiredAvatarID, Name: avatar},
+			RequiredVoice:  &domain.Ref{ID: input.RequiredVoiceID, Name: voice}, CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time,
 		}}
 		return nil
 	})
@@ -223,8 +224,8 @@ func (r *Repository) Get(ctx context.Context, recruiterID, id uuid.UUID) (domain
 		ReviewWithdrawnAt: timePtr(row.ReviewWithdrawnAt),
 		Location:          row.Location, EmploymentType: row.EmploymentType,
 		SalaryMin: row.SalaryMin, SalaryMax: row.SalaryMax, InterviewDuration: row.InterviewDuration,
-		TargetQuestionCount: row.TargetQuestionCount,
-		InterviewSlot:       row.InterviewSlot, RequiredAvatar: namedRef(row.RequiredAvatarID, row.AvatarName),
+		TargetQuestionCount: row.TargetQuestionCount, EarlyStopRun: row.EarlyStopRun,
+		InterviewSlot: row.InterviewSlot, RequiredAvatar: namedRef(row.RequiredAvatarID, row.AvatarName),
 		RequiredVoice: namedRef(row.RequiredVoiceID, row.VoiceName), CoreQuestionCount: row.CoreQuestionCount,
 		CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time, Requirements: make([]domain.PostingRequirement, 0, len(requirements)),
 	}}
@@ -265,6 +266,21 @@ func (r *Repository) Update(ctx context.Context, recruiterID, id uuid.UUID, patc
 		}
 		if err := dropUnchangedBankInputs(ctx, q, current.JdID, &patch); err != nil {
 			return err
+		}
+		// The run must fit the interview as it stands: the bank, or the target before the bank exists. Lowering
+		// the target below the run is refused the same way. Submission checks it again against the bank.
+		if patch.EarlyStopRun.Present || patch.TargetQuestionCount.Present {
+			run := merged(patch.EarlyStopRun, current.EarlyStopRun)
+			if run != nil && *run != domain.EarlyStopDisabled {
+				count, err := q.CountCoreQuestions(ctx, current.JdID)
+				if err != nil {
+					return err
+				}
+				target := merged(patch.TargetQuestionCount, current.TargetQuestionCount)
+				if err := domain.CheckEarlyStopRun(run, domain.InterviewQuestionCount(count, target)); err != nil {
+					return err
+				}
+			}
 		}
 		if patch.SeniorityLevel.Present || patch.Requirements.Present || patch.RefinementNote.Present || document != nil {
 			if err := guardQuestionBank(ctx, q, current.JdID, status); err != nil {
@@ -390,6 +406,10 @@ func (r *Repository) submit(ctx context.Context, recruiterID, id uuid.UUID, from
 		if count > domain.MaxQuestionBankSize {
 			return domain.ErrBankLimitReached
 		}
+		// A run longer than the bank could never stop an interview: the Recruiter fixes it before review.
+		if err := domain.CheckEarlyStopRun(current.EarlyStopRun, count); err != nil {
+			return err
+		}
 		incomplete, err := q.CountIncompleteGrading(ctx, CountIncompleteGradingParams{
 			JdID: current.JdID, RecruiterID: recruiterID, MaxRunes: qbdomain.MaxExpectedAnswerRunes, MaxWords: qbdomain.MaxExpectedAnswerWords})
 		if err != nil {
@@ -484,6 +504,7 @@ func updateParams(recruiterID, id uuid.UUID, patch domain.Edit) UpdatePostingPar
 		SetSalaryMax: patch.SalaryMax.Present, SalaryMax: patch.SalaryMax.Value,
 		SetInterviewDuration: patch.InterviewDuration.Present, InterviewDuration: patch.InterviewDuration.Value,
 		SetTargetQuestionCount: patch.TargetQuestionCount.Present, TargetQuestionCount: patch.TargetQuestionCount.Value,
+		SetEarlyStopRun: patch.EarlyStopRun.Present, EarlyStopRun: patch.EarlyStopRun.Value,
 		SetAvatar: patch.RequiredAvatarID.Present, SetVoice: patch.RequiredVoiceID.Present,
 	}
 	if patch.Title.Value != nil {

@@ -99,6 +99,7 @@
     "GRADING_CONFIG_INCOMPLETE": "Every question needs an active scoring guide and a valid reference answer first.",
     "JOB_POSTING_REQUIREMENTS_LOCKED": "The requirements of this posting are locked.",
     "JOB_POSTING_INTERVIEW_DURATION": "Enter the interview time limit as a whole number from 1 to 120 minutes.",
+    "JOB_POSTING_EARLY_STOP_RUN": "Set the early stop to a number of questions from 1 to the posting's question count, or turn it off.",
     "JOB_POSTING_SALARY_LIMIT": "Enter a number up to 2,147,483,647.",
     "JOB_POSTING_SALARY_INVALID": "Enter the salary as a whole number, 0 or more.",
     "JOB_POSTING_SALARY_ORDER": "The maximum salary must be at least the minimum.",

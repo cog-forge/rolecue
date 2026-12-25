@@ -69,6 +69,10 @@ func validateCreate(in domain.CreateInput) (domain.CreateInput, error) {
 	if err := checkTargetQuestionCount(in.TargetQuestionCount); err != nil {
 		return in, err
 	}
+	// A new posting has no question bank yet: its target question count bounds the run.
+	if err := domain.CheckEarlyStopRun(in.EarlyStopRun, domain.InterviewQuestionCount(0, in.TargetQuestionCount)); err != nil {
+		return in, err
+	}
 	if err := domain.CheckSalary(in.SalaryMin, in.SalaryMax); err != nil {
 		return in, err
 	}
@@ -141,6 +145,10 @@ func validatePatch(p domain.Edit) (domain.Edit, error) {
 		if err := checkTargetQuestionCount(p.TargetQuestionCount.Value); err != nil {
 			return p, err
 		}
+	}
+	// The repository checks it again against the bank, under the posting lock.
+	if err := domain.CheckEarlyStopRun(p.EarlyStopRun.Value, 0); err != nil {
+		return p, err
 	}
 	if p.RequiredAvatarID.Present && (p.RequiredAvatarID.Value == nil || *p.RequiredAvatarID.Value == uuid.Nil) {
 		return p, refuse("required_avatar_id cannot be cleared", apperror.Field("required_avatar_id", apperror.ReasonRequired))

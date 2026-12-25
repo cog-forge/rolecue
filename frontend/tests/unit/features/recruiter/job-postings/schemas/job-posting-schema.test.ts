@@ -3,6 +3,7 @@ import { createTranslator } from "next-intl";
 import { messagesFor } from "@tests/helpers/intl";
 import type { AppLocale } from "@/lib/i18n/config";
 import {
+  EARLY_STOP_OFF,
   createBody,
   documentEnvelopeSchema,
   documentLinkEnvelopeSchema,
@@ -280,6 +281,7 @@ describe("request bodies", () => {
       salary_max: 5000,
       interview_duration: null,
       target_question_count: 20,
+      early_stop_run: null,
       required_avatar_id: avatarId,
       required_voice_id: voiceId,
     });
@@ -500,5 +502,81 @@ describe("input warnings", () => {
       ),
     ).toEqual(["ChiBao", "Zork", "Qwerty"]);
     expect(mergeInputWarnings(["ChiBao"], [], rows("Go"))).toEqual([]);
+  });
+});
+
+describe("early stop", () => {
+  const withRun = (early_stop_run: string, early_stop_off = false) => ({
+    ...valid,
+    early_stop_run,
+    early_stop_off,
+  });
+  const runIssues = (values: PostingValues, coreQuestions?: number) => {
+    const result = createPostingFormSchema(
+      validationFor(),
+      undefined,
+      coreQuestions,
+    ).safeParse(values);
+    return result.success
+      ? []
+      : result.error.issues
+          .filter((issue) => issue.path.join(".") === "early_stop_run")
+          .map((issue) => issue.message);
+  };
+
+  it("leaves blank for the default and accepts a run up to the question count", () => {
+    expect(runIssues(withRun(""))).toEqual([]);
+    expect(runIssues(withRun("20"))).toEqual([]);
+    expect(runIssues(withRun("5"), 5)).toEqual([]);
+  });
+
+  it("is bounded by Total Interview Questions until the bank exists", () => {
+    // The default target is 20 questions.
+    expect(runIssues(withRun("21"))).toEqual([
+      "Set the early stop to a whole number of questions from 1 to 20, or turn it off.",
+    ]);
+    expect(runIssues({ ...withRun("8"), target_question_count: "8" })).toEqual(
+      [],
+    );
+    expect(
+      runIssues({ ...withRun("9"), target_question_count: "8" }),
+    ).toHaveLength(1);
+    // Once the bank exists its size is the bound, whatever the target says.
+    expect(
+      runIssues({ ...withRun("12"), target_question_count: "8" }, 12),
+    ).toEqual([]);
+  });
+
+  it("refuses zero, a negative number and a run longer than the bank", () => {
+    expect(runIssues(withRun("0"))).toHaveLength(1);
+    expect(runIssues(withRun("-1"))).toHaveLength(1);
+    expect(runIssues(withRun("6"), 5)).toEqual([
+      "Set the early stop to a whole number of questions from 1 to 5, or turn it off.",
+    ]);
+  });
+
+  it("ignores the number while the early stop is off", () => {
+    expect(runIssues(withRun("999", true), 5)).toEqual([]);
+  });
+
+  it("sends -1 when off, null when blank and the number otherwise", () => {
+    expect(createBody(withRun("", true)).early_stop_run).toBe(EARLY_STOP_OFF);
+    expect(createBody(withRun("")).early_stop_run).toBeNull();
+    expect(createBody(withRun("4")).early_stop_run).toBe(4);
+  });
+
+  it("reads a posting's run back and patches only a change", () => {
+    const off = { ...posting, early_stop_run: EARLY_STOP_OFF };
+    expect(postingValues(off)).toMatchObject({
+      early_stop_run: "",
+      early_stop_off: true,
+    });
+    expect(postingPatch(postingValues(off), off)).toEqual({});
+    expect(
+      postingPatch({ ...postingValues(off), early_stop_off: false }, off),
+    ).toEqual({ early_stop_run: null });
+    expect(
+      postingPatch({ ...postingValues(posting), early_stop_run: "2" }, posting),
+    ).toEqual({ early_stop_run: 2 });
   });
 });

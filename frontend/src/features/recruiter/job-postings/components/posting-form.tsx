@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -48,8 +49,10 @@ import {
 import { useBankOptions } from "@/features/recruiter/question-bank-v2/hooks/use-bank-options";
 import { levelChoices, levelLabel } from "../utils/levels";
 import {
+  DEFAULT_EARLY_STOP_RUN,
   MAX_INTERVIEW_DURATION_MINUTES,
   PDF_MAX_BYTES,
+  maxEarlyStopRun,
   createPostingFormSchema,
   requirementTargets,
   runeLength,
@@ -92,6 +95,7 @@ const postingServerFields = new Set([
   "salary_max",
   "interview_duration",
   "target_question_count",
+  "early_stop_run",
   "required_avatar_id",
   "required_voice_id",
   "raw_text",
@@ -146,9 +150,11 @@ export function PostingForm({
   const user = useSessionUser();
   const cache = useQueryClient();
   const existingInterviewDuration = posting?.interview_duration;
+  const coreQuestionCount = posting?.core_question_count;
   const schema = useMemo(
-    () => createPostingFormSchema(v, existingInterviewDuration),
-    [v, existingInterviewDuration],
+    () =>
+      createPostingFormSchema(v, existingInterviewDuration, coreQuestionCount),
+    [v, existingInterviewDuration, coreQuestionCount],
   );
   const form = useForm<PostingValues>({
     resolver: zodResolver(schema),
@@ -163,6 +169,8 @@ export function PostingForm({
     getValues,
     setError,
     clearErrors,
+    getFieldState,
+    trigger,
     formState: { errors, isDirty, dirtyFields },
   } = form;
   const rows = useFieldArray({ control, name: "requirements" });
@@ -273,6 +281,14 @@ export function PostingForm({
   const requirementValues = useWatch({ control, name: "requirements" });
   const seniority = useWatch({ control, name: "seniority_level" });
   const refinement = useWatch({ control, name: "refinement_note" });
+  const earlyStopOff = useWatch({ control, name: "early_stop_off" });
+  const targetQuestions = useWatch({ control, name: "target_question_count" });
+  const earlyStopMax = maxEarlyStopRun(coreQuestionCount, targetQuestions);
+  // The bound follows "Total Interview Questions": re-check a typed run when the target changes.
+  useEffect(() => {
+    if (getFieldState("early_stop_run").isTouched)
+      void trigger("early_stop_run");
+  }, [targetQuestions, getFieldState, trigger]);
   const textLength = runeLength(rawText.trim());
 
   useEffect(() => {
@@ -959,6 +975,57 @@ export function PostingForm({
             />
           )}
         />
+        <div className="space-y-3">
+          <TextField
+            id="posting-early-stop"
+            label={t("interviewer.earlyStop")}
+            hint={
+              earlyStopOff
+                ? t("interviewer.earlyStopOffHint")
+                : t("interviewer.earlyStopHint", {
+                    default: DEFAULT_EARLY_STOP_RUN,
+                    max: earlyStopMax,
+                  })
+            }
+            placeholder={t("interviewer.earlyStopPlaceholder", {
+              default: DEFAULT_EARLY_STOP_RUN,
+            })}
+            inputMode="numeric"
+            error={earlyStopOff ? undefined : errors.early_stop_run}
+            disabled={busy || earlyStopOff}
+            registration={register("early_stop_run")}
+          />
+          <Controller
+            control={control}
+            name="early_stop_off"
+            render={({ field }) => (
+              <label
+                htmlFor="posting-early-stop-off"
+                className="flex min-h-11 cursor-pointer items-center gap-3 text-sm"
+              >
+                <Switch
+                  id="posting-early-stop-off"
+                  checked={field.value}
+                  disabled={busy}
+                  onCheckedChange={(checked) => {
+                    field.onChange(checked);
+                    void trigger("early_stop_run");
+                  }}
+                  onBlur={field.onBlur}
+                />
+                <span
+                  className={cn(
+                    field.value
+                      ? "font-medium text-brand-primary-ink"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  {t("interviewer.earlyStopOff")}
+                </span>
+              </label>
+            )}
+          />
+        </div>
         {avatarId && (
           <div className="sm:col-span-2">
             <InterviewerPreview

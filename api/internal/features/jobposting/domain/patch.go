@@ -78,8 +78,11 @@ type Edit struct {
 	SalaryMax           Int32Change        `json:"salary_max" swaggertype:"integer" extensions:"x-nullable"`
 	InterviewDuration   Int32Change        `json:"interview_duration" swaggertype:"integer" extensions:"x-nullable"`
 	TargetQuestionCount Int32Change        `json:"target_question_count" swaggertype:"integer" extensions:"x-nullable"`
-	RequiredAvatarID    UUIDChange         `json:"required_avatar_id" swaggertype:"string" format:"uuid"`
-	RequiredVoiceID     UUIDChange         `json:"required_voice_id" swaggertype:"string" format:"uuid"`
+	// EarlyStopRun: null uses the default run (3), -1 turns the early stop off, otherwise 1 to the core
+	// question count.
+	EarlyStopRun     Int32Change `json:"early_stop_run" swaggertype:"integer" extensions:"x-nullable"`
+	RequiredAvatarID UUIDChange  `json:"required_avatar_id" swaggertype:"string" format:"uuid"`
+	RequiredVoiceID  UUIDChange  `json:"required_voice_id" swaggertype:"string" format:"uuid"`
 }
 
 // SameRequirements reports whether two validated lists hold the same requirements, in any order.

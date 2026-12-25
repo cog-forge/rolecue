@@ -304,10 +304,6 @@ type InterviewConfig struct {
 	// ReverseQuestionLimit is how many questions the Candidate may ask in the reverse-question phase at the end of
 	// a session (KAN-416); 0 turns the phase off.
 	ReverseQuestionLimit int `mapstructure:"reverse_question_limit"`
-	// EarlyStopRun is how many poor (weak or off-focus) core questions in a row end a session as stopped_early
-	// (INTERVIEW_EARLY_STOP_RUN, default 3, 1 to MaxInterviewQuestionLimit; 0 uses 3). The Admin's adaptive interview
-	// switch still turns the early stop on or off.
-	EarlyStopRun int `mapstructure:"early_stop_run"`
 	// LiveRecheckInterval is how often an open live socket's login is re-verified (0 uses 60s);
 	// LiveMessageRate and LiveMessageBurst size the per-socket incoming-message token bucket (0 uses 20/s
 	// and 60). A socket whose login is gone is closed; a socket that keeps flooding is closed too.
@@ -363,9 +359,6 @@ func (c InterviewConfig) Validate() error {
 	}
 	if c.FollowUpLimit < 0 || c.FollowUpLimit > MaxInterviewFollowUpLimit {
 		return fmt.Errorf("interview.follow_up_limit must be between 0 and %d", MaxInterviewFollowUpLimit)
-	}
-	if c.EarlyStopRun < 0 || c.EarlyStopRun > MaxInterviewQuestionLimit {
-		return fmt.Errorf("interview.early_stop_run must be between 0 and %d", MaxInterviewQuestionLimit)
 	}
 	if c.ReverseQuestionLimit < 0 || c.ReverseQuestionLimit > MaxReverseQuestionLimit {
 		return fmt.Errorf("interview.reverse_question_limit must be between 0 and %d", MaxReverseQuestionLimit)
@@ -509,7 +502,6 @@ func Load(configPath string) (*Config, error) {
 		"interview.tts_cache_entries":         "INTERVIEW_TTS_CACHE_ENTRIES",
 		"interview.follow_up_limit":           "INTERVIEW_FOLLOW_UP_LIMIT",
 		"interview.reverse_question_limit":    "INTERVIEW_REVERSE_QUESTION_LIMIT",
-		"interview.early_stop_run":            "INTERVIEW_EARLY_STOP_RUN",
 		"interview.follow_up_timeout":         "INTERVIEW_FOLLOW_UP_TIMEOUT",
 		"interview.live_recheck_interval":     "INTERVIEW_LIVE_RECHECK_INTERVAL",
 		"interview.live_message_rate":         "INTERVIEW_LIVE_MESSAGE_RATE",
@@ -669,7 +661,6 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("interview.tts_cache_entries", 128)
 	v.SetDefault("interview.follow_up_limit", 1)
 	v.SetDefault("interview.reverse_question_limit", 2)
-	v.SetDefault("interview.early_stop_run", 3)
 	v.SetDefault("interview.follow_up_timeout", "5s")
 	v.SetDefault("interview.live_recheck_interval", "60s")
 	v.SetDefault("interview.live_message_rate", 20)

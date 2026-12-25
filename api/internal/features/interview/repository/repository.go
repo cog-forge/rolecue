@@ -1238,6 +1238,7 @@ func readSession(ctx context.Context, q *Queries, candidateID, id uuid.UUID) (do
 		EvaluationStatus: domain.EvaluationStatus(row.EvaluationStatus),
 		QuestionCount:    questionCount, AnsweredCount: domain.AnsweredCore(turns), AnsweredTurns: int32(len(turns)), Turns: &turns,
 		TimeLimitMinutes: row.TimeLimitMinutes, Deadline: domain.SessionDeadline(row.TimeLimitMinutes, timePtr(row.FirstAskedAt), timePtr(row.WindowEndsAt)),
+		EarlyStopRun: row.EarlyStopRun,
 	}
 	if row.CompletedAt.Valid {
 		return session, nil

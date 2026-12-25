@@ -29,11 +29,11 @@ UPDATE public.job_descriptions SET level_id = @level_id WHERE id = @id;
 -- name: InsertJobPosting :one
 INSERT INTO public.job_postings (
     jd_id, recruiter_id, title, location, employment_type, salary_min, salary_max,
-    interview_duration, target_question_count, required_avatar_id, required_voice_id
+    interview_duration, target_question_count, early_stop_run, required_avatar_id, required_voice_id
 )
 VALUES (
     @jd_id, @recruiter_id, @title, sqlc.narg(location), sqlc.narg(employment_type), sqlc.narg(salary_min),
-    sqlc.narg(salary_max), sqlc.narg(interview_duration), sqlc.narg(target_question_count), @required_avatar_id, @required_voice_id
+    sqlc.narg(salary_max), sqlc.narg(interview_duration), sqlc.narg(target_question_count), sqlc.narg(early_stop_run), @required_avatar_id, @required_voice_id
 )
 RETURNING id, created_at, updated_at;
 
@@ -52,7 +52,7 @@ SELECT name FROM public.voices WHERE id = @id AND is_active FOR SHARE;
 
 -- name: GetOwnedPosting :one
 SELECT jp.id, jp.jd_id, jp.title, jp.status::text AS status, jp.reject_reason, jp.location, jp.employment_type,
-       jp.salary_min, jp.salary_max, jp.interview_slot, jp.interview_duration, jp.target_question_count, jp.created_at, jp.updated_at,
+       jp.salary_min, jp.salary_max, jp.interview_slot, jp.interview_duration, jp.target_question_count, jp.early_stop_run, jp.created_at, jp.updated_at,
        jp.required_avatar_id, a.name AS avatar_name, jp.required_voice_id, v.name AS voice_name,
        jd.content_path, jd.raw_text, COALESCE(jd.refinement_note, '')::text AS refinement_note, lower(l.name) AS level_name,
        jp.review_submitted, jp.review_withdrawn_at,
@@ -106,7 +106,7 @@ WHERE jp.recruiter_id = @recruiter_id
 -- statement: one that waited for the lock still sees those tables as they were when it started.
 -- name: LockOwnedPosting :one
 SELECT jp.jd_id, jp.status::text AS status, jp.salary_min, jp.salary_max, jp.required_voice_id, jp.required_avatar_id,
-       jp.review_submitted
+       jp.review_submitted, jp.early_stop_run, jp.target_question_count
 FROM public.job_postings jp
 WHERE jp.id = @id AND jp.recruiter_id = @recruiter_id
 FOR UPDATE;
@@ -149,6 +149,7 @@ UPDATE public.job_postings SET
     salary_max = CASE WHEN sqlc.arg(set_salary_max)::boolean THEN sqlc.narg(salary_max)::integer ELSE salary_max END,
     interview_duration = CASE WHEN sqlc.arg(set_interview_duration)::boolean THEN sqlc.narg(interview_duration)::integer ELSE interview_duration END,
     target_question_count = CASE WHEN sqlc.arg(set_target_question_count)::boolean THEN sqlc.narg(target_question_count)::integer ELSE target_question_count END,
+    early_stop_run = CASE WHEN sqlc.arg(set_early_stop_run)::boolean THEN sqlc.narg(early_stop_run)::integer ELSE early_stop_run END,
     required_avatar_id = CASE WHEN sqlc.arg(set_avatar)::boolean THEN sqlc.narg(required_avatar_id)::uuid ELSE required_avatar_id END,
     required_voice_id = CASE WHEN sqlc.arg(set_voice)::boolean THEN sqlc.narg(required_voice_id)::uuid ELSE required_voice_id END,
     review_withdrawn_at = CASE WHEN status = 'pending' AND review_submitted THEN NOW() ELSE review_withdrawn_at END,

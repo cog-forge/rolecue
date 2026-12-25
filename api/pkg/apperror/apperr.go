@@ -129,13 +129,16 @@ const (
 	// Job Posting domain codes.
 	CodeJobPostingRequirementsLocked Code = "JOB_POSTING_REQUIREMENTS_LOCKED"
 	CodeJobPostingInterviewDuration  Code = "JOB_POSTING_INTERVIEW_DURATION"
-	CodeJobPostingSalaryLimit        Code = "JOB_POSTING_SALARY_LIMIT"
-	CodeJobPostingLimitReached       Code = "JOB_POSTING_LIMIT_REACHED"
-	CodeJobPostingSalaryInvalid      Code = "JOB_POSTING_SALARY_INVALID"
-	CodeJobPostingSalaryOrder        Code = "JOB_POSTING_SALARY_ORDER"
-	CodeJobPostingNotEditable        Code = "JOB_POSTING_NOT_EDITABLE"
-	CodeJobPostingTextLocked         Code = "JOB_POSTING_TEXT_LOCKED"
-	CodeJobPostingNotRejected        Code = "JOB_POSTING_NOT_REJECTED"
+	// CodeJobPostingEarlyStopRun means the early stop is not -1 (off) or a whole number of questions from 1 to
+	// the posting's core question count (100 before the bank exists).
+	CodeJobPostingEarlyStopRun  Code = "JOB_POSTING_EARLY_STOP_RUN"
+	CodeJobPostingSalaryLimit   Code = "JOB_POSTING_SALARY_LIMIT"
+	CodeJobPostingLimitReached  Code = "JOB_POSTING_LIMIT_REACHED"
+	CodeJobPostingSalaryInvalid Code = "JOB_POSTING_SALARY_INVALID"
+	CodeJobPostingSalaryOrder   Code = "JOB_POSTING_SALARY_ORDER"
+	CodeJobPostingNotEditable   Code = "JOB_POSTING_NOT_EDITABLE"
+	CodeJobPostingTextLocked    Code = "JOB_POSTING_TEXT_LOCKED"
+	CodeJobPostingNotRejected   Code = "JOB_POSTING_NOT_REJECTED"
 	// CodeJobPostingInputInvalid means a free-text field that reaches question generation, a requirement
 	// name or the refinement note, is not usable. The error details name the field and the requirement.
 	CodeJobPostingInputInvalid Code = "JOB_POSTING_INPUT_INVALID"

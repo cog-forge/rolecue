@@ -351,6 +351,7 @@ describe("NewJobPosting", () => {
           salary_max: 5000,
           interview_duration: 45,
           target_question_count: 20,
+          early_stop_run: null,
           required_avatar_id: avatarId,
           required_voice_id: voiceId,
         }),

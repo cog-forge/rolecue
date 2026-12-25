@@ -52,12 +52,6 @@ variable "reverse_question_limit" {
   default     = "0"
 }
 
-variable "early_stop_run" {
-  description = "How many weak or off-focus core questions in a row end an interview as stopped_early (INTERVIEW_EARLY_STOP_RUN, 1 to 20). The deploy workflow overrides it with the GitHub Actions variable INTERVIEW_EARLY_STOP_RUN when that is set."
-  type        = string
-  default     = "3"
-}
-
 variable "alert_email" {
   description = "Receives the CloudWatch alarm emails (SNS) and the budget notifications. The repo is public, so there is no default: it comes from TF_VAR_alert_email in infra/aws/prod/ops.sops.env (exported by `sops exec-env`)."
   type        = string

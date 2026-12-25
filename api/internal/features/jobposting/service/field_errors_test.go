@@ -42,6 +42,8 @@ func TestCreateNamesTheRefusedField(t *testing.T) {
 			in.InterviewDuration = ptr(int32(domain.MaxInterviewDurationMinutes + 1))
 		},
 			apperror.CodeJobPostingInterviewDuration, apperror.OutOfRange("interview_duration", 1, domain.MaxInterviewDurationMinutes)},
+		{"early stop out of range", func(in *domain.CreateInput) { in.EarlyStopRun = ptr(int32(0)) },
+			apperror.CodeJobPostingEarlyStopRun, apperror.OutOfRange("early_stop_run", 1, domain.MaxQuestionBankSize)},
 		{"no interviewer", func(in *domain.CreateInput) { in.RequiredAvatarID = uuid.Nil },
 			apperror.CodeValidation, apperror.Field("required_avatar_id", apperror.ReasonRequired)},
 	} {

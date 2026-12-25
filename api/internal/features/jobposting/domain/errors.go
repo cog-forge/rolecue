@@ -48,9 +48,46 @@ var (
 	ErrInterviewDuration = apperror.New(apperror.CodeJobPostingInterviewDuration,
 		fmt.Sprintf("enter the interview time limit as a whole number from 1 to %d minutes", MaxInterviewDurationMinutes)).
 		WithFields(apperror.OutOfRange("interview_duration", 1, MaxInterviewDurationMinutes))
-	ErrSalaryRange = apperror.New(apperror.CodeJobPostingSalaryOrder, "the maximum salary must be at least the minimum").
+	ErrEarlyStopRun = EarlyStopRunError(MaxQuestionBankSize)
+	ErrSalaryRange  = apperror.New(apperror.CodeJobPostingSalaryOrder, "the maximum salary must be at least the minimum").
 			WithFields(apperror.Field("salary_max", apperror.ReasonOutOfRange))
 )
+
+// EarlyStopRunError refuses an early stop that is not -1 (off) or a run from 1 to max core questions.
+func EarlyStopRunError(max int) error {
+	return apperror.New(apperror.CodeJobPostingEarlyStopRun,
+		fmt.Sprintf("enter the early stop as a whole number of questions from 1 to %d, or -1 to turn it off", max)).
+		WithFields(apperror.OutOfRange("early_stop_run", 1, max))
+}
+
+// InterviewQuestionCount is how many core questions the posting's interviews ask, as far as it is known: the
+// bank once it exists (a recruitment interview asks every question), before that the Recruiter's target.
+// 0 means neither is known yet.
+func InterviewQuestionCount(bankQuestions int64, target *int32) int64 {
+	if bankQuestions > 0 {
+		return bankQuestions
+	}
+	if target != nil && *target > 0 {
+		return int64(*target)
+	}
+	return 0
+}
+
+// CheckEarlyStopRun checks an early stop against the posting's core question count (InterviewQuestionCount). A bank that does not
+// exist yet (0) bounds it by the largest bank, MaxQuestionBankSize; submission checks it again.
+func CheckEarlyStopRun(run *int32, coreQuestions int64) error {
+	if run == nil || *run == EarlyStopDisabled {
+		return nil
+	}
+	max := MaxQuestionBankSize
+	if coreQuestions > 0 && coreQuestions < int64(max) {
+		max = int(coreQuestions)
+	}
+	if *run < 1 || int(*run) > max {
+		return EarlyStopRunError(max)
+	}
+	return nil
+}
 
 // CheckSalary is the cross-field rule shared by create and the merged result of an edit.
 func CheckSalary(min, max *int32) error {

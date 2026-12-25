@@ -47,9 +47,25 @@ func SettleSignal(s Signal, followUps int) Signal {
 	return s
 }
 
-// DefaultEarlyStopRun is how many poor core questions in a row end a session early when the configuration
-// sets no other run (INTERVIEW_EARLY_STOP_RUN).
+// DefaultEarlyStopRun is how many poor core questions in a row end a session early: every practice session,
+// and a recruitment session whose posting sets no run of its own.
 const DefaultEarlyStopRun = 3
+
+// EarlyStopDisabled is the posting early_stop_run that turns the early stop off for its recruitment sessions.
+const EarlyStopDisabled int32 = -1
+
+// EarlyStopRunFor is the run that stops a session early, from its posting's early_stop_run (nil for practice
+// and for a posting that sets none, which use DefaultEarlyStopRun). ok is false when the posting turned the
+// early stop off.
+func EarlyStopRunFor(configured *int32) (run int, ok bool) {
+	switch {
+	case configured == nil || *configured == 0:
+		return DefaultEarlyStopRun, true
+	case *configured == EarlyStopDisabled || *configured < 0:
+		return 0, false
+	}
+	return int(*configured), true
+}
 
 // StopsEarly decides the early stop after a core question ended. signals holds the signal of every ended core
 // question in question order (SignalNone where there is none). The session stops when the last run of them

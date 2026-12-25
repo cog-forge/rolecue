@@ -74,6 +74,7 @@
       "salaryMax": "Enter the maximum salary as a whole number, 0 or more.",
       "interviewDuration": "Enter the interview time limit as a whole number of minutes, 1 or more.",
       "interviewDurationLimit": "Enter an interview time limit of {max} minutes or less.",
+      "earlyStopRunLimit": "Set the early stop to a whole number of questions from 1 to {max}, or turn it off.",
       "targetQuestionCount": "Enter a question pool target as a whole number from 1 to {max}.",
       "targetQuestionCountLimit": "Enter a question pool target of {max} or less.",
       "avatarRequired": "Choose the interviewer model candidates will meet.",
@@ -302,6 +303,9 @@
         "employmentType": "Employment type",
         "salary": "Salary",
         "interviewLength": "Interview time limit",
+        "earlyStop": "Early stop",
+        "earlyStopRun": "{count, plural, one {After # weak answer} other {After # weak answers in a row}}",
+        "earlyStopOff": "Off",
         "interviewerModel": "Interviewer model",
         "interviewerVoice": "Interviewer voice",
         "candidatesAllowed": "Candidates allowed into interview",
@@ -418,7 +422,12 @@
         "previewLoading": "Loading the sample of {name}…",
         "previewError": "We couldn't play {name}. Try again.",
         "voicePlaceholder": "Choose a voice",
-        "voiceEmpty": "No voices are available yet. An administrator adds them to the catalog."
+        "voiceEmpty": "No voices are available yet. An administrator adds them to the catalog.",
+        "earlyStop": "Early stop (weak answers in a row)",
+        "earlyStopPlaceholder": "Default: {default}",
+        "earlyStopHint": "The interview ends early after this many weak or off-topic answers in a row. 1 to {max}; leave it empty for the default ({default}).",
+        "earlyStopOff": "Never stop the interview early",
+        "earlyStopOffHint": "Every candidate answers every question, however their answers go."
       },
       "picker": {
         "loading": "Loading choices…",

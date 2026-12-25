@@ -110,9 +110,6 @@ locals {
     # Reverse questions at the end of a session (KAN-416). 0 until the frontend that knows kind "reverse" is live.
     INTERVIEW_REVERSE_QUESTION_LIMIT = var.reverse_question_limit
 
-    # Weak core questions in a row before an early stop. The deploy workflow overrides it from vars.INTERVIEW_EARLY_STOP_RUN.
-    INTERVIEW_EARLY_STOP_RUN = var.early_stop_run
-
     AI_FOLLOW_UP_DECISION_PROVIDER  = "clef"
     AI_FOLLOW_UP_DECISION_MODEL     = "clef-flash"
     AI_FOLLOW_UP_DECISION_THRESHOLD = "0.5"

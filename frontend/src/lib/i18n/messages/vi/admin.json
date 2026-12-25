@@ -116,6 +116,9 @@
         "interviewSlots": "Lượt phỏng vấn",
         "interviewDuration": "Giới hạn thời gian phỏng vấn",
         "minutes": "{minutes, plural, other {# phút}}",
+        "earlyStop": "Dừng sớm",
+        "earlyStopRun": "{count, plural, other {Sau # câu trả lời yếu liên tiếp}}",
+        "earlyStopOff": "Tắt",
         "avatar": "Người phỏng vấn 3D",
         "voice": "Hồ sơ giọng nói"
       },

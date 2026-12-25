@@ -16887,6 +16887,7 @@ const docTemplate = `{
                 "GRADING_CONFIG_INCOMPLETE",
                 "JOB_POSTING_REQUIREMENTS_LOCKED",
                 "JOB_POSTING_INTERVIEW_DURATION",
+                "JOB_POSTING_EARLY_STOP_RUN",
                 "JOB_POSTING_SALARY_LIMIT",
                 "JOB_POSTING_LIMIT_REACHED",
                 "JOB_POSTING_SALARY_INVALID",
@@ -17128,6 +17129,7 @@ const docTemplate = `{
                 "",
                 "",
                 "",
+                "",
                 ""
             ],
             "x-enum-varnames": [
@@ -17226,6 +17228,7 @@ const docTemplate = `{
                 "CodeGradingConfigIncomplete",
                 "CodeJobPostingRequirementsLocked",
                 "CodeJobPostingInterviewDuration",
+                "CodeJobPostingEarlyStopRun",
                 "CodeJobPostingSalaryLimit",
                 "CodeJobPostingLimitReached",
                 "CodeJobPostingSalaryInvalid",
@@ -19334,6 +19337,11 @@ const docTemplate = `{
                 "document_id": {
                     "type": "string"
                 },
+                "early_stop_run": {
+                    "description": "EarlyStopRun: null uses the default run (3), -1 turns the early stop off, otherwise 1 to the core\nquestion count.",
+                    "type": "integer",
+                    "x-nullable": true
+                },
                 "employment_type": {
                     "type": "string",
                     "x-nullable": true
@@ -20639,6 +20647,10 @@ const docTemplate = `{
                 },
                 "created_at": {
                     "type": "string"
+                },
+                "early_stop_run": {
+                    "description": "EarlyStopRun is how many weak or off-focus core answers in a row end a recruitment interview early:\nnull uses the default (3), -1 turns the early stop off, otherwise 1 to CoreQuestionCount.",
+                    "type": "integer"
                 },
                 "employment_type": {
                     "type": "string"
@@ -22492,6 +22504,10 @@ const docTemplate = `{
                     "description": "DocumentURL is a short-lived link to the JD PDF (see DocumentExpiresAt); null when the posting\nhas no stored PDF.",
                     "type": "string"
                 },
+                "early_stop_run": {
+                    "description": "EarlyStopRun is the Recruiter's early stop: null for the default (3), -1 for off.",
+                    "type": "integer"
+                },
                 "employment_type": {
                     "type": "string"
                 },
@@ -24244,6 +24260,10 @@ const docTemplate = `{
                 "document_id": {
                     "type": "string",
                     "format": "uuid"
+                },
+                "early_stop_run": {
+                    "description": "EarlyStopRun: weak or off-focus core answers in a row that end an interview early. Omit or null for the\ndefault (3), -1 to turn it off.",
+                    "type": "integer"
                 },
                 "employment_type": {
                     "type": "string"
