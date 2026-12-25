@@ -80,7 +80,7 @@
       "avatarRequired": "Hãy chọn mô hình người phỏng vấn mà ứng viên sẽ gặp.",
       "voiceRequired": "Hãy chọn giọng nói của người phỏng vấn.",
       "seniorityRequired": "Hãy chọn cấp bậc của vị trí.",
-      "locationRequired": "Hãy nhập địa điểm.",
+      "locationRequired": "Hãy chọn địa điểm.",
       "employmentTypeRequired": "Hãy chọn loại hình công việc.",
       "salaryMinRequired": "Hãy nhập mức lương tối thiểu.",
       "salaryMaxRequired": "Hãy nhập mức lương tối đa.",
@@ -395,7 +395,6 @@
         "title": "Chi tiết tin tuyển dụng",
         "description": "Ứng viên thấy các thông tin này trên tin tuyển dụng. Chỉ giới hạn thời gian phỏng vấn là không bắt buộc.",
         "location": "Địa điểm",
-        "locationPlaceholder": "VD: TP. Hồ Chí Minh hoặc Làm việc từ xa",
         "employmentType": "Hình thức làm việc",
         "employmentTypeUnset": "Chưa xác định",
         "employmentTypes": {

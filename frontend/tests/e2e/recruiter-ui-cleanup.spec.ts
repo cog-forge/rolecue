@@ -351,9 +351,8 @@ test("new posting gives input examples and the selected model has a usable 3D fa
     "placeholder",
     "e.g. Senior Backend Engineer",
   );
-  await expect(page.getByLabel("Location", { exact: true })).toHaveAttribute(
-    "placeholder",
-    "e.g. Ho Chi Minh City or Remote",
+  await expect(page.getByLabel("Location", { exact: true })).toHaveText(
+    "Choose a province or city",
   );
   await expect(
     page.getByRole("heading", { name: "Candidates allowed into interview" }),

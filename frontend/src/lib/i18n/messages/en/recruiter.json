@@ -80,7 +80,7 @@
       "avatarRequired": "Choose the interviewer model candidates will meet.",
       "voiceRequired": "Choose the interviewer voice.",
       "seniorityRequired": "Choose the seniority of the role.",
-      "locationRequired": "Enter the location.",
+      "locationRequired": "Choose a location.",
       "employmentTypeRequired": "Choose the employment type.",
       "salaryMinRequired": "Enter the minimum salary.",
       "salaryMaxRequired": "Enter the maximum salary.",
@@ -395,7 +395,6 @@
         "title": "Posting details",
         "description": "Candidates see these on the posting. Only the interview time limit is optional.",
         "location": "Location",
-        "locationPlaceholder": "e.g. Ho Chi Minh City or Remote",
         "employmentType": "Employment type",
         "employmentTypeUnset": "Not specified",
         "employmentTypes": {

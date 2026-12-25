@@ -31,6 +31,16 @@
     "send": "Send request",
     "saving": "Saving…"
   },
+  "places": {
+    "remote": "Remote",
+    "other": "Other",
+    "choose": "Choose a province or city",
+    "search": "Search a province or city…",
+    "noMatch": "No place matches.",
+    "includes": "includes {places}",
+    "otherLabel": "Name of the workplace",
+    "otherPlaceholder": "E.g. Singapore"
+  },
   "locations": {
     "label": "Suggested locations",
     "loading": "Finding locations…",

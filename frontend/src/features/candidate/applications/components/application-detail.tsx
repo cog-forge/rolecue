@@ -1,4 +1,5 @@
 "use client";
+import { usePlaceName } from "@/features/locations/places";
 import { ArrowButton } from "@/components/ui/arrow-button";
 import { ErrorState } from "@/components/ui/error-state";
 
@@ -138,6 +139,7 @@ function ApplicationContent({
   const now = useNow();
   const user = useSessionUser();
   const tInterviewer = useTranslations("candidate.applications.interviewer");
+  const placeName = usePlaceName();
   const {
     status,
     interview_deadline: deadline,
@@ -160,7 +162,10 @@ function ApplicationContent({
         </h1>
         {application.company_name && (
           <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-            {[application.company_name, application.job_posting_location]
+            {[
+              application.company_name,
+              placeName(application.job_posting_location),
+            ]
               .filter(Boolean)
               .join(" · ")}
           </p>

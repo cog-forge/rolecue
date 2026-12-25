@@ -1,4 +1,5 @@
 "use client";
+import { usePlaceName } from "@/features/locations/places";
 import { ArrowButton } from "@/components/ui/arrow-button";
 import { ErrorState } from "@/components/ui/error-state";
 
@@ -107,10 +108,12 @@ export function JobPostingDetail({
       <Skeleton className="h-8 w-2/3" />
       <Skeleton className="h-5 w-1/2" />
       <Skeleton className="h-11 w-48 rounded-2xl" />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-16 rounded-xl" />
-        ))}
+      <div className="@container">
+        <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-4">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-16 rounded-xl" />
+          ))}
+        </div>
       </div>
       <Skeleton className="h-64 rounded-xl" />
       <span className="sr-only">{t("loading")}</span>
@@ -179,6 +182,7 @@ function PostingContent({
   variant: Variant;
 }) {
   const employmentType = useEmploymentType();
+  const placeName = usePlaceName();
   const t = useTranslations("candidate.jobBoard");
   const fmt = useFormatters();
   const [applying, setApplying] = useState(false);
@@ -251,7 +255,7 @@ function PostingContent({
             {posting.location && (
               <span className="inline-flex items-center gap-1.5 [overflow-wrap:anywhere]">
                 <MapPin className="size-4 shrink-0" aria-hidden />
-                {posting.location}
+                {placeName(posting.location)}
               </span>
             )}
             <span className="inline-flex items-center gap-1.5">

@@ -1,6 +1,6 @@
 "use client";
 
-import { LocationInput } from "@/features/locations/location-input";
+import { PlaceField } from "@/features/locations/place-field";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -585,6 +585,7 @@ export function PostingForm({
                     onValueChange={(value) => field.onChange(value)}
                   >
                     <SelectTrigger
+                      ref={field.ref}
                       id="posting-seniority"
                       className="w-full max-w-xs bg-background shadow-none data-[size=default]:h-11"
                       aria-invalid={!!errors.seniority_level}
@@ -810,24 +811,20 @@ export function PostingForm({
             control={control}
             name="location"
             render={({ field }) => (
-              <LocationInput
+              <PlaceField
                 id="posting-location"
                 userId={user.id}
-                scope="job-postings"
-                className="h-11 scroll-mb-32"
                 disabled={busy}
-                placeholder={t("details.locationPlaceholder")}
-                aria-invalid={!!errors.location}
-                aria-describedby={describedBy(
+                invalid={!!errors.location}
+                describedBy={describedBy(
                   "posting-location",
                   false,
                   errors.location,
                 )}
-                name={field.name}
                 ref={field.ref}
                 value={field.value ?? ""}
                 onBlur={field.onBlur}
-                onValueChange={field.onChange}
+                onChange={field.onChange}
               />
             )}
           />

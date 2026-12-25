@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { choosePlace } from "@tests/helpers/choose-place";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, AxiosHeaders } from "axios";
@@ -270,25 +271,25 @@ describe("JobBoard", () => {
 
   it("sends filters to the API and keeps them in page and detail links", async () => {
     mocks.get.mockResolvedValue(page(postings(20, 20), 45, 20));
-    mount({ search: "Go", location: "Hanoi", type: "Full-time", page: 2 });
+    mount({ search: "Go", location: "Seoul", type: "Full-time", page: 2 });
     await screen.findByText("Showing 21–40 of 45");
     expect(mocks.get).toHaveBeenCalledWith("/job-board", {
       params: {
         limit: 20,
         offset: 20,
         search: "Go",
-        location: "Hanoi",
+        location: "Seoul",
         employment_type: "Full-time",
       },
       signal: expect.any(AbortSignal),
     });
     expect(screen.getByRole("link", { name: "Next" })).toHaveAttribute(
       "href",
-      "/jobs?q=Go&location=Hanoi&type=Full-time&page=3",
+      "/jobs?q=Go&location=Seoul&type=Full-time&page=3",
     );
     expect(screen.getByRole("link", { name: "Previous" })).toHaveAttribute(
       "href",
-      "/jobs?q=Go&location=Hanoi&type=Full-time",
+      "/jobs?q=Go&location=Seoul&type=Full-time",
     );
     const href = screen
       .getByRole("link", { name: "Posting 21" })
@@ -296,12 +297,15 @@ describe("JobBoard", () => {
     const url = new URL(href, "http://localhost");
     expect(url.pathname).toBe("/jobs/33333333-3333-4333-8333-000000000020");
     expect(url.searchParams.get("back")).toBe(
-      "q=Go&location=Hanoi&type=Full-time&page=2",
+      "q=Go&location=Seoul&type=Full-time&page=2",
     );
     expect(screen.getByLabelText("Job title, company, or skill")).toHaveValue(
       "Go",
     );
-    expect(screen.getByLabelText("Location")).toHaveValue("Hanoi");
+    // A place the list does not have, from a link, still shows what the results are filtered by.
+    expect(
+      screen.getByRole("combobox", { name: "Location" }),
+    ).toHaveTextContent("Seoul");
     expect(
       screen.getByRole("combobox", { name: "Employment type" }),
     ).toHaveTextContent("Full-time");
@@ -370,15 +374,15 @@ describe("JobBoard", () => {
         target: { value: "  Go dev " },
       },
     );
-    fireEvent.change(screen.getByLabelText("Location"), {
-      target: { value: " Hanoi" },
-    });
     const push = vi.spyOn(window.history, "pushState");
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
-    expect(push).toHaveBeenCalledWith(
+    expect(push).toHaveBeenLastCalledWith(null, "", "/jobs?q=Go+dev");
+    // A place is applied as soon as it is chosen, together with what is typed.
+    await choosePlace("Đà Nẵng");
+    expect(push).toHaveBeenLastCalledWith(
       null,
       "",
-      "/jobs?q=Go+dev&location=Hanoi",
+      `/jobs?q=Go+dev&location=${encodeURIComponent("Đà Nẵng").replace("%20", "+")}`,
     );
     push.mockRestore();
   });
@@ -547,16 +551,12 @@ describe("JobBoard", () => {
   it("blocks a filter longer than the API allows", async () => {
     mocks.get.mockResolvedValue(page([]));
     mount();
-    fireEvent.change(await screen.findByLabelText("Location"), {
-      target: { value: "x".repeat(201) },
-    });
+    const search = await screen.findByLabelText("Job title, company, or skill");
+    fireEvent.change(search, { target: { value: "x".repeat(201) } });
     expect(screen.getByRole("alert")).toHaveTextContent(
       /200 characters or fewer/,
     );
-    expect(screen.getByLabelText("Location")).toHaveAttribute(
-      "aria-invalid",
-      "true",
-    );
+    expect(search).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByRole("button", { name: "Search" })).toBeDisabled();
   });
 

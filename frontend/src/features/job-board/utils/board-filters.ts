@@ -1,3 +1,4 @@
+import { findPlace } from "@/features/locations/places";
 import { salaryCurrencies, type SalaryCurrency } from "@/lib/salary/currency";
 
 // The board filters live in the URL so reload, back and sharing keep them.
@@ -102,7 +103,8 @@ export function parseBoardFilters(params: SearchParams): BoardFilters {
       : "newest";
   return {
     search: text(params.q),
-    location: text(params.location),
+    // An older link can hold another spelling ("Hanoi") of a listed place; postings are stored under one name.
+    location: findPlace(text(params.location)) ?? text(params.location),
     type: text(params.type),
     level,
     salaryCurrency,

@@ -1,6 +1,7 @@
 "use client";
 
-import { LocationInput } from "@/features/locations/location-input";
+import { SearchSelect } from "@/components/ui/search-select";
+import { usePlaceName, usePlaceOptions } from "@/features/locations/places";
 import { EmptyState } from "@/components/ui/empty-state";
 
 import { ErrorState } from "@/components/ui/error-state";
@@ -348,6 +349,7 @@ function PostingCard({
   const fmt = useFormatters();
   const salary = salaryText(posting, fmt, t);
   const employmentType = useEmploymentType();
+  const placeName = usePlaceName();
   const facts = [
     posting.employment_type && employmentType(posting.employment_type),
     levelText(posting.seniority_level, t),
@@ -402,7 +404,7 @@ function PostingCard({
             {posting.location && (
               <span className="inline-flex items-center gap-1.5 [overflow-wrap:anywhere]">
                 <MapPin className="size-3.5 shrink-0" aria-hidden />
-                {posting.location}
+                {placeName(posting.location)}
               </span>
             )}
           </p>
@@ -473,11 +475,18 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
   const t = useTranslations("candidate.jobBoard.filters");
   const fmt = useFormatters();
   const [search, setSearch] = useState(filters.search);
-  const user = useSessionUser();
-  const [location, setLocation] = useState(filters.location);
+  const tPlaces = useTranslations("common.places");
+  const places = usePlaceOptions();
+  const locations = [
+    { value: ALL_FILTER, label: t("location.placeholder") },
+    ...places,
+    // A saved link can name a place the list does not have.
+    ...(filters.location &&
+    !places.some((place) => place.value === filters.location)
+      ? [{ value: filters.location, label: filters.location }]
+      : []),
+  ];
   const searchTooLong = isFilterTooLong(search);
-  const locationTooLong = isFilterTooLong(location);
-  const tooLong = searchTooLong || locationTooLong;
   const currency = filters.salaryCurrency;
 
   const updateImmediate = (patch: Partial<BoardFilters>) => {
@@ -485,7 +494,6 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
     pushFilters({
       ...filters,
       search: searchTooLong ? filters.search : search.trim(),
-      location: locationTooLong ? filters.location : location.trim(),
       ...patch,
       page: 1,
     });
@@ -493,11 +501,10 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (tooLong) return;
+    if (searchTooLong) return;
     pushFilters({
       ...filters,
       search: search.trim(),
-      location: location.trim(),
       page: 1,
     });
   };
@@ -542,56 +549,51 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
             {t("location.label")}
           </label>
           <MapPin
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            className={cn(
+              "pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2",
+              filters.location
+                ? "text-brand-primary-ink"
+                : "text-muted-foreground",
+            )}
             aria-hidden
           />
-          <LocationInput
-            userId={user.id}
-            scope="job-board"
+          <SearchSelect
             id="board-location"
-            type="search"
-            placeholder={t("location.placeholder")}
-            value={location}
-            onValueChange={setLocation}
-            className="h-10 border-0 bg-transparent pl-9 text-sm shadow-none"
-            aria-invalid={locationTooLong}
-            aria-describedby={
-              locationTooLong ? "board-location-error" : undefined
+            value={filters.location || ALL_FILTER}
+            onChange={(value) =>
+              updateImmediate({ location: value === ALL_FILTER ? "" : value })
             }
+            options={locations}
+            placeholder={t("location.placeholder")}
+            searchPlaceholder={tPlaces("search")}
+            emptyText={tPlaces("noMatch")}
+            className={cn(
+              "h-10 rounded-full border-0 bg-transparent pl-9 text-sm hover:bg-muted/60 dark:bg-transparent dark:hover:bg-muted/60",
+              filters.location
+                ? "font-medium text-brand-primary-ink"
+                : "text-muted-foreground",
+            )}
           />
         </div>
 
         <Button
           type="submit"
           className="h-10 shrink-0 cursor-pointer rounded-full px-6 disabled:cursor-not-allowed"
-          disabled={tooLong}
+          disabled={searchTooLong}
         >
           <Search className="size-4" aria-hidden />
           {t("submit")}
         </Button>
       </div>
 
-      {(searchTooLong || locationTooLong) && (
-        <div className="space-y-1">
-          {searchTooLong && (
-            <p
-              id="board-search-error"
-              role="alert"
-              className="text-xs text-destructive"
-            >
-              {t("tooLong", { max: FILTER_MAX })}
-            </p>
-          )}
-          {locationTooLong && (
-            <p
-              id="board-location-error"
-              role="alert"
-              className="text-xs text-destructive"
-            >
-              {t("tooLong", { max: FILTER_MAX })}
-            </p>
-          )}
-        </div>
+      {searchTooLong && (
+        <p
+          id="board-search-error"
+          role="alert"
+          className="text-xs text-destructive"
+        >
+          {t("tooLong", { max: FILTER_MAX })}
+        </p>
       )}
 
       {/* Row 2: Structured filter pills adapting real RoleCue posting attributes */}

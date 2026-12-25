@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { choosePlace } from "@tests/helpers/choose-place";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, AxiosHeaders } from "axios";
@@ -265,7 +266,7 @@ describe("JobPostingDetail", () => {
 
   it("edits a pending posting and sends only the changed fields", async () => {
     serve(base);
-    mocks.patch.mockResolvedValue(envelope({ ...base, location: "Da Nang" }));
+    mocks.patch.mockResolvedValue(envelope({ ...base, location: "Đà Nẵng" }));
     mount();
     expect(
       await screen.findByRole("heading", {
@@ -286,9 +287,7 @@ describe("JobPostingDetail", () => {
     });
     expect(save).toBeDisabled();
 
-    fireEvent.change(screen.getByLabelText("Location"), {
-      target: { value: "Da Nang" },
-    });
+    await choosePlace("Đà Nẵng");
     await waitFor(() => expect(save).toBeEnabled());
     fireEvent.click(save);
     // The posting is in review: saving withdraws it, so the Recruiter confirms first.
@@ -301,7 +300,7 @@ describe("JobPostingDetail", () => {
     await confirm("Continue & withdraw");
     await waitFor(() =>
       expect(mocks.patch).toHaveBeenCalledWith(`/job-postings/${postingId}`, {
-        location: "Da Nang",
+        location: "Đà Nẵng",
       }),
     );
     await waitFor(() =>
@@ -603,9 +602,7 @@ describe("JobPostingDetail", () => {
       ),
     );
     mount();
-    fireEvent.change(await screen.findByLabelText("Location"), {
-      target: { value: "Hue" },
-    });
+    await choosePlace("Huế");
     fireEvent.click(
       screen.getByRole("button", {
         name: /Save changes|Confirm & generate questions/,
@@ -955,9 +952,7 @@ describe("JobPostingDetail", () => {
       failure(500, "INTERNAL_ERROR", "pq: connection refused"),
     );
     mount();
-    fireEvent.change(await screen.findByLabelText("Location"), {
-      target: { value: "Hue" },
-    });
+    await choosePlace("Huế");
     fireEvent.click(
       screen.getByRole("button", {
         name: /Save changes|Confirm & generate questions/,

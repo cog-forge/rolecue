@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { choosePlace } from "@tests/helpers/choose-place";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, AxiosHeaders } from "axios";
@@ -151,9 +152,7 @@ async function uploadPdf() {
 }
 // Location, type and both salaries are required; the interview time limit is the only optional detail.
 async function fillDetails() {
-  fireEvent.change(screen.getByRole("combobox", { name: "Location" }), {
-    target: { value: "Hanoi" },
-  });
+  await choosePlace("Hà Nội");
   const type = screen.getByRole("combobox", { name: "Employment type" });
   if (/Not specified/.test(type.textContent ?? "")) {
     fireEvent.keyDown(type, { key: "Enter" });
@@ -221,10 +220,9 @@ describe("NewJobPosting", () => {
       "placeholder",
       "e.g. Senior Backend Engineer",
     );
-    expect(screen.getByRole("combobox", { name: "Location" })).toHaveAttribute(
-      "placeholder",
-      "e.g. Ho Chi Minh City or Remote",
-    );
+    expect(
+      screen.getByRole("combobox", { name: "Location" }),
+    ).toHaveTextContent("Choose a province or city");
     expect(
       screen.queryByRole("heading", {
         name: "Candidates allowed into interview",
@@ -308,9 +306,7 @@ describe("NewJobPosting", () => {
       fireEvent.change(limit, {
         target: { value: "45" },
       });
-      fireEvent.change(screen.getByRole("combobox", { name: "Location" }), {
-        target: { value: "Hanoi" },
-      });
+      await choosePlace("Hà Nội");
       fireEvent.change(screen.getByLabelText(/Minimum salary/), {
         target: { value: "1000" },
       });
@@ -346,7 +342,7 @@ describe("NewJobPosting", () => {
           requirements: [
             { name: "Go", target: "programming_language", type: "required" },
           ],
-          location: "Hanoi",
+          location: "Hà Nội",
           employment_type: "Part-time",
           salary_min: 1000,
           salary_max: 5000,

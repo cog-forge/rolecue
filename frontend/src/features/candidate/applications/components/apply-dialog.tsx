@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { CircleCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { usePlaceName } from "@/features/locations/places";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -39,7 +40,8 @@ export function ApplyDialog({
   const t = useTranslations("candidate.applications.apply");
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<CreatedApplication | null>(null);
-  const where = [posting.company_name, posting.location]
+  const placeName = usePlaceName();
+  const where = [posting.company_name, placeName(posting.location)]
     .filter(Boolean)
     .join(" · ");
 

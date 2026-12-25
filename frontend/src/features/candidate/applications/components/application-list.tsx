@@ -1,4 +1,5 @@
 "use client";
+import { usePlaceName } from "@/features/locations/places";
 import { ArrowButton } from "@/components/ui/arrow-button";
 import { EmptyState } from "@/components/ui/empty-state";
 
@@ -16,7 +17,6 @@ import { Clock, Inbox } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
-import { cn } from "@/lib/utils";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import {
   candidateApplicationKeys,
@@ -227,7 +227,11 @@ function ApplicationItem({
     interview_deadline: deadline,
     reject_reason: reason,
   } = application;
-  const where = [application.company_name, application.job_posting_location]
+  const placeName = usePlaceName();
+  const where = [
+    application.company_name,
+    placeName(application.job_posting_location),
+  ]
     .filter(Boolean)
     .join(" · ");
   const resuming = application.interview?.status === "in_progress";

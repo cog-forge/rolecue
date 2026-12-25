@@ -24,7 +24,7 @@ describe("board filters", () => {
     ).toEqual({
       ...defaultBoardFilters,
       search: "Go",
-      location: "Hanoi",
+      location: "Hà Nội",
       type: "Full-time",
       page: 3,
     });
@@ -158,7 +158,7 @@ describe("board filters", () => {
     expect(
       boardApiParams({
         search: "Go",
-        location: "Hanoi",
+        location: "Hà Nội",
         type: "Full-time",
         salaryCurrency: "USD",
         minSalary: "3000",
@@ -169,7 +169,7 @@ describe("board filters", () => {
       limit: 20,
       offset: 40,
       search: "Go",
-      location: "Hanoi",
+      location: "Hà Nội",
       employment_type: "Full-time",
       salary_currency: "USD",
       min_salary: 3000,

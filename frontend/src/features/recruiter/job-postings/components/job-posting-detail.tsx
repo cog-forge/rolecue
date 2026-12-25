@@ -1,4 +1,5 @@
 "use client";
+import { usePlaceName } from "@/features/locations/places";
 import { ConfirmDialog as LeaveConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ErrorState } from "@/components/ui/error-state";
 import { levelLabel } from "../utils/levels";
@@ -900,6 +901,7 @@ function BankLink({
 
 function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
   const employmentType = useEmploymentType();
+  const placeName = usePlaceName();
   const t = useTranslations("recruiter.postings.detail.readOnly");
   const tp = useTranslations("recruiter.postings");
   const tCommon = useTranslations("common");
@@ -954,7 +956,7 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
               {t("location")}
             </span>
             <p className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
-              {posting.location ?? notSet}
+              {placeName(posting.location) ?? notSet}
             </p>
           </div>
 
