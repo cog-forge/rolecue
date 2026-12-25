@@ -113,7 +113,7 @@ export function StepBar({
               </>
             );
             const shape =
-              "flex min-h-11 min-w-0 items-center gap-2 rounded-full px-1.5 outline-none";
+              "flex min-h-11 min-w-0 items-center gap-2 rounded-full px-0.5 outline-none @md:px-1.5";
             const opens = cn(
               shape,
               "cursor-pointer transition-colors duration-(--duration-quick) hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
@@ -124,8 +124,17 @@ export function StepBar({
                 title={step.detail}
                 aria-current={current ? "step" : undefined}
                 className={cn(
-                  "flex min-w-0 items-center",
-                  index < steps.length - 1 && "flex-1",
+                  "flex items-center",
+                  // Narrow bars keep the room for the name of the step you are on.
+                  current
+                    ? "min-w-0"
+                    : cn(
+                        "shrink-0",
+                        wide
+                          ? "@4xl:min-w-0 @4xl:shrink"
+                          : "@md:min-w-0 @md:shrink",
+                      ),
+                  index < steps.length - 1 && "grow",
                 )}
               >
                 {step.href ? (
@@ -147,7 +156,9 @@ export function StepBar({
                   <span
                     aria-hidden
                     className={cn(
-                      "mx-1 h-0.5 min-w-2 flex-1 rounded-full transition-colors duration-(--duration-fast)",
+                      "mx-0.5 h-0.5 min-w-2 flex-1 rounded-full @md:mx-1 transition-colors duration-(--duration-fast)",
+                      // Six dots and a name leave no room for lines on a phone.
+                      wide && "min-w-0.5 opacity-0 @md:min-w-2 @md:opacity-100",
                       step.state === "done"
                         ? "bg-brand-primary/50"
                         : "bg-border",
