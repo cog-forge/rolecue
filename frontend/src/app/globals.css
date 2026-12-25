@@ -548,10 +548,12 @@
   }
 }
 
-/* Workspace light theme: pastel blue. The sidebar is the pastel panel, the page beside it is white, and the
+/* Workspace light theme: pastel blue. The sidebar is a pale mist, the page beside it is white, and the
    landing's pastel hero colour marks the one card that matters on a screen. Public pages mark
    themselves with data-rolecue-theme="light" and keep the palette above. */
 html:not(.dark):not(:has([data-rolecue-theme])) {
+  /* The smallest text of the workspace: 13px. */
+  --text-xs: 0.8125rem;
   --overlay: rgb(24 40 70 / 0.32);
   --brand-primary: #3671c5;
   --brand-primary-foreground: #ffffff;
@@ -606,6 +608,7 @@ html:not(.dark):not(:has([data-rolecue-theme])) {
 }
 
 .dark:not(:has([data-rolecue-theme="light"])) {
+  --text-xs: 0.8125rem;
   --overlay: rgb(0 0 0 / 0.5);
   color-scheme: dark;
 
@@ -710,6 +713,7 @@ html:not(.dark):not(:has([data-rolecue-theme])) {
 
 /* The interview room is redesigned on its own. Until then its buttons and corners stay as they were. */
 .dark:has([data-rolecue-theme="room"]) {
+  --text-xs: 0.75rem;
   --destructive: oklch(0.704 0.191 22.216);
   --overlay: rgb(0 0 0 / 0.2);
   --radius: 0.625rem;
@@ -718,66 +722,33 @@ html:not(.dark):not(:has([data-rolecue-theme])) {
   --pop-shadow-sm: 0 0 #0000;
 }
 
-/* The sidebar is a pastel panel. The current page is cut out of it in the colour of the page, so the panel
-   opens onto what you are reading. */
+/* The sidebar is a quiet mist beside the white page. Page names are ink, group names step back, and the pastel
+   is kept for the page you are on. */
 html:not(.dark):not(:has([data-rolecue-theme]))
   [data-slot="workspace-sidebar"] {
-  --sidebar: #dcedfe;
-  --sidebar-foreground: #182846;
-  --sidebar-accent: rgb(255 255 255 / 55%);
+  --sidebar: #f3f8fe;
+  --sidebar-foreground: #24344f;
+  --sidebar-current: #d9ebfe;
+  --sidebar-accent: rgb(34 86 173 / 7%);
   --sidebar-accent-foreground: #182846;
-  --sidebar-border: rgb(34 86 173 / 16%);
-  --muted-foreground: #445a7e;
-  --secondary: rgb(255 255 255 / 62%);
+  --sidebar-border: rgb(34 86 173 / 14%);
+  --muted-foreground: #526684;
+  --secondary: #fff;
   --secondary-foreground: #182846;
-  --accent: rgb(255 255 255 / 55%);
+  --accent: rgb(34 86 173 / 7%);
   --accent-foreground: #182846;
 }
 html.dark [data-slot="workspace-sidebar"] {
-  --sidebar: #1b2a3f;
+  --sidebar: #1e2229;
+  --sidebar-current: rgb(138 180 248 / 16%);
   --sidebar-accent: rgb(255 255 255 / 7%);
   --sidebar-border: rgb(255 255 255 / 12%);
   --secondary: rgb(255 255 255 / 8%);
   --accent: rgb(255 255 255 / 8%);
 }
 
-/* The cut-out. It runs to the edge of the panel, and two quarter circles round the corners it leaves. */
-.sidebar-notch {
-  --notch: 1.125rem;
-  position: absolute;
-  inset: 0 calc(var(--sidebar-gutter) * -1) 0 0;
-  border-radius: 9999px 0 0 9999px;
-  background: var(--background);
-}
-.sidebar-notch::before,
-.sidebar-notch::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  width: var(--notch);
-  height: var(--notch);
-}
-.sidebar-notch::before {
-  bottom: 100%;
-  background: radial-gradient(
-    circle at 0 0,
-    transparent calc(var(--notch) - 0.5px),
-    var(--background) var(--notch)
-  );
-}
-.sidebar-notch::after {
-  top: 100%;
-  background: radial-gradient(
-    circle at 0 100%,
-    transparent calc(var(--notch) - 0.5px),
-    var(--background) var(--notch)
-  );
-}
-
 /* The sidebar keeps its own typeface, shape and weight in both themes. */
 [data-slot="workspace-sidebar"] {
-  /* The panel's own padding: how far the current page reaches past its row. */
-  --sidebar-gutter: 0.75rem;
   --rolecue-font-sans:
     var(--font-albert-sans), "Albert Sans", "PingFang SC", "Microsoft YaHei",
     Arial, Helvetica, sans-serif;

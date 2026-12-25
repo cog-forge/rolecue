@@ -127,6 +127,7 @@ export function InterviewsTable({
       rowActionClassName="w-28"
       rowAction={(row) => (
         <Link
+          data-row-link
           href={routes.admin.interview(row.id)}
           aria-label={t("viewLabel", { name: ownerName(row) })}
           title={t("viewLabel", { name: ownerName(row) })}

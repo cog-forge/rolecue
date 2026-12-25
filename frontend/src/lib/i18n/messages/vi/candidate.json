@@ -265,7 +265,8 @@
       },
       "tooLong": "Chỉ nhập tối đa {max} ký tự.",
       "submit": "Tìm kiếm",
-      "clear": "Xóa bộ lọc"
+      "clear": "Xóa bộ lọc",
+      "count": "{count} việc làm"
     },
     "detail": {
       "invalidTitle": "Liên kết này không hợp lệ",

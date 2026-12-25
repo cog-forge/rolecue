@@ -157,6 +157,7 @@ function TopicResults({
       )}
       <Button
         asChild
+        variant="outline"
         className="h-auto min-h-11 w-fit gap-2 px-4 py-2 font-semibold whitespace-normal"
       >
         <Link href={routes.roleProfiles.roadmap(profileId)}>

@@ -53,6 +53,7 @@ export function ReportBody({
   onRetryEvaluation,
   retryingEvaluation = false,
   retryEvaluationError = null,
+  next,
 }: {
   report: Report;
   onCheckAgain: () => void;
@@ -62,6 +63,8 @@ export function ReportBody({
   onRetryEvaluation?: () => void;
   retryingEvaluation?: boolean;
   retryEvaluationError?: string | null;
+  /** What to do after reading the score. */
+  next?: ReactNode;
 }) {
   const t = useTranslations("candidate.report");
   const fmt = useFormatters();
@@ -107,10 +110,6 @@ export function ReportBody({
           <AlertDescription>{t("flagged.description")}</AlertDescription>
         </Alert>
       )}
-      {finished && type === "practice" && !report.injection_flagged && (
-        <PostSessionDeltaCard interviewId={report.interview_id} />
-      )}
-
       {!(report.graded_questions ?? []).some((q) => q.counted_as_zero) && (
         <EndNotice report={report} />
       )}
@@ -134,6 +133,7 @@ export function ReportBody({
                 report={report}
                 presentation="candidate"
                 delta={delta}
+                next={next}
               />
             ) : report.summary ? (
               <div className="space-y-2">
@@ -148,6 +148,10 @@ export function ReportBody({
           </CardContent>
         </Card>
       ) : null}
+
+      {finished && type === "practice" && !report.injection_flagged && (
+        <PostSessionDeltaCard interviewId={report.interview_id} />
+      )}
 
       {finished && (report.questions?.length || report.unanswered_question) ? (
         <Card className="gap-0 rounded-3xl py-0">

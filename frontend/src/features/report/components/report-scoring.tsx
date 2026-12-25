@@ -54,11 +54,14 @@ export function ScoringSummary({
   presentation = "standard",
   interviewFacts,
   delta,
+  next,
 }: {
   report: Scored & Partial<Pick<Report, "summary">>;
   interviewFacts?: React.ReactNode;
   /** This session against the ones before it: how each metric moved, and whether Cue celebrates. */
   delta?: InterviewDelta;
+  /** What to do after reading the score. */
+  next?: React.ReactNode;
   presentation?: "standard" | "candidate";
 }) {
   const t = useTranslations("candidate.report.scoring");
@@ -238,6 +241,7 @@ export function ScoringSummary({
               <p className="max-w-prose text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground">
                 {report.summary}
               </p>
+              {next && <div className="pt-2">{next}</div>}
             </div>
             {(delta?.score_delta ?? 0) > 0 &&
               scoring.outcome === "complete" && (
@@ -246,7 +250,10 @@ export function ScoringSummary({
           </div>
         </div>
       ) : (
-        score
+        <>
+          {score}
+          {next}
+        </>
       )}
       {candidate && context}
       {candidate && zeroedNote}

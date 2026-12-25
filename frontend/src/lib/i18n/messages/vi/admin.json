@@ -110,7 +110,6 @@
         "location": "Địa điểm",
         "employmentType": "Hình thức làm việc",
         "salary": "Mức lương",
-        "salaryRange": "{min} – {max}",
         "salaryFrom": "Từ {amount}",
         "salaryUpTo": "Tối đa {amount}",
         "interviewSlots": "Lượt phỏng vấn",

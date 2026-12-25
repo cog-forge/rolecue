@@ -19,10 +19,18 @@ If a rule cannot be followed, say so in the hand-off. Do not skip it silently.
   the redesign run (`pipelines/ui-redesign`, `language.md`) and lives in `globals.css`. Aim for the polish of Linear,
   Notion, Jira and Vercel dashboards. Do not create a local DESIGN.md. (Since 2026-12-25 that repository describes this
   same pastel system and shows every screen; the values in `globals.css` still decide.)
-- **Pastel blue workspace (2026-12-25)**: the sidebar is one pastel panel and the page beside it is white (`bg-background`),
-  with white cards that float on `shadow-card`. The current page is cut out of the sidebar (`sidebar-notch`). The landing and
-  public pages (`data-rolecue-theme="light"`) and the interview room (`data-rolecue-theme="room"`) keep the original
-  palette: do not restyle them through shared tokens.
+- **Pastel blue workspace (2026-12-25)**: the page is white (`bg-background`) with white cards that float on `shadow-card`. The
+  sidebar beside it is a pale mist: page names in ink, group names small and muted, and one pastel pill on the current page.
+  Pastel fields are for the page you are on and for the one card that matters (`bg-hero`), nothing else. The landing and public
+  pages (`data-rolecue-theme="light"`) and the interview room (`data-rolecue-theme="room"`) keep the original palette: do not
+  restyle them through shared tokens.
+- **Text sizes**: the main text of a row or a table cell is 14px (`text-sm`). `text-xs` is 13px in the workspace and is for
+  secondary facts only. Nothing goes below it.
+- **Rows open from anywhere**: in `PanelTable`, mark the row's link with `data-row-link`. In a hand-made table, add
+  `onClick={openRow}` to the row as well. The link stays the one keyboard stop.
+- **Dates and money**: `useFormatters()` only. A date reads the same way everywhere in one language. Salaries are US dollars
+  (`fmt.usd`), coin packs are VND (`fmt.vnd`).
+- **Search**: results follow the typing after a short rest; the count sits beside the filters and the sort order on the far side.
 - **Cue, the mascot** (`components/cue`): one per screen, always beside a line that says the same thing without it. It greets,
   waits, celebrates a complete score that beats the earlier ones, and stands in for the icon when a whole page is empty. Never
   in the interview room, beside bad news, or in tables and forms. Rules and moods: `role-cue-design/design-system/mascot.md`.

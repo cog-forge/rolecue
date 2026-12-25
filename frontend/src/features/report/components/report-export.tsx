@@ -53,7 +53,7 @@ export function ReportExport({ report }: { report: Report }) {
     <div className="space-y-2">
       <Button
         type="button"
-        variant="default"
+        variant="outline"
         disabled={busy}
         onClick={() => void exportPdf()}
         aria-describedby={hintId}

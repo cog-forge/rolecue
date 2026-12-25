@@ -163,6 +163,7 @@ export function AdminMarketplaceScreen() {
               rowActionLabel={t("columns.review")}
               rowAction={(item) => (
                 <Link
+                  data-row-link
                   href={marketplaceRoutes.review(item.id)}
                   aria-label={t("reviewListing", { title: item.title })}
                   title={t("reviewListing", { title: item.title })}

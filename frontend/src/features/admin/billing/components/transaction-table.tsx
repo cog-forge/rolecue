@@ -320,7 +320,7 @@ export function TransactionTable({
                   >
                     <TableCell className="align-top text-sm whitespace-nowrap text-foreground tabular-nums">
                       <time dateTime={tx.created_at || undefined}>
-                        {formatDateTime(tx.created_at)}
+                        {formatDateTime(tx.created_at, fmt.locale)}
                       </time>
                     </TableCell>
 
@@ -356,7 +356,7 @@ export function TransactionTable({
                         }}
                         aria-label={t("viewDetails", {
                           title: title.title,
-                          date: formatDateTime(tx.created_at),
+                          date: formatDateTime(tx.created_at, fmt.locale),
                         })}
                         className="block cursor-pointer rounded-sm text-left text-sm text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                       >
@@ -495,7 +495,7 @@ export function TransactionTable({
                     dateTime={activeDetail.created_at || undefined}
                     className="tabular-nums"
                   >
-                    {formatDateTime(activeDetail.created_at)}
+                    {formatDateTime(activeDetail.created_at, fmt.locale)}
                   </time>
                 </DetailRow>
                 <DetailRow label={detailT("paid")}>

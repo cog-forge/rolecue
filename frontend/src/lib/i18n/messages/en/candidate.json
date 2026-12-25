@@ -265,7 +265,8 @@
       },
       "tooLong": "Keep this to {max} characters or fewer.",
       "submit": "Search",
-      "clear": "Clear filters"
+      "clear": "Clear filters",
+      "count": "{count, plural, one {# job} other {# jobs}}"
     },
     "detail": {
       "invalidTitle": "This link isn't valid",

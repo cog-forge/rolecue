@@ -436,8 +436,10 @@ describe("AdminBillingView", () => {
   it("lists newest first by default and shows the created time in Vietnam time", async () => {
     renderComponent();
 
-    expect(await screen.findByText("27/10/2026 13:16")).toBeInTheDocument();
-    expect(screen.getByText("27/10/2026 01:05")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Oct 27, 2026, 1:16 PM"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Oct 27, 2026, 1:05 AM")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^date/i })).toBeInTheDocument();
     expect(lastParams("/admin/billing/transactions")).toMatchObject({
       sort_by: "created_at",
@@ -464,7 +466,7 @@ describe("AdminBillingView", () => {
     };
 
     renderComponent();
-    await screen.findByText("27/10/2026 13:16");
+    await screen.findByText("Oct 27, 2026, 1:16 PM");
     await chooseOption("Time window", "Last 7 days");
 
     await waitFor(() => {
@@ -484,7 +486,7 @@ describe("AdminBillingView", () => {
 
   it("sends an inclusive custom range and refuses a reversed one", async () => {
     renderComponent();
-    await screen.findByText("27/10/2026 13:16");
+    await screen.findByText("Oct 27, 2026, 1:16 PM");
     await chooseOption("Time window", "Custom range");
 
     fireEvent.change(screen.getByLabelText("From"), {
@@ -516,7 +518,7 @@ describe("AdminBillingView", () => {
 
   it("clears the window on Reset Filters", async () => {
     renderComponent();
-    await screen.findByText("27/10/2026 13:16");
+    await screen.findByText("Oct 27, 2026, 1:16 PM");
     await chooseOption("Time window", "Today");
     await waitFor(() => {
       expect(lastParams("/admin/billing/transactions")).toHaveProperty(
@@ -544,7 +546,7 @@ describe("AdminBillingView", () => {
     await screen.findByRole("heading", { name: "Transaction Details" });
     expect(await screen.findByText("Created at")).toBeInTheDocument();
     expect(
-      screen.getAllByText("27/10/2026 13:16").length,
+      screen.getAllByText("Oct 27, 2026, 1:16 PM").length,
     ).toBeGreaterThanOrEqual(2);
   });
 
@@ -588,7 +590,7 @@ describe("AdminBillingView", () => {
 
   it("offers coin features as well as packs in the package filter", async () => {
     renderComponent();
-    await screen.findByText("27/10/2026 13:16");
+    await screen.findByText("Oct 27, 2026, 1:16 PM");
 
     fireEvent.keyDown(
       screen.getByRole("combobox", { name: "Filter by package or feature" }),

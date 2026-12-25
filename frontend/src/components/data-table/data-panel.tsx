@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode, type MouseEvent } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -89,6 +89,21 @@ export function DataPanel({
 }
 
 /** The rows of a DataPanel. `rowAction` is a trailing icon cell, such as an "open" link. */
+/** Opens a row from anywhere on it, through the link marked `data-row-link`. The link stays the one tab stop. */
+export function openRow(event: MouseEvent<HTMLElement>) {
+  const row = event.currentTarget;
+  const target = event.target as HTMLElement;
+  // A click in a dialog opened from the row bubbles here through React, but is not on the row.
+  if (!row.contains(target)) return;
+  if (target.closest("a, button, input, select, textarea, label, summary"))
+    return;
+  if (window.getSelection()?.toString()) return;
+  const link = row.querySelector<HTMLAnchorElement>("a[data-row-link]");
+  if (!link) return;
+  if (event.metaKey || event.ctrlKey) window.open(link.href, "_blank");
+  else link.click();
+}
+
 export function PanelTable<T>({
   rows,
   columns,
@@ -148,7 +163,11 @@ export function PanelTable<T>({
         </TableHeader>
         <TableBody>
           {rows.map((row) => (
-            <TableRow key={getRowId(row)} className="border-border/70">
+            <TableRow
+              key={getRowId(row)}
+              onClick={openRow}
+              className="border-border/70 has-[[data-row-link]]:cursor-pointer"
+            >
               {columns.map((column) => (
                 <TableCell
                   key={column.id}

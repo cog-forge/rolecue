@@ -15,7 +15,7 @@ export function accountName(user: AdminAccount) {
   return user.name?.trim() || user.email;
 }
 export function accountDate(date: Date, fmt: Formatters) {
-  return fmt.date(date, "momentPadded");
+  return fmt.date(date, "localDateTime");
 }
 
 export function AccountsTable({
@@ -187,7 +187,7 @@ export function AccountsTable({
     {
       id: "created",
       header: t("table.created"),
-      className: "hidden text-xs text-muted-foreground xl:table-cell",
+      className: "hidden text-muted-foreground xl:table-cell",
       cell: (user) => (
         <time dateTime={user.createdAt.toISOString()}>
           {accountDate(user.createdAt, fmt)}

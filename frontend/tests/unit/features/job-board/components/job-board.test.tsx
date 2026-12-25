@@ -153,7 +153,7 @@ describe("JobBoard", () => {
     expect(first).toHaveTextContent("Hanoi");
     expect(first).toHaveTextContent("Full-time");
     expect(first).toHaveTextContent("Senior");
-    expect(first).toHaveTextContent("10,000,000 – 20,000,000");
+    expect(first).toHaveTextContent("$10,000,000 – $20,000,000");
     expect(second).toHaveTextContent("Intern");
     expect(second).not.toHaveTextContent("Acme");
     expect(mocks.get).toHaveBeenCalledWith("/job-board", {
@@ -551,5 +551,28 @@ describe("JobBoard", () => {
     expect(
       await screen.findByRole("link", { name: "Practice interviews" }),
     ).toHaveAttribute("href", "/interviews");
+  });
+
+  it("follows the typing after a rest, keeps the field, and leaves one step in the history", async () => {
+    mocks.get.mockResolvedValue(page(postings(0, 2), 2));
+    const board = mount();
+    expect(await screen.findByText("2 jobs")).toBeInTheDocument();
+    const replace = vi.spyOn(window.history, "replaceState");
+    const push = vi.spyOn(window.history, "pushState");
+    const field = screen.getByLabelText("Job title, company, or skill");
+    fireEvent.change(field, { target: { value: "pla" } });
+    fireEvent.change(field, { target: { value: "platform " } });
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith(null, "", "/jobs?q=platform"),
+    );
+    expect(replace).toHaveBeenCalledOnce();
+    expect(push).not.toHaveBeenCalled();
+    // The address catching up does not touch what is being typed; Back does.
+    board.navigate({ ...defaultBoardFilters, search: "platform" });
+    expect(field).toHaveValue("platform ");
+    board.navigate(defaultBoardFilters);
+    expect(field).toHaveValue("");
+    replace.mockRestore();
+    push.mockRestore();
   });
 });

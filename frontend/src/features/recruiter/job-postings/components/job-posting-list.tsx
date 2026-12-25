@@ -19,6 +19,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { ChevronRight, Search, X } from "lucide-react";
+import { openRow } from "@/components/data-table/data-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -274,10 +275,10 @@ export function JobPostingList() {
             <table className="block w-full text-left text-sm xl:table xl:table-fixed">
               <colgroup>
                 <col />
-                <col className="w-40" />
+                <col className="w-48" />
                 <col className="w-20" />
-                <col className="w-28" />
-                <col className="w-28" />
+                <col className="w-32" />
+                <col className="w-32" />
                 <col className="w-40" />
               </colgroup>
               <caption className="sr-only">
@@ -368,14 +369,16 @@ function PostingRow({ posting }: { posting: PostingSummary }) {
   const actionAria = `${actionLabel} ${posting.title}`;
   return (
     <tr
+      onClick={openRow}
       className={cn(
-        "grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 px-4 py-4 align-top transition-colors hover:bg-muted/30 xl:table-row xl:p-0 xl:align-middle",
+        "grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 px-4 py-4 align-top transition-colors hover:bg-muted/30 xl:table-row xl:p-0 xl:align-middle",
         needsFunding && "bg-tone-sky-soft/40",
         rejected && "bg-tone-rose-soft/40",
       )}
     >
       <td className="min-w-0 xl:py-3.5 xl:pr-4 xl:pl-5">
         <Link
+          data-row-link
           href={routes.recruiter.jobPosting(posting.id)}
           className="rounded-sm text-[15px] font-semibold text-foreground underline-offset-4 outline-none [overflow-wrap:anywhere] hover:text-rolecue-brand hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
         >

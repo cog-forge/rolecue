@@ -110,7 +110,6 @@
         "location": "Location",
         "employmentType": "Employment type",
         "salary": "Salary",
-        "salaryRange": "{min} – {max}",
         "salaryFrom": "From {amount}",
         "salaryUpTo": "Up to {amount}",
         "interviewSlots": "Interview slots",

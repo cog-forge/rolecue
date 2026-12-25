@@ -13,6 +13,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { ChevronRight, ClipboardCheck, X } from "lucide-react";
+import { openRow } from "@/components/data-table/data-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -258,8 +259,9 @@ function QueueRow({
   }`;
   return (
     <tr
+      onClick={openRow}
       className={cn(
-        "border-b align-middle transition-colors last:border-b-0 hover:bg-muted/30",
+        "cursor-pointer border-b align-middle transition-colors last:border-b-0 hover:bg-muted/30",
         posting.is_resubmission && "bg-primary/[0.04]",
       )}
     >
@@ -302,6 +304,7 @@ function QueueRow({
           className="h-10 rounded-full"
         >
           <Link
+            data-row-link
             href={reviewHref}
             aria-label={t("reviewLabel", { title: posting.title })}
           >

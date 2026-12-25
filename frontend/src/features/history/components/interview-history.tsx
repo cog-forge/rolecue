@@ -249,7 +249,7 @@ function HistoryTable({ items }: { items: HistoryItem[] }) {
     {
       id: "started",
       header: t("columns.started"),
-      className: "text-xs text-muted-foreground tabular-nums",
+      className: "text-muted-foreground tabular-nums",
       cell: (item) => (
         <time dateTime={item.started_at}>
           {formatInterviewTime(item.started_at, fmt)}
@@ -327,6 +327,7 @@ function HistoryTable({ items }: { items: HistoryItem[] }) {
       rowActionLabel={t("columns.open")}
       rowAction={(item) => (
         <Link
+          data-row-link
           href={routes.reports.detail(item.id)}
           aria-label={t("openReport", { title: titleOf(item) ?? "" })}
           title={t("openReport", { title: titleOf(item) ?? "" })}

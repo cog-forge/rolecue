@@ -11,7 +11,8 @@ export type DateInput = Date | string | number;
 
 const intlLocales: Record<AppLocale, string> = { en: "en", vi: "vi" };
 
-// Named date shapes, one per way the app already shows a date. `timeZone` is set only where the
+// Named date shapes. A date always reads the same way in one language ("Dec 25, 2026, 2:11 PM");
+// the shapes differ only in how much they show and in the time zone. `timeZone` is set only where the
 // value is a calendar day or a stored UTC instant; otherwise the viewer's own time zone applies.
 export const dateStyles = {
   // A calendar day such as a posting date: the same day for everyone ("Oct 12, 2026").
@@ -22,7 +23,7 @@ export const dateStyles = {
   monthYear: { month: "long", year: "numeric", timeZone: "UTC" },
   // An instant in the viewer's time zone, without naming the zone.
   localDateTime: { dateStyle: "medium", timeStyle: "short" },
-  // A short day-first date ("12 Oct 2026" in English).
+  // The same day in the viewer's time zone.
   dayMonthYear: { day: "numeric", month: "short", year: "numeric" },
   // A moment such as an interview deadline: viewer's time zone, named to avoid misreading.
   moment: {
@@ -33,38 +34,13 @@ export const dateStyles = {
     minute: "2-digit",
     timeZoneName: "short",
   },
-  // The same moment with a padded hour, for dense tables.
-  momentPadded: {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZoneName: "short",
-  },
-  transaction: {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  },
-  // Admin finance reports are kept in Vietnam time as dd/MM/yyyy HH:mm in every language.
+  // Admin finance reports count in Vietnam time, wherever the reader is.
   vietnamDateTime: {
     timeZone: "Asia/Ho_Chi_Minh",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
+    dateStyle: "medium",
+    timeStyle: "short",
   },
-  vietnamDay: {
-    timeZone: "Asia/Ho_Chi_Minh",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  },
+  vietnamDay: { timeZone: "Asia/Ho_Chi_Minh", dateStyle: "medium" },
   vietnamShortDate: {
     timeZone: "Asia/Ho_Chi_Minh",
     day: "numeric",
@@ -73,22 +49,12 @@ export const dateStyles = {
 } satisfies Record<string, Intl.DateTimeFormatOptions>;
 export type DateStyle = keyof typeof dateStyles;
 
-// English keeps the day-first order it already showed; the Vietnam finance shapes are fixed.
-function dateLocale(locale: AppLocale, style: DateStyle) {
-  if (style === "vietnamDateTime" || style === "vietnamDay") return "en-GB";
-  if (style === "dayMonthYear" && locale === "en") return "en-GB";
-  return intlLocales[locale];
-}
-
 const dateFormats = new Map<string, Intl.DateTimeFormat>();
 function dateFormat(locale: AppLocale, style: DateStyle) {
   const key = `${locale}:${style}`;
   let format = dateFormats.get(key);
   if (!format) {
-    format = new Intl.DateTimeFormat(
-      dateLocale(locale, style),
-      dateStyles[style],
-    );
+    format = new Intl.DateTimeFormat(intlLocales[locale], dateStyles[style]);
     dateFormats.set(key, format);
   }
   return format;
@@ -107,8 +73,7 @@ export function formatDate(
 ) {
   const date = toDate(value);
   if (!date) return "";
-  const text = dateFormat(locale, style).format(date);
-  return style === "vietnamDateTime" ? text.replace(",", "") : text;
+  return dateFormat(locale, style).format(date);
 }
 
 const relativeFormats = new Map<AppLocale, Intl.RelativeTimeFormat>();
@@ -187,6 +152,14 @@ export function formatVnd(amount: number) {
   return `${formatVndAmount(amount)} ₫`;
 }
 
+// Salaries are in US dollars: "$2,000" / "2.000 USD". A range names the currency once in Vietnamese.
+export function formatUsd(min: number, locale: AppLocale, max = min) {
+  const text = (value: number) =>
+    `${locale === "vi" ? "" : "$"}${formatNumber(value, locale)}`;
+  const range = min === max ? text(min) : `${text(min)} – ${text(max)}`;
+  return locale === "vi" ? `${range} USD` : range;
+}
+
 // "Google, GitHub or Facebook" / "Google, GitHub hoặc Facebook".
 export function formatList(
   items: string[],
@@ -260,6 +233,8 @@ export function createFormatters(locale: AppLocale, t: FormatTranslator) {
     coinAmount: (value: number) => formatNumber(value, locale),
     // Coins with their unit and plural form: "1 coin", "2 coins".
     coins: (value: number) => t("coins", { count: value }),
+    // A salary, or a salary range when `max` is given.
+    usd: (min: number, max?: number) => formatUsd(min, locale, max),
     // A VND price with the ₫ sign, or just the digits when the page prints its own unit.
     vnd: formatVnd,
     vndAmount: formatVndAmount,

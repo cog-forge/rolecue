@@ -29,7 +29,7 @@ export type NavigationBadges = Readonly<
 type GroupId = NavigationGroup["id"];
 
 const rowClass =
-  "relative isolate flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-sm text-sidebar-foreground transition-[background-color,color,transform] duration-(--duration-quick) ease-(--ease-smooth-out) hover:bg-sidebar-accent/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring motion-safe:active:scale-[0.98] motion-reduce:transition-none";
+  "relative isolate flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl px-1.5 text-sm text-sidebar-foreground transition-[background-color,color,transform] duration-(--duration-quick) ease-(--ease-smooth-out) hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring motion-safe:active:scale-[0.98] motion-reduce:transition-none";
 
 export function WorkspaceSidebarNavigation({
   role,
@@ -63,14 +63,13 @@ export function WorkspaceSidebarNavigation({
     setDisclosures({ pathname, open });
   }
 
-  const renderItem = (item: NavigationItem, nested = false) => (
+  const renderItem = (item: NavigationItem) => (
     <NavigationLink
       key={item.href}
       item={item}
       label={labels.item(item.label)}
       selected={active?.href === item.href}
       collapsed={collapsed}
-      nested={nested}
       badge={badges?.[item.href]}
       onNavigate={onNavigate}
     />
@@ -80,10 +79,10 @@ export function WorkspaceSidebarNavigation({
     <LayoutGroup id={navGroupId}>
       <nav
         aria-label={t("roleNavigation", { role })}
-        className="sidebar-scroll -mr-(--sidebar-gutter) min-h-0 flex-1 space-y-2 overflow-x-hidden overflow-y-auto overscroll-contain pr-(--sidebar-gutter)"
+        className="sidebar-scroll -mr-3 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pr-3"
       >
         <ul>{renderItem(overview)}</ul>
-        <ul className="space-y-1">
+        <ul className={collapsed ? "mt-1 space-y-1" : "mt-3 space-y-3"}>
           {groups.map((group) => (
             <li
               key={group.id}
@@ -113,14 +112,18 @@ export function WorkspaceSidebarNavigation({
                     });
                   }}
                 >
-                  {group.items.map((item) => renderItem(item, true))}
+                  {group.items.map((item) => renderItem(item))}
                 </NavigationDisclosure>
               )}
             </li>
           ))}
         </ul>
         {transactions && (
-          <ul className="border-t border-sidebar-border pt-2">
+          <ul
+            className={
+              collapsed ? "mt-1 border-t border-sidebar-border pt-1" : "mt-3"
+            }
+          >
             {renderItem(transactions)}
           </ul>
         )}
@@ -147,8 +150,6 @@ function NavigationDisclosure({
   children: React.ReactNode;
 }) {
   const badgeId = useId();
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
   const groupBadges = open
     ? []
     : group.items.flatMap((item) => {
@@ -167,28 +168,15 @@ function NavigationDisclosure({
           }
           aria-current={current && !open ? true : undefined}
           aria-describedby={count ? badgeId : undefined}
-          onMouseEnter={() => setHovered(true)}
-          onMouseLeave={() => setHovered(false)}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          // The heading only folds its pages, so it stays quieter than they are.
           className={cn(
             rowClass,
-            "group cursor-pointer text-left font-semibold",
-            (current || open) && "bg-sidebar-accent/55",
+            "group min-h-8 px-3 text-left text-xs font-semibold max-md:min-h-11",
+            current && !open
+              ? "text-brand-primary-ink"
+              : "text-muted-foreground",
           )}
         >
-          <span
-            className={cn(
-              "grid size-8 shrink-0 place-items-center rounded-lg",
-              current && !open && "bg-workspace-accent text-white",
-            )}
-          >
-            <WorkspaceNavigationIcon
-              icon={group.icon}
-              animatedIcon={workspaceAnimatedIcons.get(group.icon)}
-              animate={hovered || focused}
-            />
-          </span>
           <span className="min-w-0 flex-1 wrap-break-word">{label}</span>
           {count > 0 && (
             <NavigationBadge
@@ -199,12 +187,12 @@ function NavigationDisclosure({
           )}
           <ChevronRight
             aria-hidden
-            className="mr-1 size-4 shrink-0 text-muted-foreground transition-transform duration-(--duration-fast) group-aria-expanded:rotate-90 motion-reduce:transition-none"
+            className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-(--duration-fast) group-aria-expanded:rotate-90 motion-reduce:transition-none"
           />
         </Collapsible.Trigger>
       </WorkspaceSidebarHint>
       <Collapsible.Content>
-        <ul className="mt-1 ml-6 space-y-1 border-l border-sidebar-border pl-2 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150">
+        <ul className="mt-0.5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150">
           {children}
         </ul>
       </Collapsible.Content>
@@ -217,7 +205,6 @@ function NavigationLink({
   label,
   selected,
   collapsed,
-  nested,
   badge,
   onNavigate,
 }: {
@@ -225,7 +212,6 @@ function NavigationLink({
   label: string;
   selected: boolean;
   collapsed: boolean;
-  nested: boolean;
   badge?: NavigationBadges[string];
   onNavigate: () => void;
 }) {
@@ -259,27 +245,24 @@ function NavigationLink({
           onBlur={() => setFocused(false)}
           className={cn(
             rowClass,
-            "font-medium text-muted-foreground",
-            nested && "gap-2 pl-1",
+            "font-medium",
             collapsed && "justify-center px-0",
             selected &&
               "font-semibold text-brand-primary-ink hover:bg-transparent",
-            selected && collapsed && "bg-transparent",
           )}
         >
-          {selected && !collapsed && (
+          {selected && (
             <motion.span
               aria-hidden="true"
               layoutId="sidebar-active-pill"
               transition={reducedMotion ? { duration: 0 } : MOTION_SPRING}
-              className="sidebar-notch pointer-events-none -z-10"
+              className="pointer-events-none absolute inset-0 -z-10 rounded-xl bg-(--sidebar-current)"
             />
           )}
           <span
             className={cn(
-              "grid size-8 shrink-0 place-items-center rounded-lg transition-colors duration-(--duration-quick)",
-              selected &&
-                "rounded-full bg-workspace-accent text-white shadow-xs",
+              "grid size-8 shrink-0 place-items-center transition-colors duration-(--duration-quick)",
+              !selected && "text-muted-foreground",
             )}
           >
             <WorkspaceNavigationIcon

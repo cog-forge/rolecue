@@ -128,7 +128,7 @@ export function TransactionHistory({
   const formatDate = (date?: string) =>
     !date || date.startsWith("0001-01-01")
       ? "—"
-      : fmt.date(date, "transaction") || "—";
+      : fmt.date(date, "localDateTime") || "—";
 
   return (
     <section aria-labelledby={`${id}-heading`} className="min-w-0 space-y-4">

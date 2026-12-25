@@ -9,6 +9,7 @@ import {
   useEffect,
   useState,
   useSyncExternalStore,
+  useEffectEvent,
   type ComponentProps,
   type FormEvent,
   type MouseEvent,
@@ -92,8 +93,10 @@ function useDesktop() {
   );
 }
 
-// Posted salaries are whole VND amounts (tens of millions), so the steps are on that scale.
-const SALARY_STEPS = [10_000_000, 20_000_000, 30_000_000, 50_000_000];
+// US dollars, like the posted salaries.
+const SALARY_STEPS = [1_000, 2_000, 3_000, 5_000];
+// How long typing rests before the results follow it.
+const SEARCH_DELAY_MS = 400;
 
 const boardHref = (filters: BoardFilters) =>
   `${routes.jobs}${boardSearch(filters)}`;
@@ -108,6 +111,10 @@ function postingHref(id: string, filters: BoardFilters) {
 // is not re-rendered by the server and the current results stay visible while the next ones load.
 function pushFilters(filters: BoardFilters) {
   window.history.pushState(null, "", boardHref(filters));
+}
+// Typing rewrites the current entry, so Back does not walk through half-typed words.
+function replaceFilters(filters: BoardFilters) {
+  window.history.replaceState(null, "", boardHref(filters));
 }
 
 // A real link (open in new tab and copy link still work) whose plain click stays on the page.
@@ -193,10 +200,7 @@ export function JobBoard() {
     <section className="w-full space-y-6">
       <PageHeader title={t("title")} />
 
-      <FilterForm
-        key={`${filters.search}\n${filters.location}\n${filters.type}\n${filters.level}\n${filters.minSalary}\n${filters.posted}\n${filters.sort}`}
-        filters={filters}
-      />
+      <FilterForm filters={filters} total={loading || !page ? null : total} />
 
       {loading ? (
         <div
@@ -467,7 +471,14 @@ function PageLink({
 }
 
 const ALL_FILTER = "__all__";
-function FilterForm({ filters }: { filters: BoardFilters }) {
+function FilterForm({
+  filters,
+  total,
+}: {
+  filters: BoardFilters;
+  /** How many postings match, or null while that is unknown. */
+  total: number | null;
+}) {
   const employmentType = useEmploymentType();
   const t = useTranslations("candidate.jobBoard.filters");
   const fmt = useFormatters();
@@ -478,26 +489,51 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
   const locationTooLong = isFilterTooLong(location);
   const tooLong = searchTooLong || locationTooLong;
 
+  // The fields follow the address when something else changes it (Back, "Clear filters"), but not when the
+  // address is only catching up with what was typed here.
+  const [seen, setSeen] = useState(filters);
+  const [sent, setSent] = useState(filters);
+  if (seen.search !== filters.search || seen.location !== filters.location) {
+    setSeen(filters);
+    if (filters.search !== sent.search || filters.location !== sent.location) {
+      setSent(filters);
+      setSearch(filters.search);
+      setLocation(filters.location);
+    }
+  }
+
+  const typed = { search: search.trim(), location: location.trim() };
+  const waiting =
+    !tooLong &&
+    (typed.search !== sent.search || typed.location !== sent.location);
+  const applyTyped = useEffectEvent(() => {
+    const next = { ...filters, ...typed, page: 1 };
+    setSent(next);
+    replaceFilters(next);
+  });
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setTimeout(applyTyped, SEARCH_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [waiting, typed.search, typed.location]);
+
   const updateImmediate = (patch: Partial<BoardFilters>) => {
     // A draft over the API limit would be rejected with a 400; keep the last applied value for it.
-    pushFilters({
+    const next = {
       ...filters,
-      search: searchTooLong ? filters.search : search.trim(),
-      location: locationTooLong ? filters.location : location.trim(),
+      search: searchTooLong ? filters.search : typed.search,
+      location: locationTooLong ? filters.location : typed.location,
       ...patch,
       page: 1,
-    });
+    };
+    setSent(next);
+    pushFilters(next);
   };
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (tooLong) return;
-    pushFilters({
-      ...filters,
-      search: search.trim(),
-      location: location.trim(),
-      page: 1,
-    });
+    updateImmediate({});
   };
 
   return (
@@ -561,11 +597,13 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
 
         <Button
           type="submit"
-          className="h-10 shrink-0 cursor-pointer rounded-full px-6 disabled:cursor-not-allowed"
+          aria-label={t("submit")}
+          title={t("submit")}
+          className="h-10 shrink-0 cursor-pointer rounded-full disabled:cursor-not-allowed sm:w-10 sm:px-0"
           disabled={tooLong}
         >
           <Search className="size-4" aria-hidden />
-          {t("submit")}
+          <span className="sm:hidden">{t("submit")}</span>
         </Button>
       </div>
 
@@ -593,7 +631,7 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
       )}
 
       {/* Row 2: Structured filter pills adapting real RoleCue posting attributes */}
-      <div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted p-2.5">
+      <div className="flex flex-wrap items-center gap-2">
         <Select
           value={filters.level || ALL_FILTER}
           onValueChange={(value) =>
@@ -605,7 +643,7 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
           <SelectTrigger
             aria-label={t("level.label")}
             className={cn(
-              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-card text-xs font-medium data-[size=default]:h-9",
+              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-card text-sm font-medium data-[size=default]:h-9",
               filters.level &&
                 "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
             )}
@@ -631,7 +669,7 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
           <SelectTrigger
             aria-label={t("type.label")}
             className={cn(
-              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-card text-xs font-medium data-[size=default]:h-9",
+              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-card text-sm font-medium data-[size=default]:h-9",
               filters.type &&
                 "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
             )}
@@ -657,7 +695,7 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
           <SelectTrigger
             aria-label={t("salary.label")}
             className={cn(
-              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-card text-xs font-medium data-[size=default]:h-9",
+              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-card text-sm font-medium data-[size=default]:h-9",
               filters.minSalary &&
                 "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
             )}
@@ -669,7 +707,7 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
             <SelectItem value="1">{t("salary.disclosed")}</SelectItem>
             {SALARY_STEPS.map((step) => (
               <SelectItem key={step} value={String(step)}>
-                {t("salary.from", { amount: fmt.number(step) })}
+                {t("salary.from", { amount: fmt.usd(step) })}
               </SelectItem>
             ))}
           </SelectContent>
@@ -686,7 +724,7 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
           <SelectTrigger
             aria-label={t("posted.label")}
             className={cn(
-              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-card text-xs font-medium data-[size=default]:h-9",
+              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-card text-sm font-medium data-[size=default]:h-9",
               filters.posted &&
                 "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
             )}
@@ -703,29 +741,6 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
           </SelectContent>
         </Select>
 
-        <Select
-          value={filters.sort}
-          onValueChange={(value) =>
-            updateImmediate({ sort: value as BoardSort })
-          }
-        >
-          <SelectTrigger
-            aria-label={t("sort.label")}
-            className={cn(
-              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-card text-xs font-medium data-[size=default]:h-9",
-              filters.sort &&
-                filters.sort !== "newest" &&
-                "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
-            )}
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent position="popper" align="start">
-            <SelectItem value="newest">{t("sort.newest")}</SelectItem>
-            <SelectItem value="salary_desc">{t("sort.salary_desc")}</SelectItem>
-          </SelectContent>
-        </Select>
-
         {hasTextFilters(filters) && (
           <Button
             asChild
@@ -739,6 +754,38 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
             </FilterLink>
           </Button>
         )}
+      </div>
+
+      {/* What the filters found, next to them, with the order of the list on the far side. */}
+      <div className="flex min-h-9 flex-wrap items-center justify-between gap-3 pt-1">
+        <p
+          aria-live="polite"
+          className="font-heading text-lg leading-tight font-bold tabular-nums"
+        >
+          {total !== null && t("count", { count: total })}
+        </p>
+        <Select
+          value={filters.sort}
+          onValueChange={(value) =>
+            updateImmediate({ sort: value as BoardSort })
+          }
+        >
+          <SelectTrigger
+            aria-label={t("sort.label")}
+            className={cn(
+              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-card text-sm font-medium data-[size=default]:h-9",
+              filters.sort &&
+                filters.sort !== "newest" &&
+                "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
+            )}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent position="popper" align="start">
+            <SelectItem value="newest">{t("sort.newest")}</SelectItem>
+            <SelectItem value="salary_desc">{t("sort.salary_desc")}</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
     </form>
   );

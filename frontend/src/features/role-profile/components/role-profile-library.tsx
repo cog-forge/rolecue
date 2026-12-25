@@ -140,6 +140,7 @@ export function RoleProfileLibrary() {
       className: "px-3 py-2 whitespace-normal sm:px-5",
       cell: (profile) => (
         <Link
+          data-row-link
           href={routes.roleProfiles.detail(profile.id)}
           title={profile.title}
           className="group flex min-h-11 flex-col justify-center rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -172,8 +173,7 @@ export function RoleProfileLibrary() {
       id: "created",
       header: t("library.columns.created"),
       headerClassName: "hidden w-36 md:table-cell lg:w-44",
-      className:
-        "hidden text-xs text-muted-foreground tabular-nums md:table-cell",
+      className: "hidden text-muted-foreground tabular-nums md:table-cell",
       cell: (profile) => (
         <time dateTime={profile.createdAt}>
           {fmt.date(profile.createdAt, "dayMonthYear")}

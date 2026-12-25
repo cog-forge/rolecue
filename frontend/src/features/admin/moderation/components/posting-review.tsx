@@ -65,15 +65,13 @@ type DetailsTranslator = ReturnType<
   typeof useTranslations<"admin.moderation.review.details">
 >;
 
-// Units and currency aren't defined in the schema yet, so numbers are shown as stored.
 function salary(posting: ReviewPosting, fmt: Formatters, t: DetailsTranslator) {
   const { salary_min: min, salary_max: max } = posting;
   if (min === null && max === null) return null;
-  if (min !== null && max !== null)
-    return t("salaryRange", { min: fmt.number(min), max: fmt.number(max) });
+  if (min !== null && max !== null) return fmt.usd(min, max);
   return min !== null
-    ? t("salaryFrom", { amount: fmt.number(min) })
-    : t("salaryUpTo", { amount: fmt.number(max!) });
+    ? t("salaryFrom", { amount: fmt.usd(min) })
+    : t("salaryUpTo", { amount: fmt.usd(max!) });
 }
 
 export function PostingReview({

@@ -1,4 +1,5 @@
 "use client";
+import { NextPractice } from "@/features/roadmap/components/next-practice";
 import { SessionRoadmapResult } from "@/features/roadmap/components/session-roadmap-result";
 import { ErrorState } from "@/components/ui/error-state";
 
@@ -205,6 +206,12 @@ export function ReportOverview({ reportId }: { reportId: string }) {
               }
               retryingEvaluation={retryEvaluation.isPending}
               retryEvaluationError={retryErrorMessage}
+              next={
+                query.data.type === "practice" &&
+                !query.data.injection_flagged ? (
+                  <NextPractice sessionId={reportId} />
+                ) : undefined
+              }
             />
           </GradeColoursContext.Provider>
           {query.data.type === "practice" &&

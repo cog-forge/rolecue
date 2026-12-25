@@ -399,9 +399,9 @@
           "internship": "Internship",
           "freelance": "Freelance"
         },
-        "salaryMin": "Minimum salary",
+        "salaryMin": "Minimum salary (USD)",
         "salaryMinPlaceholder": "e.g. 2000",
-        "salaryMax": "Maximum salary",
+        "salaryMax": "Maximum salary (USD)",
         "salaryMaxPlaceholder": "e.g. 3500",
         "interviewDuration": "Interview time limit (minutes)",
         "durationRange": "1 to {max} minutes",

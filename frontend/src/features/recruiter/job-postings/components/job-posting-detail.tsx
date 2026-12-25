@@ -86,6 +86,7 @@ import { WithdrawReviewDialog } from "./withdraw-review-dialog";
 import { RecruiterGoalIntelligencePanel } from "@/features/analytics/components/recruiter-goal-intelligence-panel";
 import { PreFlightReadinessCard } from "@/features/analytics/components/preflight-readiness-card";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { salaryText } from "@/features/job-board/utils/format";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useEmploymentType } from "@/lib/i18n/employment-type";
 
@@ -906,10 +907,8 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
   const [jdExpanded, setJdExpanded] = useState(false);
 
   const notSet = tCommon("labels.notSet");
-  const salaryValue =
-    posting.salary_min === null && posting.salary_max === null
-      ? notSet
-      : `${posting.salary_min !== null ? fmt.number(posting.salary_min) : "…"} – ${posting.salary_max !== null ? fmt.number(posting.salary_max) : "…"}`;
+  const salaryBoard = useTranslations("candidate.jobBoard");
+  const salaryValue = salaryText(posting, fmt, salaryBoard) ?? notSet;
 
   const requiredReqs = posting.requirements.filter(
     (row) => row.type === "required",

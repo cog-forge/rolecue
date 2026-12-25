@@ -110,7 +110,7 @@ describe("JobPostingDetail", () => {
     expect(company).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.getByText("Hanoi")).toBeInTheDocument();
     expect(screen.getByText("Mid-level")).toBeInTheDocument();
-    expect(screen.getByText("10,000,000 – 20,000,000")).toBeInTheDocument();
+    expect(screen.getByText("$10,000,000 – $20,000,000")).toBeInTheDocument();
     expect(screen.getByText("30 minutes")).toBeInTheDocument();
   });
 

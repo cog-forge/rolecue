@@ -399,9 +399,9 @@
           "internship": "Thực tập",
           "freelance": "Làm việc tự do"
         },
-        "salaryMin": "Lương tối thiểu",
+        "salaryMin": "Lương tối thiểu (USD)",
         "salaryMinPlaceholder": "VD: 2000",
-        "salaryMax": "Lương tối đa",
+        "salaryMax": "Lương tối đa (USD)",
         "salaryMaxPlaceholder": "VD: 3500",
         "interviewDuration": "Giới hạn thời gian phỏng vấn (phút)",
         "durationRange": "1 đến {max} phút",

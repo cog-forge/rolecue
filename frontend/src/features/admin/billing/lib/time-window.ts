@@ -1,3 +1,4 @@
+import type { AppLocale } from "@/lib/i18n/config";
 import type { useTranslations } from "next-intl";
 import { formatDateOnly } from "./format";
 
@@ -164,12 +165,14 @@ export function resolveTimeWindow(
 export function timeWindowLabel(
   window: TimeWindow,
   t: TimeWindowTranslator,
+  locale?: AppLocale,
 ): string {
   if (window.preset !== "custom") return t(`presets.${window.preset}`);
   const { from, to } = window;
-  if (from && to) return `${formatDateOnly(from)} – ${formatDateOnly(to)}`;
-  if (from) return t("fromDate", { date: formatDateOnly(from) });
-  if (to) return t("untilDate", { date: formatDateOnly(to) });
+  if (from && to)
+    return `${formatDateOnly(from, locale)} – ${formatDateOnly(to, locale)}`;
+  if (from) return t("fromDate", { date: formatDateOnly(from, locale) });
+  if (to) return t("untilDate", { date: formatDateOnly(to, locale) });
   return t("presets.all");
 }
 
