@@ -3,7 +3,13 @@
 import { useTranslations } from "next-intl";
 import { usePriceCopyValues } from "@/lib/pricing/use-public-prices";
 
-const articleIds = ["practice", "recruitment", "avatar"] as const;
+const articleIds = [
+  "practice",
+  "recruitment",
+  "avatar",
+  "bank",
+  "market",
+] as const;
 
 // The numbered articles of the Pricing page. A client component because the coin prices in their copy are read
 // live from the API instead of being typed into the translations.

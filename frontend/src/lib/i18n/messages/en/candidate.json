@@ -545,7 +545,7 @@
       "answers": "The answers you gave are submitted and evaluated. Questions you haven't answered count as 0.",
       "practice": "The coins for this practice are not refunded.",
       "recruitment": "This counts as your interview for this application. Your recording is uploaded as usual.",
-      "disconnect": "If your connection drops, that is not leaving: reconnect to continue where you were.",
+      "disconnect": "If your connection drops, that is not leaving: reconnect soon to continue where you were. The interview ends by itself if you stay away too long.",
       "stay": "Keep interviewing",
       "confirm": "Leave and submit",
       "submitting": "Submitting…"
@@ -1378,8 +1378,8 @@
       "cancelled": "Payment was cancelled. No coins were credited.",
       "failedTitle": "Payment Unsuccessful",
       "unverifiedTitle": "Unable to Verify Payment",
-      "failedOrder": "We could not verify payment for Order #{code}. If you were charged, please contact support with your order code.",
-      "failed": "We could not verify your payment. Return with a valid order code or contact support if you were charged."
+      "failedOrder": "We could not verify payment for Order #{code}. If you were charged, <contact>contact support</contact> with your order code.",
+      "failed": "We could not verify your payment. Return with a valid order code, or <contact>contact support</contact> if you were charged."
     }
   },
   "applications": {

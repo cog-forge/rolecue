@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "next-intl";
+import { routes } from "@/config/routes";
 import type { Transaction } from "../schemas/wallet-schema";
 
 export const MAX_PENDING_POLLS = 5;
@@ -37,6 +39,15 @@ export function PaymentStatusBanner({
   verification,
 }: PaymentStatusBannerProps) {
   const t = useTranslations("candidate.billing.paymentBanner");
+  // The support address is written once, in the contact section of the Terms.
+  const contact = (chunks: ReactNode) => (
+    <Link
+      href={`${routes.terms}#contact`}
+      className="font-medium underline underline-offset-4"
+    >
+      {chunks}
+    </Link>
+  );
   const searchParams = useSearchParams();
   const [dismissed, setDismissed] = useState<{
     key: string;
@@ -342,7 +353,9 @@ export function PaymentStatusBanner({
               : t("unverifiedTitle")}
           </p>
           <p className="text-sm opacity-90">
-            {orderCode ? t("failedOrder", { code: orderCode }) : t("failed")}
+            {orderCode
+              ? t.rich("failedOrder", { code: orderCode, contact })
+              : t.rich("failed", { contact })}
           </p>
           {validCode && !result && (
             <Button

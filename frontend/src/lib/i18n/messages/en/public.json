@@ -140,7 +140,7 @@
         },
         "free": {
           "question": "Can I start for free?",
-          "answer": "Creating an account is free. Starting a practice session costs {practice, plural, one {# coin} other {# coins}}."
+          "answer": "Creating an account is free. Starting a practice session costs {practice, plural, =0 {nothing} one {# coin} other {# coins}}."
         }
       }
     },
@@ -162,23 +162,27 @@
     "terms": "Terms",
     "postingPolicy": "Job Posting Policy",
     "pricingTitle": "Coins for the work you do.",
-    "pricingIntro": "Use a personal wallet for interview practice, recruitment slots and avatar storage. Choose a coin package when you need it.",
+    "pricingIntro": "Use the coins in your wallet to practice interviews, fund recruitment slots, add avatar or question storage, and buy avatars. Choose a coin package when you need it.",
     "privacyTitle": "Privacy Policy",
     "privacyIntro": "What RoleCue keeps about you, who can see it, what AI does with it and when it is deleted.",
     "termsTitle": "Terms of Service",
     "termsIntro": "What you agree to when you use RoleCue to practice interviews, apply for jobs or hire.",
     "catalogEyebrow": "Coin packages",
     "catalogTitle": "Add coins to your wallet.",
-    "catalogIntro": "Available packages and prices come from the current RoleCue catalog. Sign in to purchase from your wallet.",
+    "catalogIntro": "Sign in to see the coin packages and their prices in VND.",
     "accountCta": "Sign in to your account",
     "pricingSectionLabel": "How coins are used",
     "pricingSectionTitle": "A clear cost at each step.",
-    "practiceTitle": "Practice · {practice, plural, one {# coin} other {# coins}}",
-    "practiceBody": "A practice session costs {practice, plural, one {# coin} other {# coins}} when it starts. Returning to the same active session does not incur another charge.",
+    "practiceTitle": "Practice · {practice, plural, =0 {free} one {# coin} other {# coins}}",
+    "practiceBody": "A practice session costs {practice, plural, =0 {nothing} one {# coin, charged when it starts} other {# coins, charged when it starts}}. Coming back to the same session after a lost connection costs nothing more. A session ends by itself if you stay away too long, and starting again counts as a new session.",
     "recruitmentTitle": "Recruitment · {interviewSlot, plural, one {# coin} other {# coins}} per slot",
-    "recruitmentBody": "Recruiters fund interview slots at {interviewSlot, plural, one {# coin} other {# coins}} each. A candidate uses a prepaid slot when their recruitment interview starts; the candidate is not charged. Eligible unused slots are returned as coins to the recruiter’s wallet when the posting closes completely.",
+    "recruitmentBody": "Recruiters fund interview slots in advance at {interviewSlot, plural, one {# coin} other {# coins}} each; candidates pay nothing. Every approved CV holds one slot. Slots in which no candidate started an interview are returned to the wallet automatically, at the price paid. This happens once the posting has stopped taking applications, nobody is still waiting to interview, and the recruiter has decided on everyone who was interviewed.",
     "avatarTitle": "Avatar storage · {avatarSlot, plural, one {# coin} other {# coins}} per slot",
-    "avatarBody": "An additional avatar storage slot costs {avatarSlot, plural, one {# coin} other {# coins}}. Creating an avatar has no separate generation fee when a storage slot is available.",
+    "avatarBody": "Each extra avatar storage slot costs {avatarSlot, plural, one {# coin} other {# coins}}. It does not expire and is not refundable. Creating an avatar is free while you have a storage slot.",
+    "bankTitle": "Question Bank · 1 coin for 100 questions",
+    "bankBody": "For recruiters: 1 coin adds room for 100 questions for 30 days and is not refundable. If your bank is over its limit when that ends, the newest questions are archived after 14 days and deleted 30 days later. RoleCue warns you before this happens.",
+    "marketTitle": "Avatar marketplace · price set by the seller",
+    "marketBody": "Avatars are bought and sold for coins and are for use inside RoleCue only. The seller receives the full price; RoleCue takes no fee. Completed purchases are not refunded.",
     "catalogSignIn": "Sign in and complete your account setup to see current packages and prices in your wallet."
   },
   "postingPolicy": {
@@ -210,7 +214,7 @@
     "onThisPage": "On this page",
     "contactTitle": "Contact and changes",
     "contactEmail": "Send questions, complaints or requests about your data to <email></email>.",
-    "contactMissing": "If your account is locked, the email about it includes a support address you can reply to.",
+    "contactMissing": "There is no public support address yet. If your account is locked, you can reply to the email about it.",
     "changes": "When the text changes, the version and the date at the top of this page change with it."
   },
   "terms": {
@@ -242,16 +246,17 @@
     "coins": {
       "title": "Coins",
       "use": "Coins work only inside RoleCue and cannot be exchanged for money.",
-      "prices": "A practice session costs {practice, plural, one {# coin} other {# coins}}. A recruitment interview slot costs {interviewSlot, plural, one {# coin} other {# coins}}, paid by the recruiter; candidates pay nothing. Each extra avatar storage slot costs {avatarSlot, plural, one {# coin} other {# coins}}.",
-      "unused": "When a posting closes completely, its unused interview slots are returned as coins.",
-      "spent": "Coins you have spent are not returned if you change your mind or leave an interview unfinished. If you lost coins because of a RoleCue error, an administrator can check it and add them back.",
-      "deletion": "Deleting your account also deletes the coins left in your wallet."
+      "prices": "A practice session costs {practice, plural, =0 {nothing} one {# coin} other {# coins}}. A recruitment interview slot costs {interviewSlot, plural, one {# coin} other {# coins}}, paid by the recruiter; candidates pay nothing. Each extra avatar storage slot costs {avatarSlot, plural, one {# coin} other {# coins}}. Extra Question Bank room is bought for a limited period. All prices are on the <pricing>Pricing</pricing> page; a price change applies only to later purchases.",
+      "unused": "Interview slots in which no candidate started an interview are returned as coins automatically. This happens once the posting has stopped taking applications, nobody is still waiting to interview, and the recruiter has decided on everyone who was interviewed.",
+      "spent": "Coins you have spent are not returned if you change your mind, if an interview is left unfinished or interrupted, or for avatars, avatar storage and question storage you bought. If you lost coins because of a RoleCue error, contact us; an administrator can check it and add them back.",
+      "topUp": "When you add coins, transfer the exact amount of the order while the order is open. A paid order cannot be changed back into money.",
+      "deletion": "Deleting your account also removes the coins left in your wallet. The coin transaction history is kept for reconciliation, under the old account ID."
     },
     "avatar": {
       "title": "Avatars",
-      "inside": "Avatars are bought and sold for coins and are <strong>for use inside RoleCue only</strong>. Do not sell or use them anywhere else.",
+      "inside": "Avatars are bought and sold <strong>only for coins, and only for use inside RoleCue</strong>. Do not sell or use them anywhere else.",
       "rights": "Only create or upload an avatar from your own image, or from the image of someone who has given you permission.",
-      "review": "An administrator reviews every avatar before it goes on sale and can suspend a listing that breaks these terms."
+      "review": "An administrator reviews every avatar before it goes on sale and can permanently stop the sale of one that breaks these terms. People who already bought it can keep using it."
     },
     "prohibited": {
       "title": "What is not allowed",
@@ -353,8 +358,8 @@
     },
     "rights": {
       "title": "Your choices",
-      "export": "Download a copy of your data in <settings>Settings</settings>.",
-      "deletion": "Delete your account in <settings>Settings</settings>. Your profile, applications, answers, recordings and files are deleted with it and cannot be restored.",
+      "export": "Download a copy of your data in <settings>Settings</settings>. The copy does not include your coin wallet or avatars yet.",
+      "deletion": "Delete your account in <settings>Settings</settings>. Your profile, applications, answers, recordings and files are deleted with it and cannot be restored. Avatars you sold stay with their buyers, and the coin transaction history is kept under the old account ID.",
       "recruiter": "Recruiters cannot delete their account while they have an open posting or any application on their postings.",
       "recording": "You can decline to be recorded. The recruitment interview then does not start and nothing is recorded."
     }

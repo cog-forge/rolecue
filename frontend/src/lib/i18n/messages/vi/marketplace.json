@@ -50,7 +50,7 @@
   "description": "Giới thiệu avatar",
   "noDescription": "Người tạo chưa thêm mô tả.",
   "buy": "Mua với {price}",
-  "coinsOnly": "Thanh toán bằng xu. Giao dịch xu là cuối cùng, không hoàn tiền và không đổi thành tiền mặt.",
+  "coinsOnly": "Thanh toán bằng xu. Mua rồi thì không hoàn xu, và xu không đổi thành tiền mặt.",
   "inventory": "Mở bộ sưu tập",
   "capacity": "Chỗ trống trong kho",
   "balance": "Số dư xu",

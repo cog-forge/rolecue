@@ -38,13 +38,13 @@ function mount(ui: React.ReactElement, locale: AppLocale = "en") {
 beforeEach(() => mocks.get.mockReset());
 
 describe("pricing copy", () => {
-  it("shows the old fixed prices until the live ones arrive", async () => {
+  it("shows the default prices until the live ones arrive", async () => {
     let arrive: (value: unknown) => void = () => {};
     mocks.get.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
     mount(<PricingArticles />);
     expect(screen.getByText("Practice · 5 coins")).toBeInTheDocument();
     expect(
-      screen.getByText("Recruitment · 1 coin per slot"),
+      screen.getByText("Recruitment · 5 coins per slot"),
     ).toBeInTheDocument();
     expect(
       screen.getByText("Avatar storage · 1 coin per slot"),
@@ -61,12 +61,32 @@ describe("pricing copy", () => {
     expect(screen.getByText("Recruitment · 2 coins per slot")).toBeVisible();
     expect(screen.getByText("Avatar storage · 1 coin per slot")).toBeVisible();
     expect(
-      screen.getByText(/A practice session costs 7 coins when it starts/),
+      screen.getByText(
+        /A practice session costs 7 coins, charged when it starts/,
+      ),
     ).toBeVisible();
     expect(
-      screen.getByText(/Recruiters fund interview slots at 2 coins each/),
+      screen.getByText(
+        /Recruiters fund interview slots in advance at 2 coins each/,
+      ),
     ).toBeVisible();
     expect(screen.queryByText(/\b5 coins\b/)).toBeNull();
+  });
+
+  it("says free, not 0 coins, when an Admin makes practice free", async () => {
+    prices(0, 2, 1);
+    mount(
+      <>
+        <PricingArticles />
+        <FaqAnswer id="free" />
+      </>,
+      "vi",
+    );
+    expect(await screen.findByText("Luyện tập · miễn phí")).toBeVisible();
+    expect(
+      screen.getByText(/Bắt đầu một buổi luyện tập không mất xu/),
+    ).toBeVisible();
+    expect(screen.queryByText(/\b0 xu\b/)).toBeNull();
   });
 
   it("states the practice price in the terms and the FAQ too", async () => {

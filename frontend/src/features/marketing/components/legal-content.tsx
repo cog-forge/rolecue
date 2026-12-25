@@ -23,7 +23,7 @@ const sections = {
     ["account", ["truthful", "control"]],
     ["interview", ["ai", "scores", "practice", "recruitment", "decision"]],
     ["recruiter", ["policy", "candidateData", "responsibility"]],
-    ["coins", ["use", "prices", "unused", "spent", "deletion"]],
+    ["coins", ["use", "prices", "topUp", "unused", "spent", "deletion"]],
     ["avatar", ["inside", "rights", "review"]],
     ["prohibited", ["identity", "cheating", "data", "system"]],
     ["violations", ["actions", "posting", "lock"]],
@@ -74,6 +74,7 @@ export function LegalContent({
     policy: link(routes.postingPolicy),
     privacy: link(routes.privacy),
     settings: link(routes.settings),
+    pricing: link(routes.pricing),
     strong: (chunks: React.ReactNode) => (
       <strong className="font-semibold text-(--rolecue-ink)">{chunks}</strong>
     ),

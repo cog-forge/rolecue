@@ -545,7 +545,7 @@
       "answers": "Các câu trả lời bạn đã đưa ra sẽ được nộp và chấm điểm. Những câu chưa trả lời tính 0 điểm.",
       "practice": "Số xu của buổi luyện tập này không được hoàn lại.",
       "recruitment": "Buổi này được tính là buổi phỏng vấn của đơn ứng tuyển. Bản ghi hình vẫn được tải lên như bình thường.",
-      "disconnect": "Nếu mất kết nối thì không tính là rời phòng: hãy kết nối lại để tiếp tục từ chỗ đang dở.",
+      "disconnect": "Nếu mất kết nối thì không tính là rời phòng: hãy kết nối lại sớm để tiếp tục từ chỗ đang dở. Buổi phỏng vấn tự kết thúc nếu bạn vắng mặt quá lâu.",
       "stay": "Tiếp tục phỏng vấn",
       "confirm": "Rời phòng và nộp bài",
       "submitting": "Đang nộp…"
@@ -1378,8 +1378,8 @@
       "cancelled": "Thanh toán đã bị hủy. Không có xu nào được cộng.",
       "failedTitle": "Thanh toán không thành công",
       "unverifiedTitle": "Không thể xác minh thanh toán",
-      "failedOrder": "Chúng tôi không thể xác minh thanh toán cho đơn hàng #{code}. Nếu bạn đã bị trừ tiền, vui lòng liên hệ bộ phận hỗ trợ kèm mã đơn hàng.",
-      "failed": "Chúng tôi không thể xác minh thanh toán của bạn. Hãy quay lại với mã đơn hàng hợp lệ hoặc liên hệ bộ phận hỗ trợ nếu bạn đã bị trừ tiền."
+      "failedOrder": "Chúng tôi không thể xác minh thanh toán cho đơn hàng #{code}. Nếu bạn đã bị trừ tiền, hãy <contact>liên hệ hỗ trợ</contact> kèm mã đơn hàng.",
+      "failed": "Chúng tôi không thể xác minh thanh toán của bạn. Hãy quay lại với mã đơn hàng hợp lệ, hoặc <contact>liên hệ hỗ trợ</contact> nếu bạn đã bị trừ tiền."
     }
   },
   "applications": {

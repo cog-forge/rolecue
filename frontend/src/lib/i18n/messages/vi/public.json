@@ -140,7 +140,7 @@
         },
         "free": {
           "question": "Tôi có thể bắt đầu miễn phí không?",
-          "answer": "Tạo tài khoản miễn phí. Bắt đầu một buổi luyện tập tốn {practice} xu."
+          "answer": "Tạo tài khoản miễn phí. Bắt đầu một buổi luyện tập {practice, plural, =0 {không mất xu} other {tốn # xu}}."
         }
       }
     },
@@ -162,23 +162,27 @@
     "terms": "Điều khoản",
     "postingPolicy": "Chính sách đăng tin",
     "pricingTitle": "Xu cho từng nhu cầu.",
-    "pricingIntro": "Dùng ví cá nhân để luyện phỏng vấn, cấp lượt tuyển dụng và lưu avatar. Chọn gói xu khi bạn cần.",
+    "pricingIntro": "Dùng xu trong ví để luyện phỏng vấn, cấp lượt tuyển dụng, thêm chỗ lưu avatar hoặc câu hỏi, và mua avatar. Chọn gói xu khi bạn cần.",
     "privacyTitle": "Chính sách bảo mật",
     "privacyIntro": "RoleCue lưu dữ liệu gì của bạn, ai xem được, AI dùng vào việc gì và khi nào dữ liệu bị xóa.",
     "termsTitle": "Điều khoản dịch vụ",
     "termsIntro": "Những điều bạn đồng ý khi dùng RoleCue để luyện phỏng vấn, ứng tuyển hoặc tuyển dụng.",
     "catalogEyebrow": "Gói xu",
     "catalogTitle": "Nạp xu vào ví.",
-    "catalogIntro": "Gói và giá hiển thị từ danh mục hiện tại của RoleCue. Đăng nhập để mua xu trong ví của bạn.",
+    "catalogIntro": "Đăng nhập để xem các gói xu và giá bằng VND.",
     "accountCta": "Đăng nhập tài khoản",
     "pricingSectionLabel": "Cách dùng xu",
     "pricingSectionTitle": "Chi phí rõ ràng ở từng bước.",
-    "practiceTitle": "Luyện tập · {practice} xu",
-    "practiceBody": "Một buổi luyện tập tốn {practice} xu khi bắt đầu. Quay lại cùng buổi đang diễn ra không bị trừ thêm.",
+    "practiceTitle": "Luyện tập · {practice, plural, =0 {miễn phí} other {# xu}}",
+    "practiceBody": "Một buổi luyện tập {practice, plural, =0 {không mất xu} other {tốn # xu, trừ khi bắt đầu}}. Mất kết nối rồi quay lại cùng buổi đó thì không mất thêm xu. Buổi luyện tập tự kết thúc nếu bạn rời đi quá lâu, và mở buổi mới được tính như một lần luyện tập khác.",
     "recruitmentTitle": "Tuyển dụng · {interviewSlot} xu mỗi lượt",
-    "recruitmentBody": "Nhà tuyển dụng cấp trước lượt phỏng vấn với giá {interviewSlot} xu mỗi lượt. Ứng viên sử dụng một lượt khi bắt đầu phỏng vấn tuyển dụng và không bị trừ xu. Các lượt chưa dùng đủ điều kiện được hoàn bằng xu vào ví nhà tuyển dụng khi tin tuyển dụng đóng hoàn toàn.",
+    "recruitmentBody": "Nhà tuyển dụng nạp trước lượt phỏng vấn, {interviewSlot} xu mỗi lượt; ứng viên không mất xu. Mỗi CV được duyệt giữ một lượt. Lượt chưa có ứng viên bắt đầu phỏng vấn được tự động hoàn vào ví theo đúng giá lúc nạp. Việc hoàn diễn ra khi tin đã ngừng nhận đơn, không còn ai chờ phỏng vấn và nhà tuyển dụng đã quyết định xong mọi ứng viên đã phỏng vấn.",
     "avatarTitle": "Lưu avatar · {avatarSlot} xu mỗi chỗ",
-    "avatarBody": "Mỗi chỗ lưu avatar bổ sung có giá {avatarSlot} xu. Khi còn chỗ lưu, việc tạo avatar không có phí tạo riêng.",
+    "avatarBody": "Mỗi chỗ lưu avatar mua thêm có giá {avatarSlot} xu, dùng lâu dài và không hoàn lại. Tạo avatar khi còn chỗ lưu thì không mất phí.",
+    "bankTitle": "Ngân hàng câu hỏi · 1 xu cho 100 câu",
+    "bankBody": "Dành cho nhà tuyển dụng: 1 xu thêm chỗ lưu 100 câu hỏi trong 30 ngày, không hoàn lại. Hết hạn mà ngân hàng vượt giới hạn, các câu mới nhất bị lưu trữ sau 14 ngày rồi bị xóa sau 30 ngày nữa. RoleCue báo trước khi việc đó xảy ra.",
+    "marketTitle": "Chợ avatar · giá do người bán đặt",
+    "marketBody": "Avatar được mua bán bằng xu và chỉ dùng trong RoleCue. Người bán nhận đủ số xu, RoleCue không thu phí. Giao dịch đã xong thì không hoàn xu.",
     "catalogSignIn": "Đăng nhập và hoàn tất thiết lập tài khoản để xem gói và giá hiện tại trong ví."
   },
   "postingPolicy": {
@@ -210,13 +214,13 @@
     "onThisPage": "Trong trang này",
     "contactTitle": "Liên hệ và thay đổi",
     "contactEmail": "Gửi câu hỏi, khiếu nại hoặc yêu cầu về dữ liệu của bạn tới <email></email>.",
-    "contactMissing": "Nếu tài khoản của bạn bị khóa, email thông báo có địa chỉ hỗ trợ để bạn phản hồi.",
+    "contactMissing": "Hiện chưa có địa chỉ hỗ trợ công khai. Nếu tài khoản của bạn bị khóa, bạn có thể trả lời email thông báo.",
     "changes": "Khi nội dung thay đổi, số phiên bản và ngày hiệu lực ở đầu trang này cũng thay đổi."
   },
   "terms": {
     "about": {
       "title": "RoleCue là gì",
-      "capstone": "RoleCue là đồ án tốt nghiệp của một nhóm sinh viên, <strong>chưa phải dịch vụ thương mại</strong>.",
+      "capstone": "RoleCue là đồ án tốt nghiệp của một nhóm sinh viên, <strong>không phải dịch vụ thương mại</strong>.",
       "tools": "RoleCue giúp ứng viên luyện phỏng vấn và giúp nhà tuyển dụng sàng lọc ứng viên bằng buổi phỏng vấn với AI.",
       "notBroker": "RoleCue không phải đơn vị dịch vụ việc làm, không môi giới việc làm và không tham gia các bước tuyển dụng sau buổi phỏng vấn."
     },
@@ -242,16 +246,17 @@
     "coins": {
       "title": "Xu",
       "use": "Xu chỉ dùng trong RoleCue và không đổi lại thành tiền.",
-      "prices": "Một buổi luyện tập tốn {practice} xu. Một lượt phỏng vấn tuyển dụng tốn {interviewSlot} xu, do nhà tuyển dụng trả; ứng viên không mất xu. Mỗi chỗ lưu avatar thêm tốn {avatarSlot} xu.",
-      "unused": "Khi tin tuyển dụng đóng hoàn toàn, các lượt phỏng vấn chưa dùng được trả lại thành xu.",
-      "spent": "Xu đã dùng không được trả lại khi bạn đổi ý hoặc bỏ dở buổi phỏng vấn. Nếu bạn mất xu do lỗi của RoleCue, quản trị viên có thể kiểm tra và cộng lại xu.",
-      "deletion": "Khi bạn xóa tài khoản, số xu còn lại bị xóa theo."
+      "prices": "Một buổi luyện tập {practice, plural, =0 {không mất xu} other {tốn # xu}}. Một lượt phỏng vấn tuyển dụng tốn {interviewSlot} xu, do nhà tuyển dụng trả; ứng viên không mất xu. Mỗi chỗ lưu avatar thêm tốn {avatarSlot} xu. Chỗ lưu thêm trong Ngân hàng câu hỏi có thời hạn. Giá đầy đủ ở trang <pricing>Bảng giá</pricing>; khi giá đổi, giá mới chỉ áp dụng cho lần mua sau.",
+      "unused": "Lượt phỏng vấn chưa có ứng viên bắt đầu được tự động hoàn thành xu. Việc hoàn diễn ra khi tin đã ngừng nhận đơn, không còn ai chờ phỏng vấn và nhà tuyển dụng đã quyết định xong mọi ứng viên đã phỏng vấn.",
+      "spent": "Xu đã dùng không được trả lại khi bạn đổi ý, bỏ dở hoặc bị gián đoạn buổi phỏng vấn, hay khi mua avatar, chỗ lưu avatar và chỗ lưu câu hỏi. Nếu bạn mất xu do lỗi của RoleCue, hãy liên hệ với chúng tôi; quản trị viên có thể kiểm tra và cộng lại xu.",
+      "topUp": "Khi nạp xu, hãy chuyển đúng số tiền của đơn trong thời gian đơn còn hiệu lực. Đơn đã thanh toán không đổi lại thành tiền.",
+      "deletion": "Khi bạn xóa tài khoản, số xu còn lại mất theo. Lịch sử giao dịch xu được giữ lại để đối soát, gắn với mã tài khoản cũ."
     },
     "avatar": {
       "title": "Avatar",
       "inside": "Avatar chỉ được mua bán bằng xu và <strong>chỉ dùng trong RoleCue</strong>. Không được bán hoặc dùng avatar bên ngoài RoleCue.",
       "rights": "Chỉ tạo hoặc tải lên avatar từ hình ảnh của chính bạn, hoặc của người đã cho phép bạn.",
-      "review": "Quản trị viên duyệt avatar trước khi được bán và có thể tạm ngưng bán avatar vi phạm."
+      "review": "Quản trị viên duyệt avatar trước khi được bán và có thể ngừng bán vĩnh viễn avatar vi phạm. Người đã mua vẫn dùng được avatar đó."
     },
     "prohibited": {
       "title": "Những việc không được làm",
@@ -353,8 +358,8 @@
     },
     "rights": {
       "title": "Quyền của bạn",
-      "export": "Tải một bản sao dữ liệu của bạn trong <settings>Cài đặt</settings>.",
-      "deletion": "Xóa tài khoản trong <settings>Cài đặt</settings>. Hồ sơ, đơn ứng tuyển, câu trả lời, bản ghi và các tệp của bạn bị xóa theo và không khôi phục được.",
+      "export": "Tải một bản sao dữ liệu của bạn trong <settings>Cài đặt</settings>. Bản sao chưa gồm ví xu và avatar.",
+      "deletion": "Xóa tài khoản trong <settings>Cài đặt</settings>. Hồ sơ, đơn ứng tuyển, câu trả lời, bản ghi và các tệp của bạn bị xóa theo và không khôi phục được. Avatar bạn đã bán vẫn thuộc về người mua, và lịch sử giao dịch xu được giữ lại với mã tài khoản cũ.",
       "recruiter": "Nhà tuyển dụng chưa xóa được tài khoản khi còn tin đang mở hoặc còn đơn ứng tuyển trên tin của mình.",
       "recording": "Bạn có thể không đồng ý ghi hình. Khi đó buổi phỏng vấn tuyển dụng không bắt đầu và không có gì được ghi lại."
     }
