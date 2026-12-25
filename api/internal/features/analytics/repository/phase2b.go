@@ -39,11 +39,13 @@ func (r *Repository) ReusableBankCalibrationRaw(ctx context.Context, recruiterID
 			WHERE owner_id = $1 AND is_active
 		),
 		valid_interviews AS (
-			SELECT id, candidate_id
-			FROM public.interviews
-			WHERE completed_at IS NOT NULL
-			  AND evaluation_status = 'completed'
-			  AND NOT injection_flagged
+			SELECT i.id, COALESCE(rp.candidate_id, a.candidate_id) AS candidate_id
+			FROM public.interviews i
+			LEFT JOIN public.role_profiles rp ON rp.id = i.role_profile_id
+			LEFT JOIN public.applications a ON a.id = i.application_id
+			WHERE i.completed_at IS NOT NULL
+			  AND i.evaluation_status = 'completed'
+			  AND NOT i.injection_flagged
 		),
 		core_turns AS (
 			SELECT

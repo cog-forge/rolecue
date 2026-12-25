@@ -830,13 +830,13 @@ func (r *Repository) AnonymizedQuestionHealth(ctx context.Context, postingID uui
 			cq.id,
 			cq.content,
 			cq.difficulty,
-			COUNT(DISTINCT i.candidate_id)::int AS sample_count,
-			CASE WHEN COUNT(DISTINCT i.candidate_id) FILTER (WHERE iq.score IS NOT NULL) >= $2
+			COUNT(DISTINCT a.candidate_id)::int AS sample_count,
+			CASE WHEN COUNT(DISTINCT a.candidate_id) FILTER (WHERE iq.score IS NOT NULL) >= $2
 				THEN AVG(iq.score)::float8
 				ELSE NULL
 			END AS avg_score,
 			COALESCE(AVG(CASE WHEN iq.signal_source = 'skip' THEN 1.0 ELSE 0.0 END), 0)::float8 AS skip_rate,
-			CASE WHEN COUNT(DISTINCT i.candidate_id) FILTER (WHERE tt.interview_id IS NOT NULL) >= $2
+			CASE WHEN COUNT(DISTINCT a.candidate_id) FILTER (WHERE tt.interview_id IS NOT NULL) >= $2
 				THEN COALESCE(AVG(tt.repeat_count) FILTER (WHERE tt.interview_id IS NOT NULL), 0)::float8
 				ELSE 0
 			END AS avg_repeats
@@ -851,7 +851,7 @@ func (r *Repository) AnonymizedQuestionHealth(ctx context.Context, postingID uui
 		  AND NOT i.injection_flagged
 		  AND (ct.turn_position IS NOT NULL OR iq.score IS NOT NULL OR iq.signal_source = 'skip')
 		GROUP BY cq.id, cq.content, cq.difficulty
-		HAVING COUNT(DISTINCT i.candidate_id) >= $2
+		HAVING COUNT(DISTINCT a.candidate_id) >= $2
 		ORDER BY skip_rate DESC, avg_score ASC NULLS LAST
 		LIMIT 10
 	`, postingID, domain.RecruiterMinSampleSize)
