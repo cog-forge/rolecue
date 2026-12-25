@@ -169,7 +169,7 @@ export function ApplicationDetail({
           </CardContent>
         </Card>
 
-        <div className="order-1 space-y-6 lg:sticky lg:top-4 lg:order-2">
+        <div className="order-1 space-y-6 lg:sticky lg:top-header-4 lg:order-2">
           {/* The decision comes first in this column: with the CV beside it, both are visible on a 1280x800 screen without scrolling. */}
           <ScreeningActions
             postingId={postingId}

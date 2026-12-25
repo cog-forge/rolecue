@@ -525,7 +525,10 @@ export function RubricForm({
             )}
           </section>
         </div>
-        <aside className="h-fit lg:sticky lg:top-20" aria-label={t("summary")}>
+        <aside
+          className="h-fit lg:sticky lg:top-header-6"
+          aria-label={t("summary")}
+        >
           <Card className="gap-3 rounded-xl border-t-4 border-t-emerald-500 py-5 [--card-spacing:--spacing(5)]">
             <CardHeader>
               <CardTitle>

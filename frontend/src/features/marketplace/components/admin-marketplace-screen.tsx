@@ -349,7 +349,7 @@ function ReviewListing({
             ))}
           </dl>
         </div>
-        <aside className="space-y-5 rounded-xl border bg-card/50 p-5 lg:sticky lg:top-6">
+        <aside className="space-y-5 rounded-xl border bg-card/50 p-5 lg:sticky lg:top-header-6">
           <ListingPreview path={snapshot.preview_url} title={snapshot.title} />
           <CoinPrice amount={snapshot.price_coins} className="text-xl" />
           <p className="flex items-start gap-2 text-sm text-muted-foreground">

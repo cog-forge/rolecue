@@ -205,7 +205,7 @@ export function ReceivedApplications({
         />
         {panelOpen && selectedId && selectedPosting && (
           // The panel scrolls on its own so the CV and decision stay reachable beside a long list.
-          <div className="lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:overscroll-contain">
+          <div className="lg:sticky lg:top-header-4 lg:max-h-[calc(100dvh-var(--workspace-header-height,0px)-2rem)] lg:overflow-y-auto lg:overscroll-contain">
             <ReviewPanel
               key={selectedId}
               postingId={selectedPosting}

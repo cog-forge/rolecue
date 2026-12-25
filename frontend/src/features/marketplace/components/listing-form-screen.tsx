@@ -470,7 +470,7 @@ function ListingEditor({
             )
           )}
         </div>
-        <aside className="space-y-5 rounded-xl border bg-card/50 p-5 lg:sticky lg:top-6">
+        <aside className="space-y-5 rounded-xl border bg-card/50 p-5 lg:sticky lg:top-header-6">
           {snapshot && (
             <>
               <ListingPreview

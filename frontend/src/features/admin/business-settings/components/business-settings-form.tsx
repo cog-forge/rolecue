@@ -144,7 +144,7 @@ export function BusinessSettingsForm({
       }}
       className="space-y-5"
     >
-      <div className="sticky top-0 z-20 grid gap-2 rounded-xl border bg-background px-3 py-2 shadow-sm @2xl:flex @2xl:items-center @2xl:justify-between @2xl:gap-4 @2xl:px-4">
+      <div className="sticky top-header-0 z-20 grid gap-2 rounded-xl border bg-background px-3 py-2 shadow-sm @2xl:flex @2xl:items-center @2xl:justify-between @2xl:gap-4 @2xl:px-4">
         <div
           className="flex min-w-0 items-center gap-2 px-1 text-sm font-medium text-muted-foreground"
           aria-live="polite"
@@ -214,7 +214,7 @@ export function BusinessSettingsForm({
       {error && !confirming && <SaveError error={error} />}
 
       <div className="grid min-w-0 grid-cols-1 items-start gap-5 @min-[44rem]:grid-cols-[14rem_minmax(0,1fr)]">
-        <div className="space-y-4 @min-[44rem]:sticky @min-[44rem]:top-20">
+        <div className="space-y-4 @min-[44rem]:sticky @min-[44rem]:top-header-20">
           <nav
             aria-label={t("sectionNavigation")}
             className="flex gap-1 overflow-x-auto rounded-xl border bg-muted/40 p-2 @min-[44rem]:flex-col @min-[44rem]:overflow-visible"

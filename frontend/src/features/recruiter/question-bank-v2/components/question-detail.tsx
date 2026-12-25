@@ -477,7 +477,7 @@ function DetailBody({
           </div>
 
           <aside
-            className="h-fit space-y-4 rounded-xl border bg-muted/40 p-4 text-sm lg:sticky lg:top-0"
+            className="h-fit space-y-4 rounded-xl border bg-muted/40 p-4 text-sm lg:sticky lg:top-header-0"
             aria-label={t("details")}
           >
             <h2 className="text-lg font-semibold">{t("details")}</h2>

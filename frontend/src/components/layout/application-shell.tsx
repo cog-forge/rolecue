@@ -157,7 +157,13 @@ export function ApplicationShell({
           </aside>
         )}
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex min-h-14 items-center gap-3 border-b border-border/60 px-5 md:px-8">
+          {/* Stays on screen while the page scrolls, so where you are, the coin balance and the
+              language stay in reach. z-30 keeps it over in-page sticky bars (z-10/z-20) and under
+              overlays (z-50 and up); globals.css offsets other sticky parts by its height. */}
+          <header
+            data-slot="workspace-header"
+            className="sticky top-0 z-30 flex h-[var(--workspace-header-height,3.5rem)] items-center gap-3 border-b border-border/60 bg-white px-5 md:px-8 dark:bg-background"
+          >
             {preferences.mobile && (
               <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
                 <SheetTrigger asChild>

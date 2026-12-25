@@ -320,7 +320,7 @@ export function JobBoard() {
             {selected && (
               <aside
                 aria-label={t("selected")}
-                className="hidden rounded-xl border p-6 lg:sticky lg:top-6 lg:block lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto"
+                className="hidden rounded-xl border p-6 lg:sticky lg:top-header-6 lg:block lg:max-h-[calc(100dvh-var(--workspace-header-height,0px)-3rem)] lg:overflow-y-auto"
               >
                 <MotionPresenceSwap swapKey={selected} y={6}>
                   <JobPostingDetail id={selected} variant="panel" />

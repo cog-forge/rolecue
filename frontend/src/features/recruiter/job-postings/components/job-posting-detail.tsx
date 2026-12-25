@@ -1070,7 +1070,7 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
       </div>
 
       {/* Right Sticky Sidebar: Applications CTA + AI Interview Configuration */}
-      <aside className="space-y-4 lg:sticky lg:top-4">
+      <aside className="space-y-4 lg:sticky lg:top-header-4">
         <PostingApplications posting={posting} />
 
         <section className="space-y-3 rounded-xl border bg-card p-4 shadow-xs">

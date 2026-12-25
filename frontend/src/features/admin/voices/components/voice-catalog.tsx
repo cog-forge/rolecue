@@ -392,7 +392,7 @@ export function VoiceCatalog({ filters }: { filters: VoiceFilters }) {
           {desktop && (
             <aside
               aria-label={t("details.title")}
-              className="rounded-xl border bg-card p-5 lg:sticky lg:top-6"
+              className="rounded-xl border bg-card p-5 lg:sticky lg:top-header-6"
             >
               {details}
             </aside>
