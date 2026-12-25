@@ -85,15 +85,12 @@ describe("public information pages and route states", () => {
     ).toHaveAttribute("aria-current", "page");
   });
 
-  it("renders InformationPage for pricing with primary sign-in CTA and no draft notice", async () => {
+  it("renders the pricing page with a primary sign-in CTA", async () => {
     mocks.locale = "en";
-    const { InformationPage } =
-      await import("@/features/marketing/components/information-page");
+    const { PricingPage } =
+      await import("@/features/marketing/components/pricing-page");
 
-    renderWithQuery(
-      await resolveAsyncServerTree(await InformationPage({ kind: "pricing" })),
-      "en",
-    );
+    renderWithQuery(await resolveAsyncServerTree(await PricingPage()), "en");
 
     expect(
       screen.getByRole("heading", {
@@ -104,25 +101,21 @@ describe("public information pages and route states", () => {
     expect(
       screen.getByRole("link", { name: "Sign in to your account" }),
     ).toHaveAttribute("href", "/login");
-    expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
 
-  it("renders InformationPage for terms in Vietnamese with draft notice and active nav state", async () => {
+  it("renders the terms in Vietnamese and marks them in the navigation", async () => {
     mocks.locale = "vi";
-    const { InformationPage } =
-      await import("@/features/marketing/components/information-page");
+    const { LegalPage } =
+      await import("@/features/marketing/components/legal-page");
 
     renderWithQuery(
-      await resolveAsyncServerTree(await InformationPage({ kind: "terms" })),
+      await resolveAsyncServerTree(LegalPage({ kind: "terms" })),
       "vi",
     );
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Sử dụng RoleCue." }),
+      screen.getByRole("heading", { level: 1, name: "Điều khoản dịch vụ" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("note")).toHaveTextContent(
-      /bản thông tin dự thảo/i,
-    );
     const headerNav = screen.getByRole("navigation", {
       name: "Điều hướng trang công khai",
     });

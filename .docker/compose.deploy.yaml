@@ -287,6 +287,8 @@ services:
       HOSTNAME: 0.0.0.0
       PORT: 3000
       AUTH_SOCIAL_PROVIDERS: ${AUTH_SOCIAL_PROVIDERS:-}
+      # Shown on the Terms and Privacy pages.
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
     healthcheck:
       test:
         - CMD

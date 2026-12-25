@@ -163,11 +163,10 @@
     "postingPolicy": "Chính sách đăng tin",
     "pricingTitle": "Xu cho từng nhu cầu.",
     "pricingIntro": "Dùng ví cá nhân để luyện phỏng vấn, cấp lượt tuyển dụng và lưu avatar. Chọn gói xu khi bạn cần.",
-    "privacyTitle": "Thông tin phỏng vấn của bạn.",
-    "privacyIntro": "Cách thông tin được sử dụng trong quá trình luyện tập và tuyển dụng trên RoleCue.",
-    "termsTitle": "Sử dụng RoleCue.",
-    "termsIntro": "Thông tin về tài khoản, xu và các buổi phỏng vấn trên RoleCue.",
-    "draftNotice": "Đây là bản thông tin dự thảo đang chờ chủ dự án và bộ phận pháp lý xem xét. Chính sách chính thức chưa được công bố.",
+    "privacyTitle": "Chính sách bảo mật",
+    "privacyIntro": "RoleCue lưu dữ liệu gì của bạn, ai xem được, AI dùng vào việc gì và khi nào dữ liệu bị xóa.",
+    "termsTitle": "Điều khoản dịch vụ",
+    "termsIntro": "Những điều bạn đồng ý khi dùng RoleCue để luyện phỏng vấn, ứng tuyển hoặc tuyển dụng.",
     "catalogEyebrow": "Gói xu",
     "catalogTitle": "Nạp xu vào ví.",
     "catalogIntro": "Gói và giá hiển thị từ danh mục hiện tại của RoleCue. Đăng nhập để mua xu trong ví của bạn.",
@@ -180,26 +179,6 @@
     "recruitmentBody": "Nhà tuyển dụng cấp trước lượt phỏng vấn với giá {interviewSlot} xu mỗi lượt. Ứng viên sử dụng một lượt khi bắt đầu phỏng vấn tuyển dụng và không bị trừ xu. Các lượt chưa dùng đủ điều kiện được hoàn bằng xu vào ví nhà tuyển dụng khi tin tuyển dụng đóng hoàn toàn.",
     "avatarTitle": "Lưu avatar · {avatarSlot} xu mỗi chỗ",
     "avatarBody": "Mỗi chỗ lưu avatar bổ sung có giá {avatarSlot} xu. Khi còn chỗ lưu, việc tạo avatar không có phí tạo riêng.",
-    "privacySectionLabel": "Thông tin và quyền truy cập",
-    "privacySectionTitle": "Mỗi loại phỏng vấn có bối cảnh riêng.",
-    "informationTitle": "Thông tin bạn cung cấp",
-    "informationBody": "RoleCue sử dụng thông tin tài khoản và nội dung bạn cung cấp cho hồ sơ vị trí, tin tuyển dụng và hồ sơ ứng tuyển để hỗ trợ các quy trình tương ứng.",
-    "practiceDataTitle": "Buổi luyện tập",
-    "practiceDataBody": "Buổi luyện tập sử dụng bối cảnh vị trí và câu trả lời bằng giọng nói để tạo báo cáo phỏng vấn. Buổi luyện tập không quay video.",
-    "recruitmentDataTitle": "Bản ghi tuyển dụng",
-    "recruitmentDataBody": "Phỏng vấn tuyển dụng sử dụng bản ghi camera và microphone. Ứng viên được thông báo trước khi bắt đầu. Ứng viên xem được trạng thái bản ghi; việc xem lại được giới hạn cho nhà tuyển dụng sở hữu theo quy tắc xem hồ sơ ứng tuyển.",
-    "accessTitle": "Lưu giữ và truy cập",
-    "accessBody": "Bản ghi tuyển dụng được tự động xóa sau 90 ngày kể từ quyết định cuối cùng của hồ sơ ứng tuyển. Chi tiết về lưu giữ, truy cập và quyền riêng tư cần được xác nhận trước khi công bố.",
-    "termsSectionLabel": "Sử dụng dịch vụ",
-    "termsSectionTitle": "Những điều cần biết.",
-    "accountTitle": "Tài khoản của bạn",
-    "accountBody": "Ứng viên và nhà tuyển dụng sử dụng tài khoản riêng cho việc luyện tập và tuyển dụng. Hãy cung cấp thông tin chính xác và sử dụng dịch vụ có trách nhiệm.",
-    "coinsTitle": "Ví và gói xu",
-    "coinsBody": "Ứng viên và nhà tuyển dụng có ví xu cá nhân. Giá và số xu của gói được hiển thị trong danh mục hiện tại. Việc sử dụng xu và hoàn lượt tuyển dụng chưa dùng đủ điều kiện là giao dịch nội bộ trong ví.",
-    "sessionsTitle": "Bắt đầu phỏng vấn",
-    "sessionsBody": "Bắt đầu luyện tập tốn {practice} xu. Phỏng vấn tuyển dụng sử dụng lượt do nhà tuyển dụng cấp và yêu cầu ghi hình, ghi âm. Tiếp tục cùng buổi đang diễn ra không bị trừ thêm xu hay lượt.",
-    "responsibilityTitle": "Điều khoản chính thức đang chờ",
-    "responsibilityBody": "Các điều khoản thanh toán, hủy, gián đoạn kỹ thuật và điều khoản pháp lý khác cần chủ dự án và bộ phận pháp lý xem xét. Bản dự thảo này không xác lập chính sách hoàn tiền mặt.",
     "catalogSignIn": "Đăng nhập và hoàn tất thiết lập tài khoản để xem gói và giá hiện tại trong ví."
   },
   "postingPolicy": {
@@ -233,5 +212,151 @@
     "contactEmail": "Gửi câu hỏi, khiếu nại hoặc yêu cầu về dữ liệu của bạn tới <email></email>.",
     "contactMissing": "Nếu tài khoản của bạn bị khóa, email thông báo có địa chỉ hỗ trợ để bạn phản hồi.",
     "changes": "Khi nội dung thay đổi, số phiên bản và ngày hiệu lực ở đầu trang này cũng thay đổi."
+  },
+  "terms": {
+    "about": {
+      "title": "RoleCue là gì",
+      "capstone": "RoleCue là đồ án tốt nghiệp của một nhóm sinh viên, <strong>chưa phải dịch vụ thương mại</strong>.",
+      "tools": "RoleCue giúp ứng viên luyện phỏng vấn và giúp nhà tuyển dụng sàng lọc ứng viên bằng buổi phỏng vấn với AI.",
+      "notBroker": "RoleCue không phải đơn vị dịch vụ việc làm, không môi giới việc làm và không tham gia các bước tuyển dụng sau buổi phỏng vấn."
+    },
+    "account": {
+      "title": "Tài khoản",
+      "truthful": "Hãy cung cấp thông tin đúng sự thật và giữ kín cách đăng nhập của bạn. Ứng viên và nhà tuyển dụng dùng tài khoản riêng.",
+      "control": "Bạn có thể tải dữ liệu của mình hoặc xóa tài khoản trong <settings>Cài đặt</settings>."
+    },
+    "interview": {
+      "title": "Phỏng vấn với AI",
+      "ai": "<strong>Người phỏng vấn là AI, không phải người thật.</strong> Hình ảnh là nhân vật 3D và giọng nói do máy tạo ra.",
+      "scores": "AI chấm câu trả lời và viết nhận xét. AI có thể sai, nên hãy dùng điểm và nhận xét như thông tin tham khảo.",
+      "practice": "Buổi luyện tập không quay video.",
+      "recruitment": "Buổi phỏng vấn tuyển dụng luôn được ghi hình, ghi âm. Bạn phải đồng ý trước khi bắt đầu, và có 24 giờ để hoàn thành kể từ khi CV được duyệt.",
+      "decision": "Nhà tuyển dụng là người quyết định kết quả tuyển dụng. AI không tự loại hồ sơ."
+    },
+    "recruiter": {
+      "title": "Trách nhiệm của nhà tuyển dụng",
+      "policy": "Tin tuyển dụng phải theo <policy>Chính sách đăng tin tuyển dụng</policy>. Quản trị viên duyệt từng tin trước khi ứng viên thấy tin.",
+      "candidateData": "Chỉ dùng CV, câu trả lời và bản ghi của ứng viên để xét tuyển cho tin đó. Không chia sẻ chúng ra ngoài.",
+      "responsibility": "Điểm số, gợi ý tuyển và kết quả phân tích bản ghi của AI chỉ để tham khảo. Nhà tuyển dụng tự xem xét và chịu trách nhiệm về quyết định của mình."
+    },
+    "coins": {
+      "title": "Xu",
+      "use": "Xu chỉ dùng trong RoleCue và không đổi lại thành tiền.",
+      "prices": "Một buổi luyện tập tốn {practice} xu. Một lượt phỏng vấn tuyển dụng tốn {interviewSlot} xu, do nhà tuyển dụng trả; ứng viên không mất xu. Mỗi chỗ lưu avatar thêm tốn {avatarSlot} xu.",
+      "unused": "Khi tin tuyển dụng đóng hoàn toàn, các lượt phỏng vấn chưa dùng được trả lại thành xu.",
+      "spent": "Xu đã dùng không được trả lại khi bạn đổi ý hoặc bỏ dở buổi phỏng vấn. Nếu bạn mất xu do lỗi của RoleCue, quản trị viên có thể kiểm tra và cộng lại xu.",
+      "deletion": "Khi bạn xóa tài khoản, số xu còn lại bị xóa theo."
+    },
+    "avatar": {
+      "title": "Avatar",
+      "inside": "Avatar chỉ được mua bán bằng xu và <strong>chỉ dùng trong RoleCue</strong>. Không được bán hoặc dùng avatar bên ngoài RoleCue.",
+      "rights": "Chỉ tạo hoặc tải lên avatar từ hình ảnh của chính bạn, hoặc của người đã cho phép bạn.",
+      "review": "Quản trị viên duyệt avatar trước khi được bán và có thể tạm ngưng bán avatar vi phạm."
+    },
+    "prohibited": {
+      "title": "Những việc không được làm",
+      "identity": "Giả mạo người khác hoặc công ty khác, cung cấp thông tin sai sự thật.",
+      "cheating": "Nhờ người khác phỏng vấn thay, hoặc tìm cách điều khiển AI để đổi điểm hay kết quả.",
+      "data": "Thu thập, bán hoặc dùng dữ liệu của người khác cho việc ngoài luyện tập và xét tuyển trên RoleCue.",
+      "system": "Truy cập tài khoản của người khác, phá hoại hoặc làm gián đoạn hệ thống."
+    },
+    "violations": {
+      "title": "Khi có vi phạm",
+      "actions": "Quản trị viên có thể từ chối tin tuyển dụng hoặc avatar, tạm ngưng bán avatar, hoặc khóa tài khoản có thời hạn hay không thời hạn.",
+      "posting": "Tin bị từ chối sẽ ghi rõ quy tắc bị vi phạm. Nhà tuyển dụng có thể sửa tin rồi gửi duyệt lại.",
+      "lock": "Khi khóa tài khoản, RoleCue gửi email nêu lý do và địa chỉ hỗ trợ để bạn phản hồi."
+    }
+  },
+  "privacy": {
+    "stored": {
+      "title": "Dữ liệu RoleCue lưu",
+      "account": "<strong>Tài khoản:</strong> tên, email, cách đăng nhập, thời gian, địa chỉ IP và trình duyệt của các phiên đăng nhập.",
+      "candidate": "<strong>Ứng viên:</strong> hồ sơ, hồ sơ vị trí, CV, đơn ứng tuyển, câu trả lời dạng chữ, điểm và nhận xét.",
+      "recruiter": "<strong>Nhà tuyển dụng:</strong> hồ sơ, tên và trang web công ty, tin tuyển dụng, JD, câu hỏi phỏng vấn và quyết định tuyển dụng.",
+      "interview": "<strong>Phỏng vấn tuyển dụng:</strong> bản ghi camera và micrô. Buổi luyện tập không quay video; âm thanh chỉ được chuyển thành chữ, RoleCue không lưu lại.",
+      "other": "<strong>Avatar và xu:</strong> avatar bạn tạo hoặc tải lên, lịch sử nạp và dùng xu."
+    },
+    "access": {
+      "title": "Ai xem được",
+      "recruiter": "CV, câu trả lời, điểm và bản ghi của một đơn ứng tuyển chỉ hiển thị cho nhà tuyển dụng của tin đó. Báo cáo luyện tập chỉ hiển thị cho bạn.",
+      "log": "Mỗi lần nhà tuyển dụng mở bản ghi hoặc câu trả lời đều được lưu vào nhật ký.",
+      "admin": "Quản trị viên xem được thông tin tài khoản, tin tuyển dụng, danh sách buổi phỏng vấn và điểm. Trang quản trị không hiển thị bản ghi hay câu trả lời.",
+      "hidden": "Ứng viên không xem được gợi ý tuyển và kết quả phân tích bản ghi mà AI tạo cho nhà tuyển dụng."
+    },
+    "ai": {
+      "title": "AI dùng dữ liệu gì",
+      "never": "<strong>CV, tên và email trong tài khoản của bạn không được gửi cho AI.</strong> Email, số điện thoại và đường link trong câu trả lời được che trước khi gửi đi.",
+      "review": "AI chỉ đưa ra điểm, nhận xét và gợi ý. Con người đưa ra quyết định tuyển dụng.",
+      "fallback": "Khi một bên xử lý văn bản gặp lỗi, RoleCue chuyển sang bên dự phòng: Groq, Cloudflare hoặc Google Gemini."
+    },
+    "aiTasks": {
+      "data": "Dữ liệu gửi đi",
+      "processor": "Bên xử lý chính",
+      "content": {
+        "title": "Đọc JD, tạo và phân loại câu hỏi, tạo lộ trình học",
+        "data": "Nội dung JD, yêu cầu công việc, ghi chú và câu hỏi trong ngân hàng câu hỏi",
+        "processor": "Azure OpenAI, Cloudflare"
+      },
+      "draftCheck": {
+        "title": "Kiểm tra tin trước khi lưu",
+        "data": "Chức danh, cấp bậc, địa điểm, loại hình, lương, yêu cầu, ghi chú và JD",
+        "processor": "Azure OpenAI, Cloudflare"
+      },
+      "postingReview": {
+        "title": "Hỗ trợ quản trị viên duyệt tin",
+        "data": "Tin tuyển dụng, JD, câu hỏi và đáp án mẫu",
+        "processor": "Azure OpenAI"
+      },
+      "followUp": {
+        "title": "Hỏi tiếp trong buổi phỏng vấn",
+        "data": "Câu hỏi và câu trả lời dạng chữ",
+        "processor": "Groq, Cloudflare"
+      },
+      "closing": {
+        "title": "Trả lời câu hỏi của ứng viên cuối buổi phỏng vấn",
+        "data": "Câu hỏi của ứng viên, chức danh công việc và tài liệu nhà tuyển dụng đã thêm",
+        "processor": "Azure OpenAI"
+      },
+      "grading": {
+        "title": "Chấm điểm và nhận xét",
+        "data": "Câu hỏi, câu trả lời dạng chữ, tiêu chí chấm",
+        "processor": "Azure OpenAI"
+      },
+      "advice": {
+        "title": "Gợi ý tuyển cho nhà tuyển dụng",
+        "data": "Điểm và nhận xét, không có tên hay email",
+        "processor": "Cloudflare, Azure OpenAI"
+      },
+      "video": {
+        "title": "Phân tích bản ghi",
+        "data": "Bản ghi phỏng vấn tuyển dụng, chỉ khi nhà tuyển dụng yêu cầu phân tích. AI tìm dấu hiệu như dùng điện thoại, đọc tài liệu, rời khung hình hoặc nhìn đi nơi khác",
+        "processor": "Azure Content Understanding"
+      },
+      "speech": {
+        "title": "Nghe và nói",
+        "data": "Âm thanh câu trả lời và chữ của câu hỏi",
+        "processor": "Azure AI Speech (Hàn Quốc)"
+      }
+    },
+    "processors": {
+      "title": "Các bên xử lý khác",
+      "avaturn": "<strong>Avaturn:</strong> ảnh bạn chụp hoặc tải lên khi tạo avatar.",
+      "payos": "<strong>PayOS:</strong> thông tin thanh toán khi bạn nạp xu.",
+      "resend": "<strong>Resend:</strong> địa chỉ email để gửi thông báo.",
+      "aws": "<strong>Amazon Web Services (Singapore):</strong> nơi đặt máy chủ và lưu tệp, gồm CV và bản ghi.",
+      "abroad": "Vì vậy dữ liệu của bạn có thể được xử lý ngoài Việt Nam."
+    },
+    "retention": {
+      "title": "Thời hạn lưu",
+      "recording": "Bản ghi phỏng vấn tuyển dụng tự động bị xóa <strong>sau 90 ngày</strong> kể từ quyết định tuyển dụng.",
+      "rest": "CV, câu trả lời dạng chữ, điểm và nhận xét được giữ lâu nhất đến khi bạn xóa tài khoản."
+    },
+    "rights": {
+      "title": "Quyền của bạn",
+      "export": "Tải một bản sao dữ liệu của bạn trong <settings>Cài đặt</settings>.",
+      "deletion": "Xóa tài khoản trong <settings>Cài đặt</settings>. Hồ sơ, đơn ứng tuyển, câu trả lời, bản ghi và các tệp của bạn bị xóa theo và không khôi phục được.",
+      "recruiter": "Nhà tuyển dụng chưa xóa được tài khoản khi còn tin đang mở hoặc còn đơn ứng tuyển trên tin của mình.",
+      "recording": "Bạn có thể không đồng ý ghi hình. Khi đó buổi phỏng vấn tuyển dụng không bắt đầu và không có gì được ghi lại."
+    }
   }
 }

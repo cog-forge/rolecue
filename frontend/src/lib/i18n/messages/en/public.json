@@ -163,11 +163,10 @@
     "postingPolicy": "Job Posting Policy",
     "pricingTitle": "Coins for the work you do.",
     "pricingIntro": "Use a personal wallet for interview practice, recruitment slots and avatar storage. Choose a coin package when you need it.",
-    "privacyTitle": "Your interview information.",
-    "privacyIntro": "How information moves through practice and recruitment in RoleCue.",
-    "termsTitle": "Using RoleCue.",
-    "termsIntro": "A guide to accounts, coins and interview sessions on RoleCue.",
-    "draftNotice": "This information is a draft for project and legal review. The final policy has not yet been published.",
+    "privacyTitle": "Privacy Policy",
+    "privacyIntro": "What RoleCue keeps about you, who can see it, what AI does with it and when it is deleted.",
+    "termsTitle": "Terms of Service",
+    "termsIntro": "What you agree to when you use RoleCue to practice interviews, apply for jobs or hire.",
     "catalogEyebrow": "Coin packages",
     "catalogTitle": "Add coins to your wallet.",
     "catalogIntro": "Available packages and prices come from the current RoleCue catalog. Sign in to purchase from your wallet.",
@@ -180,26 +179,6 @@
     "recruitmentBody": "Recruiters fund interview slots at {interviewSlot, plural, one {# coin} other {# coins}} each. A candidate uses a prepaid slot when their recruitment interview starts; the candidate is not charged. Eligible unused slots are returned as coins to the recruiter’s wallet when the posting closes completely.",
     "avatarTitle": "Avatar storage · {avatarSlot, plural, one {# coin} other {# coins}} per slot",
     "avatarBody": "An additional avatar storage slot costs {avatarSlot, plural, one {# coin} other {# coins}}. Creating an avatar has no separate generation fee when a storage slot is available.",
-    "privacySectionLabel": "Information and access",
-    "privacySectionTitle": "Different sessions, different context.",
-    "informationTitle": "Information you provide",
-    "informationBody": "RoleCue uses account details and the information you provide for your role profiles, job postings and applications to support the relevant workflows.",
-    "practiceDataTitle": "Practice sessions",
-    "practiceDataBody": "Practice uses your role context and spoken answers to produce an interview report. Practice sessions do not record video.",
-    "recruitmentDataTitle": "Recruitment recordings",
-    "recruitmentDataBody": "Recruitment interviews use camera and microphone recording. Candidates are told before starting. Recording status is visible to the candidate; playback is limited to the owning recruiter under the application review rules.",
-    "accessTitle": "Retention and access",
-    "accessBody": "Recruitment recordings are deleted automatically 90 days after the application’s final decision. Detailed retention, access and privacy rights require confirmation before publication.",
-    "termsSectionLabel": "Using the service",
-    "termsSectionTitle": "The essentials, in context.",
-    "accountTitle": "Your account",
-    "accountBody": "Candidates and recruiters use their own accounts for practice and recruitment. Provide accurate information and use the service responsibly.",
-    "coinsTitle": "Wallets and packages",
-    "coinsBody": "Candidates and recruiters have personal coin wallets. Package prices and coin amounts are shown in the current catalog. Coin spending and eligible unused recruitment-slot returns are internal wallet transactions.",
-    "sessionsTitle": "Starting an interview",
-    "sessionsBody": "Starting practice costs {practice, plural, one {# coin} other {# coins}}. A recruitment interview uses a recruiter-funded slot and requires camera and microphone recording. Resuming the same active session does not incur a second charge or slot.",
-    "responsibilityTitle": "Final terms are pending",
-    "responsibilityBody": "Payment, cancellation, technical disruption and other legal terms require project owner and legal review. This draft does not establish a cash refund policy.",
     "catalogSignIn": "Sign in and complete your account setup to see current packages and prices in your wallet."
   },
   "postingPolicy": {
@@ -233,5 +212,151 @@
     "contactEmail": "Send questions, complaints or requests about your data to <email></email>.",
     "contactMissing": "If your account is locked, the email about it includes a support address you can reply to.",
     "changes": "When the text changes, the version and the date at the top of this page change with it."
+  },
+  "terms": {
+    "about": {
+      "title": "What RoleCue is",
+      "capstone": "RoleCue is a student capstone project, <strong>not a commercial service</strong>.",
+      "tools": "RoleCue helps candidates practice interviews and helps recruiters screen candidates through interviews with AI.",
+      "notBroker": "RoleCue is not an employment agency. It does not broker jobs and takes no part in hiring after the interview."
+    },
+    "account": {
+      "title": "Your account",
+      "truthful": "Give accurate information and keep your sign-in details private. Candidates and recruiters use separate accounts.",
+      "control": "You can download your data or delete your account in <settings>Settings</settings>."
+    },
+    "interview": {
+      "title": "Interviews with AI",
+      "ai": "<strong>The interviewer is AI, not a real person.</strong> You see a 3D character and hear a computer-generated voice.",
+      "scores": "AI scores the answers and writes the feedback. AI can be wrong, so treat scores and feedback as guidance.",
+      "practice": "Practice sessions do not record video.",
+      "recruitment": "Recruitment interviews are always recorded, with video and sound. You must agree before you start, and you have 24 hours to finish after your CV is approved.",
+      "decision": "The recruiter decides the outcome of an application. AI never rejects one on its own."
+    },
+    "recruiter": {
+      "title": "What recruiters are responsible for",
+      "policy": "Job postings must follow the <policy>Job Posting Policy</policy>. An administrator reviews each posting before candidates see it.",
+      "candidateData": "Use a candidate’s CV, answers and recording only to assess them for that posting. Do not share them outside RoleCue.",
+      "responsibility": "AI scores, hiring advice and recording analysis are guidance only. Recruiters review them and are responsible for their own decisions."
+    },
+    "coins": {
+      "title": "Coins",
+      "use": "Coins work only inside RoleCue and cannot be exchanged for money.",
+      "prices": "A practice session costs {practice, plural, one {# coin} other {# coins}}. A recruitment interview slot costs {interviewSlot, plural, one {# coin} other {# coins}}, paid by the recruiter; candidates pay nothing. Each extra avatar storage slot costs {avatarSlot, plural, one {# coin} other {# coins}}.",
+      "unused": "When a posting closes completely, its unused interview slots are returned as coins.",
+      "spent": "Coins you have spent are not returned if you change your mind or leave an interview unfinished. If you lost coins because of a RoleCue error, an administrator can check it and add them back.",
+      "deletion": "Deleting your account also deletes the coins left in your wallet."
+    },
+    "avatar": {
+      "title": "Avatars",
+      "inside": "Avatars are bought and sold for coins and are <strong>for use inside RoleCue only</strong>. Do not sell or use them anywhere else.",
+      "rights": "Only create or upload an avatar from your own image, or from the image of someone who has given you permission.",
+      "review": "An administrator reviews every avatar before it goes on sale and can suspend a listing that breaks these terms."
+    },
+    "prohibited": {
+      "title": "What is not allowed",
+      "identity": "Pretending to be another person or company, or giving false information.",
+      "cheating": "Having someone else take your interview, or trying to manipulate the AI to change a score or result.",
+      "data": "Collecting, selling or using other people’s data for anything other than practice and hiring on RoleCue.",
+      "system": "Accessing someone else’s account, or damaging or disrupting the system."
+    },
+    "violations": {
+      "title": "When these terms are broken",
+      "actions": "An administrator can reject a job posting or an avatar, suspend an avatar listing, or lock an account for a set time or indefinitely.",
+      "posting": "A rejected posting shows the rules it broke. The recruiter can fix it and submit it again.",
+      "lock": "When an account is locked, RoleCue sends an email with the reason and a support address you can reply to."
+    }
+  },
+  "privacy": {
+    "stored": {
+      "title": "What RoleCue keeps",
+      "account": "<strong>Account:</strong> name, email, sign-in method, and the time, IP address and browser of each sign-in session.",
+      "candidate": "<strong>Candidates:</strong> profile, role profiles, CV, applications, answers as text, scores and feedback.",
+      "recruiter": "<strong>Recruiters:</strong> profile, company name and website, job postings, job descriptions, interview questions and hiring decisions.",
+      "interview": "<strong>Recruitment interviews:</strong> the camera and microphone recording. Practice sessions do not record video; the sound is only turned into text and RoleCue does not keep it.",
+      "other": "<strong>Avatars and coins:</strong> avatars you create or upload, and your coin purchases and spending."
+    },
+    "access": {
+      "title": "Who can see it",
+      "recruiter": "The CV, answers, scores and recording of an application are shown only to the recruiter of that posting. Practice reports are shown only to you.",
+      "log": "Every time a recruiter opens a recording or the answers, it is written to an access log.",
+      "admin": "Administrators can see account details, job postings, the list of interviews and their scores. The admin pages do not show recordings or answers.",
+      "hidden": "Candidates cannot see the hiring advice and recording analysis that AI prepares for the recruiter."
+    },
+    "ai": {
+      "title": "What AI does with your data",
+      "never": "<strong>Your CV and the name and email on your account are not sent to AI.</strong> Emails, phone numbers and links in your answers are masked before they are sent.",
+      "review": "AI only gives scores, feedback and suggestions. People make the hiring decisions.",
+      "fallback": "If a text provider fails, RoleCue switches to a backup: Groq, Cloudflare or Google Gemini."
+    },
+    "aiTasks": {
+      "data": "Data sent",
+      "processor": "Main provider",
+      "content": {
+        "title": "Reading job descriptions, writing and sorting questions, building roadmaps",
+        "data": "Job description, job requirements, notes and question bank questions",
+        "processor": "Azure OpenAI, Cloudflare"
+      },
+      "draftCheck": {
+        "title": "Checking a posting before it is saved",
+        "data": "Title, level, location, job type, salary, requirements, notes and job description",
+        "processor": "Azure OpenAI, Cloudflare"
+      },
+      "postingReview": {
+        "title": "Helping administrators review postings",
+        "data": "Job posting, job description, questions and sample answers",
+        "processor": "Azure OpenAI"
+      },
+      "followUp": {
+        "title": "Asking follow-up questions",
+        "data": "Questions and answers as text",
+        "processor": "Groq, Cloudflare"
+      },
+      "closing": {
+        "title": "Answering a candidate’s questions at the end of the interview",
+        "data": "The candidate’s questions, the job title and the documents the recruiter added",
+        "processor": "Azure OpenAI"
+      },
+      "grading": {
+        "title": "Scoring and feedback",
+        "data": "Questions, answers as text, scoring criteria",
+        "processor": "Azure OpenAI"
+      },
+      "advice": {
+        "title": "Hiring advice for recruiters",
+        "data": "Scores and feedback, without a name or email",
+        "processor": "Cloudflare, Azure OpenAI"
+      },
+      "video": {
+        "title": "Recording analysis",
+        "data": "The recruitment interview recording, only when the recruiter asks for an analysis. AI looks for signs such as using a phone, reading notes, leaving the frame or looking away",
+        "processor": "Azure Content Understanding"
+      },
+      "speech": {
+        "title": "Listening and speaking",
+        "data": "The sound of your answers and the text of the questions",
+        "processor": "Azure AI Speech (South Korea)"
+      }
+    },
+    "processors": {
+      "title": "Other providers",
+      "avaturn": "<strong>Avaturn:</strong> the photos you take or upload to create an avatar.",
+      "payos": "<strong>PayOS:</strong> payment details when you buy coins.",
+      "resend": "<strong>Resend:</strong> your email address, to send you messages.",
+      "aws": "<strong>Amazon Web Services (Singapore):</strong> hosts the servers and stores files, including CVs and recordings.",
+      "abroad": "This means your data can be processed outside Vietnam."
+    },
+    "retention": {
+      "title": "How long it is kept",
+      "recording": "Recruitment interview recordings are deleted automatically <strong>90 days</strong> after the hiring decision.",
+      "rest": "CVs, answers as text, scores and feedback are kept until you delete your account at the latest."
+    },
+    "rights": {
+      "title": "Your choices",
+      "export": "Download a copy of your data in <settings>Settings</settings>.",
+      "deletion": "Delete your account in <settings>Settings</settings>. Your profile, applications, answers, recordings and files are deleted with it and cannot be restored.",
+      "recruiter": "Recruiters cannot delete their account while they have an open posting or any application on their postings.",
+      "recording": "You can decline to be recorded. The recruitment interview then does not start and nothing is recorded."
+    }
   }
 }

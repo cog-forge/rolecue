@@ -6,6 +6,13 @@ export function getEnvironment() {
   });
 }
 
+// The address for questions and complaints, the same one the auth service puts in account emails. It is read on
+// the server while it runs, so changing it needs no build. Client code never sees it: pass it down as a prop.
+export function getSupportEmail() {
+  const result = z.email().safeParse(process.env.SUPPORT_EMAIL?.trim());
+  return result.success ? result.data : undefined;
+}
+
 // The public Avaturn Free project origin. Anything else disables the creator; there is no demo fallback.
 export function getAvaturnProjectUrl() {
   const result = z.url().safeParse(process.env.NEXT_PUBLIC_AVATURN_PROJECT_URL);
