@@ -1173,8 +1173,8 @@
       "addRequirement": "Thêm yêu cầu",
       "maxRequirements": "Đã đạt tối đa 200 yêu cầu.",
       "noteLabel": "Biến buổi luyện tập thành của riêng bạn.",
-      "noteHelp": "Thêm chủ đề muốn tập trung hoặc bỏ qua, ví dụ “Tập trung vào bộ nhớ đệm” hoặc “Bỏ qua C#”.",
-      "notePlaceholder": "Bạn muốn tập trung vào điều gì?",
+      "noteHelp": "Ghi các chủ đề muốn bỏ qua, ví dụ “Bỏ qua C#”. Muốn tập trung vào một chủ đề, hãy chọn “Luyện chủ đề này” trong lộ trình luyện tập sau khi xác nhận.",
+      "notePlaceholder": "Bạn muốn bỏ qua chủ đề nào?",
       "noteCounter": "{count} / 2.000",
       "confirmNote": "Xác nhận để chuẩn bị lộ trình luyện tập.",
       "status": {
