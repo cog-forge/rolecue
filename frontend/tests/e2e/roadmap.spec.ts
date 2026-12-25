@@ -506,6 +506,7 @@ test("overview navigation, progress and focused practice preserve the roadmap pr
   const state = await mockApi(page);
   await page.goto(href);
   await page
+    .getByRole("complementary", { name: "Workspace sidebar" })
     .getByRole("link", { name: "Learning roadmaps", exact: true })
     .click();
   await expect(page).toHaveURL(/\/roadmaps$/);

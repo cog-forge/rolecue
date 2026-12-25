@@ -101,7 +101,9 @@ test("collapse, deep links, back and refresh preserve navigation state", async (
   ).toHaveAttribute("aria-current", "page");
   await page.goto("/interviews/new/setup");
   await expect(
-    page.getByRole("link", { name: "Interviews", exact: true }),
+    page
+      .getByRole("complementary", { name: "Workspace sidebar" })
+      .getByRole("link", { name: "Interviews", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   await expect(
     page.getByRole("link", { name: "Role Profiles", exact: true }),
@@ -111,7 +113,9 @@ test("collapse, deep links, back and refresh preserve navigation state", async (
   await page.goBack();
   await expect(page).toHaveURL(/\/interviews\/new\/setup$/);
   await expect(
-    page.getByRole("link", { name: "Interviews", exact: true }),
+    page
+      .getByRole("complementary", { name: "Workspace sidebar" })
+      .getByRole("link", { name: "Interviews", exact: true }),
   ).toHaveAttribute("aria-current", "page");
 });
 
