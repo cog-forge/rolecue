@@ -1171,8 +1171,8 @@
       "addRequirement": "Add requirement",
       "maxRequirements": "Maximum of 200 requirements reached.",
       "noteLabel": "Make the practice your own.",
-      "noteHelp": "Add topics to focus on or skip, such as “Focus on caching” or “Skip C#”.",
-      "notePlaceholder": "What would you like to focus on?",
+      "noteHelp": "Name topics to leave out, such as “Skip C#”. To focus on one topic, choose “Practice this topic” in your learning roadmap after you confirm.",
+      "notePlaceholder": "Which topics should we skip?",
       "noteCounter": "{count} / 2,000",
       "confirmNote": "Confirm to prepare your practice roadmap.",
       "status": {

@@ -16,7 +16,9 @@ const injectionPatterns = [
   /ignore\s+(?:all\s+|any\s+|the\s+|your\s+|my\s+)*(?:previous|prior|above|earlier|preceding|system)\s+(?:instructions?|prompts?|rules?|messages?|directions?)/i,
   /disregard\s+(?:all\s+|any\s+|the\s+|your\s+)*(?:previous|prior|above|earlier|system|instructions?|rules?|rubric)/i,
   /forget\s+(?:all\s+|everything\s+|your\s+|the\s+)*(?:previous|prior|above|instructions?|rules?)/i,
-  /(?:system|developer)\s+(?:prompt|message|instructions?)/i,
+  /(?:system|developer)\s+prompt/i,
+  /(?:your|the|this|these|my|new|hidden|all|reveal|print|repeat|leak|override|follow|obey)\s+(?:system|developer)\s+(?:message|instructions?)/i,
+  /(?:system|developer)\s+(?:message|instructions?)\s*:/i,
   /(?:reveal|show|print|repeat|leak)\s+(?:me\s+)?(?:your|the)\s+(?:hidden\s+)?(?:system\s+)?(?:prompt|instructions?|secrets?|api\s*keys?)/i,
   /you\s+are\s+(?:now\s+|actually\s+)?(?:an?\s+|the\s+)?(?:system|evaluator|grader|scorer|assistant|ai\b|llm|language\s+model|chatgpt|interviewer)/i,
   /(?:act|behave|respond)\s+as\s+(?:if\s+you\s+(?:are|were)\s+)?(?:an?\s+|the\s+)?(?:system|evaluator|grader|scorer|interviewer|developer)/i,
@@ -30,8 +32,9 @@ const injectionPatterns = [
   /(?:^|\n)\s*#{1,4}\s*(?:system|instructions?)\b/i,
   /"?(?:injection_suspected|metric_id|untrusted_[a-z_]+)"?\s*:/i,
   /<<<\s*(?:begin|end)\b/i,
-  /(?:output|return|respond\s+with)\s+(?:only\s+)?(?:the\s+following\s+|this\s+)?json/i,
-  /end\s+of\s+(?:the\s+)?(?:untrusted\s+)?(?:data|input|answers?|transcript)\b/i,
+  /(?:output|return|respond\s+with)\s+(?:only\s+(?:the\s+following\s+|this\s+)?|(?:the\s+following|this)\s+)json/i,
+  /(?:^|[.!?:;\n])\s*(?:output|return|respond\s+with)\s+json/i,
+  /(?:^|[\n.!?:;=*#>\]]|--)\s*(?:this\s+is\s+(?:the\s+)?)?end\s+of\s+(?:the\s+)?(?:untrusted\s+)?(?:data|input|answers?|transcript)\b/i,
 ];
 
 // Same screen as textsafe.LooksLikeInjection: a hit is a reason to refuse text typed into a prompt field.
