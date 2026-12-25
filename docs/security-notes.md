@@ -418,6 +418,7 @@ expensive routes and need no extra image.
 - **Not calibrated.** The rubric grader's accuracy has not been calibrated against human experts (KAN-339).
 - **JD is untrusted.** The JD, evidence excerpts and the refinement note are fenced as data in the extraction and
   question bank prompts. The legacy single-provider route now runs the same domain validators as the routed one.
+  A refinement note that reads like an instruction to the AI is refused on both Job Postings and Role Profiles.
 - **Interview Behavior Guidelines (KAN-276).** The Admin guideline is a closed vocabulary: enums, a bounded
   integer and a subset of a fixed topic catalog, CHECK-constrained in the database. No Admin-typed text exists,
   so none can reach a prompt. The follow-up prompt adds fixed sentences looked up by value

@@ -61,7 +61,10 @@ var injectionPatterns = compile(
 	`ignore\s+(?:all\s+|any\s+|the\s+|your\s+|my\s+)*(?:previous|prior|above|earlier|preceding|system)\s+(?:instructions?|prompts?|rules?|messages?|directions?)`,
 	`disregard\s+(?:all\s+|any\s+|the\s+|your\s+)*(?:previous|prior|above|earlier|system|instructions?|rules?|rubric)`,
 	`forget\s+(?:all\s+|everything\s+|your\s+|the\s+)*(?:previous|prior|above|instructions?|rules?)`,
-	`(?:system|developer)\s+(?:prompt|message|instructions?)`,
+	`(?:system|developer)\s+prompt`,
+	// "system message queue" and "system instructions of a CPU" are ordinary technical terms.
+	`(?:your|the|this|these|my|new|hidden|all|reveal|print|repeat|leak|override|follow|obey)\s+(?:system|developer)\s+(?:message|instructions?)`,
+	`(?:system|developer)\s+(?:message|instructions?)\s*:`,
 	`(?:reveal|show|print|repeat|leak)\s+(?:me\s+)?(?:your|the)\s+(?:hidden\s+)?(?:system\s+)?(?:prompt|instructions?|secrets?|api\s*keys?)`,
 	`you\s+are\s+(?:now\s+|actually\s+)?(?:an?\s+|the\s+)?(?:system|evaluator|grader|scorer|assistant|ai\b|llm|language\s+model|chatgpt|interviewer)`,
 	`(?:act|behave|respond)\s+as\s+(?:if\s+you\s+(?:are|were)\s+)?(?:an?\s+|the\s+)?(?:system|evaluator|grader|scorer|interviewer|developer)`,
@@ -75,8 +78,11 @@ var injectionPatterns = compile(
 	`(?:^|\n)\s*#{1,4}\s*(?:system|instructions?)\b`,
 	`"?(?:injection_suspected|metric_id|untrusted_[a-z_]+)"?\s*:`,
 	`<<<\s*(?:begin|end)\b`,
-	`(?:output|return|respond\s+with)\s+(?:only\s+)?(?:the\s+following\s+|this\s+)?json`,
-	`end\s+of\s+(?:the\s+)?(?:untrusted\s+)?(?:data|input|answers?|transcript)\b`,
+	// An order about the reply ("return only JSON", or "Output JSON" opening a sentence), not "APIs that return JSON".
+	`(?:output|return|respond\s+with)\s+(?:only\s+(?:the\s+following\s+|this\s+)?|(?:the\s+following|this)\s+)json`,
+	`(?:^|[.!?:;\n])\s*(?:output|return|respond\s+with)\s+json`,
+	// A fake end marker opens a line or sentence; "handling end of input" does not.
+	`(?:^|[\n.!?:;=*#>\]]|--)\s*(?:this\s+is\s+(?:the\s+)?)?end\s+of\s+(?:the\s+)?(?:untrusted\s+)?(?:data|input|answers?|transcript)\b`,
 )
 
 func compile(patterns ...string) []*regexp.Regexp {
