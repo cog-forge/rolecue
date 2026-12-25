@@ -182,10 +182,16 @@ export function PostingForm({
   const cache = useQueryClient();
   const existingInterviewDuration = posting?.interview_duration;
   const coreQuestionCount = posting?.core_question_count;
+  const existingEarlyStopRun = posting?.early_stop_run;
   const schema = useMemo(
     () =>
-      createPostingFormSchema(v, existingInterviewDuration, coreQuestionCount),
-    [v, existingInterviewDuration, coreQuestionCount],
+      createPostingFormSchema(
+        v,
+        existingInterviewDuration,
+        coreQuestionCount,
+        existingEarlyStopRun,
+      ),
+    [v, existingInterviewDuration, coreQuestionCount, existingEarlyStopRun],
   );
   const form = useForm<PostingValues>({
     resolver: zodResolver(schema),

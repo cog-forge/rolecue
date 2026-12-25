@@ -684,6 +684,26 @@ describe("early stop", () => {
     ]);
   });
 
+  it("keeps a saved run that deleted questions left above the bank", () => {
+    const valid = (run: string, bank: number, saved: number | null) =>
+      createPostingFormSchema(
+        validationFor("en"),
+        undefined,
+        bank,
+        saved,
+      ).safeParse(withRun(run)).success;
+    expect(valid("3", 2, 3)).toBe(true);
+    // A new number has to fit the bank, and without a bank the target decides.
+    expect(valid("4", 2, 3)).toBe(false);
+    expect(valid("3", 2, null)).toBe(false);
+    expect(
+      createPostingFormSchema(validationFor("en"), undefined, 0, 3).safeParse({
+        ...withRun("3"),
+        target_question_count: "2",
+      }).success,
+    ).toBe(false);
+  });
+
   it("ignores the number while the early stop is off", () => {
     expect(runIssues(withRun("999", true), 5)).toEqual([]);
   });

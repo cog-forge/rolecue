@@ -340,6 +340,7 @@ export const createPostingFormSchema = (
   t: PostingValidation,
   existingInterviewDuration?: number | null,
   coreQuestionCount?: number,
+  existingEarlyStopRun?: number | null,
 ) => {
   const nameProblems: Record<RequirementNameProblem, string> = {
     tooShort: t("requirementNameTooShort"),
@@ -433,6 +434,10 @@ export const createPostingFormSchema = (
     .superRefine((values, ctx) => {
       // Blank uses the default run; with the early stop off the number is not used.
       const run = values.early_stop_run;
+      // Deleting questions can leave the saved run above the bank. As in the API, that does not block saving
+      // other fields: questions may still be added, and submission checks the run again.
+      const savedRun =
+        Boolean(coreQuestionCount) && run === String(existingEarlyStopRun);
       const earlyStopMax = maxEarlyStopRun(
         coreQuestionCount,
         values.target_question_count,
@@ -440,6 +445,7 @@ export const createPostingFormSchema = (
       if (
         !values.early_stop_off &&
         run !== "" &&
+        !savedRun &&
         (!isWholeAtLeast(run, 1) || Number(run) > earlyStopMax)
       )
         ctx.addIssue({
