@@ -46,7 +46,7 @@ export function RoleConfirmationProgress({
         <h1
           ref={focusHeading}
           tabIndex={-1}
-          className="text-3xl font-semibold tracking-tight text-balance outline-none sm:text-4xl"
+          className="text-3xl leading-tight font-extrabold text-balance outline-none sm:text-4xl sm:leading-tight"
         >
           {t("title")}
         </h1>

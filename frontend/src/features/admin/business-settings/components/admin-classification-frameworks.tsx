@@ -230,7 +230,7 @@ export function AdminClassificationFrameworks() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
         <div className="min-w-0 flex-1 space-y-0.5">
-          <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
             <Sparkles
               className="size-4 shrink-0 text-rolecue-brand"
               aria-hidden="true"
@@ -282,7 +282,7 @@ export function AdminClassificationFrameworks() {
                 <div className="flex flex-wrap items-start justify-between gap-3 p-4">
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-lg font-semibold text-foreground">
+                      <h3 className="text-lg font-bold text-foreground">
                         {fw.name}
                       </h3>
                       {fw.is_default && (

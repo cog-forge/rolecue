@@ -90,7 +90,7 @@ export function CompanyInterviewer({
         )}
       </div>
       <div className="min-w-0 flex-1 space-y-1 text-sm">
-        <h2 className="text-lg font-semibold">{t("title")}</h2>
+        <h2 className="text-lg font-bold">{t("title")}</h2>
         {detail.isPending ? (
           <div className="space-y-2 pt-1">
             <Skeleton className="h-4 w-36" />

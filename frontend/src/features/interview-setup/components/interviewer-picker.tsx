@@ -423,7 +423,7 @@ function InterviewerChoices({
                         <div
                           key={slot}
                           role="presentation"
-                          className="overflow-hidden rounded-xl border"
+                          className="overflow-hidden rounded-xl border bg-card"
                         >
                           <Skeleton className="aspect-[4/5] rounded-none" />
                           <div className="space-y-2 p-3">
@@ -534,7 +534,7 @@ function InterviewerChoices({
           tabIndex={-1}
           className="scroll-mt-24 space-y-4 outline-none"
         >
-          <h2 id={`${ids}-voice-label`} className="font-semibold">
+          <h2 id={`${ids}-voice-label`} className="font-bold">
             {t("interviewer.voice.label")}
           </h2>
           {voices.isPending && (

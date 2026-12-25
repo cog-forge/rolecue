@@ -47,7 +47,7 @@ export function WithdrawSubmission({
       <Button
         type="button"
         variant="outline"
-        className="w-full shrink-0 cursor-pointer gap-1.5 rounded-full border-amber-500/50 bg-background font-semibold text-amber-800 hover:bg-amber-500/10 sm:w-auto dark:text-amber-300"
+        className="w-full shrink-0 cursor-pointer gap-1.5 rounded-full border-amber-500/50 bg-card font-semibold text-amber-800 hover:bg-amber-500/10 sm:w-auto dark:text-amber-300"
         onClick={() => {
           withdraw.reset();
           setOpen(true);

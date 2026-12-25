@@ -201,9 +201,7 @@ export function TopicPicker({
           disabled={disabled}
           className={cn(
             "justify-between gap-2 font-medium",
-            compact
-              ? "h-7 rounded-full px-2.5 text-xs"
-              : "h-9 rounded-lg px-3 text-sm",
+            compact ? "h-7 rounded-full px-2.5 text-xs" : "h-9 px-3 text-sm",
             selectedTopic
               ? topicPillClass(selectedTopic.path)
               : "border-dashed border-muted-foreground/40 text-muted-foreground",

@@ -189,7 +189,7 @@ export function PostingReview({
       ) : (
         <>
           <header className="space-y-2">
-            <h1 className="text-2xl font-semibold tracking-tight text-balance [overflow-wrap:anywhere] sm:text-[1.75rem] sm:leading-tight">
+            <h1 className="text-3xl leading-tight font-extrabold text-balance [overflow-wrap:anywhere] sm:text-4xl sm:leading-tight">
               {query.data.title}
             </h1>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted-foreground">
@@ -251,7 +251,7 @@ export function PostingReview({
                     <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                       {t("resubmission.previousReason")}
                     </p>
-                    <blockquote className="rounded-lg border border-primary/20 bg-background/80 px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-foreground">
+                    <blockquote className="rounded-lg border border-primary/20 bg-card/80 px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-foreground">
                       {query.data.last_reject_reason}
                     </blockquote>
                   </div>
@@ -317,7 +317,7 @@ function DecisionPanel({
   return (
     <section
       aria-labelledby="decision-heading"
-      className="space-y-4 rounded-xl border p-5"
+      className="space-y-4 rounded-xl border p-5 bg-card"
     >
       <SectionHeading
         size="lg"
@@ -328,7 +328,7 @@ function DecisionPanel({
       <div className="space-y-1">
         <p className="text-sm text-muted-foreground">{t("questionBank")}</p>
         <p className="text-sm">
-          <span className="text-2xl font-semibold tabular-nums">
+          <span className="text-2xl font-heading font-extrabold tabular-nums">
             {fmt.number(count)}
           </span>{" "}
           {t("coreQuestions", { count })}
@@ -471,7 +471,7 @@ function PostingDossier({ posting }: { posting: ReviewPosting }) {
     <>
       <section
         aria-labelledby="confirmed-requirements-heading"
-        className="space-y-4 rounded-xl border p-5"
+        className="space-y-4 rounded-xl border p-5 bg-card"
       >
         <SectionHeading
           size="lg"
@@ -514,7 +514,7 @@ function PostingDossier({ posting }: { posting: ReviewPosting }) {
       </section>
       <section
         aria-labelledby="review-evaluation-heading"
-        className="space-y-4 rounded-xl border p-5"
+        className="space-y-4 rounded-xl border p-5 bg-card"
       >
         <SectionHeading
           size="lg"
@@ -676,7 +676,7 @@ function AIReviewPanel({ postingId }: { postingId: string }) {
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-xs font-semibold text-foreground">
+                  <h3 className="text-xs font-bold text-foreground">
                     {t(`dimensions.${key}`)}
                   </h3>
                   <Badge
@@ -707,7 +707,7 @@ function AIReviewPanel({ postingId }: { postingId: string }) {
             <div className="grid gap-3 sm:grid-cols-2">
               {data.strengths.length > 0 && (
                 <div className="space-y-1.5 rounded-lg border bg-card p-3.5">
-                  <h3 className="flex items-center gap-1.5 text-xs font-semibold text-(--rolecue-status-on-ink)">
+                  <h3 className="flex items-center gap-1.5 text-xs font-bold text-(--rolecue-status-on-ink)">
                     <CheckCircle2 className="size-3.5" aria-hidden />
                     {t("strengths")}
                   </h3>
@@ -720,7 +720,7 @@ function AIReviewPanel({ postingId }: { postingId: string }) {
               )}
               {data.concerns.length > 0 && (
                 <div className="space-y-1.5 rounded-lg border border-amber-500/30 bg-card p-3.5">
-                  <h3 className="flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                  <h3 className="flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-300">
                     <AlertTriangle className="size-3.5" aria-hidden />
                     {t("concerns")}
                   </h3>
@@ -917,7 +917,7 @@ function ReviewQuestionsCard({ posting }: { posting: ReviewPosting }) {
                           placeholder={t("commentPlaceholder")}
                           rows={2}
                           maxLength={1000}
-                          className="min-h-16 bg-background text-xs"
+                          className="min-h-16 bg-card text-xs"
                           disabled={commentMut.isPending}
                         />
                         <div className="flex flex-wrap items-center justify-between gap-2">

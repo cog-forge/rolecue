@@ -552,7 +552,7 @@ export function PostingForm({
                   >
                     <SelectTrigger
                       id="posting-seniority"
-                      className="w-full max-w-xs bg-background shadow-none data-[size=default]:h-11"
+                      className="w-full max-w-xs bg-card shadow-none data-[size=default]:h-11"
                       aria-invalid={!!errors.seniority_level}
                       aria-describedby={describedBy(
                         "posting-seniority",
@@ -836,7 +836,7 @@ export function PostingForm({
                 >
                   <SelectTrigger
                     id="posting-employment-type"
-                    className="w-full bg-background shadow-none data-[size=default]:h-11"
+                    className="w-full bg-card shadow-none data-[size=default]:h-11"
                     ref={field.ref}
                     onBlur={field.onBlur}
                     aria-invalid={!!error}
@@ -989,7 +989,7 @@ export function PostingForm({
       )}
 
       {/* The save bar stays in reach on a long form. */}
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t bg-background/95 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/85">
+      <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t bg-card/95 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/85">
         <Button
           type="submit"
           className="h-10 rounded-full px-5"
@@ -1137,7 +1137,7 @@ function RowSelect({
           >
             <SelectTrigger
               id={id}
-              className="w-full bg-background shadow-none data-[size=default]:h-11"
+              className="w-full bg-card shadow-none data-[size=default]:h-11"
               onBlur={field.onBlur}
             >
               <SelectValue />
@@ -1370,9 +1370,7 @@ function FormSection({
               {step}
             </span>
           )}
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">
-            {title}
-          </h2>
+          <h2 className="text-lg font-bold text-foreground">{title}</h2>
         </div>
         <p className="text-sm leading-relaxed text-muted-foreground">
           {description}

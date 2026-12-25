@@ -385,7 +385,7 @@ function WeightsForm({
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pb-3">
           <div className="flex items-center gap-2">
-            <h2 className="flex items-center gap-2 text-lg font-semibold">
+            <h2 className="flex items-center gap-2 text-lg font-bold">
               <Scale className="size-4 text-rolecue-brand" aria-hidden />
               {t("weights.title")}
             </h2>
@@ -652,7 +652,7 @@ function ReadOnlyWeights({ saved }: { saved: PostingWeights }) {
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2">
             <Scale className="size-4 text-rolecue-brand" aria-hidden />
-            <h2 className="text-lg font-semibold">{t("weights.title")}</h2>
+            <h2 className="text-lg font-bold">{t("weights.title")}</h2>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">

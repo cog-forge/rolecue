@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { DocumentTitle } from "./document-title";
 import { PageDescriptionHint, PageDescriptionText } from "./page-description";
 
-// Workspace actions share the same hierarchy: near-black for the one
+// Workspace actions share the same hierarchy: the blue key for the one
 // primary action, outlined for the rest.
 export const pillClass = "h-10 rounded-full px-5";
 
@@ -60,7 +60,7 @@ export function PageHeader({
               ref={titleRef}
               tabIndex={titleRef ? -1 : undefined}
               className={cn(
-                "text-3xl font-semibold tracking-tight text-balance outline-none [overflow-wrap:anywhere] sm:text-4xl sm:leading-tight",
+                "text-3xl leading-tight font-extrabold text-balance outline-none [overflow-wrap:anywhere] sm:text-4xl sm:leading-tight",
                 titleClassName,
               )}
             >

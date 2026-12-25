@@ -63,7 +63,7 @@ export function PackageGrid({
           className="grid gap-3 sm:grid-cols-3"
         >
           {[1, 2, 3].map((i) => (
-            <Card key={i} className="min-h-64 rounded-xl p-5">
+            <Card key={i} className="min-h-64 p-5">
               <Skeleton className="h-6 w-28 motion-reduce:animate-none" />
               <Skeleton className="mt-8 h-16 w-36 motion-reduce:animate-none" />
               <Skeleton className="h-8 w-28 motion-reduce:animate-none" />
@@ -103,12 +103,12 @@ export function PackageGrid({
               <Card
                 key={pkg.id}
                 className={cn(
-                  "group relative min-h-64 overflow-hidden rounded-xl border p-0 shadow-none transition-shadow duration-200 hover:shadow-md motion-reduce:transition-none",
+                  "group relative min-h-64 overflow-hidden border p-0 transition-shadow duration-200 hover:shadow-md motion-reduce:transition-none",
                   accent
                     ? "border-primary bg-primary text-primary-foreground"
                     : dark
-                      ? "border-foreground bg-foreground text-background"
-                      : "border-brand-primary/25 bg-brand-secondary/35 text-foreground",
+                      ? "border-transparent bg-hero text-hero-foreground"
+                      : "border-border bg-card text-foreground",
                 )}
               >
                 <PackageArtwork variant={index % 3} />
@@ -122,7 +122,7 @@ export function PackageGrid({
                       })}
                     </span>
                   </div>
-                  <p className="mt-4 text-3xl font-semibold tracking-tight tabular-nums sm:text-2xl">
+                  <p className="mt-4 text-3xl font-heading font-extrabold tabular-nums sm:text-2xl">
                     {fmt.vndAmount(pkg.price_vnd)}
                     <span className="ml-1 text-sm font-medium">VND</span>
                   </p>
@@ -133,7 +133,7 @@ export function PackageGrid({
                       disabled={isCheckingOut}
                       aria-busy={isPreparing}
                       onClick={() => onCheckout(pkg)}
-                      className="h-11 w-full justify-between rounded-lg"
+                      className="h-11 w-full justify-between px-5"
                       aria-label={
                         isPreparing
                           ? undefined

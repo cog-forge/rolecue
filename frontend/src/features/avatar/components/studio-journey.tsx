@@ -83,7 +83,7 @@ export function StudioPhotoGuide() {
     >
       <div
         aria-hidden
-        className="relative mx-auto mb-6 flex size-32 items-center justify-center rounded-3xl border border-border bg-background/70"
+        className="relative mx-auto mb-6 flex size-32 items-center justify-center rounded-3xl border border-border bg-card/70"
       >
         <UserRound className="size-14 text-muted-foreground" strokeWidth={1} />
         <ScanFace
@@ -94,9 +94,7 @@ export function StudioPhotoGuide() {
       <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
         {t("eyebrow")}
       </p>
-      <h2 className="mt-2 text-xl font-semibold tracking-tight">
-        {t("title")}
-      </h2>
+      <h2 className="mt-2 text-xl font-bold">{t("title")}</h2>
       <ul className="mt-6 space-y-5">
         {photoTips.map(({ icon: Icon, key }) => (
           <li key={key} className="flex gap-3">

@@ -23,28 +23,24 @@ type Figure = {
   kind: ComparisonKind;
   note?: string;
 };
-// A hue and icon per panel, so the four figures are told apart at a glance (Grafana-style stat panels).
-const PANEL: { icon: LucideIcon; bar: string; chip: string }[] = [
+// A hue and icon per panel, so the four figures are told apart at a glance .
+const PANEL: { icon: LucideIcon; chip: string }[] = [
   {
     icon: CreditCard,
-    bar: "border-t-emerald-500",
-    chip: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  }, // gate-ignore: semantic metric hue (UI-RULES §1b)
+    chip: "bg-tone-mint-soft text-tone-mint",
+  },
   {
     icon: Users,
-    bar: "border-t-sky-500",
-    chip: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-  }, // gate-ignore: semantic metric hue (UI-RULES §1b)
+    chip: "bg-tone-sky-soft text-tone-sky",
+  },
   {
     icon: Receipt,
-    bar: "border-t-violet-500",
-    chip: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
-  }, // gate-ignore: semantic metric hue (UI-RULES §1b)
+    chip: "bg-tone-lilac-soft text-tone-lilac",
+  },
   {
     icon: Percent,
-    bar: "border-t-amber-500",
-    chip: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-  }, // gate-ignore: semantic metric hue (UI-RULES §1b)
+    chip: "bg-tone-sun-soft text-tone-sun",
+  },
 ];
 
 export function RevenueKpis({
@@ -110,8 +106,7 @@ export function RevenueKpis({
               role="group"
               aria-label={figure.label}
               className={cn(
-                "border-t-4 border-border/70 p-5",
-                PANEL[index].bar,
+                "border-border/70 p-5 max-sm:not-first:border-t sm:max-lg:nth-[n+3]:border-t",
                 index > 0 && "lg:border-l",
               )}
             >
@@ -120,7 +115,7 @@ export function RevenueKpis({
                   <span
                     aria-hidden
                     className={cn(
-                      "grid size-7 place-items-center rounded-md",
+                      "grid size-9 place-items-center rounded-lg",
                       PANEL[index].chip,
                     )}
                   >
@@ -133,7 +128,7 @@ export function RevenueKpis({
                 </dt>
                 <dd
                   className={cn(
-                    "font-semibold tracking-tight whitespace-nowrap text-foreground tabular-nums",
+                    "font-heading font-bold whitespace-nowrap text-foreground tabular-nums",
                     index === 0
                       ? "text-2xl sm:text-[1.875rem] sm:leading-9"
                       : "text-xl sm:text-2xl",

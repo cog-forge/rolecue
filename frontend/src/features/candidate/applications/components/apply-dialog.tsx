@@ -62,7 +62,10 @@ export function ApplyDialog({
                 {t("sentBody", { title: posting.title })}
               </DialogDescription>
             </DialogHeader>
-            <HiringSteps current={0} className="rounded-xl border p-4" />
+            <HiringSteps
+              current={0}
+              className="rounded-xl border p-4 bg-card"
+            />
             <DialogFooter className="gap-2 sm:justify-between">
               <Button
                 type="button"

@@ -609,7 +609,7 @@ export function CreateQuestion() {
                   <ClipboardCheck className="size-4" aria-hidden />
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-lg font-semibold">{t("readiness")}</h2>
+                  <h2 className="text-lg font-bold">{t("readiness")}</h2>
                   <p className="text-xs text-muted-foreground tabular-nums">
                     {t("progress", { done: doneCount, total: checks.length })}
                   </p>
@@ -731,7 +731,7 @@ function Section({
             <Icon className="size-4" aria-hidden />
           </span>
           <div className="min-w-0">
-            <h2 className="text-lg leading-8 font-semibold">{title}</h2>
+            <h2 className="text-lg leading-8 font-bold">{title}</h2>
             {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
           </div>
         </div>

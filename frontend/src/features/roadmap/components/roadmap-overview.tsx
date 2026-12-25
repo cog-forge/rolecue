@@ -125,7 +125,7 @@ export function RoadmapOverview() {
             <ChartGantt className="size-4" aria-hidden="true" />
             {t("eyebrow")}
           </p>
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-3xl sm:text-4xl sm:leading-tight leading-tight font-extrabold">
             {t("heading")}
           </h1>
           <p className="text-sm leading-relaxed text-muted-foreground">
@@ -136,7 +136,7 @@ export function RoadmapOverview() {
           variant="outline"
           href={routes.roleProfiles.new}
           label={t("createProfile")}
-          className="min-h-11 rounded-xl border-brand-primary/30 bg-brand-secondary/60 text-sm font-semibold text-brand-secondary-foreground hover:border-brand-primary/50 hover:bg-brand-secondary"
+          className="min-h-11 border-brand-primary/30 bg-brand-secondary/60 text-sm font-semibold text-brand-secondary-foreground hover:border-brand-primary/50 hover:bg-brand-secondary"
         />
       </header>
       {profiles.isPending ? (
@@ -161,7 +161,7 @@ export function RoadmapOverview() {
           <CreateButton
             href={routes.roleProfiles.new}
             label={t("createProfile")}
-            className="mt-4 min-h-11 rounded-xl text-sm font-semibold"
+            className="mt-4 min-h-11 text-sm font-semibold"
           />
         </EmptyState>
       ) : (
@@ -170,7 +170,7 @@ export function RoadmapOverview() {
           <section aria-labelledby="roadmap-next-title" className="space-y-3">
             <h2
               id="roadmap-next-title"
-              className="flex items-center gap-2 text-base font-semibold"
+              className="flex items-center gap-2 text-base font-bold"
             >
               <Play
                 className="size-4 text-brand-primary-ink"
@@ -200,10 +200,7 @@ export function RoadmapOverview() {
             className="space-y-3"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2
-                id="roadmap-library-title"
-                className="text-base font-semibold"
-              >
+              <h2 id="roadmap-library-title" className="text-base font-bold">
                 {t("libraryTitle")}
               </h2>
               <p className="text-xs text-muted-foreground">{t("byProfile")}</p>
@@ -277,7 +274,7 @@ export function RoadmapOverview() {
                   <div className="flex gap-2">
                     <Button
                       variant="outline"
-                      className="min-h-11 rounded-xl"
+                      className="min-h-11 "
                       disabled={offset === 0}
                       onClick={() =>
                         setOffset(Math.max(0, offset - ROLE_PROFILES_PAGE_SIZE))
@@ -287,7 +284,7 @@ export function RoadmapOverview() {
                     </Button>
                     <Button
                       variant="outline"
-                      className="min-h-11 rounded-xl"
+                      className="min-h-11 "
                       disabled={offset + ROLE_PROFILES_PAGE_SIZE >= total}
                       onClick={() =>
                         setOffset(offset + ROLE_PROFILES_PAGE_SIZE)
@@ -331,7 +328,7 @@ function PracticeSuggestion({
           <p className="text-xs font-medium text-muted-foreground [overflow-wrap:anywhere]">
             {profile.title}
           </p>
-          <h3 className="text-lg font-semibold tracking-tight [overflow-wrap:anywhere]">
+          <h3 className="text-lg font-bold [overflow-wrap:anywhere]">
             {topic?.title ?? t("keepPracticing")}
           </h3>
         </div>
@@ -372,7 +369,7 @@ function PracticeSuggestion({
       <div className="flex flex-wrap items-center gap-2">
         <Button
           asChild
-          className="h-auto min-h-11 gap-2 rounded-xl px-4 py-2 font-semibold whitespace-normal"
+          className="h-auto min-h-11 gap-2 px-4 py-2 font-semibold whitespace-normal"
         >
           <Link href={practiceHref}>
             {topicT(topic ? "practiceTopic" : "practiceGeneral")}
@@ -386,7 +383,7 @@ function PracticeSuggestion({
           <Button
             asChild
             variant="outline"
-            className="h-auto min-h-11 rounded-xl px-4 py-2 whitespace-normal"
+            className="h-auto min-h-11 px-4 py-2 whitespace-normal"
           >
             <Link href={generalHref}>{topicT("practiceGeneral")}</Link>
           </Button>
@@ -394,7 +391,7 @@ function PracticeSuggestion({
         <Button
           asChild
           variant="link"
-          className="h-auto min-h-11 gap-2 rounded-xl px-3 py-2 whitespace-normal text-brand-primary-ink"
+          className="h-auto min-h-11 gap-2 px-3 py-2 whitespace-normal text-brand-primary-ink"
         >
           <Link href={routes.roleProfiles.roadmap(profile.id)}>
             {t("viewRoadmap")}

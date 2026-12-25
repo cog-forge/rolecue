@@ -85,10 +85,7 @@ export function InterviewHistory() {
           title={t("heading")}
           description={t("description")}
           actions={
-            <Button
-              asChild
-              className="h-10 cursor-pointer gap-2 rounded-md font-medium"
-            >
+            <Button asChild className="h-10 cursor-pointer gap-2 font-medium">
               <Link href={routes.interviews.root}>
                 <Play className="size-4" aria-hidden="true" />
                 {t("startPractice")}

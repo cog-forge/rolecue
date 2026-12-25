@@ -18,6 +18,7 @@ import { routes } from "@/config/routes";
 import type { PracticeQuery } from "../api/dashboard";
 import type { InterviewHistoryItem } from "../schemas/dashboard-schema";
 import { recentPractice } from "../utils/practice-summary";
+import { subjectTone } from "@/lib/tone";
 import { CardError, CardLoading, DashboardCard } from "./dashboard-card";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { formatScore } from "@/features/report/utils/scoring";
@@ -32,6 +33,8 @@ export function PracticeActivityCard({
   const t = useTranslations("candidate.dashboard.practice");
   return (
     <DashboardCard
+      icon={History}
+      iconTone={subjectTone.practice}
       isLoading={query.isPending}
       title={t("title")}
       className={className}

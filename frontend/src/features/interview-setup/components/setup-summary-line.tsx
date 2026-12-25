@@ -29,7 +29,7 @@ export function SetupSummaryLine({
       className="min-w-0 rounded-2xl border bg-card p-4 sm:p-5"
     >
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 border-b">
-        <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+        <h2 className="text-lg font-bold">{title}</h2>
         {editHref && (
           <Link
             href={editHref}

@@ -32,7 +32,7 @@ export function BackToTop() {
             : "smooth",
         })
       }
-      className="fixed right-5 bottom-20 z-30 size-11 cursor-pointer rounded-full bg-background shadow-md motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2"
+      className="fixed right-5 bottom-20 z-30 size-11 cursor-pointer rounded-full bg-card shadow-md motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2"
     >
       <ArrowUp aria-hidden />
     </Button>

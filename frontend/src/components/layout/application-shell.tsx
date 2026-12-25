@@ -133,13 +133,11 @@ export function ApplicationShell({
       >
         {common("skipToContent")}
       </a>
-      <div
-        data-slot="workspace-shell"
-        className="flex min-h-dvh bg-white dark:bg-background"
-      >
+      <div data-slot="workspace-shell" className="flex min-h-dvh bg-background">
         {!preferences.mobile && (
           <aside
             aria-label={t("sidebarLabel")}
+            data-slot="workspace-sidebar"
             className={cn(
               "sticky top-3 m-3 mr-0 h-[calc(100dvh-24px)] shrink-0 rounded-3xl border bg-sidebar text-sidebar-foreground shadow-sm transition-[width] duration-550 ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none",
               preferences.collapsed ? "w-[72px]" : "w-[264px]",
@@ -180,14 +178,19 @@ export function ApplicationShell({
                   <SheetDescription className="sr-only">
                     {t("navigationDescription", { role: user.role })}
                   </SheetDescription>
-                  <WorkspaceSidebar
-                    user={user}
-                    navigationBadges={navigationBadges}
-                    collapsed={false}
-                    onSearch={openSearch}
-                    onNavigate={closeNavigation}
-                    {...actions}
-                  />
+                  <div
+                    data-slot="workspace-sidebar"
+                    className="min-h-0 flex-1 bg-sidebar text-sidebar-foreground"
+                  >
+                    <WorkspaceSidebar
+                      user={user}
+                      navigationBadges={navigationBadges}
+                      collapsed={false}
+                      onSearch={openSearch}
+                      onNavigate={closeNavigation}
+                      {...actions}
+                    />
+                  </div>
                 </SheetContent>
               </Sheet>
             )}

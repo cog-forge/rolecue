@@ -102,13 +102,14 @@ describe("MorphButton", () => {
     expect(classes).not.toContain("scale-[1.02]");
   });
 
-  it("uses no gradient, glow or resting shadow", () => {
+  it("uses no gradient or glow, only the drop every primary button has", () => {
     reduceMotion(false);
     render(<MorphButton label="Go" />);
     const classes = screen.getByRole("button", { name: "Go" }).className;
-    // The transition list may name box-shadow; a utility that paints one is what is banned.
+    // The transition list may name box-shadow; a utility that paints one is what is banned, apart from
+    // the solid key drop shared by primary buttons.
     expect(classes).not.toMatch(
-      /(^|\s)[\w:-]*(bg-gradient|bg-linear|shadow-|drop-shadow|glow|backdrop-blur)/,
+      /(^|\s)[\w:-]*(bg-gradient|bg-linear|shadow-(?!pop\b|none\b)|drop-shadow|glow|backdrop-blur)/,
     );
   });
 });

@@ -46,11 +46,11 @@ export function DataTable<T>({
   return (
     <div
       className={cn(
-        "min-w-0 overflow-hidden rounded-xl border bg-card/60 shadow-xs backdrop-blur-xs",
+        "min-w-0 overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70",
         !isLoading &&
           !error &&
           rows.length === 0 &&
-          "border-2 border-dashed bg-transparent shadow-none",
+          "bg-transparent shadow-none ring-0",
         className,
       )}
     >
@@ -62,7 +62,7 @@ export function DataTable<T>({
         (emptyState ?? <EmptyState variant="plain" />)
       ) : (
         <Table aria-label={label} className="min-w-3xl text-left">
-          <TableHeader className="bg-muted/40">
+          <TableHeader className="bg-muted">
             <TableRow className="hover:bg-transparent">
               {columns.map((column) => (
                 <TableHead
@@ -82,7 +82,7 @@ export function DataTable<T>({
             {rows.map((row) => (
               <TableRow
                 key={getRowId(row)}
-                className="align-top transition-colors hover:bg-muted/20"
+                className="align-top transition-colors hover:bg-muted/60"
               >
                 {columns.map((column) => (
                   <TableCell

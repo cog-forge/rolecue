@@ -65,7 +65,7 @@ export function AdminOpsTelemetryPanel() {
                 {anomalies.slice(0, 5).map((a, idx) => (
                   <div
                     key={`${a.code}-${idx}`}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-background px-3.5 py-2.5 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-3.5 py-2.5 text-xs"
                   >
                     <div className="flex items-center gap-2">
                       <Badge
@@ -167,7 +167,7 @@ export function AdminOpsTelemetryPanel() {
           {showVoices &&
             Array.isArray(voice.by_voice) &&
             voice.by_voice.length > 0 && (
-              <div className="divide-y rounded-xl border text-xs">
+              <div className="divide-y rounded-xl border text-xs bg-card">
                 {voice.by_voice.map((v) => (
                   <div
                     key={v.voice_id}

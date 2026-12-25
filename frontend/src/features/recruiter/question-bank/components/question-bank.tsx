@@ -1024,7 +1024,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                 className="space-y-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 id="questions-heading" className="text-lg font-semibold">
+                  <h2 id="questions-heading" className="text-lg font-bold">
                     {t("list.title")}
                   </h2>
                   <div className="flex flex-wrap items-center gap-3">

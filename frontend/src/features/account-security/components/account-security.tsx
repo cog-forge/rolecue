@@ -43,7 +43,7 @@ export function AccountSecurity({ children }: { children?: ReactNode }) {
     <section className="mx-auto w-full max-w-5xl">
       <header className="flex flex-wrap items-end justify-between gap-4 pb-8">
         <div className="min-w-0 space-y-1">
-          <h1 className="text-2xl leading-tight font-semibold tracking-tight">
+          <h1 className="text-3xl sm:text-4xl sm:leading-tight leading-tight font-extrabold">
             {t("page.title")}
           </h1>
           <p className="wrap-anywhere text-sm text-muted-foreground">

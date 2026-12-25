@@ -38,7 +38,7 @@ export function PreFlightReadinessCard({
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
             <ShieldCheck className="size-4 text-primary" aria-hidden />
-            <h2 className="text-lg font-semibold tracking-tight">
+            <h2 className="text-lg font-bold">
               Pre-Flight Moderation Readiness
             </h2>
             <Badge
@@ -66,7 +66,7 @@ export function PreFlightReadinessCard({
         {data.checks.map((c) => (
           <div
             key={c.code}
-            className="flex items-start gap-2.5 rounded-xl border bg-background px-3.5 py-2.5 text-xs"
+            className="flex items-start gap-2.5 rounded-xl border bg-card px-3.5 py-2.5 text-xs"
           >
             {c.status === "pass" ? (
               <CheckCircle2

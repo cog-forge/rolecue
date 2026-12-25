@@ -240,7 +240,7 @@ function Defaults({ defs }: { defs: EntitlementDefinition[] }) {
 
   return (
     <section
-      className="space-y-4 rounded-xl border border-t-4 border-border border-t-sky-500 bg-card p-5" // gate-ignore: semantic panel hue (UI-RULES §1b)
+      className="space-y-4 rounded-3xl bg-card p-6 shadow-card ring-1 ring-border/70"
       aria-labelledby="ent-defaults-h"
     >
       <SectionHeading
@@ -412,7 +412,7 @@ function Matrix({
   });
   return (
     <section
-      className="space-y-4 rounded-xl border border-t-4 border-border border-t-violet-500 bg-card p-5" // gate-ignore: semantic panel hue (UI-RULES §1b)
+      className="space-y-4 rounded-3xl bg-card p-6 shadow-card ring-1 ring-border/70"
       aria-labelledby="ent-plans-h"
     >
       <SectionHeading
@@ -547,7 +547,7 @@ function Cell({
             setDraft(next);
             onSave(next === "" ? null : next === "true", revert);
           }}
-          className="h-9 cursor-pointer rounded-md border border-border bg-background px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-9 cursor-pointer rounded-md border border-border bg-card px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <option value="">
             {placeholder !== undefined ? t("inherit") : "—"}

@@ -27,7 +27,7 @@ export function DifficultyGaps({ gaps }: { gaps: DifficultyGap[] }) {
       {gaps.map((gap) => (
         <span
           key={gap.metric_id}
-          className="rounded-full border border-amber-500/30 bg-background/70 px-2 py-0.5 text-xs"
+          className="rounded-full border border-amber-500/30 bg-card/70 px-2 py-0.5 text-xs"
         >
           {t("item", {
             metric: gap.metric_name,

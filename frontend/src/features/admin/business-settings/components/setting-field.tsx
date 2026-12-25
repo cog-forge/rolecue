@@ -109,7 +109,7 @@ export function SettingField({
       <div className="min-w-0 space-y-1.5">
         <div
           className={cn(
-            "flex items-center rounded-lg border border-muted-foreground/75 bg-background focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/50",
+            "flex items-center rounded-lg border border-muted-foreground/75 bg-card focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/50",
             error && "border-destructive",
             changed && !error && "border-workspace-accent",
             disabled && "border-input bg-muted",

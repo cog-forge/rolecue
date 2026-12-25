@@ -18,7 +18,7 @@ export function SetupHeader({
           {context}
         </p>
       )}
-      <h1 className="text-3xl font-semibold tracking-tight text-balance [overflow-wrap:anywhere] sm:text-4xl">
+      <h1 className="text-3xl leading-tight font-extrabold text-balance [overflow-wrap:anywhere] sm:text-4xl sm:leading-tight">
         {title}
       </h1>
       {description && (

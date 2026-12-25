@@ -58,7 +58,7 @@ export function ApplicationDetail({
       <section className="mx-auto w-full max-w-4xl space-y-6">
         <Notice role="alert" tone="locked" title={t("detail.notFoundTitle")}>
           <p className="text-muted-foreground">{t("detail.notFoundBody")}</p>
-          <Button asChild variant="outline" className="mt-2 h-11 bg-background">
+          <Button asChild variant="outline" className="mt-2 h-11 bg-card">
             <Link href={routes.recruiter.applications}>
               {t("detail.backToReceived")}
             </Link>

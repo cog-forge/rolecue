@@ -174,7 +174,7 @@ export function LoginForm({
     <div className="w-full">
       <header className="mb-7 text-center">
         <RoleCueMark className="mx-auto size-32 object-contain" priority />
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        <h1 className="mt-2 text-3xl leading-tight font-extrabold text-foreground">
           {t("heading")}
         </h1>
         <p className="mx-auto mt-1.5 max-w-xs text-sm leading-normal text-muted-foreground">
@@ -448,7 +448,7 @@ export function LoginForm({
           type="submit"
           disabled={pending}
           aria-busy={isSubmitting}
-          className="mt-1 h-11 w-full rounded-xl px-4 text-sm font-medium sm:h-12"
+          className="mt-1 h-11 w-full px-4 text-sm font-medium sm:h-12"
         >
           {isSubmitting && (
             <LoaderCircle className="animate-spin" aria-hidden />

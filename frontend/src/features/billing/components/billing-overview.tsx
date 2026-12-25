@@ -77,7 +77,7 @@ export function BillingOverview() {
     return (
       <section className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          <h1 className="text-3xl sm:text-4xl sm:leading-tight leading-tight font-extrabold text-foreground">
             {t("overview.adminTitle")}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -94,7 +94,7 @@ export function BillingOverview() {
             aria-hidden="true"
           />
           <div className="space-y-1">
-            <h2 className="font-semibold text-foreground">
+            <h2 className="font-bold text-foreground">
               {t("overview.adminAlertTitle")}
             </h2>
             <p>{t("overview.adminAlertBody")}</p>
@@ -109,7 +109,7 @@ export function BillingOverview() {
       <header className="border-b pb-6">
         <FadeUp className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
           <div className="min-w-0 space-y-2">
-            <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+            <h1 className="text-3xl leading-tight font-extrabold text-balance sm:text-4xl sm:leading-tight">
               {t("overview.title")}
             </h1>
             <p className="max-w-lg text-sm leading-relaxed text-muted-foreground">
@@ -129,7 +129,7 @@ export function BillingOverview() {
                 <p className="text-xs text-muted-foreground">
                   {t("overview.balance")}
                 </p>
-                <div className="mt-0.5 min-h-8 text-2xl leading-8 font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere] sm:text-3xl">
+                <div className="mt-0.5 min-h-8 text-2xl leading-8 font-heading font-extrabold tabular-nums [overflow-wrap:anywhere] sm:text-3xl">
                   {wallet.data ? (
                     t("coinsAmount", {
                       amount: fmt.coinAmount(wallet.data.balance),

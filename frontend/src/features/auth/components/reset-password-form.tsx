@@ -73,14 +73,14 @@ export function ResetPasswordForm({ token }: { token?: string }) {
           >
             <AlertCircle className="size-5" />
           </div>
-          <h1 className="mt-3 text-2xl font-semibold tracking-tight text-foreground">
+          <h1 className="mt-3 text-3xl leading-tight font-extrabold text-foreground">
             {t("unavailable")}
           </h1>
           <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
             {t("missing")}
           </p>
         </header>
-        <Button asChild className="h-11 w-full rounded-xl sm:h-12">
+        <Button asChild className="h-11 w-full sm:h-12">
           <Link href={routes.forgotPassword}>{t("request")}</Link>
         </Button>
       </div>
@@ -91,7 +91,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
     <div className="w-full">
       <header className="mb-6 text-center">
         <RoleCueMark className="mx-auto size-28 object-contain" priority />
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
+        <h1 className="mt-2 text-3xl leading-tight font-extrabold text-foreground">
           {t("heading")}
         </h1>
         <p className="mt-1.5 text-sm text-muted-foreground">{t("help")}</p>
@@ -249,7 +249,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
             type="submit"
             disabled={isSubmitting}
             aria-busy={isSubmitting}
-            className="h-11 w-full rounded-xl sm:h-12"
+            className="h-11 w-full sm:h-12"
           >
             {isSubmitting && (
               <LoaderCircle className="animate-spin" aria-hidden />

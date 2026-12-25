@@ -221,7 +221,7 @@ export function OnboardingForm({
                         ? "website-hint"
                         : undefined
                   }
-                  className="h-11 rounded-xl bg-background pl-10 shadow-none dark:bg-background"
+                  className="h-11 rounded-xl bg-card pl-10 shadow-none dark:bg-background"
                   autoComplete={
                     field.key === "full_name"
                       ? "name"
@@ -265,7 +265,7 @@ export function OnboardingForm({
           size="lg"
           disabled={busy}
           aria-busy={busy}
-          className="h-11 w-full rounded-xl text-sm font-semibold"
+          className="h-11 w-full text-sm font-semibold"
         >
           {busy && (
             <LoaderCircle

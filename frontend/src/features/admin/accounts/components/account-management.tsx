@@ -123,7 +123,7 @@ export function AccountManagement() {
           {notice && (
             <div
               role="status"
-              className="space-y-3 rounded-xl border p-4 text-sm"
+              className="space-y-3 rounded-xl border p-4 text-sm bg-card"
             >
               <p>{notice}</p>
               {needsRefresh && (

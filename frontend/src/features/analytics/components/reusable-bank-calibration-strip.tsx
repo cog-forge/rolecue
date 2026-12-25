@@ -74,7 +74,7 @@ export function ReusableBankCalibrationStrip() {
       </div>
 
       {expanded && readyItems.length > 0 && (
-        <div className="divide-y rounded-xl border text-xs">
+        <div className="divide-y rounded-xl border text-xs bg-card">
           {readyItems.slice(0, 12).map((item) => (
             <div
               key={item.reusable_question_id}

@@ -200,7 +200,7 @@ export function AdminRevenueView() {
       <div className="flex flex-col gap-4 rounded-xl border bg-card p-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0 space-y-1.5">
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            <h1 className="text-3xl sm:text-4xl sm:leading-tight leading-tight font-extrabold text-foreground">
               {t("title")}
             </h1>
             <InfoTip label={t("title")}>{t("subtitle")}</InfoTip>

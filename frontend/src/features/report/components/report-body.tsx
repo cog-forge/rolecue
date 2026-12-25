@@ -122,15 +122,13 @@ export function ReportBody({
       />
 
       {finished && (report.scoring || report.summary) ? (
-        <Card className="rounded-xl border py-0 shadow-xs ring-0">
+        <Card className="border py-0 ring-0">
           <CardContent className="p-4 sm:p-6">
             {report.scoring ? (
               <ScoringSummary report={report} presentation="candidate" />
             ) : report.summary ? (
               <div className="space-y-2">
-                <h2 className="text-lg font-semibold tracking-tight">
-                  {t("summary")}
-                </h2>
+                <h2 className="text-lg font-bold">{t("summary")}</h2>
                 <p className="max-w-prose text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground">
                   {report.summary}
                 </p>
@@ -141,11 +139,9 @@ export function ReportBody({
       ) : null}
 
       {finished && (report.questions?.length || report.unanswered_question) ? (
-        <Card className="gap-0 rounded-xl border py-0 shadow-xs ring-0">
+        <Card className="gap-0 border py-0 ring-0">
           <CardHeader className="border-b px-4 py-4 sm:px-6">
-            <h2 className="text-lg font-semibold tracking-tight">
-              {t("questions")}
-            </h2>
+            <h2 className="text-lg font-bold">{t("questions")}</h2>
           </CardHeader>
           <CardContent className="px-0">
             <ol role="list" className="divide-y">
@@ -155,7 +151,7 @@ export function ReportBody({
                     key={core.position}
                     className="space-y-3 px-4 py-4 sm:px-6 sm:py-5"
                   >
-                    <h3 className="flex items-start gap-2.5 text-lg leading-snug font-semibold wrap-anywhere">
+                    <h3 className="flex items-start gap-2.5 text-lg leading-snug font-bold wrap-anywhere">
                       <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-xs text-muted-foreground tabular-nums">
                         {fmt.number(core.question_number)}
                       </span>
@@ -306,7 +302,7 @@ function UnansweredItem({
       className="space-y-3 px-4 py-4 sm:px-6 sm:py-5"
       data-testid="report-unanswered"
     >
-      <h3 className="flex items-start gap-2.5 text-lg leading-snug font-semibold wrap-anywhere">
+      <h3 className="flex items-start gap-2.5 text-lg leading-snug font-bold wrap-anywhere">
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-xs text-muted-foreground tabular-nums">
           {fmt.number(question.question_number)}
         </span>
@@ -398,7 +394,7 @@ function EndNotice({ report }: { report: Report }) {
           aria-hidden="true"
         />
         <div className="min-w-0 space-y-2">
-          <h2 id="report-end-title" className="font-semibold">
+          <h2 id="report-end-title" className="font-bold">
             {t(`${endKey[reason]}Title`)}
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -479,7 +475,7 @@ function StatusNotice({
             label={t("checkAgain")}
             busy={checking}
             onClick={onCheckAgain}
-            className="min-h-11 rounded-md text-sm"
+            className="min-h-11 text-sm"
           />
         </div>
       </section>
@@ -490,21 +486,21 @@ function StatusNotice({
       aria-labelledby="report-status-title"
       className="rounded-xl border bg-muted/40 p-4 sm:p-5"
     >
-      <h2 id="report-status-title" className="font-semibold">
+      <h2 id="report-status-title" className="font-bold">
         {t(`notice.${status}.title`)}
       </h2>
       <p className="mt-2 text-sm text-muted-foreground">
         {t(`notice.${status}.text`)}
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <Button asChild className="min-h-11 gap-2 rounded-md text-sm">
+        <Button asChild className="min-h-11 gap-2 text-sm">
           <Link href={routes.interviews.room(interviewId)}>
             <Play className="size-4" aria-hidden="true" />
             {t("continueInterview")}
           </Link>
         </Button>
         <RotateButton
-          className="min-h-11 rounded-md bg-background text-sm"
+          className="min-h-11 bg-background text-sm"
           label={t("checkAgain")}
           busy={checking}
           onClick={onCheckAgain}

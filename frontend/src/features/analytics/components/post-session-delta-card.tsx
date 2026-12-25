@@ -106,7 +106,7 @@ export function PostSessionDeltaCard({
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border bg-background p-3.5">
+        <div className="rounded-xl border bg-card p-3.5">
           <p className="text-[11px] text-muted-foreground">Overall Score</p>
           <div className="mt-1 flex items-center gap-2">
             <span className="text-xl font-bold tabular-nums">
@@ -123,7 +123,7 @@ export function PostSessionDeltaCard({
           )}
         </div>
 
-        <div className="rounded-xl border bg-background p-3.5">
+        <div className="rounded-xl border bg-card p-3.5">
           <p className="text-[11px] text-muted-foreground">
             Median Thinking Time
           </p>
@@ -140,7 +140,7 @@ export function PostSessionDeltaCard({
           </p>
         </div>
 
-        <div className="rounded-xl border bg-background p-3.5">
+        <div className="rounded-xl border bg-card p-3.5">
           <p className="text-[11px] text-muted-foreground">Weekly Cadence</p>
           <div className="mt-1 flex items-center gap-2">
             <TrendingUp className="size-4 text-primary" aria-hidden />
@@ -160,7 +160,7 @@ export function PostSessionDeltaCard({
           {data.metric_deltas.map((m) => (
             <div
               key={m.metric_name}
-              className="flex items-center gap-2 rounded-full border bg-background px-3 py-1 text-xs"
+              className="flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs"
             >
               <span className="font-medium">{m.metric_name}:</span>
               <span className="font-semibold tabular-nums">

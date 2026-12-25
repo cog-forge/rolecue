@@ -61,7 +61,7 @@ export function ForgotPasswordForm() {
     <div className="w-full">
       <header className="mb-6 text-center">
         <RoleCueMark className="mx-auto size-28 object-contain" priority />
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
+        <h1 className="mt-2 text-3xl leading-tight font-extrabold text-foreground">
           {t("title")}
         </h1>
         <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
@@ -132,7 +132,7 @@ export function ForgotPasswordForm() {
             type="submit"
             disabled={isSubmitting}
             aria-busy={isSubmitting}
-            className="h-11 w-full rounded-xl sm:h-12"
+            className="h-11 w-full sm:h-12"
           >
             {isSubmitting && (
               <LoaderCircle className="animate-spin" aria-hidden />

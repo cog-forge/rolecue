@@ -62,7 +62,7 @@ export function ActiveFilterBar({
                 reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.92 }
               }
               transition={{ duration: reducedMotion ? 0 : 0.16 }}
-              className="inline-flex max-w-full items-center gap-2 rounded-full border border-brand-primary/40 bg-background py-1 pr-1.5 pl-3 text-sm shadow-sm"
+              className="inline-flex max-w-full items-center gap-2 rounded-full border border-brand-primary/40 bg-card py-1 pr-1.5 pl-3 text-sm shadow-sm"
             >
               <span className="font-semibold text-brand-primary-ink ">
                 {fname}

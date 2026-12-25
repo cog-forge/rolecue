@@ -91,7 +91,7 @@ export function ProfileOverview() {
         <p className="text-xs font-semibold tracking-[0.14em] text-brand-primary-ink uppercase">
           {t("header.eyebrow")}
         </p>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-tight">
+        <h1 className="text-3xl leading-tight font-extrabold sm:text-4xl sm:leading-tight">
           {t("header.title")}
         </h1>
         <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">

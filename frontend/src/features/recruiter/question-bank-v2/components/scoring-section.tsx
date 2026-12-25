@@ -74,7 +74,7 @@ export function ScoringSection({
         <span className="grid size-7 place-items-center rounded-lg bg-brand-primary/15 text-brand-primary-ink">
           <Scale className="size-4" aria-hidden />
         </span>
-        <h3 id="qb-scoring-h" className="text-lg font-semibold">
+        <h3 id="qb-scoring-h" className="text-lg font-bold">
           {t("title")}
         </h3>
         <ul className="ml-auto flex flex-wrap gap-1.5 text-xs">

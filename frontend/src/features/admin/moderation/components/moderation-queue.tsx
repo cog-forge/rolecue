@@ -102,7 +102,7 @@ export function ModerationQueue({ filters }: { filters: QueueFilters }) {
           >
             <SelectTrigger
               aria-labelledby="queue-status-label"
-              className="h-10 w-48 cursor-pointer bg-background text-sm text-foreground"
+              className="h-10 w-48 cursor-pointer bg-card text-sm text-foreground"
             >
               <SelectValue />
             </SelectTrigger>
@@ -170,7 +170,7 @@ export function ModerationQueue({ filters }: { filters: QueueFilters }) {
         />
       ) : page ? (
         <>
-          <div className="relative overflow-x-auto rounded-xl border border-border">
+          <div className="relative overflow-x-auto rounded-xl border border-border bg-card">
             <table className="w-full min-w-[760px] text-left text-sm">
               <caption className="sr-only">
                 {t("table.caption", {
@@ -391,13 +391,13 @@ function DateFilter({ filters }: { filters: QueueFilters }) {
       <Button
         type="submit"
         variant={from || to ? "default" : "outline"}
-        className="h-10 rounded-md"
+        className="h-10 "
         disabled={invalid}
       >
         {t("apply")}
       </Button>
       {(filters.from || filters.to) && (
-        <Button asChild variant="ghost" className="h-10 rounded-md">
+        <Button asChild variant="ghost" className="h-10 ">
           <Link
             href={queueHref({ ...filters, from: null, to: null, page: 1 })}
             scroll={false}

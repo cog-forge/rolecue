@@ -53,7 +53,7 @@ export function MarketplaceShell({
       <header className="space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl space-y-2">
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-tight">
+            <h1 className="text-3xl leading-tight font-extrabold sm:text-4xl sm:leading-tight">
               {own ? t("myListings") : t("title")}
             </h1>
             <p className="text-sm leading-relaxed text-muted-foreground">
@@ -302,13 +302,13 @@ export function ListingCopy({
   return (
     <div className="space-y-7">
       <section className="space-y-2">
-        <h2 className="font-semibold">{t("description")}</h2>
+        <h2 className="font-bold">{t("description")}</h2>
         <p className="whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground">
           {description || t("noDescription")}
         </p>
       </section>
       <section className="space-y-2 border-t pt-6">
-        <h2 className="font-semibold">{t("personality")}</h2>
+        <h2 className="font-bold">{t("personality")}</h2>
         <p className="whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground">
           {personality}
         </p>

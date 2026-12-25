@@ -86,9 +86,7 @@ export function MyListingsScreen() {
                   />
                   <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                      <h2 className="break-words font-semibold">
-                        {item.title}
-                      </h2>
+                      <h2 className="break-words font-bold">{item.title}</h2>
                       <ListingStatusBadge status={item.status} />
                     </div>
                     <p className="line-clamp-2 break-words text-sm text-muted-foreground">

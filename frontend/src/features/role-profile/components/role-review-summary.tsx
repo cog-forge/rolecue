@@ -35,7 +35,7 @@ export function RoleReviewSummary({
     <div className="space-y-7">
       {!embedded && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="min-w-0 text-2xl font-semibold [overflow-wrap:anywhere]">
+          <h2 className="min-w-0 text-2xl font-bold [overflow-wrap:anywhere]">
             {profile.title}
           </h2>
           {profile.seniorityLevel && (
@@ -47,7 +47,7 @@ export function RoleReviewSummary({
       )}
       <section>
         <div className="border-b pb-4">
-          <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
+          <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold">
             {t("requirementsTitle")}
             <span className="min-w-6 rounded-full bg-brand-secondary px-2 py-0.5 text-center text-xs font-semibold text-brand-secondary-foreground tabular-nums">
               {profile.requirements.length}
@@ -113,7 +113,7 @@ export function RoleReviewSummary({
       </section>
       {profile.refinementNote && (
         <div className="space-y-2 rounded-xl border bg-card p-5 sm:p-6">
-          <h2 className="font-semibold">{t("noteTitle")}</h2>
+          <h2 className="font-bold">{t("noteTitle")}</h2>
           <p className="text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">
             {profile.refinementNote}
           </p>
@@ -130,7 +130,7 @@ export function RoleReviewSummary({
               <Check className="size-5" />
             </span>
             <div>
-              <h2 className="font-semibold">{t("savedTitle")}</h2>
+              <h2 className="font-bold">{t("savedTitle")}</h2>
               <p role="status" className="mt-1 text-sm text-muted-foreground">
                 {t("savedStatus")}
               </p>

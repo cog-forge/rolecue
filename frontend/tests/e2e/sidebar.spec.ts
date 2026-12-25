@@ -406,7 +406,7 @@ test("System defaults to OS appearance, while explicit themes persist independen
   await expectTheme(page, "System");
   await expect(page.locator('[data-slot="workspace-shell"]')).toHaveCSS(
     "background-color",
-    "rgb(255, 255, 255)",
+    "rgb(243, 249, 255)",
   );
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(page.locator("html")).toHaveClass(/dark/);

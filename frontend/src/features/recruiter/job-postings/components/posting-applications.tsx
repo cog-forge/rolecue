@@ -60,7 +60,7 @@ export function PostingApplications({ posting }: { posting: JobPosting }) {
       }
     >
       <div className="min-w-0 space-y-0.5">
-        <h2 id="applications-heading" className="text-lg font-semibold">
+        <h2 id="applications-heading" className="text-lg font-bold">
           {t("title")}
         </h2>
         {!enabled ? (

@@ -3,7 +3,7 @@
 import { InfoTip } from "@/components/ui/info-tip";
 import Link from "next/link";
 import { type UseQueryResult } from "@tanstack/react-query";
-import { ChevronRight, CircleCheck } from "lucide-react";
+import { ChevronRight, CircleCheck, BellRing } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { CreateButton } from "@/components/ui/create-button";
@@ -13,6 +13,7 @@ import { routes } from "@/config/routes";
 import { cn } from "@/lib/utils";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import type { Todo } from "../schemas/dashboard-schema";
+import { subjectTone } from "@/lib/tone";
 import { OverviewCard } from "./overview-card";
 
 export type TodoRowProps = {
@@ -44,6 +45,8 @@ export function AttentionCard({
     <OverviewCard
       id="recruiter-attention"
       title={t("attention.title")}
+      icon={BellRing}
+      iconTone={subjectTone.attention}
       description={t("attention.description")}
       className={className}
     >
@@ -139,7 +142,7 @@ function TodoRow({
           {extra ? ` ${extra}` : ""}
         </InfoTip>
       </p>
-      <Button asChild variant="outline" size="sm" className="h-9 rounded-xl">
+      <Button asChild variant="outline" size="sm" className="h-9 ">
         <Link href={href}>
           {action}
           <ChevronRight aria-hidden />

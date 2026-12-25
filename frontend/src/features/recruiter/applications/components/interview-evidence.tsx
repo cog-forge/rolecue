@@ -74,7 +74,7 @@ export function InterviewEvidence({
     <section className="min-w-0 overflow-hidden rounded-2xl border bg-card">
       <h2
         id="interview-transcript"
-        className="flex items-center gap-2.5 border-b bg-rolecue-brand/5 px-4 py-3 text-base font-semibold"
+        className="flex items-center gap-2.5 border-b bg-rolecue-brand/5 px-4 py-3 text-base font-bold"
       >
         <FileText aria-hidden className="size-4 text-rolecue-brand" />
         {t("transcript")}
@@ -109,7 +109,7 @@ export function InterviewEvidence({
         >
           <h2
             id="interview-recording"
-            className="flex items-center gap-2.5 px-4 py-3 text-base font-semibold"
+            className="flex items-center gap-2.5 px-4 py-3 text-base font-bold"
           >
             <Video aria-hidden className="size-4 text-rolecue-brand" />
             {t("recording")}
@@ -141,7 +141,7 @@ export function InterviewEvidence({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-9 bg-background"
+                    className="h-9 bg-card"
                     disabled={isRefreshing}
                     aria-busy={isRefreshing}
                     onClick={onRefresh}
@@ -161,7 +161,7 @@ export function InterviewEvidence({
           >
             <h2
               id="interview-analysis"
-              className="flex items-center gap-2.5 border-b bg-rolecue-brand/5 px-4 py-3 text-base font-semibold"
+              className="flex items-center gap-2.5 border-b bg-rolecue-brand/5 px-4 py-3 text-base font-bold"
             >
               <ScanSearch aria-hidden className="size-4 text-rolecue-brand" />
               {ta("heading")}

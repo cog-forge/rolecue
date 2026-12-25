@@ -24,7 +24,7 @@ export function ProfileSummary({ profile }: { profile: Profile }) {
             className="size-20 rounded-2xl"
           />
           <div className="min-w-0 space-y-1">
-            <h2 className="wrap-anywhere text-xl font-semibold tracking-tight">
+            <h2 className="wrap-anywhere text-xl font-bold">
               {profile.full_name}
             </h2>
             <p className="text-sm text-muted-foreground">

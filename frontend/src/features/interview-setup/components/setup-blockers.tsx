@@ -24,7 +24,7 @@ export function SetupBlockers({
       aria-label={t("title")}
       className="space-y-3 rounded-xl border border-destructive/30 bg-card p-5 text-sm"
     >
-      <h2 className="flex items-center gap-2 font-semibold">
+      <h2 className="flex items-center gap-2 font-bold">
         <TriangleAlert aria-hidden="true" className="size-4 text-destructive" />
         {t("title")}
       </h2>

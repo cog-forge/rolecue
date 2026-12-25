@@ -147,10 +147,7 @@ export function ListingActionDialog({
                   <ShieldCheck aria-hidden className="size-4" />
                 </span>
                 <div className="space-y-1">
-                  <h3
-                    id="sharing-consent-title"
-                    className="text-sm font-semibold"
-                  >
+                  <h3 id="sharing-consent-title" className="text-sm font-bold">
                     {t("sharingConsentTitle")}
                   </h3>
                   <p className="text-sm leading-relaxed text-muted-foreground">
@@ -160,7 +157,7 @@ export function ListingActionDialog({
               </div>
               <label
                 htmlFor="listing-sharing-consent"
-                className="flex cursor-pointer items-start gap-3 rounded-lg bg-background/70 p-3 text-sm leading-relaxed"
+                className="flex cursor-pointer items-start gap-3 rounded-lg bg-card/70 p-3 text-sm leading-relaxed"
               >
                 <Checkbox
                   id="listing-sharing-consent"

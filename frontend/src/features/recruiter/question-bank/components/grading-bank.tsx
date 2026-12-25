@@ -230,7 +230,7 @@ export function GradingBank({
             />
             <h3
               id="grading-readiness"
-              className="text-sm font-semibold text-amber-900 dark:text-amber-200"
+              className="text-sm font-bold text-amber-900 dark:text-amber-200"
             >
               {t("incomplete", { count: incomplete.length })}
             </h3>
@@ -472,7 +472,7 @@ export function GradingBank({
               </span>
               <h3
                 id={`rubric-group-${id || "none"}`}
-                className="min-w-0 flex-1 text-base font-semibold tracking-tight wrap-anywhere"
+                className="min-w-0 flex-1 text-base font-bold wrap-anywhere"
               >
                 {id ? (
                   <RubricGroupName

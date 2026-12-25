@@ -64,13 +64,13 @@ export function RestoreConflictDialog({
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
           <section className="space-y-1.5">
-            <h3 className="text-sm font-semibold">{t("active")}</h3>
+            <h3 className="text-sm font-bold">{t("active")}</h3>
             <p className="rounded-md border bg-muted/40 p-2.5 text-sm">
               {state?.existing?.content ?? t("unknown")}
             </p>
           </section>
           <section className="space-y-1.5">
-            <h3 className="text-sm font-semibold">
+            <h3 className="text-sm font-bold">
               {t("archived", { key: item.key })}
             </h3>
             <Textarea

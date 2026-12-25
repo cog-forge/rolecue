@@ -186,7 +186,7 @@ function PersonalInventory({
           <h1
             ref={heading}
             tabIndex={-1}
-            className="text-2xl font-semibold tracking-tight text-balance outline-none sm:text-[1.75rem] sm:leading-tight"
+            className="text-3xl leading-tight font-extrabold text-balance outline-none sm:text-4xl sm:leading-tight"
           >
             {t("title")}
           </h1>
@@ -276,7 +276,7 @@ function PersonalInventory({
           retryLabel={t("retry")}
         ></ErrorState>
       ) : page > slotPages ? (
-        <div className="space-y-4 rounded-2xl border p-6">
+        <div className="space-y-4 rounded-2xl border p-6 bg-card">
           <p className="text-sm">{t("pastEnd")}</p>
           <Button asChild variant="outline" className="h-11">
             <Link href={routes.avatarStudio}>{t("firstPage")}</Link>

@@ -210,7 +210,7 @@ export function RoleReviewForm({
           <section className="@container/requirements rounded-3xl border bg-card shadow-xs">
             <div className="flex flex-wrap items-start justify-between gap-3 px-4 py-4 sm:px-5">
               <div className="min-w-0 flex-[1_1_15rem] space-y-1">
-                <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold tracking-tight">
+                <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold">
                   {t("review.requirementsTitle")}
                   <span className="min-w-6 rounded-full bg-rolecue-brand/9 px-1.5 text-center text-xs leading-6 font-semibold text-rolecue-brand tabular-nums">
                     {rows.fields.length}
@@ -224,7 +224,7 @@ export function RoleReviewForm({
                 <Button
                   type="button"
                   variant="outline"
-                  className="h-auto min-h-11 rounded-xl border-rolecue-brand/20 bg-rolecue-brand/5 px-3 py-2 whitespace-normal text-rolecue-brand hover:border-rolecue-brand/40 hover:bg-rolecue-brand/10 hover:text-rolecue-brand dark:border-rolecue-brand/20 dark:bg-rolecue-brand/5 dark:hover:bg-rolecue-brand/10"
+                  className="h-auto min-h-11 border-rolecue-brand/20 bg-rolecue-brand/5 px-3 py-2 whitespace-normal text-rolecue-brand hover:border-rolecue-brand/40 hover:bg-rolecue-brand/10 hover:text-rolecue-brand dark:border-rolecue-brand/20 dark:bg-rolecue-brand/5 dark:hover:bg-rolecue-brand/10"
                   disabled={rows.fields.length >= 200}
                   aria-describedby={
                     rows.fields.length >= 200
@@ -371,7 +371,7 @@ export function RoleReviewForm({
             <Button
               type="button"
               disabled={disabled}
-              className="h-auto min-h-11 gap-2 rounded-xl px-4 py-2 font-semibold whitespace-normal shadow-sm"
+              className="h-auto min-h-11 gap-2 px-4 py-2 font-semibold whitespace-normal shadow-sm"
               onClick={() =>
                 void form.handleSubmit((values) => submit(values, true))()
               }
@@ -386,7 +386,7 @@ export function RoleReviewForm({
               type="submit"
               variant="outline"
               disabled={disabled}
-              className="h-auto min-h-11 rounded-xl px-3 py-2 whitespace-normal"
+              className="h-auto min-h-11 px-3 py-2 whitespace-normal"
             >
               {saving ? (
                 <LoaderCircle

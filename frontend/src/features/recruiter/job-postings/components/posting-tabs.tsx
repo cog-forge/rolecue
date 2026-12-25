@@ -120,7 +120,7 @@ export function PostingTabs({
           <span
             ref={pill}
             aria-hidden
-            className="t-tabs-pill top-auto! bottom-0 h-0.5! rounded-none! bg-foreground!"
+            className="t-tabs-pill top-auto! bottom-0 h-[3px]! rounded-full! bg-brand-primary!"
             data-posting-indicator
           />
           {tabs.map((tab) => {

@@ -277,7 +277,7 @@ function DetailBody({
               {tDel("action")}
             </Button>
           </div>
-          <h1 className="mt-1 line-clamp-2 basis-full text-lg font-semibold text-balance">
+          <h1 className="mt-1 line-clamp-2 basis-full text-lg leading-tight font-extrabold text-balance">
             {item.content}
           </h1>
         </header>
@@ -480,7 +480,7 @@ function DetailBody({
             className="h-fit space-y-4 rounded-xl border bg-muted/40 p-4 text-sm lg:sticky lg:top-0"
             aria-label={t("details")}
           >
-            <h2 className="text-lg font-semibold">{t("details")}</h2>
+            <h2 className="text-lg font-bold">{t("details")}</h2>
 
             <Row label={t("labels")}>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -704,7 +704,7 @@ function Panel({
         >
           <Icon className="size-4" aria-hidden />
         </span>
-        <h2 className="text-lg font-semibold">{title}</h2>
+        <h2 className="text-lg font-bold">{title}</h2>
         <div className="ml-auto text-xs text-muted-foreground tabular-nums">
           {right}
         </div>

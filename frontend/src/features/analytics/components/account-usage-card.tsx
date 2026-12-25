@@ -61,9 +61,7 @@ export function AccountUsageCard() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Activity className="size-4 text-primary" aria-hidden />
-          <h2 className="text-lg font-semibold tracking-tight">
-            Account Usage
-          </h2>
+          <h2 className="text-lg font-bold">Account Usage</h2>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <label className="flex items-center gap-1.5">

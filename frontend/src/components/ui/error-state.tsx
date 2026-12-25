@@ -73,15 +73,14 @@ export function ErrorState({
         "flex w-full flex-col items-center justify-center text-center",
         "animate-in fade-in-50 zoom-in-95 duration-200 motion-reduce:animate-none",
         variant === "card" &&
-          "min-h-[22rem] rounded-xl border bg-transparent p-8 sm:p-10",
+          "min-h-[22rem] rounded-2xl border bg-card p-8 sm:p-10",
         variant === "full-page" &&
-          "min-h-[60vh] max-w-xl mx-auto rounded-xl border bg-transparent p-8 sm:p-12",
-        variant === "inline" &&
-          "min-h-[20rem] rounded-xl border bg-transparent p-8",
+          "min-h-[60vh] max-w-xl mx-auto rounded-2xl border bg-card p-8 sm:p-12",
+        variant === "inline" && "min-h-[20rem] rounded-2xl border bg-card p-8",
         variant === "dashed" &&
           "min-h-[14rem] rounded-2xl border border-dashed border-destructive/30 bg-destructive/[0.02] p-8",
         compact &&
-          "items-start rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-left",
+          "items-start rounded-2xl border border-destructive/20 bg-[color-mix(in_oklab,var(--tone-rose-soft)_45%,var(--card))] p-4 text-left",
         className,
       )}
     >
@@ -92,8 +91,8 @@ export function ErrorState({
           compact && "mb-3",
         )}
       >
-        <div className="flex size-11 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
-          <Icon className="size-4 stroke-[1.8]" aria-hidden="true" />
+        <div className="flex size-14 items-center justify-center rounded-2xl bg-tone-rose-soft text-tone-rose">
+          <Icon className="size-6" aria-hidden="true" />
         </div>
       </div>
 
@@ -109,8 +108,8 @@ export function ErrorState({
             (effectiveTitle && (
               <Heading
                 className={cn(
-                  "text-base font-semibold tracking-tight text-foreground sm:text-lg",
-                  compact && "sm:text-base",
+                  "text-lg leading-snug font-bold text-foreground sm:text-xl",
+                  compact && "sm:text-lg",
                 )}
               >
                 {effectiveTitle}
@@ -142,7 +141,7 @@ export function ErrorState({
             <Button
               type="button"
               variant="default"
-              className="h-auto min-h-11 min-w-28 whitespace-normal py-2 font-medium"
+              className="h-auto min-h-11 min-w-28 whitespace-normal px-5 py-2"
               disabled={isRetrying}
               onClick={onRetry}
             >
@@ -161,7 +160,7 @@ export function ErrorState({
             <Button
               type="button"
               variant="ghost"
-              className="h-auto min-h-11 whitespace-normal py-2 rounded-xl font-medium"
+              className="h-auto min-h-11 whitespace-normal px-5 py-2"
               onClick={onBack}
             >
               <ArrowLeft className="size-4" aria-hidden="true" />
@@ -173,7 +172,7 @@ export function ErrorState({
             <Button
               asChild
               variant="ghost"
-              className="h-auto min-h-11 whitespace-normal py-2 rounded-xl font-medium"
+              className="h-auto min-h-11 whitespace-normal px-5 py-2"
             >
               <Link href={backHref}>
                 <ArrowLeft className="size-4" aria-hidden="true" />
@@ -186,7 +185,7 @@ export function ErrorState({
             <Button
               asChild
               variant="outline"
-              className="h-auto min-h-11 whitespace-normal py-2 rounded-xl font-medium"
+              className="h-auto min-h-11 whitespace-normal px-5 py-2"
             >
               <Link href={homeHref}>
                 <Home className="size-4" aria-hidden="true" />

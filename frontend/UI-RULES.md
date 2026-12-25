@@ -18,9 +18,17 @@ If a rule cannot be followed, say so in the hand-off. Do not skip it silently.
 - Owner decision 2026-12-14 (RD-001): do **not** follow `role-cue-design/DESIGN.md`. The design language is defined by
   the redesign run (`pipelines/ui-redesign`, `language.md`) and lives in `globals.css`. Aim for the polish of Linear,
   Notion, Jira and Vercel dashboards. Do not create a local DESIGN.md.
-- **Rhythm**: spacing on a 4/8 px scale, generous whitespace, one consistent corner radius family (cards `rounded-xl`,
-  controls `rounded-md`/`rounded-full` for pills), consistent paddings between sibling components.
-- **Typography**: clear hierarchy (page title, section title, body, caption). Max two weights per block. Numbers use
+- **Pastel blue workspace (2026-12-25)**: the light theme is a pale sky page (`bg-background`) with white cards that float on
+  `shadow-card`. The landing and public pages (`data-rolecue-theme="light"`) and the workspace sidebar
+  (`data-slot="workspace-sidebar"`) keep the original palette: do not restyle them through shared tokens.
+- **One pastel per subject**: icons sit in an `IconTile` whose tone comes from `lib/tone.ts` (role = lilac, application =
+  peach, score = mint, money = sun, people = sky, avatar = teal, attention = rose). No coloured bars on cards, no colour
+  picked at random. At most one `bg-hero` surface per screen.
+- **Rhythm**: spacing on a 4/8 px scale, generous whitespace, one consistent corner radius family (cards `rounded-2xl`,
+  dashboard cards `rounded-3xl`, inputs `rounded-lg`, every button, badge and tab a pill), consistent paddings between
+  sibling components. Do not override `rounded-*` on a button.
+- **Typography**: headings and large figures in Baloo 2 (`font-heading`, line height 1.25 or more so Vietnamese marks fit),
+  everything else in Albert Sans. Clear hierarchy (page title, section title, body, caption). Max two weights per block. Numbers use
   `tabular-nums`. Never more than ~70 characters per line of prose.
 - **Colour**: a restrained neutral base plus one accent. Tinted backgrounds for chips and statuses (for example
   `bg-emerald-500/15 text-emerald-600`), soft borders, subtle elevation (`shadow-sm`), at most one gradient per screen

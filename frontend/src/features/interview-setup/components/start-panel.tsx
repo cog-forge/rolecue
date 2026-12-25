@@ -482,7 +482,7 @@ export function StartPanel({
           <Button
             type="button"
             variant="outline"
-            className="h-auto min-h-11 whitespace-normal py-2 bg-background"
+            className="h-auto min-h-11 whitespace-normal py-2 bg-card"
             onClick={() => setAddingCoins(true)}
           >
             <CoinIcon className="size-4" /> {t("addCoins")}
@@ -549,7 +549,7 @@ function Problem({
     <Button
       asChild
       variant="outline"
-      className="h-auto min-h-11 whitespace-normal py-2 bg-background"
+      className="h-auto min-h-11 whitespace-normal py-2 bg-card"
     >
       <Link href={href}>{text}</Link>
     </Button>
@@ -560,7 +560,7 @@ function Problem({
       <Button
         type="button"
         variant="outline"
-        className="h-auto min-h-11 whitespace-normal py-2 bg-background"
+        className="h-auto min-h-11 whitespace-normal py-2 bg-card"
         onClick={onAddCoins}
       >
         <CoinIcon className="size-4" /> {tPanel("addCoins")}
@@ -571,7 +571,7 @@ function Problem({
       <Button
         type="button"
         variant="outline"
-        className="h-auto min-h-11 whitespace-normal py-2 bg-background"
+        className="h-auto min-h-11 whitespace-normal py-2 bg-card"
         onClick={onStartNew}
       >
         {t("startNew")}

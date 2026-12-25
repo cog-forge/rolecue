@@ -199,7 +199,7 @@ export function RoleProfileDetail({
   if (!profile || denied)
     return (
       <section className="mx-auto max-w-6xl space-y-5">
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <h1 className="text-3xl sm:text-4xl sm:leading-tight leading-tight font-extrabold">
           {t("heading")}
         </h1>
         <ErrorState
@@ -268,7 +268,7 @@ export function RoleProfileDetail({
             <RoleProfileStatus status={profile.status} />
             <Button
               variant="ghost"
-              className="h-auto min-h-11 min-w-11 rounded-xl px-3 py-2 whitespace-normal text-muted-foreground"
+              className="h-auto min-h-11 min-w-11 px-3 py-2 whitespace-normal text-muted-foreground"
               aria-label={t("refresh")}
               title={t("refresh")}
               disabled={query.isFetching || busy}
@@ -290,7 +290,7 @@ export function RoleProfileDetail({
         </div>
         {confirmed ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <h1 className="max-w-4xl min-w-0 text-3xl font-semibold tracking-tight text-balance [overflow-wrap:anywhere] sm:text-4xl">
+            <h1 className="max-w-4xl min-w-0 text-3xl leading-tight font-extrabold text-balance [overflow-wrap:anywhere] sm:text-4xl sm:leading-tight">
               {profile.title}
             </h1>
             {profile.seniorityLevel && (
@@ -300,7 +300,7 @@ export function RoleProfileDetail({
             )}
           </div>
         ) : (
-          <h1 className="max-w-4xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+          <h1 className="max-w-4xl text-3xl leading-tight font-extrabold text-balance sm:text-4xl sm:leading-tight">
             {t(`title.${reviewing ? "review" : "analysis"}`)}
           </h1>
         )}
@@ -387,7 +387,7 @@ export function RoleProfileDetail({
           </div>
           <Button
             disabled={busy}
-            className="h-auto min-h-11 gap-2 rounded-xl px-4 py-2 font-semibold whitespace-normal shadow-sm"
+            className="h-auto min-h-11 gap-2 px-4 py-2 font-semibold whitespace-normal shadow-sm"
             onClick={() => prepare.mutate()}
           >
             {running ? t("retryAnalysis") : t("analyze")}

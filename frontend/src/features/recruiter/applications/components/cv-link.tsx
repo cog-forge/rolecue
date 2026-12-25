@@ -92,11 +92,7 @@ export function CvPreview({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {heading ? (
-          <h3 className="text-lg font-semibold">{heading}</h3>
-        ) : (
-          <span />
-        )}
+        {heading ? <h3 className="text-lg font-bold">{heading}</h3> : <span />}
         <OpenCv url={props.cv.url} />
       </div>
       <iframe

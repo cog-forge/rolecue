@@ -27,7 +27,7 @@ export function CandidateQuestions({
   });
   if (!questions.data || questions.data.length === 0) return null;
   return (
-    <Card className="rounded-xl">
+    <Card className="">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <span className="bg-brand-primary/10 text-brand-primary-ink inline-flex size-7 items-center justify-center rounded-md">
@@ -42,7 +42,7 @@ export function CandidateQuestions({
       <CardContent>
         <ol className="space-y-4">
           {questions.data.map((q, i) => (
-            <li key={i} className="space-y-2 rounded-xl border p-4">
+            <li key={i} className="space-y-2 rounded-xl border p-4 bg-card">
               <p className="font-medium">{q.question}</p>
               <p className="text-muted-foreground text-sm leading-relaxed">
                 {q.reply}

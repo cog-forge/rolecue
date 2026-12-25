@@ -205,7 +205,7 @@ export function RoleProfileEntry({
           />
           {t("entry.back")}
         </Link>
-        <h1 className="max-w-3xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+        <h1 className="max-w-3xl text-3xl leading-tight font-extrabold text-balance sm:text-4xl sm:leading-tight">
           {t("entry.heading")}
         </h1>
         <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -346,7 +346,7 @@ export function RoleProfileEntry({
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-auto min-h-11 rounded-xl px-4 py-2 whitespace-normal"
+                    className="h-auto min-h-11 px-4 py-2 whitespace-normal"
                     onClick={() => abort.current?.abort()}
                   >
                     {t("entry.cancel")}
@@ -361,7 +361,7 @@ export function RoleProfileEntry({
                         ? "role-entry-pdf-hint"
                         : undefined
                     }
-                    className="h-auto min-h-11 gap-2 rounded-xl px-4 py-2 font-semibold whitespace-normal shadow-sm"
+                    className="h-auto min-h-11 gap-2 px-4 py-2 font-semibold whitespace-normal shadow-sm"
                   >
                     {busy && (
                       <LoaderCircle
@@ -393,9 +393,7 @@ export function RoleProfileEntry({
           </div>
         </form>
         <aside className="rounded-3xl bg-rolecue-brand/5 p-5 sm:p-6">
-          <h2 className="font-semibold tracking-tight">
-            {t("entry.next.title")}
-          </h2>
+          <h2 className="font-bold">{t("entry.next.title")}</h2>
           <ul className="mt-4 space-y-4 text-sm leading-relaxed text-muted-foreground">
             {nextSteps.map(({ key, icon: Icon }) => (
               <li key={key} className="flex items-start gap-3">

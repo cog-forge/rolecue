@@ -52,7 +52,7 @@ export function AdminAccountUsageCard({ userId }: AdminAccountUsageCardProps) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Activity className="size-4 text-primary" aria-hidden />
-          <h3 className="text-lg font-semibold">
+          <h3 className="text-lg font-bold">
             Per-Account Usage &amp; AI Cost Attribution
           </h3>
           <Badge variant="outline" className="capitalize">

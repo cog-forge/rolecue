@@ -58,7 +58,7 @@ export function ReportExport({ report }: { report: Report }) {
         onClick={() => void exportPdf()}
         aria-describedby={hintId}
         title={t("exportHint")}
-        className="h-auto min-h-10 cursor-pointer gap-2 rounded-md px-4 py-2 font-medium whitespace-normal"
+        className="h-auto min-h-10 cursor-pointer gap-2 px-4 py-2 font-medium whitespace-normal"
       >
         {busy ? (
           <LoaderCircle

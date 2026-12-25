@@ -155,7 +155,7 @@ function ApplicationContent({
         <p className="text-xs font-semibold tracking-[0.14em] text-brand-primary-ink uppercase">
           {t("eyebrow")}
         </p>
-        <h1 className="text-2xl font-semibold tracking-tight text-balance [overflow-wrap:anywhere] sm:text-[1.75rem] sm:leading-tight">
+        <h1 className="text-3xl leading-tight font-extrabold text-balance [overflow-wrap:anywhere] sm:text-4xl sm:leading-tight">
           {application.job_posting_title}
         </h1>
         {application.company_name && (

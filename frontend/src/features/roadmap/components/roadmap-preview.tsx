@@ -160,7 +160,7 @@ export function RoadmapPreview({
         </div>
         <Button
           asChild
-          className="h-auto min-h-11 gap-2 justify-self-start rounded-xl px-4 py-2 font-semibold whitespace-normal"
+          className="h-auto min-h-11 gap-2 justify-self-start px-4 py-2 font-semibold whitespace-normal"
         >
           <Link
             href={setupHref(routes.interviews.new.interviewer, {

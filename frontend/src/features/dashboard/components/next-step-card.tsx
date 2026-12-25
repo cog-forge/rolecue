@@ -48,7 +48,8 @@ export function NextStepCard({
       isLoading={applications.isPending}
       title={t("title")}
       className={className}
-      tone="accent"
+      icon={ready ? CalendarClock : ongoing ? PlayCircle : Sparkles}
+      tone="hero"
       action={
         applications.data &&
         applications.data.total > applications.data.items.length ? (
@@ -70,7 +71,7 @@ export function NextStepCard({
         <div className="space-y-4">
           <Badge
             variant="outline"
-            className="gap-1.5 border-brand-primary/25 bg-background/80 text-foreground"
+            className="gap-1.5 border-transparent bg-card/80 text-hero-foreground"
           >
             {ready ? (
               <CalendarClock
@@ -90,7 +91,7 @@ export function NextStepCard({
             )}
             {ready ? t("invited") : ongoing ? t("ongoing") : t("practiceLabel")}
           </Badge>
-          <p className="text-xl leading-snug font-semibold tracking-tight break-words">
+          <p className="font-heading text-3xl leading-tight font-bold break-words">
             {ready
               ? ready.job_posting_title
               : ongoing
@@ -98,11 +99,9 @@ export function NextStepCard({
                 : t("practiceTitle")}
           </p>
           {ready?.company_name && (
-            <p className="text-sm text-muted-foreground">
-              {ready.company_name}
-            </p>
+            <p className="text-sm text-hero-muted">{ready.company_name}</p>
           )}
-          <p className="text-sm leading-relaxed text-muted-foreground">
+          <p className="text-sm leading-relaxed text-hero-muted">
             {ready
               ? t("invitedDescription")
               : ongoing
@@ -122,7 +121,7 @@ export function NextStepCard({
           )}
           <ArrowButton
             variant="outline"
-            className="w-full bg-background"
+            className="h-11 w-full border-transparent"
             href={
               ready
                 ? routes.application(ready.id)

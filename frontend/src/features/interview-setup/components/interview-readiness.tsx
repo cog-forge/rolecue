@@ -130,9 +130,7 @@ export function InterviewReadiness(params: SetupParams) {
         microphone={microphone}
         side={
           <div className="space-y-3 rounded-xl border bg-card p-5 text-sm">
-            <h2 className="font-semibold">
-              {t("readiness.generic.sideTitle")}
-            </h2>
+            <h2 className="font-bold">{t("readiness.generic.sideTitle")}</h2>
             <p className="text-muted-foreground">
               {t("readiness.generic.sideText")}
             </p>
@@ -292,7 +290,7 @@ function PracticeReadiness({
           <Button
             asChild
             variant="outline"
-            className="h-auto min-h-11 whitespace-normal py-2 bg-background"
+            className="h-auto min-h-11 whitespace-normal py-2 bg-card"
           >
             <Link
               href={
@@ -643,7 +641,7 @@ function RecruitmentReadiness({
     (deadline !== null && now >= Date.parse(deadline));
   const side = blocked ? (
     <div className="space-y-3 rounded-xl border bg-card p-5 text-sm">
-      <h2 className="font-semibold">
+      <h2 className="font-bold">
         {t(`readiness.recruitment.status.${data.status}`)}
       </h2>
       <p role="status" className="text-muted-foreground">
