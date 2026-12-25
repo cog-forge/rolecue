@@ -23,7 +23,8 @@ export async function GET(
     redirect: "error",
   } as const;
   try {
-    const base = getApiBaseUrl();
+    // In Docker, localhost is this container, so Compose passes the API's internal address.
+    const base = process.env.API_INTERNAL_URL || getApiBaseUrl();
     if (!base) return new Response(null, { status: 503 });
     const headers = { cookie: request.headers.get("cookie") ?? "" };
     // Resolve the local pair from the authenticated user, never a client-supplied directory.

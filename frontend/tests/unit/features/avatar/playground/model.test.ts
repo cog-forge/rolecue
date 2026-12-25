@@ -27,6 +27,17 @@ it("only accepts inventory IDs and respects a denied grant", async () => {
   expect((await read()).status).toBe(403);
   expect(fetcher).toHaveBeenCalledTimes(1);
 });
+it("calls the API at its internal address when one is set", async () => {
+  vi.stubEnv("API_INTERNAL_URL", "http://api:8080");
+  const fetcher = vi
+    .fn()
+    .mockResolvedValue(new Response(null, { status: 403 }));
+  vi.stubGlobal("fetch", fetcher);
+  await read();
+  expect(fetcher.mock.calls[0]?.[0]).toBe(
+    "http://api:8080/inventory/avatars/" + id,
+  );
+});
 it("streams a private model without sending session cookies to storage", async () => {
   const stamp = new Date().toISOString();
   const url = "https://storage.example.com/model.vrm";
