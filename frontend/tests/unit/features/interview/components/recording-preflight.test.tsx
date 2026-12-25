@@ -18,46 +18,50 @@ vi.mock("@/features/interview/video/use-camera", () => ({
   }),
 }));
 
-describe("the recording consent box of the preflight", () => {
-  it("starts unticked, shows the versioned text and explains what declining means", () => {
+describe("the consent boxes of the preflight", () => {
+  it("start unticked, show the versioned text and explain what declining means", () => {
     const onConsentChange = vi.fn();
     renderWithIntl(<RecordingPreflight onConsentChange={onConsentChange} />);
-    const box = screen.getByRole("checkbox", {
-      name: /I consent to this interview being recorded/,
-    });
-    expect(box).not.toBeChecked();
-    expect(CONSENT_VERSION).toBe("2026-11-v1");
+    for (const name of [
+      /I consent to this interview being recorded/,
+      /I understand that the interviewer is AI/,
+      /I understand that AI may analyze the recording/,
+    ])
+      expect(screen.getByRole("checkbox", { name })).not.toBeChecked();
     expect(
       screen.getByText(`Consent text version ${CONSENT_VERSION}`),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Without your consent the interview cannot start/),
+      screen.getByText(/the interview does not start and nothing is recorded/),
     ).toBeInTheDocument();
     expect(onConsentChange).not.toHaveBeenCalled();
   });
 
-  it("reports the tick and the untick", () => {
+  it("report consent only while all three are ticked", () => {
     const onConsentChange = vi.fn();
     renderWithIntl(<RecordingPreflight onConsentChange={onConsentChange} />);
-    const box = screen.getByRole("checkbox");
-    fireEvent.click(box);
-    expect(box).toBeChecked();
+    const [recording, ai, analysis] = screen.getAllByRole("checkbox");
+    fireEvent.click(recording!);
+    fireEvent.click(analysis!);
+    expect(onConsentChange).not.toHaveBeenCalled();
+    fireEvent.click(ai!);
     expect(onConsentChange).toHaveBeenLastCalledWith(true);
     expect(
-      screen.queryByText(/Without your consent the interview cannot start/),
+      screen.queryByText(/the interview does not start/),
     ).not.toBeInTheDocument();
-    fireEvent.click(box);
-    expect(box).not.toBeChecked();
+    fireEvent.click(recording!);
     expect(onConsentChange).toHaveBeenLastCalledWith(false);
+    expect(onConsentChange).toHaveBeenCalledTimes(2);
   });
 
-  it("shows the text in Vietnamese", () => {
+  it("show the text in Vietnamese and no longer say only the recruiter sees the recording", () => {
     renderWithIntl(<RecordingPreflight />, { locale: "vi" });
-    expect(
-      screen.getByRole("checkbox", { name: /Tôi đồng ý cho buổi phỏng vấn/ }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(`Phiên bản nội dung đồng ý ${CONSENT_VERSION}`),
-    ).toBeInTheDocument();
+    for (const name of [
+      /Tôi đồng ý cho ghi hình, ghi âm/,
+      /Tôi hiểu người phỏng vấn là AI/,
+      /Tôi hiểu AI có thể phân tích bản ghi/,
+    ])
+      expect(screen.getByRole("checkbox", { name })).toBeInTheDocument();
+    expect(screen.getByText(/có thể yêu cầu AI phân tích/)).toBeInTheDocument();
   });
 });

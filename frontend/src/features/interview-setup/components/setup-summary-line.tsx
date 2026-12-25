@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { Bot } from "lucide-react";
 
 type SummaryItem = { label: string; value: ReactNode };
 
@@ -22,6 +24,7 @@ export function SetupSummaryLine({
   editAriaLabel?: string;
   children?: ReactNode;
 }) {
+  const t = useTranslations("candidate.setup.readiness.summary");
   return (
     <div
       role="group"
@@ -52,6 +55,10 @@ export function SetupSummaryLine({
           <dt className="text-xs text-muted-foreground">{interviewer.label}</dt>
           <dd className="text-sm font-medium [overflow-wrap:anywhere]">
             {interviewer.value}
+          </dd>
+          <dd className="flex items-start gap-2 pt-1 text-sm font-medium text-rolecue-brand">
+            <Bot className="mt-0.5 size-4 shrink-0" aria-hidden />
+            {t("aiInterviewer")}
           </dd>
         </div>
         {details?.map((item) => (

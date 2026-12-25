@@ -14,6 +14,7 @@ import { routes } from "@/config/routes";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import type { UploadSnapshot } from "../recording/recording-upload";
 import type { SessionRecorderSnapshot } from "../recording/session-recorder";
+import { RecordingConsentBoxes } from "./recording-consent-boxes";
 import { RecordingDisclosure } from "./recording-disclosure";
 import { Banner } from "./room-status";
 
@@ -135,9 +136,6 @@ export function RecordingUploadPanel({
   onGiveUp: () => void;
 }) {
   const t = useTranslations("candidate.interviewRoom.recording.upload");
-  const tConsent = useTranslations(
-    "candidate.interviewRoom.recording.preflight.consent",
-  );
   const fmt = useFormatters();
   const [confirming, setConfirming] = useState(false);
   const [consentChecked, setConsentChecked] = useState(false);
@@ -205,15 +203,7 @@ export function RecordingUploadPanel({
       {recoverable && <p className="text-white/75">{t("failedNote")}</p>}
       {needsConsent && onConfirmConsent && (
         <div className="space-y-3 rounded-xl border border-white/15 p-3">
-          <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-white/90">
-            <input
-              type="checkbox"
-              checked={consentChecked}
-              onChange={(event) => setConsentChecked(event.target.checked)}
-              className="mt-0.5 size-4 shrink-0 accent-primary"
-            />
-            <span>{tConsent("label")}</span>
-          </label>
+          <RecordingConsentBoxes inRoom onChange={setConsentChecked} />
           <Button
             variant="secondary"
             disabled={!consentChecked}

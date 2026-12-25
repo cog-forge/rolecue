@@ -88,7 +88,7 @@ export function StartPanel({
   setupReady?: boolean;
   /** Recruitment only: the interview is recorded, so Start also needs a live camera. */
   cameraReady?: boolean;
-  /** Recruitment only: the recording consent box is ticked (KAN-297). */
+  /** Recruitment only: every recording consent box is ticked (KAN-297). */
   consentGiven?: boolean;
   /** Where the error actions lead: the Role Profile (practice) or the Application (recruitment). */
   links: { roleProfileId?: string; applicationId?: string };
@@ -258,7 +258,7 @@ export function StartPanel({
   const busy = start.isPending || start.isSuccess;
   const micReady = readiness === "ready";
   const cameraMissing = cameraReady === false;
-  // Recruitment only: a recording needs the Candidate's consent, so Start waits for the ticked box.
+  // Recruitment only: a recording needs the Candidate's consent, so Start waits for the ticked boxes.
   const consentMissing = consentGiven === false;
   const setupBlocked = setupReady === false;
   const disabled =

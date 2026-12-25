@@ -613,11 +613,15 @@ test("recruitment: start from the Application with the company's interviewer, fo
   await page.getByRole("button", { name: "Test camera" }).click();
   await expect(page.getByText("Your camera is ready.")).toBeVisible();
   await expect(page.getByLabel("Camera preview")).toBeVisible();
-  await page
-    .getByRole("checkbox", {
-      name: /I consent to this interview being recorded/,
-    })
-    .check();
+  // Start also waits for all three consent boxes.
+  for (const name of [
+    /I consent to this interview being recorded/,
+    /I understand that the interviewer is AI/,
+    /I understand that AI may analyze the recording/,
+  ]) {
+    await expect(start).toBeDisabled();
+    await page.getByRole("checkbox", { name }).check();
+  }
   await start.click();
   await expect(page.getByRole("alert").filter({ hasText: /\w/ })).toContainText(
     "All interview slots for this posting are taken.",

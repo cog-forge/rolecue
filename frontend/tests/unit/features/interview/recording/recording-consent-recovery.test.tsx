@@ -103,7 +103,12 @@ describe("recording consent fallback and recovery (CAN-04)", () => {
       name: "Confirm consent and upload",
     });
     expect(button).toBeDisabled();
-    fireEvent.click(screen.getByRole("checkbox"));
+    // The interview is over, so the boxes do not speak about starting it.
+    expect(screen.queryByText(/To start, tick/)).toBeNull();
+    for (const box of screen.getAllByRole("checkbox")) {
+      expect(button).toBeDisabled();
+      fireEvent.click(box);
+    }
     expect(button).toBeEnabled();
     fireEvent.click(button);
     expect(onConfirmConsent).toHaveBeenCalledTimes(1);

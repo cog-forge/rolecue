@@ -711,7 +711,7 @@
         "title": "Buổi phỏng vấn này được ghi hình",
         "what": "Camera và micrô của bạn được ghi lại trong suốt buổi phỏng vấn.",
         "retakes": "Video giữ lại toàn bộ, kể cả những câu bạn thu lại.",
-        "who": "Chỉ nhà tuyển dụng của tin tuyển dụng này được xem bản ghi.",
+        "who": "Nhà tuyển dụng của tin này xem được bản ghi và có thể yêu cầu AI phân tích.",
         "why": "Bản ghi được dùng làm bằng chứng phỏng vấn cho đơn ứng tuyển của bạn.",
         "retention": "Bản ghi được xóa 90 ngày sau khi có quyết định tuyển dụng."
       },
@@ -747,7 +747,7 @@
         "failed": "Chưa tải được bản ghi lên.",
         "failedNote": "Hãy kiểm tra kết nối rồi thử lại. Bản ghi được giữ trong trình duyệt này cho đến khi tải lên xong.",
         "rejected": "Không thể tải bản ghi này lên. Nhà tuyển dụng sẽ thấy bản ghi bị lỗi.",
-        "consentRequired": "Cần xác nhận đồng ý ghi hình trước khi tải bản ghi này lên.",
+        "consentRequired": "Hãy đồng ý với các nội dung dưới đây để tải bản ghi này lên.",
         "confirmConsentAndUpload": "Xác nhận đồng ý và tải lên",
         "exhausted": "Bạn đã dùng hết số lần tải lên cho bản ghi này nên không thể tải lại. Nhà tuyển dụng sẽ thấy bản ghi bị lỗi.",
         "abandoned": "Bản ghi chưa được tải lên và đã bị xóa khỏi trình duyệt này. Nhà tuyển dụng sẽ thấy bản ghi bị lỗi.",
@@ -778,10 +778,14 @@
         "previewLabel": "Xem trước camera",
         "startHint": "Bật camera để bắt đầu. Buổi phỏng vấn này được ghi hình.",
         "consent": {
-          "label": "Tôi đồng ý cho buổi phỏng vấn này được ghi hình bằng camera và micrô của tôi, và cho nhà tuyển dụng của tin tuyển dụng này xem bản ghi làm bằng chứng cho hồ sơ của tôi. Tôi hiểu bản ghi sẽ bị xóa sau 90 ngày kể từ quyết định tuyển dụng.",
+          "label": "Đồng ý ghi hình",
+          "title": "Để bắt đầu, hãy tích cả ba ô:",
+          "recording": "Tôi đồng ý cho ghi hình, ghi âm buổi phỏng vấn này và cho nhà tuyển dụng của tin này xem lại để làm bằng chứng. Bản ghi bị xóa sau 90 ngày kể từ quyết định tuyển dụng.",
+          "ai": "Tôi hiểu người phỏng vấn là AI, và AI sẽ chấm câu trả lời, tạo gợi ý cho nhà tuyển dụng. Con người đưa ra quyết định cuối cùng.",
+          "analysis": "Tôi hiểu AI có thể phân tích bản ghi để phát hiện dấu hiệu như dùng điện thoại, đọc tài liệu, rời khung hình hoặc nhìn đi nơi khác. Nhà tuyển dụng tự xem xét kết quả, AI không tự loại hồ sơ.",
           "version": "Phiên bản nội dung đồng ý {version}",
-          "declined": "Phỏng vấn tuyển dụng luôn được ghi hình. Nếu bạn không đồng ý, buổi phỏng vấn sẽ không bắt đầu và không có gì được ghi lại.",
-          "startHint": "Hãy tích vào ô đồng ý ghi hình để bắt đầu. Nếu không, buổi phỏng vấn sẽ không bắt đầu và không có gì được ghi lại."
+          "declined": "Nếu thiếu một ô, buổi phỏng vấn không bắt đầu và không có gì được ghi lại.",
+          "startHint": "Hãy tích cả ba ô đồng ý để bắt đầu."
         }
       },
       "camera": {
@@ -1960,7 +1964,8 @@
         "companyInterviewer": "Người phỏng vấn do công ty chọn",
         "notChosen": "Chưa chọn",
         "environment": "Phòng phỏng vấn",
-        "environmentError": "Không thể tải phòng phỏng vấn này."
+        "environmentError": "Không thể tải phòng phỏng vấn này.",
+        "aiInterviewer": "Người phỏng vấn là AI, không phải người thật."
       },
       "checking": "Đang kiểm tra cuộc phỏng vấn chưa hoàn thành…",
       "recruitment": {

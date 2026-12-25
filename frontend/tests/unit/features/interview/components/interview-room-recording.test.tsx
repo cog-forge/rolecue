@@ -143,7 +143,7 @@ it("starts a recruitment interview only once the camera recording runs, and disc
   ).toBeVisible();
   expect(
     screen.getByText(
-      "Only the recruiter of this job posting can watch the recording.",
+      "The recruiter of this job posting can watch it and can ask AI to analyze it.",
     ),
   ).toBeVisible();
   expect(

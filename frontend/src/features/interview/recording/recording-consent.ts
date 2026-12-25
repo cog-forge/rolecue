@@ -2,7 +2,7 @@
  * The version of the recording consent text shown in the preflight (KAN-297). Change it together with the
  * text in the `consent` messages (en and vi); the API stores the version the Candidate accepted.
  */
-export const CONSENT_VERSION = "2026-11-v1";
+export const CONSENT_VERSION = "2026-12-v1";
 
 const keyFor = (userId: string) => `rolecue:recording-consent:${userId}`;
 

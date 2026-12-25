@@ -496,7 +496,7 @@ describe("a recruitment interview", () => {
     const view = renderWithIntl(panel(false));
     expect(startButton()).toBeDisabled();
     expect(
-      screen.getByText(/Tick the recording consent to start/),
+      screen.getByText(/Tick all three consent boxes to start/),
     ).toBeInTheDocument();
     view.rerender(panel(true));
     expect(startButton()).toBeEnabled();
