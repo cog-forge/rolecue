@@ -211,6 +211,14 @@
         "hello": "“Hello!”",
         "begin": "Here we go."
       }
+    },
+    "rooms": {
+      "title": "Change the room, change the mood",
+      "text": "Pick the room, the voice and the person across the desk. You can even make an interviewer from your own photos.",
+      "executiveAlt": "The same interviewer in the Executive room, at dusk",
+      "siliconValleyAlt": "The interviewer in the Silicon Valley room, in daylight",
+      "drag": "Drag to change the room",
+      "shareOfExecutive": "{share}% Executive room"
     }
   },
   "metadata": {

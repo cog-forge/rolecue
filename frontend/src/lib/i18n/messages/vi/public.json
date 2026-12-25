@@ -211,6 +211,14 @@
         "hello": "“Hello!”",
         "begin": "Bắt đầu thôi."
       }
+    },
+    "rooms": {
+      "title": "Đổi phòng, đổi cả không khí",
+      "text": "Chọn phòng, chọn giọng, chọn người ngồi đối diện. Bạn cũng tạo được một người phỏng vấn từ ảnh của mình.",
+      "executiveAlt": "Cùng người phỏng vấn đó trong phòng Executive, lúc chạng vạng",
+      "siliconValleyAlt": "Người phỏng vấn trong phòng Silicon Valley, trời sáng",
+      "drag": "Kéo để đổi phòng",
+      "shareOfExecutive": "{share}% phòng Executive"
     }
   },
   "metadata": {
