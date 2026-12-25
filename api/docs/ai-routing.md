@@ -320,6 +320,8 @@ common TLD with a path, such as `example.org/skills`, and an IPv4 address inside
 injection pattern (`textsafe.LooksLikeInjection`). A blank name gets the same error (`too_short`) with its row index.
 The refinement note is refused when it looks like an injection (elsewhere such text is flagged and kept; here the
 Recruiter typed it into a prompt field). The rules run on the cleaned text, so invisible characters hide nothing.
+The Role Profile note goes through the same screen on the server: `VALIDATION_ERROR` on `refinementNote`, reason `unsafe`.
+Every question prompt also fixes the output language to English, because the interview is held in English.
 Postings carry no evidence text: `evidence_text` is only set by the Candidate JD flow, so there is nothing else
 to check on this path. The zod schema of the form repeats all of these rules, including the injection screen for
 names and the note (`schemas/input-rules.ts`); the server stays authoritative. Both sides are tested against one

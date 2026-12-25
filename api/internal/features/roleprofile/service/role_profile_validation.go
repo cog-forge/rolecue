@@ -26,6 +26,10 @@ func ValidateRoleReview(in domain.RoleReview, confirming bool) (domain.RoleRevie
 	if !boundedText(in.RefinementNote, 0, 2000) {
 		return invalid("Refinement note must contain at most 2000 characters.", apperror.TooLong("refinementNote", 2000))
 	}
+	// Same rule as the Job Posting note: the Candidate typed it into a field that goes into the generation prompt.
+	if textsafe.LooksLikeInjection(in.RefinementNote) {
+		return invalid("Refinement note must describe topics, not instruct the AI.", apperror.Field("refinementNote", apperror.ReasonUnsafe))
+	}
 	if confirming && in.SeniorityLevel == nil {
 		return invalid("Select a seniority level before confirming.", apperror.Field("seniorityLevel", apperror.ReasonRequired))
 	}
