@@ -268,7 +268,6 @@ export function PostingForm({
   });
 
   const avatarId = useWatch({ control, name: "required_avatar_id" });
-  const voiceId = useWatch({ control, name: "required_voice_id" });
   const rawText = useWatch({ control, name: "raw_text" });
   const fileName = useWatch({ control, name: "file_name" });
   const requirementValues = useWatch({ control, name: "requirements" });
