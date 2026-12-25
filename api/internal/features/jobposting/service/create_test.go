@@ -134,6 +134,14 @@ func TestCreateValidation(t *testing.T) {
 		{"duration exceeds the cap", func(in *domain.CreateInput) {
 			in.InterviewDuration = ptr(int32(domain.MaxInterviewDurationMinutes + 1))
 		}, apperror.CodeJobPostingInterviewDuration},
+		{"zero early stop", func(in *domain.CreateInput) { in.EarlyStopRun = ptr(int32(0)) }, apperror.CodeJobPostingEarlyStopRun},
+		{"early stop below -1", func(in *domain.CreateInput) { in.EarlyStopRun = ptr(int32(-2)) }, apperror.CodeJobPostingEarlyStopRun},
+		{"early stop over the largest bank", func(in *domain.CreateInput) {
+			in.EarlyStopRun = ptr(int32(domain.MaxQuestionBankSize + 1))
+		}, apperror.CodeJobPostingEarlyStopRun},
+		{"early stop over the target question count", func(in *domain.CreateInput) {
+			in.TargetQuestionCount, in.EarlyStopRun = ptr(int32(8)), ptr(int32(9))
+		}, apperror.CodeJobPostingEarlyStopRun},
 		{"long location", func(in *domain.CreateInput) { in.Location = ptr(strings.Repeat("x", 201)) }, apperror.CodeValidation},
 		{"missing avatar", func(in *domain.CreateInput) { in.RequiredAvatarID = uuid.Nil }, apperror.CodeValidation},
 		{"missing voice", func(in *domain.CreateInput) { in.RequiredVoiceID = uuid.Nil }, apperror.CodeValidation},

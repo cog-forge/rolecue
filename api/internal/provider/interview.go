@@ -45,7 +45,6 @@ func ProvideInterviewService(repo *repository.Repository, cfg *config.Config, sc
 		FollowUpLimit:          int32(cfg.Interview.FollowUpLimit),
 		FollowUpTimeout:        cfg.Interview.FollowUpTimeout,
 		AbandonTimeout:         cfg.Jobs.AbandonedSessions.Timeout,
-		EarlyStopRun:           cfg.Interview.EarlyStopRun,
 	})
 	if err != nil {
 		return nil, err

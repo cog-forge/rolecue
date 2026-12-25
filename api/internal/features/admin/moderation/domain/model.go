@@ -112,9 +112,11 @@ type ReviewPosting struct {
 	SalaryMax         *int32                           `json:"salary_max"`
 	InterviewSlot     *int32                           `json:"interview_slot"`
 	InterviewDuration *int32                           `json:"interview_duration"`
-	RequiredAvatar    *NamedRef                        `json:"required_avatar"`
-	RequiredVoice     *NamedRef                        `json:"required_voice"`
-	CreatedAt         time.Time                        `json:"created_at"`
+	// EarlyStopRun is the Recruiter's early stop: null for the default (3), -1 for off.
+	EarlyStopRun   *int32    `json:"early_stop_run"`
+	RequiredAvatar *NamedRef `json:"required_avatar"`
+	RequiredVoice  *NamedRef `json:"required_voice"`
+	CreatedAt      time.Time `json:"created_at"`
 	// ContentPath is job_descriptions.content_path: the storage key of the JD PDF for postings
 	// created through POST /job-postings, or a full http(s) URL for older rows.
 	ContentPath string `json:"content_path"`

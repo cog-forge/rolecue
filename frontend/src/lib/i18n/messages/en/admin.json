@@ -116,6 +116,9 @@
         "interviewSlots": "Interview slots",
         "interviewDuration": "Interview time limit",
         "minutes": "{minutes, plural, one {# minute} other {# minutes}}",
+        "earlyStop": "Early stop",
+        "earlyStopRun": "{count, plural, one {After # weak answer} other {After # weak answers in a row}}",
+        "earlyStopOff": "Off",
         "avatar": "3D interviewer",
         "voice": "Voice profile"
       },

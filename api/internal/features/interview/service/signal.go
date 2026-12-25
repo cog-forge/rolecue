@@ -139,9 +139,10 @@ func (s *Service) proposeSignal(ctx context.Context, in domain.SignalContext) (d
 	}
 }
 
-// stopEarlyIfDue ends the session as stopped_early when the Admin switch is on and the core questions that
-// ended so far finish with a run of poor signals (domain.StopsEarly). It returns ErrInterviewCompleted after
-// ending it, nil when the session goes on.
+// stopEarlyIfDue ends the session as stopped_early when the Admin switch is on, the session's posting has not
+// turned the early stop off, and the core questions that ended so far finish with a run of poor signals
+// (domain.StopsEarly). Practice uses the default run, a recruitment session its posting's run. It returns
+// ErrInterviewCompleted after ending it, nil when the session goes on.
 func (s *Service) stopEarlyIfDue(ctx context.Context, candidateID, id uuid.UUID) error {
 	if !s.earlyStopEnabled(ctx) {
 		return nil
@@ -153,12 +154,16 @@ func (s *Service) stopEarlyIfDue(ctx context.Context, candidateID, id uuid.UUID)
 	if session.CompletedAt != nil {
 		return domain.ErrInterviewCompleted
 	}
+	run, ok := domain.EarlyStopRunFor(session.EarlyStopRun)
+	if !ok {
+		return nil
+	}
 	signals, err := s.repository.Signals(ctx, id)
 	if err != nil {
 		return err
 	}
 	ended := min(int(session.AnsweredCount), len(signals))
-	if !domain.StopsEarly(signals[:ended], session.QuestionCount, s.settings.EarlyStopRun) {
+	if !domain.StopsEarly(signals[:ended], session.QuestionCount, run) {
 		return nil
 	}
 	result, err := s.end(ctx, domain.EndParams{CandidateID: candidateID, ID: id, Cause: domain.EndEarlyStop})

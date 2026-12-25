@@ -228,6 +228,9 @@ type Session struct {
 	// TimeLimitMinutes is the interview time limit of a recruitment session: its posting's interview
 	// duration. Null for practice and for a posting without one; such a session never runs out of time.
 	TimeLimitMinutes *int32 `json:"time_limit_minutes"`
+	// EarlyStopRun is the posting's early stop run of a recruitment session (nil: the default, -1: off), nil
+	// for practice. Never sent: a Candidate must not learn how many weak answers end the interview.
+	EarlyStopRun *int32 `json:"-"`
 	// Deadline is when the session runs out of time (UTC): TimeLimitMinutes after the first question was
 	// delivered, and for a recruitment session never past its interview window (SessionDeadline). Null
 	// before the first question and for practice. The server decides with its own clock.

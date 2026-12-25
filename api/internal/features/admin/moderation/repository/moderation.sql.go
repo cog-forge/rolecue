@@ -120,7 +120,7 @@ func (q *Queries) DecidePosting(ctx context.Context, arg DecidePostingParams) (i
 const getPosting = `-- name: GetPosting :one
 SELECT jp.id, jp.jd_id, jp.title, jp.status::text AS status, jp.reject_reason, jp.last_reject_reason, jp.submission_count,
        jp.location, jp.employment_type,
-       jp.salary_min, jp.salary_max, jp.interview_slot, jp.interview_duration, jp.created_at, jp.updated_at,
+       jp.salary_min, jp.salary_max, jp.interview_slot, jp.interview_duration, jp.early_stop_run, jp.created_at, jp.updated_at,
        u.id AS recruiter_id, u.name AS recruiter_name, u.email AS recruiter_email,
        jp.required_avatar_id, a.name AS avatar_name,
        jp.required_voice_id, v.name AS voice_name, COALESCE(jd.content_path, '')::text AS content_path,
@@ -162,6 +162,7 @@ type GetPostingRow struct {
 	SalaryMax              *int32
 	InterviewSlot          *int32
 	InterviewDuration      *int32
+	EarlyStopRun           *int32
 	CreatedAt              pgtype.Timestamptz
 	UpdatedAt              pgtype.Timestamptz
 	RecruiterID            uuid.UUID
@@ -200,6 +201,7 @@ func (q *Queries) GetPosting(ctx context.Context, arg GetPostingParams) (GetPost
 		&i.SalaryMax,
 		&i.InterviewSlot,
 		&i.InterviewDuration,
+		&i.EarlyStopRun,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.RecruiterID,
