@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { DotLottieReact } from "@lottiefiles/dotlottie-react";
+import { cn } from "@/lib/utils";
 
 export const LOTTIE_STEPS = [
   { id: "recruitment", src: "/lottie/Recruitment.lottie" },
@@ -14,6 +15,10 @@ export const ROTATION_INTERVAL_MS = 3800;
 
 export type HeroLottieSequenceProps = {
   reducedMotion?: boolean;
+  /** Shows this one picture and never moves on to the next. */
+  only?: (typeof LOTTIE_STEPS)[number]["id"];
+  /** The width; the height follows. */
+  className?: string;
 };
 
 function subscribeMediaQuery(callback: () => void) {
@@ -40,6 +45,8 @@ const emptySubscribe = () => () => {};
 
 export function HeroLottieSequence({
   reducedMotion,
+  only,
+  className,
 }: HeroLottieSequenceProps = {}) {
   const motionReduced = useReducedMotion();
   const mediaQueryReduced = useSyncExternalStore(
@@ -59,7 +66,7 @@ export function HeroLottieSequence({
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
-    if (shouldReduceMotion) {
+    if (shouldReduceMotion || only) {
       return;
     }
 
@@ -68,15 +75,19 @@ export function HeroLottieSequence({
     }, ROTATION_INTERVAL_MS);
 
     return () => clearInterval(timer);
-  }, [shouldReduceMotion]);
+  }, [shouldReduceMotion, only]);
 
   const activeIndex = shouldReduceMotion ? 1 : index;
-  const activeStep = LOTTIE_STEPS[activeIndex];
+  const activeStep =
+    LOTTIE_STEPS.find((step) => step.id === only) ?? LOTTIE_STEPS[activeIndex];
 
   return (
     <div
       aria-hidden="true"
-      className="relative mx-auto flex aspect-square w-[clamp(24rem,44vw,40rem)] max-w-[570px] min-[1536px]:w-[clamp(24rem,48vw,40rem)] min-[1536px]:max-w-[640px] items-center justify-center pointer-events-none select-none max-[768px]:w-[min(22rem,90vw)]"
+      className={cn(
+        "pointer-events-none relative flex aspect-4/3 items-center justify-center select-none",
+        className,
+      )}
       data-active-step={activeStep.id}
       data-testid="hero-lottie-sequence"
     >
