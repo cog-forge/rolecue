@@ -189,10 +189,7 @@ export function RubricForm({
         </p>
       )}
       {error && (
-        <Alert
-          variant="destructive"
-          className="border-destructive/30 bg-destructive/5 p-4"
-        >
+        <Alert variant="destructive" className="bg-tone-rose-soft p-4">
           <CircleAlert aria-hidden />
           <AlertDescription className="space-y-3">
             <p>{error}</p>

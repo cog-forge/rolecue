@@ -17,21 +17,30 @@ If a rule cannot be followed, say so in the hand-off. Do not skip it silently.
 
 - Owner decision 2026-12-14 (RD-001): do **not** follow `role-cue-design/DESIGN.md`. The design language is defined by
   the redesign run (`pipelines/ui-redesign`, `language.md`) and lives in `globals.css`. Aim for the polish of Linear,
-  Notion, Jira and Vercel dashboards. Do not create a local DESIGN.md.
+  Notion, Jira and Vercel dashboards. Do not create a local DESIGN.md. (Since 2026-12-25 that repository describes this
+  same pastel system and shows every screen; the values in `globals.css` still decide.)
 - **Pastel blue workspace (2026-12-25)**: the light theme is a pale sky page (`bg-background`) with white cards that float on
   `shadow-card`. The landing and public pages (`data-rolecue-theme="light"`) and the workspace sidebar
   (`data-slot="workspace-sidebar"`) keep the original palette: do not restyle them through shared tokens.
 - **One pastel per subject**: icons sit in an `IconTile` whose tone comes from `lib/tone.ts` (role = lilac, application =
   peach, score = mint, money = sun, people = sky, avatar = teal, attention = rose). No coloured bars on cards, no colour
-  picked at random. At most one `bg-hero` surface per screen.
+  picked at random. At most one `bg-hero` surface per screen. When the page header already has the primary button, the
+  button inside the hero is the white `outline` one.
+- **Page anatomy**: every workspace page starts with `PageHeader`. A section page gets its sidebar icon in a tile
+  automatically (`ActiveSectionProvider`); a page outside the sidebar passes `icon` and `tone`; a detail page passes `back`.
+  No small label above a title and no rule under it. Pages fill the shell's column (`w-full`, never a page-level `max-w-*`),
+  and a detail page is a main column plus a 20-21rem side rail for facts, status and the decision.
+- **Inside a card**: figures use `StatTile` (or a `rounded-xl bg-muted` tile), never a second outlined box. A selected row
+  is `bg-accent`, a table header row `bg-muted`. A card nested in a card loses its shadow on its own (`globals.css`).
 - **Rhythm**: spacing on a 4/8 px scale, generous whitespace, one consistent corner radius family (cards `rounded-2xl`,
   dashboard cards `rounded-3xl`, inputs `rounded-lg`, every button, badge and tab a pill), consistent paddings between
   sibling components. Do not override `rounded-*` on a button.
 - **Typography**: headings and large figures in Baloo 2 (`font-heading`, line height 1.25 or more so Vietnamese marks fit),
   everything else in Albert Sans. Clear hierarchy (page title, section title, body, caption). Max two weights per block. Numbers use
   `tabular-nums`. Never more than ~70 characters per line of prose.
-- **Colour**: a restrained neutral base plus one accent. Tinted backgrounds for chips and statuses (for example
-  `bg-emerald-500/15 text-emerald-600`), soft borders, subtle elevation (`shadow-sm`), at most one gradient per screen
+- **Colour**: a restrained neutral base plus one accent. Tinted backgrounds for chips and statuses come
+  from the tone tokens (for example `bg-tone-mint-soft text-tone-mint`), not from Tailwind's palette; the tokens already
+  carry the dark theme. Soft borders, subtle elevation (`shadow-card`), at most one gradient per screen
   and only on the primary action or a hero. Dark and light themes are both polished.
 - **Depth and detail**: cards with soft borders, hover lift or background change, sticky table headers, zebra or hover
   rows, avatars or icons next to names, icons beside every primary label, tabular data aligned.

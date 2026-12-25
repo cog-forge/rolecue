@@ -250,7 +250,7 @@ function PersonalCheckout({
               {purchase.isError && (
                 <div
                   role="alert"
-                  className="space-y-2 rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm leading-relaxed"
+                  className="space-y-2 rounded-xl bg-tone-rose-soft p-4 text-sm leading-relaxed"
                 >
                   <p>
                     {unknown

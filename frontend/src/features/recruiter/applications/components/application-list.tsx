@@ -397,7 +397,7 @@ function PostingFilter({
             className={cn(
               "h-9 w-full cursor-pointer justify-start gap-1.5 bg-card px-3 text-xs font-normal shadow-none transition-colors",
               selectedId &&
-                "border-brand-primary/40 bg-brand-primary/10 text-brand-primary-ink hover:bg-brand-primary/15",
+                "border-transparent bg-brand-secondary text-brand-secondary-foreground hover:bg-brand-primary/15",
               selectedId ? "pr-14" : "pr-8",
             )}
           >

@@ -234,7 +234,7 @@ function PersonalVrmUpload({ userId }: { userId: string }) {
       {failure && (
         <div
           role="alert"
-          className="flex flex-col gap-3 rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm leading-relaxed sm:flex-row sm:items-start"
+          className="flex flex-col gap-3 rounded-xl bg-tone-rose-soft p-4 text-sm leading-relaxed sm:flex-row sm:items-start"
         >
           <CircleAlert
             aria-hidden

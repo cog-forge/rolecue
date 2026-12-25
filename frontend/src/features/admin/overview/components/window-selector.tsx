@@ -42,7 +42,7 @@ export function WindowSelector({ days }: { days: OverviewDays }) {
                 className={cn(
                   "inline-flex min-h-11 cursor-pointer items-center rounded-full border px-3 text-sm outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none sm:px-4",
                   active
-                    ? "border-primary/40 bg-primary/10 font-medium text-brand-primary-ink"
+                    ? "border-transparent bg-brand-secondary font-medium text-brand-secondary-foreground"
                     : "border-border text-muted-foreground hover:border-foreground/30",
                 )}
               >

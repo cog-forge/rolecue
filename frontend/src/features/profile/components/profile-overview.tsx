@@ -97,7 +97,7 @@ export function ProfileOverview() {
         actions={user.role !== "admin" && <QuotaDialog />}
       />
       {accessDenied ? (
-        <div className="space-y-4 rounded-xl border border-destructive/25 bg-destructive/5 p-6">
+        <div className="space-y-4 rounded-xl bg-tone-rose-soft p-6">
           <div className="flex items-start gap-3">
             <CircleAlert
               aria-hidden
@@ -145,7 +145,7 @@ export function ProfileOverview() {
             {query.error && (
               <div
                 role="alert"
-                className="flex flex-wrap items-center gap-2 rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm text-destructive"
+                className="flex flex-wrap items-center gap-2 rounded-xl bg-tone-rose-soft p-4 text-sm text-destructive"
               >
                 <CircleAlert aria-hidden className="size-4 shrink-0" />
                 <span>{t("refreshFailed")}</span>

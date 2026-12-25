@@ -200,6 +200,7 @@ function QuickStart({
                 </p>
               </div>
               <ArrowButton
+                variant="outline"
                 href={interviewerHref(first)}
                 aria-label={t("profiles.startLabel", { title: first.title })}
                 label={t("profiles.startInterview")}

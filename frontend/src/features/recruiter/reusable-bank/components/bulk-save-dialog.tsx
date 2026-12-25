@@ -708,7 +708,7 @@ function BulkSaveToBankDialogInner({
             {previewQuery.isError && (
               <div
                 role="alert"
-                className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
+                className="rounded-lg bg-tone-rose-soft p-4 text-sm text-destructive"
               >
                 {errorMessage(previewQuery.error, t("previewError"))}
               </div>

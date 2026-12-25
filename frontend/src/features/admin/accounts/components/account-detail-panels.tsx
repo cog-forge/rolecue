@@ -839,7 +839,7 @@ export function AccountConfigPanel({
           {planTier && (
             <Badge
               variant="outline"
-              className="border-primary/35 bg-primary/10 text-xs capitalize text-brand-primary-ink"
+              className="border-transparent bg-brand-secondary text-xs capitalize text-brand-secondary-foreground"
             >
               {planTier}
             </Badge>
@@ -1151,7 +1151,7 @@ function OverrideBadge({
   return isCustom ? (
     <Badge
       variant="outline"
-      className="shrink-0 border-primary/35 bg-primary/10 text-xs font-medium text-brand-primary-ink"
+      className="shrink-0 border-transparent bg-brand-secondary text-xs font-medium text-brand-secondary-foreground"
     >
       {customLabel}
     </Badge>
@@ -1363,7 +1363,7 @@ export function AccountAuditHistoryPanel({
                 ) : entry.action.startsWith("entitlement_") ? (
                   <Badge
                     variant="outline"
-                    className="gap-1 border-primary/35 bg-primary/10 text-brand-primary-ink"
+                    className="gap-1 border-transparent bg-brand-secondary text-brand-secondary-foreground"
                   >
                     <KeyRound className="size-3" aria-hidden />
                     {t("entitlementUpdate")}
@@ -1371,7 +1371,7 @@ export function AccountAuditHistoryPanel({
                 ) : (
                   <Badge
                     variant="outline"
-                    className="gap-1 border-primary/35 bg-primary/10 text-brand-primary-ink"
+                    className="gap-1 border-transparent bg-brand-secondary text-brand-secondary-foreground"
                   >
                     <SlidersHorizontal className="size-3" aria-hidden />
                     {t("configUpdate")}

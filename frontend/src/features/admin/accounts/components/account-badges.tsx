@@ -26,7 +26,7 @@ export function AccountRoleBadge({ role }: { role: AdminAccount["role"] }) {
     role === "candidate"
       ? "border-border bg-secondary text-secondary-foreground"
       : role === "recruiter"
-        ? "border-primary/30 bg-primary/10 text-brand-primary-ink"
+        ? "border-transparent bg-brand-secondary text-brand-secondary-foreground"
         : "border-border bg-muted text-muted-foreground";
   return (
     <Badge variant="outline" className={`h-6 gap-1.5 ${colors}`}>

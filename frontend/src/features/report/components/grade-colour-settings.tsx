@@ -241,7 +241,7 @@ function GradeBandEditor({
         <Button
           type="button"
           variant="outline"
-          className="cursor-pointer gap-1.5 border-brand-primary/60 bg-brand-primary/10 font-semibold text-brand-primary-ink"
+          className="cursor-pointer gap-1.5 border-transparent bg-brand-secondary font-semibold text-brand-secondary-foreground"
           disabled={!added || bands.length >= MAX_GRADE_BANDS || busy}
           onClick={() => added && setBands(added)}
         >

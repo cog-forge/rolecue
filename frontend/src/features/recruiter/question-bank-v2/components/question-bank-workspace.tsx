@@ -1019,7 +1019,7 @@ export function QuestionBankWorkspace({
                 onValueChange={(v) => setPageSize(Number(v))}
               >
                 <SelectTrigger
-                  className="h-8 w-20 cursor-pointer border-brand-primary/60 bg-brand-primary/10 font-semibold text-brand-primary-ink "
+                  className="h-8 w-20 cursor-pointer border-transparent bg-brand-secondary font-semibold text-brand-secondary-foreground "
                   aria-label={t("pageSize")}
                 >
                   <SelectValue />

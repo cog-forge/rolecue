@@ -322,7 +322,7 @@ function BasicPane({
             <Button
               variant="outline"
               size="sm"
-              className="mt-2 cursor-pointer justify-start gap-1.5 border-brand-primary/60 bg-brand-primary/10 font-semibold text-brand-primary-ink hover:bg-brand-primary hover:text-brand-primary-foreground "
+              className="mt-2 cursor-pointer justify-start gap-1.5 border-transparent bg-brand-secondary font-semibold text-brand-secondary-foreground hover:bg-brand-primary hover:text-brand-primary-foreground "
               onClick={() => setAdding((v) => !v)}
             >
               <Plus className="size-4" aria-hidden />
@@ -498,7 +498,7 @@ function AdvancedPane({
       <Button
         variant="outline"
         size="sm"
-        className="cursor-pointer gap-1.5 border-brand-primary/60 bg-brand-primary/10 font-semibold text-brand-primary-ink hover:bg-brand-primary hover:text-brand-primary-foreground "
+        className="cursor-pointer gap-1.5 border-transparent bg-brand-secondary font-semibold text-brand-secondary-foreground hover:bg-brand-primary hover:text-brand-primary-foreground "
         onClick={() => {
           const f = fields[0];
           if (!f) return;

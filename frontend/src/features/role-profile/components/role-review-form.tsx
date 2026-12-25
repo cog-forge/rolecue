@@ -324,7 +324,7 @@ export function RoleReviewForm({
             ref={submitErrorRef}
             role="alert"
             tabIndex={-1}
-            className="flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm text-destructive outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex items-start gap-2.5 rounded-xl bg-tone-rose-soft p-4 text-sm text-destructive outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <TriangleAlert
               className="mt-0.5 size-4 shrink-0"

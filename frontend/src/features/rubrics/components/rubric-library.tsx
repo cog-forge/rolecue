@@ -303,7 +303,7 @@ export function RubricLibrary({
               {current && (!current.can_manage || current.locked) && (
                 <div
                   role="status"
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rolecue-brand/25 bg-rolecue-brand/5 px-4 py-2.5"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-secondary/60 px-4 py-2.5"
                 >
                   <p className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Lock
@@ -540,7 +540,7 @@ export function RubricLibrary({
                           {r.description}
                         </p>
                         <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span className="inline-flex max-w-full items-center rounded-full border border-brand-primary/25 bg-brand-primary/10 px-2.5 py-0.5 font-medium text-brand-primary-ink break-all">
+                          <span className="inline-flex max-w-full items-center rounded-full border border-transparent bg-brand-secondary px-2.5 py-0.5 font-medium text-brand-secondary-foreground break-all">
                             {isStarterQuestionType(r.question_type)
                               ? t(`types.${r.question_type}.label`)
                               : humanizeQuestionType(r.question_type)}

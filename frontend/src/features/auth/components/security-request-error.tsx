@@ -19,10 +19,7 @@ export function SecurityRequestError({
   const te = useTranslations("errors");
   const t = useTranslations("auth.security");
   return (
-    <div
-      role="alert"
-      className="space-y-3 rounded-xl border border-destructive/25 bg-destructive/5 p-4"
-    >
+    <div role="alert" className="space-y-3 rounded-xl bg-tone-rose-soft p-4">
       <div className="flex items-start gap-2.5 text-sm text-destructive">
         <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
         <p>{securityErrorMessage(error, te)}</p>

@@ -31,7 +31,7 @@ export function VoicePreviewButton({
     <Button
       type="button"
       variant="outline"
-      className="h-11 shrink-0 cursor-pointer gap-2 border-brand-primary/60 bg-brand-primary/10 px-3 font-semibold text-brand-primary-ink hover:bg-brand-primary/20 disabled:cursor-not-allowed"
+      className="h-11 shrink-0 cursor-pointer gap-2 border-transparent bg-brand-secondary px-3 font-semibold text-brand-secondary-foreground hover:bg-brand-primary/20 disabled:cursor-not-allowed"
       disabled={!voiceId}
       aria-label={label}
       title={voiceId ? label : t("previewPick")}

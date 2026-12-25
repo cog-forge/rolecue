@@ -197,7 +197,7 @@ export function LoginForm({
       {locked ? (
         <div
           role="alert"
-          className="mb-4 rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm"
+          className="mb-4 rounded-xl bg-tone-rose-soft p-4 text-sm"
         >
           <div className="flex items-center gap-2 font-semibold text-foreground">
             <LockKeyhole
@@ -213,7 +213,7 @@ export function LoginForm({
       ) : oauthFailed ? (
         <div
           role="alert"
-          className="mb-4 flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/5 p-3 text-sm text-foreground"
+          className="mb-4 flex items-start gap-2.5 rounded-xl bg-tone-rose-soft p-3 text-sm text-foreground"
         >
           <AlertCircle
             className="mt-0.5 size-4 shrink-0 text-destructive"

@@ -435,7 +435,7 @@ function ImportFromBankDialogInner({
           {bankQuery.isError && (
             <div
               role="alert"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-tone-rose-soft p-4 text-sm text-destructive"
             >
               <span>{errorMessage(bankQuery.error, t("loadError"))}</span>
               <Button

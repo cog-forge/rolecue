@@ -79,7 +79,7 @@ export function VerificationNotice({
         {error && (
           <div
             role="alert"
-            className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-destructive/25 bg-destructive/5 px-3 py-2.5 text-sm text-destructive"
+            className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-tone-rose-soft px-3 py-2.5 text-sm text-destructive"
           >
             <AlertCircle className="size-4 shrink-0" aria-hidden />
             <p>{t("sendError")}</p>

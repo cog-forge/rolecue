@@ -193,9 +193,6 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
   const open = posting.posting_status === "open";
   const closed = posting.posting_status === "closed";
   const needsFunding = open && !posting.funded;
-  const preApproval =
-    posting.posting_status === "pending" ||
-    posting.posting_status === "rejected";
   const utilizationPct =
     posting.funded && posting.interview_slot && posting.interview_slot > 0
       ? Math.min(
@@ -208,9 +205,7 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
     <Card
       id="interview-capacity"
       className={cn(
-        needsFunding &&
-          "border-tone-sun/25 bg-tone-sun-soft ring-1 ring-tone-sun/25",
-        preApproval && "border-border/70 bg-muted/20",
+        needsFunding && "bg-hero text-hero-foreground shadow-none ring-0",
       )}
     >
       <CardHeader className="pb-3">
@@ -275,38 +270,9 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
             </div>
           </section>
         )}
-        {open && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted p-4">
-            <div className="min-w-0 flex-1 space-y-1">
-              <h3
-                id="capacity-close-heading"
-                className="text-lg font-bold text-foreground"
-              >
-                {posting.funded ? t("intake.title") : t("intake.unfundedTitle")}
-              </h3>
-              <p className="text-muted-foreground">
-                {posting.funded
-                  ? t("intake.description")
-                  : t("intake.unfundedDescription")}
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="destructive"
-              className="h-11 shrink-0 px-5"
-              onClick={() => {
-                close.reset();
-                setCloseOpen(true);
-              }}
-            >
-              {posting.funded ? t("intake.close") : t("intake.closeUnfunded")}
-            </Button>
-          </div>
-        )}
-
         {!posting.funded && open && (
           <section
-            className="space-y-3 rounded-2xl border-tone-sun/25 bg-card shadow-card ring-1 ring-border/70 p-4"
+            className="space-y-3 rounded-2xl bg-card p-5 text-card-foreground"
             aria-labelledby="capacity-fund-heading"
           >
             <h3
@@ -340,6 +306,34 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
               }}
             />
           </section>
+        )}
+        {open && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted p-4 text-card-foreground">
+            <div className="min-w-0 flex-1 space-y-1">
+              <h3
+                id="capacity-close-heading"
+                className="text-lg font-bold text-foreground"
+              >
+                {posting.funded ? t("intake.title") : t("intake.unfundedTitle")}
+              </h3>
+              <p className="text-muted-foreground">
+                {posting.funded
+                  ? t("intake.description")
+                  : t("intake.unfundedDescription")}
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="destructive"
+              className="h-11 shrink-0 px-5"
+              onClick={() => {
+                close.reset();
+                setCloseOpen(true);
+              }}
+            >
+              {posting.funded ? t("intake.close") : t("intake.closeUnfunded")}
+            </Button>
+          </div>
         )}
         {!posting.funded && !open && !closed && (
           <p className="text-muted-foreground">

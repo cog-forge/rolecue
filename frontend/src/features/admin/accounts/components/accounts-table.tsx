@@ -94,7 +94,7 @@ export function AccountsTable({
               {user.hasCustomConfig ? (
                 <Badge
                   variant="outline"
-                  className="border-primary/35 bg-primary/10 px-1.5 text-xs font-medium text-brand-primary-ink"
+                  className="border-transparent bg-brand-secondary px-1.5 text-xs font-medium text-brand-secondary-foreground"
                 >
                   <SlidersHorizontal className="mr-1 size-3" aria-hidden />
                   {t("table.custom")}
@@ -138,7 +138,7 @@ export function AccountsTable({
               {user.hasCustomConfig && (
                 <Badge
                   variant="outline"
-                  className="h-5 border-primary/35 bg-primary/10 px-1.5 text-xs font-medium text-brand-primary-ink"
+                  className="h-5 border-transparent bg-brand-secondary px-1.5 text-xs font-medium text-brand-secondary-foreground"
                 >
                   {t("table.custom")}
                 </Badge>

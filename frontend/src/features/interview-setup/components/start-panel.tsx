@@ -604,7 +604,7 @@ function Problem({
   return (
     <Alert
       variant="destructive"
-      className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm duration-(--duration-fast) ease-(--ease-smooth-out) animate-in fade-in slide-in-from-top-1 motion-reduce:animate-none"
+      className="space-y-3 rounded-lg bg-tone-rose-soft p-3 text-sm duration-(--duration-fast) ease-(--ease-smooth-out) animate-in fade-in slide-in-from-top-1 motion-reduce:animate-none"
     >
       <AlertDescription className="flex items-start gap-2">
         <AlertCircle
