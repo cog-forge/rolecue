@@ -1081,12 +1081,12 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
                 {jdExpanded ? (
                   <>
                     <ChevronUp className="size-3.5" aria-hidden />
-                    Collapse
+                    {t("jobDescription.collapse")}
                   </>
                 ) : (
                   <>
                     <ChevronDown className="size-3.5" aria-hidden />
-                    Show full JD
+                    {t("jobDescription.expand")}
                   </>
                 )}
               </Button>
@@ -1118,7 +1118,7 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
 
         <section className="space-y-3 rounded-xl border bg-card p-4 shadow-xs">
           <h2 className="text-lg font-semibold text-foreground">
-            AI Interview Setup
+            {t("interviewSetup")}
           </h2>
 
           <dl className="divide-y text-sm">

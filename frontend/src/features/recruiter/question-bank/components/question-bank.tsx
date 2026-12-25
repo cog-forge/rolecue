@@ -1089,8 +1089,9 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                             className="gap-1.5 border-emerald-500/30 bg-emerald-500/12 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300"
                           >
                             <BookmarkCheck className="size-3.5" aria-hidden />
-                            All {query.data.questions.length} questions saved in
-                            Question Bank
+                            {t("allSavedInBank", {
+                              count: query.data.questions.length,
+                            })}
                           </Badge>
                         )}
                     </TooltipProvider>

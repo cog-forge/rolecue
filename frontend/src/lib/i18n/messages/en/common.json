@@ -414,5 +414,17 @@
       "must_fix": "Must fix",
       "advice": "Advice"
     }
+  },
+  "avatarViewer": {
+    "expired": "The preview link expired. Try again to get a fresh one.",
+    "network": "We couldn't download this avatar. Check your connection and try again.",
+    "invalid": "This avatar file couldn't be displayed.",
+    "unsupported": "3D preview isn't available on this device or browser.",
+    "stopped": "3D rendering stopped on this device.",
+    "startup": "3D preview couldn't start on this device.",
+    "loading": "Loading 3D preview…",
+    "retry": "Try again",
+    "reset": "Reset view",
+    "preparingInterviewer": "Preparing your interviewer…"
   }
 }

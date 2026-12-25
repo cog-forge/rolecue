@@ -414,5 +414,17 @@
       "must_fix": "Phải sửa",
       "advice": "Nhắc"
     }
+  },
+  "avatarViewer": {
+    "expired": "Liên kết xem trước đã hết hạn. Hãy thử lại để lấy liên kết mới.",
+    "network": "Không tải được avatar này. Hãy kiểm tra kết nối mạng rồi thử lại.",
+    "invalid": "Không hiển thị được tệp avatar này.",
+    "unsupported": "Thiết bị hoặc trình duyệt này không xem trước 3D được.",
+    "stopped": "Thiết bị này đã dừng hiển thị 3D.",
+    "startup": "Không mở được bản xem trước 3D trên thiết bị này.",
+    "loading": "Đang tải bản xem trước 3D…",
+    "retry": "Thử lại",
+    "reset": "Đặt lại góc nhìn",
+    "preparingInterviewer": "Đang chuẩn bị người phỏng vấn…"
   }
 }

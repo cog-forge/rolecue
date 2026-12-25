@@ -391,8 +391,11 @@
           "title": "Yêu cầu"
         },
         "jobDescription": {
-          "title": "Mô tả công việc"
-        }
+          "title": "Mô tả công việc",
+          "expand": "Xem toàn bộ mô tả",
+          "collapse": "Thu gọn"
+        },
+        "interviewSetup": "Thiết lập phỏng vấn AI"
       },
       "withdraw": {
         "action": "Rút yêu cầu duyệt",
@@ -1331,7 +1334,8 @@
       "title": "Thiếu mức độ khó",
       "body": "Buổi phỏng vấn tăng hoặc giảm độ khó theo câu trả lời của ứng viên, nhưng chỉ chuyển được sang mức mà bộ câu hỏi có cho cùng mảng đánh giá. Thêm một câu ở mức còn thiếu là hết cảnh báo. Điều này không chặn việc gửi duyệt.",
       "item": "{metric}: chưa có câu mức {levels}"
-    }
+    },
+    "allSavedInBank": "Đã lưu cả {count} câu hỏi vào Ngân hàng câu hỏi"
   },
   "reusableBank": {
     "title": "Ngân hàng câu hỏi",

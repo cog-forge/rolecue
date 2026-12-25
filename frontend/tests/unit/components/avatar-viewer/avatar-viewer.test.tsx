@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
+import { renderWithIntl } from "@tests/helpers/intl";
 import {
   AvatarViewer,
   type ModelAccess,
@@ -77,7 +78,7 @@ beforeEach(() => {
 
 describe("AvatarViewer", () => {
   it("shows an explicit no-asset fallback while preserving null-access loading for existing callers", () => {
-    const { rerender } = render(
+    const { rerender } = renderWithIntl(
       <AvatarViewer
         access={null}
         label="Interviewer"
@@ -101,7 +102,7 @@ describe("AvatarViewer", () => {
   });
   it("shows a 2D fallback without mounting 3D when WebGL is unavailable", () => {
     mocks.webgl = false;
-    render(
+    renderWithIntl(
       <AvatarViewer
         access={grant("https://s3/a")}
         label="3D preview of Mia"
@@ -115,7 +116,7 @@ describe("AvatarViewer", () => {
   });
 
   it("waits for a grant, loads, then offers reset", async () => {
-    const { rerender } = render(
+    const { rerender } = renderWithIntl(
       <AvatarViewer
         access={null}
         label="3D preview of Mia"
@@ -142,7 +143,7 @@ describe("AvatarViewer", () => {
 
   it("re-fetches an expired grant once, then stops with an error", async () => {
     const onAccessExpired = vi.fn();
-    const { rerender } = render(
+    const { rerender } = renderWithIntl(
       <AvatarViewer
         access={grant("https://s3/a")}
         label="Mia"
@@ -175,7 +176,7 @@ describe("AvatarViewer", () => {
 
   it("recovers expiry automatically again after a successful load", async () => {
     const onAccessExpired = vi.fn();
-    render(
+    renderWithIntl(
       <AvatarViewer
         access={grant("https://s3/a")}
         label="Mia"
@@ -190,7 +191,7 @@ describe("AvatarViewer", () => {
   });
 
   it("retries a failed download by reloading the canvas", async () => {
-    render(
+    renderWithIntl(
       <AvatarViewer
         access={grant("https://s3/a")}
         label="Mia"
@@ -209,7 +210,7 @@ describe("AvatarViewer", () => {
   });
 
   it("falls back to 2D when the WebGL context is lost", async () => {
-    render(
+    renderWithIntl(
       <AvatarViewer
         access={grant("https://s3/a")}
         label="Mia"
@@ -225,7 +226,7 @@ describe("AvatarViewer", () => {
   it("contains a render failure inside the viewer", async () => {
     mocks.crash = true;
     vi.spyOn(console, "error").mockImplementation(() => {});
-    render(
+    renderWithIntl(
       <div>
         <p>Page content</p>
         <AvatarViewer
@@ -244,7 +245,7 @@ describe("AvatarViewer", () => {
 
 it("keeps preview reset by default but delegates interview view controls to the room dock", () => {
   const ready = vi.fn();
-  render(
+  renderWithIntl(
     <AvatarViewer
       access={grant("https://s3/a")}
       label="Interviewer"
@@ -283,7 +284,7 @@ describe("AvatarViewer environments", () => {
 
   it("loads the chosen scene into the canvas over its still, then reports progress and readiness", async () => {
     const onStatus = vi.fn();
-    const { container } = render(view(executive, onStatus));
+    const { container } = renderWithIntl(view(executive, onStatus));
     expect(await screen.findByTestId("canvas")).toHaveAttribute(
       "data-environment",
       "executive",
@@ -308,7 +309,7 @@ describe("AvatarViewer environments", () => {
   it("keeps only the still on weak WebGL and still renders the interviewer", async () => {
     mocks.environments = false;
     const onStatus = vi.fn();
-    render(view(executive, onStatus));
+    renderWithIntl(view(executive, onStatus));
     const canvas = await screen.findByTestId("canvas");
     expect(canvas).not.toHaveAttribute("data-environment");
     expect(onStatus).toHaveBeenLastCalledWith({
@@ -319,7 +320,7 @@ describe("AvatarViewer environments", () => {
 
   it("reports a failed or slow scene as a fallback without breaking the interviewer", async () => {
     const onStatus = vi.fn();
-    render(view(executive, onStatus));
+    renderWithIntl(view(executive, onStatus));
     await screen.findByTestId("canvas");
     report({ state: "ready" });
     reportEnvironment({ state: "fallback", reason: "timeout" });
@@ -334,7 +335,7 @@ describe("AvatarViewer environments", () => {
   it("falls back to the still when the interviewer can't render at all", () => {
     mocks.webgl = false;
     const onStatus = vi.fn();
-    render(view(executive, onStatus));
+    renderWithIntl(view(executive, onStatus));
     expect(screen.queryByTestId("canvas")).not.toBeInTheDocument();
     expect(onStatus).toHaveBeenLastCalledWith({
       state: "fallback",

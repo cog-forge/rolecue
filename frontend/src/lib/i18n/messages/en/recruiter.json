@@ -391,8 +391,11 @@
           "title": "Requirements"
         },
         "jobDescription": {
-          "title": "Job description"
-        }
+          "title": "Job description",
+          "expand": "Show full job description",
+          "collapse": "Collapse"
+        },
+        "interviewSetup": "AI interview setup"
       },
       "withdraw": {
         "action": "Withdraw submission",
@@ -1331,7 +1334,8 @@
       "title": "Difficulty gaps",
       "body": "The interview moves up or down a difficulty based on how the candidate answers, but only to a difficulty this bank has for the same evaluation area. Adding a question at the missing level fixes it. This does not block submission.",
       "item": "{metric}: no {levels} question"
-    }
+    },
+    "allSavedInBank": "{count, plural, one {The question is saved in your Question Bank} other {All # questions are saved in your Question Bank}}"
   },
   "reusableBank": {
     "title": "Question Bank",
