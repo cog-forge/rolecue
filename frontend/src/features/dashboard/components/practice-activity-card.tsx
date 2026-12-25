@@ -124,7 +124,7 @@ function PracticeRow({ item }: { item: InterviewHistoryItem }) {
           ) : (
             <Badge
               variant="secondary"
-              className="h-auto min-h-5 max-w-32 gap-1 text-center leading-tight whitespace-normal"
+              className="h-auto min-h-5 max-w-44 gap-1 text-center leading-tight whitespace-normal"
             >
               <StatusIcon aria-hidden className="size-3 shrink-0" />
               {item.score_outcome === "withheld"
