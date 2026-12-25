@@ -25,7 +25,7 @@ test.describe("public pages language", () => {
     await expect(
       page.getByRole("button", { name: "Tôi có thể bắt đầu miễn phí không?" }),
     ).toBeVisible();
-    await expect(page.getByText("Luyện phỏng vấn như thật")).toBeVisible();
+    await expect(page.getByText("Phỏng vấn thử như thật")).toBeVisible();
   });
 
   test("the pricing page follows the NEXT_LOCALE cookie", async ({ page }) => {
