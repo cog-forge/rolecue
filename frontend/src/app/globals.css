@@ -114,8 +114,8 @@
   }
 }
 
-/* The public palette. The landing pages keep it as designed; every other light screen is repainted by the
-   "Workspace light theme" block below. */
+/* The public palette, for pricing, privacy and terms. The landing repaints it in the "Landing" block and every other
+   light screen in the "Workspace light theme" block below. */
 :root {
   --overlay: rgb(0 0 0 / 0.2);
   color-scheme: light;
@@ -720,6 +720,38 @@ html:not(.dark):not(:has([data-rolecue-theme])) {
   --button-weight: 500;
   --pop-shadow: 0 0 #0000;
   --pop-shadow-sm: 0 0 #0000;
+}
+
+/* Landing: sky at the top, sea below, night in the interview room. The page marks itself with data-landing. */
+html:has([data-landing]) {
+  --rolecue-canvas: #fafcff;
+  --rolecue-canvas-rgb: 250 252 255;
+  --rolecue-surface-soft: #eaf4fe;
+  --rolecue-hero-surface: #d4e8fc;
+  --rolecue-ink: #182846;
+  --rolecue-ink-rgb: 24 40 70;
+  --rolecue-ink-muted: #4a5f83;
+  --rolecue-border: #cfdff1;
+  --rolecue-border-soft: #e1ecf8;
+  --rolecue-brand-blue: #1c5cc4;
+  --rolecue-button-primary: #3671c5;
+  --landing-press: #2256ad;
+  --landing-headline: #1653b8;
+  --landing-sky-high: #e3f0fe;
+  --landing-sea-crest: #a9d3fb;
+  --landing-sea-light: #8cc2f8;
+  --landing-sea: #6fb0f3;
+  --landing-sea-near: rgb(133 190 247 / 88%);
+  /* The colour the dive ends in, seen from below. */
+  --landing-sea-under: #3671bc;
+  --landing-deep: #081a3a;
+  --landing-on-sea: #1c3561;
+  --landing-sun: #ffd15c;
+  --landing-night: #050302;
+  --landing-ask: #d9eafc;
+  --landing-ask-hover: #c5dffb;
+  --landing-footer: #1d4f9c;
+  --landing-footer-mark: #123a78;
 }
 
 /* The sidebar is a quiet mist beside the white page. Page names are ink, group names step back, and the pastel
