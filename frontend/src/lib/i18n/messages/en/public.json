@@ -116,33 +116,28 @@
       }
     },
     "faq": {
-      "eyebrow": "Before you begin",
-      "title": "A few things to know.",
+      "title": "Ask Cue before you start",
       "ariaLabel": "Questions about RoleCue",
       "items": {
-        "audience": {
-          "question": "Who is RoleCue for?",
-          "answer": "RoleCue is for people preparing for technical interviews, whether you’re starting out or moving to a new role."
+        "needs": {
+          "question": "What do I need?",
+          "answer": "A job description and a microphone. If you can’t talk right now, type your answers instead."
         },
-        "gettingStarted": {
-          "question": "What do I need to get started?",
-          "answer": "Create an account, bring a target job description, and have a microphone ready for the spoken interview."
+        "role": {
+          "question": "Are the questions about my role?",
+          "answer": "Yes. I read your job description, and each follow-up builds on the answer you just gave."
         },
-        "jobDescription": {
-          "question": "Are the questions based on my job description?",
-          "answer": "Yes. RoleCue uses the technical context in your job description to guide the interview. Later questions also respond to your answers."
+        "language": {
+          "question": "Which language is the interview in?",
+          "answer": "English, both the questions and the feedback. The app itself also speaks Vietnamese."
         },
-        "interviewer": {
-          "question": "Can I choose my interviewer?",
-          "answer": "Yes. For your own practice sessions, choose an available system or personal 3D avatar and a voice profile."
-        },
-        "afterSession": {
-          "question": "What do I get after a session?",
-          "answer": "You get an interview report with an evaluation of your technical responses, so you can review your attempt and see what to improve."
+        "privacy": {
+          "question": "Can recruiters see my practice?",
+          "answer": "No. Your practice sessions and role profiles are yours alone."
         },
         "free": {
           "question": "Can I start for free?",
-          "answer": "Creating an account is free. Starting a practice session costs {practice, plural, one {# coin} other {# coins}}."
+          "answer": "Creating an account is free. Each practice session costs {practice, plural, one {# coin} other {# coins}}."
         }
       }
     },

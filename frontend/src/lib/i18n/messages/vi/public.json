@@ -116,33 +116,28 @@
       }
     },
     "faq": {
-      "eyebrow": "Trước khi bắt đầu",
-      "title": "Vài điều nên biết.",
+      "title": "Hỏi Cue trước khi bắt đầu",
       "ariaLabel": "Câu hỏi về RoleCue",
       "items": {
-        "audience": {
-          "question": "RoleCue dành cho ai?",
-          "answer": "RoleCue dành cho những ai đang chuẩn bị cho phỏng vấn kỹ thuật, dù bạn mới bắt đầu hay đang chuyển sang một vị trí mới."
+        "needs": {
+          "question": "Tôi cần chuẩn bị gì?",
+          "answer": "Một mô tả công việc và micro. Không tiện nói thì bạn gõ câu trả lời cũng được."
         },
-        "gettingStarted": {
-          "question": "Tôi cần chuẩn bị gì để bắt đầu?",
-          "answer": "Hãy tạo tài khoản, chuẩn bị một JD mục tiêu và một chiếc micro cho buổi phỏng vấn bằng giọng nói."
+        "role": {
+          "question": "Câu hỏi có dựa trên vị trí của tôi không?",
+          "answer": "Có. Mình đọc mô tả công việc của bạn, rồi các câu sau bám theo chính câu bạn trả lời."
         },
-        "jobDescription": {
-          "question": "Câu hỏi có dựa trên JD của tôi không?",
-          "answer": "Có. RoleCue dùng bối cảnh kỹ thuật trong JD của bạn để định hướng buổi phỏng vấn. Các câu hỏi sau đó cũng bám theo câu trả lời của bạn."
+        "language": {
+          "question": "Phỏng vấn bằng tiếng gì?",
+          "answer": "Tiếng Anh, cả câu hỏi lẫn nhận xét. Giao diện thì có tiếng Việt."
         },
-        "interviewer": {
-          "question": "Tôi có thể chọn người phỏng vấn không?",
-          "answer": "Có. Với các buổi luyện tập của riêng bạn, hãy chọn một avatar 3D hệ thống hoặc cá nhân đang có, cùng một hồ sơ giọng nói."
-        },
-        "afterSession": {
-          "question": "Tôi nhận được gì sau mỗi buổi luyện tập?",
-          "answer": "Bạn nhận được báo cáo phỏng vấn kèm đánh giá các câu trả lời kỹ thuật, để xem lại lần thử của mình và biết nên cải thiện điều gì."
+        "privacy": {
+          "question": "Nhà tuyển dụng có thấy buổi luyện không?",
+          "answer": "Không. Buổi luyện và hồ sơ vị trí là của riêng bạn."
         },
         "free": {
           "question": "Tôi có thể bắt đầu miễn phí không?",
-          "answer": "Tạo tài khoản miễn phí. Bắt đầu một buổi luyện tập tốn {practice} xu."
+          "answer": "Tạo tài khoản miễn phí. Mỗi buổi luyện tốn {practice} xu."
         }
       }
     },
