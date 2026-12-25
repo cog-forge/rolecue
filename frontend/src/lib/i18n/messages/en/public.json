@@ -219,6 +219,17 @@
       "siliconValleyAlt": "The interviewer in the Silicon Valley room, in daylight",
       "drag": "Drag to change the room",
       "shareOfExecutive": "{share}% Executive room"
+    },
+    "recruiters": {
+      "title": "Three candidates, one question",
+      "text": "You approve the questions and the scoring first. Everyone is asked the same, has 24 hours to answer, and pays nothing. The rest is listening.",
+      "notes": {
+        "mai": "Has numbers, and a reason for each step.",
+        "phuc": "A clear point, but no result after the fix.",
+        "anh": "The right direction, but no concrete example."
+      },
+      "example": "An example. The names, answers and scores are made up.",
+      "cta": "RoleCue for recruiters"
     }
   },
   "metadata": {

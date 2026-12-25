@@ -219,6 +219,17 @@
       "siliconValleyAlt": "Người phỏng vấn trong phòng Silicon Valley, trời sáng",
       "drag": "Kéo để đổi phòng",
       "shareOfExecutive": "{share}% phòng Executive"
+    },
+    "recruiters": {
+      "title": "Ba ứng viên, cùng một câu hỏi",
+      "text": "Bạn duyệt câu hỏi và cách chấm trước. Ai cũng được hỏi như nhau, có 24 giờ để trả lời và không tốn phí. Phần còn lại là nghe họ nói.",
+      "notes": {
+        "mai": "Có số đo, có lý do cho từng bước.",
+        "phuc": "Ý rõ, chưa nói kết quả sau khi sửa.",
+        "anh": "Đúng hướng nhưng thiếu ví dụ cụ thể."
+      },
+      "example": "Đây là ví dụ. Tên, câu trả lời và điểm đều được đặt ra.",
+      "cta": "RoleCue cho nhà tuyển dụng"
     }
   },
   "metadata": {
