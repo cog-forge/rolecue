@@ -16,10 +16,6 @@
     "mobileNavigation": "Điều hướng trên di động"
   },
   "landing": {
-    "focus": "Luyện tập theo vị trí",
-    "madeFor": "Giúp bạn trao đổi kỹ thuật rõ ràng hơn",
-    "meet": "Khám phá RoleCue",
-    "about": "RoleCue kết hợp bối cảnh công việc, hội thoại trực tiếp và đánh giá phỏng vấn trong một không gian luyện tập riêng tư.",
     "hero": {
       "ariaLabel": "RoleCue",
       "headline": "Sẵn sàng bước vào.",
@@ -32,120 +28,7 @@
       "roleTitle": "Theo đúng vị trí",
       "roleText": "Câu hỏi lấy từ chính mô tả công việc bạn đang nhắm tới.",
       "tagline": "Luyện một buổi trước khi bước vào phòng.",
-      "start": "Bắt đầu ngay",
-      "roleBasedTitle": "100% theo vị trí",
-      "roleBasedText": "Xây dựng quanh JD của bạn",
-      "sideLabel": "THEO VỊ TRÍ",
-      "sideText": "Luyện tập từ chính yêu cầu công việc thực tế."
-    },
-    "aboutHeading": {
-      "line1": "Phòng luyện tập",
-      "middle": "cho ",
-      "highlight": "vị trí sắp tới."
-    },
-    "featureCarousel": {
-      "ariaLabel": "Khám phá tính năng RoleCue",
-      "tabListLabel": "Tính năng RoleCue",
-      "previous": "Tính năng trước",
-      "next": "Tính năng tiếp theo",
-      "play": "Phát xem trước tính năng",
-      "pause": "Tạm dừng xem trước tính năng",
-      "items": {
-        "roleContext": {
-          "label": "Bối cảnh từ JD",
-          "description": "Kỹ năng và chủ đề kỹ thuật được rút ra từ JD mục tiêu của bạn.",
-          "alt": "Một ứng viên xem bản mô tả vị trí mục tiêu bên chiếc bàn làm việc xanh dịu, đủ ánh sáng"
-        },
-        "spokenInterviews": {
-          "label": "Hội thoại bằng giọng nói",
-          "description": "Buổi phỏng vấn bằng giọng nói với người phỏng vấn AI, theo cách của chính bạn.",
-          "alt": "Một ứng viên trầm ngâm nói chuyện với laptop khi luyện phỏng vấn"
-        },
-        "followUpQuestions": {
-          "label": "Câu hỏi linh hoạt",
-          "description": "Mỗi câu hỏi đều phản hồi theo câu trả lời của bạn và bối cảnh vị trí.",
-          "alt": "Một ứng viên phác thảo ý tưởng kỹ thuật khi trình bày cách tiếp cận"
-        },
-        "personalInterviewer": {
-          "label": "Tùy chọn người phỏng vấn",
-          "description": "Avatar 3D hệ thống hoặc cá nhân, cùng hồ sơ giọng nói do bạn chọn.",
-          "alt": "Không gian phỏng vấn dễ chịu với chân dung người phỏng vấn trên laptop"
-        },
-        "usefulFeedback": {
-          "label": "Đánh giá buổi phỏng vấn",
-          "description": "Báo cáo sau phỏng vấn về các câu trả lời kỹ thuật của bạn.",
-          "alt": "Đôi tay xem lại phản hồi và ghi chú điểm cần cải thiện trên bàn làm việc xanh pastel"
-        }
-      }
-    },
-    "practiceLoop": {
-      "ariaLabel": "Nhìn gần hơn vào vòng luyện tập của RoleCue.",
-      "titleStart": "Nhìn <flip></flip>",
-      "titleEnd": " vào vòng luyện tập của RoleCue.",
-      "flipWords": {
-        "first": "gần hơn",
-        "second": "sâu hơn",
-        "third": "rõ hơn"
-      },
-      "intro": "Năm khoảnh khắc trong một buổi diễn tập, từ bản mô tả công việc đầu tiên đến buổi phỏng vấn thật.",
-      "wheelLabel": "Vòng luyện tập",
-      "chooseLabel": "Chọn một khoảnh khắc luyện tập",
-      "show": "Xem: {title}",
-      "instructions": "Dùng phím mũi tên hoặc chọn một khoảnh khắc để khám phá vòng luyện tập.",
-      "hintReduced": "Chọn một khoảnh khắc",
-      "hintMotion": "Cuộn hoặc kéo để khám phá",
-      "moments": {
-        "brief": {
-          "title": "Mang theo mô tả công việc",
-          "alt": "Bàn làm việc ngập nắng với laptop và sổ tay cạnh cửa sổ mở."
-        },
-        "setup": {
-          "title": "Thiết lập buổi luyện tập",
-          "alt": "Phòng luyện tập sáng sủa, thân thiện với hai chiếc ghế và một chiếc bàn gỗ."
-        },
-        "answer": {
-          "title": "Trả lời thành tiếng",
-          "alt": "Hai người đi làm trò chuyện nghiêm túc trong văn phòng ấm áp, tràn ngập ánh sáng."
-        },
-        "review": {
-          "title": "Xem lại cuộc trò chuyện",
-          "alt": "Một người lặng lẽ xem sổ tay bên cạnh laptop trong nắng chiều."
-        },
-        "next": {
-          "title": "Mang vào buổi phỏng vấn thật",
-          "alt": "Một người bước về phía ô cửa văn phòng đang mở, tràn ngập ánh nắng ấm."
-        }
-      }
-    },
-    "faq": {
-      "title": "Hỏi Cue trước khi bắt đầu",
-      "ariaLabel": "Câu hỏi về RoleCue",
-      "items": {
-        "needs": {
-          "question": "Tôi cần chuẩn bị gì?",
-          "answer": "Một mô tả công việc và micro. Không tiện nói thì bạn gõ câu trả lời cũng được."
-        },
-        "role": {
-          "question": "Câu hỏi có dựa trên vị trí của tôi không?",
-          "answer": "Có. Mình đọc mô tả công việc của bạn, rồi các câu sau bám theo chính câu bạn trả lời."
-        },
-        "language": {
-          "question": "Phỏng vấn bằng tiếng gì?",
-          "answer": "Tiếng Anh, cả câu hỏi lẫn nhận xét. Giao diện thì có tiếng Việt."
-        },
-        "privacy": {
-          "question": "Nhà tuyển dụng có thấy buổi luyện không?",
-          "answer": "Không. Buổi luyện và hồ sơ vị trí là của riêng bạn."
-        },
-        "free": {
-          "question": "Tôi có thể bắt đầu miễn phí không?",
-          "answer": "Tạo tài khoản miễn phí. Mỗi buổi luyện tốn {practice} xu."
-        }
-      }
-    },
-    "closing": {
-      "title": "Phòng đang mở",
-      "cta": "Bắt đầu"
+      "start": "Bắt đầu ngay"
     },
     "dive": {
       "title": "Một buổi luyện diễn ra thế nào",
@@ -231,6 +114,36 @@
       "text": "Mua một lần, không tự gia hạn. Muốn nhiều hơn thì có gói lớn hơn.",
       "cta": "Tạo tài khoản",
       "session": "Buổi {session}, {coins}"
+    },
+    "faq": {
+      "title": "Hỏi Cue trước khi bắt đầu",
+      "ariaLabel": "Câu hỏi về RoleCue",
+      "items": {
+        "needs": {
+          "question": "Tôi cần chuẩn bị gì?",
+          "answer": "Một mô tả công việc và micro. Không tiện nói thì bạn gõ câu trả lời cũng được."
+        },
+        "role": {
+          "question": "Câu hỏi có dựa trên vị trí của tôi không?",
+          "answer": "Có. Mình đọc mô tả công việc của bạn, rồi các câu sau bám theo chính câu bạn trả lời."
+        },
+        "language": {
+          "question": "Phỏng vấn bằng tiếng gì?",
+          "answer": "Tiếng Anh, cả câu hỏi lẫn nhận xét. Giao diện thì có tiếng Việt."
+        },
+        "privacy": {
+          "question": "Nhà tuyển dụng có thấy buổi luyện không?",
+          "answer": "Không. Buổi luyện và hồ sơ vị trí là của riêng bạn."
+        },
+        "free": {
+          "question": "Tôi có thể bắt đầu miễn phí không?",
+          "answer": "Tạo tài khoản miễn phí. Mỗi buổi luyện tốn {practice} xu."
+        }
+      }
+    },
+    "closing": {
+      "title": "Phòng đang mở",
+      "cta": "Bắt đầu"
     }
   },
   "metadata": {
