@@ -31,14 +31,14 @@ export function LoginView({ children }: LoginViewProps) {
           aria-hidden="true"
           className="relative hidden min-h-screen lg:block lg:w-1/2 p-3"
         >
-          <div className="relative h-full w-full overflow-hidden rounded-3xl border border-border bg-muted shadow-(--rolecue-shadow-low)">
+          <div className="relative h-full w-full overflow-hidden rounded-3xl bg-hero">
             <Image
-              src="/images/login-art.webp"
+              src="/images/onboarding-art-blue.webp"
               alt=""
               fill
               loading="eager"
-              sizes="50vw"
-              className="object-cover motion-safe:transition-transform motion-safe:duration-700 motion-safe:hover:scale-[1.01]"
+              sizes="(min-width: 1024px) 150vw, 1px"
+              className="object-cover object-[32%_50%] motion-safe:transition-transform motion-safe:duration-700 motion-safe:hover:scale-[1.01]"
             />
           </div>
         </aside>

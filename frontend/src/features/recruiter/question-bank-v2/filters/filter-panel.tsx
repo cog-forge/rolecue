@@ -122,7 +122,7 @@ export function FilterPanel(props: Props) {
           <Button
             variant="ghost"
             size="sm"
-            className="border border-rose-500/40 bg-rose-500/10 font-semibold text-rose-700 hover:bg-rose-600 hover:text-white disabled:border-transparent disabled:bg-transparent dark:text-rose-300"
+            className="border border-tone-rose/25 bg-tone-rose-soft font-semibold text-tone-rose hover:bg-tone-rose hover:text-background disabled:border-transparent disabled:bg-transparent"
             onClick={() => setFilterDraft({})}
             disabled={count === 0}
           >
@@ -176,7 +176,7 @@ export function FilterPanel(props: Props) {
           }}
         >
           <DialogContent
-            closeClassName="rounded-full bg-rose-500/15 text-rose-600 hover:bg-rose-600 hover:text-white dark:text-rose-300"
+            closeClassName="rounded-full bg-tone-rose-soft text-tone-rose hover:bg-tone-rose hover:text-background"
             className="flex h-[min(40rem,90dvh)] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl"
           >
             <DialogHeader className="sr-only">
@@ -285,7 +285,7 @@ function BasicPane({
               <span className="truncate">{f.name}</span>
               {active.has(f.key) && (
                 <span
-                  className="ml-auto grid size-5 shrink-0 place-items-center rounded-full bg-brand-primary text-[11px] leading-none font-semibold text-white tabular-nums"
+                  className="ml-auto grid size-5 shrink-0 place-items-center rounded-full bg-brand-primary text-xs leading-none font-semibold text-white tabular-nums"
                   aria-label={t("active")}
                 >
                   {clausesOf(filter).find((c) => c.field === f.key)?.values

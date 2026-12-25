@@ -241,9 +241,9 @@ export function TransactionHistory({
             )}
           </EmptyState>
         ) : (
-          <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
+          <div className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70">
             <Table aria-label={t("tableLabel")} className="table-fixed">
-              <TableHeader className="bg-muted/40">
+              <TableHeader className="bg-muted">
                 <TableRow className="hover:bg-transparent">
                   <TableHead
                     scope="col"
@@ -364,8 +364,8 @@ export function TransactionHistory({
                           <div
                             className={
                               coinDelta > 0
-                                ? "text-emerald-700 dark:text-emerald-300" // gate-ignore: coins in read as a gain (UI-RULES §1b)
-                                : "text-rose-600 dark:text-rose-300" // gate-ignore: coins out read as a spend, distinct from coins in (UI-RULES §1b)
+                                ? "text-tone-mint" // gate-ignore: coins in read as a gain (UI-RULES §1b)
+                                : "text-tone-rose" // gate-ignore: coins out read as a spend, distinct from coins in (UI-RULES §1b)
                             }
                           >
                             <div className="text-base font-semibold">

@@ -129,7 +129,6 @@ describe("ReportOverview in Vietnamese", () => {
         name: "Phỏng vấn luyện tập",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Báo cáo phỏng vấn")).toBeInTheDocument();
     expect(screen.getByText("Hoàn tất")).toBeInTheDocument();
     expect(screen.getByText(/Bắt đầu lúc/)).toBeInTheDocument();
     expect(screen.getByText(/Hoàn tất lúc/)).toBeInTheDocument();

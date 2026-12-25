@@ -47,7 +47,7 @@ export function InterviewGuidelines() {
       : null;
 
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-6">
+    <section className="w-full space-y-6">
       <PageHeader
         title={t("title")}
         description={t("description")}
@@ -182,7 +182,7 @@ function Outcome({
         className={
           conflict
             ? "flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4"
-            : "flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border bg-card p-4"
+            : "flex flex-wrap items-start justify-between gap-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4"
         }
       >
         <p className="flex min-w-0 flex-1 items-start gap-2 text-sm">

@@ -172,7 +172,10 @@ export function OptionsManager({ kind }: { kind: OptionKind }) {
     <section className="space-y-4" aria-labelledby={`qb-options-${kind}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <h2 id={`qb-options-${kind}`} className="text-lg font-bold">
+          <h2
+            id={`qb-options-${kind}`}
+            className="text-xl leading-tight font-bold"
+          >
             {t(`kinds.${kind}.title`)}
           </h2>
           <p className="max-w-prose text-sm text-muted-foreground">
@@ -313,7 +316,7 @@ function OptionRow({
       ref={setNodeRef}
       style={style}
       className={cn(
-        "flex min-h-[3.75rem] items-center gap-3 rounded-xl border bg-card px-3 py-2 shadow-xs transition-colors hover:bg-muted/40",
+        "flex min-h-[3.75rem] items-center gap-3 rounded-xl bg-muted px-3 py-2 transition-colors hover:bg-muted/40",
         highlighted && "border-brand-primary bg-brand-primary/10",
         option.hidden && "bg-muted/30",
         isDragging && "relative z-10 shadow-lg ring-2 ring-brand-primary/40",
@@ -351,7 +354,7 @@ function OptionRow({
             </Badge>
           )}
           {option.hidden && (
-            <Badge className="gap-1 border-0 bg-amber-500/15 text-xs text-amber-700 dark:text-amber-300">
+            <Badge className="gap-1 border-0 bg-tone-sun-soft text-xs text-tone-sun">
               <EyeOff className="size-3" aria-hidden />
               {t("hiddenBadge")}
             </Badge>
@@ -401,7 +404,7 @@ function OptionRow({
           <Button
             size="sm"
             variant="outline"
-            className="cursor-pointer gap-1.5 border-amber-500/50 bg-amber-500/10 font-semibold text-amber-700 hover:bg-amber-600 hover:text-white dark:text-amber-300"
+            className="cursor-pointer gap-1.5 border-tone-sun/25 bg-tone-sun-soft font-semibold text-tone-sun hover:bg-tone-sun hover:text-background"
             onClick={onToggleHidden}
             disabled={busy}
             aria-label={
@@ -423,7 +426,7 @@ function OptionRow({
           <Button
             size="sm"
             variant="outline"
-            className="cursor-pointer gap-1.5 border-sky-500/50 bg-sky-500/10 font-semibold text-sky-700 hover:bg-sky-600 hover:text-white dark:text-sky-300"
+            className="cursor-pointer gap-1.5 border-tone-sky/25 bg-tone-sky-soft font-semibold text-tone-sky hover:bg-tone-sky hover:text-background"
             onClick={onReset}
             disabled={busy}
             aria-label={t("resetAria", { name })}
@@ -437,7 +440,7 @@ function OptionRow({
           <Button
             size="sm"
             variant="outline"
-            className="cursor-pointer gap-1.5 border-rose-500/50 bg-rose-500/10 font-semibold text-rose-700 hover:bg-rose-600 hover:text-white dark:text-rose-300"
+            className="cursor-pointer gap-1.5 border-tone-rose/25 bg-tone-rose-soft font-semibold text-tone-rose hover:bg-tone-rose hover:text-background"
             onClick={onDelete}
             aria-label={t("deleteAria", { name })}
           >
@@ -596,7 +599,7 @@ function OptionFormDialog({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="cursor-pointer gap-1.5 text-sky-700 hover:bg-sky-500/10 dark:text-sky-300"
+                  className="cursor-pointer gap-1.5 text-tone-sky hover:bg-tone-sky-soft"
                   onClick={() => setColor(option.default_color)}
                 >
                   <RotateCcw className="size-3.5" aria-hidden />
@@ -623,7 +626,7 @@ function OptionFormDialog({
           </div>
 
           {editing && canHide(kind) && (
-            <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/30 px-3 py-2">
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-muted px-3 py-2">
               <div className="min-w-0">
                 <Label htmlFor="qb-option-hidden" className="cursor-pointer">
                   {t("hiddenLabel")}
@@ -703,7 +706,7 @@ function DeleteOptionDialog({
         </DialogHeader>
         {option.usage > 0 ? (
           <div className="space-y-3">
-            <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-sm font-medium text-amber-800 dark:text-amber-200">
+            <p className="rounded-lg bg-tone-sun-soft px-3 py-2 text-sm font-medium text-tone-sun">
               {t("deleteUsed", { count: option.usage })}
             </p>
             <div className="space-y-1.5">

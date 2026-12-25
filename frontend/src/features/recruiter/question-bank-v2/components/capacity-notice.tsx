@@ -73,12 +73,9 @@ export function CapacityNotice({
       {archived > 0 && purgesAt && (
         <div
           role="status"
-          className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm"
+          className="flex flex-wrap items-center gap-3 rounded-xl border border-tone-sun/25 bg-tone-sun-soft p-3 text-sm"
         >
-          <ArchiveX
-            className="size-5 shrink-0 text-amber-600 dark:text-amber-400"
-            aria-hidden
-          />
+          <ArchiveX className="size-5 shrink-0 text-tone-sun" aria-hidden />
           <p className="min-w-0 flex-1">
             {t("archived", { count: archived, date: day(purgesAt) })}
           </p>

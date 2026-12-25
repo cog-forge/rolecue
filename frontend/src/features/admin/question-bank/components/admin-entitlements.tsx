@@ -52,11 +52,11 @@ import { cn } from "@/lib/utils";
 
 // One hue per plan, so its column is recognised without reading the header.
 const TIER_HUE: Record<string, string> = {
-  starter: "bg-sky-500/15 text-sky-800 dark:text-sky-200", // gate-ignore: semantic plan hue (UI-RULES §1b)
-  growth: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200", // gate-ignore: semantic plan hue (UI-RULES §1b)
-  enterprise: "bg-violet-500/15 text-violet-800 dark:text-violet-200", // gate-ignore: semantic plan hue (UI-RULES §1b)
-  scholarship: "bg-amber-500/15 text-amber-900 dark:text-amber-200", // gate-ignore: semantic plan hue (UI-RULES §1b)
-  vip: "bg-rose-500/15 text-rose-800 dark:text-rose-200", // gate-ignore: semantic plan hue (UI-RULES §1b)
+  starter: "bg-tone-sky-soft text-tone-sky", // gate-ignore: semantic plan hue (UI-RULES §1b)
+  growth: "bg-tone-mint-soft text-tone-mint", // gate-ignore: semantic plan hue (UI-RULES §1b)
+  enterprise: "bg-tone-lilac-soft text-tone-lilac", // gate-ignore: semantic plan hue (UI-RULES §1b)
+  scholarship: "bg-tone-sun-soft text-tone-sun", // gate-ignore: semantic plan hue (UI-RULES §1b)
+  vip: "bg-tone-rose-soft text-tone-rose", // gate-ignore: semantic plan hue (UI-RULES §1b)
 };
 
 const TIERS = [
@@ -97,10 +97,7 @@ export function AdminEntitlements() {
   };
 
   return (
-    <section
-      className="mx-auto w-full max-w-6xl min-w-0 space-y-6"
-      aria-label={t("plansTitle")}
-    >
+    <section className="w-full min-w-0 space-y-6" aria-label={t("plansTitle")}>
       <PageHeader
         title={t("plansTitle")}
         description={t("plansDescription")}
@@ -125,7 +122,7 @@ export function AdminEntitlements() {
       {isLoading ? (
         <div role="status" aria-label={t("loadingLabel")} className="space-y-6">
           <div aria-hidden className="space-y-6">
-            <div className="space-y-3 rounded-xl border border-border bg-card p-5">
+            <div className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
               <Skeleton className="h-5 w-36" />
               <Skeleton className="h-4 w-64" />
               <div className="divide-y rounded-lg border border-border">
@@ -423,7 +420,7 @@ function Matrix({
       />
       <div className="overflow-hidden rounded-lg border border-border">
         <Table aria-label={t("matrixTitle")} className="min-w-[44rem]">
-          <TableHeader className="bg-muted/40">
+          <TableHeader className="bg-muted">
             <TableRow className="hover:bg-transparent">
               <TableHead
                 scope="col"

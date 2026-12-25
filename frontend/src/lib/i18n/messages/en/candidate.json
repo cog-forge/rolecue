@@ -111,7 +111,6 @@
     "loadingCard": "Loading {title}…"
   },
   "history": {
-    "eyebrow": "Practice",
     "heading": "Interview history",
     "description": "Your past interviews, newest first. Open one to see its report.",
     "loading": "Loading your interview history…",
@@ -849,7 +848,6 @@
   },
   "avatars": {
     "inventory": {
-      "eyebrow": "Your interviewers, your way",
       "title": "Personal Avatar Studio",
       "intro": "Create 3D avatars from your photos, give each one a personality, and keep them in your private inventory.",
       "buySlots": "Buy slots",
@@ -1444,9 +1442,7 @@
       "notFoundBody": "It may have been removed, or it isn't yours.",
       "errorTitle": "We couldn't load this application",
       "errorBody": "Please try again in a moment.",
-      "eyebrow": "Application",
       "facts": {
-        "status": "Status",
         "submitted": "Submitted",
         "deadline": "Interview deadline",
         "result": "Interview result",
@@ -1651,7 +1647,6 @@
   "avatarStudio": {
     "header": {
       "back": "Personal Avatar Studio",
-      "eyebrow": "Your interviewer, your way",
       "title": "Create an avatar",
       "intro": "A familiar face for your next interview. Add a personality, create the look in Avaturn, and make it part of your practice.",
       "slotsChecking": "Checking avatar slots…",
@@ -2268,7 +2263,6 @@
     }
   },
   "roadmapOverview": {
-    "eyebrow": "Your practice",
     "heading": "Learning roadmaps",
     "intro": "See where you stand, choose a topic, and continue practicing for each role.",
     "createProfile": "Create a role profile",

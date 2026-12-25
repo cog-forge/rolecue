@@ -184,7 +184,7 @@ export function RecruiterDashboard() {
     fmt.number(value, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-6">
+    <section className="w-full space-y-6">
       <PageHeader
         title={t("title")}
         description={t("description")}

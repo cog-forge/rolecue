@@ -210,7 +210,7 @@ export function AdminBillingView() {
       />
 
       {/* Filter & Export Toolbar */}
-      <section className="space-y-4 rounded-xl border bg-card p-4">
+      <section className="space-y-4">
         <TransactionToolbar
           tab={tab}
           onTabChange={(nextTab) => {

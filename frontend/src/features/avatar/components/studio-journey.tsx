@@ -15,7 +15,7 @@ export function StudioJourney({
   return (
     <ol
       aria-label={t("label")}
-      className="grid grid-cols-3 border-y py-5 sm:py-6"
+      className="grid grid-cols-3 rounded-2xl bg-card p-4 shadow-card ring-1 ring-border/70 sm:p-5"
     >
       {steps.map((step, index) => {
         const done = complete || index < current;
@@ -79,22 +79,19 @@ export function StudioPhotoGuide() {
   return (
     <aside
       aria-label={t("label")}
-      className="rounded-2xl bg-muted/60 p-6 sm:p-8"
+      className="rounded-2xl bg-card p-6 shadow-card ring-1 ring-border/70 sm:p-8"
     >
       <div
         aria-hidden
-        className="relative mx-auto mb-6 flex size-32 items-center justify-center rounded-3xl border border-border bg-card/70"
+        className="relative mx-auto mb-6 flex size-32 items-center justify-center rounded-3xl bg-hero"
       >
-        <UserRound className="size-14 text-muted-foreground" strokeWidth={1} />
+        <UserRound className="size-14 text-hero-foreground" strokeWidth={1} />
         <ScanFace
           className="absolute inset-0 size-full p-2 text-rolecue-brand/70"
           strokeWidth={0.6}
         />
       </div>
-      <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
-        {t("eyebrow")}
-      </p>
-      <h2 className="mt-2 text-xl font-bold">{t("title")}</h2>
+      <h2 className="text-xl font-bold">{t("title")}</h2>
       <ul className="mt-6 space-y-5">
         {photoTips.map(({ icon: Icon, key }) => (
           <li key={key} className="flex gap-3">

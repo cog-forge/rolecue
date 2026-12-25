@@ -236,11 +236,11 @@ export function ApplicationList({ postingId }: { postingId: string }) {
 
 const stageDotClass: Record<ApplicationStatusFilter, string> = {
   all: "bg-foreground/50",
-  pending: "bg-sky-500 dark:bg-sky-400",
-  interview_eligible: "bg-amber-500 dark:bg-amber-400",
-  interviewed: "bg-indigo-500 dark:bg-indigo-400",
-  approved: "bg-emerald-500 dark:bg-emerald-400",
-  rejected: "bg-rose-500 dark:bg-rose-400",
+  pending: "bg-chart-1",
+  interview_eligible: "bg-chart-3",
+  interviewed: "bg-chart-4",
+  approved: "bg-chart-2",
+  rejected: "bg-chart-5",
 };
 
 export function ApplicationToolbar({
@@ -300,7 +300,7 @@ export function ApplicationToolbar({
               />
               <span>{label}</span>
               {active && total !== undefined && (
-                <span className="ml-0.5 rounded-full bg-card/20 px-1.5 py-0.25 text-[11px] tabular-nums">
+                <span className="ml-0.5 rounded-full bg-card/20 px-1.5 py-0.25 text-xs tabular-nums">
                   {total}
                 </span>
               )}
@@ -542,7 +542,7 @@ function PostingFilter({
                                     {posting.title}
                                   </span>
                                   {posting.location && (
-                                    <span className="block truncate text-[11px] text-muted-foreground">
+                                    <span className="block truncate text-xs text-muted-foreground">
                                       {posting.location}
                                     </span>
                                   )}
@@ -562,7 +562,7 @@ function PostingFilter({
                     );
                   })}
                   {total > shown.length && (
-                    <p className="border-t px-3 py-2 text-center text-[11px] text-muted-foreground">
+                    <p className="border-t px-3 py-2 text-center text-xs text-muted-foreground">
                       {t("toolbar.postingsMore", {
                         shown: shown.length,
                         total,
@@ -710,7 +710,7 @@ export function ApplicationResults({
           last: lastRow,
           total,
         })}
-        className="divide-y rounded-xl border bg-card"
+        className="divide-y rounded-2xl bg-card shadow-card ring-1 ring-border/70"
       >
         {page.items.map((application) => (
           <ApplicationRow
@@ -765,12 +765,12 @@ export function ApplicationResults({
 }
 
 const AVATAR_TONES = [
-  "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-  "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300",
-  "bg-teal-500/15 text-teal-800 dark:text-teal-300",
-  "bg-amber-500/15 text-amber-800 dark:text-amber-300",
-  "bg-violet-500/15 text-violet-700 dark:text-violet-300",
-  "bg-rose-500/15 text-rose-700 dark:text-rose-300",
+  "bg-tone-sky-soft text-tone-sky",
+  "bg-tone-lilac-soft text-tone-lilac",
+  "bg-tone-teal-soft text-tone-teal",
+  "bg-tone-sun-soft text-tone-sun",
+  "bg-tone-lilac-soft text-tone-lilac",
+  "bg-tone-rose-soft text-tone-rose",
 ] as const;
 
 function avatarTone(name: string) {
@@ -836,9 +836,8 @@ function ApplicationRow({
         aria-current={selected ? "true" : undefined}
         onClick={onActivate}
         className={cn(
-          "flex items-start gap-3.5 border-l-2 border-l-transparent px-4 py-4 outline-none transition-colors first:rounded-t-xl last:rounded-b-xl hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
-          selected &&
-            "border-l-rolecue-brand bg-rolecue-brand/[0.06] hover:bg-rolecue-brand/[0.09] dark:border-l-sky-400 dark:bg-sky-400/[0.08]",
+          "flex items-start gap-3.5 px-4 py-4 outline-none transition-colors first:rounded-t-xl last:rounded-b-xl hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
+          selected && "bg-accent hover:bg-accent",
         )}
       >
         <Initials name={candidate.name} />
@@ -854,7 +853,7 @@ function ApplicationRow({
               {application.job_posting_title}
             </span>
           )}
-          <span className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+          <span className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
             <span className="min-w-0 truncate">
               {t.rich("row.applied", {
                 date: formatSubmitted(application.submitted_at, fmt),
@@ -862,7 +861,7 @@ function ApplicationRow({
               })}
             </span>
             {pending && (
-              <span className="shrink-0 font-semibold text-rolecue-brand dark:text-sky-400">
+              <span className="shrink-0 font-semibold text-rolecue-brand">
                 {t("row.review")}
               </span>
             )}

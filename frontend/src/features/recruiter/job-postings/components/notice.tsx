@@ -7,14 +7,13 @@ type Tone = "info" | "warning" | "danger" | "locked";
 
 const toneClass: Record<Tone, string> = {
   info: "border-rolecue-brand/15 bg-rolecue-brand/[0.04]",
-  warning:
-    "border-amber-500/30 bg-amber-50 dark:border-amber-400/30 dark:bg-amber-500/10",
+  warning: "border-tone-sun/25 bg-tone-sun-soft",
   danger: "border-destructive/30 bg-destructive/5",
   locked: "border-border bg-muted/60",
 };
 const iconClass: Record<Tone, string> = {
-  info: "text-rolecue-brand dark:text-sky-300",
-  warning: "text-amber-600 dark:text-amber-400",
+  info: "text-rolecue-brand",
+  warning: "text-tone-sun",
   danger: "text-destructive",
   locked: "text-muted-foreground",
 };

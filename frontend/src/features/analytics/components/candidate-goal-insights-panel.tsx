@@ -36,18 +36,17 @@ import {
   upsertCandidateGoal,
   type CandidateRoleInsights,
 } from "../api/analytics";
+import { IconTile } from "@/components/ui/icon-tile";
 
 interface CandidateGoalInsightsPanelProps {
   roleProfileId: string;
 }
 
 const PACING_STYLES: Record<string, string> = {
-  achieved:
-    "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  on_track: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300",
-  at_risk:
-    "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  behind: "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300",
+  achieved: "border-tone-mint/25 bg-tone-mint-soft text-tone-mint",
+  on_track: "border-tone-sky/25 bg-tone-sky-soft text-tone-sky",
+  at_risk: "border-tone-sun/25 bg-tone-sun-soft text-tone-sun",
+  behind: "border-tone-rose/25 bg-tone-rose-soft text-tone-rose",
   no_goal: "border-border bg-muted text-muted-foreground",
 };
 
@@ -107,7 +106,7 @@ export function CandidateGoalInsightsPanel({
 
   if (isLoading) {
     return (
-      <div className="rounded-3xl border bg-card p-5 sm:p-6">
+      <div className="rounded-3xl bg-card shadow-card ring-1 ring-border/70 p-5 sm:p-6">
         <div className="h-5 w-48 animate-pulse rounded bg-muted" />
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <div className="h-20 animate-pulse rounded-xl bg-muted/60" />
@@ -128,12 +127,12 @@ export function CandidateGoalInsightsPanel({
   }
 
   return (
-    <section className="space-y-5 rounded-3xl border bg-card p-5 sm:p-6">
+    <section className="space-y-5 rounded-3xl bg-card shadow-card ring-1 ring-border/70 p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Target className="size-4 text-primary" aria-hidden />
-            <h2 className="text-lg font-bold">
+            <IconTile icon={Target} tone="mint" />
+            <h2 className="text-xl leading-tight font-bold">
               Practice Goal &amp; Personal Improvement
             </h2>
             <Badge
@@ -161,7 +160,7 @@ export function CandidateGoalInsightsPanel({
 
       {/* Inline Goal Form (3 lightweight fields + max 3 priority roadmap topics) */}
       {editingGoal && (
-        <div className="space-y-4 rounded-2xl border bg-muted/30 p-4">
+        <div className="space-y-4 rounded-2xl bg-muted p-4">
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
               <Label htmlFor="goal-weekly">Sessions / week</Label>
@@ -261,35 +260,33 @@ export function CandidateGoalInsightsPanel({
 
       {/* Pacing & Readiness Summary */}
       <div className="grid gap-3 sm:grid-cols-4">
-        <div className="rounded-2xl border bg-muted/25 p-3.5">
-          <p className="text-[11px] font-medium text-muted-foreground">
-            Readiness
-          </p>
-          <p className="mt-1 text-xl font-bold tabular-nums">
+        <div className="rounded-2xl bg-muted p-3.5">
+          <p className="text-xs font-medium text-muted-foreground">Readiness</p>
+          <p className="mt-1 text-2xl font-heading font-bold tabular-nums">
             {data.pacing.readiness_percent}%
           </p>
         </div>
-        <div className="rounded-2xl border bg-muted/25 p-3.5">
-          <p className="text-[11px] font-medium text-muted-foreground">
+        <div className="rounded-2xl bg-muted p-3.5">
+          <p className="text-xs font-medium text-muted-foreground">
             Weekly Cadence
           </p>
-          <p className="mt-1 text-xl font-bold tabular-nums">
+          <p className="mt-1 text-2xl font-heading font-bold tabular-nums">
             {data.pacing.sessions_this_week} / {data.pacing.weekly_target}
           </p>
         </div>
-        <div className="rounded-2xl border bg-muted/25 p-3.5">
-          <p className="text-[11px] font-medium text-muted-foreground">
+        <div className="rounded-2xl bg-muted p-3.5">
+          <p className="text-xs font-medium text-muted-foreground">
             Roadmap Mastered
           </p>
-          <p className="mt-1 text-xl font-bold tabular-nums">
+          <p className="mt-1 text-2xl font-heading font-bold tabular-nums">
             {data.pacing.achieved_topics} / {data.pacing.total_topics}
           </p>
         </div>
-        <div className="rounded-2xl border bg-muted/25 p-3.5">
-          <p className="text-[11px] font-medium text-muted-foreground">
+        <div className="rounded-2xl bg-muted p-3.5">
+          <p className="text-xs font-medium text-muted-foreground">
             Recent Avg vs Target
           </p>
-          <p className="mt-1 text-xl font-bold tabular-nums">
+          <p className="mt-1 text-2xl font-heading font-bold tabular-nums">
             {data.pacing.latest_avg_score !== null
               ? `${Math.round(data.pacing.latest_avg_score)}`
               : "—"}{" "}
@@ -311,15 +308,15 @@ export function CandidateGoalInsightsPanel({
             {data.recommendations.map((rec) => (
               <div
                 key={rec.code}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-3.5"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted p-3.5"
               >
                 <div className="flex items-start gap-2.5">
                   {rec.severity === "warning" ? (
-                    <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-500" />
+                    <AlertTriangle className="mt-0.5 size-4 shrink-0 text-tone-sun" />
                   ) : rec.severity === "action" ? (
                     <TrendingUp className="mt-0.5 size-4 shrink-0 text-primary" />
                   ) : (
-                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-sky-500" />
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-tone-sky" />
                   )}
                   <div className="space-y-0.5">
                     <p className="text-sm font-medium">{rec.title}</p>
@@ -379,7 +376,7 @@ export function CandidateGoalInsightsPanel({
             {data.difficulty_breakdown.map((d) => (
               <div
                 key={d.difficulty}
-                className="rounded-xl border bg-muted/20 p-3 text-sm"
+                className="rounded-xl bg-muted p-3 text-sm"
               >
                 <div className="flex items-center justify-between">
                   <span className="font-medium capitalize">{d.difficulty}</span>
@@ -387,12 +384,12 @@ export function CandidateGoalInsightsPanel({
                     n={d.question_count}
                   </span>
                 </div>
-                <p className="mt-1 text-lg font-bold tabular-nums">
+                <p className="mt-1 text-xl font-heading font-bold tabular-nums">
                   {d.avg_score !== null
                     ? `${Math.round(d.avg_score)}/100`
                     : "—"}
                 </p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Skip rate: {Math.round(d.skip_rate * 100)}%
                 </p>
               </div>
@@ -411,7 +408,7 @@ export function CandidateGoalInsightsPanel({
             {data.question_types.map((qt) => (
               <div
                 key={qt.question_type}
-                className="rounded-xl border bg-muted/20 p-3 text-sm"
+                className="rounded-xl bg-muted p-3 text-sm"
               >
                 <div className="flex items-center justify-between">
                   <span className="font-medium capitalize">
@@ -421,12 +418,12 @@ export function CandidateGoalInsightsPanel({
                     n={qt.question_count}
                   </span>
                 </div>
-                <p className="mt-1 text-lg font-bold tabular-nums">
+                <p className="mt-1 text-xl font-heading font-bold tabular-nums">
                   {qt.avg_score !== null
                     ? `${Math.round(qt.avg_score)}/100`
                     : "—"}
                 </p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Skip rate: {Math.round(qt.skip_rate * 100)}%
                 </p>
               </div>
@@ -442,16 +439,16 @@ export function CandidateGoalInsightsPanel({
             data.zero_point_traps.length > 0)) && (
           <div className="grid gap-4 lg:grid-cols-2">
             {data.follow_up_recovery && (
-              <div className="space-y-2 rounded-2xl border bg-muted/20 p-4 text-xs">
+              <div className="space-y-2 rounded-2xl bg-muted p-4 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-bold tracking-wide text-muted-foreground uppercase">
+                  <h3 className="font-bold text-muted-foreground">
                     Follow-up Recovery Rate
                   </h3>
                   <Badge variant="outline" className="capitalize">
                     {data.follow_up_recovery.diagnosis.replaceAll("_", " ")}
                   </Badge>
                 </div>
-                <p className="text-lg font-bold tabular-nums">
+                <p className="text-xl font-heading font-bold tabular-nums">
                   {Math.round(data.follow_up_recovery.recovery_rate * 100)}%{" "}
                   <span className="text-xs font-normal text-muted-foreground">
                     ({data.follow_up_recovery.recovered_count} /{" "}
@@ -471,25 +468,25 @@ export function CandidateGoalInsightsPanel({
 
             {Array.isArray(data.zero_point_traps) &&
               data.zero_point_traps.length > 0 && (
-                <div className="space-y-2 rounded-2xl border bg-muted/20 p-4 text-xs">
-                  <h3 className="font-bold tracking-wide text-muted-foreground uppercase">
+                <div className="space-y-2 rounded-2xl bg-muted p-4 text-xs">
+                  <h3 className="font-bold text-muted-foreground">
                     Recurring Rubric Traps (n ≥ 5)
                   </h3>
                   <div className="space-y-1.5">
                     {data.zero_point_traps.map((trap) => (
                       <div
                         key={`${trap.metric_name}-${trap.criterion_name}`}
-                        className="flex items-center justify-between gap-2 rounded-lg border bg-card px-3 py-1.5"
+                        className="flex items-center justify-between gap-2 rounded-lg bg-card px-3 py-1.5"
                       >
                         <div className="min-w-0">
                           <p className="truncate font-medium">
                             {trap.criterion_name}
                           </p>
-                          <p className="text-[11px] text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             {trap.metric_name} · n={trap.attempts}
                           </p>
                         </div>
-                        <span className="shrink-0 font-semibold text-amber-600 tabular-nums dark:text-amber-400">
+                        <span className="shrink-0 font-semibold text-tone-sun tabular-nums">
                           {Math.round(trap.zero_rate * 100)}% zero
                         </span>
                       </div>
@@ -508,14 +505,14 @@ export function CandidateGoalInsightsPanel({
 
       {/* Tier 2 Reflex & Fluency Profile */}
       {data.tier >= 2 && data.reflex && (
-        <div className="space-y-2 rounded-2xl border bg-muted/20 p-4">
+        <div className="space-y-2 rounded-2xl bg-muted p-4">
           <h3 className="flex items-center gap-1.5 text-lg font-bold text-foreground">
             <Clock className="size-3.5" aria-hidden />
             Reflex &amp; Spoken Delivery (Median P50)
           </h3>
           <div className="grid gap-3 sm:grid-cols-4 text-sm">
             <div>
-              <p className="text-[11px] text-muted-foreground">Thinking Time</p>
+              <p className="text-xs text-muted-foreground">Thinking Time</p>
               <p className="font-semibold tabular-nums">
                 {data.reflex.median_thinking_ms !== null
                   ? `${(data.reflex.median_thinking_ms / 1000).toFixed(1)}s`
@@ -523,9 +520,7 @@ export function CandidateGoalInsightsPanel({
               </p>
             </div>
             <div>
-              <p className="text-[11px] text-muted-foreground">
-                Speaking Length
-              </p>
+              <p className="text-xs text-muted-foreground">Speaking Length</p>
               <p className="font-semibold tabular-nums">
                 {data.reflex.median_speaking_ms !== null
                   ? `${(data.reflex.median_speaking_ms / 1000).toFixed(1)}s`
@@ -533,15 +528,13 @@ export function CandidateGoalInsightsPanel({
               </p>
             </div>
             <div>
-              <p className="text-[11px] text-muted-foreground">Avg Retakes</p>
+              <p className="text-xs text-muted-foreground">Avg Retakes</p>
               <p className="font-semibold tabular-nums">
                 {data.reflex.avg_retake_count.toFixed(1)}
               </p>
             </div>
             <div>
-              <p className="text-[11px] text-muted-foreground">
-                Repeats / Nudges
-              </p>
+              <p className="text-xs text-muted-foreground">Repeats / Nudges</p>
               <p className="font-semibold tabular-nums">
                 {data.reflex.total_repeats} / {data.reflex.total_nudges}
               </p>
@@ -593,7 +586,7 @@ function CandidateTier2Charts({
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       {trendData.length >= 2 && (
-        <div className="space-y-2 rounded-2xl border bg-muted/15 p-4">
+        <div className="space-y-2 rounded-2xl bg-muted p-4">
           <h3 className="text-lg font-bold text-foreground">
             Metric Progress Trend
           </h3>
@@ -621,7 +614,7 @@ function CandidateTier2Charts({
       )}
 
       {scatterData.length >= 3 && (
-        <div className="space-y-2 rounded-2xl border bg-muted/15 p-4">
+        <div className="space-y-2 rounded-2xl bg-muted p-4">
           <h3 className="text-lg font-bold text-foreground">
             Score vs Thinking Time (Quadrants: 15s × 70 pts)
           </h3>

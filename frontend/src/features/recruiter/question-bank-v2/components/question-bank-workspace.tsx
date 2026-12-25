@@ -717,7 +717,7 @@ export function QuestionBankWorkspace({
         <div
           role="toolbar"
           aria-label={t("bulk.title")}
-          className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2 shadow-sm"
+          className="flex flex-wrap items-center gap-2 rounded-xl bg-muted p-2"
         >
           <span className="px-1 text-sm font-medium tabular-nums">
             {t("bulk.selected", { count: selected.size })}
@@ -827,7 +827,7 @@ export function QuestionBankWorkspace({
       ) : (
         <div
           key={`${tab}-${page}`}
-          className="overflow-x-auto rounded-xl border motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200 bg-card"
+          className="overflow-x-auto rounded-2xl motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200 bg-card shadow-card ring-1 ring-border/70"
         >
           <Table className="min-w-[46rem] table-fixed [&_td]:px-3 [&_td]:py-3 [&_th]:px-3">
             <TableHeader>

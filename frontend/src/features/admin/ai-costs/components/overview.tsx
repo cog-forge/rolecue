@@ -195,7 +195,7 @@ function ThresholdCard({ currency }: { currency: Currency }) {
                 data.reached
                   ? "bg-destructive"
                   : forecast.data?.seconds_to_threshold != null
-                    ? "bg-amber-500"
+                    ? "bg-chart-3"
                     : undefined
               }
             />

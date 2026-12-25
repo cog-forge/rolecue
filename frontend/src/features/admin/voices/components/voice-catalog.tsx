@@ -184,7 +184,7 @@ export function VoiceCatalog({ filters }: { filters: VoiceFilters }) {
   );
 
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-6">
+    <section className="w-full space-y-6">
       <PageHeader
         title={t("title")}
         description={t("description")}
@@ -392,7 +392,7 @@ export function VoiceCatalog({ filters }: { filters: VoiceFilters }) {
           {desktop && (
             <aside
               aria-label={t("details.title")}
-              className="rounded-xl border bg-card p-5 lg:sticky lg:top-6"
+              className="rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5 lg:sticky lg:top-6"
             >
               {details}
             </aside>

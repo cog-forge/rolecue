@@ -42,7 +42,10 @@ export function CandidateQuestions({
       <CardContent>
         <ol className="space-y-4">
           {questions.data.map((q, i) => (
-            <li key={i} className="space-y-2 rounded-xl border p-4 bg-card">
+            <li
+              key={i}
+              className="space-y-2 rounded-2xl p-4 bg-card shadow-card ring-1 ring-border/70"
+            >
               <p className="font-medium">{q.question}</p>
               <p className="text-muted-foreground text-sm leading-relaxed">
                 {q.reply}

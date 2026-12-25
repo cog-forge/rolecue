@@ -36,21 +36,17 @@ export function DeviceNotice() {
     <div
       role="status"
       data-testid="device-notice"
-      className="flex items-start gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-100"
+      className="flex items-start gap-3 rounded-xl border border-tone-sun/25 bg-tone-sun-soft p-4 text-sm text-tone-sun"
     >
       <Icon aria-hidden className="mt-0.5 size-5 shrink-0" />
       <div className="min-w-0 space-y-1">
         <p className="font-semibold">
           {small ? t("handheldTitle") : t("noWebglTitle")}
         </p>
-        <p className="text-amber-900/90 dark:text-amber-100/90">
+        <p className="text-tone-sun">
           {small ? t("handheldBody") : t("noWebglBody")}
         </p>
-        {small && !webgl && (
-          <p className="text-amber-900/90 dark:text-amber-100/90">
-            {t("noWebglBody")}
-          </p>
-        )}
+        {small && !webgl && <p className="text-tone-sun">{t("noWebglBody")}</p>}
       </div>
     </div>
   );

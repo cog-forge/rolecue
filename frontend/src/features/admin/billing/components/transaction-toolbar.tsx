@@ -76,9 +76,9 @@ export function TransactionToolbar({
   const t = useTranslations("admin.billing.transactions.toolbar");
   const tCommon = useTranslations("common");
   return (
-    <div className="space-y-4 rounded-xl border border-border/80 bg-card p-4 shadow-xs">
+    <div className="space-y-3">
       {/* Top Row: Tabs & Export */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <SlidingTabs
           variant="pill"
           value={tab}

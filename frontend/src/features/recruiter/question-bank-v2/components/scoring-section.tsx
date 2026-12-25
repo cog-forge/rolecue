@@ -67,7 +67,7 @@ export function ScoringSection({
 
   return (
     <section
-      className="space-y-3 rounded-xl border bg-card p-4"
+      className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4"
       aria-labelledby="qb-scoring-h"
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -98,7 +98,7 @@ export function ScoringSection({
             {g.locked && (
               <Badge
                 variant="outline"
-                className="gap-1 border-amber-500/40 text-amber-700 dark:text-amber-300"
+                className="gap-1 border-tone-sun/25 text-tone-sun"
               >
                 <Lock className="size-3" aria-hidden />
                 {t("locked", { count: g.reference_count ?? 0 })}
@@ -110,7 +110,7 @@ export function ScoringSection({
           )}
           <CriteriaList guide={g} />
           {others > 0 && !g.locked && g.can_manage && (
-            <p className="rounded-lg bg-amber-500/10 p-2 text-xs text-amber-800 dark:text-amber-200">
+            <p className="rounded-lg bg-tone-sun-soft p-2 text-xs text-tone-sun">
               {t("sharedWarning", { count: others })}
             </p>
           )}
@@ -159,7 +159,7 @@ export function ScoringSection({
             <Button
               size="sm"
               variant="ghost"
-              className="cursor-pointer gap-1.5 text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-300"
+              className="cursor-pointer gap-1.5 text-tone-rose hover:bg-tone-rose-soft hover:text-tone-rose"
               onClick={() => onAssign(null)}
             >
               <X className="size-3.5" aria-hidden />
@@ -190,8 +190,8 @@ function Check({ ok, label }: { ok: boolean; label: string }) {
       className={cn(
         "flex items-center gap-1 rounded-full px-2 py-0.5",
         ok
-          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-          : "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+          ? "bg-tone-mint-soft text-tone-mint"
+          : "bg-tone-sun-soft text-tone-sun",
       )}
     >
       <Icon className="size-3" aria-hidden />

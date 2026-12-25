@@ -1413,3 +1413,8 @@ html[data-posting-transition]::view-transition-new(posting-tabs) {
     transparent
   );
 }
+
+/* A card inside a card keeps its hairline but does not float a second time. */
+.shadow-card .shadow-card {
+  --tw-shadow: 0 0 #0000;
+}

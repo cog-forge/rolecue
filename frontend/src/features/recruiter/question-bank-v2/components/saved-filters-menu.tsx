@@ -172,7 +172,7 @@ export function SavedFiltersMenu({ filter, sort, columns, onApply }: Props) {
                 >
                   {confirmDeleteId === sf.id ? (
                     <div className="flex w-full items-center justify-between gap-2 px-1 py-1">
-                      <span className="truncate text-xs font-medium text-rose-700 dark:text-rose-300">
+                      <span className="truncate text-xs font-medium text-tone-rose">
                         {t("deleteConfirmPrompt", { name: sf.name })}
                       </span>
                       <div className="flex shrink-0 items-center gap-1">
@@ -189,7 +189,7 @@ export function SavedFiltersMenu({ filter, sort, columns, onApply }: Props) {
                         <Button
                           type="button"
                           size="sm"
-                          className="h-6 cursor-pointer bg-rose-600 px-2 text-xs text-white hover:bg-rose-500"
+                          className="h-6 cursor-pointer bg-tone-rose px-2 text-xs text-background hover:bg-tone-rose/90"
                           disabled={remove.isPending}
                           onClick={() => remove.mutate(sf.id)}
                         >
@@ -228,7 +228,7 @@ export function SavedFiltersMenu({ filter, sort, columns, onApply }: Props) {
                           className={cn(
                             "size-3.5",
                             sf.is_starred
-                              ? "fill-amber-400 text-amber-500"
+                              ? "fill-tone-sun text-tone-sun"
                               : "text-muted-foreground",
                           )}
                           aria-hidden
@@ -238,7 +238,7 @@ export function SavedFiltersMenu({ filter, sort, columns, onApply }: Props) {
                         type="button"
                         size="icon-sm"
                         variant="ghost"
-                        className="size-7 shrink-0 cursor-pointer text-muted-foreground hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
+                        className="size-7 shrink-0 cursor-pointer text-muted-foreground hover:bg-tone-rose-soft hover:text-tone-rose"
                         aria-label={t("deleteAria", { name: sf.name })}
                         onClick={() => setConfirmDeleteId(sf.id)}
                       >

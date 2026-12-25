@@ -58,7 +58,7 @@ export function AiCosts() {
   const reportTask = params.get("task") ?? undefined;
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-7xl space-y-5">
+    <div className="w-full min-w-0 space-y-5">
       <div
         className="t-panel-slide motion-reduce:!transform-none motion-reduce:!opacity-100 motion-reduce:!filter-none motion-reduce:!pointer-events-auto"
         data-open={entered}

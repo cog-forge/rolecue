@@ -116,7 +116,7 @@ export function PackageGrid({
                   <h3 className="text-sm font-medium opacity-85">{pkg.name}</h3>
                   <div className="mt-5 flex items-center gap-2">
                     <CoinIcon className="size-5" />
-                    <span className="text-lg font-semibold tabular-nums">
+                    <span className="text-xl font-heading font-bold tabular-nums">
                       {t("coinsAmount", {
                         amount: fmt.coinAmount(pkg.coin_amount),
                       })}

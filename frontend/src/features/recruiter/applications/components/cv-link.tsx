@@ -99,7 +99,7 @@ export function CvPreview({
         src={frameUrl ?? props.cv.url}
         title={t("frameTitle", { name: candidateName })}
         referrerPolicy="no-referrer"
-        className="h-[72dvh] min-h-[28rem] w-full rounded-lg border bg-muted/30"
+        className="h-[72dvh] min-h-[28rem] w-full rounded-xl bg-muted"
       />
       <p className="text-xs text-muted-foreground">{t("frameHelp")}</p>
     </div>

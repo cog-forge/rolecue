@@ -64,21 +64,21 @@ const staleCodes = new Set([
 ]);
 
 const metricBarColors = [
-  "bg-sky-500",
-  "bg-emerald-500",
-  "bg-violet-500",
-  "bg-amber-500",
-  "bg-rose-500",
-  "bg-cyan-500",
+  "bg-chart-1",
+  "bg-chart-2",
+  "bg-chart-4",
+  "bg-chart-3",
+  "bg-chart-5",
+  "bg-tone-teal",
 ] as const;
 
 const metricDotColors = [
-  "bg-sky-500",
-  "bg-emerald-500",
-  "bg-violet-500",
-  "bg-amber-500",
-  "bg-rose-500",
-  "bg-cyan-500",
+  "bg-chart-1",
+  "bg-chart-2",
+  "bg-chart-4",
+  "bg-chart-3",
+  "bg-chart-5",
+  "bg-tone-teal",
 ] as const;
 
 export function EvaluationCriteria({ postingId }: { postingId: string }) {
@@ -129,7 +129,7 @@ export function EvaluationCriteria({ postingId }: { postingId: string }) {
 
   if (weights.isPending || metrics.isPending)
     return (
-      <section className="mx-auto w-full max-w-3xl space-y-6">
+      <section className="w-full space-y-6">
         <PageHeader back={back} title={t("title")} />
         <div role="status" className="space-y-3">
           <Skeleton className="h-64 rounded-xl" />
@@ -141,7 +141,7 @@ export function EvaluationCriteria({ postingId }: { postingId: string }) {
     const notFound = [400, 404].includes(apiError(weights.error).status);
     const failure = denied ? "denied" : notFound ? "notFound" : "failed";
     return (
-      <section className="mx-auto w-full max-w-3xl space-y-6">
+      <section className="w-full space-y-6">
         <PageHeader back={back} title={t("title")} />
         <ErrorState
           title={t(`loadError.${failure}.title`)}
@@ -185,7 +185,7 @@ export function EvaluationCriteria({ postingId }: { postingId: string }) {
       cache.refetchQueries({ queryKey: metricsKey }),
     ]).then(() => setVersion((value) => value + 1));
   return (
-    <section className="mx-auto w-full max-w-5xl space-y-6">
+    <section className="w-full space-y-6">
       <PageHeader
         back={back}
         title={t("title")}
@@ -197,7 +197,7 @@ export function EvaluationCriteria({ postingId }: { postingId: string }) {
         active="evaluation"
         status={saved.posting_status}
       />
-      <div className="max-w-3xl space-y-6">
+      <div className="space-y-6">
         {notice && (
           <Notice role="status" tone="info">
             <p>{notice}</p>
@@ -385,7 +385,7 @@ function WeightsForm({
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pb-3">
           <div className="flex items-center gap-2">
-            <h2 className="flex items-center gap-2 text-lg font-bold">
+            <h2 className="flex items-center gap-2 text-xl leading-tight font-bold">
               <Scale className="size-4 text-rolecue-brand" aria-hidden />
               {t("weights.title")}
             </h2>
@@ -443,7 +443,7 @@ function WeightsForm({
               </div>
             </div>
           </TooltipProvider>
-          <ul className="divide-y rounded-xl border border-border/80 bg-card">
+          <ul className="divide-y rounded-2xl bg-card shadow-card ring-1 ring-border/70">
             {metrics.map((metric, index) => {
               const id = `weight-${metric.id}`;
               const error = evaluation.fieldErrors[metric.id];
@@ -475,7 +475,7 @@ function WeightsForm({
                     </div>
                     <div
                       aria-hidden
-                      className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-muted"
+                      className="h-2 w-full overflow-hidden rounded-full bg-secondary dark:bg-muted"
                     >
                       <div
                         className={cn(
@@ -526,8 +526,8 @@ function WeightsForm({
             className={cn(
               "flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-sm",
               evaluation.valid
-                ? "border-emerald-500/30 bg-emerald-500/[0.06] text-emerald-700 dark:text-emerald-300"
-                : "border-amber-500/40 bg-amber-500/[0.08] text-amber-800 dark:text-amber-300",
+                ? "border-tone-mint/25 bg-tone-mint-soft text-tone-mint"
+                : "border-tone-sun/25 bg-tone-sun-soft text-tone-sun",
             )}
           >
             <span className="inline-flex items-center gap-1.5 font-semibold">
@@ -652,7 +652,9 @@ function ReadOnlyWeights({ saved }: { saved: PostingWeights }) {
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2">
             <Scale className="size-4 text-rolecue-brand" aria-hidden />
-            <h2 className="text-lg font-bold">{t("weights.title")}</h2>
+            <h2 className="text-xl leading-tight font-bold">
+              {t("weights.title")}
+            </h2>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -684,7 +686,7 @@ function ReadOnlyWeights({ saved }: { saved: PostingWeights }) {
               );
             })}
           </div>
-          <ul className="divide-y rounded-xl border border-border/80 bg-card text-sm">
+          <ul className="divide-y rounded-2xl bg-card shadow-card ring-1 ring-border/70 text-sm">
             {saved.weights.map((weight, index) => {
               const barPct = Math.min(
                 100,
@@ -710,7 +712,7 @@ function ReadOnlyWeights({ saved }: { saved: PostingWeights }) {
                     </div>
                     <div
                       aria-hidden
-                      className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-muted"
+                      className="h-2 w-full overflow-hidden rounded-full bg-secondary dark:bg-muted"
                     >
                       <div
                         className={cn(
@@ -728,7 +730,7 @@ function ReadOnlyWeights({ saved }: { saved: PostingWeights }) {
               );
             })}
           </ul>
-          <p className="flex items-center justify-between rounded-lg border border-border/70 bg-muted/30 px-3.5 py-2.5 text-sm">
+          <p className="flex items-center justify-between rounded-xl bg-muted px-3.5 py-2.5 text-sm">
             <span className="font-semibold">{t("weights.total")}</span>
             <span className="font-bold tabular-nums">
               {formatPercent(sum, fmt)}%

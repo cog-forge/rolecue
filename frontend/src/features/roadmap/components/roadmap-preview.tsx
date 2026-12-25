@@ -31,7 +31,7 @@ export function RoadmapPreview({
     items[0];
   if (!selected) return null;
   return (
-    <div className="mt-5 min-w-0 space-y-5 overflow-hidden rounded-xl border bg-muted/20 p-4 sm:p-5">
+    <div className="mt-5 min-w-0 space-y-5 overflow-hidden rounded-xl bg-muted p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h4 className="text-sm font-medium">{t("heading")}</h4>
         <p className="text-xs text-muted-foreground">{t("hint")}</p>

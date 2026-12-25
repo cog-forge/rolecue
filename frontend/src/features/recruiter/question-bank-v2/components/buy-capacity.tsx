@@ -248,7 +248,7 @@ export function BuyCapacityButton({
             </fieldset>
           )}
 
-          <dl className="space-y-1.5 rounded-lg border bg-muted/30 p-3 text-sm">
+          <dl className="space-y-1.5 rounded-xl bg-muted p-3 text-sm">
             <div className="flex justify-between gap-3">
               <dt className="text-muted-foreground">{t("youGet")}</dt>
               <dd className="font-medium tabular-nums">

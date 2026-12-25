@@ -30,7 +30,7 @@ export function BalanceCard({
       <CardContent className="p-6 md:p-8">
         <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div className="space-y-3">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
               <span className="flex size-5 items-center justify-center rounded-full bg-primary/10 text-brand-primary-ink">
                 <Wallet className="size-3" aria-hidden="true" />
               </span>

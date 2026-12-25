@@ -58,6 +58,7 @@ import { seniorityLabel, statusLabel } from "../lib/labels";
 import { useRoleError } from "../lib/use-role-error";
 import { RoleProfileStatus } from "./role-profile-status";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { PageHeader } from "@/components/layout/page-header";
 
 function normalizeSearch(text: string) {
   return text
@@ -181,29 +182,20 @@ export function RoleProfileLibrary() {
     },
   ];
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-6 sm:space-y-8">
-      <header
-        aria-labelledby="role-profile-heading"
-        className="flex flex-col items-start gap-4 border-b pb-6 sm:flex-row sm:items-end sm:justify-between sm:gap-6 motion-safe:duration-300 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1"
-      >
-        <div className="space-y-2">
-          <h1
-            id="role-profile-heading"
-            className="text-3xl leading-tight font-extrabold text-balance sm:text-4xl sm:leading-tight"
-          >
-            {t("library.heading")}
-          </h1>
-          <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
-            {t("library.description")}
-          </p>
-        </div>
-        <CreateButton
-          href={routes.roleProfiles.new}
-          linkRef={createLink}
-          label={t("library.add")}
-          className="h-11 w-full shrink-0 sm:w-auto"
-        />
-      </header>
+    <section className="w-full space-y-6 sm:space-y-8">
+      <PageHeader
+        titleId="role-profile-heading"
+        title={t("library.heading")}
+        description={t("library.description")}
+        actions={
+          <CreateButton
+            href={routes.roleProfiles.new}
+            linkRef={createLink}
+            label={t("library.add")}
+            className="h-11 w-full shrink-0 sm:w-auto"
+          />
+        }
+      />
       <DataPanel
         icon={FileText}
         summary={

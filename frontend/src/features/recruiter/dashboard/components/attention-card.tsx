@@ -123,7 +123,7 @@ function TodoRow({
     <li className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 px-2 py-2.5">
       <p
         className={cn(
-          "grid h-10 place-items-center rounded-xl text-xl font-semibold tabular-nums",
+          "grid h-10 place-items-center rounded-xl text-2xl font-heading font-bold tabular-nums",
           hue,
         )}
         aria-label={
@@ -155,11 +155,11 @@ function TodoRow({
 // One hue per kind of work, so the rows are told apart without reading them.
 // gate-ignore: semantic row hues (UI-RULES §1b)
 const HUES = [
-  "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-  "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-  "bg-rose-500/15 text-rose-700 dark:text-rose-300",
-  "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  "bg-violet-500/15 text-violet-700 dark:text-violet-300",
+  "bg-tone-sky-soft text-tone-sky",
+  "bg-tone-sun-soft text-tone-sun",
+  "bg-tone-rose-soft text-tone-rose",
+  "bg-tone-mint-soft text-tone-mint",
+  "bg-tone-lilac-soft text-tone-lilac",
 ] as const;
 function hash(key: string) {
   let value = 0;

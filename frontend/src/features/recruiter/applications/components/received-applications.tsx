@@ -124,7 +124,7 @@ export function ReceivedApplications({
   }, [panelOpen, items, index, filters]);
 
   return (
-    <section className="mx-auto w-full max-w-7xl space-y-5">
+    <section className="w-full space-y-5">
       <PageHeader
         back={
           filters.posting

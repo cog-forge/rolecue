@@ -297,7 +297,6 @@
   },
   "profile": {
     "header": {
-      "eyebrow": "Your account",
       "title": "Your profile",
       "description": "A little about you. Keep your details current wherever you work in RoleCue."
     },
@@ -326,11 +325,9 @@
     },
     "form": {
       "label": "Edit your profile",
-      "personal": "Personal",
       "personalTitle": "Personal information",
       "personalDescription": "Keep your name and photo up to date.",
       "displayName": "Display name",
-      "company": "Company",
       "companyTitle": "Company information",
       "companyDescription": "You can update these details after onboarding.",
       "companyName": "Company name",

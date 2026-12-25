@@ -70,11 +70,11 @@ function MixList({
 
 // One hue per slice, so roles and packages are told apart without reading the labels.
 const MIX_BARS = [
-  "bg-sky-500", // gate-ignore: semantic series hue (UI-RULES §1b)
-  "bg-violet-500", // gate-ignore: semantic series hue (UI-RULES §1b)
-  "bg-emerald-500", // gate-ignore: semantic series hue (UI-RULES §1b)
-  "bg-amber-500", // gate-ignore: semantic series hue (UI-RULES §1b)
-  "bg-rose-500", // gate-ignore: semantic series hue (UI-RULES §1b)
+  "bg-chart-1", // gate-ignore: semantic series hue (UI-RULES §1b)
+  "bg-chart-4", // gate-ignore: semantic series hue (UI-RULES §1b)
+  "bg-chart-2", // gate-ignore: semantic series hue (UI-RULES §1b)
+  "bg-chart-3", // gate-ignore: semantic series hue (UI-RULES §1b)
+  "bg-chart-5", // gate-ignore: semantic series hue (UI-RULES §1b)
 ] as const;
 
 export function RevenueMix({

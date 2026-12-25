@@ -102,7 +102,7 @@ export function GuidelinesForm({
       className="space-y-5"
     >
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_17rem]">
-        <div className="divide-y rounded-xl border border-border bg-card">
+        <div className="divide-y rounded-2xl bg-card shadow-card ring-1 ring-border/70">
           <section
             aria-labelledby="style-heading"
             className="space-y-6 p-4 sm:p-5"
@@ -280,12 +280,15 @@ export function GuidelinesForm({
             <div className="flex items-start gap-3">
               <span
                 aria-hidden
-                className="grid size-9 shrink-0 place-items-center rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300" // gate-ignore: semantic section hue (UI-RULES §1b)
+                className="grid size-9 shrink-0 place-items-center rounded-lg bg-tone-sun-soft text-tone-sun" // gate-ignore: semantic section hue (UI-RULES §1b)
               >
                 <ShieldAlert className="size-4.5" />
               </span>
               <div className="min-w-0 flex-1">
-                <h2 id="topics-heading" className="text-lg font-bold">
+                <h2
+                  id="topics-heading"
+                  className="text-xl leading-tight font-bold"
+                >
                   {tFields("avoidTopics.label")}
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -345,7 +348,9 @@ export function GuidelinesForm({
           <Card className="gap-0 border border-border py-0 ring-0">
             <CardContent className="space-y-5 p-5">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-lg font-bold">{t("summary.title")}</h2>
+                <h2 className="text-xl leading-tight font-bold">
+                  {t("summary.title")}
+                </h2>
                 <MessageCircle
                   className="size-4 text-workspace-accent"
                   aria-hidden

@@ -112,7 +112,7 @@ function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm">
+    <section className="space-y-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
       <div className="flex items-start gap-3">
         {icon && (
           <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-primary/15 text-brand-primary-ink ">
@@ -365,7 +365,7 @@ function NewQuestionForm({ prefs }: { prefs: BankPrefs }) {
               <li
                 key={f}
                 className={cn(
-                  "flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 transition-colors bg-card",
+                  "flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 transition-colors bg-muted",
                   on
                     ? "border-brand-primary/60 bg-brand-primary/10"
                     : "hover:bg-muted/40",
@@ -553,7 +553,7 @@ function ListViewForm({ prefs }: { prefs: BankPrefs }) {
         description={t("view.columnsDescription")}
       >
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          <li className="flex items-center gap-2.5 rounded-xl border bg-muted/30 px-3 py-2.5 text-sm text-muted-foreground">
+          <li className="flex items-center gap-2.5 rounded-xl bg-muted px-3 py-2.5 text-sm text-muted-foreground">
             <Checkbox checked disabled aria-label={tCols("summary")} />
             {tCols("summary")}
             <Badge variant="outline" className="ml-auto text-xs">
@@ -564,7 +564,7 @@ function ListViewForm({ prefs }: { prefs: BankPrefs }) {
             <li
               key={c}
               className={cn(
-                "flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition-colors bg-card",
+                "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm transition-colors bg-muted",
                 columns.has(c)
                   ? "border-brand-primary/60 bg-brand-primary/10"
                   : "hover:bg-muted/40",
@@ -769,7 +769,7 @@ function FilterFieldRow({
         transition: transition,
       }}
       className={cn(
-        "flex min-h-14 items-center gap-3 rounded-xl border bg-card px-3 py-2 shadow-xs transition-colors hover:bg-muted/40",
+        "flex min-h-14 items-center gap-3 rounded-xl bg-muted px-3 py-2 transition-colors hover:bg-muted/40",
         !row.available && "bg-muted/30",
         isDragging && "relative z-10 shadow-lg ring-2 ring-brand-primary/40",
       )}

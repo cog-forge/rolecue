@@ -187,7 +187,7 @@ export function CatalogScreen() {
 function CatalogCard({ item }: { item: CatalogItem }) {
   const t = useTranslations("marketplace");
   return (
-    <article className="group min-w-0 rounded-xl border bg-card transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+    <article className="group min-w-0 rounded-2xl border bg-card transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 shadow-card">
       <Link
         href={marketplaceRoutes.detail(item.id)}
         className="block rounded-xl outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
@@ -208,7 +208,7 @@ function CatalogCard({ item }: { item: CatalogItem }) {
         <div className="space-y-3 border-t p-4">
           <div>
             <div className="flex items-start justify-between gap-3">
-              <h2 className="min-w-0 break-words text-lg font-bold">
+              <h2 className="min-w-0 break-words text-xl leading-tight font-bold">
                 {item.title}
               </h2>
               <ArrowUpRight
@@ -250,7 +250,7 @@ export function CatalogDetailScreen({ id }: { id: string }) {
   );
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-10">
+    <div className="w-full space-y-6 pb-10">
       <MarketplaceBack />
       <Suspense fallback={null}>
         <PaymentStatusBanner
@@ -288,9 +288,9 @@ function CatalogDetail({
   const [buying, setBuying] = useState(false);
   return (
     <>
-      <div className="grid items-start gap-8 md:grid-cols-2 lg:gap-12">
+      <div className="grid items-start gap-4 md:grid-cols-2">
         <CatalogAvatarPreview item={item} />
-        <div className="min-w-0 space-y-7">
+        <div className="min-w-0 space-y-7 rounded-3xl bg-card p-5 shadow-card ring-1 ring-border/70 sm:p-6">
           <header className="space-y-3">
             <p className="text-sm text-muted-foreground">
               {t("by", { name: item.seller.display_name })}
@@ -298,7 +298,10 @@ function CatalogDetail({
             <h1 className="break-words text-3xl leading-tight font-extrabold sm:text-4xl sm:leading-tight">
               {item.title}
             </h1>
-            <CoinPrice amount={item.price_coins} className="text-xl" />
+            <CoinPrice
+              amount={item.price_coins}
+              className="font-heading text-3xl font-extrabold"
+            />
           </header>
           <ListingCopy
             description={item.description}

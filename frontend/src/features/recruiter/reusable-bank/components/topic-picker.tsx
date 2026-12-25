@@ -126,7 +126,7 @@ export function TopicPicker({
           className={cn(
             "flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted",
             isRoot
-              ? "text-[11px] font-semibold tracking-wide text-muted-foreground uppercase hover:text-foreground"
+              ? "text-xs font-semibold text-muted-foreground hover:text-foreground"
               : "text-xs text-foreground/90",
             isSelected && "bg-muted/85 font-semibold text-foreground",
           )}
@@ -145,7 +145,7 @@ export function TopicPicker({
           </span>
           <span className="flex shrink-0 items-center gap-1.5">
             {showCounts && topic.question_count > 0 && (
-              <span className="text-[11px] font-normal text-muted-foreground tabular-nums">
+              <span className="text-xs font-normal text-muted-foreground tabular-nums">
                 {topic.question_count}
               </span>
             )}
@@ -155,7 +155,7 @@ export function TopicPicker({
           </span>
         </button>
       ) : (
-        <div className="px-2 py-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+        <div className="px-2 py-1 text-xs font-semibold text-muted-foreground">
           {topic.name}
         </div>
       );

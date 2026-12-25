@@ -217,7 +217,7 @@ export function BusinessSettingsForm({
         <div className="space-y-4 @min-[44rem]:sticky @min-[44rem]:top-20">
           <nav
             aria-label={t("sectionNavigation")}
-            className="flex gap-1 overflow-x-auto rounded-xl border bg-muted/40 p-2 @min-[44rem]:flex-col @min-[44rem]:overflow-visible"
+            className="flex gap-1 overflow-x-auto rounded-xl bg-muted p-2 @min-[44rem]:flex-col @min-[44rem]:overflow-visible"
           >
             {settingGroups.map((group) => {
               const Icon = groupIcons[group.id];
@@ -243,7 +243,7 @@ export function BusinessSettingsForm({
           </nav>
           <aside
             aria-labelledby="settings-impact"
-            className="hidden rounded-xl border bg-muted/40 p-4 @min-[44rem]:block"
+            className="hidden rounded-xl bg-muted p-4 @min-[44rem]:block"
           >
             <h2
               id="settings-impact"
@@ -272,7 +272,7 @@ export function BusinessSettingsForm({
                 aria-labelledby={`${group.id}-heading`}
                 tabIndex={-1}
                 className={cn(
-                  "@container/section scroll-mt-28 rounded-xl border bg-card focus-visible:outline-2 focus-visible:outline-ring",
+                  "@container/section scroll-mt-28 rounded-2xl bg-card shadow-card ring-1 ring-border/70 focus-visible:outline-2 focus-visible:outline-ring",
                   // Every group stays mounted so a value typed in one is kept while another is open.
                   group.id !== section && "hidden",
                 )}

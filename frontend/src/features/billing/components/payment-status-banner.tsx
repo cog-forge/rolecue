@@ -125,7 +125,7 @@ export function PaymentStatusBanner({
       <div
         role="status"
         aria-live="polite"
-        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 px-4 py-2.5 text-sm"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted px-4 py-2.5 text-sm"
       >
         <span className="text-muted-foreground">
           {t("minimizedPending", { code: String(validCode) })}
@@ -185,7 +185,7 @@ export function PaymentStatusBanner({
       <div
         role="status"
         aria-live="polite"
-        className="flex items-start gap-3 rounded-xl border border-border bg-muted/40 p-4"
+        className="flex items-start gap-3 rounded-xl bg-muted p-4"
       >
         {checking ? (
           <Loader2
@@ -293,7 +293,7 @@ export function PaymentStatusBanner({
       <div
         role="alert"
         aria-live="polite"
-        className="relative overflow-hidden rounded-xl border border-border bg-muted/60 p-4 text-foreground shadow-xs transition-colors duration-200 motion-reduce:transition-none"
+        className="relative overflow-hidden rounded-xl bg-muted p-4 text-foreground transition-colors duration-200 motion-reduce:transition-none"
       >
         <div className="flex items-start gap-3">
           <div className="mt-0.5 shrink-0 rounded-full bg-muted p-1 text-muted-foreground">

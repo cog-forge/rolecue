@@ -80,7 +80,7 @@ export function ActiveFilterBar({
                 aria-label={t("removeFilter", { name: fname })}
                 title={t("removeFilter", { name: fname })}
                 onClick={() => onChange(removeClause(filter, c.field))}
-                className="cursor-pointer rounded-full bg-rose-500/15 p-1 text-rose-600 transition-colors hover:bg-rose-600 hover:text-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none dark:text-rose-300"
+                className="cursor-pointer rounded-full bg-tone-rose-soft p-1 text-tone-rose transition-colors hover:bg-tone-rose hover:text-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <X className="size-3.5" aria-hidden />
               </button>
@@ -91,7 +91,7 @@ export function ActiveFilterBar({
       <button
         type="button"
         onClick={() => onChange({})}
-        className="ml-auto inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/10 px-3.5 py-1.5 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-600 hover:text-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none dark:text-rose-300"
+        className="ml-auto inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-tone-rose/25 bg-tone-rose-soft px-3.5 py-1.5 text-sm font-semibold text-tone-rose transition-colors hover:bg-tone-rose hover:text-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         <Trash2 className="size-4" aria-hidden />
         {t("clearAll")}

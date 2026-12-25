@@ -94,7 +94,7 @@ export function ForgotPasswordForm() {
           >
             <label
               htmlFor="forgot-email"
-              className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+              className="block text-xs font-semibold text-muted-foreground"
             >
               {t("email")}
             </label>

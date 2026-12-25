@@ -351,7 +351,7 @@ function Field({
     <div className={`t-input-wrap space-y-1.5 ${error ? "is-error" : ""}`}>
       <label
         htmlFor={id}
-        className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+        className="block text-xs font-semibold text-muted-foreground"
       >
         {label}
       </label>

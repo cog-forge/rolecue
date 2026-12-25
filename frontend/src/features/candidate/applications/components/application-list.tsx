@@ -151,7 +151,7 @@ export function CandidateApplicationList() {
       ) : (
         <ul
           aria-label={t("list.listLabel")}
-          className="divide-y rounded-xl border bg-card"
+          className="divide-y rounded-2xl bg-card shadow-card ring-1 ring-border/70"
         >
           {items.map((application) => (
             <ApplicationItem
@@ -190,7 +190,10 @@ export function CandidateApplicationList() {
 // Rows in the shape of the list, so nothing jumps when the data arrives.
 function ListSkeleton({ label }: { label: string }) {
   return (
-    <div role="status" className="divide-y rounded-xl border bg-card">
+    <div
+      role="status"
+      className="divide-y rounded-2xl bg-card shadow-card ring-1 ring-border/70"
+    >
       {Array.from({ length: 4 }, (_, i) => (
         <div
           key={i}
@@ -236,7 +239,7 @@ function ApplicationItem({
     deadline !== null &&
     isDeadlinePassed(deadline, now);
   return (
-    <li className="grid gap-4 p-4 transition-colors duration-150 first:rounded-t-xl last:rounded-b-xl hover:bg-muted/30 sm:px-5 md:grid-cols-[minmax(0,1fr)_minmax(0,19rem)_10.5rem] md:items-center md:gap-6">
+    <li className="grid gap-4 p-4 transition-colors duration-150 first:rounded-t-2xl last:rounded-b-2xl hover:bg-muted/60 sm:px-5 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)_10.5rem] md:items-center md:gap-6">
       <div className="min-w-0 space-y-1.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Link
@@ -271,7 +274,7 @@ function ApplicationItem({
           </p>
         )}
         {status === "rejected" && reason && (
-          <p className="border-l-2 border-destructive/50 pl-2.5 text-sm text-muted-foreground [overflow-wrap:anywhere]">
+          <p className="rounded-lg bg-tone-rose-soft px-3 py-2 text-sm text-foreground [overflow-wrap:anywhere]">
             {t("list.recruiterNote", { reason })}
           </p>
         )}
@@ -288,7 +291,7 @@ function ApplicationItem({
               label={resuming ? t("actions.resume") : t("actions.start")}
             />
             {deadline && (
-              <p className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-700 tabular-nums dark:text-amber-300">
+              <p className="inline-flex items-center gap-1 rounded-full bg-tone-sun-soft px-2.5 py-0.5 text-xs font-semibold text-tone-sun tabular-nums">
                 <Clock className="size-3" aria-hidden />
                 {timeLeftText(deadline, now, fmt)}
               </p>

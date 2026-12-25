@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 import { MotionPresenceSwap, PageTransition } from "@/components/motion";
 import type { NavigationBadges } from "./workspace-sidebar-navigation";
 import { BackToTop } from "./back-to-top";
+import { ActiveSectionProvider } from "./page-header-tile";
 
 export function ApplicationShell({
   children,
@@ -246,7 +247,9 @@ export function ApplicationShell({
             className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-5 py-8 outline-none md:px-8 md:py-10 lg:px-10"
           >
             <PageTransition routeKey={pathname} className="space-y-6">
-              {children}
+              <ActiveSectionProvider item={activeItem}>
+                {children}
+              </ActiveSectionProvider>
             </PageTransition>
           </main>
         </div>

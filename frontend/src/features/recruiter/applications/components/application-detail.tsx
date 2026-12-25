@@ -55,7 +55,7 @@ export function ApplicationDetail({
 
   if (notFound)
     return (
-      <section className="mx-auto w-full max-w-4xl space-y-6">
+      <section className="w-full space-y-6">
         <Notice role="alert" tone="locked" title={t("detail.notFoundTitle")}>
           <p className="text-muted-foreground">{t("detail.notFoundBody")}</p>
           <Button asChild variant="outline" className="mt-2 h-11 bg-card">
@@ -68,7 +68,7 @@ export function ApplicationDetail({
     );
   if (denied)
     return (
-      <section className="mx-auto w-full max-w-4xl space-y-6">
+      <section className="w-full space-y-6">
         <Notice role="alert" tone="locked" title={t("detail.deniedTitle")}>
           <p className="text-muted-foreground">{t("detail.deniedBody")}</p>
         </Notice>
@@ -77,7 +77,7 @@ export function ApplicationDetail({
   // A failed background refetch keeps the loaded Application and its decision controls on screen.
   if (query.isError && !query.data)
     return (
-      <section className="mx-auto w-full max-w-4xl space-y-6">
+      <section className="w-full space-y-6">
         <ErrorState
           variant="compact"
           title={t("detail.errorTitle")}
@@ -101,7 +101,7 @@ export function ApplicationDetail({
 
   if (query.isPending)
     return (
-      <section className="mx-auto w-full max-w-6xl space-y-6">
+      <section className="w-full space-y-6">
         <PageHeader
           back={back}
           title={<Skeleton className="h-8 w-2/3 rounded-md" />}
@@ -136,12 +136,7 @@ export function ApplicationDetail({
     !application.final_review.can_decide;
   const finalOpensAt = application.final_review?.opens_at ?? null;
   return (
-    <section
-      className={cn(
-        "mx-auto w-full max-w-6xl space-y-6",
-        hasStickyBar && "max-lg:pb-28",
-      )}
-    >
+    <section className={cn("w-full space-y-6", hasStickyBar && "max-lg:pb-28")}>
       <PageHeader
         back={back}
         title={candidate.name}
@@ -271,11 +266,11 @@ export function ApplicationDetail({
                   </div>
                 )}
                 {reasonText && (
-                  <div className="space-y-1.5 rounded-xl border border-destructive/35 bg-destructive/[0.06] p-3.5 sm:col-span-2 lg:col-span-1">
-                    <dt className="text-xs font-semibold tracking-wide text-destructive uppercase">
+                  <div className="space-y-1.5 rounded-xl bg-tone-rose-soft p-3.5 sm:col-span-2 lg:col-span-1">
+                    <dt className="text-xs font-semibold text-tone-rose">
                       {t("facts.rejectReason")}
                     </dt>
-                    <dd className="border-l-2 border-destructive pl-3 text-sm leading-relaxed font-medium text-foreground [overflow-wrap:anywhere]">
+                    <dd className="text-sm leading-relaxed font-medium text-foreground [overflow-wrap:anywhere]">
                       {reasonText}
                     </dd>
                   </div>
@@ -287,7 +282,7 @@ export function ApplicationDetail({
           {finalLocked && (
             <div
               data-testid="final-review-lock"
-              className="flex gap-3 rounded-xl border border-border bg-muted/60 px-4 py-3 text-sm leading-relaxed"
+              className="flex gap-3 rounded-xl bg-muted px-4 py-3 text-sm leading-relaxed"
             >
               <Lock
                 className="mt-0.5 size-4 shrink-0 text-muted-foreground"

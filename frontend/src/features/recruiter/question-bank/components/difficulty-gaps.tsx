@@ -16,18 +16,15 @@ export function DifficultyGaps({ gaps }: { gaps: DifficultyGap[] }) {
   return (
     <div
       role="status"
-      className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-lg border border-amber-500/30 bg-amber-50 px-3 py-2 text-sm dark:border-amber-400/30 dark:bg-amber-500/10"
+      className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-lg border border-tone-sun/25 bg-tone-sun-soft px-3 py-2 text-sm"
     >
-      <TriangleAlert
-        className="size-4 shrink-0 text-amber-600 dark:text-amber-400"
-        aria-hidden
-      />
+      <TriangleAlert className="size-4 shrink-0 text-tone-sun" aria-hidden />
       <h2 className="font-medium">{t("title")}</h2>
       <InfoTip label={t("title")}>{t("body")}</InfoTip>
       {gaps.map((gap) => (
         <span
           key={gap.metric_id}
-          className="rounded-full border border-amber-500/30 bg-card/70 px-2 py-0.5 text-xs"
+          className="rounded-full border border-tone-sun/25 bg-card/70 px-2 py-0.5 text-xs"
         >
           {t("item", {
             metric: gap.metric_name,

@@ -43,7 +43,7 @@ export function AdminOverview() {
   const overview = query.data;
 
   return (
-    <section className="mx-auto w-full max-w-7xl space-y-6">
+    <section className="w-full space-y-6">
       <PageHeader
         title={t("title")}
         description={t("description")}

@@ -147,7 +147,7 @@ export function RequirementRow({
               customTarget={customTarget}
             />
             {item.evidenceText && (
-              <blockquote className="border-s-2 border-rolecue-brand/30 ps-3 leading-relaxed wrap-anywhere text-muted-foreground">
+              <blockquote className="rounded-lg bg-card px-3 py-2 leading-relaxed wrap-anywhere text-muted-foreground">
                 <span className="mb-1 block text-xs font-medium">
                   {t("fromJd")}
                 </span>

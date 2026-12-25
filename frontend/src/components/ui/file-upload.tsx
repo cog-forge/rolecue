@@ -89,7 +89,7 @@ const statusIcons = {
 const statusTones = {
   queued: "text-muted-foreground",
   uploading: "text-foreground",
-  success: "text-emerald-700 dark:text-emerald-400",
+  success: "text-tone-mint",
   error: "text-destructive",
 };
 

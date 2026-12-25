@@ -32,6 +32,8 @@ import {
 } from "./report-scoring";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { PostSessionDeltaCard } from "@/features/analytics/components/post-session-delta-card";
+import { PageHeader } from "@/components/layout/page-header";
+import { subjectTone } from "@/lib/tone";
 
 // The tag name in the message becomes a <time> element carrying the machine-readable instant.
 function timeTag(iso: string) {
@@ -67,14 +69,12 @@ export function ReportBody({
 
   return (
     <div className="space-y-5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0 space-y-2">
-          <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.12em] text-brand-primary-ink uppercase">
-            <FileText className="size-4 shrink-0" aria-hidden="true" />
-            {t("eyebrow")}
-          </p>
-          <h1 className="sr-only">{t(`type.${type}`)}</h1>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
+      <PageHeader
+        icon={FileText}
+        tone={subjectTone.score}
+        title={t(`type.${type}`)}
+        meta={
+          <>
             <ReportStatusBadge status={status} />
             <span className="tabular-nums">
               {t.rich("startedAt", {
@@ -90,10 +90,10 @@ export function ReportBody({
                 })}
               </span>
             )}
-          </div>
-        </div>
-        <ReportExport report={report} />
-      </header>
+          </>
+        }
+        actions={<ReportExport report={report} />}
+      />
 
       {finished && type === "practice" && report.injection_flagged && (
         <Alert className="rounded-xl border-destructive/30 bg-destructive/5 text-foreground [&>svg]:text-destructive">
@@ -122,13 +122,15 @@ export function ReportBody({
       />
 
       {finished && (report.scoring || report.summary) ? (
-        <Card className="border py-0 ring-0">
+        <Card className="rounded-3xl py-0">
           <CardContent className="p-4 sm:p-6">
             {report.scoring ? (
               <ScoringSummary report={report} presentation="candidate" />
             ) : report.summary ? (
               <div className="space-y-2">
-                <h2 className="text-lg font-bold">{t("summary")}</h2>
+                <h2 className="text-xl leading-tight font-bold">
+                  {t("summary")}
+                </h2>
                 <p className="max-w-prose text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground">
                   {report.summary}
                 </p>
@@ -139,9 +141,11 @@ export function ReportBody({
       ) : null}
 
       {finished && (report.questions?.length || report.unanswered_question) ? (
-        <Card className="gap-0 border py-0 ring-0">
+        <Card className="gap-0 rounded-3xl py-0">
           <CardHeader className="border-b px-4 py-4 sm:px-6">
-            <h2 className="text-lg font-bold">{t("questions")}</h2>
+            <h2 className="text-xl leading-tight font-bold">
+              {t("questions")}
+            </h2>
           </CardHeader>
           <CardContent className="px-0">
             <ol role="list" className="divide-y">
@@ -152,7 +156,7 @@ export function ReportBody({
                     className="space-y-3 px-4 py-4 sm:px-6 sm:py-5"
                   >
                     <h3 className="flex items-start gap-2.5 text-lg leading-snug font-bold wrap-anywhere">
-                      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-xs text-muted-foreground tabular-nums">
+                      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-secondary font-sans text-sm text-brand-secondary-foreground tabular-nums">
                         {fmt.number(core.question_number)}
                       </span>
                       <span className="min-w-0 self-center">
@@ -170,7 +174,7 @@ export function ReportBody({
                       />
                       <TurnDetails item={core} />
                       {followUps.length > 0 && (
-                        <ol className="space-y-4 rounded-xl border bg-muted/25 p-3 sm:p-4">
+                        <ol className="space-y-4 rounded-xl bg-muted p-4">
                           {followUps.map((item) => (
                             <li key={item.position} className="space-y-2">
                               <h4 className="text-sm font-medium wrap-anywhere">
@@ -201,7 +205,7 @@ export function ReportBody({
       ) : null}
 
       {finished && type === "recruitment" && !report.breakdown ? (
-        <div className="space-y-4 rounded-xl border bg-muted/30 p-4 text-sm sm:p-5">
+        <div className="space-y-4 rounded-xl bg-muted p-4 text-sm sm:p-5">
           <div className="flex items-start gap-3 text-muted-foreground">
             <ShieldCheck
               className="mt-0.5 size-4 shrink-0 text-muted-foreground"
@@ -303,7 +307,7 @@ function UnansweredItem({
       data-testid="report-unanswered"
     >
       <h3 className="flex items-start gap-2.5 text-lg leading-snug font-bold wrap-anywhere">
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-xs text-muted-foreground tabular-nums">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-secondary font-sans text-sm text-brand-secondary-foreground tabular-nums">
           {fmt.number(question.question_number)}
         </span>
         <span className="min-w-0 self-center">{question.question}</span>
@@ -343,7 +347,7 @@ function TurnDetails({ item }: { item: ReportQuestion }) {
         </div>
       )}
       {item.feedback && (
-        <div className="space-y-1 rounded-xl border border-primary/15 bg-primary/5 px-3 py-2.5">
+        <div className="space-y-1 rounded-xl bg-brand-secondary/60 px-4 py-3">
           <dt className="font-semibold text-brand-primary-ink">
             {t("feedback")}
           </dt>
@@ -386,7 +390,7 @@ function EndNotice({ report }: { report: Report }) {
     <section
       aria-labelledby="report-end-title"
       data-testid="report-end-notice"
-      className="rounded-xl border bg-muted/40 p-4 sm:p-5"
+      className="rounded-xl bg-muted p-4 sm:p-5"
     >
       <div className="flex items-start gap-2.5">
         <Info
@@ -456,7 +460,7 @@ function StatusNotice({
   if (status === "pending")
     return (
       <section
-        className="overflow-hidden rounded-xl border bg-card shadow-xs"
+        className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70"
         aria-label={t("notice.pending.title")}
       >
         <AiLoader
@@ -484,7 +488,7 @@ function StatusNotice({
   return (
     <section
       aria-labelledby="report-status-title"
-      className="rounded-xl border bg-muted/40 p-4 sm:p-5"
+      className="rounded-xl bg-muted p-4 sm:p-5"
     >
       <h2 id="report-status-title" className="font-bold">
         {t(`notice.${status}.title`)}

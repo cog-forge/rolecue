@@ -297,7 +297,6 @@
   },
   "profile": {
     "header": {
-      "eyebrow": "Tài khoản của bạn",
       "title": "Hồ sơ của bạn",
       "description": "Đôi nét về bạn. Hãy luôn cập nhật thông tin ở mọi nơi bạn làm việc trên RoleCue."
     },
@@ -326,11 +325,9 @@
     },
     "form": {
       "label": "Chỉnh sửa hồ sơ của bạn",
-      "personal": "Cá nhân",
       "personalTitle": "Thông tin cá nhân",
       "personalDescription": "Luôn cập nhật tên và ảnh của bạn.",
       "displayName": "Tên hiển thị",
-      "company": "Công ty",
       "companyTitle": "Thông tin công ty",
       "companyDescription": "Bạn có thể cập nhật các thông tin này sau khi hoàn tất thiết lập.",
       "companyName": "Tên công ty",

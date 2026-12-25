@@ -105,7 +105,7 @@ export function ReportOverview({ reportId }: { reportId: string }) {
     : null;
 
   return (
-    <section className="mx-auto w-full max-w-5xl space-y-5 pb-6">
+    <section className="w-full space-y-5 pb-6">
       <Link
         href={routes.history}
         className="group inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
@@ -141,7 +141,7 @@ export function ReportOverview({ reportId }: { reportId: string }) {
               <Skeleton className="h-5 w-40 rounded-md" />
             </div>
           </div>
-          <div className="space-y-5 rounded-xl border bg-card p-5 sm:p-6">
+          <div className="space-y-5 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5 sm:p-6">
             <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-6">
               <Skeleton className="h-36 rounded-xl" />
               <div className="space-y-2.5 py-2">
@@ -156,7 +156,7 @@ export function ReportOverview({ reportId }: { reportId: string }) {
               <Skeleton className="h-20 rounded-xl" />
             </div>
           </div>
-          <div className="space-y-4 rounded-xl border bg-card p-5 sm:p-6">
+          <div className="space-y-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5 sm:p-6">
             <Skeleton className="h-6 w-32 rounded-md" />
             <Skeleton className="h-24 rounded-xl" />
             <Skeleton className="h-24 rounded-xl" />

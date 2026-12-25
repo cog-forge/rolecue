@@ -79,10 +79,10 @@ function TopicResults({
   );
   return (
     <section
-      className="space-y-4 rounded-xl border bg-card p-4 shadow-xs sm:p-6"
+      className="space-y-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4 sm:p-6"
       aria-label={t("resultTitle")}
     >
-      <h2 className="text-lg font-bold">{t("resultTitle")}</h2>
+      <h2 className="text-xl leading-tight font-bold">{t("resultTitle")}</h2>
       {roadmap.isPending ? (
         <LoadingMorph variant="compact" label={t("loadingResult")} />
       ) : roadmap.isError ? (

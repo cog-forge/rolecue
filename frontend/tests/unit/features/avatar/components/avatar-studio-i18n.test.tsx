@@ -91,7 +91,6 @@ describe("avatar details form in Vietnamese", () => {
     expect(
       screen.getByRole("form", { name: "Thông tin avatar" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Bước 01 / Thông tin")).toBeInTheDocument();
     expect(screen.getByLabelText("Tên avatar")).toHaveAttribute(
       "placeholder",
       "Đặt tên cho người phỏng vấn của bạn",

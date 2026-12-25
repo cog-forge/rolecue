@@ -88,7 +88,6 @@ export function RoleProfilePicker({
     return (
       <section className="space-y-8" aria-busy="true">
         <SetupHeader
-          context={t("context")}
           title={t("roleProfile.title")}
           description={t("roleProfile.loading.description")}
         />
@@ -105,7 +104,6 @@ export function RoleProfilePicker({
     return (
       <section className="space-y-8">
         <SetupHeader
-          context={t("context")}
           title={t("roleProfile.title")}
           description={t("roleProfile.intro")}
         />
@@ -126,7 +124,6 @@ export function RoleProfilePicker({
     return (
       <section className="space-y-6">
         <SetupHeader
-          context={t("context")}
           title={t("roleProfile.confirmFirst.title")}
           description={t("roleProfile.confirmFirst.description")}
         />
@@ -152,7 +149,6 @@ export function RoleProfilePicker({
     return (
       <section className="space-y-6">
         <SetupHeader
-          context={t("context")}
           title={t("roleProfile.title")}
           description={t("roleProfile.intro")}
         />
@@ -179,7 +175,6 @@ export function RoleProfilePicker({
   return (
     <section className="space-y-8">
       <SetupHeader
-        context={t("context")}
         title={t("roleProfile.title")}
         description={t("roleProfile.description")}
       />
@@ -198,7 +193,7 @@ export function RoleProfilePicker({
       )}
 
       <div className="space-y-3">
-        <h2 id={headingId} className="text-lg font-bold">
+        <h2 id={headingId} className="text-xl leading-tight font-bold">
           {t("roleProfile.listLabel")}
         </h2>
         <RadioGroup
@@ -219,7 +214,7 @@ export function RoleProfilePicker({
               <label
                 key={profile.id}
                 htmlFor={inputId}
-                className="group flex min-h-18 cursor-pointer items-center gap-4 rounded-xl border bg-card p-4 transition-[border-color,background-color,box-shadow] duration-(--duration-fast) ease-(--ease-smooth-out) hover:border-foreground/30 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-[state=checked]:border-brand-primary has-data-[state=checked]:bg-brand-primary/5 has-data-[state=checked]:shadow-[inset_0_0_0_1px_var(--brand-primary)] motion-reduce:transition-none"
+                className="group flex min-h-18 cursor-pointer items-center gap-4 rounded-2xl border bg-card p-4 transition-[border-color,background-color,box-shadow] duration-(--duration-fast) ease-(--ease-smooth-out) hover:border-foreground/30 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-[state=checked]:border-brand-primary has-data-[state=checked]:bg-brand-primary/5 has-data-[state=checked]:shadow-[inset_0_0_0_1px_var(--brand-primary)] motion-reduce:transition-none shadow-card"
               >
                 <RadioGroupItem id={inputId} value={profile.id} />
                 <span className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">

@@ -46,6 +46,7 @@ import { useRoleError } from "../lib/use-role-error";
 import { useFieldMessages } from "@/lib/i18n/use-api-error-message";
 import { applyFieldMessages } from "@/lib/forms/server-field-errors";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { PageHeader } from "@/components/layout/page-header";
 
 const nextSteps = [
   { key: "save", icon: LockKeyhole },
@@ -193,25 +194,12 @@ export function RoleProfileEntry({
   const busy = form.formState.isSubmitting || mutation.isPending;
   const currentPhase = phase ?? "analysis";
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-7">
-      <header className="space-y-3">
-        <Link
-          className="group inline-flex min-h-11 items-center gap-2 rounded-lg text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-          href={routes.roleProfiles.root}
-        >
-          <ArrowLeft
-            className="size-4 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5"
-            aria-hidden="true"
-          />
-          {t("entry.back")}
-        </Link>
-        <h1 className="max-w-3xl text-3xl leading-tight font-extrabold text-balance sm:text-4xl sm:leading-tight">
-          {t("entry.heading")}
-        </h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-          {t("entry.description")}
-        </p>
-      </header>
+    <section className="w-full space-y-7">
+      <PageHeader
+        back={{ href: routes.roleProfiles.root, label: t("entry.back") }}
+        title={t("entry.heading")}
+        description={t("entry.description")}
+      />
       <RoleProfileSteps current="input" />
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_17rem]">
         <form
@@ -224,7 +212,7 @@ export function RoleProfileEntry({
                 event,
               );
           }}
-          className="min-w-0 rounded-3xl border bg-card shadow-xs"
+          className="min-w-0 rounded-3xl bg-card shadow-card ring-1 ring-border/70"
         >
           <fieldset disabled={busy} className="min-w-0 p-4 sm:p-6">
             <SlidingTabs

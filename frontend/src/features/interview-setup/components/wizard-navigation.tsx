@@ -72,12 +72,12 @@ function WizardLinks() {
       aria-label={t("stepsLabel")}
       className={
         roleProfileId && pathname === routes.interviews.new.preflight
-          ? "mx-auto w-full max-w-240"
+          ? "w-full"
           : undefined
       }
     >
       <LayoutGroup id={groupId}>
-        <ol className="flex flex-wrap items-center gap-x-5 gap-y-3 text-xs sm:gap-x-8">
+        <ol className="inline-flex max-w-full flex-wrap items-center gap-x-5 gap-y-1 rounded-3xl bg-card px-4 py-1 text-sm shadow-card ring-1 ring-border/70 sm:gap-x-8 sm:rounded-full sm:px-5">
           {interviewSteps.map((step, index) => {
             const current = index === active;
             // Done only when the choice it stands for was made, not because a later page is open.
