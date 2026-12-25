@@ -145,7 +145,10 @@ export function PreflightCheck({
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-rolecue-hero-surface/70 text-rolecue-brand">
           <Mic aria-hidden="true" className="size-5" />
         </span>
-        <h2 id={`${inputId}-heading`} className="text-lg font-bold">
+        <h2
+          id={`${inputId}-heading`}
+          className="text-xl leading-tight font-bold"
+        >
           {t("title")}
         </h2>
       </div>

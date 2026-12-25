@@ -282,7 +282,7 @@ function Versions({ item }: { item: WorkItem }) {
             </DialogDescription>
           </DialogHeader>
           {reverting && (
-            <p className="line-clamp-4 rounded-lg border bg-muted/40 p-3 text-xs leading-relaxed text-foreground">
+            <p className="line-clamp-4 rounded-xl bg-muted p-3 text-xs leading-relaxed text-foreground">
               {reverting.content}
             </p>
           )}
@@ -327,8 +327,8 @@ function DiffBox({
     <div
       className={
         tone === "old"
-          ? "rounded-md border border-red-200 bg-red-50/60 p-2 text-xs dark:border-red-900 dark:bg-red-950/20"
-          : "rounded-md border border-green-200 bg-green-50/60 p-2 text-xs dark:border-green-900 dark:bg-green-950/20"
+          ? "rounded-md border border-tone-rose/25 bg-tone-rose-soft p-2 text-xs"
+          : "rounded-md border border-tone-mint/25 bg-tone-mint-soft p-2 text-xs"
       }
     >
       <p className="mb-1 font-semibold">{title}</p>

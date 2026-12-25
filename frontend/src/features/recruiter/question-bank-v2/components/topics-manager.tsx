@@ -94,7 +94,7 @@ function IconAction({
             disabled &&
               "cursor-not-allowed opacity-40 hover:bg-transparent hover:text-muted-foreground",
             tone === "delete"
-              ? "text-muted-foreground hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
+              ? "text-muted-foreground hover:bg-tone-rose-soft hover:text-tone-rose"
               : "text-muted-foreground hover:bg-muted hover:text-foreground",
           )}
         >
@@ -385,11 +385,11 @@ export function TopicsManager() {
   return (
     <section
       ref={formRef}
-      className="space-y-3 rounded-xl border p-4 bg-card"
+      className="space-y-3 rounded-2xl p-4 bg-card shadow-card ring-1 ring-border/70"
       aria-labelledby="topics-title"
     >
       <div>
-        <h2 id="topics-title" className="text-lg font-bold">
+        <h2 id="topics-title" className="text-xl leading-tight font-bold">
           {t("title")}
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -411,9 +411,9 @@ export function TopicsManager() {
         open={deleting !== null}
         onOpenChange={(o) => !o && !remove.isPending && setDeleting(null)}
       >
-        <DialogContent closeClassName="rounded-full bg-rose-500/15 text-rose-600 hover:bg-rose-600 hover:text-white">
+        <DialogContent closeClassName="rounded-full bg-tone-rose-soft text-tone-rose hover:bg-tone-rose hover:text-background">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-rose-700 dark:text-rose-300">
+            <DialogTitle className="flex items-center gap-2 text-tone-rose">
               <Trash2 className="size-5" aria-hidden />
               {t("deleteTitle", { name: deleting?.name ?? "" })}
             </DialogTitle>
@@ -433,7 +433,7 @@ export function TopicsManager() {
             </Button>
             <Button
               type="button"
-              className="cursor-pointer gap-1.5 bg-rose-600 text-white hover:bg-rose-500"
+              className="cursor-pointer gap-1.5 bg-tone-rose text-background hover:bg-tone-rose/90"
               disabled={remove.isPending}
               onClick={() => deleting && remove.mutate(deleting.id)}
             >

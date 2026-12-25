@@ -133,7 +133,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
           >
             <label
               htmlFor="reset-password"
-              className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+              className="block text-xs font-semibold text-muted-foreground"
             >
               {t("password")}
             </label>
@@ -190,7 +190,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
           >
             <label
               htmlFor="reset-confirm-password"
-              className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+              className="block text-xs font-semibold text-muted-foreground"
             >
               {t("confirm")}
             </label>

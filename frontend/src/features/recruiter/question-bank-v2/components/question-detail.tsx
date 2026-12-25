@@ -81,6 +81,8 @@ type Props = {
   questionRef: string;
   mode: "page" | "peek";
   onClose?: () => void;
+  /** The page's header, which holds this question's actions once it has loaded. */
+  header?: (actions: ReactNode) => ReactNode;
 };
 
 // One work item: used by the full page and the side peek, so both edit through the same contract.
@@ -92,7 +94,7 @@ const detailFields = new Set([
   "private_notes",
 ]);
 
-export function QuestionDetail({ questionRef, mode, onClose }: Props) {
+export function QuestionDetail({ questionRef, mode, onClose, header }: Props) {
   const t = useTranslations("qbank.detail");
   const user = useSessionUser();
   const query = useQuery({
@@ -103,33 +105,52 @@ export function QuestionDetail({ questionRef, mode, onClose }: Props) {
 
   if (query.isLoading) {
     return (
-      <div className="space-y-4" aria-busy>
-        <Skeleton className="h-8 w-1/3" />
-        <Skeleton className="h-32 w-full" />
-        <Skeleton className="h-24 w-full" />
-      </div>
+      <>
+        {header?.(null)}
+        <div className="space-y-4" aria-busy>
+          {!header && <Skeleton className="h-8 w-1/3" />}
+          <Skeleton className="h-32 w-full rounded-2xl" />
+          <Skeleton className="h-24 w-full rounded-2xl" />
+        </div>
+      </>
     );
   }
   if (query.isError || !query.data) {
     return (
-      <ErrorState
-        title={t("loadFailed")}
-        description={errorMessage(query.error)}
-        onRetry={() => void query.refetch()}
-      />
+      <>
+        {header?.(null)}
+        <ErrorState
+          title={t("loadFailed")}
+          description={errorMessage(query.error)}
+          onRetry={() => void query.refetch()}
+        />
+      </>
     );
   }
-  return <DetailBody item={query.data} mode={mode} onClose={onClose} />;
+  return (
+    <DetailBody
+      item={query.data}
+      mode={mode}
+      onClose={onClose}
+      header={header}
+    />
+  );
 }
 
 function DetailBody({
   item,
   mode,
   onClose,
+  header = (actions) => (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      {actions}
+    </div>
+  ),
 }: {
   item: WorkItem;
   mode: "page" | "peek";
   onClose?: () => void;
+  header?: Props["header"];
 }) {
   const t = useTranslations("qbank.detail");
   const tDel = useTranslations("qbank.delete");
@@ -198,7 +219,7 @@ function DetailBody({
   return (
     <div
       ref={formRef}
-      className={cn(peek ? "flex h-full min-h-0 flex-col" : "space-y-6")}
+      className={cn(peek ? "flex h-full min-h-0 flex-col" : "space-y-4")}
     >
       {peek ? (
         <header className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-muted/30 py-3 pr-14 pl-6">
@@ -247,7 +268,7 @@ function DetailBody({
             {archived ? (
               <Button
                 size="sm"
-                className="cursor-pointer gap-1.5 bg-emerald-600 text-white hover:bg-emerald-500"
+                className="cursor-pointer gap-1.5 bg-tone-mint text-background hover:bg-tone-mint/90"
                 onClick={() => restore.run()}
                 disabled={restore.pending}
               >
@@ -282,18 +303,18 @@ function DetailBody({
           </h1>
         </header>
       ) : (
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {archived && (
-            <OptionChip
-              name={bank.label("status", "archived")}
-              color={bank.color("status", "archived")}
-              className="px-2.5 py-1 text-xs font-semibold"
-            />
-          )}
-          {item.needs_attention && (
-            <Badge variant="destructive">{t("needsAttention")}</Badge>
-          )}
-          <div className="ml-auto">
+        header(
+          <>
+            {archived && (
+              <OptionChip
+                name={bank.label("status", "archived")}
+                color={bank.color("status", "archived")}
+                className="px-2.5 py-1 text-xs font-semibold"
+              />
+            )}
+            {item.needs_attention && (
+              <Badge variant="destructive">{t("needsAttention")}</Badge>
+            )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -334,8 +355,8 @@ function DetailBody({
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          </div>
-        </div>
+          </>,
+        )
       )}
 
       <div
@@ -346,10 +367,7 @@ function DetailBody({
         )}
       >
         {archived && (
-          <div
-            role="status"
-            className="rounded-lg border bg-muted/50 p-3 text-sm"
-          >
+          <div role="status" className="rounded-xl bg-muted p-3 text-sm">
             <p className="font-medium">{t("archivedTitle")}</p>
             <p className="text-muted-foreground">
               {item.archive_reason
@@ -365,7 +383,7 @@ function DetailBody({
         {conflict && (
           <div
             role="alert"
-            className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm dark:bg-amber-950/30"
+            className="space-y-2 rounded-lg border border-tone-sun/25 bg-tone-sun-soft p-3 text-sm"
           >
             <p className="font-medium">{t("conflictTitle")}</p>
             <p className="text-muted-foreground">
@@ -477,10 +495,10 @@ function DetailBody({
           </div>
 
           <aside
-            className="h-fit space-y-4 rounded-xl border bg-muted/40 p-4 text-sm lg:sticky lg:top-0"
+            className="h-fit space-y-4 rounded-2xl bg-card p-5 text-sm shadow-card ring-1 ring-border/70 lg:sticky lg:top-6"
             aria-label={t("details")}
           >
-            <h2 className="text-lg font-bold">{t("details")}</h2>
+            <h2 className="text-xl leading-tight font-bold">{t("details")}</h2>
 
             <Row label={t("labels")}>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -655,20 +673,20 @@ const TONE: Record<string, { chip: string; ring: string }> = {
     ring: "border-brand-primary/30",
   },
   emerald: {
-    chip: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-    ring: "border-emerald-500/30",
+    chip: "bg-tone-mint-soft text-tone-mint",
+    ring: "border-tone-mint/25",
   },
   sky: {
-    chip: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-    ring: "border-sky-500/30",
+    chip: "bg-tone-sky-soft text-tone-sky",
+    ring: "border-tone-sky/25",
   },
   rose: {
-    chip: "bg-rose-500/15 text-rose-700 dark:text-rose-300",
-    ring: "border-rose-500/30",
+    chip: "bg-tone-rose-soft text-tone-rose",
+    ring: "border-tone-rose/25",
   },
   amber: {
-    chip: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-    ring: "border-amber-500/30",
+    chip: "bg-tone-sun-soft text-tone-sun",
+    ring: "border-tone-sun/25",
   },
 };
 
@@ -691,7 +709,7 @@ function Panel({
   return (
     <section
       className={cn(
-        "space-y-3 rounded-xl border bg-card p-4 shadow-xs",
+        "space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4",
         TONE[tone].ring,
       )}
     >
@@ -704,7 +722,7 @@ function Panel({
         >
           <Icon className="size-4" aria-hidden />
         </span>
-        <h2 className="text-lg font-bold">{title}</h2>
+        <h2 className="text-xl leading-tight font-bold">{title}</h2>
         <div className="ml-auto text-xs text-muted-foreground tabular-nums">
           {right}
         </div>

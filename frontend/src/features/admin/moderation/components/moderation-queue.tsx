@@ -81,7 +81,7 @@ export function ModerationQueue({ filters }: { filters: QueueFilters }) {
   );
 
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-6">
+    <section className="w-full space-y-6">
       <PageHeader title={t("title")} description={t("description")} />
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -170,7 +170,7 @@ export function ModerationQueue({ filters }: { filters: QueueFilters }) {
         />
       ) : page ? (
         <>
-          <div className="relative overflow-x-auto rounded-xl border border-border bg-card">
+          <div className="relative overflow-x-auto rounded-2xl bg-card shadow-card ring-1 ring-border/70">
             <table className="w-full min-w-[760px] text-left text-sm">
               <caption className="sr-only">
                 {t("table.caption", {
@@ -179,7 +179,7 @@ export function ModerationQueue({ filters }: { filters: QueueFilters }) {
                   total,
                 })}
               </caption>
-              <thead className="bg-muted/40">
+              <thead className="bg-muted">
                 <tr className="border-b text-xs text-muted-foreground">
                   <th scope="col" className="py-3 pr-4 pl-4 font-medium">
                     {t("table.posting")}

@@ -403,8 +403,8 @@ function ImportFromBankDialogInner({
           </div>
 
           {missingMetricIds.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5">
-              <span className="text-xs font-medium text-amber-800 dark:text-amber-200">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-tone-sun/25 bg-tone-sun-soft px-3 py-1.5">
+              <span className="text-xs font-medium text-tone-sun">
                 {t("missingCoverageHint", { count: missingMetricIds.length })}
               </span>
               <Button
@@ -452,7 +452,7 @@ function ImportFromBankDialogInner({
           {!bankQuery.isPending && !bankQuery.isError && isTruncated && (
             <div
               role="status"
-              className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200"
+              className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-tone-sun/25 bg-tone-sun-soft px-3 py-2 text-xs text-tone-sun"
             >
               <span className="tabular-nums">
                 {tq("truncatedNotice", {
@@ -481,7 +481,7 @@ function ImportFromBankDialogInner({
           {!bankQuery.isPending && !bankQuery.isError && filterTruncated && (
             <p
               role="status"
-              className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-1.5 text-xs text-amber-900 tabular-nums dark:text-amber-200"
+              className="mb-3 rounded-lg border border-tone-sun/25 bg-tone-sun-soft px-3 py-1.5 text-xs text-tone-sun tabular-nums"
             >
               {tq("filterTruncatedNotice", {
                 loaded: filterTruncated.loaded,
@@ -568,7 +568,7 @@ function ImportFromBankDialogInner({
                         {item.content}
                       </p>
                       {item.expected_answer && (
-                        <p className="line-clamp-2 border-l-2 border-rolecue-brand/35 pl-2.5 text-xs leading-relaxed text-muted-foreground">
+                        <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                           {item.expected_answer}
                         </p>
                       )}

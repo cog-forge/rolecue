@@ -33,10 +33,10 @@ export function WithdrawReviewDialog({
       open={open}
       onOpenChange={(next) => !next && !pending && onCancel()}
     >
-      <DialogContent className="gap-5 rounded-2xl border-amber-500/30 p-6 sm:max-w-md">
+      <DialogContent className="gap-5 rounded-2xl border-tone-sun/25 p-6 sm:max-w-md">
         <DialogHeader className="gap-3">
           <div className="flex items-start gap-3.5">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-600 ring-1 ring-amber-500/30 dark:text-amber-300">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-tone-sun-soft text-tone-sun ring-1 ring-tone-sun/25">
               <AlertTriangle className="size-5" aria-hidden />
             </div>
             <div className="space-y-1.5 text-left">
@@ -49,7 +49,7 @@ export function WithdrawReviewDialog({
             </div>
           </div>
         </DialogHeader>
-        <div className="space-y-1.5 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-3.5 py-2.5 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+        <div className="space-y-1.5 rounded-xl border border-tone-sun/25 bg-tone-sun-soft px-3.5 py-2.5 text-xs leading-relaxed text-tone-sun">
           <p>{t("statusNote")}</p>
           {inconsistentQuestionCount > 0 && (
             <p className="font-medium">
@@ -70,7 +70,7 @@ export function WithdrawReviewDialog({
           <Button
             type="button"
             disabled={pending}
-            className="h-10 rounded-full bg-amber-600 px-5 text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-slate-950 dark:hover:bg-amber-400"
+            className="h-10 rounded-full bg-tone-sun px-5 text-background hover:bg-tone-sun/90"
             onClick={onConfirm}
           >
             {pending ? t("confirming") : t("confirm")}

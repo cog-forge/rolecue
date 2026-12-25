@@ -76,24 +76,19 @@ export function InterviewHistory() {
   }, [cache, denied]);
 
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-6">
-      <div className="space-y-1.5">
-        <p className="text-xs font-semibold tracking-[0.12em] text-brand-primary-ink uppercase">
-          {t("eyebrow")}
-        </p>
-        <PageHeader
-          title={t("heading")}
-          description={t("description")}
-          actions={
-            <Button asChild className="h-10 cursor-pointer gap-2 font-medium">
-              <Link href={routes.interviews.root}>
-                <Play className="size-4" aria-hidden="true" />
-                {t("startPractice")}
-              </Link>
-            </Button>
-          }
-        />
-      </div>
+    <section className="w-full space-y-6">
+      <PageHeader
+        title={t("heading")}
+        description={t("description")}
+        actions={
+          <Button asChild className="h-10 cursor-pointer gap-2 font-medium">
+            <Link href={routes.interviews.root}>
+              <Play className="size-4" aria-hidden="true" />
+              {t("startPractice")}
+            </Link>
+          </Button>
+        }
+      />
 
       {denied ? (
         <ErrorState

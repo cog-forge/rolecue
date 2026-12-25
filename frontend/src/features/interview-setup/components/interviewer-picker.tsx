@@ -75,7 +75,7 @@ function subscribeToHash(notify: () => void) {
 }
 
 const cardClass =
-  "group relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-xl border bg-card transition-[border-color,background-color,box-shadow,translate] duration-(--duration-fast) ease-(--ease-smooth-out) hover:-translate-y-0.5 hover:border-foreground/30 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-[state=checked]:border-brand-primary has-data-[state=checked]:bg-brand-primary/5 has-data-[state=checked]:shadow-[inset_0_0_0_1px_var(--brand-primary)] motion-reduce:transition-none motion-reduce:hover:translate-y-0";
+  "group relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border bg-card transition-[border-color,background-color,box-shadow,translate] duration-(--duration-fast) ease-(--ease-smooth-out) hover:-translate-y-0.5 hover:border-foreground/30 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-[state=checked]:border-brand-primary has-data-[state=checked]:bg-brand-primary/5 has-data-[state=checked]:shadow-[inset_0_0_0_1px_var(--brand-primary)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 shadow-card";
 
 // Step 2: who interviews the Candidate, how they sound and the room they sit in. Every choice is
 // saved to the setup API as it is made (a full replace of the three values), so leaving and coming
@@ -99,7 +99,6 @@ export function InterviewerPicker({
     return (
       <section className="space-y-6">
         <SetupHeader
-          context={t("context")}
           title={t("interviewer.needProfile.title")}
           description={t("interviewer.needProfile.description")}
         />
@@ -154,7 +153,6 @@ function InterviewerStep({
     return (
       <section className="space-y-8">
         <SetupHeader
-          context={t("context")}
           title={t("interviewer.alreadySet.title")}
           description={t("interviewer.alreadySet.description")}
         />
@@ -191,7 +189,6 @@ function InterviewerStep({
     return (
       <section className="space-y-8">
         <SetupHeader
-          context={t("context")}
           title={t("interviewer.title")}
           description={t("interviewer.description")}
         />
@@ -423,7 +420,7 @@ function InterviewerChoices({
                         <div
                           key={slot}
                           role="presentation"
-                          className="overflow-hidden rounded-xl border bg-card"
+                          className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70"
                         >
                           <Skeleton className="aspect-[4/5] rounded-none" />
                           <div className="space-y-2 p-3">
@@ -624,7 +621,6 @@ function InterviewerChoices({
   return (
     <form className="space-y-8" onSubmit={(event) => void submit(event)}>
       <SetupHeader
-        context={t("context")}
         title={t("interviewer.title")}
         description={t("interviewer.description")}
       />

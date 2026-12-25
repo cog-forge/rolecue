@@ -157,7 +157,7 @@ function steps(
 }
 
 const barClass: Record<StepState, string> = {
-  done: "bg-emerald-500/80 dark:bg-emerald-400/80",
+  done: "bg-chart-2/80",
   current: "bg-rolecue-brand",
   upcoming: "bg-border",
   blocked: "bg-destructive",
@@ -173,7 +173,7 @@ const cardClass: Record<StepState, string> = {
 };
 
 const iconBadgeClass: Record<StepState, string> = {
-  done: "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300",
+  done: "bg-tone-mint-soft text-tone-mint",
   current: "bg-brand-primary text-brand-primary-foreground",
   upcoming: "bg-muted text-muted-foreground",
   blocked: "bg-destructive text-white",
@@ -192,12 +192,7 @@ export function PostingProgress({
   const t = useTranslations("recruiter.postings.progress");
   return (
     <TooltipProvider delayDuration={150}>
-      <div
-        className={cn(
-          "rounded-xl border border-border/80 bg-card/70 p-2",
-          className,
-        )}
-      >
+      <div className={cn("rounded-xl bg-muted p-2", className)}>
         <ol
           aria-label={t("label")}
           className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 xl:grid-cols-6"
@@ -226,7 +221,7 @@ export function PostingProgress({
                       <span
                         aria-hidden
                         className={cn(
-                          "inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums",
+                          "inline-flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
                           iconBadgeClass[step.state],
                         )}
                       >

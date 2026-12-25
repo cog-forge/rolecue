@@ -63,7 +63,7 @@ export function AdminInterviewSessions() {
 
   return (
     <section
-      className="mx-auto w-full max-w-6xl min-w-0 space-y-6"
+      className="w-full min-w-0 space-y-6"
       aria-label={t("sessions.label")}
     >
       <PageHeader

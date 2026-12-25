@@ -13,14 +13,13 @@ const toneOf = (coverage: Coverage): Tone =>
       ? "partial"
       : "poor";
 const fill: Record<Tone, string> = {
-  ok: "bg-emerald-500",
-  partial: "bg-amber-500",
+  ok: "bg-chart-2",
+  partial: "bg-chart-3",
   poor: "bg-destructive",
 };
 const panel: Record<Tone, string> = {
   ok: "",
-  partial:
-    "border-amber-500/30 bg-amber-50 dark:border-amber-400/30 dark:bg-amber-500/10",
+  partial: "border-tone-sun/25 bg-tone-sun-soft",
   poor: "border-destructive/30 bg-destructive/5",
 };
 
@@ -84,10 +83,7 @@ export function MetricCoverage({
         className={cn("space-y-1.5", className)}
       >
         <h2 className="flex items-center gap-2 text-lg font-bold">
-          <CircleCheck
-            className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
-            aria-hidden
-          />
+          <CircleCheck className="size-4 shrink-0 text-tone-mint" aria-hidden />
           {t("ok")}
         </h2>
         <CoverageMeter coverage={coverage} tone={tone} />
@@ -112,10 +108,7 @@ export function MetricCoverage({
       )}
     >
       <div className="flex items-center gap-2 text-sm font-semibold">
-        <TriangleAlert
-          className="size-4 shrink-0 text-amber-600 dark:text-amber-400"
-          aria-hidden
-        />
+        <TriangleAlert className="size-4 shrink-0 text-tone-sun" aria-hidden />
         <h2>{t("title")}</h2>
       </div>
       <CoverageMeter coverage={coverage} tone={tone} />

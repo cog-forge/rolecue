@@ -15,6 +15,7 @@ import {
 import { historyHref } from "@/features/history/utils/history-params";
 import { formatScore } from "@/features/report/utils/scoring";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 const practiceHistory = { type: "practice", page: 1 } as const;
 const RECENT_COUNT = 3;
@@ -34,22 +35,28 @@ export function RecentPractice({ userId }: { userId: string }) {
     .slice(0, RECENT_COUNT);
 
   return (
-    <section aria-labelledby="recent-practice" className="min-w-0 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-4">
-        <h2 id="recent-practice" className="text-lg font-bold">
-          {t("title")}
-        </h2>
-        <Link
-          href={historyHref(practiceHistory)}
-          className="group inline-flex min-h-11 items-center gap-1.5 rounded-sm text-sm font-medium text-rolecue-brand underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        >
-          {t("viewAll")}
-          <ArrowRight
-            aria-hidden
-            className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
-          />
-        </Link>
-      </div>
+    <section
+      aria-labelledby="recent-practice"
+      className="min-w-0 space-y-4 rounded-3xl bg-card p-5 shadow-card ring-1 ring-border/70 sm:p-6"
+    >
+      <SectionHeading
+        id="recent-practice"
+        icon={History}
+        title={t("title")}
+        className="min-h-11"
+        actions={
+          <Link
+            href={historyHref(practiceHistory)}
+            className="group inline-flex min-h-11 items-center gap-1.5 rounded-sm text-sm font-medium text-rolecue-brand underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            {t("viewAll")}
+            <ArrowRight
+              aria-hidden
+              className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
+            />
+          </Link>
+        }
+      />
       {query.isPending ? (
         <Skeleton
           role="status"
@@ -78,7 +85,7 @@ export function RecentPractice({ userId }: { userId: string }) {
           className="min-h-44 p-6 sm:p-7"
         />
       ) : (
-        <ol className="divide-y border-y">
+        <ol className="divide-y">
           {items.map((item) => {
             const title = item.role_profile_title || t("untitled");
             return (
@@ -101,7 +108,7 @@ export function RecentPractice({ userId }: { userId: string }) {
                   </span>
                   <span className="flex shrink-0 items-center gap-2 text-sm sm:gap-3">
                     {item.score !== null ? (
-                      <span className="font-semibold tabular-nums">
+                      <span className="font-heading text-lg leading-tight font-bold tabular-nums">
                         {history("scoreValue", {
                           score: formatScore(item.score, fmt.number),
                         })}

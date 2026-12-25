@@ -79,7 +79,7 @@ export function InterviewResult({
         <p
           className={
             interview.end_reason === "stopped_early"
-              ? "font-medium text-amber-800 dark:text-amber-300"
+              ? "font-medium text-tone-sun"
               : ""
           }
         >
@@ -218,7 +218,7 @@ function EvaluationBreakdown({
       )}
       {report.summary && (
         <div className="space-y-1">
-          <p className="text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+          <p className="text-xs font-semibold text-muted-foreground">
             {t("aiGenerated")}
           </p>
           <p className="leading-relaxed [overflow-wrap:anywhere]">

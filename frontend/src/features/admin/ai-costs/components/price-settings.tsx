@@ -132,7 +132,7 @@ function PriceForm() {
         />
       </div>
       {preview !== null && (
-        <p className="rounded-lg border bg-muted/30 p-3 text-sm">
+        <p className="rounded-xl bg-muted p-3 text-sm">
           Cost of {measure}{" "}
           <strong className="ml-1">
             <Money usd={preview} />

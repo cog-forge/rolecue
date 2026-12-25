@@ -64,7 +64,7 @@ export function ApplyDialog({
             </DialogHeader>
             <HiringSteps
               current={0}
-              className="rounded-xl border p-4 bg-card"
+              className="rounded-2xl p-4 bg-card shadow-card ring-1 ring-border/70"
             />
             <DialogFooter className="gap-2 sm:justify-between">
               <Button

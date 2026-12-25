@@ -31,7 +31,7 @@ export function DashboardOverview() {
     retry: false,
   });
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 pb-6">
+    <div className="w-full space-y-6 pb-6">
       <PageHeader
         title={t("heading")}
         description={t("description")}

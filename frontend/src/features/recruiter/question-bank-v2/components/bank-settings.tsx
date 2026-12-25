@@ -163,7 +163,7 @@ export function BankSettings() {
                 onClick={() =>
                   setFolded((cur) => ({ ...cur, [g.id]: !cur[g.id] }))
                 }
-                className="hidden cursor-pointer items-center justify-between rounded-md px-3 pt-1 pb-0.5 text-xs font-bold tracking-wide text-foreground/80 uppercase transition-colors hover:text-foreground disabled:cursor-default md:flex"
+                className="hidden cursor-pointer items-center justify-between rounded-md px-3 pt-1 pb-0.5 text-xs font-bold text-foreground/80 transition-colors hover:text-foreground disabled:cursor-default md:flex"
               >
                 {t(`groups.${g.id}`)}
                 <ChevronDown
@@ -388,11 +388,11 @@ export function LabelsManager({
   return (
     <section
       ref={formRef}
-      className="space-y-3 rounded-xl border p-4 bg-card"
+      className="space-y-3 rounded-2xl p-4 bg-card shadow-card ring-1 ring-border/70"
       aria-labelledby="qb-labels-h"
     >
       <div>
-        <h2 id="qb-labels-h" className="text-lg font-bold">
+        <h2 id="qb-labels-h" className="text-xl leading-tight font-bold">
           {t("title")}
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -478,7 +478,7 @@ export function LabelsManager({
                   </Button>
                   <Button
                     size="sm"
-                    className="cursor-pointer gap-1 bg-rose-600 text-white hover:bg-rose-500"
+                    className="cursor-pointer gap-1 bg-tone-rose text-background hover:bg-tone-rose/90"
                     onClick={() => setDeleting(chosen)}
                   >
                     <Trash2 className="size-4" aria-hidden />
@@ -534,7 +534,7 @@ export function LabelsManager({
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="cursor-pointer gap-1 text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-300"
+                        className="cursor-pointer gap-1 text-tone-rose hover:bg-tone-rose-soft hover:text-tone-rose"
                         onClick={() => setDeleting([l])}
                       >
                         <Trash2 className="size-4" aria-hidden />
@@ -561,9 +561,9 @@ export function LabelsManager({
         open={deleting.length > 0}
         onOpenChange={(o) => !o && !remove.isPending && setDeleting([])}
       >
-        <DialogContent closeClassName="rounded-full bg-rose-500/15 text-rose-600 hover:bg-rose-600 hover:text-white">
+        <DialogContent closeClassName="rounded-full bg-tone-rose-soft text-tone-rose hover:bg-tone-rose hover:text-background">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-rose-700 dark:text-rose-300">
+            <DialogTitle className="flex items-center gap-2 text-tone-rose">
               <Trash2 className="size-5" aria-hidden />
               {deleting.length > 1
                 ? t("deleteManyTitle", { count: deleting.length })
@@ -584,7 +584,7 @@ export function LabelsManager({
               {t("cancel")}
             </Button>
             <Button
-              className="gap-1.5 bg-rose-600 text-white hover:bg-rose-500"
+              className="gap-1.5 bg-tone-rose text-background hover:bg-tone-rose/90"
               disabled={remove.isPending}
               onClick={() => remove.mutate(deleting)}
             >
@@ -798,12 +798,12 @@ export function FieldsManager({
   );
   return (
     <section
-      className="space-y-3 rounded-xl border p-4 bg-card"
+      className="space-y-3 rounded-2xl p-4 bg-card shadow-card ring-1 ring-border/70"
       aria-labelledby="qb-fields-h"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 id="qb-fields-h" className="text-lg font-bold">
+          <h2 id="qb-fields-h" className="text-xl leading-tight font-bold">
             {t("title")}
           </h2>
           <p className="text-sm text-muted-foreground">{t("description")}</p>
@@ -832,7 +832,7 @@ export function FieldsManager({
                   </code>
                   <Badge variant="outline">{tType(f.type)}</Badge>
                   {f.required && (
-                    <Badge className="border-0 bg-amber-500/15 text-amber-800 dark:text-amber-200">
+                    <Badge className="border-0 bg-tone-sun-soft text-tone-sun">
                       {t("requiredBadge")}
                     </Badge>
                   )}
@@ -873,7 +873,7 @@ export function FieldsManager({
                     <Button
                       size="sm"
                       variant="outline"
-                      className="cursor-pointer gap-1.5 border-rose-500/50 bg-rose-500/10 font-semibold text-rose-700 hover:bg-rose-600 hover:text-white dark:text-rose-300"
+                      className="cursor-pointer gap-1.5 border-tone-rose/25 bg-tone-rose-soft font-semibold text-tone-rose hover:bg-tone-rose hover:text-background"
                       onClick={() => setDeleting(f)}
                     >
                       <Trash2 className="size-3.5" aria-hidden />
@@ -969,9 +969,9 @@ export function FieldsManager({
         open={!!deleting}
         onOpenChange={(o) => !o && !remove.isPending && setDeleting(null)}
       >
-        <DialogContent closeClassName="rounded-full bg-rose-500/15 text-rose-600 hover:bg-rose-600 hover:text-white">
+        <DialogContent closeClassName="rounded-full bg-tone-rose-soft text-tone-rose hover:bg-tone-rose hover:text-background">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-rose-700 dark:text-rose-300">
+            <DialogTitle className="flex items-center gap-2 text-tone-rose">
               <Trash2 className="size-5" aria-hidden />
               {t("deleteTitle", { name: deleting?.name ?? "" })}
             </DialogTitle>
@@ -986,7 +986,7 @@ export function FieldsManager({
               {t("cancel")}
             </Button>
             <Button
-              className="gap-1.5 bg-rose-600 text-white hover:bg-rose-500"
+              className="gap-1.5 bg-tone-rose text-background hover:bg-tone-rose/90"
               disabled={remove.isPending}
               onClick={() => deleting && remove.mutate(deleting)}
             >
@@ -1017,7 +1017,7 @@ function EditFieldDialog({
 }) {
   return (
     <Dialog open={!!field} onOpenChange={(o) => !o && !busy && onClose()}>
-      <DialogContent closeClassName="rounded-full bg-rose-500/15 text-rose-600 hover:bg-rose-600 hover:text-white">
+      <DialogContent closeClassName="rounded-full bg-tone-rose-soft text-tone-rose hover:bg-tone-rose hover:text-background">
         {field && (
           <EditFieldForm
             key={field.id}
@@ -1100,7 +1100,7 @@ function EditFieldForm({
                     type="button"
                     size="icon-sm"
                     variant="ghost"
-                    className="cursor-pointer text-rose-600 hover:bg-rose-500/15"
+                    className="cursor-pointer text-tone-rose hover:bg-tone-rose-soft"
                     aria-label={t("removeOption")}
                     title={t("removeOption")}
                     onClick={() =>

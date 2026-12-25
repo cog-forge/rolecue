@@ -21,10 +21,10 @@ import {
 
 // A hue per group, so a setting's group is recognised from its colour before its label is read.
 const GROUP_HUE: Record<string, string> = {
-  prices: "bg-amber-500/15 text-amber-700 dark:text-amber-300", // gate-ignore: semantic group hue (UI-RULES §1b)
-  interview: "bg-violet-500/15 text-violet-700 dark:text-violet-300", // gate-ignore: semantic group hue (UI-RULES §1b)
-  lifecycle: "bg-sky-500/15 text-sky-700 dark:text-sky-300", // gate-ignore: semantic group hue (UI-RULES §1b)
-  quotas: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300", // gate-ignore: semantic group hue (UI-RULES §1b)
+  prices: "bg-tone-sun-soft text-tone-sun", // gate-ignore: semantic group hue (UI-RULES §1b)
+  interview: "bg-tone-lilac-soft text-tone-lilac", // gate-ignore: semantic group hue (UI-RULES §1b)
+  lifecycle: "bg-tone-sky-soft text-tone-sky", // gate-ignore: semantic group hue (UI-RULES §1b)
+  quotas: "bg-tone-mint-soft text-tone-mint", // gate-ignore: semantic group hue (UI-RULES §1b)
 };
 
 // One number: its label and what it does, the input with its unit, the default and the allowed range, and the
@@ -91,7 +91,7 @@ export function SettingField({
               >
                 <p>{t(`fields.${name}.help`)}</p>
                 {warningKey && (
-                  <p className="mt-1.5 text-amber-300">
+                  <p className="mt-1.5 text-tone-sun">
                     {t(`fields.${warningKey}.warning`)}
                   </p>
                 )}

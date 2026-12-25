@@ -90,7 +90,7 @@ export function AccountLimitsPanel({ userId }: { userId: string }) {
 
   return (
     <section
-      className="space-y-4 rounded-xl border bg-card p-5"
+      className="space-y-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5"
       aria-labelledby="acct-limits-h"
     >
       <SectionHeading
@@ -108,7 +108,7 @@ export function AccountLimitsPanel({ userId }: { userId: string }) {
       ) : (
         <div className="overflow-x-auto rounded-lg border border-border">
           <table className="w-full min-w-[540px] text-sm">
-            <thead className="bg-muted/40">
+            <thead className="bg-muted">
               <tr className="border-b text-left text-xs text-muted-foreground">
                 <th scope="col" className="px-3 py-2.5 font-medium">
                   {t("limit")}

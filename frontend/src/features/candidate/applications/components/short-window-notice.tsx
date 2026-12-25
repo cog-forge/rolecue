@@ -31,7 +31,7 @@ export function ShortWindowNotice({
     <div
       role="status"
       data-testid="short-window-notice"
-      className="flex items-start gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-sm text-amber-800 dark:text-amber-200"
+      className="flex items-start gap-2.5 rounded-xl border border-tone-sun/25 bg-tone-sun-soft p-3.5 text-sm text-tone-sun"
     >
       <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
       <p>{t("shortWindow", { minutes, duration: durationMinutes ?? 0 })}</p>

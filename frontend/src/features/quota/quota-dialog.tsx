@@ -53,8 +53,8 @@ const list = z.object({
 });
 const path = "/quota-requests";
 const colors = {
-  pending: "text-amber-800 dark:text-amber-300",
-  approved: "text-emerald-700 dark:text-emerald-300",
+  pending: "text-tone-sun",
+  approved: "text-tone-mint",
   rejected: "text-destructive",
 };
 

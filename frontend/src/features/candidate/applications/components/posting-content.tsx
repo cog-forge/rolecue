@@ -22,10 +22,10 @@ export function PostingContent({
   const t = useTranslations("candidate.applications.detail.posting");
   const tBoard = useTranslations("candidate.jobBoard.detail");
   return (
-    <Card>
+    <Card className="rounded-3xl">
       <CardContent className="space-y-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-bold">{t("title")}</h2>
+          <h2 className="text-xl leading-tight font-bold">{t("title")}</h2>
           {posting.interview_duration !== null && (
             <p className="text-sm text-muted-foreground tabular-nums">
               {t("interviewLength", { minutes: posting.interview_duration })}
@@ -33,7 +33,7 @@ export function PostingContent({
           )}
         </div>
         <section className="space-y-3">
-          <h3 className="text-lg font-bold">{tBoard("skillsHeading")}</h3>
+          <h3 className="font-bold">{tBoard("skillsHeading")}</h3>
           {posting.requirements.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               {tBoard("noSkills")}
@@ -45,10 +45,10 @@ export function PostingContent({
         <Accordion
           type="single"
           collapsible
-          className="rounded-xl border px-4 bg-card"
+          className="rounded-xl bg-muted px-4"
         >
           <AccordionItem value="description" className="border-b-0">
-            <AccordionTrigger className="cursor-pointer text-lg font-semibold hover:no-underline">
+            <AccordionTrigger className="cursor-pointer text-base font-bold hover:no-underline">
               {tBoard("description")}
             </AccordionTrigger>
             <AccordionContent>

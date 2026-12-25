@@ -111,7 +111,6 @@
     "loadingCard": "Đang tải {title}…"
   },
   "history": {
-    "eyebrow": "Luyện tập",
     "heading": "Lịch sử phỏng vấn",
     "description": "Các buổi phỏng vấn của bạn, mới nhất trước. Mở một buổi để xem báo cáo.",
     "loading": "Đang tải lịch sử phỏng vấn…",
@@ -849,7 +848,6 @@
   },
   "avatars": {
     "inventory": {
-      "eyebrow": "Người phỏng vấn theo cách của bạn",
       "title": "Avatar Studio cá nhân",
       "intro": "Tạo avatar 3D từ ảnh của bạn, đặt tính cách cho từng avatar và lưu chúng trong kho avatar riêng.",
       "buySlots": "Mua ô avatar",
@@ -1444,9 +1442,7 @@
       "notFoundBody": "Đơn có thể đã bị xóa hoặc không phải của bạn.",
       "errorTitle": "Không thể tải đơn ứng tuyển này",
       "errorBody": "Vui lòng thử lại sau giây lát.",
-      "eyebrow": "Đơn ứng tuyển",
       "facts": {
-        "status": "Trạng thái",
         "submitted": "Đã nộp",
         "deadline": "Hạn phỏng vấn",
         "result": "Kết quả phỏng vấn",
@@ -1651,7 +1647,6 @@
   "avatarStudio": {
     "header": {
       "back": "Avatar Studio cá nhân",
-      "eyebrow": "Người phỏng vấn theo cách của bạn",
       "title": "Tạo avatar",
       "intro": "Một gương mặt quen thuộc cho buổi phỏng vấn sắp tới. Hãy đặt tính cách, tạo diện mạo trong Avaturn và đưa avatar vào quá trình luyện tập của bạn.",
       "slotsChecking": "Đang kiểm tra các ô avatar…",
@@ -2268,7 +2263,6 @@
     }
   },
   "roadmapOverview": {
-    "eyebrow": "Không gian luyện tập",
     "heading": "Lộ trình luyện tập",
     "intro": "Theo dõi tiến độ, chọn chủ đề và tiếp tục luyện phỏng vấn cho từng vị trí.",
     "createProfile": "Tạo hồ sơ vị trí",

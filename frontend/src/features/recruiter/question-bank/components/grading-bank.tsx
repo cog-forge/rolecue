@@ -220,17 +220,17 @@ export function GradingBank({
     <div className="space-y-5">
       {incomplete.length > 0 && (
         <div
-          className="overflow-hidden rounded-xl border border-amber-500/30 bg-amber-500/[0.04]"
+          className="overflow-hidden rounded-xl border border-tone-sun/25 bg-tone-sun-soft"
           aria-labelledby="grading-readiness"
         >
           <div className="flex items-center gap-2.5 px-4 py-3">
             <CircleAlert
-              className="size-4 shrink-0 text-amber-600 dark:text-amber-300"
+              className="size-4 shrink-0 text-tone-sun"
               aria-hidden
             />
             <h3
               id="grading-readiness"
-              className="text-sm font-bold text-amber-900 dark:text-amber-200"
+              className="text-sm font-bold text-tone-sun"
             >
               {t("incomplete", { count: incomplete.length })}
             </h3>
@@ -238,7 +238,7 @@ export function GradingBank({
               <Button
                 size="sm"
                 variant="outline"
-                className="ml-auto h-8 rounded-full border-amber-500/40 text-xs"
+                className="ml-auto h-8 rounded-full border-tone-sun/25 text-xs"
                 disabled={disabled || hasPending || hasDirty || bulk.isPending}
                 onClick={() => {
                   setSelected(unassigned.map((q) => q.id));
@@ -251,7 +251,7 @@ export function GradingBank({
               </Button>
             )}
           </div>
-          <ul className="grid gap-1 border-t border-amber-500/20 px-4 py-2.5 sm:grid-cols-2">
+          <ul className="grid gap-1 border-t border-tone-sun/25 px-4 py-2.5 sm:grid-cols-2">
             {shownIssues.map((q) => (
               <li key={q.id}>
                 <a
@@ -269,7 +269,7 @@ export function GradingBank({
                       );
                     }
                   }}
-                  className="inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-xs text-amber-800 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring dark:text-amber-300"
+                  className="inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-xs text-tone-sun underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                   href={`#question-${q.id}`}
                 >
                   <CircleAlert className="size-3.5 shrink-0" aria-hidden />
@@ -287,11 +287,11 @@ export function GradingBank({
             ))}
           </ul>
           {incomplete.length > ISSUE_PREVIEW && (
-            <div className="border-t border-amber-500/20 px-4 py-1.5">
+            <div className="border-t border-tone-sun/25 px-4 py-1.5">
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 px-2 text-xs text-amber-900 dark:text-amber-200"
+                className="h-8 px-2 text-xs text-tone-sun"
                 aria-expanded={showAllIssues}
                 onClick={() => setShowAllIssues(!showAllIssues)}
               >
@@ -456,7 +456,7 @@ export function GradingBank({
         return (
           <section
             key={id}
-            className="overflow-hidden rounded-2xl border bg-card"
+            className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70"
             aria-labelledby={`rubric-group-${id || "none"}`}
           >
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2.5 sm:px-5">
@@ -465,7 +465,7 @@ export function GradingBank({
                   "flex size-8 shrink-0 items-center justify-center rounded-lg",
                   id
                     ? "bg-rolecue-brand/10 text-rolecue-brand"
-                    : "bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300",
+                    : "bg-tone-sun-soft text-tone-sun",
                 )}
               >
                 <BookOpen className="size-4" aria-hidden />
@@ -577,8 +577,8 @@ export function GradingBank({
                           className={cn(
                             "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
                             question.grading_incomplete
-                              ? "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300"
-                              : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+                              ? "border-tone-sun/25 bg-tone-sun-soft text-tone-sun"
+                              : "border-tone-mint/25 bg-tone-mint-soft text-tone-mint",
                           )}
                         >
                           {question.grading_incomplete ? (
@@ -733,9 +733,9 @@ export function GradingBank({
             <>
               <section
                 aria-label={t("questionLabel", { number })}
-                className="rounded-xl border border-l-4 border-rolecue-brand/20 border-l-rolecue-brand bg-rolecue-brand/10 px-4 py-3"
+                className="rounded-2xl bg-hero px-5 py-4 text-hero-foreground"
               >
-                <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold tracking-wide text-rolecue-brand uppercase">
+                <p className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-hero-muted">
                   <CircleHelp className="size-3.5" aria-hidden />
                   {t("questionLabel", { number })}
                 </p>
@@ -802,7 +802,7 @@ export function GradingBank({
                   onChange={setRubricId}
                   disabled={catalog.isPending || bulk.isPending}
                 />
-                <p className="rounded-xl bg-amber-50 p-3 text-sm leading-relaxed text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                <p className="rounded-xl bg-tone-sun-soft p-3 text-sm leading-relaxed text-tone-sun">
                   {t("bulkHint")}
                 </p>
                 {bulk.isError && (

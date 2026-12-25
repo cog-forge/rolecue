@@ -50,7 +50,7 @@ export function EnvironmentPicker({
             key={item.id}
             htmlFor={`${ids}-${item.id}`}
             className={cn(
-              "relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-xl border bg-card transition-[border-color,background-color,box-shadow] duration-(--duration-fast) hover:border-foreground/30 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-[state=checked]:border-brand-primary has-data-[state=checked]:bg-brand-primary/5 has-data-[state=checked]:shadow-[inset_0_0_0_1px_var(--brand-primary)] motion-reduce:transition-none",
+              "relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border bg-card transition-[border-color,background-color,box-shadow] duration-(--duration-fast) hover:border-foreground/30 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-[state=checked]:border-brand-primary has-data-[state=checked]:bg-brand-primary/5 has-data-[state=checked]:shadow-[inset_0_0_0_1px_var(--brand-primary)] motion-reduce:transition-none shadow-card",
               disabled && "cursor-not-allowed opacity-60",
             )}
           >

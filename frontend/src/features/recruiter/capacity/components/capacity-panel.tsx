@@ -209,7 +209,7 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
       id="interview-capacity"
       className={cn(
         needsFunding &&
-          "border-amber-500/45 bg-amber-500/[0.04] ring-1 ring-amber-500/20 dark:border-amber-400/40 dark:bg-amber-500/[0.07]",
+          "border-tone-sun/25 bg-tone-sun-soft ring-1 ring-tone-sun/25",
         preApproval && "border-border/70 bg-muted/20",
       )}
     >
@@ -217,7 +217,7 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
         <CardTitle className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xl font-bold">{t("title")}</h2>
           {posting.funded && posting.interview_slot !== null && (
-            <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
+            <span className="inline-flex items-center rounded-full border border-tone-mint/25 bg-tone-mint-soft px-2.5 py-0.5 text-xs font-semibold tabular-nums text-tone-mint">
               {fmt.number(posting.cv_approvals)} /{" "}
               {fmt.number(posting.interview_slot)}
             </span>
@@ -225,34 +225,6 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
-        {open && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
-            <div className="min-w-0 flex-1 space-y-1">
-              <h3
-                id="capacity-close-heading"
-                className="text-lg font-bold text-foreground"
-              >
-                {posting.funded ? t("intake.title") : t("intake.unfundedTitle")}
-              </h3>
-              <p className="text-muted-foreground">
-                {posting.funded
-                  ? t("intake.description")
-                  : t("intake.unfundedDescription")}
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="destructive"
-              className="h-11 shrink-0 border-destructive/40 px-5 font-semibold"
-              onClick={() => {
-                close.reset();
-                setCloseOpen(true);
-              }}
-            >
-              {posting.funded ? t("intake.close") : t("intake.closeUnfunded")}
-            </Button>
-          </div>
-        )}
         {posting.funded && posting.interview_slot !== null && (
           <section
             className="space-y-3"
@@ -303,10 +275,38 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
             </div>
           </section>
         )}
+        {open && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted p-4">
+            <div className="min-w-0 flex-1 space-y-1">
+              <h3
+                id="capacity-close-heading"
+                className="text-lg font-bold text-foreground"
+              >
+                {posting.funded ? t("intake.title") : t("intake.unfundedTitle")}
+              </h3>
+              <p className="text-muted-foreground">
+                {posting.funded
+                  ? t("intake.description")
+                  : t("intake.unfundedDescription")}
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="destructive"
+              className="h-11 shrink-0 px-5"
+              onClick={() => {
+                close.reset();
+                setCloseOpen(true);
+              }}
+            >
+              {posting.funded ? t("intake.close") : t("intake.closeUnfunded")}
+            </Button>
+          </div>
+        )}
 
         {!posting.funded && open && (
           <section
-            className="space-y-3 rounded-xl border border-amber-500/35 bg-card p-4 shadow-xs"
+            className="space-y-3 rounded-2xl border-tone-sun/25 bg-card shadow-card ring-1 ring-border/70 p-4"
             aria-labelledby="capacity-fund-heading"
           >
             <h3
@@ -392,7 +392,7 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
               </DialogDescription>
             </DialogHeader>
             {pendingFundSlots !== null && (
-              <dl className="space-y-2 rounded-xl border border-border/80 bg-muted/35 p-4 text-sm">
+              <dl className="space-y-2 rounded-xl bg-muted p-4 text-sm">
                 <div className="flex items-center justify-between gap-3">
                   <dt className="text-muted-foreground">
                     {t("fundForm.confirmSlots")}
@@ -489,11 +489,11 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
 
 // Each figure keeps its own hue so the four numbers are told apart at a glance.
 const FIGURE_TONE = {
-  brand: "bg-sky-500/15 text-sky-700 dark:text-sky-300", // gate-ignore: semantic metric hue (UI-RULES §1b)
-  violet: "bg-violet-500/15 text-violet-700 dark:text-violet-300", // gate-ignore: semantic metric hue (UI-RULES §1b)
-  emerald: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300", // gate-ignore: semantic metric hue (UI-RULES §1b)
-  amber: "bg-amber-500/15 text-amber-700 dark:text-amber-300", // gate-ignore: semantic metric hue (UI-RULES §1b)
-  sky: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300", // gate-ignore: semantic metric hue (UI-RULES §1b)
+  brand: "bg-tone-sky-soft text-tone-sky", // gate-ignore: semantic metric hue (UI-RULES §1b)
+  violet: "bg-tone-lilac-soft text-tone-lilac", // gate-ignore: semantic metric hue (UI-RULES §1b)
+  emerald: "bg-tone-mint-soft text-tone-mint", // gate-ignore: semantic metric hue (UI-RULES §1b)
+  amber: "bg-tone-sun-soft text-tone-sun", // gate-ignore: semantic metric hue (UI-RULES §1b)
+  sky: "bg-tone-teal-soft text-tone-teal", // gate-ignore: semantic metric hue (UI-RULES §1b)
 } as const;
 
 function CapacityFigure({
@@ -509,7 +509,7 @@ function CapacityFigure({
 }) {
   const fmt = useFormatters();
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-border/80 bg-card px-3 py-2.5">
+    <div className="flex items-center gap-3 rounded-xl bg-muted px-3 py-2.5">
       <span
         aria-hidden
         className={cn(

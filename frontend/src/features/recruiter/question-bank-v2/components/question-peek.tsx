@@ -23,7 +23,7 @@ export function QuestionPeek({
   return (
     <Dialog open={!!questionRef} onOpenChange={(o) => !o && onClose()}>
       <DialogContent
-        closeClassName="rounded-full bg-rose-500/15 text-rose-600 hover:bg-rose-600 hover:text-white dark:text-rose-300"
+        closeClassName="rounded-full bg-tone-rose-soft text-tone-rose hover:bg-tone-rose hover:text-background"
         className="flex h-[min(54rem,94dvh)] flex-col gap-0 overflow-hidden p-0 sm:max-w-6xl"
       >
         <DialogHeader className="sr-only">

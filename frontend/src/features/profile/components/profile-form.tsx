@@ -36,6 +36,7 @@ import {
   type ProfilePatch,
   type ProfileValues,
 } from "../schemas/profile-schema";
+import { IconTile } from "@/components/ui/icon-tile";
 
 function ProfileField({
   id,
@@ -197,14 +198,13 @@ export function ProfileForm({
     >
       <Card className="gap-5 py-6">
         <CardHeader className="px-6">
-          <div className="mb-1 flex items-center gap-2 text-muted-foreground">
-            <UserRound className="size-4" aria-hidden />
-            <span className="text-xs font-semibold tracking-wider uppercase">
-              {t("form.personal")}
-            </span>
-          </div>
           <CardTitle>
-            <h2 className="text-lg font-bold">{t("form.personalTitle")}</h2>
+            <span className="flex items-center gap-2.5">
+              <IconTile icon={UserRound} tone="sky" />
+              <h2 className="text-xl leading-tight font-bold">
+                {t("form.personalTitle")}
+              </h2>
+            </span>
           </CardTitle>
           <CardDescription>{t("form.personalDescription")}</CardDescription>
         </CardHeader>
@@ -230,14 +230,13 @@ export function ProfileForm({
       {profile.role === "recruiter" && (
         <Card className="gap-5 py-6">
           <CardHeader className="px-6">
-            <div className="mb-1 flex items-center gap-2 text-muted-foreground">
-              <Building2 className="size-4" aria-hidden />
-              <span className="text-xs font-semibold tracking-wider uppercase">
-                {t("form.company")}
-              </span>
-            </div>
             <CardTitle>
-              <h2 className="text-lg font-bold">{t("form.companyTitle")}</h2>
+              <span className="flex items-center gap-2.5">
+                <IconTile icon={Building2} tone="lilac" />
+                <h2 className="text-xl leading-tight font-bold">
+                  {t("form.companyTitle")}
+                </h2>
+              </span>
             </CardTitle>
             <CardDescription>{t("form.companyDescription")}</CardDescription>
           </CardHeader>

@@ -11,6 +11,7 @@ import { useBusinessSettings } from "../hooks/use-business-settings";
 import type { SettingValues } from "../schemas/business-settings-schema";
 import { BusinessSettingsForm } from "./business-settings-form";
 import { BusinessSettingsStatus } from "./business-settings-status";
+import { PageHeader } from "@/components/layout/page-header";
 
 // Admin: the business numbers operations can change without a deploy (prices, interview sizes, session
 // timeouts). Only Administrators reach it (the admin layout's role gate); the API refuses everyone else too.
@@ -38,18 +39,12 @@ export function BusinessSettings() {
       : null;
 
   return (
-    <section className="@container mx-auto w-full min-w-0 max-w-6xl space-y-5">
-      <header className="flex flex-col gap-3 @min-[52rem]:flex-row @min-[52rem]:items-end @min-[52rem]:justify-between @min-[52rem]:gap-6">
-        <div className="space-y-2">
-          <h1 className="text-3xl leading-tight font-extrabold text-balance sm:text-4xl sm:leading-tight">
-            {t("title")}
-          </h1>
-          <p className="max-w-[64ch] text-sm leading-relaxed text-muted-foreground">
-            {t("description")}
-          </p>
-        </div>
-        {settings && <BusinessSettingsStatus settings={settings} />}
-      </header>
+    <section className="@container w-full min-w-0 space-y-5">
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={settings && <BusinessSettingsStatus settings={settings} />}
+      />
 
       {query.isPending ? (
         <div role="status" className="space-y-4">

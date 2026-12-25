@@ -17,13 +17,21 @@ import {
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { providerName } from "@/features/auth/utils/social-providers";
 import { useQuery } from "@tanstack/react-query";
-import { CircleCheck, CircleDashed, KeyRound, UserRound } from "lucide-react";
+import {
+  CircleCheck,
+  CircleDashed,
+  KeyRound,
+  UserRound,
+  ShieldCheck,
+} from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ChangePasswordDialog } from "./change-password-dialog";
 import type { Formatters } from "@/lib/i18n/formatters";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { PageHeader } from "@/components/layout/page-header";
+import { subjectTone } from "@/lib/tone";
 
 function listSignInMethods(
   providerIds: string[],
@@ -40,13 +48,14 @@ export function AccountSecurity({ children }: { children?: ReactNode }) {
   const t = useTranslations("auth.security");
   const user = useSessionUser();
   return (
-    <section className="mx-auto w-full max-w-5xl">
-      <header className="flex flex-wrap items-end justify-between gap-4 pb-8">
-        <div className="min-w-0 space-y-1">
-          <h1 className="text-3xl sm:text-4xl sm:leading-tight leading-tight font-extrabold">
-            {t("page.title")}
-          </h1>
-          <p className="wrap-anywhere text-sm text-muted-foreground">
+    <section className="w-full ">
+      <PageHeader
+        className="pb-8"
+        icon={ShieldCheck}
+        tone={subjectTone.people}
+        title={t("page.title")}
+        meta={
+          <p className="wrap-anywhere">
             {t.rich("page.signedInAs", {
               email: user.email,
               emailTag: (chunks) => (
@@ -54,14 +63,16 @@ export function AccountSecurity({ children }: { children?: ReactNode }) {
               ),
             })}
           </p>
-        </div>
-        <Button variant="outline" asChild className="min-h-11">
-          <Link href={routes.profile}>
-            <UserRound aria-hidden />
-            {t("page.editProfile")}
-          </Link>
-        </Button>
-      </header>
+        }
+        actions={
+          <Button variant="outline" asChild className="min-h-11">
+            <Link href={routes.profile}>
+              <UserRound aria-hidden />
+              {t("page.editProfile")}
+            </Link>
+          </Button>
+        }
+      />
       {children}
     </section>
   );

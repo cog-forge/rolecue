@@ -73,20 +73,23 @@ export function QuestionPage({ questionRef }: { questionRef: string }) {
   }, [cache, questionRef, router, user.id]);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5">
-      <PageHeader
-        titleClassName="text-4xl sm:text-5xl sm:leading-tight"
-        back={{ href: routes.recruiter.questionBank, label: t("back") }}
-        title={
-          questionRef.toUpperCase().startsWith("QB-")
-            ? questionRef.toUpperCase()
-            : t("title")
-        }
+    <div className="w-full space-y-5">
+      <QuestionDetail
+        questionRef={questionRef}
+        mode="page"
+        header={(actions) => (
+          <PageHeader
+            back={{ href: routes.recruiter.questionBank, label: t("back") }}
+            title={
+              questionRef.toUpperCase().startsWith("QB-")
+                ? questionRef.toUpperCase()
+                : t("title")
+            }
+            actions={actions}
+          />
+        )}
       />
-      <QuestionDetail questionRef={questionRef} mode="page" />
-      <p className="rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-        {t("shortcuts")}
-      </p>
+      <p className="text-xs text-muted-foreground">{t("shortcuts")}</p>
     </div>
   );
 }

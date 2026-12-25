@@ -190,7 +190,7 @@ export function JobBoard() {
   const selected = desktop ? (job ?? page?.items[0]?.id ?? null) : null;
 
   return (
-    <section className="mx-auto w-full max-w-7xl space-y-6">
+    <section className="w-full space-y-6">
       <PageHeader title={t("title")} description={t("description")} />
 
       <FilterForm
@@ -208,7 +208,7 @@ export function JobBoard() {
               <Skeleton key={i} className="h-28 rounded-xl" />
             ))}
           </div>
-          <div className="hidden space-y-4 rounded-xl border p-6 lg:block bg-card">
+          <div className="hidden space-y-4 rounded-2xl p-6 lg:block bg-card shadow-card ring-1 ring-border/70">
             <Skeleton className="h-8 w-2/3" />
             <Skeleton className="h-4 w-1/2" />
             <Skeleton className="h-11 w-44 rounded-2xl" />
@@ -283,7 +283,7 @@ export function JobBoard() {
                 aria-label={t("list", counts)}
                 aria-busy={switching}
                 className={cn(
-                  "divide-y rounded-xl border transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none bg-card",
+                  "divide-y rounded-2xl transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none bg-card shadow-card ring-1 ring-border/70",
                   switching && "opacity-60",
                 )}
               >
@@ -320,7 +320,7 @@ export function JobBoard() {
             {selected && (
               <aside
                 aria-label={t("selected")}
-                className="hidden rounded-xl border p-6 lg:sticky lg:top-6 lg:block lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto bg-card"
+                className="hidden rounded-3xl p-6 lg:sticky lg:top-6 lg:block lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto bg-card shadow-card ring-1 ring-border/70"
               >
                 <MotionPresenceSwap swapKey={selected} y={6}>
                   <JobPostingDetail id={selected} variant="panel" />
@@ -356,14 +356,13 @@ function PostingCard({
     <li
       aria-current={selected || undefined}
       className={cn(
-        "group relative cursor-pointer p-4 transition-colors duration-[var(--duration-quick)] first:rounded-t-xl last:rounded-b-xl hover:bg-muted/30 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50 motion-reduce:transition-none",
-        selected &&
-          "bg-brand-primary/10 before:absolute before:inset-y-3 before:left-0 before:w-0.5 before:rounded-full before:bg-brand-primary hover:bg-brand-primary/10",
+        "group relative cursor-pointer p-4 transition-colors duration-[var(--duration-quick)] first:rounded-t-2xl last:rounded-b-2xl hover:bg-muted has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50 motion-reduce:transition-none",
+        selected && "bg-accent hover:bg-accent",
       )}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <h2 className="text-lg font-bold [overflow-wrap:anywhere]">
+          <h2 className="text-xl leading-tight font-bold [overflow-wrap:anywhere]">
             {/* The stretched link makes the whole card clickable with one tab stop. On wide screens a
                 plain click opens the posting beside the list; below that it opens the posting page. */}
             <Link
@@ -509,7 +508,7 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
       className="space-y-3"
     >
       {/* Row 1: Unified VietnamWorks-style search capsule */}
-      <div className="flex flex-col gap-2 rounded-2xl border border-border/80 bg-card p-2 shadow-xs transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 sm:flex-row sm:items-center sm:rounded-full sm:p-1.5">
+      <div className="flex flex-col gap-2 rounded-2xl border border-border/80 bg-card p-2 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 sm:flex-row sm:items-center sm:rounded-full sm:p-1.5 shadow-card">
         <div className="relative flex-1">
           <label htmlFor="board-search" className="sr-only">
             {t("search.label")}
@@ -593,7 +592,7 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
       )}
 
       {/* Row 2: Structured filter pills adapting real RoleCue posting attributes */}
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/70 bg-muted/20 p-2.5">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted p-2.5">
         <Select
           value={filters.level || ALL_FILTER}
           onValueChange={(value) =>

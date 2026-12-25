@@ -28,7 +28,7 @@ const tone: Record<(typeof stages)[number], string> = {
   pending: "bg-rolecue-brand/55",
   interview_eligible: "bg-rolecue-brand/70",
   interviewed: "bg-rolecue-brand/85",
-  approved: "bg-emerald-600/80 dark:bg-emerald-500/80",
+  approved: "bg-chart-2/80",
   rejected: "bg-muted-foreground/45",
 };
 

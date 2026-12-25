@@ -6,7 +6,6 @@ import {
   ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
-  Sparkles,
   TrendingUp,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +13,8 @@ import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
 import { getInterviewDelta } from "../api/analytics";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { IconTile } from "@/components/ui/icon-tile";
+import { StatTile } from "@/components/ui/stat-tile";
 
 // One decimal in the reader's locale ("7.5" / "7,5"), like the rest of the report (U21).
 const oneDecimal = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
@@ -41,8 +42,8 @@ function DeltaBadge({
         neutral
           ? "gap-0.5 border-border bg-muted text-muted-foreground"
           : positive
-            ? "gap-0.5 border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-            : "gap-0.5 border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+            ? "gap-0.5 border-tone-mint/25 bg-tone-mint-soft text-tone-mint"
+            : "gap-0.5 border-tone-sun/25 bg-tone-sun-soft text-tone-sun"
       }
     >
       {positive ? (
@@ -84,18 +85,20 @@ export function PostSessionDeltaCard({
       : null;
 
   return (
-    <section className="space-y-4 rounded-2xl border border-primary/20 bg-primary/[0.03] p-5">
+    <section className="space-y-5 rounded-3xl bg-card p-5 shadow-card ring-1 ring-border/70 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-0.5">
-          <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-primary uppercase">
-            <Sparkles className="size-3.5" aria-hidden />
-            Progress Since Previous Sessions
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {data.baseline_session_count > 0
-              ? `Compared against your previous ${data.baseline_session_count} completed practice session(s).`
-              : "First completed session for this role profile — this is your new baseline."}
-          </p>
+        <div className="flex min-w-0 items-center gap-3">
+          <IconTile icon={TrendingUp} tone="mint" />
+          <div className="min-w-0 space-y-0.5">
+            <h2 className="text-xl leading-tight font-bold">
+              Progress Since Previous Sessions
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {data.baseline_session_count > 0
+                ? `Compared against your previous ${data.baseline_session_count} completed practice session(s).`
+                : "First completed session for this role profile — this is your new baseline."}
+            </p>
+          </div>
         </div>
         <Button asChild size="sm" variant="outline" className="gap-1.5">
           <Link href={routes.roleProfiles.detail(data.role_profile_id)}>
@@ -105,62 +108,44 @@ export function PostSessionDeltaCard({
         </Button>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border bg-card p-3.5">
-          <p className="text-[11px] text-muted-foreground">Overall Score</p>
-          <div className="mt-1 flex items-center gap-2">
-            <span className="text-xl font-bold tabular-nums">
-              {typeof data.current_score === "number"
-                ? fmt.number(data.current_score, oneDecimal)
-                : "—"}
-            </span>
-            <DeltaBadge value={data.score_delta ?? null} suffix=" pts" />
-          </div>
-          {typeof data.baseline_avg_score === "number" && (
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
-              Prior avg: {fmt.number(data.baseline_avg_score, oneDecimal)}
-            </p>
-          )}
-        </div>
-
-        <div className="rounded-xl border bg-card p-3.5">
-          <p className="text-[11px] text-muted-foreground">
-            Median Thinking Time
-          </p>
-          <div className="mt-1 flex items-center gap-2">
-            <span className="text-xl font-bold tabular-nums">
-              {typeof data.current_thinking_ms === "number"
-                ? `${fmt.number(data.current_thinking_ms / 1000, oneDecimal)}s`
-                : "—"}
-            </span>
-            <DeltaBadge value={thinkingDeltaSec} suffix="s" neutral />
-          </div>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
-            Avg retakes: {fmt.number(data.current_avg_retakes ?? 0, oneDecimal)}
-          </p>
-        </div>
-
-        <div className="rounded-xl border bg-card p-3.5">
-          <p className="text-[11px] text-muted-foreground">Weekly Cadence</p>
-          <div className="mt-1 flex items-center gap-2">
-            <TrendingUp className="size-4 text-primary" aria-hidden />
-            <span className="text-xl font-bold tabular-nums">
-              {data.sessions_this_week}
-              {data.weekly_target ? ` / ${data.weekly_target}` : ""}
-            </span>
-          </div>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
-            Sessions completed in last 7 days
-          </p>
-        </div>
-      </div>
+      <dl className="grid gap-3 sm:grid-cols-3">
+        <StatTile
+          label="Overall Score"
+          value={
+            typeof data.current_score === "number"
+              ? fmt.number(data.current_score, oneDecimal)
+              : "—"
+          }
+          aside={<DeltaBadge value={data.score_delta ?? null} suffix=" pts" />}
+          note={
+            typeof data.baseline_avg_score === "number"
+              ? `Prior avg: ${fmt.number(data.baseline_avg_score, oneDecimal)}`
+              : undefined
+          }
+        />
+        <StatTile
+          label="Median Thinking Time"
+          value={
+            typeof data.current_thinking_ms === "number"
+              ? `${fmt.number(data.current_thinking_ms / 1000, oneDecimal)}s`
+              : "—"
+          }
+          aside={<DeltaBadge value={thinkingDeltaSec} suffix="s" neutral />}
+          note={`Avg retakes: ${fmt.number(data.current_avg_retakes ?? 0, oneDecimal)}`}
+        />
+        <StatTile
+          label="Weekly Cadence"
+          value={`${data.sessions_this_week}${data.weekly_target ? ` / ${data.weekly_target}` : ""}`}
+          note="Sessions completed in last 7 days"
+        />
+      </dl>
 
       {data.metric_deltas.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {data.metric_deltas.map((m) => (
             <div
               key={m.metric_name}
-              className="flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs"
+              className="flex items-center gap-2 rounded-full bg-muted py-1 ps-3 pe-1.5 text-xs"
             >
               <span className="font-medium">{m.metric_name}:</span>
               <span className="font-semibold tabular-nums">

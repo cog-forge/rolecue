@@ -133,7 +133,7 @@ export function AccountDetailsSheet({
 
           {user && (
             <div className="space-y-5">
-              <div className="space-y-3 rounded-xl border bg-muted/25 p-4">
+              <div className="space-y-3 rounded-xl bg-muted p-4">
                 <div className="flex items-center gap-3">
                   <UserAvatar
                     id={user.id}
@@ -142,7 +142,7 @@ export function AccountDetailsSheet({
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="truncate text-lg font-bold text-foreground">
+                      <h2 className="truncate text-xl leading-tight font-bold text-foreground">
                         {accountName(user)}
                       </h2>
                       <AccountRoleBadge role={user.role} />
@@ -157,10 +157,7 @@ export function AccountDetailsSheet({
                 {user.role !== "admin" && (
                   <div className="flex flex-wrap items-center gap-2 border-t pt-3 text-xs">
                     <span className="inline-flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-1 font-semibold text-foreground tabular-nums">
-                      <Coins
-                        className="size-3.5 text-amber-600 dark:text-amber-400"
-                        aria-hidden
-                      />{" "}
+                      <Coins className="size-3.5 text-tone-sun" aria-hidden />{" "}
                       {/* gate-ignore: semantic coin icon */}
                       {t("details.kpi.coinsUnit", {
                         count: fmt.number(user.coinBalance),
@@ -235,7 +232,7 @@ export function AccountDetailsSheet({
                 </TabsList>
 
                 <TabsContent value="overview" className="space-y-4">
-                  <dl className="divide-y rounded-xl border bg-card px-4 text-sm">
+                  <dl className="divide-y rounded-2xl bg-card shadow-card ring-1 ring-border/70 px-4 text-sm">
                     {[
                       [t("details.accountId"), user.id],
                       [

@@ -289,7 +289,7 @@ export function OverviewBody({ overview }: { overview: Overview }) {
                         ? "shrink-0 text-base font-semibold text-destructive tabular-nums"
                         : activeCount
                           ? "shrink-0 text-base font-semibold text-brand-primary-ink tabular-nums"
-                          : "shrink-0 text-base font-semibold tabular-nums"
+                          : "shrink-0 text-xl font-heading font-bold tabular-nums"
                     }
                   >
                     {fmt.number(value)}

@@ -194,11 +194,9 @@ export function StatusBadge({
 }) {
   // Each tone has its own hue so two states are never told apart by shape alone.
   const hue: Record<string, string> = {
-    info: "border-transparent bg-sky-500/15 text-sky-800 dark:text-sky-200", // gate-ignore: semantic status hue (UI-RULES §1b)
-    violet:
-      "border-transparent bg-violet-500/15 text-violet-800 dark:text-violet-200", // gate-ignore: semantic status hue (UI-RULES §1b)
-    warning:
-      "border-transparent bg-amber-500/15 text-amber-900 dark:text-amber-200", // gate-ignore: semantic status hue (UI-RULES §1b)
+    info: "border-transparent bg-tone-sky-soft text-tone-sky", // gate-ignore: semantic status hue (UI-RULES §1b)
+    violet: "border-transparent bg-tone-lilac-soft text-tone-lilac", // gate-ignore: semantic status hue (UI-RULES §1b)
+    warning: "border-transparent bg-tone-sun-soft text-tone-sun", // gate-ignore: semantic status hue (UI-RULES §1b)
   };
   if (tone in hue)
     return (

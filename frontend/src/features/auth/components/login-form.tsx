@@ -328,7 +328,7 @@ export function LoginForm({
             )}
           </div>
 
-          <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-wider text-muted-foreground">
+          <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
             <Separator className="flex-1" />
             <span className="select-none font-medium">{t("orEmail")}</span>
             <Separator className="flex-1" />
@@ -348,7 +348,7 @@ export function LoginForm({
         >
           <label
             htmlFor="login-email"
-            className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+            className="block text-xs font-semibold text-muted-foreground"
           >
             {t("email")}
           </label>
@@ -380,7 +380,7 @@ export function LoginForm({
           <div className="flex items-center justify-between gap-3">
             <label
               htmlFor="login-password"
-              className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+              className="block text-xs font-semibold text-muted-foreground"
             >
               {t("password")}
             </label>

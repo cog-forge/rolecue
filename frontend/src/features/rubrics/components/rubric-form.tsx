@@ -258,7 +258,7 @@ export function RubricForm({
           <Card className="gap-5 rounded-3xl py-6 [--card-spacing:--spacing(6)]">
             <CardHeader>
               <CardTitle>
-                <h2 className="flex items-center gap-3 text-lg font-bold">
+                <h2 className="flex items-center gap-3 text-xl leading-tight font-bold">
                   <span className="grid size-10 place-items-center rounded-lg bg-tone-sky-soft text-tone-sky">
                     <FileText className="size-4" aria-hidden />
                   </span>
@@ -340,7 +340,7 @@ export function RubricForm({
               <h2
                 id="criteria-heading"
                 tabIndex={-1}
-                className="flex items-center gap-3 text-lg font-bold"
+                className="flex items-center gap-3 text-xl leading-tight font-bold"
               >
                 <span className="grid size-10 place-items-center rounded-lg bg-tone-lilac-soft text-tone-lilac">
                   <ListChecks className="size-4" aria-hidden />
@@ -547,7 +547,7 @@ export function RubricForm({
                   <dt className="text-sm text-muted-foreground">
                     {t("totalPoints")}
                   </dt>
-                  <dd className="text-2xl font-heading font-extrabold text-emerald-700 tabular-nums dark:text-emerald-300">
+                  <dd className="text-2xl font-heading font-extrabold text-tone-mint tabular-nums">
                     {criteria.reduce(
                       (n, c) =>
                         n + (Number.isFinite(c.max_points) ? c.max_points : 0),

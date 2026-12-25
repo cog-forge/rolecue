@@ -109,7 +109,7 @@ export function ReviewSubmissionDialog({
       body={
         <div className="space-y-3 text-sm">
           {posting ? (
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-xl border bg-muted/30 p-3.5">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-xl bg-muted p-3.5">
               {summary.map(([label, value]) => (
                 <div key={label} className="contents">
                   <dt className="text-muted-foreground">{label}</dt>

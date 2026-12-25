@@ -232,7 +232,7 @@ export function RubricLibrary({
     <div
       ref={region}
       data-open="false"
-      className="t-panel-slide mx-auto w-full max-w-6xl space-y-7 pb-8"
+      className="t-panel-slide w-full space-y-7 pb-8"
     >
       <PageHeader
         titleRef={heading}
@@ -271,7 +271,7 @@ export function RubricLibrary({
       {notice && (
         <Alert
           role="status"
-          className="border-emerald-500/25 bg-[var(--rolecue-status-on-bg)] px-4 py-3 text-[var(--rolecue-status-on-ink)]"
+          className="border-tone-mint/25 bg-[var(--rolecue-status-on-bg)] px-4 py-3 text-[var(--rolecue-status-on-ink)]"
         >
           <Check
             aria-hidden
@@ -511,7 +511,7 @@ export function RubricLibrary({
                               title={t("lockedReason", {
                                 count: r.reference_count ?? 0,
                               })}
-                              className="border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200"
+                              className="border-tone-sun/25 bg-tone-sun-soft text-tone-sun"
                             >
                               <LockKeyhole
                                 aria-hidden
@@ -523,7 +523,7 @@ export function RubricLibrary({
                           {r.is_active && !r.locked && (
                             <Badge
                               variant="outline"
-                              className="border-emerald-500/25 bg-[var(--rolecue-status-on-bg)] text-[var(--rolecue-status-on-ink)]"
+                              className="border-tone-mint/25 bg-[var(--rolecue-status-on-bg)] text-[var(--rolecue-status-on-ink)]"
                             >
                               <Check aria-hidden className="mr-1 size-3" />
                               {t("active")}
@@ -686,8 +686,8 @@ export function RubricLibrary({
                 confirm?.kind === "delete"
                   ? "bg-destructive/12 text-destructive ring-destructive/25"
                   : confirm?.rubric.is_active
-                    ? "bg-amber-500/12 text-amber-600 ring-amber-500/25 dark:text-amber-400"
-                    : "bg-emerald-500/12 text-emerald-600 ring-emerald-500/25 dark:text-emerald-400",
+                    ? "bg-tone-sun-soft text-tone-sun ring-tone-sun/25"
+                    : "bg-tone-mint-soft text-tone-mint ring-tone-mint/25",
               )}
             >
               {confirm?.kind === "delete" ? (

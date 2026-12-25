@@ -16,8 +16,7 @@ import type { PostingStatus as Status } from "../schemas/moderation-schema";
 type AdminStage = Status | "resubmitted";
 
 const toneClass: Record<AdminStage, string> = {
-  pending:
-    "bg-amber-500/12 text-amber-900 ring-amber-500/25 dark:text-amber-200", // gate-ignore: semantic warning chip
+  pending: "bg-tone-sun-soft text-tone-sun ring-tone-sun/25", // gate-ignore: semantic warning chip
   resubmitted: "bg-primary/10 text-brand-primary-ink ring-primary/25",
   open: "bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink) ring-(--rolecue-cue-green)/25",
   intake_closed: "bg-secondary text-secondary-foreground ring-border",

@@ -142,7 +142,7 @@ export function JobPostingList() {
   const filtered = filters.status !== "all" || filters.search !== "";
 
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-6">
+    <section className="w-full space-y-6">
       <PageHeader
         title={t("title")}
         description={t("description")}
@@ -268,7 +268,7 @@ export function JobPostingList() {
         </EmptyState>
       ) : page ? (
         <>
-          <div className="rounded-xl border bg-card">
+          <div className="rounded-2xl bg-card shadow-card ring-1 ring-border/70">
             {/* A table from xl up; below that each posting is a two-line row, so the page never
                 scrolls sideways. Fixed widths keep every status tab laid out the same. */}
             <table className="block w-full text-left text-sm xl:table xl:table-fixed">
@@ -283,7 +283,7 @@ export function JobPostingList() {
               <caption className="sr-only">
                 {t("caption", { first: firstRow, last: lastRow, total })}
               </caption>
-              <thead className="hidden bg-muted/35 xl:table-header-group">
+              <thead className="hidden bg-muted xl:table-header-group">
                 <tr className="border-b text-xs text-muted-foreground">
                   <th scope="col" className="h-10 pr-4 pl-5 font-medium">
                     {t("columns.posting")}
@@ -370,8 +370,8 @@ function PostingRow({ posting }: { posting: PostingSummary }) {
     <tr
       className={cn(
         "grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 px-4 py-4 align-top transition-colors hover:bg-muted/30 xl:table-row xl:p-0 xl:align-middle",
-        needsFunding && "bg-sky-500/[0.04]",
-        rejected && "bg-rose-500/[0.04]",
+        needsFunding && "bg-tone-sky-soft/40",
+        rejected && "bg-tone-rose-soft/40",
       )}
     >
       <td className="min-w-0 xl:py-3.5 xl:pr-4 xl:pl-5">
@@ -406,8 +406,8 @@ function PostingRow({ posting }: { posting: PostingSummary }) {
           className={cn(
             "inline-flex min-w-8 items-center justify-center rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums",
             count > 0
-              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-              : "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+              ? "border-tone-mint/25 bg-tone-mint-soft text-tone-mint"
+              : "border-tone-sun/25 bg-tone-sun-soft text-tone-sun",
           )}
         >
           {count}

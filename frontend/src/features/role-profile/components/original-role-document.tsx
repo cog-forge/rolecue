@@ -29,7 +29,7 @@ export function OriginalRoleDocument({ profile }: { profile: RoleProfile }) {
   });
   if (!profile.hasOriginalDocument) return null;
   return (
-    <div className="rounded-2xl border bg-card p-4">
+    <div className="rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3">
           <FileText

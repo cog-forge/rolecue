@@ -50,11 +50,10 @@ export function UsageBanner() {
       <section
         aria-label={t("title")}
         className={cn(
-          "rounded-xl border p-3 text-sm transition-colors duration-200 bg-card",
+          "rounded-xl p-3 text-sm transition-colors duration-200 bg-muted",
           level === "full" && "border-destructive/40 bg-destructive/5",
-          level === "critical" &&
-            "border-amber-400 bg-amber-50 dark:bg-amber-950/20",
-          level === "warning" && "border-amber-300/60",
+          level === "critical" && "border-tone-sun/25 bg-tone-sun-soft",
+          level === "warning" && "border-tone-sun/25",
         )}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -100,8 +99,8 @@ export function UsageBanner() {
           value={Math.min(100, pct)}
           className="mt-2 h-1.5"
           indicatorClassName={cn(
-            level === "ok" && "bg-emerald-500",
-            (level === "warning" || level === "critical") && "bg-amber-500",
+            level === "ok" && "bg-chart-2",
+            (level === "warning" || level === "critical") && "bg-chart-3",
             level === "full" && "bg-destructive",
           )}
           aria-label={t("title")}

@@ -74,7 +74,7 @@ type TransactionTableProps = {
 const statusStyles: Record<string, string> = {
   success:
     "bg-[var(--rolecue-status-on-bg)] text-[var(--rolecue-status-on-ink)]",
-  pending: "bg-amber-500/15 text-amber-800 dark:text-amber-200",
+  pending: "bg-tone-sun-soft text-tone-sun",
   failed: "bg-destructive/10 text-destructive",
   cancelled: "bg-muted text-muted-foreground",
 };
@@ -255,7 +255,7 @@ export function TransactionTable({
   }
 
   return (
-    <div className="rounded-xl bg-card ring-1 ring-foreground/10">
+    <div className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70">
       <div className="overflow-x-auto">
         <Table className="min-w-[760px]">
           <TableHeader>

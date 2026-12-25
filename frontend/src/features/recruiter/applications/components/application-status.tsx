@@ -3,23 +3,18 @@ import { cn } from "@/lib/utils";
 import type { ApplicationStatus as Status } from "../schemas/application-schema";
 
 const toneClass: Record<Status, string> = {
-  pending:
-    "bg-sky-500/12 text-sky-700 ring-sky-500/25 dark:bg-sky-400/15 dark:text-sky-300",
-  interview_eligible:
-    "bg-amber-500/12 text-amber-800 ring-amber-500/25 dark:bg-amber-400/15 dark:text-amber-300",
-  interviewed:
-    "bg-indigo-500/12 text-indigo-700 ring-indigo-500/25 dark:bg-indigo-400/15 dark:text-indigo-300",
-  approved:
-    "bg-emerald-500/12 text-emerald-800 ring-emerald-500/25 dark:bg-emerald-400/15 dark:text-emerald-300",
-  rejected:
-    "bg-rose-500/12 text-rose-700 ring-rose-500/25 dark:bg-rose-400/15 dark:text-rose-300",
+  pending: "bg-tone-sky-soft text-tone-sky ring-tone-sky/25",
+  interview_eligible: "bg-tone-sun-soft text-tone-sun ring-tone-sun/25",
+  interviewed: "bg-tone-lilac-soft text-tone-lilac ring-tone-lilac/25",
+  approved: "bg-tone-mint-soft text-tone-mint ring-tone-mint/25",
+  rejected: "bg-tone-rose-soft text-tone-rose ring-tone-rose/25",
 };
 const dotClass: Record<Status, string> = {
-  pending: "bg-sky-500 dark:bg-sky-400",
-  interview_eligible: "bg-amber-500 dark:bg-amber-400",
-  interviewed: "bg-indigo-500 dark:bg-indigo-400",
-  approved: "bg-emerald-500 dark:bg-emerald-400",
-  rejected: "bg-rose-500 dark:bg-rose-400",
+  pending: "bg-chart-1",
+  interview_eligible: "bg-chart-3",
+  interviewed: "bg-chart-4",
+  approved: "bg-chart-2",
+  rejected: "bg-chart-5",
 };
 
 // Status is always text plus a dot, never colour alone (team design rule).

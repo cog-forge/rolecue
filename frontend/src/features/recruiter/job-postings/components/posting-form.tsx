@@ -441,7 +441,7 @@ export function PostingForm({
                 <div
                   tabIndex={0}
                   aria-label={t("pdf.textRead")}
-                  className="max-h-72 overflow-y-auto rounded-lg border bg-muted/50 p-4 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]"
+                  className="max-h-72 overflow-y-auto rounded-xl bg-muted p-4 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]"
                 >
                   {rawText}
                 </div>
@@ -503,7 +503,7 @@ export function PostingForm({
             )}
           </>
         ) : (
-          <div className="max-h-72 overflow-y-auto rounded-lg border bg-muted/50 p-4 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
+          <div className="max-h-72 overflow-y-auto rounded-xl bg-muted p-4 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
             {rawText}
           </div>
         )}
@@ -717,7 +717,7 @@ export function PostingForm({
             />
 
             {requirementsChanged && (
-              <div className="space-y-1.5 rounded-lg border border-amber-500/35 bg-amber-500/[0.06] px-4 py-3">
+              <div className="space-y-1.5 rounded-lg border border-tone-sun/25 bg-tone-sun-soft px-4 py-3">
                 <div className="flex min-h-11 items-center gap-3">
                   <Controller
                     control={control}
@@ -1366,11 +1366,13 @@ function FormSection({
       <div className="space-y-1.5 lg:pt-1">
         <div className="flex items-center gap-2">
           {step && (
-            <span className="inline-flex h-5 items-center rounded-md bg-rolecue-brand/10 px-1.5 text-[11px] font-semibold tracking-wide text-rolecue-brand tabular-nums dark:bg-sky-400/15 dark:text-sky-300">
+            <span className="inline-flex h-5 items-center rounded-md bg-rolecue-brand/10 px-1.5 text-xs font-semibold tracking-wide text-rolecue-brand tabular-nums">
               {step}
             </span>
           )}
-          <h2 className="text-lg font-bold text-foreground">{title}</h2>
+          <h2 className="text-xl leading-tight font-bold text-foreground">
+            {title}
+          </h2>
         </div>
         <p className="text-sm leading-relaxed text-muted-foreground">
           {description}
@@ -1378,7 +1380,7 @@ function FormSection({
       </div>
       <div
         className={cn(
-          "min-w-0 rounded-xl border border-border/80 bg-card p-5 shadow-xs sm:p-6",
+          "min-w-0 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5 sm:p-6",
           contentClassName,
         )}
       >

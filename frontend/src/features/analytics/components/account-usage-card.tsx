@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, Coins, Gauge } from "lucide-react";
+import { Coins, Gauge } from "lucide-react";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { StatTile } from "@/components/ui/stat-tile";
 import { Input } from "@/components/ui/input";
 import { getAccountUsage } from "../api/analytics";
 
@@ -36,7 +38,7 @@ export function AccountUsageCard() {
 
   if (isLoading) {
     return (
-      <div className="rounded-2xl border bg-card p-5">
+      <div className="rounded-3xl bg-card p-6 shadow-card ring-1 ring-border/70">
         <div className="h-4 w-40 animate-pulse rounded bg-muted" />
         <div className="mt-3 h-16 animate-pulse rounded-xl bg-muted/60" />
       </div>
@@ -57,12 +59,9 @@ export function AccountUsageCard() {
       : `${Math.floor(speakingSeconds / 60)} min ${speakingSeconds % 60} sec`;
 
   return (
-    <section className="space-y-4 rounded-2xl border bg-card p-5">
+    <section className="space-y-5 rounded-3xl bg-card p-6 shadow-card ring-1 ring-border/70">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Activity className="size-4 text-primary" aria-hidden />
-          <h2 className="text-lg font-bold">Account Usage</h2>
-        </div>
+        <SectionHeading icon={Gauge} title="Account Usage" />
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <label className="flex items-center gap-1.5">
             From
@@ -83,30 +82,27 @@ export function AccountUsageCard() {
 
       {/* Quota Utilization Bars */}
       {data.quotas.length > 0 && (
-        <div className="space-y-2.5">
+        <div className="grid gap-x-8 gap-y-4 md:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">
           {data.quotas.map((q) => {
             const pct =
               q.limit > 0
                 ? Math.min(100, Math.round((q.used / q.limit) * 100))
                 : 0;
             return (
-              <div key={q.key} className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="flex items-center gap-1.5 text-muted-foreground">
-                    <Gauge className="size-3.5" aria-hidden />
-                    {q.label}
-                  </span>
+              <div key={q.key} className="space-y-2">
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <span className="text-muted-foreground">{q.label}</span>
                   <span className="font-medium tabular-nums">
                     {q.used} / {q.limit}
                   </span>
                 </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                <div className="h-2.5 overflow-hidden rounded-full bg-secondary dark:bg-muted">
                   <div
                     className={`h-full rounded-full ${
                       pct >= 90
-                        ? "bg-rose-500"
+                        ? "bg-destructive"
                         : pct >= 75
-                          ? "bg-amber-500"
+                          ? "bg-chart-3"
                           : "bg-primary"
                     }`}
                     style={{ width: `${pct}%` }}
@@ -120,67 +116,58 @@ export function AccountUsageCard() {
 
       {/* Role-specific Activity Summary */}
       {data.candidate && (
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 text-xs">
-          <div className="rounded-xl border bg-muted/20 p-3">
-            <p className="text-muted-foreground">Practice Sessions</p>
-            <p className="mt-1 text-base font-bold tabular-nums">
-              {data.candidate.practice_sessions_completed} /{" "}
-              {data.candidate.practice_sessions_total}
-            </p>
-          </div>
-          <div className="rounded-xl border bg-muted/20 p-3">
-            <p className="text-muted-foreground">Questions Answered</p>
-            <p className="mt-1 text-base font-bold tabular-nums">
-              {data.candidate.questions_answered}
-            </p>
-          </div>
-          <div className="rounded-xl border bg-muted/20 p-3">
-            <p className="text-muted-foreground">Spoken Time</p>
-            <p className="mt-1 text-base font-bold tabular-nums">
-              {spokenTime}
-            </p>
-          </div>
-          <div className="rounded-xl border bg-muted/20 p-3">
-            <p className="text-muted-foreground">Active Days</p>
-            <p className="mt-1 text-base font-bold tabular-nums">
-              {data.candidate.active_days_in_window}d
-            </p>
-          </div>
-        </div>
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <StatTile
+            label="Practice Sessions"
+            value={
+              <>
+                {data.candidate.practice_sessions_completed} /{" "}
+                {data.candidate.practice_sessions_total}
+              </>
+            }
+          />
+          <StatTile
+            label="Questions Answered"
+            value={data.candidate.questions_answered}
+          />
+          <StatTile label="Spoken Time" value={spokenTime} />
+          <StatTile
+            label="Active Days"
+            value={`${data.candidate.active_days_in_window}d`}
+          />
+        </dl>
       )}
 
       {data.recruiter && (
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 text-xs">
-          <div className="rounded-xl border bg-muted/20 p-3">
-            <p className="text-muted-foreground">Applications</p>
-            <p className="mt-1 text-base font-bold tabular-nums">
-              {data.recruiter.applications_in_window}
-            </p>
-          </div>
-          <div className="rounded-xl border bg-muted/20 p-3">
-            <p className="text-muted-foreground">Interviews Used</p>
-            <p className="mt-1 text-base font-bold tabular-nums">
-              {data.recruiter.interviews_consumed_in_window}
-            </p>
-          </div>
-          <div className="rounded-xl border bg-muted/20 p-3">
-            <p className="text-muted-foreground">Qualified</p>
-            <p className="mt-1 text-base font-bold tabular-nums">
-              {data.recruiter.qualified_in_window}
-            </p>
-          </div>
-          <div className="rounded-xl border bg-muted/20 p-3">
-            <p className="flex items-center gap-1 text-muted-foreground">
-              <Coins className="size-3 text-amber-500" aria-hidden />
-              Coins / Qualified
-            </p>
-            <p className="mt-1 text-base font-bold tabular-nums">
-              {data.recruiter.coins_per_qualified !== null
-                ? `${Math.round(data.recruiter.coins_per_qualified)}c`
-                : "—"}
-            </p>
-          </div>
-        </div>
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <StatTile
+            label="Applications"
+            value={data.recruiter.applications_in_window}
+          />
+          <StatTile
+            label="Interviews Used"
+            value={data.recruiter.interviews_consumed_in_window}
+          />
+          <StatTile
+            label="Qualified"
+            value={data.recruiter.qualified_in_window}
+          />
+          <StatTile
+            label={
+              <span className="inline-flex items-center gap-1">
+                <Coins className="size-3 text-tone-sun" aria-hidden />
+                Coins / Qualified
+              </span>
+            }
+            value={
+              <>
+                {data.recruiter.coins_per_qualified !== null
+                  ? `${Math.round(data.recruiter.coins_per_qualified)}c`
+                  : "—"}
+              </>
+            }
+          />
+        </dl>
       )}
     </section>
   );

@@ -355,7 +355,7 @@ export function CreateQuestion() {
   const doneCount = checks.filter(([ok]) => ok).length;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="w-full space-y-6">
       <PageHeader
         back={{ href: routes.recruiter.questionBank, label: t("back") }}
         title={t("title")}
@@ -603,13 +603,15 @@ export function CreateQuestion() {
 
         <aside className="lg:sticky lg:top-4">
           <MotionFade delay={0.08}>
-            <section className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">
+            <section className="space-y-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
               <div className="flex items-center gap-3">
                 <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-primary/15 text-brand-primary-ink">
                   <ClipboardCheck className="size-4" aria-hidden />
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-lg font-bold">{t("readiness")}</h2>
+                  <h2 className="text-xl leading-tight font-bold">
+                    {t("readiness")}
+                  </h2>
                   <p className="text-xs text-muted-foreground tabular-nums">
                     {t("progress", { done: doneCount, total: checks.length })}
                   </p>
@@ -634,7 +636,7 @@ export function CreateQuestion() {
                     key={text}
                     className={
                       ok
-                        ? "flex items-center gap-2 text-emerald-700 dark:text-emerald-300"
+                        ? "flex items-center gap-2 text-tone-mint"
                         : "flex items-center gap-2 text-muted-foreground"
                     }
                   >
@@ -673,7 +675,7 @@ export function CreateQuestion() {
                 draft.content.trim() !== "" && (
                   <p
                     role="status"
-                    className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-800 dark:text-amber-200"
+                    className="rounded-lg bg-tone-sun-soft px-3 py-2 text-xs font-medium text-tone-sun"
                   >
                     {t("missingRequired", {
                       fields: [
@@ -725,7 +727,7 @@ function Section({
 }) {
   return (
     <MotionStaggerItem>
-      <section className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">
+      <section className="space-y-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
         <div className="flex items-start gap-3">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-primary/15 text-brand-primary-ink">
             <Icon className="size-4" aria-hidden />

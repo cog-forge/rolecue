@@ -14,13 +14,11 @@ import type { CandidateApplicationStatus } from "../schemas/candidate-applicatio
 const toneClass: Record<CandidateApplicationStatus, string> = {
   pending:
     "bg-brand-secondary text-brand-secondary-foreground ring-brand-primary/20",
-  interview_eligible:
-    "bg-amber-500/15 text-amber-900 ring-amber-600/25 dark:text-amber-200", // gate-ignore: semantic warning/action-needed status chip (UI-RULES §1b, §8)
-  interviewed:
-    "bg-violet-500/15 text-violet-900 ring-violet-600/25 dark:text-violet-200", // gate-ignore: semantic status chip, distinct from every other state (UI-RULES §1b)
+  interview_eligible: "bg-tone-sun-soft text-tone-sun ring-tone-sun/25", // gate-ignore: semantic warning/action-needed status chip (UI-RULES §1b, §8)
+  interviewed: "bg-tone-lilac-soft text-tone-lilac ring-tone-lilac/25", // gate-ignore: semantic status chip, distinct from every other state (UI-RULES §1b)
   approved:
     "bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink) ring-(--rolecue-status-on-ink)/25",
-  rejected: "bg-rose-500/15 text-rose-900 ring-rose-600/25 dark:text-rose-200", // gate-ignore: semantic status chip, distinct from every other state (UI-RULES §1b)
+  rejected: "bg-tone-rose-soft text-tone-rose ring-tone-rose/25", // gate-ignore: semantic status chip, distinct from every other state (UI-RULES §1b)
 };
 
 const statusIcon: Record<CandidateApplicationStatus, LucideIcon> = {

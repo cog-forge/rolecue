@@ -69,7 +69,7 @@ export function CompanyInterviewer({
     portrait?.accessUrl === grant?.url ? portrait?.url : null;
   return (
     <section
-      className="flex items-center gap-4 rounded-xl border bg-card p-4"
+      className="flex items-center gap-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4"
       aria-label={t("title")}
       aria-busy={detail.isPending}
     >
@@ -90,7 +90,7 @@ export function CompanyInterviewer({
         )}
       </div>
       <div className="min-w-0 flex-1 space-y-1 text-sm">
-        <h2 className="text-lg font-bold">{t("title")}</h2>
+        <h2 className="text-xl leading-tight font-bold">{t("title")}</h2>
         {detail.isPending ? (
           <div className="space-y-2 pt-1">
             <Skeleton className="h-4 w-36" />

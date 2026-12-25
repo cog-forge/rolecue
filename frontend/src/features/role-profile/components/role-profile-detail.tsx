@@ -53,6 +53,7 @@ import { RoleReviewSummary } from "./role-review-summary";
 import { seniorityLabel } from "../lib/labels";
 import { setupHref } from "@/features/interview-setup/lib/setup-params";
 import { CandidateGoalInsightsPanel } from "@/features/analytics/components/candidate-goal-insights-panel";
+import { PageHeader } from "@/components/layout/page-header";
 
 type ReviewAction = {
   kind: "save" | "confirm";
@@ -171,7 +172,7 @@ export function RoleProfileDetail({
       <div
         role="status"
         aria-label={t("loading")}
-        className="mx-auto w-full max-w-6xl space-y-6"
+        className="w-full space-y-6"
         aria-busy="true"
       >
         <div className="space-y-3">
@@ -198,10 +199,11 @@ export function RoleProfileDetail({
     [401, 403, 404].includes(query.error.response?.status ?? 0);
   if (!profile || denied)
     return (
-      <section className="mx-auto max-w-6xl space-y-5">
-        <h1 className="text-3xl sm:text-4xl sm:leading-tight leading-tight font-extrabold">
-          {t("heading")}
-        </h1>
+      <section className="w-full space-y-5">
+        <PageHeader
+          back={{ href: routes.roleProfiles.root, label: t("back") }}
+          title={t("heading")}
+        />
         <ErrorState
           description={roleError(query.error)}
           onRetry={() => void query.refetch()}
@@ -223,11 +225,7 @@ export function RoleProfileDetail({
   const confirmed = !reviewing && !analysis;
   const original = (
     <div className="min-w-0 space-y-3">
-      <Accordion
-        type="single"
-        collapsible
-        className="rounded-2xl border bg-card px-3"
-      >
+      <Accordion type="single" collapsible className="rounded-xl bg-muted px-3">
         <AccordionItem value="original">
           <AccordionTrigger className="min-h-12 items-center justify-start gap-2.5 px-2">
             <FileText
@@ -248,27 +246,25 @@ export function RoleProfileDetail({
   );
   // Keep the review mounted so a failed confirmation can restore the candidate’s edits.
   const details = (
-    <section
-      hidden={waitingForRoadmap}
-      className="mx-auto w-full max-w-6xl space-y-7"
-    >
-      <header className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-x-4">
-          <Link
-            href={routes.roleProfiles.root}
-            className="group inline-flex min-h-11 items-center gap-2 rounded-lg text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <ArrowLeft
-              className="size-4 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5"
-              aria-hidden="true"
-            />
-            {t("back")}
-          </Link>
-          <div className="flex flex-wrap items-center gap-2">
+    <section hidden={waitingForRoadmap} className="w-full space-y-7">
+      <PageHeader
+        back={{ href: routes.roleProfiles.root, label: t("back") }}
+        title={
+          confirmed
+            ? profile.title
+            : t(`title.${reviewing ? "review" : "analysis"}`)
+        }
+        meta={
+          <>
             <RoleProfileStatus status={profile.status} />
+            {confirmed && profile.seniorityLevel && (
+              <Badge variant="secondary">
+                {seniorityLabel(labels, profile.seniorityLevel)}
+              </Badge>
+            )}
             <Button
               variant="ghost"
-              className="h-auto min-h-11 min-w-11 px-3 py-2 whitespace-normal text-muted-foreground"
+              className="-my-2 h-auto min-h-11 min-w-11 px-3 py-2 whitespace-normal text-muted-foreground"
               aria-label={t("refresh")}
               title={t("refresh")}
               disabled={query.isFetching || busy}
@@ -286,57 +282,44 @@ export function RoleProfileDetail({
               />
               <span className="hidden sm:inline">{t("refresh")}</span>
             </Button>
-          </div>
-        </div>
-        {confirmed ? (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <h1 className="max-w-4xl min-w-0 text-3xl leading-tight font-extrabold text-balance [overflow-wrap:anywhere] sm:text-4xl sm:leading-tight">
-              {profile.title}
-            </h1>
-            {profile.seniorityLevel && (
-              <Badge variant="secondary" className="h-7 px-3 text-sm">
-                {seniorityLabel(labels, profile.seniorityLevel)}
-              </Badge>
-            )}
-          </div>
-        ) : (
-          <h1 className="max-w-4xl text-3xl leading-tight font-extrabold text-balance sm:text-4xl sm:leading-tight">
-            {t(`title.${reviewing ? "review" : "analysis"}`)}
-          </h1>
+          </>
+        }
+        description={t(
+          `description.${reviewing ? "review" : analysis ? "analysis" : "confirmed"}`,
         )}
-        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          {t(
-            `description.${reviewing ? "review" : analysis ? "analysis" : "confirmed"}`,
-          )}
-        </p>
-        {confirmed && (
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Button asChild className="h-auto min-h-11 py-2 whitespace-normal">
-              <Link
-                href={setupHref(routes.interviews.new.interviewer, {
-                  roleProfileId: id,
-                })}
+        actions={
+          confirmed && (
+            <>
+              <Button
+                asChild
+                variant="outline"
+                className="h-auto min-h-11 px-5 py-2 whitespace-normal"
               >
-                {summaryT("continue")}
-                <ArrowRight aria-hidden="true" />
-              </Link>
-            </Button>
-            <Button
-              asChild
-              variant="outline"
-              className="h-auto min-h-11 py-2 whitespace-normal"
-            >
-              <Link href={routes.roleProfiles.roadmap(id)}>
-                <MapIcon
-                  className="text-brand-primary-ink"
-                  aria-hidden="true"
-                />
-                {roadmapT("openRoadmap")}
-              </Link>
-            </Button>
-          </div>
-        )}
-      </header>
+                <Link href={routes.roleProfiles.roadmap(id)}>
+                  <MapIcon
+                    className="text-brand-primary-ink"
+                    aria-hidden="true"
+                  />
+                  {roadmapT("openRoadmap")}
+                </Link>
+              </Button>
+              <Button
+                asChild
+                className="h-auto min-h-11 px-5 py-2 whitespace-normal"
+              >
+                <Link
+                  href={setupHref(routes.interviews.new.interviewer, {
+                    roleProfileId: id,
+                  })}
+                >
+                  {summaryT("continue")}
+                  <ArrowRight aria-hidden="true" />
+                </Link>
+              </Button>
+            </>
+          )
+        }
+      />
       {!confirmed && (
         <RoleProfileSteps current={reviewing ? "review" : "input"} />
       )}
@@ -374,16 +357,16 @@ export function RoleProfileDetail({
           }
         />
       ) : analysis ? (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-l-4 border-l-brand-primary bg-card px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-hero px-5 py-4 text-hero-foreground">
           <div className="min-w-0 flex-1 basis-64 space-y-0.5">
             {prepare.isPending || running ? (
               <RoleAnalysisStatus>{t("analyzing")}</RoleAnalysisStatus>
             ) : (
-              <p role="status" className="text-sm font-medium text-foreground">
+              <p role="status" className="text-sm font-medium">
                 {prepare.isError ? t("analysisFailed") : t("ready")}
               </p>
             )}
-            <p className="text-xs text-muted-foreground">{t("retryHint")}</p>
+            <p className="text-xs text-hero-muted">{t("retryHint")}</p>
           </div>
           <Button
             disabled={busy}

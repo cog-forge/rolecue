@@ -69,10 +69,7 @@ export function AccountsTable({
             title={t("table.coinsTooltip")}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 -mx-2 text-sm font-semibold text-foreground tabular-nums transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Coins
-              className="size-3.5 text-amber-600 dark:text-amber-400"
-              aria-hidden
-            />{" "}
+            <Coins className="size-3.5 text-tone-sun" aria-hidden />{" "}
             {/* gate-ignore: semantic coin icon */}
             {fmt.number(user.coinBalance)}
           </button>
@@ -132,7 +129,7 @@ export function AccountsTable({
                   atOrOver
                     ? "font-semibold text-destructive"
                     : nearFull
-                      ? "font-semibold text-amber-700 dark:text-amber-400" // gate-ignore: semantic warning threshold
+                      ? "font-semibold text-tone-sun" // gate-ignore: semantic warning threshold
                       : "font-medium text-foreground"
                 }
               >
@@ -154,7 +151,7 @@ export function AccountsTable({
                   atOrOver
                     ? "h-full bg-destructive"
                     : nearFull
-                      ? "h-full bg-amber-500" // gate-ignore: semantic warning threshold
+                      ? "h-full bg-chart-3" // gate-ignore: semantic warning threshold
                       : "h-full bg-primary"
                 }
               />

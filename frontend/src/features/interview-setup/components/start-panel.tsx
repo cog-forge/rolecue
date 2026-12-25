@@ -432,7 +432,7 @@ export function StartPanel({
     <section
       aria-label={t("barLabel")}
       className={cn(
-        "grid min-w-0 gap-3 rounded-2xl border bg-card p-4 sm:px-5",
+        "grid min-w-0 gap-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4 sm:px-5",
         practice
           ? "sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
           : "sticky bottom-0 z-10 lg:static",

@@ -543,11 +543,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                       : null;
 
   return (
-    <section
-      ref={bankTop}
-      data-question-bank
-      className="mx-auto w-full max-w-5xl space-y-6"
-    >
+    <section ref={bankTop} data-question-bank className="w-full space-y-6">
       {query.isPending ? (
         <>
           <PageHeader back={back} title={t("title")} />
@@ -649,7 +645,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                 query.data.posting_status === "pending" ? (
                 <span className="inline-flex h-10 items-center gap-2 text-sm font-medium">
                   <span
-                    className="t-success-check text-emerald-600 dark:text-emerald-400"
+                    className="t-success-check text-tone-mint"
                     data-state={sendForReview.isSuccess ? "in" : undefined}
                     style={sendForReview.isSuccess ? undefined : { opacity: 1 }}
                     aria-hidden
@@ -773,7 +769,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
 
             if (!bank.editable) return null;
             return (
-              <div className="space-y-4 rounded-xl border bg-card p-5 shadow-xs">
+              <div className="space-y-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
                 <div className="flex flex-wrap items-center justify-end gap-4">
                   {bank.editable && (
                     <form
@@ -972,7 +968,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                 </TooltipProvider>
 
                 {bank.editable && targetReached && target != null && (
-                  <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                  <p className="text-xs font-medium text-tone-mint">
                     {th("targetReachedHint", { current, target })}
                   </p>
                 )}
@@ -1024,7 +1020,10 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                 className="space-y-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 id="questions-heading" className="text-lg font-bold">
+                  <h2
+                    id="questions-heading"
+                    className="text-xl leading-tight font-bold"
+                  >
                     {t("list.title")}
                   </h2>
                   <div className="flex flex-wrap items-center gap-3">
@@ -1086,7 +1085,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                         query.data.questions.every((q) => q.saved_in_bank) && (
                           <Badge
                             variant="outline"
-                            className="gap-1.5 border-emerald-500/30 bg-emerald-500/12 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300"
+                            className="gap-1.5 border-tone-mint/25 bg-tone-mint-soft px-3 py-1 text-xs font-medium text-tone-mint"
                           >
                             <BookmarkCheck className="size-3.5" aria-hidden />
                             All {query.data.questions.length} questions saved in
@@ -1099,7 +1098,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                 {query.data.questions.length === 0 ? (
                   <div className="space-y-4">
                     {showWriteFirst && query.data.editable ? (
-                      <div className="rounded-xl border bg-card p-5">
+                      <div className="rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
                         <QuestionEditor
                           onDirtyChange={setAddDirty}
                           id="add-first-question"
@@ -1186,7 +1185,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                               onClick={() =>
                                 setPeekBankId(question.source_bank_question_id)
                               }
-                              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/12 px-2.5 py-0.5 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-500/25 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none dark:text-emerald-300"
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-tone-mint/25 bg-tone-mint-soft px-2.5 py-0.5 text-xs font-medium text-tone-mint transition-colors hover:bg-tone-mint-soft focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                             >
                               <BookmarkCheck className="size-3" aria-hidden />
                               {th("savedInBankBadge")}
@@ -1194,7 +1193,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                           ) : (
                             <Badge
                               variant="outline"
-                              className="gap-1 border-emerald-500/30 bg-emerald-500/12 text-xs font-medium text-emerald-700 dark:text-emerald-300"
+                              className="gap-1 border-tone-mint/25 bg-tone-mint-soft text-xs font-medium text-tone-mint"
                             >
                               <BookmarkCheck className="size-3" aria-hidden />
                               {th("savedInBankBadge")}
@@ -1307,9 +1306,9 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                               )}
                             </div>
                             {question.admin_comment?.trim() && (
-                              <div className="mt-2 ml-8 flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-500/[0.08] px-3 py-2 text-xs leading-relaxed text-amber-950 dark:text-amber-100">
+                              <div className="mt-2 ml-8 flex items-start gap-2 rounded-lg border border-tone-sun/25 bg-tone-sun-soft px-3 py-2 text-xs leading-relaxed text-tone-sun">
                                 <MessageSquareWarning
-                                  className="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-300"
+                                  className="mt-0.5 size-3.5 shrink-0 text-tone-sun"
                                   aria-hidden
                                 />
                                 <div className="min-w-0">
