@@ -287,7 +287,8 @@ export function PostingForm({
   const earlyStopMax = maxEarlyStopRun(coreQuestionCount, targetQuestions);
   // The bound follows "Total Interview Questions": re-check a typed run when the target changes.
   useEffect(() => {
-    if (getFieldState("early_stop_run").isTouched) void trigger("early_stop_run");
+    if (getFieldState("early_stop_run").isTouched)
+      void trigger("early_stop_run");
   }, [targetQuestions, getFieldState, trigger]);
   const textLength = runeLength(rawText.trim());
 

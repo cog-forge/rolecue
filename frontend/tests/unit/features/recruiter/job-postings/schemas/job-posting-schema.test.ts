@@ -535,9 +535,9 @@ describe("early stop", () => {
     expect(runIssues(withRun("21"))).toEqual([
       "Set the early stop to a whole number of questions from 1 to 20, or turn it off.",
     ]);
-    expect(
-      runIssues({ ...withRun("8"), target_question_count: "8" }),
-    ).toEqual([]);
+    expect(runIssues({ ...withRun("8"), target_question_count: "8" })).toEqual(
+      [],
+    );
     expect(
       runIssues({ ...withRun("9"), target_question_count: "8" }),
     ).toHaveLength(1);
