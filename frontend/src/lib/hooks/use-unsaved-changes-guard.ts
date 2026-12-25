@@ -25,9 +25,12 @@ export function useUnsavedChangesGuard(active: boolean) {
   });
   // Set once the Recruiter chose to leave, so the navigation that follows is not asked about.
   const released = useRef(false);
+  // Set once the page navigates away after saving. The form can report unsaved changes for one more render,
+  // and arming the guard then would push this page again and cancel that navigation.
+  const departing = useRef(false);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || departing.current) return;
     released.current = false;
     page.current = { href: window.location.href, state: window.history.state };
     pushGuardEntry(page.current);
@@ -102,6 +105,7 @@ export function useUnsavedChangesGuard(active: boolean) {
   const replaceAfterSave = useCallback(
     (href: string) => {
       released.current = true;
+      departing.current = true;
       setLeaving(null);
       if (isGuardEntry(window.history.state)) {
         const state = { ...window.history.state };
