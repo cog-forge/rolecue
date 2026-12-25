@@ -204,7 +204,7 @@ export function ProfileForm({
             </span>
           </div>
           <CardTitle>
-            <h2 className="text-lg font-semibold">{t("form.personalTitle")}</h2>
+            <h2 className="text-lg font-bold">{t("form.personalTitle")}</h2>
           </CardTitle>
           <CardDescription>{t("form.personalDescription")}</CardDescription>
         </CardHeader>
@@ -237,9 +237,7 @@ export function ProfileForm({
               </span>
             </div>
             <CardTitle>
-              <h2 className="text-lg font-semibold">
-                {t("form.companyTitle")}
-              </h2>
+              <h2 className="text-lg font-bold">{t("form.companyTitle")}</h2>
             </CardTitle>
             <CardDescription>{t("form.companyDescription")}</CardDescription>
           </CardHeader>

@@ -148,7 +148,7 @@ export function ReceivedApplications({
                 type="button"
                 size="sm"
                 variant="outline"
-                className="bg-background"
+                className="bg-card"
                 onClick={() => {
                   setCaughtUp(false);
                   pushUrl(href(filters));
@@ -162,7 +162,7 @@ export function ReceivedApplications({
                 type="button"
                 size="sm"
                 variant="outline"
-                className="bg-background"
+                className="bg-card"
                 onClick={() => {
                   setCaughtUp(false);
                   pushUrl(
@@ -181,7 +181,7 @@ export function ReceivedApplications({
                 type="button"
                 size="sm"
                 variant="outline"
-                className="bg-background"
+                className="bg-card"
                 onClick={() => {
                   setCaughtUp(false);
                   pushUrl(inboxHref(defaultApplicationFilters, requested));

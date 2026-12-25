@@ -41,7 +41,7 @@ export function InterviewHub() {
     <div className="mx-auto w-full max-w-5xl space-y-6 pb-6 sm:space-y-8">
       <header className="flex flex-col items-start justify-between gap-4 border-b pb-5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200 sm:flex-row sm:items-end sm:pb-6">
         <div className="space-y-1.5">
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+          <h1 className="text-3xl leading-tight font-extrabold sm:text-4xl sm:leading-tight">
             {t("title")}
           </h1>
           <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
@@ -85,7 +85,7 @@ function ResumeList({ sessions }: { sessions: UnfinishedPractice[] }) {
 
   return (
     <section aria-labelledby="resume-practice" className="space-y-3">
-      <h2 id="resume-practice" className="text-lg font-semibold">
+      <h2 id="resume-practice" className="text-lg font-bold">
         {t("title")}
       </h2>
       <p className="text-sm text-muted-foreground">{t("note")}</p>
@@ -105,9 +105,7 @@ function ResumeList({ sessions }: { sessions: UnfinishedPractice[] }) {
               className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5"
             >
               <div className="min-w-0 flex-1 space-y-2">
-                <h3 className="font-semibold [overflow-wrap:anywhere]">
-                  {title}
-                </h3>
+                <h3 className="font-bold [overflow-wrap:anywhere]">{title}</h3>
                 <p className="text-sm text-muted-foreground">
                   <PracticeProgress session={session} />
                 </p>
@@ -158,7 +156,7 @@ function QuickStart({
     <section aria-labelledby="practice-shortcuts" className="min-w-0 space-y-4">
       <h2
         id="practice-shortcuts"
-        className="flex min-h-11 items-center text-lg font-semibold tracking-tight"
+        className="flex min-h-11 items-center text-lg font-bold"
       >
         {t("profiles.title")}
       </h2>
@@ -182,12 +180,12 @@ function QuickStart({
       ) : first ? (
         <>
           <CometCard rotateDepth={5} translateDepth={3}>
-            <div className="space-y-5 rounded-2xl border border-(--rolecue-on-dark)/10 bg-(--rolecue-surface-dark) p-5 text-(--rolecue-on-dark) shadow-sm sm:p-6">
+            <div className="space-y-5 rounded-3xl bg-hero p-5 text-hero-foreground shadow-card sm:p-6">
               <div className="space-y-1.5">
-                <h3 className="text-2xl font-semibold tracking-tight text-pretty [overflow-wrap:anywhere]">
+                <h3 className="text-3xl leading-tight font-bold text-pretty [overflow-wrap:anywhere]">
                   {first.title}
                 </h3>
-                <p className="text-sm text-(--rolecue-on-dark-muted)">
+                <p className="text-sm text-hero-muted">
                   {seniority(first.seniorityLevel ?? "notSet")}
                 </p>
               </div>
@@ -195,7 +193,7 @@ function QuickStart({
                 href={interviewerHref(first)}
                 aria-label={t("profiles.startLabel", { title: first.title })}
                 label={t("profiles.startInterview")}
-                className="bg-(--rolecue-on-dark) text-(--rolecue-surface-dark) hover:bg-(--rolecue-on-dark-muted) focus-visible:ring-(--rolecue-on-dark)/70"
+                className="h-11"
               />
             </div>
           </CometCard>

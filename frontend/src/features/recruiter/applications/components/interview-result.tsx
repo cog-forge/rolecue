@@ -159,7 +159,7 @@ export function InterviewResult({
             </p>
             <Button
               variant="outline"
-              className="h-11 bg-background"
+              className="h-11 bg-card"
               disabled={isRefreshing}
               aria-busy={isRefreshing}
               onClick={onRefresh}
@@ -238,7 +238,7 @@ function EvaluationBreakdown({
           <p className="text-muted-foreground">{t("noBreakdownYet")}</p>
           <Button
             variant="outline"
-            className="h-11 bg-background"
+            className="h-11 bg-card"
             disabled={query.isFetching}
             onClick={() => void query.refetch()}
           >

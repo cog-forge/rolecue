@@ -133,7 +133,7 @@ export function CandidateGoalInsightsPanel({
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Target className="size-4 text-primary" aria-hidden />
-            <h2 className="text-lg font-semibold tracking-tight">
+            <h2 className="text-lg font-bold">
               Practice Goal &amp; Personal Improvement
             </h2>
             <Badge
@@ -210,7 +210,7 @@ export function CandidateGoalInsightsPanel({
                       className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                         selected
                           ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border bg-background text-foreground hover:bg-muted"
+                          : "border-border bg-card text-foreground hover:bg-muted"
                       }`}
                     >
                       {topic.title}
@@ -303,7 +303,7 @@ export function CandidateGoalInsightsPanel({
       {/* Actionable Recommendations */}
       {data.recommendations.length > 0 && (
         <div className="space-y-2.5">
-          <h3 className="flex items-center gap-1.5 text-lg font-semibold text-foreground">
+          <h3 className="flex items-center gap-1.5 text-lg font-bold text-foreground">
             <Sparkles className="size-3.5" aria-hidden />
             Next Best Actions
           </h3>
@@ -311,7 +311,7 @@ export function CandidateGoalInsightsPanel({
             {data.recommendations.map((rec) => (
               <div
                 key={rec.code}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-background p-3.5"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-3.5"
               >
                 <div className="flex items-start gap-2.5">
                   {rec.severity === "warning" ? (
@@ -372,7 +372,7 @@ export function CandidateGoalInsightsPanel({
       {/* Difficulty Breakdown (Tier 1+) */}
       {data.tier >= 1 && data.difficulty_breakdown.length > 0 && (
         <div className="space-y-2">
-          <h3 className="text-lg font-semibold text-foreground">
+          <h3 className="text-lg font-bold text-foreground">
             Performance by Difficulty
           </h3>
           <div className="grid gap-2.5 sm:grid-cols-3">
@@ -404,7 +404,7 @@ export function CandidateGoalInsightsPanel({
       {/* Question Types Breakdown (Tier 1+) */}
       {data.tier >= 1 && data.question_types.length > 0 && (
         <div className="space-y-2">
-          <h3 className="text-lg font-semibold text-foreground">
+          <h3 className="text-lg font-bold text-foreground">
             Performance by Question Type
           </h3>
           <div className="grid gap-2.5 sm:grid-cols-3">
@@ -444,7 +444,7 @@ export function CandidateGoalInsightsPanel({
             {data.follow_up_recovery && (
               <div className="space-y-2 rounded-2xl border bg-muted/20 p-4 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-semibold tracking-wide text-muted-foreground uppercase">
+                  <h3 className="font-bold tracking-wide text-muted-foreground uppercase">
                     Follow-up Recovery Rate
                   </h3>
                   <Badge variant="outline" className="capitalize">
@@ -472,14 +472,14 @@ export function CandidateGoalInsightsPanel({
             {Array.isArray(data.zero_point_traps) &&
               data.zero_point_traps.length > 0 && (
                 <div className="space-y-2 rounded-2xl border bg-muted/20 p-4 text-xs">
-                  <h3 className="font-semibold tracking-wide text-muted-foreground uppercase">
+                  <h3 className="font-bold tracking-wide text-muted-foreground uppercase">
                     Recurring Rubric Traps (n ≥ 5)
                   </h3>
                   <div className="space-y-1.5">
                     {data.zero_point_traps.map((trap) => (
                       <div
                         key={`${trap.metric_name}-${trap.criterion_name}`}
-                        className="flex items-center justify-between gap-2 rounded-lg border bg-background px-3 py-1.5"
+                        className="flex items-center justify-between gap-2 rounded-lg border bg-card px-3 py-1.5"
                       >
                         <div className="min-w-0">
                           <p className="truncate font-medium">
@@ -509,7 +509,7 @@ export function CandidateGoalInsightsPanel({
       {/* Tier 2 Reflex & Fluency Profile */}
       {data.tier >= 2 && data.reflex && (
         <div className="space-y-2 rounded-2xl border bg-muted/20 p-4">
-          <h3 className="flex items-center gap-1.5 text-lg font-semibold text-foreground">
+          <h3 className="flex items-center gap-1.5 text-lg font-bold text-foreground">
             <Clock className="size-3.5" aria-hidden />
             Reflex &amp; Spoken Delivery (Median P50)
           </h3>
@@ -594,7 +594,7 @@ function CandidateTier2Charts({
     <div className="grid gap-4 lg:grid-cols-2">
       {trendData.length >= 2 && (
         <div className="space-y-2 rounded-2xl border bg-muted/15 p-4">
-          <h3 className="text-lg font-semibold text-foreground">
+          <h3 className="text-lg font-bold text-foreground">
             Metric Progress Trend
           </h3>
           <div className="h-52 w-full">
@@ -622,7 +622,7 @@ function CandidateTier2Charts({
 
       {scatterData.length >= 3 && (
         <div className="space-y-2 rounded-2xl border bg-muted/15 p-4">
-          <h3 className="text-lg font-semibold text-foreground">
+          <h3 className="text-lg font-bold text-foreground">
             Score vs Thinking Time (Quadrants: 15s × 70 pts)
           </h3>
           <div className="h-52 w-full">

@@ -208,7 +208,7 @@ export function JobBoard() {
               <Skeleton key={i} className="h-28 rounded-xl" />
             ))}
           </div>
-          <div className="hidden space-y-4 rounded-xl border p-6 lg:block">
+          <div className="hidden space-y-4 rounded-xl border p-6 lg:block bg-card">
             <Skeleton className="h-8 w-2/3" />
             <Skeleton className="h-4 w-1/2" />
             <Skeleton className="h-11 w-44 rounded-2xl" />
@@ -283,7 +283,7 @@ export function JobBoard() {
                 aria-label={t("list", counts)}
                 aria-busy={switching}
                 className={cn(
-                  "divide-y rounded-xl border transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none",
+                  "divide-y rounded-xl border transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none bg-card",
                   switching && "opacity-60",
                 )}
               >
@@ -320,7 +320,7 @@ export function JobBoard() {
             {selected && (
               <aside
                 aria-label={t("selected")}
-                className="hidden rounded-xl border p-6 lg:sticky lg:top-6 lg:block lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto"
+                className="hidden rounded-xl border p-6 lg:sticky lg:top-6 lg:block lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto bg-card"
               >
                 <MotionPresenceSwap swapKey={selected} y={6}>
                   <JobPostingDetail id={selected} variant="panel" />
@@ -363,7 +363,7 @@ function PostingCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">
+          <h2 className="text-lg font-bold [overflow-wrap:anywhere]">
             {/* The stretched link makes the whole card clickable with one tab stop. On wide screens a
                 plain click opens the posting beside the list; below that it opens the posting page. */}
             <Link
@@ -605,7 +605,7 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
           <SelectTrigger
             aria-label={t("level.label")}
             className={cn(
-              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-background text-xs font-medium data-[size=default]:h-9",
+              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-card text-xs font-medium data-[size=default]:h-9",
               filters.level &&
                 "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
             )}
@@ -631,7 +631,7 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
           <SelectTrigger
             aria-label={t("type.label")}
             className={cn(
-              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-background text-xs font-medium data-[size=default]:h-9",
+              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-card text-xs font-medium data-[size=default]:h-9",
               filters.type &&
                 "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
             )}
@@ -657,7 +657,7 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
           <SelectTrigger
             aria-label={t("salary.label")}
             className={cn(
-              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-background text-xs font-medium data-[size=default]:h-9",
+              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-card text-xs font-medium data-[size=default]:h-9",
               filters.minSalary &&
                 "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
             )}
@@ -686,7 +686,7 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
           <SelectTrigger
             aria-label={t("posted.label")}
             className={cn(
-              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-background text-xs font-medium data-[size=default]:h-9",
+              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-card text-xs font-medium data-[size=default]:h-9",
               filters.posted &&
                 "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
             )}
@@ -712,7 +712,7 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
           <SelectTrigger
             aria-label={t("sort.label")}
             className={cn(
-              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-background text-xs font-medium data-[size=default]:h-9",
+              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-card text-xs font-medium data-[size=default]:h-9",
               filters.sort &&
                 filters.sort !== "newest" &&
                 "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",

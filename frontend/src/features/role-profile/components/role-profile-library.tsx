@@ -189,7 +189,7 @@ export function RoleProfileLibrary() {
         <div className="space-y-2">
           <h1
             id="role-profile-heading"
-            className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
+            className="text-3xl leading-tight font-extrabold text-balance sm:text-4xl sm:leading-tight"
           >
             {t("library.heading")}
           </h1>

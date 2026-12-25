@@ -21,6 +21,7 @@ import {
 import { SlidingTabs } from "@/components/ui/sliding-tabs";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import type { RecruiterOverview } from "../schemas/overview-schema";
+import { subjectTone } from "@/lib/tone";
 import { OverviewCard } from "./overview-card";
 
 const modes = ["applications", "interviews"] as const;
@@ -70,6 +71,8 @@ export function ActivityCard({
     <OverviewCard
       id="recruiter-activity"
       title={t("title")}
+      icon={Activity}
+      iconTone={subjectTone.practice}
       description={activity.bucket_days === 7 ? t("weekly") : t("daily")}
       className={className}
       action={

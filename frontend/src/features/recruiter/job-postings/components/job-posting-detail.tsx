@@ -480,7 +480,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
       {(nextStepText || action || inReview) && (
         <div
           className={cn(
-            "flex flex-col gap-3 rounded-xl border px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5",
+            "flex flex-col gap-3 rounded-xl border px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5 bg-card",
             spotlightTone,
           )}
         >
@@ -589,7 +589,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
           className="rounded-xl border-destructive/40 bg-destructive/[0.06] p-4 sm:p-5"
         >
           {posting.reject_reason && (
-            <blockquote className="mt-1.5 rounded-lg border-l-2 border-destructive bg-background/80 px-3.5 py-2.5 text-sm leading-relaxed font-medium text-foreground [overflow-wrap:anywhere]">
+            <blockquote className="mt-1.5 rounded-lg border-l-2 border-destructive bg-card/80 px-3.5 py-2.5 text-sm leading-relaxed font-medium text-foreground [overflow-wrap:anywhere]">
               “{posting.reject_reason}”
             </blockquote>
           )}
@@ -967,7 +967,7 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
         {/* Requirements as Scannable Grouped Skill Chips */}
         <section className="space-y-4 rounded-xl border bg-card p-5 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-bold tracking-tight text-foreground">
+            <h2 className="text-lg font-bold text-foreground">
               {t("requirements.title")}
             </h2>
             <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
@@ -1017,7 +1017,7 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
         {/* Job Description — Collapsible Document Card */}
         <section className="space-y-3 rounded-xl border bg-card p-5 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="inline-flex items-center gap-2 text-lg font-bold tracking-tight text-foreground">
+            <h2 className="inline-flex items-center gap-2 text-lg font-bold text-foreground">
               <FileText className="size-4 text-muted-foreground" aria-hidden />
               {t("jobDescription.title")}
             </h2>
@@ -1071,7 +1071,7 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
         <PostingApplications posting={posting} />
 
         <section className="space-y-3 rounded-xl border bg-card p-4 shadow-xs">
-          <h2 className="text-lg font-semibold text-foreground">
+          <h2 className="text-lg font-bold text-foreground">
             AI Interview Setup
           </h2>
 

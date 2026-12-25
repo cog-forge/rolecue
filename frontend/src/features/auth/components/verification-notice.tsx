@@ -57,7 +57,7 @@ export function VerificationNotice({
         <RoleCueMark className="mx-auto size-24 object-contain" />
         <h1
           id="verification-title"
-          className="mt-4 text-2xl font-semibold tracking-tight"
+          className="mt-4 text-3xl leading-tight font-extrabold"
         >
           {t("heading")}
         </h1>
@@ -86,7 +86,7 @@ export function VerificationNotice({
           </div>
         )}
         <Button
-          className="mt-6 h-11 w-full rounded-xl"
+          className="mt-6 h-11 w-full "
           onClick={() => void send()}
           disabled={sending}
           aria-busy={sending}

@@ -166,8 +166,8 @@ export function SlidingTabs({
                   transition={reducedMotion ? { duration: 0 } : indicatorSpring}
                   className={
                     pill
-                      ? "pointer-events-none absolute inset-0 -z-10 rounded-md border border-transparent bg-background shadow-sm dark:border-input dark:bg-input/30"
-                      : "pointer-events-none absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-workspace-accent"
+                      ? "pointer-events-none absolute inset-0 -z-10 rounded-full border border-transparent bg-card shadow-sm shadow-brand-deep/10 dark:border-input dark:bg-input/30"
+                      : "pointer-events-none absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-workspace-accent"
                   }
                 />
               )}

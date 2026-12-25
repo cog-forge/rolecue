@@ -29,9 +29,7 @@ export function RoadmapGantt({ roadmap }: { roadmap: Roadmap }) {
     <div className="overflow-hidden rounded-xl border bg-card">
       <div className="flex flex-wrap items-start justify-between gap-5 border-b p-5 sm:p-6">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight">
-            {t("mapTitle")}
-          </h2>
+          <h2 className="text-xl font-bold">{t("mapTitle")}</h2>
           <p className="mt-2 max-w-xl text-sm text-muted-foreground">
             {t("mapDescription")}
           </p>
@@ -160,7 +158,7 @@ export function RoadmapGantt({ roadmap }: { roadmap: Roadmap }) {
             data-open="true"
             key={selected.id}
           >
-            <h3 className="text-lg leading-snug font-semibold [overflow-wrap:anywhere]">
+            <h3 className="text-lg leading-snug font-bold [overflow-wrap:anywhere]">
               {selected.title}
             </h3>
             <TopicStatus item={selected} />

@@ -133,10 +133,7 @@ export function TransactionHistory({
   return (
     <section aria-labelledby={`${id}-heading`} className="min-w-0 space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h2
-          id={`${id}-heading`}
-          className="text-xl font-semibold tracking-tight"
-        >
+        <h2 id={`${id}-heading`} className="text-xl font-bold">
           {t("title")}
         </h2>
         <div className="flex flex-wrap items-start gap-2">

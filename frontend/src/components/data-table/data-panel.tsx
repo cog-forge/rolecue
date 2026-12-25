@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { IconTile } from "@/components/ui/icon-tile";
 import { cn } from "@/lib/utils";
 import type { DataTableColumn } from "./data-table";
 
@@ -55,14 +56,12 @@ export function DataPanel({
             description ? "items-start" : "items-center",
           )}
         >
-          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-workspace-accent/10 text-workspace-accent">
-            <Icon className="size-4" aria-hidden />
-          </span>
+          <IconTile icon={Icon} />
           <div className="flex min-w-0 flex-col gap-1">
             <p
               role="status"
               aria-live="polite"
-              className="text-lg font-semibold tracking-[-0.01em]"
+              className="font-heading text-xl leading-tight font-bold"
             >
               {summary}
             </p>
@@ -112,7 +111,7 @@ export function PanelTable<T>({
   return (
     <div
       className={cn(
-        "min-w-0 overflow-hidden rounded-xl border border-border",
+        "min-w-0 overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70",
         className,
       )}
     >
@@ -120,14 +119,14 @@ export function PanelTable<T>({
         aria-label={label}
         className={cn("min-w-160 text-left", tableClassName)}
       >
-        <TableHeader className="bg-muted/40">
+        <TableHeader className="bg-muted">
           <TableRow className="hover:bg-transparent">
             {columns.map((column) => (
               <TableHead
                 key={column.id}
                 scope="col"
                 className={cn(
-                  "h-10 px-4 text-xs font-medium text-muted-foreground",
+                  "h-10 px-4 text-xs font-semibold text-muted-foreground",
                   column.headerClassName,
                 )}
               >
@@ -231,7 +230,7 @@ export function PanelPagination({
               max={pages}
               step={1}
               inputMode="numeric"
-              className="h-10 w-20 [appearance:textfield] bg-background text-center text-sm shadow-none [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none"
+              className="h-10 w-20 [appearance:textfield] text-center text-sm shadow-none [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none"
               value={jump}
               disabled={disabled}
               onChange={(event) => setJump(event.target.value)}

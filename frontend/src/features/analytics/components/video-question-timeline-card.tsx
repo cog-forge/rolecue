@@ -45,9 +45,7 @@ export function VideoQuestionTimelineCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Film className="size-4 text-primary" aria-hidden />
-          <h3 className="text-lg font-semibold">
-            Question-Aligned Video Timeline
-          </h3>
+          <h3 className="text-lg font-bold">Question-Aligned Video Timeline</h3>
           {!data.clock_exact && (
             <Badge variant="outline" className="text-[10px]">
               Estimated timestamps
@@ -59,7 +57,7 @@ export function VideoQuestionTimelineCard({
         </span>
       </div>
 
-      <div className="divide-y rounded-xl border text-xs">
+      <div className="divide-y rounded-xl border text-xs bg-card">
         {data.chapters.map((ch) => (
           <div key={ch.question_number} className="space-y-2 px-3.5 py-2.5">
             <div className="flex flex-wrap items-center gap-2">

@@ -298,7 +298,7 @@ export function VoicePicker({
                   id={`${ids}-${voice.id}`}
                   value={voice.id}
                   aria-label={voice.name}
-                  className="z-10 bg-background data-checked:border-workspace-accent data-checked:bg-workspace-accent dark:data-checked:bg-workspace-accent"
+                  className="z-10 bg-card data-checked:border-workspace-accent data-checked:bg-workspace-accent dark:data-checked:bg-workspace-accent"
                 />
                 <label
                   htmlFor={`${ids}-${voice.id}`}

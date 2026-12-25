@@ -364,7 +364,7 @@ export function RubricLibrary({
         </>
       ) : (
         <>
-          <Card className="gap-0 rounded-xl py-0 [--card-spacing:--spacing(5)]">
+          <Card className="gap-0 py-0 [--card-spacing:--spacing(5)]">
             <CardHeader className="flex flex-wrap items-center justify-between gap-4 border-b bg-muted/30 py-4 sm:flex-row">
               {role === "recruiter" ? (
                 <SlidingTabs
@@ -391,12 +391,12 @@ export function RubricLibrary({
                   triggerClassName="h-9"
                 />
               ) : (
-                <h2 className="font-semibold">{t("system")}</h2>
+                <h2 className="font-bold">{t("system")}</h2>
               )}
               {list.data && (
                 <Badge
                   variant="outline"
-                  className="border-border bg-background px-3 py-1 text-muted-foreground tabular-nums"
+                  className="border-border bg-card px-3 py-1 text-muted-foreground tabular-nums"
                 >
                   {t("count", { count: list.data.pagination.total })}
                 </Badge>
@@ -427,7 +427,7 @@ export function RubricLibrary({
                   >
                     <SelectTrigger
                       aria-label={t("status")}
-                      className="h-11 w-full bg-background data-[size=default]:h-11 sm:w-auto sm:min-w-40"
+                      className="h-11 w-full bg-card data-[size=default]:h-11 sm:w-auto sm:min-w-40"
                     >
                       <SelectValue />
                     </SelectTrigger>

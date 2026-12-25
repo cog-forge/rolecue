@@ -270,7 +270,7 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
           <p className="text-xs font-semibold tracking-widest text-brand-primary-ink uppercase">
             {t("header.eyebrow")}
           </p>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-tight">
+          <h1 className="text-3xl leading-tight font-extrabold sm:text-4xl sm:leading-tight">
             {t("header.title")}
           </h1>
           <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
@@ -390,7 +390,7 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
               <h2
                 ref={stageHeading}
                 tabIndex={-1}
-                className="text-xl font-semibold break-words tracking-tight outline-none"
+                className="text-xl font-bold break-words outline-none"
               >
                 {t("creating.title", { name: metadata?.name ?? "" })}
               </h2>
@@ -468,7 +468,7 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
                 </div>
               </dl>
               <div className="space-y-2 border-t pt-5">
-                <h3 className="text-lg font-semibold">
+                <h3 className="text-lg font-bold">
                   {t("creating.beforeTitle")}
                 </h3>
                 <p className="text-xs leading-relaxed text-muted-foreground">
@@ -476,7 +476,7 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
                 </p>
               </div>
               <div className="space-y-2 border-t pt-5">
-                <h3 className="text-lg font-semibold">
+                <h3 className="text-lg font-bold">
                   {t("creating.finalTitle")}
                 </h3>
                 <p className="text-xs leading-relaxed text-muted-foreground">
@@ -503,7 +503,7 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
           <h2
             ref={stageHeading}
             tabIndex={-1}
-            className="t-shimmer text-2xl font-semibold tracking-tight outline-none"
+            className="t-shimmer text-2xl font-bold outline-none"
             data-text={t("processing.title")}
             aria-label={t("processing.title")}
           >
@@ -533,7 +533,7 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
             <h2
               ref={stageHeading}
               tabIndex={-1}
-              className="text-2xl font-semibold break-words tracking-tight outline-none"
+              className="text-2xl font-bold break-words outline-none"
             >
               {t("success.title", { name: saved.name })}
             </h2>
@@ -575,7 +575,7 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
           <h2
             ref={stageHeading}
             tabIndex={-1}
-            className="text-xl font-semibold outline-none"
+            className="text-xl font-bold outline-none"
           >
             {t("unknown.title")}
           </h2>

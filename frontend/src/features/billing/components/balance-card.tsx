@@ -26,7 +26,7 @@ export function BalanceCard({
   const fmt = useFormatters();
   const t = useTranslations("candidate.billing.balanceCard");
   return (
-    <Card className="relative overflow-hidden rounded-xl border-border/80 bg-card shadow-none">
+    <Card className="relative overflow-hidden border-border/80 bg-card">
       <CardContent className="p-6 md:p-8">
         <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div className="space-y-3">
@@ -70,7 +70,7 @@ export function BalanceCard({
             ) : (
               <div className="space-y-1">
                 <div className="flex items-baseline gap-2.5">
-                  <span className="text-4xl font-semibold tracking-tight text-foreground tabular-nums md:text-5xl">
+                  <span className="text-4xl font-heading font-extrabold text-foreground tabular-nums md:text-5xl">
                     {wallet?.balance === undefined
                       ? 0
                       : fmt.coinAmount(wallet.balance)}

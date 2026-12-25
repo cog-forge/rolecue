@@ -440,7 +440,7 @@ function AdvancedPane({
                     ),
                   )
                 }
-                className="h-8 rounded-md border bg-background px-2 text-sm"
+                className="h-8 rounded-md border bg-card px-2 text-sm"
               >
                 {fields.map((f) => (
                   <option key={f.key} value={f.key}>

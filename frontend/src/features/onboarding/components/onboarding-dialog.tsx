@@ -229,7 +229,7 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
                                 "grid size-5 place-items-center rounded-full border",
                                 checked
                                   ? "border-primary bg-primary text-primary-foreground"
-                                  : "border-border bg-background",
+                                  : "border-border bg-card",
                               )}
                             >
                               {checked && <Check className="size-3" />}
@@ -268,7 +268,7 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
                     size="lg"
                     disabled={!role || choose.isPending}
                     aria-busy={choose.isPending}
-                    className="h-11 w-full rounded-xl text-sm font-semibold"
+                    className="h-11 w-full text-sm font-semibold"
                   >
                     {choose.isPending ? (
                       <LoaderCircle

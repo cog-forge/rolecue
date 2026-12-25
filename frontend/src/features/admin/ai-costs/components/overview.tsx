@@ -70,9 +70,7 @@ function ForecastCard({
   const forecast = query.data;
   const canProject = hasCalls && forecast?.state !== "missing_price";
   return (
-    <Card className="min-w-0 gap-3 border-t-4 border-t-amber-500">
-      {" "}
-      {/* gate-ignore: semantic panel hue */}
+    <Card className="min-w-0 gap-3">
       <CardHeader>
         <SectionHeading
           icon={Activity}
@@ -153,9 +151,7 @@ function ThresholdCard({ currency }: { currency: Currency }) {
     ? (Number(data.month_total_usd) / Number(data.usd)) * 100
     : 0;
   return (
-    <Card className="min-w-0 gap-3 border-t-4 border-t-violet-500">
-      {" "}
-      {/* gate-ignore: semantic panel hue */}
+    <Card className="min-w-0 gap-3">
       <CardHeader>
         <SectionHeading
           icon={Bell}
@@ -325,9 +321,7 @@ export function Overview({
   return (
     <div className="grid min-w-0 gap-4 sm:gap-5">
       <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <Card className="min-w-0 gap-3 border-t-4 border-t-sky-500 sm:col-span-2 xl:col-span-1">
-          {" "}
-          {/* gate-ignore: semantic panel hue */}
+        <Card className="min-w-0 gap-3 sm:col-span-2 xl:col-span-1">
           <CardHeader>
             <SectionHeading
               icon={Wallet}

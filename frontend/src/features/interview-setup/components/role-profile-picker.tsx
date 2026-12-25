@@ -198,7 +198,7 @@ export function RoleProfilePicker({
       )}
 
       <div className="space-y-3">
-        <h2 id={headingId} className="text-lg font-semibold">
+        <h2 id={headingId} className="text-lg font-bold">
           {t("roleProfile.listLabel")}
         </h2>
         <RadioGroup

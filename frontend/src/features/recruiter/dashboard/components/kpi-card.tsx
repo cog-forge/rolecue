@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { accentBar } from "@/lib/accent";
+import type { LucideIcon } from "lucide-react";
+import { IconTile, type IconTileTone } from "@/components/ui/icon-tile";
 import type { Change } from "../utils/compare";
 import { CountUp } from "./count-up";
 import { Delta } from "./delta";
@@ -12,6 +13,8 @@ import { Delta } from "./delta";
 // One headline figure: a label, the number counting up and how it moved against the previous period.
 export function KpiCard({
   label,
+  icon,
+  iconTone,
   value,
   format,
   change,
@@ -22,6 +25,9 @@ export function KpiCard({
   footer,
 }: {
   label: string;
+  icon: LucideIcon;
+  /** The pastel of the subject, from lib/tone.ts. */
+  iconTone: IconTileTone;
   value: number | null;
   format: (value: number) => string;
   change?: Change;
@@ -35,14 +41,16 @@ export function KpiCard({
   const frame = (
     <Card
       className={cn(
-        "h-full gap-3 rounded-xl py-4 shadow-none [--card-spacing:--spacing(5)]",
-        accentBar(label),
-        href && "transition-colors hover:bg-muted/40",
+        "h-full gap-3 rounded-3xl py-5 [--card-spacing:--spacing(5)]",
+        href && "transition-shadow hover:ring-2 hover:ring-primary/40",
       )}
     >
-      <div className="space-y-2 px-(--card-spacing)">
-        <p className="text-sm text-muted-foreground">{label}</p>
-        <p className="text-3xl font-semibold tracking-tight tabular-nums">
+      <div className="space-y-3 px-(--card-spacing)">
+        <p className="flex items-center gap-3 text-sm leading-tight font-semibold text-muted-foreground">
+          <IconTile icon={icon} tone={iconTone} />
+          <span>{label}</span>
+        </p>
+        <p className="font-heading text-4xl leading-none font-extrabold tabular-nums">
           {value === null ? (
             <span aria-hidden="true">–</span>
           ) : (
@@ -63,7 +71,7 @@ export function KpiCard({
     <Link
       href={href}
       className={cn(
-        "block min-w-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        "block min-w-0 rounded-3xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
         className,
       )}
     >

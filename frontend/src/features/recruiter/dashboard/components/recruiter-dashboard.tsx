@@ -7,12 +7,14 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { BriefcaseBusiness, FileText, Gauge, Mic } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { CapacityNotice } from "@/features/recruiter/question-bank-v2/components/capacity-notice";
 import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { subjectTone } from "@/lib/tone";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import {
@@ -211,6 +213,8 @@ export function RecruiterDashboard() {
               <KpiCard
                 className="md:col-span-3 xl:col-span-3"
                 label={t("kpi.received")}
+                icon={FileText}
+                iconTone={subjectTone.application}
                 value={data.applications.received_in_window}
                 format={fmt.number}
                 change={percentChange(
@@ -225,6 +229,8 @@ export function RecruiterDashboard() {
               <KpiCard
                 className="md:col-span-3 xl:col-span-3"
                 label={t("kpi.completed")}
+                icon={Mic}
+                iconTone={subjectTone.practice}
                 value={data.interviews.completed_in_window}
                 format={fmt.number}
                 change={percentChange(
@@ -238,6 +244,8 @@ export function RecruiterDashboard() {
               <KpiCard
                 className="md:col-span-3 xl:col-span-3"
                 label={t("kpi.score")}
+                icon={Gauge}
+                iconTone={subjectTone.score}
                 value={data.interviews.average_score}
                 format={oneDecimal}
                 change={pointChange(
@@ -258,6 +266,8 @@ export function RecruiterDashboard() {
               <KpiCard
                 className="md:col-span-3 xl:col-span-3"
                 label={t("kpi.live")}
+                icon={BriefcaseBusiness}
+                iconTone={subjectTone.role}
                 value={live.isSuccess ? live.data.count : null}
                 format={fmt.number}
                 comparison={
@@ -273,7 +283,7 @@ export function RecruiterDashboard() {
               {Array.from({ length: 4 }, (_, i) => (
                 <Skeleton
                   key={i}
-                  className="h-36 rounded-xl md:col-span-3 xl:col-span-3"
+                  className="h-40 rounded-3xl md:col-span-3 xl:col-span-3"
                 />
               ))}
             </>
@@ -295,7 +305,7 @@ export function RecruiterDashboard() {
               />
             </div>
           ) : (
-            <Skeleton className="h-80 rounded-xl md:col-span-6 xl:col-span-8 xl:col-start-1" />
+            <Skeleton className="h-80 rounded-3xl md:col-span-6 xl:col-span-8 xl:col-start-1" />
           )}
           {/* Slot 3: what needs the Recruiter. It stays mounted while the figures load or fail. */}
           <AttentionCard

@@ -46,7 +46,7 @@ export function VoiceDetails({
       <div className="flex items-center gap-3">
         <UserAvatar id={voice.id} name={voice.name} className="size-16" />
         <div className="min-w-0 space-y-1">
-          <h2 className="text-lg leading-tight font-semibold [overflow-wrap:anywhere]">
+          <h2 className="text-lg leading-tight font-bold [overflow-wrap:anywhere]">
             {voice.name}
           </h2>
           <VoiceStatus active={voice.is_active} />

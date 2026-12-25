@@ -113,7 +113,7 @@ export function ApplicationFilters({
           {filters.statuses.map((status) => (
             <span
               key={status}
-              className="inline-flex items-center gap-2 rounded-full border border-brand-primary/40 bg-background py-1 pr-1.5 pl-3 text-sm shadow-sm"
+              className="inline-flex items-center gap-2 rounded-full border border-brand-primary/40 bg-card py-1 pr-1.5 pl-3 text-sm shadow-sm"
             >
               {tStatus(status)}
               <button

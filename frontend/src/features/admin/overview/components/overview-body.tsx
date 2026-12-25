@@ -3,17 +3,19 @@ import {
   ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
+  BriefcaseBusiness,
   ClipboardCheck,
   FileText,
   LockKeyhole,
   UsersRound,
+  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { InfoTip } from "@/components/ui/info-tip";
-import { accentBar } from "@/lib/accent";
-import { cn } from "@/lib/utils";
+import { IconTile, type IconTileTone } from "@/components/ui/icon-tile";
+import { subjectTone } from "@/lib/tone";
 import { AiCostAlertBanner } from "@/features/admin/ai-costs/components/ai-cost-alert-banner";
 import { routes } from "@/config/routes";
 import { useFormatters } from "@/lib/i18n/use-formatters";
@@ -52,12 +54,16 @@ function MetricChange({
 
 function StatusBreakdown({
   title,
+  icon,
+  iconTone,
   description,
   rows,
   href,
   linkLabel,
 }: {
   title: string;
+  icon: LucideIcon;
+  iconTone: IconTileTone;
   description: string;
   rows: { label: string; count: number }[];
   href?: string;
@@ -70,14 +76,12 @@ function StatusBreakdown({
     <Card
       role="region"
       aria-label={title}
-      className={cn(
-        "min-w-0 gap-4 px-4 sm:px-6 xl:col-span-6",
-        accentBar(title),
-      )}
+      className="min-w-0 gap-4 rounded-3xl px-4 py-6 sm:px-6 xl:col-span-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-x-3">
-        <div className="flex items-center gap-1.5 pt-1">
-          <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+        <div className="flex items-center gap-3">
+          <IconTile icon={icon} tone={iconTone} />
+          <h2 className="text-xl leading-tight font-bold">{title}</h2>
           <InfoTip label={title}>{description}</InfoTip>
         </div>
         {href && (
@@ -97,17 +101,17 @@ function StatusBreakdown({
         {rows.map(({ label, count }) => (
           <div
             key={label}
-            className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 pb-3"
+            className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 pb-4"
           >
             <dt className="text-sm text-muted-foreground">{label}</dt>
             <dd className="text-sm font-medium tabular-nums">
               {fmt.number(count)}
               <span
                 aria-hidden
-                className="absolute inset-x-0 bottom-0 block h-1.5 overflow-hidden rounded-full bg-muted"
+                className="absolute inset-x-0 bottom-0 block h-2 overflow-hidden rounded-full bg-secondary dark:bg-muted"
               >
                 <span
-                  className="block h-full rounded-full bg-rolecue-brand/65 transition-[width] duration-500 ease-(--ease-smooth-out) motion-reduce:transition-none"
+                  className="block h-full rounded-full bg-brand-primary transition-[width] duration-500 ease-(--ease-smooth-out) motion-reduce:transition-none"
                   style={{ width: `${total ? (count / total) * 100 : 0}%` }}
                 />
               </span>
@@ -140,12 +144,14 @@ export function OverviewBody({ overview }: { overview: Overview }) {
       value: accounts.new_in_window,
       previous: accounts.new_in_previous_window,
       icon: UsersRound,
+      tone: subjectTone.people,
     },
     {
       label: t("metrics.newApplications"),
       value: applications.submitted_in_window,
       previous: applications.submitted_in_previous_window,
       icon: FileText,
+      tone: subjectTone.application,
     },
     {
       label: t("metrics.interviewsStarted"),
@@ -154,6 +160,7 @@ export function OverviewBody({ overview }: { overview: Overview }) {
         interviews.recruitment_started_in_window,
       previous: previousStarts,
       icon: Activity,
+      tone: subjectTone.practice,
     },
   ];
   const operations = [
@@ -188,7 +195,7 @@ export function OverviewBody({ overview }: { overview: Overview }) {
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2
             id="admin-overview-key-metrics"
-            className="text-base font-semibold"
+            className="text-xl leading-tight font-bold"
           >
             {t("metrics.title")}
           </h2>
@@ -211,21 +218,16 @@ export function OverviewBody({ overview }: { overview: Overview }) {
           </div>
         </div>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
-          {metrics.map(({ label, value, previous, icon: Icon }) => (
+          {metrics.map(({ label, value, previous, icon, tone }) => (
             <li key={label} className="min-w-0">
-              <Card
-                className={cn("relative h-full px-3 sm:px-4", accentBar(label))}
-              >
-                <dl className="flex h-full flex-col gap-2">
-                  <dt className="flex grow items-start justify-between gap-2 text-xs leading-5 font-medium text-muted-foreground sm:text-sm">
+              <Card className="relative h-full rounded-3xl px-5">
+                <dl className="flex h-full flex-col gap-3">
+                  <dt className="flex grow items-center gap-3 text-sm leading-tight font-semibold text-muted-foreground">
+                    <IconTile icon={icon} tone={tone} />
                     {label}
-                    <Icon
-                      className="size-4 shrink-0 text-rolecue-brand"
-                      aria-hidden
-                    />
                   </dt>
                   <dd className="min-w-0 space-y-1">
-                    <p className="text-lg leading-tight font-semibold tracking-tight break-words tabular-nums sm:text-2xl">
+                    <p className="font-heading text-4xl leading-none font-extrabold break-words tabular-nums">
                       {fmt.number(value)}
                     </p>
                     <p className="min-h-5 text-xs text-muted-foreground">
@@ -242,13 +244,13 @@ export function OverviewBody({ overview }: { overview: Overview }) {
       <Card
         role="region"
         aria-labelledby="admin-overview-attention"
-        className="min-w-0 gap-4 px-4 sm:px-6 xl:col-start-9 xl:col-end-13 xl:row-start-2"
+        className="min-w-0 gap-4 rounded-3xl px-4 py-6 sm:px-6 xl:col-start-9 xl:col-end-13 xl:row-start-2"
       >
         <div className="space-y-1 pt-1">
           <div className="flex items-center gap-1.5">
             <h2
               id="admin-overview-attention"
-              className="text-base font-semibold tracking-tight"
+              className="text-xl leading-tight font-bold"
             >
               {t("attention.title")}
             </h2>
@@ -270,13 +272,13 @@ export function OverviewBody({ overview }: { overview: Overview }) {
                   <span
                     className={
                       urgent
-                        ? "grid size-8 shrink-0 place-items-center rounded-lg bg-destructive/10 text-destructive"
+                        ? "grid size-10 shrink-0 place-items-center rounded-lg bg-tone-rose-soft text-tone-rose"
                         : activeCount
-                          ? "grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-brand-primary-ink"
-                          : "grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"
+                          ? "grid size-10 shrink-0 place-items-center rounded-lg bg-brand-secondary text-brand-secondary-foreground"
+                          : "grid size-10 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"
                     }
                   >
-                    <Icon className="size-4" aria-hidden />
+                    <Icon className="size-5" aria-hidden />
                   </span>
                   <span className="min-w-0 flex-1 text-sm font-medium">
                     {label}
@@ -308,7 +310,7 @@ export function OverviewBody({ overview }: { overview: Overview }) {
               <dt className="text-xs text-muted-foreground">
                 {t("attention.candidates")}
               </dt>
-              <dd className="break-words text-lg font-semibold tabular-nums">
+              <dd className="break-words font-heading text-2xl leading-tight font-bold tabular-nums">
                 {fmt.number(accounts.candidates)}
               </dd>
             </div>
@@ -316,7 +318,7 @@ export function OverviewBody({ overview }: { overview: Overview }) {
               <dt className="text-xs text-muted-foreground">
                 {t("attention.recruiters")}
               </dt>
-              <dd className="break-words text-lg font-semibold tabular-nums">
+              <dd className="break-words font-heading text-2xl leading-tight font-bold tabular-nums">
                 {fmt.number(accounts.recruiters)}
               </dd>
             </div>
@@ -328,6 +330,8 @@ export function OverviewBody({ overview }: { overview: Overview }) {
 
       <StatusBreakdown
         title={t("sections.jobPostings.title")}
+        icon={BriefcaseBusiness}
+        iconTone={subjectTone.role}
         description={t("status.description")}
         href={`${routes.admin.jobPostings}?status=all`}
         linkLabel={t("status.viewPostings")}
@@ -353,6 +357,8 @@ export function OverviewBody({ overview }: { overview: Overview }) {
       />
       <StatusBreakdown
         title={t("sections.applications.title")}
+        icon={FileText}
+        iconTone={subjectTone.application}
         description={t("status.description")}
         rows={[
           {

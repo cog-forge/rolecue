@@ -255,9 +255,7 @@ export function AccountCoinsPanel({
     >
       {!compact && (
         <div>
-          <h2 className="text-lg font-semibold text-foreground">
-            {t("title")}
-          </h2>
+          <h2 className="text-lg font-bold text-foreground">{t("title")}</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {t("description")}
           </p>
@@ -402,7 +400,7 @@ export function AccountCoinsPanel({
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
           {formContent}
           <aside className="space-y-4 rounded-xl border bg-muted/30 p-5">
-            <h3 className="text-lg font-semibold text-foreground">
+            <h3 className="text-lg font-bold text-foreground">
               {t("previewTitle")}
             </h3>
             <div className="space-y-3 text-sm tabular-nums">
@@ -862,7 +860,7 @@ export function AccountConfigPanel({
                   className={`cursor-pointer rounded-lg border p-3 text-left transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
                     planTier === plan.id
                       ? PLAN_STYLE[plan.id].selected
-                      : "border-border bg-background"
+                      : "border-border bg-card"
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
@@ -900,7 +898,7 @@ export function AccountConfigPanel({
                   className={`cursor-pointer rounded-lg border p-3 text-left transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
                     planTier === plan.id
                       ? PLAN_STYLE[plan.id].selected
-                      : "border-border bg-background"
+                      : "border-border bg-card"
                   }`}
                 >
                   <div className="flex items-center gap-2.5">

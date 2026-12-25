@@ -36,10 +36,7 @@ export function RecentPractice({ userId }: { userId: string }) {
   return (
     <section aria-labelledby="recent-practice" className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4">
-        <h2
-          id="recent-practice"
-          className="text-lg font-semibold tracking-tight"
-        >
+        <h2 id="recent-practice" className="text-lg font-bold">
           {t("title")}
         </h2>
         <Link

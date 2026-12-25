@@ -144,7 +144,7 @@ export function BusinessSettingsForm({
       }}
       className="space-y-5"
     >
-      <div className="sticky top-0 z-20 grid gap-2 rounded-xl border bg-background px-3 py-2 shadow-sm @2xl:flex @2xl:items-center @2xl:justify-between @2xl:gap-4 @2xl:px-4">
+      <div className="sticky top-0 z-20 grid gap-2 rounded-xl border bg-card px-3 py-2 shadow-sm @2xl:flex @2xl:items-center @2xl:justify-between @2xl:gap-4 @2xl:px-4">
         <div
           className="flex min-w-0 items-center gap-2 px-1 text-sm font-medium text-muted-foreground"
           aria-live="polite"
@@ -247,7 +247,7 @@ export function BusinessSettingsForm({
           >
             <h2
               id="settings-impact"
-              className="flex items-center gap-2 text-base font-semibold"
+              className="flex items-center gap-2 text-base font-bold"
             >
               <Info
                 className="size-4 shrink-0 text-muted-foreground"
@@ -284,7 +284,7 @@ export function BusinessSettingsForm({
                   <div className="min-w-0">
                     <h2
                       id={`${group.id}-heading`}
-                      className="text-lg leading-snug font-semibold tracking-tight"
+                      className="text-lg leading-snug font-bold"
                     >
                       {t(`groups.${group.id}.title`)}
                     </h2>

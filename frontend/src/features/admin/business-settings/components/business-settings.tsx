@@ -41,7 +41,7 @@ export function BusinessSettings() {
     <section className="@container mx-auto w-full min-w-0 max-w-6xl space-y-5">
       <header className="flex flex-col gap-3 @min-[52rem]:flex-row @min-[52rem]:items-end @min-[52rem]:justify-between @min-[52rem]:gap-6">
         <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-[1.75rem] sm:leading-tight">
+          <h1 className="text-3xl leading-tight font-extrabold text-balance sm:text-4xl sm:leading-tight">
             {t("title")}
           </h1>
           <p className="max-w-[64ch] text-sm leading-relaxed text-muted-foreground">

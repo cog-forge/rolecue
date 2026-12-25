@@ -82,9 +82,7 @@ function TopicResults({
       className="space-y-4 rounded-xl border bg-card p-4 shadow-xs sm:p-6"
       aria-label={t("resultTitle")}
     >
-      <h2 className="text-lg font-semibold tracking-tight">
-        {t("resultTitle")}
-      </h2>
+      <h2 className="text-lg font-bold">{t("resultTitle")}</h2>
       {roadmap.isPending ? (
         <LoadingMorph variant="compact" label={t("loadingResult")} />
       ) : roadmap.isError ? (
@@ -159,7 +157,7 @@ function TopicResults({
       )}
       <Button
         asChild
-        className="h-auto min-h-11 w-fit gap-2 rounded-xl px-4 py-2 font-semibold whitespace-normal"
+        className="h-auto min-h-11 w-fit gap-2 px-4 py-2 font-semibold whitespace-normal"
       >
         <Link href={routes.roleProfiles.roadmap(profileId)}>
           {t("openRoadmap")}

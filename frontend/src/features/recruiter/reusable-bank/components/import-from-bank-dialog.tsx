@@ -385,7 +385,7 @@ function ImportFromBankDialogInner({
               <Input
                 value={search}
                 placeholder={t("searchPlaceholder")}
-                className="h-9 bg-background pl-9 text-sm"
+                className="h-9 bg-card pl-9 text-sm"
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>

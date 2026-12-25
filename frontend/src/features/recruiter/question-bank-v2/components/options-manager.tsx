@@ -172,7 +172,7 @@ export function OptionsManager({ kind }: { kind: OptionKind }) {
     <section className="space-y-4" aria-labelledby={`qb-options-${kind}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <h2 id={`qb-options-${kind}`} className="text-lg font-semibold">
+          <h2 id={`qb-options-${kind}`} className="text-lg font-bold">
             {t(`kinds.${kind}.title`)}
           </h2>
           <p className="max-w-prose text-sm text-muted-foreground">

@@ -16,6 +16,7 @@ import { useFormatters } from "@/lib/i18n/use-formatters";
 import { formatScore } from "@/features/report/utils/scoring";
 import type { PracticeQuery } from "../api/dashboard";
 import { recentPractice, hasCompleteScore } from "../utils/practice-summary";
+import { subjectTone } from "@/lib/tone";
 import { CardError, CardLoading, DashboardCard } from "./dashboard-card";
 import { PracticeScoreChart } from "./practice-score-chart";
 
@@ -46,6 +47,8 @@ export function PracticeProgressCard({
   }));
   return (
     <DashboardCard
+      icon={ChartNoAxesCombined}
+      iconTone={subjectTone.score}
       isLoading={query.isPending}
       title={t("title")}
       className={className}
@@ -53,7 +56,7 @@ export function PracticeProgressCard({
         <Select value={window} onValueChange={setWindow}>
           <SelectTrigger
             aria-label={t("windowLabel")}
-            className="h-11 min-w-36 bg-background"
+            className="h-11 min-w-36"
           >
             <SelectValue />
           </SelectTrigger>
@@ -77,9 +80,9 @@ export function PracticeProgressCard({
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-sm text-muted-foreground">{t("latest")}</p>
-              <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">
+              <p className="mt-1 font-heading text-5xl leading-none font-extrabold tabular-nums sm:text-6xl">
                 {latest ? formatScore(latest.score, fmt.number) : "—"}
-                <span className="ml-2 text-lg font-normal tracking-normal text-muted-foreground">
+                <span className="ml-2 font-sans text-lg font-medium text-muted-foreground">
                   / 100
                 </span>
               </p>
@@ -90,13 +93,13 @@ export function PracticeProgressCard({
             <dl className="flex gap-6 text-sm">
               <div>
                 <dt className="text-muted-foreground">{t("sessions")}</dt>
-                <dd className="mt-1 text-lg font-semibold tabular-nums">
+                <dd className="mt-1 font-heading text-2xl leading-tight font-bold tabular-nums">
                   {fmt.number(query.data.total)}
                 </dd>
               </div>
               <div>
                 <dt className="text-muted-foreground">{t("best")}</dt>
-                <dd className="mt-1 text-lg font-semibold tabular-nums">
+                <dd className="mt-1 font-heading text-2xl leading-tight font-bold tabular-nums">
                   {best !== null ? formatScore(best, fmt.number) : "—"}
                 </dd>
               </div>

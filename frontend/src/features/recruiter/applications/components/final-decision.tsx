@@ -196,7 +196,7 @@ export function FinalDecision({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="bg-background"
+                className="bg-card"
                 disabled={isRefreshing}
                 aria-busy={isRefreshing}
                 onClick={() => {

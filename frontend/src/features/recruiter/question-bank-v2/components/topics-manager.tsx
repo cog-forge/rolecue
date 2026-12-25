@@ -385,11 +385,11 @@ export function TopicsManager() {
   return (
     <section
       ref={formRef}
-      className="space-y-3 rounded-xl border p-4"
+      className="space-y-3 rounded-xl border p-4 bg-card"
       aria-labelledby="topics-title"
     >
       <div>
-        <h2 id="topics-title" className="text-lg font-semibold">
+        <h2 id="topics-title" className="text-lg font-bold">
           {t("title")}
         </h2>
         <p className="text-sm text-muted-foreground">

@@ -120,7 +120,7 @@ function Panel({
           </span>
         )}
         <div className="min-w-0 space-y-0.5">
-          <h3 className="text-lg font-semibold">{title}</h3>
+          <h3 className="text-lg font-bold">{title}</h3>
           {description && (
             <p className="max-w-prose text-sm text-muted-foreground">
               {description}
@@ -148,7 +148,7 @@ function SaveBar({
   return (
     <div
       className={cn(
-        "sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 shadow-md transition-colors",
+        "sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 shadow-md transition-colors bg-card",
         dirty
           ? "border-brand-primary/60 bg-brand-primary/10 backdrop-blur"
           : "bg-card",
@@ -365,7 +365,7 @@ function NewQuestionForm({ prefs }: { prefs: BankPrefs }) {
               <li
                 key={f}
                 className={cn(
-                  "flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 transition-colors",
+                  "flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 transition-colors bg-card",
                   on
                     ? "border-brand-primary/60 bg-brand-primary/10"
                     : "hover:bg-muted/40",
@@ -564,7 +564,7 @@ function ListViewForm({ prefs }: { prefs: BankPrefs }) {
             <li
               key={c}
               className={cn(
-                "flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition-colors",
+                "flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition-colors bg-card",
                 columns.has(c)
                   ? "border-brand-primary/60 bg-brand-primary/10"
                   : "hover:bg-muted/40",

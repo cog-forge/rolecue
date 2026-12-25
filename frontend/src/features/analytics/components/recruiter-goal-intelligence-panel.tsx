@@ -159,7 +159,7 @@ export function RecruiterGoalIntelligencePanel({
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Target className="size-4 text-primary" aria-hidden />
-            <h2 className="text-lg font-semibold tracking-tight">
+            <h2 className="text-lg font-bold">
               Hiring Goal &amp; Funnel Intelligence
             </h2>
             <Badge
@@ -492,7 +492,7 @@ export function RecruiterGoalIntelligencePanel({
           {/* Bottleneck Suggestions with 1-click Deep-Links */}
           {data.suggestions.length > 0 && (
             <div className="space-y-2">
-              <h3 className="flex items-center gap-1.5 text-lg font-semibold text-foreground">
+              <h3 className="flex items-center gap-1.5 text-lg font-bold text-foreground">
                 <Sparkles className="size-3.5" aria-hidden />
                 Data-Driven Suggestions
               </h3>
@@ -500,7 +500,7 @@ export function RecruiterGoalIntelligencePanel({
                 {data.suggestions.map((s) => (
                   <div
                     key={s.code}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-background p-3"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3"
                   >
                     <div className="flex items-start gap-2.5">
                       <AlertTriangle
@@ -566,11 +566,11 @@ export function RecruiterGoalIntelligencePanel({
           {/* Anonymized Question Health (only when n >= 5, Fairness Boundary preserved) */}
           {data.question_health.length > 0 && (
             <div className="space-y-2">
-              <h3 className="flex items-center gap-1.5 text-lg font-semibold text-foreground">
+              <h3 className="flex items-center gap-1.5 text-lg font-bold text-foreground">
                 <BarChart3 className="size-3.5" aria-hidden />
                 Anonymized Question Bank Health (n ≥ 5)
               </h3>
-              <div className="divide-y rounded-xl border">
+              <div className="divide-y rounded-xl border bg-card">
                 {data.question_health.slice(0, 5).map((q) => (
                   <div
                     key={q.core_question_id}

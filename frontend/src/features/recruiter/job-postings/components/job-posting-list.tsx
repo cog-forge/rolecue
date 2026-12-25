@@ -167,7 +167,7 @@ export function JobPostingList() {
           >
             <SelectTrigger
               id="posting-status"
-              className="w-56 max-w-full rounded-full bg-background shadow-none data-[size=default]:h-9"
+              className="w-56 max-w-full rounded-full bg-card shadow-none data-[size=default]:h-9"
             >
               <SelectValue />
             </SelectTrigger>
@@ -192,7 +192,7 @@ export function JobPostingList() {
           >
             <SelectTrigger
               id="posting-sort"
-              className="w-52 max-w-full rounded-full bg-background shadow-none data-[size=default]:h-9"
+              className="w-52 max-w-full rounded-full bg-card shadow-none data-[size=default]:h-9"
             >
               <SelectValue />
             </SelectTrigger>
@@ -268,7 +268,7 @@ export function JobPostingList() {
         </EmptyState>
       ) : page ? (
         <>
-          <div className="rounded-xl border">
+          <div className="rounded-xl border bg-card">
             {/* A table from xl up; below that each posting is a two-line row, so the page never
                 scrolls sideways. Fixed widths keep every status tab laid out the same. */}
             <table className="block w-full text-left text-sm xl:table xl:table-fixed">

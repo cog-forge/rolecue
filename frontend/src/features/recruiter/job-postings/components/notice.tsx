@@ -61,7 +61,7 @@ export function Notice({
         aria-hidden
       />
       <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
-        {title && <h2 className="font-semibold">{title}</h2>}
+        {title && <h2 className="font-bold">{title}</h2>}
         {children}
       </div>
     </div>

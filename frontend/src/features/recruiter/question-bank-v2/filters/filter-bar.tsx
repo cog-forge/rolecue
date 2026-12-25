@@ -488,7 +488,7 @@ function NumberEditor({ field, filter, clause, onChange }: EditorProps) {
           aria-label={t("operator")}
           value={op}
           onChange={(e) => setOp(e.target.value)}
-          className="h-8 rounded-md border bg-background px-2 text-sm"
+          className="h-8 rounded-md border bg-card px-2 text-sm"
         >
           {["eq", "gt", "gte", "lt", "lte"]
             .filter((o) => field.operators.includes(o))

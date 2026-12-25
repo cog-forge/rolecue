@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from "react";
 import { InfoTip } from "@/components/ui/info-tip";
+import { IconTile } from "@/components/ui/icon-tile";
 import { cn } from "@/lib/utils";
 
 // The heading of a card or panel: a tinted icon chip, a short title, an (i) that carries the
@@ -37,22 +38,12 @@ export function SectionHeading({
         className,
       )}
     >
-      {Icon && (
-        <span
-          aria-hidden
-          className={cn(
-            "grid shrink-0 place-items-center rounded-lg bg-rolecue-brand/10 text-rolecue-brand",
-            large ? "size-10" : "size-9",
-          )}
-        >
-          <Icon className={large ? "size-6" : "size-5"} aria-hidden />
-        </span>
-      )}
+      {Icon && <IconTile icon={Icon} size={large ? "lg" : "md"} />}
       <Tag
         id={id}
         className={cn(
-          "min-w-0 leading-tight font-semibold tracking-tight [overflow-wrap:anywhere]",
-          large ? "text-xl" : "text-lg",
+          "min-w-0 leading-tight font-bold [overflow-wrap:anywhere]",
+          large ? "text-2xl" : "text-xl",
         )}
       >
         {title}

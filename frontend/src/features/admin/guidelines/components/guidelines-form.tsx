@@ -285,10 +285,7 @@ export function GuidelinesForm({
                 <ShieldAlert className="size-4.5" />
               </span>
               <div className="min-w-0 flex-1">
-                <h2
-                  id="topics-heading"
-                  className="text-lg font-semibold tracking-tight"
-                >
+                <h2 id="topics-heading" className="text-lg font-bold">
                   {tFields("avoidTopics.label")}
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -345,10 +342,10 @@ export function GuidelinesForm({
           aria-label={t("summary.title")}
           className="space-y-4 xl:sticky xl:top-6"
         >
-          <Card className="gap-0 rounded-xl border border-border py-0 shadow-none ring-0">
+          <Card className="gap-0 border border-border py-0 ring-0">
             <CardContent className="space-y-5 p-5">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-lg font-semibold">{t("summary.title")}</h2>
+                <h2 className="text-lg font-bold">{t("summary.title")}</h2>
                 <MessageCircle
                   className="size-4 text-workspace-accent"
                   aria-hidden
@@ -356,7 +353,7 @@ export function GuidelinesForm({
               </div>
               <div className="rounded-xl bg-muted/60 p-4">
                 <div className="flex items-baseline gap-2">
-                  <span className="text-5xl font-semibold tracking-tighter tabular-nums">
+                  <span className="text-5xl font-heading font-extrabolder tabular-nums">
                     {effective}
                   </span>
                   <span className="text-xs text-muted-foreground">

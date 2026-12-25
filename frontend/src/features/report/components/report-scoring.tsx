@@ -136,17 +136,13 @@ export function ScoringSummary({
     <div
       className={cn(
         "min-w-0 space-y-3",
-        candidate &&
-          "dark rounded-xl border border-border/30 bg-(--rolecue-surface-dark) p-5 text-(--rolecue-on-dark) shadow-sm sm:p-6",
+        candidate && "rounded-2xl bg-hero p-5 text-hero-foreground sm:p-6",
       )}
     >
       <div className="flex flex-wrap items-center gap-3">
         <h2
           id="scoring-title"
-          className={cn(
-            "text-base font-semibold",
-            candidate && "tracking-tight",
-          )}
+          className={cn("text-base font-bold", candidate && "")}
         >
           {t("overall")}
         </h2>
@@ -176,9 +172,9 @@ export function ScoringSummary({
       {overall !== null ? (
         <p
           className={cn(
-            "text-4xl font-semibold tabular-nums",
+            "font-heading text-5xl leading-none font-extrabold tabular-nums",
             recruiter && "text-rolecue-brand",
-            candidate && "wrap-anywhere text-(--rolecue-on-dark)",
+            candidate && "wrap-anywhere text-hero-foreground",
           )}
           data-testid="overall-score"
         >
@@ -230,9 +226,7 @@ export function ScoringSummary({
         <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-6">
           {score}
           <div className="min-w-0 space-y-2 md:py-4">
-            <h2 className="text-lg font-semibold tracking-tight">
-              {reportT("summary")}
-            </h2>
+            <h2 className="text-lg font-bold">{reportT("summary")}</h2>
             <p className="max-w-prose text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground">
               {report.summary}
             </p>
@@ -280,7 +274,7 @@ export function ScoringSummary({
       )}
 
       {candidate || recruiter ? (
-        <details className="group rounded-xl border">
+        <details className="group rounded-xl border bg-card">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
             {t(formula ? "formulaTitle" : "aboutScores")}
             <ChevronDown
@@ -468,7 +462,7 @@ export function QuestionGrading({
     );
   return (
     <details
-      className="group rounded-lg border bg-background"
+      className="group rounded-lg border bg-card"
       data-testid="question-grading"
     >
       <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
@@ -582,7 +576,7 @@ export function GradedQuestionList({
   return (
     <section aria-labelledby="graded-questions-title" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="graded-questions-title" className="text-lg font-semibold">
+        <h3 id="graded-questions-title" className="text-lg font-bold">
           {t("byQuestion")}
         </h3>
         {editHref && (

@@ -130,7 +130,7 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
             {t("backToProfile")}
           </Link>
         </div>
-        <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+        <h1 className="text-3xl leading-tight font-extrabold text-balance sm:text-4xl sm:leading-tight">
           {t("heading")}
         </h1>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -147,7 +147,7 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
             <Button
               asChild
               variant="outline"
-              className="ms-auto h-auto min-h-11 rounded-xl px-4 py-2 whitespace-normal"
+              className="ms-auto h-auto min-h-11 px-4 py-2 whitespace-normal"
             >
               <Link
                 href={setupHref(routes.interviews.new.interviewer, {
@@ -186,7 +186,7 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
         />
       ) : legacy ? (
         <div className="space-y-4 rounded-xl border bg-card p-5 sm:p-6">
-          <h2 className="text-lg font-semibold">{t("legacyTitle")}</h2>
+          <h2 className="text-lg font-bold">{t("legacyTitle")}</h2>
           <p className="max-w-xl text-sm text-muted-foreground">
             {t("legacyDescription")}
           </p>
@@ -219,7 +219,7 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
                 <LoaderCircle className="size-5 motion-safe:animate-spin" />
               </span>
               <div className="space-y-1">
-                <h2 className="font-semibold">{t("preparingTitle")}</h2>
+                <h2 className="font-bold">{t("preparingTitle")}</h2>
                 <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
                   {t("preparingDescription")}
                 </p>
@@ -281,7 +281,7 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
                               total: data.total_items,
                             })}
                           </p>
-                          <span className="text-2xl font-semibold tracking-tight tabular-nums">
+                          <span className="text-2xl font-heading font-extrabold tabular-nums">
                             {data.progress_percent === null
                               ? "—"
                               : fmt.percent(data.progress_percent)}
@@ -360,7 +360,7 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
                     <RotateButton
                       variant="ghost"
                       icon={RotateCcw}
-                      className="h-auto min-h-11 justify-self-start rounded-xl py-2 whitespace-normal"
+                      className="h-auto min-h-11 justify-self-start py-2 whitespace-normal"
                       label={t("regenerate")}
                       onClick={() => setConfirming(true)}
                     />

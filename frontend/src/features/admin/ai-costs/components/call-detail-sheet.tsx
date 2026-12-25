@@ -192,7 +192,7 @@ export function CallDetailSheet({
                 ))}
               </dl>
               <section className="space-y-2">
-                <h3 className="font-semibold">Billed meters</h3>
+                <h3 className="font-bold">Billed meters</h3>
                 <CostTable
                   label="Billed meters"
                   headers={["Meter", "Quantity", "Rate (USD)", "Cost (USD)"]}

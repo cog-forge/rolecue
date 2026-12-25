@@ -61,7 +61,7 @@ export function RotateButton({
       transition={{ type: "spring", stiffness: 500, damping: 28 }}
       className={cn(
         buttonVariants({ variant, size }),
-        "h-10 min-w-32 gap-2.5 rounded-2xl text-[13px] font-medium whitespace-nowrap",
+        "h-10 min-w-32 gap-2.5 rounded-full text-sm whitespace-nowrap",
         className,
       )}
       {...rest}

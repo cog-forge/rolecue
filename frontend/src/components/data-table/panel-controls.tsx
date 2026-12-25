@@ -71,7 +71,7 @@ export function FilterChips<T extends string>({
                   "relative isolate inline-flex h-9 cursor-pointer items-center rounded-full border px-3.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60",
                   active
                     ? "border-primary/40 text-brand-primary-ink"
-                    : "border-border bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground",
+                    : "border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground",
                 )}
               >
                 {active && (

@@ -199,7 +199,7 @@ function CatalogCard({ item }: { item: CatalogItem }) {
             className="aspect-[5/4] rounded-b-none transition-colors duration-(--duration-fast) group-hover:bg-muted motion-reduce:transition-none"
           />
           {(item.already_owned || item.is_own_listing) && (
-            <Badge className="absolute left-3 top-3 gap-1.5 bg-background text-foreground shadow-xs">
+            <Badge className="absolute left-3 top-3 gap-1.5 bg-card text-foreground shadow-xs">
               <Check aria-hidden className="size-3.5" />
               {item.is_own_listing ? t("ownListing") : t("owned")}
             </Badge>
@@ -208,7 +208,7 @@ function CatalogCard({ item }: { item: CatalogItem }) {
         <div className="space-y-3 border-t p-4">
           <div>
             <div className="flex items-start justify-between gap-3">
-              <h2 className="min-w-0 break-words text-lg font-semibold tracking-tight">
+              <h2 className="min-w-0 break-words text-lg font-bold">
                 {item.title}
               </h2>
               <ArrowUpRight
@@ -295,7 +295,7 @@ function CatalogDetail({
             <p className="text-sm text-muted-foreground">
               {t("by", { name: item.seller.display_name })}
             </p>
-            <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-tight">
+            <h1 className="break-words text-3xl leading-tight font-extrabold sm:text-4xl sm:leading-tight">
               {item.title}
             </h1>
             <CoinPrice amount={item.price_coins} className="text-xl" />

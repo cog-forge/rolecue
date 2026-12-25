@@ -88,7 +88,7 @@ export function AccountsToolbar({
             <Input
               id={searchId}
               type="search"
-              className="h-9 bg-background pl-9 text-sm shadow-none"
+              className="h-9 bg-card pl-9 text-sm shadow-none"
               placeholder={t("searchPlaceholder")}
               maxLength={500}
               disabled={disabled}
@@ -114,7 +114,7 @@ export function AccountsToolbar({
           >
             <SelectTrigger
               aria-label={t("statusFilterLabel")}
-              className="h-9 w-36 bg-background text-xs shadow-none data-[size=default]:h-9"
+              className="h-9 w-36 bg-card text-xs shadow-none data-[size=default]:h-9"
             >
               <SelectValue />
             </SelectTrigger>

@@ -75,7 +75,7 @@ export function WalletPurchase({
                   ? t("buyCoins")
                   : `${balance} ${t("buyCoins")}`
               }
-              className="h-9 cursor-pointer gap-2 rounded-full border border-border bg-background py-1 pr-1 pl-2.5 shadow-xs transition-colors duration-150 hover:bg-muted"
+              className="h-9 cursor-pointer gap-2 rounded-full border border-border bg-card py-1 pr-1 pl-2.5 shadow-xs transition-colors duration-150 hover:bg-muted"
             >
               <CoinIcon className="size-4 shrink-0" />
               {wallet.isLoading ? (

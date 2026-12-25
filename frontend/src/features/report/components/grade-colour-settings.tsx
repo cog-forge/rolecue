@@ -53,7 +53,7 @@ function GradeColourCard({ userId }: { userId: string }) {
       className="scroll-mt-24 space-y-4 rounded-xl border bg-card p-5 shadow-sm sm:p-6"
     >
       <div className="space-y-1">
-        <h2 id="grade-colours-title" className="text-lg font-semibold">
+        <h2 id="grade-colours-title" className="text-lg font-bold">
           {t("title")}
         </h2>
         <p className="text-sm text-muted-foreground">{t("description")}</p>
@@ -157,7 +157,7 @@ function GradeBandEditor({
           return (
             <li
               key={i}
-              className="flex flex-wrap items-center gap-2 rounded-lg border bg-background p-2"
+              className="flex flex-wrap items-center gap-2 rounded-lg border bg-card p-2"
             >
               <span className="w-24 text-sm text-muted-foreground tabular-nums">
                 {i === 0
@@ -292,7 +292,7 @@ function ColourPicker({
           type="button"
           aria-label={label}
           disabled={disabled}
-          className="flex h-9 w-32 cursor-pointer items-center gap-2 rounded-md border bg-background px-2 shadow-xs hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed"
+          className="flex h-9 w-32 cursor-pointer items-center gap-2 rounded-md border bg-card px-2 shadow-xs hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed"
         >
           <span
             aria-hidden
@@ -313,7 +313,7 @@ function ColourPicker({
           color={value}
           onChange={(color) => onChange(color.toLowerCase())}
           aria-label={label}
-          className="h-8 w-full rounded-md border bg-background px-2 font-mono text-sm uppercase focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="h-8 w-full rounded-md border bg-card px-2 font-mono text-sm uppercase focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         />
       </PopoverContent>
     </Popover>

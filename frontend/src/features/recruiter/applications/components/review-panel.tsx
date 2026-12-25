@@ -169,7 +169,7 @@ export function ReviewPanel({
             <div className="flex flex-wrap items-center gap-2">
               <h2
                 id={headingId}
-                className="text-lg leading-tight font-bold tracking-tight [overflow-wrap:anywhere]"
+                className="text-lg leading-tight font-bold [overflow-wrap:anywhere]"
               >
                 {candidate.name}
               </h2>
@@ -266,7 +266,7 @@ export function ReviewPanel({
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="bg-background"
+                  className="bg-card"
                   onClick={onNextPage}
                 >
                   {t("panel.goToNextPage")}
@@ -277,7 +277,7 @@ export function ReviewPanel({
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="bg-background"
+                  className="bg-card"
                   onClick={onPreviousPage}
                 >
                   {t("panel.goToPreviousPage")}

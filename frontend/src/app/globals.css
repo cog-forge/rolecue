@@ -16,7 +16,29 @@
   --color-brand-secondary: var(--brand-secondary);
   --color-brand-secondary-foreground: var(--brand-secondary-foreground);
   --color-workspace-accent: var(--brand-primary);
-  --font-heading: var(--rolecue-font-sans);
+  --color-brand-deep: var(--brand-deep);
+  --color-hero: var(--hero);
+  --color-hero-foreground: var(--hero-foreground);
+  --color-hero-muted: var(--hero-muted);
+  /* Pastel pairs for icon tiles, chips and charts: ink on its own soft ground, at least 4.5:1. */
+  --color-tone-sky: var(--tone-sky);
+  --color-tone-sky-soft: var(--tone-sky-soft);
+  --color-tone-mint: var(--tone-mint);
+  --color-tone-mint-soft: var(--tone-mint-soft);
+  --color-tone-peach: var(--tone-peach);
+  --color-tone-peach-soft: var(--tone-peach-soft);
+  --color-tone-lilac: var(--tone-lilac);
+  --color-tone-lilac-soft: var(--tone-lilac-soft);
+  --color-tone-sun: var(--tone-sun);
+  --color-tone-sun-soft: var(--tone-sun-soft);
+  --color-tone-rose: var(--tone-rose);
+  --color-tone-rose-soft: var(--tone-rose-soft);
+  --color-tone-teal: var(--tone-teal);
+  --color-tone-teal-soft: var(--tone-teal-soft);
+  --shadow-card: var(--card-shadow);
+  --shadow-pop: var(--pop-shadow);
+  --shadow-pop-sm: var(--pop-shadow-sm);
+  --font-heading: var(--rolecue-font-heading);
   --font-sans: var(--rolecue-font-sans);
   --font-mono: var(--rolecue-font-mono);
   --font-cta: var(--font-cta);
@@ -92,7 +114,10 @@
   }
 }
 
-:root {
+/* The public palette. The landing pages and the workspace sidebar keep it as designed; every other
+   light screen is repainted by the "Workspace light theme" block below. */
+:root,
+html:not(.dark) [data-slot="workspace-sidebar"] {
   color-scheme: light;
 
   /* The one place the brand colours live. A colour is always paired with the text colour used on top of it.
@@ -102,6 +127,31 @@
   --brand-primary-ink: color-mix(in oklab, var(--brand-primary) 62%, #000);
   --brand-secondary: #e6eefc;
   --brand-secondary-foreground: #1d3a73;
+  --brand-deep: #2256ad;
+
+  --hero: var(--rolecue-hero-surface);
+  --hero-foreground: var(--rolecue-ink);
+  --hero-muted: var(--rolecue-ink-muted);
+  --tone-sky: #06658e;
+  --tone-sky-soft: #daf1fe;
+  --tone-mint: #176e4a;
+  --tone-mint-soft: #d7f6e4;
+  --tone-peach: #91450d;
+  --tone-peach-soft: #fee8db;
+  --tone-lilac: #6b46a0;
+  --tone-lilac-soft: #f0e9ff;
+  --tone-sun: #7d5907;
+  --tone-sun-soft: #fcecc0;
+  --tone-rose: #a02d47;
+  --tone-rose-soft: #ffe6e8;
+  --tone-teal: #086b6c;
+  --tone-teal-soft: #d7f4f3;
+
+  /* Button and card character. Neutral here; the workspace turns it on. */
+  --button-weight: 500;
+  --card-shadow: 0 0 #0000;
+  --pop-shadow: 0 0 #0000;
+  --pop-shadow-sm: 0 0 #0000;
 
   /* OpenDesign-derived neutral foundation; the supplied RoleCue logo retains
      its own #428762 cue tick. The luminous green is reserved for UI selection. */
@@ -149,6 +199,7 @@
   --rolecue-font-sans:
     "Albert Sans", "PingFang SC", "Microsoft YaHei", Arial, Helvetica,
     sans-serif;
+  --rolecue-font-heading: var(--rolecue-font-sans);
   --rolecue-font-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
   --rolecue-weight-body: 480;
   --rolecue-weight-label: 750;
@@ -497,6 +548,56 @@
   }
 }
 
+/* Workspace light theme: pastel blue. The page is a pale sky, cards are white and float on it, and the
+   landing's pastel hero colour carries through to the screens behind the sign-in. Public pages mark
+   themselves with data-rolecue-theme="light" and keep the palette above. */
+html:not(.dark):not(:has([data-rolecue-theme="light"])) {
+  --brand-primary: #3671c5;
+  --brand-primary-foreground: #ffffff;
+  --brand-primary-ink: #1f4f9f;
+  --brand-secondary: #dceeff;
+  --brand-secondary-foreground: #1f4f9f;
+  --brand-deep: #2256ad;
+
+  --rolecue-canvas: #f3f9ff;
+  --rolecue-canvas-rgb: 243 249 255;
+  --rolecue-surface: #ffffff;
+  --rolecue-surface-soft: #eaf4fe;
+  --rolecue-hero-surface: #c8e4fd;
+  --rolecue-ink: #182846;
+  --rolecue-ink-rgb: 24 40 70;
+  --rolecue-ink-muted: #4d5d77;
+  --rolecue-ink-subtle: #5a6a84;
+  --rolecue-border: #d6e4f2;
+  --rolecue-border-soft: #e6eff9;
+  --rolecue-brand-blue: #2560b8;
+  --rolecue-status-on-bg: #d7f6e4;
+  --rolecue-status-on-ink: #176e4a;
+  --rolecue-shadow-low: 0 0.375rem 1.5rem rgb(34 86 173 / 8%);
+  --shimmer-base: #5a6a84;
+  --shimmer-highlight: #182846;
+
+  --hero-muted: #3d4f6d;
+  --secondary: #dceeff;
+  --secondary-foreground: #1f4f9f;
+  --accent: #e3f1fe;
+  --accent-foreground: #1f4f9f;
+  --input: #bfd3ea;
+  --ring: #4a87d6;
+  --chart-1: #3671c5;
+  --chart-2: #2f9e74;
+  --chart-3: #c97718;
+  --chart-4: #8a63c7;
+  --chart-5: #d1557a;
+  --radius: 0.875rem;
+
+  --button-weight: 700;
+  --card-shadow:
+    0 1px 2px rgb(34 86 173 / 5%), 0 10px 24px -14px rgb(34 86 173 / 22%);
+  --pop-shadow: 0 3px 0 0 var(--brand-deep);
+  --pop-shadow-sm: 0 2px 0 0 var(--brand-deep);
+}
+
 .dark:not(:has([data-rolecue-theme="light"])) {
   color-scheme: dark;
 
@@ -505,6 +606,27 @@
   --brand-primary-ink: color-mix(in oklab, var(--brand-primary) 55%, #fff);
   --brand-secondary: #1f2c47;
   --brand-secondary-foreground: #cfdcf8;
+  --brand-deep: #3a68c4;
+
+  --tone-sky: #8fd0f5;
+  --tone-sky-soft: #8fd0f529;
+  --tone-mint: #86dcb0;
+  --tone-mint-soft: #86dcb029;
+  --tone-peach: #f6b98d;
+  --tone-peach-soft: #f6b98d29;
+  --tone-lilac: #c9b1f2;
+  --tone-lilac-soft: #c9b1f229;
+  --tone-sun: #f1cd74;
+  --tone-sun-soft: #f1cd7429;
+  --tone-rose: #f5a8b6;
+  --tone-rose-soft: #f5a8b629;
+  --tone-teal: #86d8d6;
+  --tone-teal-soft: #86d8d629;
+
+  --radius: 0.875rem;
+  --button-weight: 700;
+  --pop-shadow: 0 3px 0 0 var(--brand-deep);
+  --pop-shadow-sm: 0 2px 0 0 var(--brand-deep);
 
   --shimmer-base: #8c8c8c;
   --shimmer-highlight: #ffffff;
@@ -563,11 +685,11 @@
   --border: var(--rolecue-border);
   --input: var(--rolecue-border-strong);
   --ring: var(--rolecue-brand-blue);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  --chart-1: #5b8def;
+  --chart-2: #4fc394;
+  --chart-3: #f0a955;
+  --chart-4: #b494ee;
+  --chart-5: #f08aa6;
   --sidebar: var(--rolecue-surface-dark-raised);
   --sidebar-foreground: var(--rolecue-on-dark);
   --sidebar-primary: var(--rolecue-on-dark);
@@ -576,6 +698,17 @@
   --sidebar-accent-foreground: var(--rolecue-on-dark);
   --sidebar-border: var(--rolecue-border);
   --sidebar-ring: var(--rolecue-brand-blue);
+}
+
+/* The sidebar keeps its own typeface, shape and weight in both themes. */
+html:not(.dark) [data-slot="workspace-sidebar"],
+html.dark [data-slot="workspace-sidebar"] {
+  --rolecue-font-sans:
+    var(--font-albert-sans), "Albert Sans", "PingFang SC", "Microsoft YaHei",
+    Arial, Helvetica, sans-serif;
+  --rolecue-font-heading: var(--rolecue-font-sans);
+  --radius: 0.625rem;
+  --button-weight: 500;
 }
 
 /* The root snapshot pseudo-elements cannot be targeted by Tailwind utilities.
@@ -597,11 +730,21 @@ html[data-theme-reveal]::view-transition-new(root) {
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
     --rolecue-font-sans:
       var(--font-albert-sans), "Albert Sans", "PingFang SC", "Microsoft YaHei",
       Arial, Helvetica, sans-serif;
+    --rolecue-font-heading: var(--rolecue-font-sans);
+  }
+  body {
+    @apply bg-background text-foreground;
     font-synthesis: none;
+  }
+  /* Workspace headings are set in Baloo 2. Public pages stay in Albert Sans. */
+  html:not(:has([data-rolecue-theme="light"])) body {
+    --rolecue-font-heading: var(--font-baloo), var(--rolecue-font-sans);
+  }
+  :is(h1, h2, h3) {
+    font-family: var(--rolecue-font-heading);
   }
   html {
     @apply font-sans;

@@ -44,7 +44,7 @@ export function OriginalRoleDocument({ profile }: { profile: RoleProfile }) {
         <Button
           type="button"
           variant="outline"
-          className="h-auto min-h-11 rounded-xl px-3 py-2 whitespace-normal"
+          className="h-auto min-h-11 px-3 py-2 whitespace-normal"
           disabled={open.isPending}
           onClick={() => {
             const tab = window.open("about:blank", "_blank");

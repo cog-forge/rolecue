@@ -119,7 +119,7 @@ export function AvatarSlotCard({
       <div className="relative aspect-[4/5] overflow-hidden">
         <StudioBackdrop portrait />
         {failed ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/90 p-4 text-center">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-card/90 p-4 text-center">
             <UserRound
               aria-hidden
               className="size-10 text-muted-foreground"
@@ -163,7 +163,7 @@ export function AvatarSlotCard({
           aria-label={t("open3d", { name: avatar.name })}
           className="absolute inset-0 z-10 cursor-pointer rounded-t-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         >
-          <span className="absolute right-2.5 bottom-2.5 flex items-center gap-1 rounded-full bg-background/90 px-2.5 py-1 text-xs font-medium text-foreground">
+          <span className="absolute right-2.5 bottom-2.5 flex items-center gap-1 rounded-full bg-card/90 px-2.5 py-1 text-xs font-medium text-foreground">
             <Rotate3d aria-hidden className="size-3.5" />
             {t("badge3d")}
           </span>
@@ -183,7 +183,7 @@ export function AvatarSlotCard({
       <div className="flex flex-1 flex-col gap-2 p-3.5 pr-2">
         <div className="flex items-start gap-1">
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-sm font-semibold" title={avatar.name}>
+            <h2 className="truncate text-sm font-bold" title={avatar.name}>
               {avatar.name}
             </h2>
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
@@ -269,7 +269,7 @@ export function EmptySlotCard({
           {first ? (
             <span
               aria-hidden
-              className="flex size-16 items-center justify-center rounded-full bg-foreground text-background transition-transform duration-(--duration-fast) ease-(--ease-smooth-out) group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+              className="flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-pop transition-transform duration-(--duration-fast) ease-(--ease-smooth-out) group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
             >
               <Plus className="size-6" strokeWidth={1.75} />
             </span>

@@ -123,7 +123,7 @@ export function AdminMarketplaceScreen() {
   return (
     <div className="mx-auto max-w-6xl space-y-7 pb-10">
       <header className="max-w-2xl space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-tight">
+        <h1 className="text-3xl leading-tight font-extrabold sm:text-4xl sm:leading-tight">
           {t("reviewQueue")}
         </h1>
         <p className="text-sm leading-relaxed text-muted-foreground">
@@ -262,7 +262,7 @@ function ReviewListing({
     <>
       <header className="space-y-3">
         <ListingStatusBadge status={snapshot.status} />
-        <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-tight">
+        <h1 className="break-words text-3xl leading-tight font-extrabold sm:text-4xl sm:leading-tight">
           {snapshot.title}
         </h1>
         <p className="text-sm text-muted-foreground">
@@ -293,14 +293,14 @@ function ReviewListing({
             personality={snapshot.default_personality}
           />
           <section className="space-y-2 rounded-xl border bg-muted/20 p-5">
-            <h2 className="font-semibold">{t("rights")}</h2>
+            <h2 className="font-bold">{t("rights")}</h2>
             <p className="whitespace-pre-wrap break-words text-sm leading-7">
               {snapshot.rights_note}
             </p>
           </section>
           {snapshot.review_note && (
             <section className="space-y-2">
-              <h2 className="font-semibold">{t("reviewNote")}</h2>
+              <h2 className="font-bold">{t("reviewNote")}</h2>
               <p className="whitespace-pre-wrap break-words text-sm leading-7">
                 {snapshot.review_note}
               </p>

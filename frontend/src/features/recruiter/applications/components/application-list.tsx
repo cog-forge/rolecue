@@ -283,22 +283,24 @@ export function ApplicationToolbar({
               aria-selected={active}
               onClick={() => pushUrl(href({ ...filters, status, page: 1 }))}
               className={cn(
-                "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors max-sm:min-h-11",
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors max-sm:min-h-11",
                 active
-                  ? "border-foreground/20 bg-foreground text-background shadow-xs"
-                  : "border-transparent bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground",
+                  ? "border-transparent bg-brand-primary text-brand-primary-foreground"
+                  : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-accent-foreground",
               )}
             >
               <span
                 aria-hidden
                 className={cn(
                   "size-1.5 shrink-0 rounded-full",
-                  active ? "bg-background" : stageDotClass[status],
+                  active
+                    ? "bg-brand-primary-foreground"
+                    : stageDotClass[status],
                 )}
               />
               <span>{label}</span>
               {active && total !== undefined && (
-                <span className="ml-0.5 rounded-full bg-background/20 px-1.5 py-0.25 text-[11px] tabular-nums">
+                <span className="ml-0.5 rounded-full bg-card/20 px-1.5 py-0.25 text-[11px] tabular-nums">
                   {total}
                 </span>
               )}
@@ -393,7 +395,7 @@ function PostingFilter({
             aria-label={t("facts.jobPosting")}
             title={label}
             className={cn(
-              "h-9 w-full cursor-pointer justify-start gap-1.5 rounded-lg bg-background px-3 text-xs font-normal shadow-none transition-colors",
+              "h-9 w-full cursor-pointer justify-start gap-1.5 bg-card px-3 text-xs font-normal shadow-none transition-colors",
               selectedId &&
                 "border-brand-primary/40 bg-brand-primary/10 text-brand-primary-ink hover:bg-brand-primary/15",
               selectedId ? "pr-14" : "pr-8",
@@ -947,7 +949,7 @@ function SearchForm({
           placeholder={t("searchPlaceholder")}
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          className="h-9 w-full rounded-lg bg-background pr-8 pl-9 text-sm"
+          className="h-9 w-full rounded-lg bg-card pr-8 pl-9 text-sm"
           aria-invalid={tooLong}
           aria-describedby={tooLong ? "application-search-error" : undefined}
         />

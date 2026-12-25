@@ -388,11 +388,11 @@ export function LabelsManager({
   return (
     <section
       ref={formRef}
-      className="space-y-3 rounded-xl border p-4"
+      className="space-y-3 rounded-xl border p-4 bg-card"
       aria-labelledby="qb-labels-h"
     >
       <div>
-        <h2 id="qb-labels-h" className="text-lg font-semibold">
+        <h2 id="qb-labels-h" className="text-lg font-bold">
           {t("title")}
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -798,12 +798,12 @@ export function FieldsManager({
   );
   return (
     <section
-      className="space-y-3 rounded-xl border p-4"
+      className="space-y-3 rounded-xl border p-4 bg-card"
       aria-labelledby="qb-fields-h"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 id="qb-fields-h" className="text-lg font-semibold">
+          <h2 id="qb-fields-h" className="text-lg font-bold">
             {t("title")}
           </h2>
           <p className="text-sm text-muted-foreground">{t("description")}</p>

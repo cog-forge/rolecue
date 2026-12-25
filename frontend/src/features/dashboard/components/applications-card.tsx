@@ -15,6 +15,7 @@ import {
 import { CandidateApplicationStatusBadge } from "@/features/candidate/applications/components/application-status";
 import type { CandidateApplication } from "@/features/candidate/applications/schemas/candidate-application-schema";
 import { useSessionUser } from "@/features/auth/components/session-gate";
+import { subjectTone } from "@/lib/tone";
 import { CardError, CardLoading, DashboardCard } from "./dashboard-card";
 
 const PREVIEW_COUNT = 3;
@@ -32,6 +33,8 @@ export function ApplicationsCard({ className }: { className?: string }) {
 
   return (
     <DashboardCard
+      icon={BriefcaseBusiness}
+      iconTone={subjectTone.application}
       title={t("title")}
       className={className}
       isLoading={query.isPending}
@@ -74,7 +77,7 @@ function ApplicationsBody({
   const t = useTranslations("candidate.dashboard.applications");
   return (
     <div className="space-y-3">
-      <p className="text-3xl font-semibold tracking-tight tabular-nums">
+      <p className="font-heading text-3xl leading-tight font-bold tabular-nums">
         {t("count", { count: total, countText: String(total) })}
       </p>
       {ready.length > 0 ? (

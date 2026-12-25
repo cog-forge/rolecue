@@ -110,7 +110,7 @@ export function ThresholdSettings({ fx }: { fx: Fx | null }) {
             <>
               <ThresholdForm saved={data.usd} fx={fx} />
               <section className="space-y-2 border-t pt-4">
-                <h3 className="font-semibold">Threshold history</h3>
+                <h3 className="font-bold">Threshold history</h3>
                 <CostTable
                   label="Threshold history"
                   headers={["Changed (UTC)", "Previous", "New", "Changed by"]}
@@ -133,7 +133,7 @@ export function ThresholdSettings({ fx }: { fx: Fx | null }) {
           )}
         </SettingsData>
         <section className="space-y-2 border-t pt-4">
-          <h3 className="font-semibold">Alert history</h3>
+          <h3 className="font-bold">Alert history</h3>
           <SettingsData query={alerts} label="alert history">
             {(records) => (
               <CostTable

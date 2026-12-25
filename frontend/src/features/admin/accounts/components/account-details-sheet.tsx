@@ -156,7 +156,7 @@ export function AccountDetailsSheet({
 
                 {user.role !== "admin" && (
                   <div className="flex flex-wrap items-center gap-2 border-t pt-3 text-xs">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border bg-background px-2.5 py-1 font-semibold text-foreground tabular-nums">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-1 font-semibold text-foreground tabular-nums">
                       <Coins
                         className="size-3.5 text-amber-600 dark:text-amber-400"
                         aria-hidden
@@ -167,7 +167,7 @@ export function AccountDetailsSheet({
                       })}
                     </span>
                     {user.role === "recruiter" && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border bg-background px-2.5 py-1 font-semibold text-foreground tabular-nums">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-1 font-semibold text-foreground tabular-nums">
                         <BookOpen
                           className="size-3.5 text-brand-primary-ink"
                           aria-hidden
@@ -282,7 +282,7 @@ export function AccountDetailsSheet({
                   )}
                   {user.banned && (
                     <div className="space-y-1.5 rounded-lg border border-destructive/30 bg-destructive/5 p-3.5 text-xs">
-                      <h3 className="font-semibold text-foreground">
+                      <h3 className="font-bold text-foreground">
                         {expired
                           ? t("details.previousReason")
                           : t("details.recordedReason")}

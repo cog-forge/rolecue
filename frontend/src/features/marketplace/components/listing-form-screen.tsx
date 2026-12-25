@@ -240,7 +240,7 @@ function ListingEditor({
       )}
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-tight">
+          <h1 className="text-3xl leading-tight font-extrabold sm:text-4xl sm:leading-tight">
             {t(snapshot ? "editTitle" : "newTitle")}
           </h1>
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
@@ -253,7 +253,7 @@ function ListingEditor({
         <div className="min-w-0 space-y-6">
           {snapshot?.review_note && (
             <section className="space-y-2 rounded-xl border border-destructive/25 bg-destructive/5 p-5">
-              <h2 className="text-base font-semibold">{t("reviewNote")}</h2>
+              <h2 className="text-base font-bold">{t("reviewNote")}</h2>
               <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
                 {snapshot.review_note}
               </p>
@@ -453,7 +453,7 @@ function ListingEditor({
           ) : (
             snapshot && (
               <div className="space-y-6">
-                <h2 className="break-words text-xl font-semibold">
+                <h2 className="break-words text-xl font-bold">
                   {snapshot.title}
                 </h2>
                 <ListingCopy
@@ -461,7 +461,7 @@ function ListingEditor({
                   personality={snapshot.default_personality}
                 />
                 <section className="space-y-2 border-t pt-6">
-                  <h2 className="font-semibold">{t("rights")}</h2>
+                  <h2 className="font-bold">{t("rights")}</h2>
                   <p className="whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground">
                     {snapshot.rights_note}
                   </p>

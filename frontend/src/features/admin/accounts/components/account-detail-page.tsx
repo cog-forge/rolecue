@@ -171,7 +171,7 @@ export function AccountDetailPage({
                 />
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="truncate text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                    <h1 className="truncate text-xl font-bold text-foreground sm:text-2xl">
                       {accountName(user)}
                     </h1>
                     <AccountRoleBadge role={user.role} />
@@ -362,7 +362,7 @@ export function AccountDetailPage({
 
             <TabsContent value="overview" className="space-y-4">
               <div className="rounded-xl border bg-card p-5">
-                <h2 className="text-lg font-semibold text-foreground">
+                <h2 className="text-lg font-bold text-foreground">
                   {t("details.metadataTitle")}
                 </h2>
                 <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
@@ -407,7 +407,7 @@ export function AccountDetailPage({
 
               {(locked || expired) && (
                 <div className="space-y-2 rounded-xl border border-destructive/30 bg-destructive/5 p-5 text-sm">
-                  <h3 className="font-semibold">
+                  <h3 className="font-bold">
                     {expired
                       ? t("details.previousReason")
                       : t("details.recordedReason")}

@@ -145,10 +145,7 @@ export function PreflightCheck({
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-rolecue-hero-surface/70 text-rolecue-brand">
           <Mic aria-hidden="true" className="size-5" />
         </span>
-        <h2
-          id={`${inputId}-heading`}
-          className="text-lg font-semibold tracking-tight"
-        >
+        <h2 id={`${inputId}-heading`} className="text-lg font-bold">
           {t("title")}
         </h2>
       </div>
@@ -344,7 +341,7 @@ export function PreflightCheck({
               />
             )}
             <Button
-              className="h-auto min-h-11 whitespace-normal rounded-2xl py-2"
+              className="h-auto min-h-11 whitespace-normal py-2"
               variant="ghost"
               onClick={microphone.stop}
             >
@@ -354,7 +351,7 @@ export function PreflightCheck({
         )}
         {state.status === "requesting" && (
           <Button
-            className="h-auto min-h-11 whitespace-normal rounded-2xl py-2"
+            className="h-auto min-h-11 whitespace-normal py-2"
             variant="outline"
             onClick={microphone.stop}
           >
