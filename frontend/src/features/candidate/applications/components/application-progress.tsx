@@ -98,7 +98,7 @@ export function ApplicationProgress({
             />
             <span
               className={cn(
-                "flex items-center gap-1 text-xs whitespace-nowrap",
+                "flex items-center gap-1 text-[11px] whitespace-nowrap sm:text-xs",
                 state === "upcoming"
                   ? onHero
                     ? "text-hero-muted"
