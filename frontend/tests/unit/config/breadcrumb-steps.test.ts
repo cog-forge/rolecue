@@ -29,10 +29,10 @@ describe("header breadcrumb steps", () => {
       steps("recruiter", `/recruiter/job-postings/${posting}/questions`),
     ).toEqual([
       { record: posting, href: `/recruiter/job-postings/${posting}` },
-      { key: "questions" },
+      { key: "interviewQuestions" },
     ]);
     expect(steps("recruiter", "/recruiter/job-postings/new")).toEqual([
-      { key: "new" },
+      { key: "newJobPosting" },
     ]);
     expect(steps("admin", `/admin/users/${application}`)).toEqual([
       { record: application },
@@ -63,6 +63,25 @@ describe("header breadcrumb steps", () => {
   it("names a roadmap by its profile under the roadmap library", () => {
     expect(steps("candidate", `/role-profiles/${posting}/roadmap`)).toEqual([
       { record: posting },
+    ]);
+  });
+
+  it("names each new or settings page after the page itself", () => {
+    expect(steps("recruiter", "/recruiter/question-bank/new")).toEqual([
+      { key: "newQuestion" },
+    ]);
+    expect(steps("recruiter", "/recruiter/question-bank/settings")).toEqual([
+      { key: "questionBankSettings" },
+    ]);
+    expect(
+      steps("recruiter", `/recruiter/job-postings/${posting}/evaluation`),
+    ).toEqual([
+      { record: posting, href: `/recruiter/job-postings/${posting}` },
+      { key: "evaluationCriteria" },
+    ]);
+    expect(steps("candidate", "/interviews/new/setup")).toEqual([
+      { key: "newInterview" },
+      { key: "setup" },
     ]);
   });
 });

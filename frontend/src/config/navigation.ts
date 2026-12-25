@@ -361,17 +361,23 @@ export function getActiveSectionTab(url: string) {
 }
 
 // The header breadcrumb's steps below the sidebar page and its section tab: one per level of the URL,
-// so /recruiter/job-postings/:id/questions reads Postings / <posting> / Questions. A fixed segment
-// gets its label key under common.shell.crumbs; an id stands for a record whose page names it
-// (useBreadcrumbLabel). The current page and steps that are not pages of their own carry no href.
+// so /recruiter/job-postings/:id/questions reads Postings / <posting> / Interview questions. A fixed
+// segment gets its label key under common.shell.crumbs, named like the page's own title; an id stands
+// for a record whose page names it (useBreadcrumbLabel). The current page and steps that are not
+// pages of their own carry no href.
 export type BreadcrumbStepKey =
-  | "new"
-  | "settings"
-  | "questions"
-  | "evaluation"
+  | "newJobPosting"
+  | "newQuestion"
+  | "newListing"
+  | "newAvatar"
+  | "newRoleProfile"
+  | "newInterview"
+  | "questionBankSettings"
+  | "interviewQuestions"
+  | "evaluationCriteria"
   | "interviewResults"
   | "myListings"
-  | "upload"
+  | "uploadAvatar"
   | "setup"
   | "skills"
   | "jobDescription"
@@ -380,14 +386,23 @@ export type BreadcrumbStepKey =
 export type BreadcrumbStep = { href?: string } & (
   { key: BreadcrumbStepKey } | { record: string }
 );
+// "new" and "settings" mean a different page under each parent, so these match the whole path.
+const breadcrumbPageKeys: ReadonlyArray<readonly [RegExp, BreadcrumbStepKey]> =
+  [
+    [/^\/recruiter\/job-postings\/new$/, "newJobPosting"],
+    [/^\/recruiter\/job-postings\/[^/]+\/questions$/, "interviewQuestions"],
+    [/^\/recruiter\/job-postings\/[^/]+\/evaluation$/, "evaluationCriteria"],
+    [/^\/recruiter\/question-bank\/new$/, "newQuestion"],
+    [/^\/recruiter\/question-bank\/settings$/, "questionBankSettings"],
+    [/^\/marketplace\/my-listings\/new$/, "newListing"],
+    [/^\/avatar-studio\/new$/, "newAvatar"],
+    [/^\/avatar-studio\/upload$/, "uploadAvatar"],
+    [/^\/role-profiles\/new$/, "newRoleProfile"],
+    [/^\/interviews\/new$/, "newInterview"],
+  ];
 const breadcrumbStepKeys: Readonly<Record<string, BreadcrumbStepKey>> = {
-  new: "new",
-  settings: "settings",
-  questions: "questions",
-  evaluation: "evaluation",
   "interview-results": "interviewResults",
   "my-listings": "myListings",
-  upload: "upload",
   setup: "setup",
   skills: "skills",
   "job-description": "jobDescription",
@@ -437,7 +452,9 @@ export function getBreadcrumbSteps(
   let href = base;
   return segments.map((segment, index) => {
     href = `${href}/${segment}`;
-    const key = breadcrumbStepKeys[segment];
+    const key =
+      breadcrumbPageKeys.find(([page]) => page.test(href))?.[1] ??
+      breadcrumbStepKeys[segment];
     const linked =
       index < segments.length - 1 && !notPages.some((page) => page.test(href));
     return {

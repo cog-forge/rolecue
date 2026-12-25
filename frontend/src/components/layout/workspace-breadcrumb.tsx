@@ -84,7 +84,7 @@ export function WorkspaceBreadcrumb({
               <li
                 className={cn(
                   "min-w-0",
-                  index < last && "max-w-56 shrink-[2] max-sm:hidden",
+                  index < last && "shrink-[2] max-sm:hidden",
                 )}
               >
                 {index === last ? (
