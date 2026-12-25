@@ -16,7 +16,10 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { CometCard } from "@/components/ui/comet-card";
+import type { InterviewDelta } from "@/features/analytics/api/analytics";
+import { DeltaBadge } from "@/features/analytics/components/post-session-delta-card";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { Cue } from "@/components/cue/cue";
 import { cn } from "@/lib/utils";
 import type {
   GradedQuestion,
@@ -50,9 +53,12 @@ export function ScoringSummary({
   report,
   presentation = "standard",
   interviewFacts,
+  delta,
 }: {
   report: Scored & Partial<Pick<Report, "summary">>;
   interviewFacts?: React.ReactNode;
+  /** This session against the ones before it: how each metric moved, and whether Cue celebrates. */
+  delta?: InterviewDelta;
   presentation?: "standard" | "candidate";
 }) {
   const t = useTranslations("candidate.report.scoring");
@@ -123,8 +129,7 @@ export function ScoringSummary({
       {t("graded", {
         graded: fmt.number(scoring.graded_questions),
         assigned: fmt.number(scoring.assigned_questions),
-      })}{" "}
-      {t("questionTotalNote")}
+      })}
     </p>
   );
   const calibrationNote = (
@@ -225,13 +230,19 @@ export function ScoringSummary({
       ) : candidate && report.summary ? (
         <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-6">
           {score}
-          <div className="min-w-0 space-y-2 md:py-4">
-            <h2 className="text-xl leading-tight font-bold">
-              {reportT("summary")}
-            </h2>
-            <p className="max-w-prose text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground">
-              {report.summary}
-            </p>
+          <div className="flex min-w-0 items-start justify-between gap-6">
+            <div className="min-w-0 space-y-2 md:py-4">
+              <h2 className="text-xl leading-tight font-bold">
+                {reportT("summary")}
+              </h2>
+              <p className="max-w-prose text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground">
+                {report.summary}
+              </p>
+            </div>
+            {(delta?.score_delta ?? 0) > 0 &&
+              scoring.outcome === "complete" && (
+                <Cue mood="cheer" className="hidden w-36 shrink-0 sm:block" />
+              )}
           </div>
         </div>
       ) : (
@@ -269,6 +280,11 @@ export function ScoringSummary({
                 total={scoring.weight_total}
                 legacy={legacy}
                 candidate={candidate}
+                change={
+                  delta?.metric_deltas?.find(
+                    (item) => item.metric_name === metric.name,
+                  )?.delta
+                }
               />
             ))}
           </ul>
@@ -310,11 +326,14 @@ function MetricRow({
   total,
   legacy,
   candidate,
+  change,
 }: {
   metric: ReportMetric;
   total: number;
   legacy: boolean;
   candidate: boolean;
+  /** Points gained or lost against the Candidate's earlier sessions. */
+  change?: number | null;
 }) {
   const t = useTranslations("candidate.report.scoring");
   const fmt = useFormatters();
@@ -330,7 +349,8 @@ function MetricRow({
         <span className="font-medium [overflow-wrap:anywhere]">
           {metric.name}
         </span>
-        <span className="tabular-nums">
+        <span className="flex items-center gap-2 tabular-nums">
+          <DeltaBadge value={change ?? null} />
           {metric.score === null ? (
             <span className="text-muted-foreground">{t("noEvidence")}</span>
           ) : (
@@ -482,13 +502,6 @@ export function QuestionGrading({
             max: fmt.number(question.max),
           })}
         </GradePoints>
-        {question.total !== null ? (
-          <span className="text-muted-foreground tabular-nums">
-            {t("questionTotal", {
-              total: formatScore(question.total, fmt.number),
-            })}
-          </span>
-        ) : null}
       </summary>
       <div className="space-y-4 border-t px-3 py-3 text-sm">
         {answer}

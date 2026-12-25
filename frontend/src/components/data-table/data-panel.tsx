@@ -31,9 +31,10 @@ export function DataPanel({
   children,
   className,
 }: {
-  icon: LucideIcon;
+  /** Leave out `icon` and `summary` when the page title already says what the list is. */
+  icon?: LucideIcon;
   /** Live text such as the entry count; announced politely when it changes. */
-  summary: ReactNode;
+  summary?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   toolbar?: ReactNode;
@@ -49,31 +50,33 @@ export function DataPanel({
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-4">
-        <div
-          className={cn(
-            "flex min-w-0 gap-3",
-            description ? "items-start" : "items-center",
-          )}
-        >
-          <IconTile icon={Icon} />
-          <div className="flex min-w-0 flex-col gap-1">
-            <p
-              role="status"
-              aria-live="polite"
-              className="font-heading text-xl leading-tight font-bold"
-            >
-              {summary}
-            </p>
-            {description && (
-              <p className="text-sm leading-5 text-muted-foreground">
-                {description}
-              </p>
+      {(summary || actions) && (
+        <div className="flex items-center justify-between gap-4">
+          <div
+            className={cn(
+              "flex min-w-0 gap-3",
+              description ? "items-start" : "items-center",
             )}
+          >
+            {Icon && <IconTile icon={Icon} />}
+            <div className="flex min-w-0 flex-col gap-1">
+              <p
+                role="status"
+                aria-live="polite"
+                className="font-heading text-xl leading-tight font-bold"
+              >
+                {summary}
+              </p>
+              {description && (
+                <p className="text-sm leading-5 text-muted-foreground">
+                  {description}
+                </p>
+              )}
+            </div>
           </div>
+          {actions && <div className="shrink-0">{actions}</div>}
         </div>
-        {actions && <div className="shrink-0">{actions}</div>}
-      </div>
+      )}
       {toolbar && (
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {toolbar}

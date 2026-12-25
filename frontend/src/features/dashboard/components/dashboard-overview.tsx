@@ -34,7 +34,6 @@ export function DashboardOverview() {
     <div className="w-full space-y-6 pb-6">
       <PageHeader
         title={t("heading")}
-        description={t("description")}
         actions={
           <ArrowButton
             arrow={ArrowUpRight}

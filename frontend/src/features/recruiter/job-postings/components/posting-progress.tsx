@@ -166,7 +166,7 @@ const barClass: Record<StepState, string> = {
 const cardClass: Record<StepState, string> = {
   done: "border-transparent bg-transparent",
   current: "border-transparent bg-card shadow-card",
-  upcoming: "border-transparent bg-transparent opacity-85",
+  upcoming: "border-transparent bg-transparent",
   blocked: "border-transparent bg-tone-rose-soft",
 };
 

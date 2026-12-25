@@ -4,7 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { useTranslations } from "next-intl";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   AlertTriangle,
   History,

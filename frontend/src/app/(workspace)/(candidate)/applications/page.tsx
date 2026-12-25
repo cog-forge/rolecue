@@ -15,7 +15,6 @@ export default async function Page() {
     <section className="w-full space-y-6">
       <PageHeader
         title={t("title")}
-        description={t("description")}
         actions={<ArrowButton href={routes.jobs} label={tList("browse")} />}
       />
       <Suspense>

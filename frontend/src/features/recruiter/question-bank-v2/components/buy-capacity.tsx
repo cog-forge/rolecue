@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { cn } from "@/lib/utils";
 import { Coins, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";

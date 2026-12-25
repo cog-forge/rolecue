@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { AlertCircle, CircleCheck, LoaderCircle, Mail } from "lucide-react";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { Button } from "@/components/ui/button";
 import { RoleCueMark } from "@/components/brand/rolecue-mark";
 import { authClient } from "@/lib/auth/client";

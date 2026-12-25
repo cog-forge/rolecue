@@ -41,7 +41,7 @@ describe("InterviewHub", () => {
     mocks.get.mockReset();
   });
 
-  it("shows a page description, primary action, and empty states with next steps", async () => {
+  it("shows the primary action and empty states with next steps", async () => {
     mocks.get.mockImplementation((url: string) => {
       if (url === "/interviews")
         return Promise.resolve({
@@ -67,11 +67,6 @@ describe("InterviewHub", () => {
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Interviews" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Start a practice interview, pick up where you left off, or review recent sessions.",
-      ),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "New interview" })).toHaveAttribute(
       "href",

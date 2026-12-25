@@ -86,9 +86,11 @@ export function PracticeProgressCard({
                   / 100
                 </span>
               </p>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {latest ? latest.role_profile_title : t("noScore")}
-              </p>
+              {latest && (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {latest.role_profile_title}
+                </p>
+              )}
             </div>
             <dl className="flex gap-6 text-sm">
               <div>
@@ -110,7 +112,7 @@ export function PracticeProgressCard({
               <PracticeScoreChart key={window} data={data} />
               <details className="mt-2 border-t text-xs text-muted-foreground">
                 <summary className="flex min-h-9 cursor-pointer items-center rounded-md py-2 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
-                  {t("scope", { count: recent.length })} · {t("viewValues")}
+                  {t("viewValues")}
                 </summary>
                 <ul className="space-y-2 pb-2">
                   {scored.map((item) => (
@@ -135,7 +137,7 @@ export function PracticeProgressCard({
               variant="plain"
               icons={[ChartNoAxesCombined]}
               title={t("emptyTitle")}
-              description={t("empty")}
+              description={null}
               action={{
                 label: t("startPractice"),
                 href: routes.interviews.root,
@@ -144,9 +146,6 @@ export function PracticeProgressCard({
               className="min-h-52 px-0! py-6!"
             />
           )}
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {t("explanation")}
-          </p>
         </>
       )}
     </DashboardCard>

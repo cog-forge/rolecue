@@ -11,7 +11,7 @@ import { PasswordVisibilityIcon } from "@/components/icons/password-visibility-i
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { useShakeInvalidFields } from "../hooks/use-shake-invalid-fields";
 import {
   createResetPasswordSchema,

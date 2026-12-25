@@ -71,12 +71,7 @@ export function AvatarDetailsForm({
       noValidate
       onSubmit={handleSubmit(onStart)}
     >
-      <div className="space-y-2">
-        <h2 className="text-2xl font-bold">{t("title")}</h2>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          {t("intro")}
-        </p>
-      </div>
+      <h2 className="text-2xl font-bold">{t("title")}</h2>
       <div className="space-y-2">
         <label htmlFor="avatar-name" className="text-sm font-medium">
           {t("nameLabel")}

@@ -294,7 +294,6 @@
   },
   "archive": {
     "title": "Lưu trữ {count} câu hỏi?",
-    "description": "Câu hỏi đã lưu trữ rời khỏi danh sách đang dùng và giải phóng chỗ. Bạn có thể khôi phục sau.",
     "restoredToast": "Đã khôi phục {key}",
     "capacityFull": "Ngân hàng câu hỏi đã đầy. Hãy lưu trữ bớt một câu hỏi trước.",
     "stale": "Câu hỏi này đã thay đổi ở nơi khác. Hãy tải lại và thử lại.",

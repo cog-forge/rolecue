@@ -12,7 +12,7 @@ import { PasswordVisibilityIcon } from "@/components/icons/password-visibility-i
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { useShakeInvalidFields } from "../hooks/use-shake-invalid-fields";
 import {
   createRegisterSchema,
@@ -166,9 +166,6 @@ export function RegisterForm() {
         <h1 className="mt-2 text-3xl leading-tight font-extrabold text-foreground">
           {t("heading")}
         </h1>
-        <p className="mt-1.5 text-sm text-muted-foreground">
-          {t("description")}
-        </p>
       </header>
       <form
         ref={formRef}

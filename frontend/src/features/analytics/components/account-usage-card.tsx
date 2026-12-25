@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import { Coins, Gauge } from "lucide-react";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { StatTile } from "@/components/ui/stat-tile";
@@ -10,6 +11,12 @@ import { getAccountUsage } from "../api/analytics";
 
 const DAY_MS = 86_400_000;
 const MAX_DAYS = 365;
+// The quotas that have a name in the catalog; another one shows the name the API sent.
+const quotas = [
+  "daily_ai_actions",
+  "active_job_postings",
+  "reusable_question_bank",
+] as const;
 const startOfToday = () => {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
@@ -20,6 +27,7 @@ const dayKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 export function AccountUsageCard() {
+  const t = useTranslations("common.usage");
   const [from, setFrom] = useState(() => dayKey(daysAgo(29)));
   // The API counts back from now, so the range always ends today; the start day sets the length.
   const windowDays = Math.min(
@@ -55,16 +63,19 @@ export function AccountUsageCard() {
     : 0;
   const spokenTime =
     speakingSeconds < 60
-      ? `${speakingSeconds} sec`
-      : `${Math.floor(speakingSeconds / 60)} min ${speakingSeconds % 60} sec`;
+      ? t("seconds", { seconds: speakingSeconds })
+      : t("minutes", {
+          minutes: Math.floor(speakingSeconds / 60),
+          seconds: speakingSeconds % 60,
+        });
 
   return (
     <section className="space-y-5 rounded-3xl bg-card p-6 shadow-card ring-1 ring-border/70">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <SectionHeading icon={Gauge} title="Account Usage" />
+        <SectionHeading icon={Gauge} title={t("title")} />
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <label className="flex items-center gap-1.5">
-            From
+            {t("from")}
             <Input
               type="date"
               value={from}
@@ -74,9 +85,7 @@ export function AccountUsageCard() {
               className="h-8 w-36 text-xs"
             />
           </label>
-          <span className="flex items-center gap-1.5">
-            to <span className="font-medium text-foreground">Today</span>
-          </span>
+          <span>{t("today")}</span>
         </div>
       </div>
 
@@ -84,6 +93,7 @@ export function AccountUsageCard() {
       {data.quotas.length > 0 && (
         <div className="grid gap-x-8 gap-y-4 md:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">
           {data.quotas.map((q) => {
+            const quota = quotas.find((key) => key === q.key);
             const pct =
               q.limit > 0
                 ? Math.min(100, Math.round((q.used / q.limit) * 100))
@@ -91,7 +101,9 @@ export function AccountUsageCard() {
             return (
               <div key={q.key} className="space-y-2">
                 <div className="flex items-center justify-between gap-3 text-sm">
-                  <span className="text-muted-foreground">{q.label}</span>
+                  <span className="text-muted-foreground">
+                    {quota ? t(`quotas.${quota}`) : q.label}
+                  </span>
                   <span className="font-medium tabular-nums">
                     {q.used} / {q.limit}
                   </span>
@@ -118,7 +130,7 @@ export function AccountUsageCard() {
       {data.candidate && (
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <StatTile
-            label="Practice Sessions"
+            label={t("sessions")}
             value={
               <>
                 {data.candidate.practice_sessions_completed} /{" "}
@@ -127,13 +139,13 @@ export function AccountUsageCard() {
             }
           />
           <StatTile
-            label="Questions Answered"
+            label={t("questions")}
             value={data.candidate.questions_answered}
           />
-          <StatTile label="Spoken Time" value={spokenTime} />
+          <StatTile label={t("spoken")} value={spokenTime} />
           <StatTile
-            label="Active Days"
-            value={`${data.candidate.active_days_in_window}d`}
+            label={t("days")}
+            value={data.candidate.active_days_in_window}
           />
         </dl>
       )}
@@ -141,28 +153,28 @@ export function AccountUsageCard() {
       {data.recruiter && (
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <StatTile
-            label="Applications"
+            label={t("applications")}
             value={data.recruiter.applications_in_window}
           />
           <StatTile
-            label="Interviews Used"
+            label={t("interviews")}
             value={data.recruiter.interviews_consumed_in_window}
           />
           <StatTile
-            label="Qualified"
+            label={t("qualified")}
             value={data.recruiter.qualified_in_window}
           />
           <StatTile
             label={
               <span className="inline-flex items-center gap-1">
                 <Coins className="size-3 text-tone-sun" aria-hidden />
-                Coins / Qualified
+                {t("perQualified")}
               </span>
             }
             value={
               <>
                 {data.recruiter.coins_per_qualified !== null
-                  ? `${Math.round(data.recruiter.coins_per_qualified)}c`
+                  ? Math.round(data.recruiter.coins_per_qualified)
                   : "—"}
               </>
             }

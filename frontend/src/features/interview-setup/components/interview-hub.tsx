@@ -44,7 +44,6 @@ export function InterviewHub() {
     <div className="w-full space-y-6 pb-6 sm:space-y-8">
       <PageHeader
         title={t("title")}
-        description={t("description")}
         actions={
           <CreateButton
             href={routes.interviews.new.setup}

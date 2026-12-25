@@ -304,10 +304,7 @@ export function GradingBank({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-        <p className="max-w-[65ch] text-sm leading-relaxed text-muted-foreground">
-          {t("bankHint")}
-        </p>
+      <div className="flex flex-wrap items-center justify-end gap-3 px-1">
         {bank.editable && onAddQuestion && (
           <Button
             variant="outline"

@@ -319,7 +319,7 @@ export function AvatarViewer({
                   ? "pointer-events-none justify-center bg-black/10 text-white drop-shadow-lg"
                   : poster
                     ? "justify-center p-3 text-muted-foreground"
-                    : "justify-center bg-card/90 text-muted-foreground",
+                    : "justify-center bg-background/90 text-muted-foreground",
               )}
             >
               {poster}
@@ -327,7 +327,7 @@ export function AvatarViewer({
                 className={cn(
                   "relative flex items-center gap-3",
                   poster
-                    ? "self-end rounded-lg bg-card/95 px-4 py-3"
+                    ? "self-end rounded-lg bg-background/95 px-4 py-3"
                     : "flex-col",
                 )}
               >
@@ -379,7 +379,7 @@ function FallbackCard({
           ? "bg-black/25 text-white max-lg:gap-2 max-lg:p-3"
           : poster
             ? "justify-end"
-            : "bg-card/90",
+            : "bg-background/90",
       )}
     >
       {poster}
@@ -414,7 +414,7 @@ function FallbackCard({
       <div
         className={cn(
           "relative space-y-1",
-          poster && "rounded-lg bg-card/95 px-4 py-2",
+          poster && "rounded-lg bg-background/95 px-4 py-2",
         )}
       >
         <p className="text-sm font-medium [overflow-wrap:anywhere]">{label}</p>

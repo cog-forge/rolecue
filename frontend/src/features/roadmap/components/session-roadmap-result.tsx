@@ -119,11 +119,11 @@ function TopicResults({
               />
             ) : (
               <>
-                <p className="text-sm text-muted-foreground">
-                  {t(
-                    touched.length ? "resultDescription" : "noSessionEvidence",
-                  )}
-                </p>
+                {touched.length === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    {t("noSessionEvidence")}
+                  </p>
+                )}
                 <ul className="divide-y">
                   {touched.map((item) => (
                     <li

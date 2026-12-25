@@ -132,10 +132,24 @@ export function TransactionHistory({
 
   return (
     <section aria-labelledby={`${id}-heading`} className="min-w-0 space-y-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id={`${id}-heading`} className="text-xl font-bold">
-          {t("title")}
-        </h2>
+      <h2 id={`${id}-heading`} className="sr-only">
+        {t("title")}
+      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          {hasMultiplePages && (
+            <span className="tabular-nums">
+              {t("pageSummary", {
+                page,
+                pages: totalPages,
+                total: fmt.number(total),
+              })}
+            </span>
+          )}
+          {hasMultiplePages && activeTab !== "all" && (
+            <Badge variant="secondary">{t("currentPageOnly")}</Badge>
+          )}
+        </div>
         <div className="flex flex-wrap items-start gap-2">
           {exportAction}
           <Button
@@ -158,35 +172,13 @@ export function TransactionHistory({
             <span>{busy ? t("refreshing") : t("refresh")}</span>
           </Button>
         </div>
-      </header>
-
-      <div className="flex flex-wrap items-center gap-2 text-xs leading-relaxed text-muted-foreground">
-        <p id={`${id}-filter-scope`}>{t("filterScope")}</p>
-        {hasMultiplePages && (
-          <span className="tabular-nums">
-            ·{" "}
-            {t("pageSummary", {
-              page,
-              pages: totalPages,
-              total: fmt.number(total),
-            })}
-          </span>
-        )}
-        {hasMultiplePages && activeTab !== "all" && (
-          <Badge
-            variant="secondary"
-            className="h-5 bg-brand-secondary px-2 text-xs font-medium text-brand-secondary-foreground"
-          >
-            {t("currentPageOnly")}
-          </Badge>
-        )}
       </div>
+
       <SlidingTabs
         variant="line"
         value={activeTab}
         onValueChange={(value) => setActiveTab(value as FilterTab)}
         aria-label={t("filterLabel")}
-        aria-describedby={`${id}-filter-scope`}
         tabs={filters.map((tab) => ({ value: tab, label: t(`tabs.${tab}`) }))}
         listClassName="grid w-full grid-cols-6 items-stretch gap-1 sm:flex sm:flex-wrap"
         triggerClassName="col-span-2 h-full min-h-11 justify-center px-2 py-1 text-center text-xs leading-tight whitespace-normal nth-[n+4]:col-span-3 sm:justify-start sm:px-3"
@@ -362,29 +354,25 @@ export function TransactionHistory({
                       >
                         {coinDelta !== 0 ? (
                           <div
-                            className={
+                            className={cn(
+                              "flex items-center justify-end gap-1 text-base font-semibold",
                               coinDelta > 0
                                 ? "text-tone-mint" // gate-ignore: coins in read as a gain (UI-RULES §1b)
-                                : "text-tone-rose" // gate-ignore: coins out read as a spend, distinct from coins in (UI-RULES §1b)
-                            }
+                                : "text-tone-rose", // gate-ignore: coins out read as a spend, distinct from coins in (UI-RULES §1b)
+                            )}
                           >
-                            <div className="text-base font-semibold">
-                              {signedCoins}
-                            </div>
-                            <div className="flex items-center justify-end gap-1 text-xs font-medium">
-                              {coinDelta > 0 ? (
-                                <ArrowDownLeft
-                                  className="size-3 shrink-0"
-                                  aria-hidden="true"
-                                />
-                              ) : (
-                                <ArrowUpRight
-                                  className="size-3 shrink-0"
-                                  aria-hidden="true"
-                                />
-                              )}
-                              {direction}
-                            </div>
+                            {coinDelta > 0 ? (
+                              <ArrowDownLeft
+                                className="size-3 shrink-0"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <ArrowUpRight
+                                className="size-3 shrink-0"
+                                aria-hidden="true"
+                              />
+                            )}
+                            {signedCoins}
                           </div>
                         ) : pending ? (
                           <div className="text-muted-foreground">

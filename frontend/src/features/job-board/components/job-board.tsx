@@ -191,7 +191,7 @@ export function JobBoard() {
 
   return (
     <section className="w-full space-y-6">
-      <PageHeader title={t("title")} description={t("description")} />
+      <PageHeader title={t("title")} />
 
       <FilterForm
         key={`${filters.search}\n${filters.location}\n${filters.type}\n${filters.level}\n${filters.minSalary}\n${filters.posted}\n${filters.sort}`}
@@ -235,7 +235,7 @@ export function JobBoard() {
           isRetrying={query.isFetching}
         ></ErrorState>
       ) : page && page.items.length === 0 && total > 0 ? (
-        <EmptyState title={t("pastEnd")} description="">
+        <EmptyState cue="think" title={t("pastEnd")} description="">
           <Button
             asChild
             variant="outline"
@@ -249,6 +249,7 @@ export function JobBoard() {
       ) : page && page.items.length === 0 ? (
         <EmptyState
           icons={[BriefcaseBusiness]}
+          cue={filtered ? "think" : "hello"}
           title={filtered ? t("noMatchTitle") : t("emptyTitle")}
           description={filtered ? t("noMatchText") : t("emptyText")}
         >

@@ -3,7 +3,7 @@ import { ErrorState } from "@/components/ui/error-state";
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   BadgeCheck,
   Coins,
@@ -503,24 +503,22 @@ function CapacityFigure({
 }) {
   const fmt = useFormatters();
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-muted px-3 py-2.5">
-      <span
-        aria-hidden
-        className={cn(
-          "flex size-9 shrink-0 items-center justify-center rounded-lg",
-          FIGURE_TONE[tone],
-        )}
-      >
-        <Icon className="size-4.5" />
-      </span>
-      <div className="min-w-0">
-        <dt className="truncate text-xs font-medium text-muted-foreground">
-          {label}
-        </dt>
-        <dd className="text-xl leading-tight font-bold tabular-nums text-foreground">
-          {fmt.number(value)}
-        </dd>
-      </div>
+    <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 rounded-xl bg-muted px-3 py-2.5">
+      <dt className="contents text-xs font-medium text-muted-foreground">
+        <span
+          aria-hidden
+          className={cn(
+            "row-span-2 flex size-9 items-center justify-center rounded-lg",
+            FIGURE_TONE[tone],
+          )}
+        >
+          <Icon className="size-4.5" />
+        </span>
+        <span className="truncate">{label}</span>
+      </dt>
+      <dd className="font-heading text-xl leading-tight font-bold tabular-nums text-foreground">
+        {fmt.number(value)}
+      </dd>
     </div>
   );
 }

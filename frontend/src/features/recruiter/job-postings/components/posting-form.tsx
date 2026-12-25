@@ -17,7 +17,7 @@ import {
   type UseFormRegisterReturn,
 } from "react-hook-form";
 import { LoaderCircle, Plus, ScanText, Trash2 } from "lucide-react";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { Button } from "@/components/ui/button";
 import { FileUpload, type FileUploadItem } from "@/components/ui/file-upload";
 import { cn } from "@/lib/utils";
@@ -401,7 +401,7 @@ export function PostingForm({
         step="01"
         title={t("jd.title")}
         contentClassName="space-y-4"
-        description={locks.textEditable ? t("jd.editable") : t("jd.locked")}
+        description={locks.textEditable ? undefined : t("jd.locked")}
       >
         {posting?.has_document && !dirtyFields.document_id && (
           <JdDocumentLink postingId={posting.id} />
@@ -514,7 +514,6 @@ export function PostingForm({
         step="02"
         title={t("role.title")}
         contentClassName="space-y-5"
-        description={t("role.description")}
       >
         <TextField
           id="posting-title"
@@ -763,7 +762,6 @@ export function PostingForm({
         step="03"
         title={t("details.title")}
         contentClassName="grid gap-4 sm:grid-cols-2"
-        description={t("details.description")}
       >
         <div className="space-y-2">
           <label
@@ -902,7 +900,6 @@ export function PostingForm({
           id="posting-target-questions"
           required
           label={th("targetLabel")}
-          hint={th("targetHelper", { coreQuestions: 8 })}
           placeholder="1–100"
           inputMode="numeric"
           error={errors.target_question_count}
@@ -915,7 +912,6 @@ export function PostingForm({
         step="04"
         title={t("interviewer.title")}
         contentClassName="grid gap-4 sm:grid-cols-2"
-        description={t("interviewer.description")}
       >
         <PickerField
           id="posting-avatar"
@@ -964,11 +960,6 @@ export function PostingForm({
             />
           )}
         />
-        {(!avatarId || !voiceId) && !avatars.isPending && !voices.isPending && (
-          <p className="text-xs text-muted-foreground sm:col-span-2">
-            {t("interviewer.requiredNotice")}
-          </p>
-        )}
         {avatarId && (
           <div className="sm:col-span-2">
             <InterviewerPreview
@@ -979,8 +970,6 @@ export function PostingForm({
           </div>
         )}
       </FormSection>
-
-      <p className="text-sm text-muted-foreground">{t("next")}</p>
 
       {submitError && !allServerFieldsShown && (
         <Notice role="alert" tone="danger">
@@ -1354,7 +1343,7 @@ function FormSection({
   id?: string;
   step?: string;
   title: string;
-  description: ReactNode;
+  description?: ReactNode;
   contentClassName?: string;
   children: ReactNode;
 }) {
@@ -1374,9 +1363,11 @@ function FormSection({
             {title}
           </h2>
         </div>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          {description}
-        </p>
+        {description && (
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {description}
+          </p>
+        )}
       </div>
       <div
         className={cn(

@@ -126,7 +126,6 @@ function SearchPages({
           className="min-h-[11rem] py-4"
         />
       )}
-      <p className="text-xs text-muted-foreground">{t("hint")}</p>
     </>
   );
 }
@@ -157,7 +156,9 @@ export function WorkspaceSearch({
       >
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
-          <DialogDescription>{t("description")}</DialogDescription>
+          <DialogDescription className="sr-only">
+            {t("description")}
+          </DialogDescription>
         </DialogHeader>
         <SearchPages role={role} onNavigate={onNavigate} />
       </DialogContent>

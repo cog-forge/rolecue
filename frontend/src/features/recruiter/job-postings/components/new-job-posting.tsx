@@ -4,7 +4,7 @@ import { ConfirmDialog as LeaveConfirmDialog } from "@/components/ui/confirm-dia
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { routes } from "@/config/routes";
 import { useUnsavedChangesGuard } from "@/lib/hooks/use-unsaved-changes-guard";
 import { useSessionUser } from "@/features/auth/components/session-gate";

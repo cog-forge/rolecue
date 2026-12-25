@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function ForgotPasswordPage() {
   return (
-    <LoginView>
+    <LoginView scene="recover">
       <ForgotPasswordForm />
     </LoginView>
   );

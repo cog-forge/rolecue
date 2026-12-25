@@ -29,7 +29,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { gooeyToast as toast } from "goey-toast";
+import { gooeyToast as toast } from "@/components/ui/goey-toaster";
 import { useShakeInvalidFields } from "../hooks/use-shake-invalid-fields";
 import {
   createLoginSchema,
@@ -177,9 +177,6 @@ export function LoginForm({
         <h1 className="mt-2 text-3xl leading-tight font-extrabold text-foreground">
           {t("heading")}
         </h1>
-        <p className="mx-auto mt-1.5 max-w-xs text-sm leading-normal text-muted-foreground">
-          {t("welcome")}
-        </p>
       </header>
 
       {securityDestination && (

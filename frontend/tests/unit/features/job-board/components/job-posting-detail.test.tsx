@@ -175,7 +175,7 @@ describe("JobPostingDetail", () => {
       await screen.findByRole("heading", { name: "How hiring works" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Complete the AI interview within 24 hours"),
+      screen.getByText(/you have 24 hours for the AI interview/),
     ).toBeInTheDocument();
   });
 

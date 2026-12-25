@@ -64,9 +64,6 @@ export function ProfileSummary({ profile }: { profile: Profile }) {
           </div>
         </dl>
         <div className="border-t pt-5">
-          <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
-            {t("securityHint")}
-          </p>
           <Button variant="outline" asChild className="w-full">
             <Link href={routes.settings}>
               <ShieldCheck aria-hidden />

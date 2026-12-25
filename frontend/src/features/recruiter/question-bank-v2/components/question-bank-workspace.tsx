@@ -19,7 +19,7 @@ import {
 } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   ArchiveRestore,
   Trash2,

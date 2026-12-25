@@ -53,9 +53,6 @@ export function RoleReviewSummary({
               {profile.requirements.length}
             </span>
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t("requirementsHelp")}
-          </p>
         </div>
         <ul className="gap-x-8 md:grid md:grid-cols-2">
           {profile.requirements.map((item, index) => {

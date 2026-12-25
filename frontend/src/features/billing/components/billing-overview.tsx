@@ -3,7 +3,6 @@
 import { Suspense, useCallback, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, RefreshCw, ShieldAlert } from "lucide-react";
-import { FadeUp } from "@/components/amicro/fade-up";
 import { CoinIcon } from "@/components/icons/coin-icon";
 import { Button } from "@/components/ui/button";
 import { DialogTrigger } from "@/components/ui/dialog";
@@ -103,10 +102,7 @@ export function BillingOverview() {
 
   return (
     <div className="w-full space-y-6 sm:space-y-8">
-      <PageHeader
-        title={t("overview.title")}
-        description={t("overview.description")}
-      />
+      <PageHeader title={t("overview.title")} />
 
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-4 rounded-3xl bg-hero p-5 text-hero-foreground sm:p-7">
         <div

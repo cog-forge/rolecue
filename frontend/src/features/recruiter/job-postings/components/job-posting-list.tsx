@@ -229,7 +229,7 @@ export function JobPostingList() {
           retryLabel={tCommon("actions.tryAgain")}
         />
       ) : page && page.items.length === 0 && total > 0 ? (
-        <EmptyState title={t("pastEnd.title")} description="">
+        <EmptyState cue="think" title={t("pastEnd.title")} description="">
           <Button asChild variant="outline" className={cn("mt-4", pillClass)}>
             <FilterLink filters={{ ...filters, page: 1 }}>
               {tCommon("actions.firstPage")}

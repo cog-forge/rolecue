@@ -188,10 +188,7 @@ function InterviewerStep({
   if (saved.isError || !saved.isFetchedAfterMount || !saved.data)
     return (
       <section className="space-y-8">
-        <SetupHeader
-          title={t("interviewer.title")}
-          description={t("interviewer.description")}
-        />
+        <SetupHeader title={t("interviewer.title")} />
         {!saved.isError ? (
           <div role="status" className="space-y-3">
             <Skeleton className="h-40 rounded-xl" />
@@ -620,10 +617,7 @@ function InterviewerChoices({
 
   return (
     <form className="space-y-8" onSubmit={(event) => void submit(event)}>
-      <SetupHeader
-        title={t("interviewer.title")}
-        description={t("interviewer.description")}
-      />
+      <SetupHeader title={t("interviewer.title")} />
 
       <SlidingTabs
         aria-label={t("interviewer.tabs.label")}

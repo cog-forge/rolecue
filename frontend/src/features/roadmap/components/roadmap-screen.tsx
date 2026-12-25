@@ -9,7 +9,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { readApiError } from "@/lib/i18n/api-errors";
 import {
   AlertTriangle,
-  ArrowLeft,
   ChartGantt,
   Clock,
   LoaderCircle,
@@ -44,7 +43,6 @@ import { useFormatters } from "@/lib/i18n/use-formatters";
 import { prepareRoadmap, roadmapKeys, type Roadmap } from "../api/roadmap";
 import { useRoadmap } from "../lib/use-roadmap";
 import { RoadmapGantt } from "./roadmap-gantt";
-import { RoadmapScoringNotice } from "./roadmap-scoring-notice";
 import { PageHeader } from "@/components/layout/page-header";
 
 function errorCode(error: unknown) {
@@ -288,9 +286,6 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
                             className="h-full rounded-full bg-brand-primary transition-[width] duration-(--duration-slow) motion-reduce:transition-none"
                           />
                         </div>
-                        <p className="text-sm leading-relaxed text-hero-muted">
-                          {t("progressMeaning")}
-                        </p>
                       </div>
                     </div>
                     <RoadmapGantt
@@ -339,10 +334,10 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
                               threshold: data.achieved_threshold,
                             })}
                           </p>
+                          <p>{t("flaggedPracticePolicy")}</p>
                         </AccordionContent>
                       </AccordionItem>
                     </Accordion>
-                    <RoadmapScoringNotice />
                   </div>
                   {!data.practice_started && !generationBlocked && (
                     <RotateButton

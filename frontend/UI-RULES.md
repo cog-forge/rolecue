@@ -19,9 +19,15 @@ If a rule cannot be followed, say so in the hand-off. Do not skip it silently.
   the redesign run (`pipelines/ui-redesign`, `language.md`) and lives in `globals.css`. Aim for the polish of Linear,
   Notion, Jira and Vercel dashboards. Do not create a local DESIGN.md. (Since 2026-12-25 that repository describes this
   same pastel system and shows every screen; the values in `globals.css` still decide.)
-- **Pastel blue workspace (2026-12-25)**: the light theme is a pale sky page (`bg-background`) with white cards that float on
-  `shadow-card`. The landing and public pages (`data-rolecue-theme="light"`) and the workspace sidebar
-  (`data-slot="workspace-sidebar"`) keep the original palette: do not restyle them through shared tokens.
+- **Pastel blue workspace (2026-12-25)**: the sidebar is one pastel panel and the page beside it is white (`bg-background`),
+  with white cards that float on `shadow-card`. The current page is cut out of the sidebar (`sidebar-notch`). The landing and
+  public pages (`data-rolecue-theme="light"`) and the interview room (`data-rolecue-theme="room"`) keep the original
+  palette: do not restyle them through shared tokens.
+- **Cue, the mascot** (`components/cue`): one per screen, always beside a line that says the same thing without it. It greets,
+  waits, celebrates a complete score that beats the earlier ones, and stands in for the icon when a whole page is empty. Never
+  in the interview room, beside bad news, or in tables and forms. Rules and moods: `role-cue-design/design-system/mascot.md`.
+- **Toasts**: import `gooeyToast` from `components/ui/goey-toaster`, never from the library. A short title and one line under
+  it; the toaster fills in the line, and moves a long error into the body, when the caller gives one string.
 - **One pastel per subject**: icons sit in an `IconTile` whose tone comes from `lib/tone.ts` (role = lilac, application =
   peach, score = mint, money = sun, people = sky, avatar = teal, attention = rose). No coloured bars on cards, no colour
   picked at random. At most one `bg-hero` surface per screen. When the page header already has the primary button, the
@@ -110,6 +116,9 @@ If a rule cannot be followed, say so in the hand-off. Do not skip it silently.
   red = destructive or error. Important numbers (counts, free slots) are highlighted, not buried in sentences.
 - Prefer short labels, icons and tooltips over explanatory text. Help text is one line. Show actions where the
   data is (row hover actions, inline buttons) instead of describing them.
+- **Every sentence earns its place (owner rule, 2026-12-25).** Cut a line that repeats the title, describes what is already
+  on screen, or teaches the interface. Keep cost, deadlines, limits on a file or a field, what cannot be undone, who can see
+  something, and what to do after an error. A page follows its own background work instead of asking for a refresh.
 - Empty states say what to do and offer the button.
 
 ### 6b. Highlight what matters (owner rule, 2026-12-13)

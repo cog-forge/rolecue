@@ -13,7 +13,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   CircleAlert,
   Coins,
@@ -182,7 +182,6 @@ function PersonalInventory({
       <PageHeader
         titleRef={heading}
         title={t("title")}
-        description={t("intro")}
         actions={
           full ? (
             <div className="flex flex-col gap-2 sm:items-end">

@@ -14,7 +14,7 @@ export default async function TwoFactorPage({
 }: PageProps<"/two-factor">) {
   const { returnTo } = await searchParams;
   return (
-    <LoginView>
+    <LoginView scene="verify">
       <TwoFactorForm returnTo={workspaceReturnTo(returnTo)} />
     </LoginView>
   );

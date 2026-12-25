@@ -60,7 +60,7 @@ export function PracticeActivityCard({
           variant="plain"
           icons={[History]}
           title={t("emptyTitle")}
-          description={t("empty")}
+          description={null}
           action={{
             label: t("startFirst"),
             href: routes.interviews.root,
@@ -70,13 +70,6 @@ export function PracticeActivityCard({
         />
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">
-            {t("count", {
-              count: query.data.total,
-              countText: String(query.data.total),
-            })}{" "}
-            · {t("recent")}
-          </p>
           <ul className="divide-y">
             {recentPractice(query.data.items)
               .slice(0, 3)
@@ -114,8 +107,8 @@ function PracticeRow({ item }: { item: InterviewHistoryItem }) {
             {item.role_profile_title}
           </p>
           <p className="text-xs text-muted-foreground tabular-nums">
-            {fmt.date(item.started_at, "calendarDay")} ·{" "}
-            {t(`status.${item.status}`)}
+            {fmt.date(item.started_at, "calendarDay")}
+            {item.status !== "completed" && ` · ${t(`status.${item.status}`)}`}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-3">

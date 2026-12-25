@@ -73,7 +73,7 @@ export function PracticeFocusCard({
           variant="plain"
           icons={[Target]}
           title={t(latest ? "unassessedTitle" : "emptyTitle")}
-          description={t(latest ? "unassessed" : "empty")}
+          description={latest ? t("unassessed") : null}
           action={
             latest
               ? {
@@ -91,9 +91,6 @@ export function PracticeFocusCard({
         />
       ) : (
         <>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {t("description")}
-          </p>
           <ul className="space-y-5">
             {metrics.map((metric) => (
               <li key={metric.metric_id} className="space-y-2">

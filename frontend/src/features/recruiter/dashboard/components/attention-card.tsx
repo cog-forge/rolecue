@@ -3,8 +3,9 @@
 import { InfoTip } from "@/components/ui/info-tip";
 import Link from "next/link";
 import { type UseQueryResult } from "@tanstack/react-query";
-import { ChevronRight, CircleCheck, BellRing } from "lucide-react";
+import { ChevronRight, BellRing } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Cue } from "@/components/cue/cue";
 import { Button } from "@/components/ui/button";
 import { CreateButton } from "@/components/ui/create-button";
 import { ErrorState } from "@/components/ui/error-state";
@@ -55,7 +56,7 @@ export function AttentionCard({
           role="status"
           className="grid justify-items-center gap-3 py-6 text-center"
         >
-          <CircleCheck className="size-6 text-muted-foreground" aria-hidden />
+          <Cue mood="happy" className="w-32" />
           <p className="font-medium">{t("allClear.title")}</p>
           <p className="max-w-xs text-sm text-muted-foreground">
             {t("allClear.description")}
@@ -142,9 +143,8 @@ function TodoRow({
           {extra ? ` ${extra}` : ""}
         </InfoTip>
       </p>
-      <Button asChild variant="outline" size="sm" className="h-9 ">
-        <Link href={href}>
-          {action}
+      <Button asChild variant="outline" size="icon">
+        <Link href={href} aria-label={action} title={action}>
           <ChevronRight aria-hidden />
         </Link>
       </Button>

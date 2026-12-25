@@ -1,3 +1,4 @@
+import { useInterviewDelta } from "@/features/analytics/hooks/use-interview-delta";
 import { AiLoader } from "@/components/ui/ai-loader";
 import { RotateButton } from "@/components/ui/rotate-button";
 import { ErrorState } from "@/components/ui/error-state";
@@ -66,6 +67,10 @@ export function ReportBody({
   const fmt = useFormatters();
   const { type, status } = report;
   const finished = status === "completed";
+  const { data: delta } = useInterviewDelta(
+    report.interview_id,
+    finished && type === "practice" && !report.injection_flagged,
+  );
 
   return (
     <div className="space-y-5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200">
@@ -125,7 +130,11 @@ export function ReportBody({
         <Card className="rounded-3xl py-0">
           <CardContent className="p-4 sm:p-6">
             {report.scoring ? (
-              <ScoringSummary report={report} presentation="candidate" />
+              <ScoringSummary
+                report={report}
+                presentation="candidate"
+                delta={delta}
+              />
             ) : report.summary ? (
               <div className="space-y-2">
                 <h2 className="text-xl leading-tight font-bold">

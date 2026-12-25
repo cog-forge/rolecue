@@ -33,7 +33,6 @@ import { roadmapPollInterval } from "../lib/use-roadmap";
 import { nextPracticeTopic } from "../lib/next-practice";
 import { TopicScore, TopicStatus } from "./topic-status";
 import { RoadmapOverviewRow } from "./roadmap-overview-row";
-import { RoadmapScoringNotice } from "./roadmap-scoring-notice";
 import { RoadmapUpdateNotice } from "./roadmap-screen";
 import { PageHeader } from "@/components/layout/page-header";
 import { IconTile } from "@/components/ui/icon-tile";
@@ -125,7 +124,6 @@ export function RoadmapOverview() {
     <section className="w-full space-y-6 pb-8">
       <PageHeader
         title={t("heading")}
-        description={t("intro")}
         actions={
           <CreateButton
             variant="outline"
@@ -162,7 +160,6 @@ export function RoadmapOverview() {
         </EmptyState>
       ) : (
         <>
-          {ready.length > 0 && <RoadmapScoringNotice />}
           <section aria-labelledby="roadmap-next-title" className="space-y-3">
             <SectionHeading
               id="roadmap-next-title"
@@ -194,11 +191,6 @@ export function RoadmapOverview() {
               id="roadmap-library-title"
               icon={ChartGantt}
               title={t("libraryTitle")}
-              actions={
-                <p className="text-sm text-muted-foreground">
-                  {t("byProfile")}
-                </p>
-              }
             />
             {profiles.data?.items.length === 0 && (
               <EmptyState
@@ -345,24 +337,17 @@ function PracticeSuggestion({
         )}
       </div>
       {topic ? (
-        <div className="space-y-2 rounded-2xl bg-card p-4 text-card-foreground sm:p-5">
+        <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 [&_p]:text-hero-foreground">
           <TopicScore
             item={topic}
             windowSize={roadmap.window_size}
             threshold={roadmap.achieved_threshold}
           />
-          <p className="text-sm text-muted-foreground tabular-nums">
+          <p className="text-sm tabular-nums">
             {topicT("evidence", {
               count: topic.evidence_question_count,
               total: roadmap.window_size,
             })}
-            {" · "}
-            {t(
-              topic.score !== null &&
-                topic.evidence_question_count < roadmap.window_size
-                ? "moreEvidence"
-                : "focusHint",
-            )}
           </p>
         </div>
       ) : (

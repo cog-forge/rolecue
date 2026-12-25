@@ -94,11 +94,7 @@ export function PasswordSettings() {
   });
 
   return (
-    <SecuritySection
-      id="password-settings"
-      title={t("password.title")}
-      description={t("password.description")}
-    >
+    <SecuritySection id="password-settings" title={t("password.title")}>
       <SecurityPanel>
         {accounts.isPending ? (
           <div role="status" className="flex items-center gap-3 py-4">

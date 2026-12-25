@@ -291,9 +291,6 @@ export function GuidelinesForm({
                 >
                   {tFields("avoidTopics.label")}
                 </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {tFields("avoidTopics.help")}
-                </p>
               </div>
               <span
                 aria-hidden

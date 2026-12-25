@@ -20,7 +20,6 @@ import {
   ImageOff,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
@@ -54,7 +53,6 @@ export function MarketplaceShell({
       <div className="space-y-6">
         <PageHeader
           title={own ? t("myListings") : t("title")}
-          description={own ? t("listingsSubtitle") : t("subtitle")}
           actions={
             <CreateButton
               href={marketplaceRoutes.new}

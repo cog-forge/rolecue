@@ -1,13 +1,11 @@
 "use client";
 
 import type { HTMLAttributes, ReactNode } from "react";
-import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
+import { Cue } from "@/components/cue/cue";
 import { cn } from "@/lib/utils";
 
 type OnboardingFrameProps = HTMLAttributes<HTMLDivElement> & {
-  imageSrc: string;
-  imageAlt?: string;
   topBar?: ReactNode;
   progress?: ReactNode;
   heading: ReactNode;
@@ -17,8 +15,6 @@ type OnboardingFrameProps = HTMLAttributes<HTMLDivElement> & {
 
 /** Visual shell only; the feature owns form state, validation, and submission. */
 export function OnboardingFrame({
-  imageSrc,
-  imageAlt = "",
   topBar,
   progress,
   heading,
@@ -38,16 +34,8 @@ export function OnboardingFrame({
       )}
       {...props}
     >
-      <div className="relative h-40 overflow-hidden bg-muted sm:h-48">
-        <Image
-          src={imageSrc}
-          alt={imageAlt}
-          fill
-          priority
-          sizes="(max-width: 640px) 100vw, 640px"
-          className="object-cover object-center dark:brightness-75"
-        />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-card to-transparent" />
+      <div className="relative flex h-40 items-end justify-center bg-hero sm:h-48">
+        <Cue mood="hello" className="w-36 sm:w-44" />
         {topBar && (
           <div className="absolute inset-x-4 top-4 z-10 flex items-center justify-end gap-3 sm:inset-x-6">
             {topBar}
@@ -58,7 +46,7 @@ export function OnboardingFrame({
         initial={reduceMotion ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, ease: [0.2, 0, 0, 1] }}
-        className="mx-auto max-w-xl px-5 pb-6 sm:px-8 sm:pb-8"
+        className="mx-auto max-w-xl px-5 pt-6 pb-6 sm:px-8 sm:pb-8"
       >
         {progress}
         <div className="mx-auto mb-6 max-w-md space-y-2 text-center sm:mb-7">

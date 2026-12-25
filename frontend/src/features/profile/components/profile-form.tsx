@@ -20,13 +20,7 @@ import {
   ProfilePhotoField,
   type ProfilePhotoDraft,
 } from "./profile-photo-field";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   createProfileFormSchema,
   normalizeHttpsProfileUrlInput,
@@ -206,7 +200,6 @@ export function ProfileForm({
               </h2>
             </span>
           </CardTitle>
-          <CardDescription>{t("form.personalDescription")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5 px-6">
           <ProfileField
@@ -238,7 +231,6 @@ export function ProfileForm({
                 </h2>
               </span>
             </CardTitle>
-            <CardDescription>{t("form.companyDescription")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5 px-6">
             <ProfileField
@@ -299,9 +291,7 @@ export function ProfileForm({
             ? t("form.saving")
             : dirty
               ? t("form.unsaved")
-              : saved
-                ? t("form.saved")
-                : t("form.idle")}
+              : saved && t("form.saved")}
         </p>
         <div className="flex shrink-0 gap-2">
           <Button

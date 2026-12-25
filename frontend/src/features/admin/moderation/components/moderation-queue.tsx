@@ -156,6 +156,7 @@ export function ModerationQueue({ filters }: { filters: QueueFilters }) {
       ) : page && page.items.length === 0 ? (
         <EmptyState
           icons={[ClipboardCheck]}
+          cue="happy"
           title={t(`empty.${filters.status}`)}
           description={t("emptyHint")}
           action={

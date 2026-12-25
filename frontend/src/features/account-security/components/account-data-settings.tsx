@@ -23,7 +23,7 @@ import { useSessionUser } from "@/features/auth/components/session-gate";
 import { authClient } from "@/lib/auth/client";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useQuery } from "@tanstack/react-query";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { AlertCircle, Download, LoaderCircle, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
@@ -77,11 +77,7 @@ export function AccountDataSettings() {
   // The API has no export for Administrators.
   if (user.role === "admin") return null;
   return (
-    <SecuritySection
-      id="account-data"
-      title={t("title")}
-      description={t("description")}
-    >
+    <SecuritySection id="account-data" title={t("title")}>
       <SecurityPanel>
         <SecurityRow
           icon={<Download />}
@@ -112,11 +108,7 @@ export function DeleteAccountSettings() {
   // Administrator accounts are refused by the API (ADMIN_CANNOT_SELF_DELETE).
   if (user.role === "admin") return null;
   return (
-    <SecuritySection
-      id="delete-account"
-      title={t("title")}
-      description={t("description")}
-    >
+    <SecuritySection id="delete-account" title={t("title")}>
       <SecurityPanel>
         <SecurityRow
           icon={<Trash2 />}

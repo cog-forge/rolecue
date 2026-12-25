@@ -47,7 +47,6 @@ describe("RoleProfileEntry in Vietnamese", () => {
     expect(
       screen.getByText("Hồ sơ vị trí của bạn được giữ riêng tư."),
     ).toBeInTheDocument();
-    expect(screen.getByText("Điều gì xảy ra tiếp theo")).toBeInTheDocument();
   });
 
   it("validates the pasted text in Vietnamese and keeps the typed JD as is", async () => {

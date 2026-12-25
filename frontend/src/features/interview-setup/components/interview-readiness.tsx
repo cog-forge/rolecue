@@ -247,7 +247,6 @@ function PracticeReadiness({
   });
   const header = (
     <SetupHeader
-      description={t("readiness.practice.description")}
       title={
         resume
           ? t("readiness.practice.resumeTitle")
@@ -575,7 +574,6 @@ function RecruitmentReadiness({
           ? t("readiness.recruitment.resumeTitle")
           : t("readiness.recruitment.startTitle")
       }
-      description={t("readiness.recruitment.description")}
     />
   );
 

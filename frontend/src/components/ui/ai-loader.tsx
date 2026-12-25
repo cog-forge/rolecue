@@ -1,5 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
+import { Cue } from "@/components/cue/cue";
 import { cn } from "@/lib/utils";
 
 export interface AiLoaderProps {
@@ -65,14 +66,12 @@ export function AiLoader({
       <div
         role="status"
         aria-live="polite"
-        className={cn("flex items-start gap-4", className)}
+        className={cn("flex items-center gap-4 sm:gap-6", className)}
       >
-        <div
-          aria-hidden="true"
-          className="grid size-12 shrink-0 place-items-center rounded-2xl bg-rolecue-brand/10 text-rolecue-brand sm:size-14"
-        >
-          {morphShape}
-        </div>
+        <Cue
+          mood={stage === "evaluating" ? "note" : "think"}
+          className="w-24 shrink-0 sm:w-28"
+        />
         <div className="min-w-0 space-y-1">
           <Title className="block text-lg leading-snug font-semibold tracking-tight">
             {text}

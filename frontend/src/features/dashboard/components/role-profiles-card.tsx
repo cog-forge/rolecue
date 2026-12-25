@@ -102,7 +102,7 @@ function RoleProfilesBody({
         variant="plain"
         icons={[FileText]}
         title={t("emptyTitle")}
-        description={t("empty")}
+        description={null}
         action={{
           label: t("add"),
           href: routes.roleProfiles.new,
@@ -112,25 +112,11 @@ function RoleProfilesBody({
       />
     );
 
-  const pending = items.find((profile) => profile.status !== "confirmed");
   return (
     <div className="space-y-3">
       <p className="font-heading text-3xl leading-tight font-bold tabular-nums">
         {t("count", { count: total, countText: String(total) })}
       </p>
-      {pending ? (
-        <p className="text-sm text-muted-foreground">
-          {t.rich("next", {
-            status: t(`status.${pending.status}`),
-            title: pending.title,
-            name: (chunks) => (
-              <span className="font-medium text-foreground">{chunks}</span>
-            ),
-          })}
-        </p>
-      ) : (
-        <p className="text-sm text-muted-foreground">{t("ready")}</p>
-      )}
       <ul className="divide-y">
         {items.map((profile) => {
           const { icon: StatusIcon, className: badgeClass } =

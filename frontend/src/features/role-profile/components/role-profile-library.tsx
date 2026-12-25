@@ -186,7 +186,6 @@ export function RoleProfileLibrary() {
       <PageHeader
         titleId="role-profile-heading"
         title={t("library.heading")}
-        description={t("library.description")}
         actions={
           <CreateButton
             href={routes.roleProfiles.new}
@@ -197,12 +196,6 @@ export function RoleProfileLibrary() {
         }
       />
       <DataPanel
-        icon={FileText}
-        summary={
-          loading || results.isError
-            ? t("library.saved")
-            : t(filtered ? "library.matches" : "library.summary", { total })
-        }
         toolbar={
           <div className="grid w-full gap-2.5 sm:flex sm:items-center sm:justify-between">
             <InputGroup className="h-11 bg-card sm:max-w-sm">
@@ -266,6 +259,11 @@ export function RoleProfileLibrary() {
           )
         }
       >
+        <p role="status" aria-live="polite" className="sr-only">
+          {loading || results.isError
+            ? t("library.saved")
+            : t(filtered ? "library.matches" : "library.summary", { total })}
+        </p>
         {loading ? (
           <TableSkeleton
             columns={columns.length + 1}
@@ -283,6 +281,7 @@ export function RoleProfileLibrary() {
           filtered ? (
             <EmptyState
               icons={[Search]}
+              cue="think"
               title={t("library.noMatches.title")}
               description={t("library.noMatches.description")}
             >

@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, Search } from "lucide-react";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { PageHeader, pillClass } from "@/components/layout/page-header";
 import { RotateButton } from "@/components/ui/rotate-button";
 import { SlidingTabs } from "@/components/ui/sliding-tabs";

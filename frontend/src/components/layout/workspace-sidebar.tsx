@@ -95,7 +95,7 @@ export function WorkspaceSidebar({
           <WorkspaceSidebarHint label={t("expandSidebar")} enabled>
             <Button
               variant="ghost"
-              className="group relative size-12 rounded-xl"
+              className="group relative size-12 rounded-xl p-0"
               aria-label={t("expandSidebar")}
               aria-expanded={false}
               onClick={onToggle}

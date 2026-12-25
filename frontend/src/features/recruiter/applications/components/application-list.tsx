@@ -300,7 +300,7 @@ export function ApplicationToolbar({
               />
               <span>{label}</span>
               {active && total !== undefined && (
-                <span className="ml-0.5 rounded-full bg-card/20 px-1.5 py-0.25 text-xs tabular-nums">
+                <span className="ml-0.5 rounded-full bg-black/15 px-1.5 dark:bg-white/30 py-0.25 text-xs tabular-nums">
                   {total}
                 </span>
               )}
@@ -669,7 +669,7 @@ export function ApplicationResults({
   if (!page) return null;
   if (page.items.length === 0 && total > 0)
     return (
-      <EmptyState title={t("list.pastEnd")} description="">
+      <EmptyState cue="think" title={t("list.pastEnd")} description="">
         <Button asChild variant="outline" className="mt-4 h-11">
           <FilterLink href={href({ ...filters, page: 1 })}>
             {tCommon("actions.firstPage")}

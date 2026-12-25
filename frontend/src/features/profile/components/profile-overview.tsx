@@ -93,7 +93,6 @@ export function ProfileOverview() {
         icon={UserRound}
         tone={subjectTone.people}
         title={t("header.title")}
-        description={t("header.description")}
         actions={user.role !== "admin" && <QuotaDialog />}
       />
       {accessDenied ? (

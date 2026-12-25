@@ -114,10 +114,10 @@
   }
 }
 
-/* The public palette. The landing pages and the workspace sidebar keep it as designed; every other
-   light screen is repainted by the "Workspace light theme" block below. */
-:root,
-html:not(.dark) [data-slot="workspace-sidebar"] {
+/* The public palette. The landing pages keep it as designed; every other light screen is repainted by the
+   "Workspace light theme" block below. */
+:root {
+  --overlay: rgb(0 0 0 / 0.2);
   color-scheme: light;
 
   /* The one place the brand colours live. A colour is always paired with the text colour used on top of it.
@@ -548,10 +548,11 @@ html:not(.dark) [data-slot="workspace-sidebar"] {
   }
 }
 
-/* Workspace light theme: pastel blue. The page is a pale sky, cards are white and float on it, and the
-   landing's pastel hero colour carries through to the screens behind the sign-in. Public pages mark
+/* Workspace light theme: pastel blue. The sidebar is the pastel panel, the page beside it is white, and the
+   landing's pastel hero colour marks the one card that matters on a screen. Public pages mark
    themselves with data-rolecue-theme="light" and keep the palette above. */
-html:not(.dark):not(:has([data-rolecue-theme="light"])) {
+html:not(.dark):not(:has([data-rolecue-theme])) {
+  --overlay: rgb(24 40 70 / 0.32);
   --brand-primary: #3671c5;
   --brand-primary-foreground: #ffffff;
   --brand-primary-ink: #1f4f9f;
@@ -559,8 +560,8 @@ html:not(.dark):not(:has([data-rolecue-theme="light"])) {
   --brand-secondary-foreground: #1f4f9f;
   --brand-deep: #2256ad;
 
-  --rolecue-canvas: #f3f9ff;
-  --rolecue-canvas-rgb: 243 249 255;
+  --rolecue-canvas: #fdfeff;
+  --rolecue-canvas-rgb: 253 254 255;
   --rolecue-surface: #ffffff;
   --rolecue-surface-soft: #eaf4fe;
   --rolecue-hero-surface: #c8e4fd;
@@ -605,6 +606,7 @@ html:not(.dark):not(:has([data-rolecue-theme="light"])) {
 }
 
 .dark:not(:has([data-rolecue-theme="light"])) {
+  --overlay: rgb(0 0 0 / 0.5);
   color-scheme: dark;
 
   --brand-primary: #5b8def;
@@ -687,7 +689,7 @@ html:not(.dark):not(:has([data-rolecue-theme="light"])) {
   --muted-foreground: var(--rolecue-ink-muted);
   --accent: var(--rolecue-surface-soft);
   --accent-foreground: var(--rolecue-ink);
-  --destructive: oklch(0.704 0.191 22.216);
+  --destructive: #ffa6a8;
   --border: var(--rolecue-border);
   --input: var(--rolecue-border-strong);
   --ring: var(--rolecue-brand-blue);
@@ -706,9 +708,76 @@ html:not(.dark):not(:has([data-rolecue-theme="light"])) {
   --sidebar-ring: var(--rolecue-brand-blue);
 }
 
-/* The sidebar keeps its own typeface, shape and weight in both themes. */
-html:not(.dark) [data-slot="workspace-sidebar"],
+/* The interview room is redesigned on its own. Until then its buttons and corners stay as they were. */
+.dark:has([data-rolecue-theme="room"]) {
+  --destructive: oklch(0.704 0.191 22.216);
+  --overlay: rgb(0 0 0 / 0.2);
+  --radius: 0.625rem;
+  --button-weight: 500;
+  --pop-shadow: 0 0 #0000;
+  --pop-shadow-sm: 0 0 #0000;
+}
+
+/* The sidebar is a pastel panel. The current page is cut out of it in the colour of the page, so the panel
+   opens onto what you are reading. */
+html:not(.dark):not(:has([data-rolecue-theme]))
+  [data-slot="workspace-sidebar"] {
+  --sidebar: #dcedfe;
+  --sidebar-foreground: #182846;
+  --sidebar-accent: rgb(255 255 255 / 55%);
+  --sidebar-accent-foreground: #182846;
+  --sidebar-border: rgb(34 86 173 / 16%);
+  --muted-foreground: #445a7e;
+  --secondary: rgb(255 255 255 / 62%);
+  --secondary-foreground: #182846;
+  --accent: rgb(255 255 255 / 55%);
+  --accent-foreground: #182846;
+}
 html.dark [data-slot="workspace-sidebar"] {
+  --sidebar: #1b2a3f;
+  --sidebar-accent: rgb(255 255 255 / 7%);
+  --sidebar-border: rgb(255 255 255 / 12%);
+  --secondary: rgb(255 255 255 / 8%);
+  --accent: rgb(255 255 255 / 8%);
+}
+
+/* The cut-out. It runs to the edge of the panel, and two quarter circles round the corners it leaves. */
+.sidebar-notch {
+  --notch: 1.125rem;
+  position: absolute;
+  inset: 0 calc(var(--sidebar-gutter) * -1) 0 0;
+  border-radius: 9999px 0 0 9999px;
+  background: var(--background);
+}
+.sidebar-notch::before,
+.sidebar-notch::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  width: var(--notch);
+  height: var(--notch);
+}
+.sidebar-notch::before {
+  bottom: 100%;
+  background: radial-gradient(
+    circle at 0 0,
+    transparent calc(var(--notch) - 0.5px),
+    var(--background) var(--notch)
+  );
+}
+.sidebar-notch::after {
+  top: 100%;
+  background: radial-gradient(
+    circle at 0 100%,
+    transparent calc(var(--notch) - 0.5px),
+    var(--background) var(--notch)
+  );
+}
+
+/* The sidebar keeps its own typeface, shape and weight in both themes. */
+[data-slot="workspace-sidebar"] {
+  /* The panel's own padding: how far the current page reaches past its row. */
+  --sidebar-gutter: 0.75rem;
   --rolecue-font-sans:
     var(--font-albert-sans), "Albert Sans", "PingFang SC", "Microsoft YaHei",
     Arial, Helvetica, sans-serif;
@@ -746,7 +815,7 @@ html[data-theme-reveal]::view-transition-new(root) {
     font-synthesis: none;
   }
   /* Workspace headings are set in Baloo 2. Public pages stay in Albert Sans. */
-  html:not(:has([data-rolecue-theme="light"])) body {
+  html:not(:has([data-rolecue-theme])) body {
     --rolecue-font-heading: var(--font-baloo), var(--rolecue-font-sans);
   }
   :is(h1, h2, h3) {
@@ -1423,4 +1492,194 @@ html[data-posting-transition]::view-transition-new(posting-tabs) {
 /* A card inside a card keeps its hairline but does not float a second time. */
 .shadow-card .shadow-card {
   --tw-shadow: 0 0 #0000;
+}
+
+/* Cue, the mascot. It breathes, blinks and flicks its tail; nothing moves for people who ask for less. */
+@media (prefers-reduced-motion: no-preference) {
+  .cue-body {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: cue-breathe 3.6s ease-in-out infinite;
+  }
+  .cue-eye {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: cue-blink 4.6s linear infinite;
+  }
+  .cue-tail {
+    transform-origin: 218px 138px;
+    animation: cue-tail 4.2s ease-in-out infinite;
+  }
+  .cue-wave {
+    animation: cue-wave 3.4s ease-in-out infinite;
+  }
+  .cue-dots > * {
+    animation: cue-dot 1.5s ease-in-out infinite;
+  }
+  .cue-dots > :nth-child(2) {
+    animation-delay: 0.16s;
+  }
+  .cue-dots > :nth-child(3) {
+    animation-delay: 0.32s;
+  }
+  .gooey-iconWrapper::before {
+    animation: cue-peek 0.7s var(--ease-smooth-out) 0.15s both;
+  }
+}
+@keyframes cue-breathe {
+  50% {
+    transform: scale(1.018, 0.982);
+  }
+}
+@keyframes cue-blink {
+  0%,
+  95%,
+  100% {
+    transform: scaleY(1);
+  }
+  97.5% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes cue-tail {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  70% {
+    transform: rotate(9deg);
+  }
+  82% {
+    transform: rotate(-7deg);
+  }
+}
+@keyframes cue-wave {
+  0%,
+  45%,
+  100% {
+    transform: rotate(0);
+  }
+  10%,
+  26% {
+    transform: rotate(-18deg);
+  }
+  18%,
+  34% {
+    transform: rotate(8deg);
+  }
+}
+@keyframes cue-dot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes cue-peek {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 60%) scale(0.4);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(-50%, -8%) scale(1.08);
+  }
+}
+
+/* Toasts follow the theme, and Cue looks over their edge with the mood of the message. */
+.gooey-wrapper {
+  font-family: var(--rolecue-font-sans);
+}
+.gooey-wrapper[data-theme] .gooey-blobSvg path {
+  fill: var(--popover);
+}
+.gooey-wrapper[data-theme] .gooey-blobSvg {
+  filter: drop-shadow(0 0 0.75px var(--toast-edge))
+    drop-shadow(0 0.625rem 1.25rem var(--toast-shade));
+}
+.gooey-wrapper {
+  --toast-edge: rgb(34 86 173 / 55%);
+  --toast-shade: rgb(34 86 173 / 20%);
+}
+.dark .gooey-wrapper {
+  --toast-edge: rgb(255 255 255 / 60%);
+  --toast-shade: rgb(0 0 0 / 45%);
+}
+.gooey-wrapper .gooey-timestamp {
+  display: none;
+}
+.gooey-contentCompact {
+  padding: 9px 18px 9px 12px;
+}
+.gooey-contentExpanded {
+  padding: 9px 18px 18px 12px;
+}
+.gooey-wrapper[data-theme] .gooey-title {
+  color: var(--popover-foreground);
+  font-family: var(--font-baloo), var(--rolecue-font-sans);
+  font-size: 1rem;
+  line-height: 1.3;
+}
+.gooey-wrapper[data-theme] .gooey-description {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  margin-top: 0.75rem;
+}
+.gooey-wrapper[data-theme] .gooey-progressWrapper {
+  height: 0.375rem;
+  margin-top: 0.875rem;
+  border-radius: 9999px;
+  background: var(--muted);
+}
+.gooey-wrapper[data-theme] .gooey-progressBar {
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    var(--brand-primary),
+    color-mix(in oklab, var(--brand-primary) 55%, var(--popover))
+  );
+}
+.gooey-wrapper[data-theme] .gooey-progressError {
+  background: linear-gradient(
+    90deg,
+    var(--tone-rose),
+    color-mix(in oklab, var(--tone-rose) 45%, var(--popover))
+  );
+}
+.gooey-iconWrapper {
+  position: relative;
+  width: 3rem;
+  height: 1.375rem;
+}
+.gooey-titleSuccess .gooey-iconWrapper > *,
+.gooey-titleError .gooey-iconWrapper > *,
+.gooey-titleWarning .gooey-iconWrapper > *,
+.gooey-titleInfo .gooey-iconWrapper > * {
+  display: none;
+}
+.gooey-iconWrapper::before {
+  position: absolute;
+  bottom: -0.5rem;
+  left: 50%;
+  width: 3.5rem;
+  height: 3.4rem;
+  background: center / contain no-repeat;
+  transform: translate(-50%, 0);
+}
+.gooey-titleSuccess .gooey-iconWrapper::before {
+  content: "";
+  background-image: url("/cue/happy.svg");
+}
+.gooey-titleError .gooey-iconWrapper::before {
+  content: "";
+  background-image: url("/cue/sad.svg");
+}
+.gooey-titleWarning .gooey-iconWrapper::before,
+.gooey-titleInfo .gooey-iconWrapper::before {
+  content: "";
+  background-image: url("/cue/wow.svg");
 }

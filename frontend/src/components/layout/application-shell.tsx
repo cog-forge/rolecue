@@ -140,7 +140,7 @@ export function ApplicationShell({
             aria-label={t("sidebarLabel")}
             data-slot="workspace-sidebar"
             className={cn(
-              "sticky top-3 m-3 mr-0 h-[calc(100dvh-24px)] shrink-0 rounded-3xl border bg-sidebar text-sidebar-foreground shadow-sm transition-[width] duration-550 ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none",
+              "sticky top-3 m-3 mr-0 h-[calc(100dvh-24px)] shrink-0 rounded-3xl bg-sidebar text-sidebar-foreground transition-[width] duration-550 ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none",
               preferences.collapsed ? "w-[72px]" : "w-[264px]",
             )}
           >

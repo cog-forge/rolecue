@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import {
-  ArrowLeft,
   ArrowRight,
   Check,
   CircleAlert,
@@ -264,7 +263,6 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
       <PageHeader
         back={{ href: routes.avatarStudio, label: t("header.back") }}
         title={t("header.title")}
-        description={t("header.intro")}
         actions={
           <div className="flex shrink-0 items-center gap-3 rounded-xl bg-muted p-3 sm:min-w-64">
             <span

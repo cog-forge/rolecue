@@ -302,7 +302,6 @@
     "filters": {
       "type": "Interview type",
       "allTypes": "All",
-      "hint": "Select an owner or a job posting in the list to filter by it.",
       "candidate": "Owner: {name}",
       "jobPosting": "Job posting: {title}",
       "removeCandidate": "Remove the owner filter",
@@ -1167,7 +1166,6 @@
       },
       "avoidTopics": {
         "label": "Topics to avoid",
-        "help": "Select topics the AI should avoid in follow-ups.",
         "options": {
           "compensation": "Salary and compensation expectations",
           "personal_life": "Family, relationship status, age and health",
@@ -1466,8 +1464,7 @@
     "summary": {
       "title": "How changes apply",
       "applies": "Changes reach all API instances within about 10 seconds and apply to new activity.",
-      "override": "After the first save, these values replace the startup configuration (environment variables) for these settings.",
-      "history": "Each version records who saved it and when."
+      "override": "After the first save, these values replace the startup configuration (environment variables) for these settings."
     },
     "actions": {
       "save": "Save changes",

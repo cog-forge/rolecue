@@ -7,7 +7,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   adminBillingKeys,
   exportBillingCSV,

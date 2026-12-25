@@ -11,6 +11,7 @@ import {
   RefreshCw,
   TriangleAlert,
 } from "lucide-react";
+import { Cue } from "@/components/cue/cue";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { MorphButton, type MorphPhase } from "@/components/ui/morph-button";
@@ -151,6 +152,7 @@ export function PreflightCheck({
         >
           {t("title")}
         </h2>
+        <Cue mood="listen" className="-my-6 ml-auto w-20 shrink-0" />
       </div>
 
       <div className="space-y-1.5">

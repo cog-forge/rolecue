@@ -15,7 +15,7 @@ import { useShakeInvalidFields } from "@/features/auth/hooks/use-shake-invalid-f
 import { authClient } from "@/lib/auth/client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   AlertCircle,
   CircleCheck,

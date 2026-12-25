@@ -110,11 +110,6 @@ describe("BillingOverview in Vietnamese", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Lịch sử giao dịch" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Theo dõi các khoản nạp, chi tiêu, hoàn xu và giao dịch chợ avatar.",
-      ),
-    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Thêm xu" })).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole("group", { name: "Số dư xu" })).toHaveTextContent(

@@ -182,7 +182,6 @@ describe("ReportOverview", () => {
     // The grading of question 1 sits with its answer; it opens with the keyboard (native disclosure).
     const grading = screen.getByTestId("question-grading");
     expect(grading).toHaveTextContent("18 / 25 points");
-    expect(grading).toHaveTextContent("Question total 72.00 (reference)");
     expect(
       within(grading).getByText("Describes their own contribution"),
     ).toBeInTheDocument();

@@ -21,7 +21,6 @@ import {
   CircleAlert,
   Clock,
   GraduationCap,
-  History,
   Inbox,
   LoaderCircle,
   Play,
@@ -79,7 +78,6 @@ export function InterviewHistory() {
     <section className="w-full space-y-6">
       <PageHeader
         title={t("heading")}
-        description={t("description")}
         actions={
           <Button asChild className="h-10 cursor-pointer gap-2 font-medium">
             <Link href={routes.interviews.root}>
@@ -137,8 +135,6 @@ function HistoryPanel({
   const empty = !loading && items.length === 0 && page === 1;
   return (
     <DataPanel
-      icon={History}
-      summary={loading ? t("loading") : t("summary", { total })}
       toolbar={
         <FilterChips<HistoryTypeFilter>
           label={t("filter")}
@@ -166,10 +162,18 @@ function HistoryPanel({
         )
       }
     >
+      <p role="status" aria-live="polite" className="sr-only">
+        {loading ? t("loading") : t("summary", { total })}
+      </p>
       {loading ? (
         <TableSkeleton columns={5} label={t("loading")} />
       ) : pastEnd ? (
-        <EmptyState variant="plain" title={t("pastEnd")} description="">
+        <EmptyState
+          variant="plain"
+          cue="think"
+          title={t("pastEnd")}
+          description=""
+        >
           <ArrowButton
             variant="outline"
             className="mt-4"
@@ -181,6 +185,7 @@ function HistoryPanel({
         <EmptyState
           variant="plain"
           icons={[Inbox]}
+          cue="hello"
           title={
             filters.type === "practice"
               ? t("emptyPractice")
@@ -296,20 +301,18 @@ function HistoryTable({ items }: { items: HistoryItem[] }) {
       cell: (item) => (
         <div className="flex flex-wrap items-center gap-x-4">
           {item.status === "in_progress" && (
-            <Link
-              href={routes.interviews.room(item.id)}
-              className="inline-flex min-h-11 cursor-pointer items-center rounded-sm text-sm font-medium text-brand-primary-ink underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {t("continue")}
-            </Link>
+            <Button asChild size="sm">
+              <Link href={routes.interviews.room(item.id)}>
+                {t("continue")}
+              </Link>
+            </Button>
           )}
           {item.application_id ? (
-            <Link
-              href={routes.application(item.application_id)}
-              className="inline-flex min-h-11 cursor-pointer items-center rounded-sm text-sm font-medium text-brand-primary-ink underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {t("application")}
-            </Link>
+            <Button asChild variant="outline" size="sm">
+              <Link href={routes.application(item.application_id)}>
+                {t("application")}
+              </Link>
+            </Button>
           ) : null}
         </div>
       ),

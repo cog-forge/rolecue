@@ -265,8 +265,7 @@
       "label": "Search workspace pages",
       "placeholder": "Where would you like to go?",
       "results": "Workspace pages",
-      "empty": "No matching pages.",
-      "hint": "Use ↑ ↓ to choose a page, Enter to open, Esc to close."
+      "empty": "No matching pages."
     },
     "session": {
       "checkingSession": "Checking your session…",
@@ -277,7 +276,7 @@
       "openingWorkspace": "Opening your workspace…",
       "signedInTitle": "Signed in",
       "signedInVerify": "Verify your email to open your dashboard.",
-      "signedInWelcome": "Welcome back to RoleCue.",
+      "signedInWelcome": "Welcome back. Ready to practise?",
       "verifiedTitle": "Email verified",
       "verifiedDescription": "Your account is ready. Welcome to RoleCue."
     },
@@ -297,8 +296,7 @@
   },
   "profile": {
     "header": {
-      "title": "Your profile",
-      "description": "A little about you. Keep your details current wherever you work in RoleCue."
+      "title": "Your profile"
     },
     "access": {
       "checking": "Checking your account access…",
@@ -320,23 +318,19 @@
       "verified": "Verified",
       "unverified": "Unverified",
       "memberSince": "Member since",
-      "securityHint": "Manage your password and account security in settings.",
       "security": "Account security"
     },
     "form": {
       "label": "Edit your profile",
       "personalTitle": "Personal information",
-      "personalDescription": "Keep your name and photo up to date.",
       "displayName": "Display name",
       "companyTitle": "Company information",
-      "companyDescription": "You can update these details after onboarding.",
       "companyName": "Company name",
       "companyWebsite": "Company website",
       "websiteHint": "We’ll add https:// if you enter a domain without it.",
       "saving": "Saving your changes…",
       "unsaved": "You have unsaved changes.",
       "saved": "Your profile has been saved.",
-      "idle": "Your changes will appear across your workspace.",
       "discard": "Discard",
       "savingButton": "Saving…",
       "save": "Save changes"
@@ -386,5 +380,30 @@
     "exceeds": "An interview asks {limit, plural, one {# question} other {# questions}}; this pool needs {min} to cover every evaluation area.",
     "blockedRecruiter": "Cover every evaluation area to submit.",
     "blockedAdmin": "The interview questions don't cover every evaluation area yet."
+  },
+  "toast": {
+    "done": "All set. Carry on!",
+    "failed": "That didn't work",
+    "notice": "One thing to know"
+  },
+  "usage": {
+    "title": "Usage",
+    "from": "From",
+    "today": "to today",
+    "sessions": "Practice sessions",
+    "questions": "Questions answered",
+    "spoken": "Speaking time",
+    "days": "Active days",
+    "minutes": "{minutes} min {seconds} s",
+    "seconds": "{seconds} s",
+    "applications": "Applications",
+    "interviews": "Interviews",
+    "qualified": "Qualified",
+    "perQualified": "Coins per qualified",
+    "quotas": {
+      "daily_ai_actions": "AI actions today",
+      "active_job_postings": "Active postings",
+      "reusable_question_bank": "Question Bank"
+    }
   }
 }

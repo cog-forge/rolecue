@@ -10,6 +10,7 @@ import {
   SearchX,
   type LucideIcon,
 } from "lucide-react";
+import { Cue, type CueMood } from "@/components/cue/cue";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -24,11 +25,14 @@ export interface EmptyStateAction {
 
 export interface EmptyStateProps {
   title?: React.ReactNode;
+  /** `null` leaves the line out, when the title and the button already say it. */
   description?: React.ReactNode;
   icons?: LucideIcon[];
   action?: EmptyStateAction;
   secondaryAction?: EmptyStateAction;
   variant?: "default" | "dashed" | "card" | "plain";
+  /** Cue stands in for the icons when the empty state is the whole page. False keeps the icons. */
+  cue?: CueMood | false;
   isSearch?: boolean;
   searchQuery?: string;
   onClearSearch?: () => void;
@@ -48,6 +52,11 @@ export function EmptyState({
   searchQuery,
   onClearSearch,
   onResetFilters,
+  cue = variant === "dashed" || variant === "plain"
+    ? false
+    : isSearch || onClearSearch || onResetFilters
+      ? "think"
+      : "hello",
   className,
   children,
 }: EmptyStateProps) {
@@ -56,12 +65,11 @@ export function EmptyState({
   const effectiveTitle = title ?? (isSearch ? t("searchTitle") : t("title"));
 
   const effectiveDescription =
-    description ??
-    (isSearch && searchQuery
-      ? t("searchDescription", { query: searchQuery })
+    description !== undefined
+      ? description
       : isSearch
-        ? t("searchDescription", { query: "" })
-        : t("description"));
+        ? t("searchDescription", { query: searchQuery ?? "" })
+        : t("description");
 
   // Default icons: if search, use SearchX. Otherwise if icons not provided, empty.
   const displayIcons =
@@ -81,16 +89,19 @@ export function EmptyState({
         "flex min-h-[16rem] w-full flex-col items-center justify-center p-8 text-center sm:p-12",
         "animate-in fade-in-50 zoom-in-95 duration-200 motion-reduce:animate-none",
         variant === "default" &&
-          "rounded-2xl border-2 border-dashed border-input bg-card/60",
+          "rounded-3xl bg-card shadow-card ring-1 ring-border/70",
         variant === "dashed" &&
           "rounded-2xl border border-dashed border-border/80 bg-muted/20",
-        variant === "card" && "rounded-2xl border bg-card p-8 shadow-sm",
+        variant === "card" &&
+          "rounded-3xl bg-card p-8 shadow-card ring-1 ring-border/70",
         variant === "plain" && "border-none bg-transparent",
         className,
       )}
     >
       {/* Icon cluster: stacked layers like in @serafimcloud/empty-state */}
-      {displayIcons.length > 0 && (
+      {cue ? (
+        <Cue mood={cue} className="mb-4 w-36" />
+      ) : displayIcons.length > 0 ? (
         <div className="relative mb-5 flex items-center justify-center">
           {displayIcons.length === 1 && (
             <div className="flex size-14 items-center justify-center rounded-2xl bg-brand-secondary text-brand-secondary-foreground transition-transform duration-300 hover:scale-105 motion-reduce:transition-none">
@@ -153,7 +164,7 @@ export function EmptyState({
             </div>
           )}
         </div>
-      )}
+      ) : null}
 
       {/* Typography */}
       <div className="max-w-md space-y-2">

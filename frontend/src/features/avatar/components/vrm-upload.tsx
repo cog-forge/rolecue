@@ -8,7 +8,6 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
 import {
-  ArrowLeft,
   Check,
   CircleAlert,
   Eye,
@@ -209,7 +208,6 @@ function PersonalVrmUpload({ userId }: { userId: string }) {
       <PageHeader
         back={{ href: routes.avatarStudio, label: t("back") }}
         title={t("title")}
-        description={t("intro")}
       />
       {full && stage !== "success" && stage !== "unknown" && (
         <div

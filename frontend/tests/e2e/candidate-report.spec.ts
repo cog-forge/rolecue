@@ -232,9 +232,6 @@ test("a completed practice report shows the score, the breakdown and each questi
     page.getByRole("progressbar", { name: "Technical depth" }),
   ).toHaveAttribute("aria-valuenow", "60");
   await expect(page.getByTestId("metric-list")).toContainText("Weight 60.0%");
-  await expect(
-    page.getByText(/Question totals are for reference only/),
-  ).toBeVisible();
   // KAN-394: the report says how hard the question that was asked is.
   await expect(page.getByTestId("question-difficulty")).toHaveText(
     "Difficulty: Hard",
@@ -242,7 +239,6 @@ test("a completed practice report shows the score, the breakdown and each questi
   // The criteria of question 1 open from the keyboard (native disclosure), with points, quote and why.
   const grading = page.getByTestId("question-grading");
   await expect(grading).toContainText("7 / 10 points");
-  await expect(grading).toContainText("Question total 70.00 (reference)");
   await grading.locator("summary").focus();
   await page.keyboard.press("Enter");
   await expect(
@@ -479,7 +475,6 @@ test("in Vietnamese the report chrome is translated while the AI feedback stays 
   await expect(page.getByTestId("overall-score")).toHaveText("72,00 / 100");
   await expect(page.getByTestId("scoring-outcome")).toHaveText("Một phần");
   await page.getByText("Cách tính điểm tổng", { exact: true }).click();
-  await expect(page.getByText(/Điểm từng câu chỉ để tham khảo/)).toBeVisible();
   await expect(
     page.getByText("Clear answers with one gap in system design."),
   ).toBeVisible();

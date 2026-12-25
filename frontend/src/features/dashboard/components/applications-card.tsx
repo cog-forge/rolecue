@@ -52,7 +52,7 @@ export function ApplicationsCard({ className }: { className?: string }) {
           variant="plain"
           icons={[BriefcaseBusiness]}
           title={t("emptyTitle")}
-          description={t("empty")}
+          description={null}
           action={{ label: t("browse"), href: routes.jobs, variant: "outline" }}
           className="min-h-40 px-0! py-2!"
         />
@@ -73,23 +73,12 @@ function ApplicationsBody({
   total: number;
   items: readonly CandidateApplication[];
 }) {
-  const ready = items.filter((application) => application.can_start_interview);
   const t = useTranslations("candidate.dashboard.applications");
   return (
     <div className="space-y-3">
       <p className="font-heading text-3xl leading-tight font-bold tabular-nums">
         {t("count", { count: total, countText: String(total) })}
       </p>
-      {ready.length > 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {t.rich("next", {
-            title: ready[0].job_posting_title,
-            name: (chunks) => (
-              <span className="font-medium text-foreground">{chunks}</span>
-            ),
-          })}
-        </p>
-      ) : null}
       <ul className="divide-y">
         {items.map((application) => (
           <li

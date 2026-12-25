@@ -258,7 +258,6 @@ export function BusinessSettingsForm({
             <div className="mt-3 space-y-3 text-sm leading-relaxed text-muted-foreground">
               <p>{t("summary.applies")}</p>
               <p>{t("summary.override")}</p>
-              <p>{t("summary.history")}</p>
             </div>
           </aside>
         </div>

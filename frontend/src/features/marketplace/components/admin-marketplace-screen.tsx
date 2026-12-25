@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -150,6 +150,7 @@ export function AdminMarketplaceScreen() {
           {!listings.data.items.length ? (
             <EmptyState
               icons={[ClipboardCheck]}
+              cue="happy"
               title={t("queueEmpty")}
               description={t("queueEmptyDescription")}
             />

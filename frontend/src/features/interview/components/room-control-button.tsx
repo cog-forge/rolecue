@@ -13,7 +13,7 @@ import {
 export const roomGlass =
   "border border-white/15 bg-(--rolecue-surface-dark)/85 text-(--rolecue-on-dark) shadow-(--rolecue-shadow-float) ring-1 ring-inset ring-white/10 backdrop-blur-2xl";
 export const roomIconButton =
-  "size-11 shrink-0 cursor-pointer rounded-full text-(--rolecue-on-dark)/85 hover:bg-white/12 hover:text-(--rolecue-on-dark) focus-visible:ring-white/60 aria-expanded:bg-white/15 aria-expanded:text-(--rolecue-on-dark) aria-pressed:bg-white/15 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed aria-disabled:text-white/45 aria-disabled:active:translate-y-0 motion-reduce:transition-none motion-reduce:transform-none";
+  "size-11 shrink-0 cursor-pointer rounded-full text-(--rolecue-on-dark)/85 hover:bg-white/12 hover:text-(--rolecue-on-dark) focus-visible:ring-white/60 aria-pressed:bg-white/15 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed aria-disabled:text-white/45 aria-disabled:active:translate-y-0 motion-reduce:transition-none motion-reduce:transform-none";
 
 export function RoomControlButton({
   icon: Icon,

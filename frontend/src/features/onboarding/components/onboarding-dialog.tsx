@@ -108,7 +108,6 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
           className="max-h-[calc(100dvh-1.5rem)] max-w-[calc(100%_-_1.5rem)] gap-0 overflow-y-auto rounded-2xl border-0 bg-transparent p-0 shadow-none sm:max-w-[640px]"
         >
           <OnboardingFrame
-            imageSrc="/images/onboarding-art-blue.webp"
             topBar={
               <Button
                 type="button"

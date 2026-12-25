@@ -145,9 +145,6 @@ describe("ReportOverview in Vietnamese", () => {
     );
     expect(screen.getByTestId("scoring-outcome")).toHaveTextContent("Đầy đủ");
     expect(
-      screen.getByText(/Điểm từng câu chỉ để tham khảo/),
-    ).toBeInTheDocument();
-    expect(
       screen.getByRole("heading", { name: "Tóm tắt" }),
     ).toBeInTheDocument();
     expect(

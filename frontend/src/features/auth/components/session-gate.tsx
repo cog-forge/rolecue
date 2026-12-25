@@ -13,7 +13,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { LoadingMorph } from "@/components/ui/loading-morph";
 import { authClient } from "@/lib/auth/client";
 import { VerificationNotice } from "./verification-notice";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 
 const SessionContext = createContext<SessionUser | null>(null);
 

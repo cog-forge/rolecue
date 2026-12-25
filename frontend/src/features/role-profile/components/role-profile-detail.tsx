@@ -7,13 +7,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { isAxiosError } from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import {
-  ArrowLeft,
-  ArrowRight,
-  FileText,
-  MapIcon,
-  RefreshCw,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, FileText, MapIcon } from "lucide-react";
 import {
   Accordion,
   AccordionContent,
@@ -59,6 +53,9 @@ type ReviewAction = {
   kind: "save" | "confirm";
   review: RoleReview;
 };
+const ANALYSIS_CHECK_MS = 4_000;
+const ANALYSIS_CHECKS = 75;
+
 export function RoleProfileDetail({
   id,
   forPractice = false,
@@ -83,6 +80,14 @@ export function RoleProfileDetail({
     queryFn: ({ signal }) => getRoleProfile(id, signal),
     refetchOnMount: "always",
     retry: false,
+    // The page follows the analysis by itself, for five minutes; coming back to the tab checks again.
+    refetchInterval: (current) =>
+      current.state.data?.status === "analyzing" &&
+      !current.state.error &&
+      current.state.dataUpdateCount < ANALYSIS_CHECKS
+        ? ANALYSIS_CHECK_MS
+        : false,
+    refetchOnWindowFocus: "always",
   });
   const update = (profile: RoleProfile) => {
     cache.setQueryData(key, profile);
@@ -262,31 +267,13 @@ export function RoleProfileDetail({
                 {seniorityLabel(labels, profile.seniorityLevel)}
               </Badge>
             )}
-            <Button
-              variant="ghost"
-              className="-my-2 h-auto min-h-11 min-w-11 px-3 py-2 whitespace-normal text-muted-foreground"
-              aria-label={t("refresh")}
-              title={t("refresh")}
-              disabled={query.isFetching || busy}
-              onClick={() => {
-                review.reset();
-                prepare.reset();
-                void query.refetch();
-              }}
-            >
-              <RefreshCw
-                className={
-                  query.isFetching ? "motion-safe:animate-spin" : undefined
-                }
-                aria-hidden="true"
-              />
-              <span className="hidden sm:inline">{t("refresh")}</span>
-            </Button>
           </>
         }
-        description={t(
-          `description.${reviewing ? "review" : analysis ? "analysis" : "confirmed"}`,
-        )}
+        description={
+          confirmed
+            ? undefined
+            : t(`description.${reviewing ? "review" : "analysis"}`)
+        }
         actions={
           confirmed && (
             <>

@@ -33,6 +33,7 @@ import { ShortWindowNotice } from "./short-window-notice";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/layout/page-header";
+import { Cue } from "@/components/cue/cue";
 import { cn } from "@/lib/utils";
 
 // One Application for the Candidate who submitted it. It never shows a transcript, audio or video.
@@ -183,12 +184,21 @@ function ApplicationContent({
                 : "bg-card shadow-card ring-1 ring-border/70",
             )}
           >
-            <StatusMessage
-              status={status}
-              passed={passed}
-              reason={reason}
-              t={t}
-            />
+            <div className="flex items-start justify-between gap-6">
+              <StatusMessage
+                status={status}
+                passed={passed}
+                reason={reason}
+                t={t}
+              />
+              {/* Good news only: a rejection is read without a mascot. */}
+              {(canStart || status === "approved") && (
+                <Cue
+                  mood={status === "approved" ? "cheer" : "hello"}
+                  className="-my-3 hidden w-32 shrink-0 sm:block"
+                />
+              )}
+            </div>
             <ApplicationProgress application={application} onHero={canStart} />
             {canStart && (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-3">

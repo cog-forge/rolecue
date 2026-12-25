@@ -119,13 +119,7 @@ export function AdminInterviewSessions() {
                   { id: "recruitment", label: types("recruitment") },
                 ]}
               />
-              {pills.length ? (
-                <FilterPills items={pills} />
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  {t("filters.hint")}
-                </p>
-              )}
+              {pills.length > 0 && <FilterPills items={pills} />}
             </>
           }
           footer={

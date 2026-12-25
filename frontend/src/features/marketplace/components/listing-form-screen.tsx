@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { LoaderCircle, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -244,7 +244,6 @@ function ListingEditor({
       <PageHeader
         back={{ href: marketplaceRoutes.own, label: t("myListings") }}
         title={t(snapshot ? "editTitle" : "newTitle")}
-        description={t("formHint")}
         actions={snapshot && <ListingStatusBadge status={snapshot.status} />}
       />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">

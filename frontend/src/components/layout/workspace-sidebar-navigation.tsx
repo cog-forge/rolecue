@@ -80,7 +80,7 @@ export function WorkspaceSidebarNavigation({
     <LayoutGroup id={navGroupId}>
       <nav
         aria-label={t("roleNavigation", { role })}
-        className="sidebar-scroll -mr-2 min-h-0 flex-1 space-y-2 overflow-x-hidden overflow-y-auto overscroll-contain pr-2.5"
+        className="sidebar-scroll -mr-(--sidebar-gutter) min-h-0 flex-1 space-y-2 overflow-x-hidden overflow-y-auto overscroll-contain pr-(--sidebar-gutter)"
       >
         <ul>{renderItem(overview)}</ul>
         <ul className="space-y-1">
@@ -262,7 +262,8 @@ function NavigationLink({
             "font-medium text-muted-foreground",
             nested && "gap-2 pl-1",
             collapsed && "justify-center px-0",
-            selected && "font-semibold text-sidebar-foreground",
+            selected &&
+              "font-semibold text-brand-primary-ink hover:bg-transparent",
             selected && collapsed && "bg-transparent",
           )}
         >
@@ -271,13 +272,14 @@ function NavigationLink({
               aria-hidden="true"
               layoutId="sidebar-active-pill"
               transition={reducedMotion ? { duration: 0 } : MOTION_SPRING}
-              className="pointer-events-none absolute inset-0 -z-10 rounded-lg bg-sidebar-accent"
+              className="sidebar-notch pointer-events-none -z-10"
             />
           )}
           <span
             className={cn(
               "grid size-8 shrink-0 place-items-center rounded-lg transition-colors duration-(--duration-quick)",
-              selected && "bg-workspace-accent text-white shadow-xs",
+              selected &&
+                "rounded-full bg-workspace-accent text-white shadow-xs",
             )}
           >
             <WorkspaceNavigationIcon

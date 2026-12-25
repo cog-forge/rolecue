@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowDownRight, ArrowRight, Check, History } from "lucide-react";
+import { ArrowRight, Check, History } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
@@ -27,13 +27,8 @@ export function RoadmapGantt({ roadmap }: { roadmap: Roadmap }) {
   if (!selected) return null;
   return (
     <div className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70">
-      <div className="flex flex-wrap items-start justify-between gap-5 border-b p-5 sm:p-6">
-        <div>
-          <h2 className="text-xl font-bold">{t("mapTitle")}</h2>
-          <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-            {t("mapDescription")}
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-5 border-b p-5 sm:px-6">
+        <h2 className="text-xl font-bold">{t("mapTitle")}</h2>
         <span className="flex items-center gap-2 rounded-full bg-muted px-3 py-2 text-xs font-medium tabular-nums">
           <span
             className="h-4 border-l-2 border-dashed border-brand-primary"
@@ -144,10 +139,6 @@ export function RoadmapGantt({ roadmap }: { roadmap: Roadmap }) {
               );
             })}
           </ol>
-          <div className="flex items-start gap-2 border-t px-5 py-4 text-xs leading-relaxed text-muted-foreground sm:px-6">
-            <ArrowDownRight className="size-4 shrink-0" aria-hidden="true" />
-            {t("unlocked")}
-          </div>
         </div>
         <aside
           aria-label={t("topicDetails")}

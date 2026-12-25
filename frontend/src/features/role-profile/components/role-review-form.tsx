@@ -208,7 +208,7 @@ export function RoleReviewForm({
             </div>
           </div>
           <section className="@container/requirements rounded-3xl bg-card shadow-card ring-1 ring-border/70">
-            <div className="flex flex-wrap items-start justify-between gap-3 px-4 py-4 sm:px-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
               <div className="min-w-0 flex-[1_1_15rem] space-y-1">
                 <h2 className="flex flex-wrap items-center gap-2 text-xl leading-tight font-bold">
                   {t("review.requirementsTitle")}
@@ -216,9 +216,6 @@ export function RoleReviewForm({
                     {rows.fields.length}
                   </span>
                 </h2>
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  {t("review.requirementsHelp")}
-                </p>
               </div>
               <div className="flex flex-col items-end gap-1">
                 <Button
