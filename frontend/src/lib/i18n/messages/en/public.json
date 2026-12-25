@@ -142,9 +142,7 @@
       }
     },
     "closing": {
-      "titleLine1": "Your next interview",
-      "titleLine2": "starts here.",
-      "text": "A little practice before the real conversation.",
+      "title": "The room is open",
       "cta": "Get started"
     },
     "dive": {

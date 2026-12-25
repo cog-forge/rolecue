@@ -142,9 +142,7 @@
       }
     },
     "closing": {
-      "titleLine1": "Buổi phỏng vấn tới",
-      "titleLine2": "bắt đầu từ đây.",
-      "text": "Luyện tập một chút trước cuộc trò chuyện thật.",
+      "title": "Phòng đang mở",
       "cta": "Bắt đầu"
     },
     "dive": {
