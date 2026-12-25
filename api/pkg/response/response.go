@@ -81,6 +81,7 @@ var httpStatusByCode = map[apperror.Code]int{
 	apperror.CodeQuestionGenerationFailed:         http.StatusBadGateway,
 	apperror.CodeInvalidQuestionGenerationOutput:  http.StatusBadGateway,
 	apperror.CodeQuestionBankUnavailable:          http.StatusServiceUnavailable,
+	apperror.CodeDraftCheckUnavailable:            http.StatusServiceUnavailable,
 	apperror.CodeReusableQuestionNotFound:         http.StatusNotFound,
 	apperror.CodeQuestionBankStale:                http.StatusConflict,
 	apperror.CodeQuestionBankArchived:             http.StatusConflict,

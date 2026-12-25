@@ -82,14 +82,20 @@ export function NewJobPosting() {
         submitError={submitError}
         serverError={create.isError ? create.error : undefined}
         onDirtyChange={setDirty}
-        onSubmit={(values) => {
+        onSubmit={(values, _, requirementsChecked) => {
           if (inFlight.current) return;
           inFlight.current = true;
-          create.mutate(createBody(values), {
-            onError: () => {
-              inFlight.current = false;
+          create.mutate(
+            {
+              ...createBody(values),
+              ...(requirementsChecked && { requirements_checked: true }),
             },
-          });
+            {
+              onError: () => {
+                inFlight.current = false;
+              },
+            },
+          );
         }}
       />
       <LeaveConfirmDialog

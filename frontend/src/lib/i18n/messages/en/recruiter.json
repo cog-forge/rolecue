@@ -28,6 +28,28 @@
       "inputWarning": "Saved, but check these skills",
       "inputWarningHint": "{count, plural, one {# requirement doesn't} other {# requirements don't}} look like a real skill. Questions generated from {count, plural, one {it} other {them}} may be poor."
     },
+    "draftCheck": {
+      "checking": "AI is checking…",
+      "checkingHint": "This usually takes a few seconds. The posting is saved right after.",
+      "title": "{count, plural, one {AI suggests another look at # point} other {AI suggests another look at # points}}",
+      "description": "These are only suggestions and AI can be wrong. You decide what to change.",
+      "listLabel": "Points AI suggests you look at",
+      "back": "Go back and edit",
+      "continue": "Continue anyway",
+      "field": {
+        "requirement": "Requirement",
+        "seniority_level": "Seniority",
+        "refinement_note": "Refinement note",
+        "salary": "Salary",
+        "location": "Location",
+        "employment_type": "Employment type"
+      },
+      "differs": "The JD says “{value}”.",
+      "differsNoQuote": "This differs from what the JD says.",
+      "differsHint": "Make the two match. An administrator compares them during review.",
+      "unavailable": "AI could not check this posting",
+      "unavailableHint": "The posting is still saved. Look over the requirements, seniority and salary yourself."
+    },
     "inputWarnings": {
       "title": "Some requirements may not be real skills",
       "intro": "{count, plural, one {This requirement doesn't} other {These requirements don't}} look like a skill, technology or domain we recognise, so the questions generated from {count, plural, one {it} other {them}} may be poor:",

@@ -5,11 +5,13 @@ import {
   avatarPageEnvelopeSchema,
   documentEnvelopeSchema,
   documentLinkEnvelopeSchema,
+  draftCheckEnvelopeSchema,
   postingEnvelopeSchema,
   postingPageEnvelopeSchema,
   suggestionEnvelopeSchema,
   voicePageEnvelopeSchema,
   type CreatePostingBody,
+  type DraftBody,
   type PostingPatch,
 } from "../schemas/job-posting-schema";
 import { listApiParams, type ListFilters } from "../utils/list-filters";
@@ -104,6 +106,20 @@ export async function extractRequirements(rawText: string) {
     raw_text: rawText,
   });
   return suggestionEnvelopeSchema.parse(response.data).data;
+}
+
+// Reasons and suggestions are written in `language`.
+export async function checkDraft(
+  body: DraftBody,
+  language: string,
+  signal?: AbortSignal,
+) {
+  const response = await apiClient.post<unknown>(
+    "/job-postings/check-draft",
+    body,
+    { params: { language }, signal, timeout: 30_000 },
+  );
+  return draftCheckEnvelopeSchema.parse(response.data).data.issues;
 }
 
 export async function listVoices(signal?: AbortSignal) {

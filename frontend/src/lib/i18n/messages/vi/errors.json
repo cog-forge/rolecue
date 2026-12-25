@@ -72,6 +72,7 @@
     "QUESTION_GENERATION_FAILED": "Không thể tạo câu hỏi. Vui lòng thử lại.",
     "AI_SERVICE_BUSY": "Dịch vụ AI đang bận. Vui lòng thử lại sau vài phút.",
     "INVALID_QUESTION_GENERATION_OUTPUT": "Các câu hỏi được tạo chưa dùng được. Vui lòng thử lại.",
+    "DRAFT_CHECK_UNAVAILABLE": "AI chưa kiểm tra được tin này. Bạn vẫn có thể lưu tin.",
     "QUESTION_BANK_UNAVAILABLE": "Hiện chưa thể dùng bộ câu hỏi. Vui lòng thử lại sau.",
     "ROADMAP_GENERATING": "Lộ trình học của bạn đang được chuẩn bị. Vui lòng đợi một chút rồi thử lại.",
     "ROADMAP_GENERATION_FAILED": "Không thể chuẩn bị lộ trình học của bạn. Vui lòng thử lại.",

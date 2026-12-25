@@ -84,6 +84,9 @@ type Edit struct {
 	EarlyStopRun     Int32Change `json:"early_stop_run" swaggertype:"integer" extensions:"x-nullable"`
 	RequiredAvatarID UUIDChange  `json:"required_avatar_id" swaggertype:"string" format:"uuid"`
 	RequiredVoiceID  UUIDChange  `json:"required_voice_id" swaggertype:"string" format:"uuid"`
+	// RequirementsChecked changes nothing by itself: true when POST /job-postings/check-draft already read these
+	// requirement names, so the save does not warn about them again.
+	RequirementsChecked bool `json:"requirements_checked"`
 }
 
 // SameRequirements reports whether two validated lists hold the same requirements, in any order.

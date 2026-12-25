@@ -37,13 +37,17 @@ type JobPostingService interface {
 type JobPostingExtractor interface {
 	Suggest(ctx context.Context, role, raw string) (domain.Suggestion, error)
 }
+type JobPostingDraftChecker interface {
+	Check(ctx context.Context, role string, draft domain.Draft, language string) (domain.DraftCheck, error)
+}
 type JobPostingHandler struct {
 	service    JobPostingService
 	extraction JobPostingExtractor
+	drafts     JobPostingDraftChecker
 }
 
-func NewJobPostingHandler(service JobPostingService, extraction JobPostingExtractor) *JobPostingHandler {
-	return &JobPostingHandler{service: service, extraction: extraction}
+func NewJobPostingHandler(service JobPostingService, extraction JobPostingExtractor, drafts JobPostingDraftChecker) *JobPostingHandler {
+	return &JobPostingHandler{service: service, extraction: extraction, drafts: drafts}
 }
 
 // ExtractJobPostingRequest carries the JD text to read requirements from.
@@ -312,6 +316,7 @@ func (h *JobPostingHandler) Create(c *gin.Context) {
 		SalaryMin: req.SalaryMin, SalaryMax: req.SalaryMax, SalaryCurrency: req.SalaryCurrency, InterviewDuration: req.InterviewDuration,
 		TargetQuestionCount: req.TargetQuestionCount, EarlyStopRun: req.EarlyStopRun,
 		RequiredAvatarID: *req.RequiredAvatarID, RequiredVoiceID: *req.RequiredVoiceID,
+		RequirementsChecked: req.RequirementsChecked,
 	})
 	if err != nil {
 		response.Error(c, err)
@@ -355,6 +360,51 @@ func (h *JobPostingHandler) Extract(c *gin.Context) {
 		return
 	}
 	result, err := h.extraction.Suggest(c.Request.Context(), role, *req.RawText)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, result)
+}
+
+// CheckDraft godoc
+// @Summary Check a Job Posting with AI before saving it
+// @Description Recruiter only. AI reads the unsaved posting and lists what would make poor interview questions or what an Admin would reject: a requirement that is no skill or does not fit the job, a seniority the JD contradicts, an unsuitable note, and a salary, location or employment type that differs from the JD. An empty list means nothing was found. It only advises: nothing is stored or blocked, and a posting can be saved without it. 503 DRAFT_CHECK_UNAVAILABLE when the AI is not configured, fails or takes longer than 20 seconds. Input that a save would refuse is refused with the same errors. Trusted Origin required.
+// @Tags job-postings
+// @Accept json
+// @Produce json
+// @Security SessionCookie
+// @Param Origin header string true "Trusted frontend origin"
+// @Param language query string false "Language of the reasons and suggestions" Enums(en, vi) default(en)
+// @Param request body CheckJobPostingDraftRequest true "Unsaved Job Posting"
+// @Success 200 {object} response.Envelope{data=domain.DraftCheck}
+// @Failure 400 {object} response.Envelope
+// @Failure 401 {object} response.Envelope
+// @Failure 403 {object} response.Envelope
+// @Failure 429 {object} response.Envelope
+// @Failure 503 {object} response.Envelope
+// @Router /job-postings/check-draft [post]
+func (h *JobPostingHandler) CheckDraft(c *gin.Context) {
+	_, role, ok := jobPostingUser(c)
+	if !ok {
+		return
+	}
+	language, ok := moderationLanguage(c)
+	if !ok {
+		return
+	}
+	var req CheckJobPostingDraftRequest
+	if !jobPostingJSON(c, &req) {
+		return
+	}
+	if !roleWriteDeadline(c, domain.DraftCheckTimeout+10*time.Second) {
+		return
+	}
+	result, err := h.drafts.Check(c.Request.Context(), role, domain.Draft{
+		Title: req.Title, SeniorityLevel: domain.Level(req.SeniorityLevel), Requirements: req.Requirements,
+		RefinementNote: req.RefinementNote, Location: req.Location, EmploymentType: req.EmploymentType,
+		SalaryMin: req.SalaryMin, SalaryMax: req.SalaryMax, SalaryCurrency: req.SalaryCurrency, RawText: req.RawText,
+	}, language)
 	if err != nil {
 		response.Error(c, err)
 		return

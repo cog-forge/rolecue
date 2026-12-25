@@ -42,7 +42,7 @@ func (s *submitService) Create(_ context.Context, _ uuid.UUID, _ string, input d
 
 func jobPostingRequest(t *testing.T, service JobPostingService, path, contentType, body string) (int, response.Envelope) {
 	t.Helper()
-	h := NewJobPostingHandler(service, nil)
+	h := NewJobPostingHandler(service, nil, nil)
 	router := gin.New()
 	router.Use(func(c *gin.Context) {
 		c.Set("auth.middleware.currentUser", authdomain.User{ID: uuid.New(), Role: "recruiter"})

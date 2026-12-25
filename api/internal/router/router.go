@@ -340,6 +340,7 @@ func (r *Router) Setup() *gin.Engine {
 	jobPostings := router.Group("/job-postings", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding())
 	jobPostings.POST("", with(limits.expensive, r.jobPostingHandler.Create)...)
 	jobPostings.POST("/extract", with(limits.llm, r.jobPostingHandler.Extract)...)
+	jobPostings.POST("/check-draft", with(limits.llm, r.jobPostingHandler.CheckDraft)...)
 	jobPostings.POST("/documents", with(limits.expensive, r.jobPostingHandler.UploadDocument)...)
 	jobPostings.POST("/document-uploads", with(limits.expensive, r.jobPostingHandler.CreateDocumentUpload)...)
 	jobPostings.POST("/document-uploads/:uploadId/complete", with(limits.expensive, r.jobPostingHandler.CompleteDocumentUpload)...)

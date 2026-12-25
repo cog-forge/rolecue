@@ -15,6 +15,7 @@ import {
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
+  check: vi.fn(),
   replace: vi.fn(),
   toast: vi.fn(),
   warn: vi.fn(),
@@ -29,7 +30,15 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 vi.mock("@/lib/api/client", () => ({
-  apiClient: { get: mocks.get, post: mocks.post },
+  apiClient: {
+    get: mocks.get,
+    // The AI check before a save has its own mock, so the others count only the requests of the form.
+    post: (path: string, ...rest: unknown[]) =>
+      (path === "/job-postings/check-draft" ? mocks.check : mocks.post)(
+        path,
+        ...rest,
+      ),
+  },
 }));
 vi.mock("@/features/auth/components/session-gate", () => ({
   useSessionUser: () => mocks.user,
@@ -183,6 +192,7 @@ beforeEach(() => {
   put = mockStoragePut();
   mocks.get.mockReset();
   mocks.post.mockReset();
+  mocks.check.mockReset().mockResolvedValue(envelope({ issues: [] }));
   mocks.get.mockImplementation((path: string) =>
     Promise.resolve(
       path === "/voices"
@@ -352,6 +362,8 @@ describe("NewJobPosting", () => {
           early_stop_run: null,
           required_avatar_id: avatarId,
           required_voice_id: voiceId,
+          // The AI read the requirement names, so the save does not check them again.
+          requirements_checked: true,
         }),
       );
       await waitFor(() =>

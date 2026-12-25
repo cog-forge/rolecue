@@ -1,0 +1,315 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { useWatch, type Control } from "react-hook-form";
+import { gooeyToast } from "goey-toast";
+import { Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { usePlaceName } from "@/features/locations/places";
+import { useEmploymentType } from "@/lib/i18n/employment-type";
+import { useSeniorityLevel } from "@/lib/i18n/seniority-level";
+import { useFormatters } from "@/lib/i18n/use-formatters";
+import { salaryRange } from "@/lib/salary/salary-range";
+import { checkDraft } from "../api/job-postings";
+import {
+  draftBody,
+  type DraftIssue,
+  type PostingValues,
+} from "../schemas/job-posting-schema";
+import { apiError } from "../utils/api-error";
+
+/** The form field a remark is about, for focusing it. */
+export function draftIssueField(issue: DraftIssue, values: PostingValues) {
+  switch (issue.field) {
+    case "salary":
+      return "salary_min" as const;
+    case "requirement": {
+      const index = values.requirements.findIndex(
+        (row) => row.name.trim() === issue.requirement,
+      );
+      return `requirements.${Math.max(index, 0)}.name` as const;
+    }
+    default:
+      return issue.field;
+  }
+}
+
+// What the AI said about one set of inputs. The Recruiter answers it once: the same inputs are not sent, or
+// shown after "Continue anyway", a second time.
+type Remarks = { key: string; values: PostingValues; issues: DraftIssue[] };
+
+/**
+ * Asks the AI about a posting before it is saved. `run` calls `save` when there is nothing to say, when the
+ * Recruiter continues anyway, and when the AI gives no answer: the check never stops a save.
+ */
+export function useDraftCheck(isRelevant: (issue: DraftIssue) => boolean) {
+  const t = useTranslations("recruiter.postings.draftCheck");
+  const locale = useLocale();
+  const [checking, setChecking] = useState(false);
+  const [remarks, setRemarks] = useState<Remarks | null>(null);
+  const [open, setOpen] = useState(false);
+  const [continued, setContinued] = useState(false);
+  const accepted = useRef<string | null>(null);
+  const request = useRef<AbortController | null>(null);
+  const pendingSave = useRef<((checked: boolean) => void) | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
+
+  const run = async (
+    values: PostingValues,
+    save: (checked: boolean) => void,
+  ) => {
+    if (request.current) return;
+    const body = draftBody(values);
+    const key = JSON.stringify(body);
+    if (accepted.current === key) return save(true);
+    const show = (next: Remarks) => {
+      pendingSave.current = save;
+      setRemarks(next);
+      setContinued(false);
+      setOpen(true);
+    };
+    if (remarks?.key === key) return show(remarks);
+    const controller = new AbortController();
+    request.current = controller;
+    setChecking(true);
+    let issues: DraftIssue[] | null = null;
+    try {
+      issues = (await checkDraft(body, locale, controller.signal)).filter(
+        isRelevant,
+      );
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      // Input the server refuses is refused by the save too, which shows it under its field.
+      if (apiError(error).status !== 400)
+        gooeyToast.warning(t("unavailable"), {
+          description: t("unavailableHint"),
+        });
+    } finally {
+      request.current = null;
+      if (!controller.signal.aborted) setChecking(false);
+    }
+    // The Recruiter left the page while the AI was reading.
+    if (controller.signal.aborted) return;
+    if (issues?.length) return show({ key, values, issues });
+    setRemarks(null);
+    if (issues) accepted.current = key;
+    save(issues !== null);
+  };
+
+  return {
+    checking,
+    open,
+    remarks,
+    /** The remarks the Recruiter went back to work on. */
+    unanswered: open || continued ? null : remarks,
+    run: (values: PostingValues, save: (checked: boolean) => void) =>
+      void run(values, save),
+    goBack: () => setOpen(false),
+    continueAnyway: () => {
+      accepted.current = remarks?.key ?? null;
+      setContinued(true);
+      setOpen(false);
+      pendingSave.current?.(true);
+    },
+  };
+}
+
+/** The remarks, one card each: the field, what was entered, and what to change. */
+export function DraftIssueList({
+  issues,
+  values,
+}: {
+  issues: DraftIssue[];
+  values: PostingValues;
+}) {
+  const t = useTranslations("recruiter.postings.draftCheck");
+  const fmt = useFormatters();
+  const placeName = usePlaceName();
+  const employmentType = useEmploymentType();
+  const seniorityLevel = useSeniorityLevel();
+  const entered = (issue: DraftIssue) => {
+    switch (issue.field) {
+      case "requirement":
+        return issue.requirement;
+      case "seniority_level":
+        return seniorityLevel(values.seniority_level);
+      case "location":
+        return placeName(values.location.trim());
+      case "employment_type":
+        return values.employment_type && employmentType(values.employment_type);
+      case "salary":
+        return salaryRange(
+          {
+            salary_min: Number(values.salary_min),
+            salary_max: Number(values.salary_max),
+            salary_currency: values.salary_currency,
+          },
+          fmt,
+          { from: (amount) => amount, upTo: (amount) => amount },
+        );
+      default:
+        return null;
+    }
+  };
+  return (
+    <ul className="space-y-2">
+      {issues.map((issue) => {
+        const value = entered(issue);
+        return (
+          <li
+            key={`${issue.field}-${issue.requirement ?? ""}`}
+            className="space-y-1 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] px-3.5 py-3 text-sm leading-relaxed [overflow-wrap:anywhere]"
+          >
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="font-semibold">{t(`field.${issue.field}`)}</span>
+              {value && (
+                <span className="rounded-md bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-amber-900 dark:text-amber-200">
+                  {value}
+                </span>
+              )}
+            </p>
+            <p className="first-letter:uppercase">
+              {issue.reason ??
+                (issue.jd_value
+                  ? t("differs", { value: issue.jd_value })
+                  : t("differsNoQuote"))}
+            </p>
+            {(!issue.reason || issue.suggestion) && (
+              <p className="text-muted-foreground first-letter:uppercase">
+                {issue.reason ? issue.suggestion : t("differsHint")}
+              </p>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+// A remark is out of date once its field was changed.
+function stillStands(
+  issue: DraftIssue,
+  before: PostingValues,
+  now: PostingValues,
+) {
+  switch (issue.field) {
+    case "requirement":
+      return now.requirements.some(
+        (row) => row.name.trim() === issue.requirement,
+      );
+    case "salary":
+      return (["salary_min", "salary_max", "salary_currency"] as const).every(
+        (name) => now[name] === before[name],
+      );
+    default:
+      return now[issue.field] === before[issue.field];
+  }
+}
+
+/** Keeps the remarks in sight while the Recruiter works on them; each goes away when its field is changed. */
+export function DraftRemarksNotice({
+  remarks,
+  control,
+}: {
+  remarks: Remarks;
+  control: Control<PostingValues>;
+}) {
+  const t = useTranslations("recruiter.postings.draftCheck");
+  const now = useWatch({ control }) as PostingValues;
+  const issues = remarks.issues.filter((issue) =>
+    stillStands(issue, remarks.values, { ...remarks.values, ...now }),
+  );
+  if (issues.length === 0) return null;
+  return (
+    <section aria-label={t("title", { count: issues.length })}>
+      <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold">
+        <Sparkles
+          className="size-4 text-amber-600 dark:text-amber-400"
+          aria-hidden
+        />
+        {t("title", { count: issues.length })}
+      </h2>
+      <DraftIssueList issues={issues} values={remarks.values} />
+    </section>
+  );
+}
+
+export function DraftCheckDialog({
+  open,
+  remarks,
+  onBack,
+  onBackFocus,
+  onContinue,
+}: {
+  open: boolean;
+  remarks: Remarks | null;
+  onBack: () => void;
+  /** Moves the focus to the first field to change, after the dialog has closed. */
+  onBackFocus: () => void;
+  onContinue: () => void;
+}) {
+  const t = useTranslations("recruiter.postings.draftCheck");
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && onBack()}>
+      <DialogContent
+        className="flex max-h-[min(40rem,88dvh)] flex-col gap-4 rounded-2xl p-6 sm:max-w-lg"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          onBackFocus();
+        }}
+      >
+        <DialogHeader>
+          <div className="flex items-start gap-3.5 pr-6">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/30 dark:text-amber-300">
+              <Sparkles className="size-5" aria-hidden />
+            </div>
+            <div className="space-y-1.5 text-left">
+              <DialogTitle className="text-base leading-snug font-semibold">
+                {t("title", { count: remarks?.issues.length ?? 0 })}
+              </DialogTitle>
+              <DialogDescription className="text-sm leading-relaxed">
+                {t("description")}
+              </DialogDescription>
+            </div>
+          </div>
+        </DialogHeader>
+        <div
+          className="-mx-2 min-h-0 flex-1 overflow-y-auto px-2"
+          tabIndex={0}
+          role="group"
+          aria-label={t("listLabel")}
+        >
+          {remarks && (
+            <DraftIssueList issues={remarks.issues} values={remarks.values} />
+          )}
+        </div>
+        <DialogFooter className="gap-2 sm:justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            className="h-10 cursor-pointer rounded-full px-5"
+            onClick={onContinue}
+          >
+            {t("continue")}
+          </Button>
+          <Button
+            type="button"
+            className="h-10 cursor-pointer rounded-full px-5"
+            onClick={onBack}
+          >
+            {t("back")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

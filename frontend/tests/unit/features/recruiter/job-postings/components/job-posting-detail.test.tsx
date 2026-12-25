@@ -18,6 +18,7 @@ import { mockStoragePut, uploadTicket } from "@tests/helpers/storage-upload";
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
+  check: vi.fn(),
   patch: vi.fn(),
   toast: vi.fn(),
   warn: vi.fn(),
@@ -34,7 +35,16 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 vi.mock("@/lib/api/client", () => ({
-  apiClient: { get: mocks.get, post: mocks.post, patch: mocks.patch },
+  apiClient: {
+    get: mocks.get,
+    // The AI check before a save has its own mock, so the others count only the requests of the form.
+    post: (path: string, ...rest: unknown[]) =>
+      (path === "/job-postings/check-draft" ? mocks.check : mocks.post)(
+        path,
+        ...rest,
+      ),
+    patch: mocks.patch,
+  },
 }));
 vi.mock("@/features/auth/components/session-gate", () => ({
   useSessionUser: () => mocks.user,
@@ -220,6 +230,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.get.mockReset();
   mocks.post.mockReset();
+  mocks.check.mockReset().mockResolvedValue(envelope({ issues: [] }));
   mocks.patch.mockReset();
 });
 afterEach(async () => {
@@ -306,10 +317,33 @@ describe("JobPostingDetail", () => {
         location: "Đà Nẵng",
       }),
     );
+    // The AI looked at the new location first, before anything was saved.
+    expect(mocks.check).toHaveBeenCalledTimes(1);
+    expect(mocks.check.mock.calls[0]?.[1]).toMatchObject({
+      location: "Đà Nẵng",
+      raw_text: base.raw_text,
+    });
     await waitFor(() =>
       expect(mocks.toast).toHaveBeenCalledWith("Changes saved"),
     );
-    expect(await screen.findByLabelText("Location")).toHaveValue("Da Nang");
+    expect(await screen.findByLabelText("Location")).toHaveTextContent(
+      "Đà Nẵng",
+    );
+  });
+
+  it("does not ask the AI about a change it has nothing to say about", async () => {
+    const draft = { ...base, review_submitted: false, core_question_count: 0 };
+    serve(draft);
+    mocks.patch.mockResolvedValue(
+      envelope({ ...draft, interview_duration: 30 }),
+    );
+    mount();
+    fireEvent.change(await screen.findByLabelText(/Interview time limit/), {
+      target: { value: "30" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Save changes/ }));
+    await waitFor(() => expect(mocks.patch).toHaveBeenCalled());
+    expect(mocks.check).not.toHaveBeenCalled();
   });
 
   it("locks seniority and requirements while the pending posting has a question bank", async () => {

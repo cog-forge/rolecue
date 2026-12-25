@@ -612,8 +612,10 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
           submitError={saveError}
           serverError={save.isError ? save.error : undefined}
           onDirtyChange={setDirty}
-          onSubmit={(values) => {
+          onSubmit={(values, _, requirementsChecked) => {
             const patch = postingPatch(values, posting);
+            if (patch.requirements && requirementsChecked)
+              patch.requirements_checked = true;
             if (saving.current || Object.keys(patch).length === 0) return;
             const touchesBankInputs = Boolean(
               patch.document_id ||

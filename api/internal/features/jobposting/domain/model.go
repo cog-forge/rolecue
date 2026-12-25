@@ -218,6 +218,8 @@ type CreateInput struct {
 	EarlyStopRun        *int32
 	RequiredAvatarID    uuid.UUID
 	RequiredVoiceID     uuid.UUID
+	// RequirementsChecked: the draft check already read the requirement names, so the save does not warn again.
+	RequirementsChecked bool
 }
 
 // NewPosting is a validated CreateInput plus the storage key of its PDF.

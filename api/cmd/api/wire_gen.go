@@ -172,7 +172,8 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		cleanup()
 		return nil, nil, err
 	}
-	jobPostingHandler := provider.ProvideJobPostingHandler(service9, extraction)
+	draftChecks := provider.ProvideJobPostingDraftChecks(config, logger)
+	jobPostingHandler := provider.ProvideJobPostingHandler(service9, extraction, draftChecks)
 	repository12 := provider.ProvideVoiceRepository(pool)
 	synthesizer := provider.ProvideSynthesizer(config, logger)
 	service10, err := provider.ProvideVoiceService(repository12, synthesizer)

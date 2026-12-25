@@ -52,6 +52,17 @@ func ProvideJobPostingService(repo *repository.Repository, store storage.Store, 
 func ProvideJobPostingExtraction(cfg *config.Config, extraction *roleprofileservice.ExtractionService) (*service.Extraction, error) {
 	return service.NewExtraction(extraction, time.Duration(cfg.LLM.MaxRetries+1)*cfg.LLM.Timeout+time.Second)
 }
-func ProvideJobPostingHandler(svc *service.Service, extraction *service.Extraction) *handler.JobPostingHandler {
-	return handler.NewJobPostingHandler(svc, extraction)
+
+// ProvideJobPostingDraftChecks gives Recruiters the AI check of an unsaved posting. Without a usable model route
+// it is off: a posting is then saved unchecked.
+func ProvideJobPostingDraftChecks(cfg *config.Config, log *logger.Logger) *service.DraftChecks {
+	checker, err := ai.NewPostingDraftChecker(context.Background(), cfg)
+	if err != nil {
+		log.Warn("job posting draft check is off: evaluation model route could not be built", logger.Op("provider.draft_check"), logger.Cause(err))
+		return service.NewDraftChecks(nil)
+	}
+	return service.NewDraftChecks(checker)
+}
+func ProvideJobPostingHandler(svc *service.Service, extraction *service.Extraction, drafts *service.DraftChecks) *handler.JobPostingHandler {
+	return handler.NewJobPostingHandler(svc, extraction, drafts)
 }

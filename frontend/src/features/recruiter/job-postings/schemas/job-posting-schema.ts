@@ -235,6 +235,9 @@ const page = <T extends z.ZodType>(item: T) =>
 export const postingEnvelopeSchema = envelope(postingSchema);
 export const postingPageEnvelopeSchema = envelope(page(summarySchema));
 export const suggestionEnvelopeSchema = envelope(suggestionSchema);
+export const draftCheckEnvelopeSchema = envelope(
+  z.object({ issues: z.array(draftIssueSchema) }),
+);
 export const documentEnvelopeSchema = envelope(documentSchema);
 export const documentLinkEnvelopeSchema = envelope(documentLinkSchema);
 export const voicePageEnvelopeSchema = envelope(page(voiceSchema));

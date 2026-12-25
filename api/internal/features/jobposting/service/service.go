@@ -198,7 +198,11 @@ func (s *Service) Create(ctx context.Context, recruiterID uuid.UUID, role string
 	if err != nil {
 		return domain.JobPosting{}, err
 	}
-	posting.InputWarnings = s.inputWarnings(ctx, posting, requirementNames(posting.Requirements), true)
+	var names []string
+	if !input.RequirementsChecked {
+		names = requirementNames(posting.Requirements)
+	}
+	posting.InputWarnings = s.inputWarnings(ctx, posting, names, true)
 	logger.FromContext(ctx).Info("job posting created", logger.Op("jobposting.create"),
 		zap.String("posting_id", posting.ID.String()), zap.String("user_id", recruiterID.String()),
 		zap.String("status", string(posting.Status)), zap.Int("count", len(posting.Requirements)))
@@ -270,7 +274,7 @@ func (s *Service) Update(ctx context.Context, recruiterID uuid.UUID, role string
 	// requirements tell which names are new, so only those are checked for plausibility, and its location
 	// tells whether the contact check has something new to read.
 	var current domain.Record
-	checkNames := s.inputs != nil && patch.Requirements.Present
+	checkNames := s.inputs != nil && patch.Requirements.Present && !patch.RequirementsChecked
 	if checkNames || patch.DocumentID.Present || patch.Location.Present {
 		if current, err = s.repository.Get(ctx, recruiterID, id); err != nil {
 			return domain.JobPosting{}, err

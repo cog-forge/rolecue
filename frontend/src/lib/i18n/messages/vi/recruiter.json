@@ -28,6 +28,28 @@
       "inputWarning": "Đã lưu, nhưng hãy kiểm tra các kỹ năng này",
       "inputWarningHint": "{count} yêu cầu có vẻ không phải là kỹ năng thật. Câu hỏi tạo từ chúng có thể kém chất lượng."
     },
+    "draftCheck": {
+      "checking": "AI đang kiểm tra…",
+      "checkingHint": "Thường mất vài giây. Tin sẽ được lưu ngay sau đó.",
+      "title": "AI gợi ý xem lại {count} điểm",
+      "description": "Đây chỉ là gợi ý và AI có thể nhầm. Bạn quyết định sửa hay giữ nguyên.",
+      "listLabel": "Các điểm AI gợi ý xem lại",
+      "back": "Quay lại sửa",
+      "continue": "Vẫn tiếp tục",
+      "field": {
+        "requirement": "Yêu cầu",
+        "seniority_level": "Cấp bậc",
+        "refinement_note": "Ghi chú tinh chỉnh",
+        "salary": "Mức lương",
+        "location": "Địa điểm",
+        "employment_type": "Hình thức làm việc"
+      },
+      "differs": "JD ghi “{value}”.",
+      "differsNoQuote": "Khác với nội dung trong JD.",
+      "differsHint": "Sửa cho khớp với JD. Quản trị viên sẽ so hai bên khi duyệt.",
+      "unavailable": "AI chưa kiểm tra được tin này",
+      "unavailableHint": "Tin vẫn được lưu. Hãy tự xem lại yêu cầu, cấp bậc và mức lương."
+    },
     "inputWarnings": {
       "title": "Một số yêu cầu có thể không phải kỹ năng thật",
       "intro": "{count} yêu cầu dưới đây không giống kỹ năng, công nghệ hay lĩnh vực mà hệ thống nhận ra, nên câu hỏi tạo từ chúng có thể kém chất lượng:",

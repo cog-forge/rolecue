@@ -70,6 +70,12 @@ import {
 } from "../schemas/job-posting-schema";
 import { isAccessDenied } from "../utils/api-error";
 import { ContactWarning, PolicyLink } from "./contact-warning";
+import {
+  DraftCheckDialog,
+  DraftRemarksNotice,
+  draftIssueField,
+  useDraftCheck,
+} from "./draft-check";
 import { InterviewerPreview } from "./interviewer-preview";
 import { SalaryAmountInput } from "./salary-amount-input";
 import { VoicePreviewButton } from "./voice-preview-button";
@@ -156,7 +162,12 @@ export function PostingForm({
   // The failed save: a field the API names gets its message under that field.
   serverError?: unknown;
   onDirtyChange?: (dirty: boolean) => void;
-  onSubmit: (values: PostingValues, requirementsChanged: boolean) => void;
+  // requirementsChecked: the AI read these requirement names, so the save need not check them again.
+  onSubmit: (
+    values: PostingValues,
+    requirementsChanged: boolean,
+    requirementsChecked: boolean,
+  ) => void;
 }) {
   const employmentType = useEmploymentType();
   const voiceLabel = useVoiceLabel();
@@ -190,6 +201,7 @@ export function PostingForm({
     setError,
     clearErrors,
     getFieldState,
+    setFocus,
     trigger,
     formState: { errors, isDirty, dirtyFields },
   } = form;
@@ -347,7 +359,27 @@ export function PostingForm({
       setValue("confirmed", false, { shouldDirty: true });
     }
   }, [reviewedInputs, setValue]);
-  const busy = submitting || extract.isPending || upload.isPending;
+  // The AI reads the posting before a save that changes what it looks at. A remark about a locked field would
+  // ask for a change nobody can make.
+  const draftCheck = useDraftCheck(
+    ({ field }) =>
+      !locks.requirementsLocked ||
+      field === "location" ||
+      field === "employment_type" ||
+      field === "salary",
+  );
+  const needsDraftCheck =
+    requirementsChanged ||
+    Boolean(
+      dirtyFields.title ||
+      dirtyFields.location ||
+      dirtyFields.employment_type ||
+      dirtyFields.salary_min ||
+      dirtyFields.salary_max ||
+      dirtyFields.salary_currency,
+    );
+  const busy =
+    submitting || draftCheck.checking || extract.isPending || upload.isPending;
   const questionCount = posting?.core_question_count ?? 0;
 
   const loadFile = (file: File | undefined) => {
@@ -409,7 +441,11 @@ export function PostingForm({
           scrollToFirstFieldError(formEl);
           return;
         }
-        onSubmit(values, requirementsChanged);
+        if (needsDraftCheck)
+          draftCheck.run(values, (checked) =>
+            onSubmit(values, requirementsChanged, checked),
+          );
+        else onSubmit(values, requirementsChanged, false);
       },
       () => {
         scrollToFirstFieldError(formEl);
@@ -1069,6 +1105,14 @@ export function PostingForm({
         </Notice>
       )}
 
+      {draftCheck.unanswered && (
+        <div className="pb-6">
+          <DraftRemarksNotice
+            remarks={draftCheck.unanswered}
+            control={control}
+          />
+        </div>
+      )}
       {/* The save bar stays in reach on a long form. */}
       <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t bg-background/95 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/85">
         <Button
@@ -1077,21 +1121,21 @@ export function PostingForm({
           disabled={
             busy || (mode === "edit" && !isDirty && !requirementsChanged)
           }
-          aria-busy={submitting}
+          aria-busy={submitting || draftCheck.checking}
         >
-          {submitting && (
+          {(submitting || draftCheck.checking) && (
             <LoaderCircle
               className="size-4 animate-spin motion-reduce:animate-none"
               aria-hidden
             />
           )}
-          {mode === "create"
-            ? submitting
-              ? tCommon("actions.saving")
-              : th("saveAndSetupQuestions")
+          {draftCheck.checking
+            ? tp("draftCheck.checking")
             : submitting
               ? tCommon("actions.saving")
-              : t("submit.save")}
+              : mode === "create"
+                ? th("saveAndSetupQuestions")
+                : t("submit.save")}
         </Button>
         <Button asChild variant="ghost" className="h-10 rounded-full px-4">
           <Link href={routes.recruiter.jobPostings}>
@@ -1103,13 +1147,25 @@ export function PostingForm({
           aria-live="polite"
           className="text-sm text-muted-foreground"
         >
-          {submitting
-            ? t("status.saving")
-            : mode === "edit" && isDirty
-              ? t("status.unsaved")
-              : ""}
+          {draftCheck.checking
+            ? tp("draftCheck.checkingHint")
+            : submitting
+              ? t("status.saving")
+              : mode === "edit" && isDirty
+                ? t("status.unsaved")
+                : ""}
         </p>
       </div>
+      <DraftCheckDialog
+        open={draftCheck.open}
+        remarks={draftCheck.remarks}
+        onBack={draftCheck.goBack}
+        onBackFocus={() => {
+          const first = draftCheck.unanswered?.issues[0];
+          if (first) setFocus(draftIssueField(first, getValues()));
+        }}
+        onContinue={draftCheck.continueAnyway}
+      />
     </form>
   );
 }

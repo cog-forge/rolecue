@@ -62,6 +62,9 @@ const (
 	CodeInvalidQuestionGenerationOutput Code = "INVALID_QUESTION_GENERATION_OUTPUT"
 	CodeQuestionBankUnavailable         Code = "QUESTION_BANK_UNAVAILABLE"
 
+	// The AI check of an unsaved posting is off, failed or took too long. The posting can be saved without it.
+	CodeDraftCheckUnavailable Code = "DRAFT_CHECK_UNAVAILABLE"
+
 	// Private reusable Question Bank codes (WS-1A).
 	CodeReusableQuestionNotFound    Code = "QUESTION_BANK_NOT_FOUND"
 	CodeQuestionBankStale           Code = "QUESTION_BANK_STALE"

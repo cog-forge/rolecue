@@ -72,6 +72,7 @@
     "QUESTION_GENERATION_FAILED": "We couldn't generate questions. Try again.",
     "AI_SERVICE_BUSY": "The AI service is busy. Try again in a few minutes.",
     "INVALID_QUESTION_GENERATION_OUTPUT": "The generated questions weren't usable. Try again.",
+    "DRAFT_CHECK_UNAVAILABLE": "AI could not check this posting. You can still save it.",
     "QUESTION_BANK_UNAVAILABLE": "The question bank is unavailable right now. Try again later.",
     "ROADMAP_GENERATING": "Your learning roadmap is being prepared. Wait a moment and try again.",
     "ROADMAP_GENERATION_FAILED": "We couldn't prepare your learning roadmap. Try again.",
