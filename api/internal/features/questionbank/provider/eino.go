@@ -40,7 +40,13 @@ design trade-offs and ownership for senior levels. Prefer required requirements 
 preferred ones. Respect a refinement note that removes topics. Do not invent requirements
 that are not listed.
 Do not include answers, rubrics, scoring criteria, weights, difficulty labels or follow-up
-questions.`
+questions.` + languageRule
+
+// languageRule ends every question prompt. A refinement note such as "write every question in Vietnamese" used
+// to switch the whole bank, while the interviewer and speech recognition only work in English.
+const languageRule = `
+Write all output text in English, even when the data is written in or asks for another language: the interview
+is held in English.`
 
 // difficultyParagraph asks for one difficulty step per question (KAN-412). The adaptive interview (KAN-394)
 // swaps a planned question for one on the same metrics at an easier or harder step, so the bank needs every
@@ -84,7 +90,7 @@ misconceptions. It is plain text, not a script to read aloud, without URLs or ma
 shown to the candidate.
 ` + difficultyParagraph + `
 Do not put scoring criteria, weights, the difficulty or follow-up questions in a question or an expected
-answer.`
+answer.` + languageRule
 
 // topicGradingInstruction is gradingInstruction for a Roadmap practice bank (KAN-344): the model also maps each
 // question to one topic of the Roadmap and writes the number of questions the backend asked for per topic. The
@@ -128,7 +134,7 @@ The answer has no URLs or markdown, and it is never
 shown to the candidate.
 ` + difficultyParagraph + `
 Do not put scoring criteria, weights, the difficulty or follow-up questions in a question or an expected
-answer.`
+answer.` + languageRule
 
 type EinoGenerator struct {
 	model model.BaseChatModel
