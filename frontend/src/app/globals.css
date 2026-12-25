@@ -114,6 +114,45 @@
   }
 }
 
+/* The landing's slow, endless motion: water, and a voice. Used with motion-safe:. */
+@theme {
+  --animate-sea-drift: sea-drift 14s linear infinite;
+  --animate-sea-float: sea-float 6s ease-in-out infinite;
+  --animate-sea-ripple: sea-ripple 5s ease-out infinite;
+  --animate-sea-sway: sea-sway 9s ease-in-out infinite alternate;
+  --animate-voice-bar: voice-bar 1s ease-in-out infinite alternate;
+  @keyframes sea-drift {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes sea-float {
+    50% {
+      transform: translateY(12px);
+    }
+  }
+  @keyframes sea-ripple {
+    from {
+      transform: scale(0.55);
+      opacity: 0.9;
+    }
+    to {
+      transform: scale(1.25);
+      opacity: 0;
+    }
+  }
+  @keyframes sea-sway {
+    to {
+      transform: translateX(40px) rotate(1.5deg);
+    }
+  }
+  @keyframes voice-bar {
+    to {
+      height: 100%;
+    }
+  }
+}
+
 /* The public palette, for pricing, privacy and terms. The landing repaints it in the "Landing" block and every other
    light screen in the "Workspace light theme" block below. */
 :root {
