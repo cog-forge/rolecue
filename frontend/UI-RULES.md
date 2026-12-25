@@ -21,9 +21,15 @@ If a rule cannot be followed, say so in the hand-off. Do not skip it silently.
   same pastel system and shows every screen; the values in `globals.css` still decide.)
 - **Pastel blue workspace (2026-12-25)**: the page is white (`bg-background`) with white cards that float on `shadow-card`. The
   sidebar beside it is a pale mist: page names in ink, group names small and muted, and one pastel pill on the current page.
-  Pastel fields are for the page you are on and for the one card that matters (`bg-hero`), nothing else. The landing and public
+  Pastel fields are for the page you are on and for the one card that matters (`bg-hero`), nothing else. The public
   pages (`data-rolecue-theme="light"`) and the interview room (`data-rolecue-theme="room"`) keep the original palette: do not
   restyle them through shared tokens.
+- **Landing (2026-12-25)**: it marks itself with `data-landing`, and the "Landing" block of `globals.css` holds its colours: sky,
+  sea and night. Sections live in `features/marketing/components/landing`, and what moves with the scroll is worked out in
+  `features/marketing/lib`, without React, so it can be tested. The layout changes once, at 860px. Every picture of the app
+  comes in both languages (`public/landing/en`, `public/landing/vi`): take both again when a screen in them changes. The film in
+  `public/landing/film` is the room's own opening scene, `wide` for screens and `tall` for phones. With reduced motion no film
+  is loaded. The ticket's price is `STARTER_PACK` in `lib/ticket.ts`; keep it equal to the smallest coin pack.
 - **Text sizes**: the main text of a row or a table cell is 14px (`text-sm`). `text-xs` is 13px in the workspace and is for
   secondary facts only. Nothing goes below it.
 - **Rows open from anywhere**: in `PanelTable`, mark the row's link with `data-row-link`. In a hand-made table, add
