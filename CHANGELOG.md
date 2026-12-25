@@ -7,6 +7,9 @@ What changed for people who use RoleCue. The newest entry is first. The format f
 
 ### Added
 
+- **A new landing page, in English and Vietnamese.** Dive with Cue through one practice session, scroll the interview room's door
+  open, change the room by dragging, hear three candidates answer one question, and tear a stub off the ticket. On a phone it
+  loads a lighter film, and with less motion on your device it shows a still picture instead.
 - **Cue, the RoleCue whale.** It greets you at sign-in, points at your next step, waits while a report is graded, and
   celebrates a score that beats your earlier ones.
 - **A way on from every practice report.** The report now has a button for the topic to practise next.
@@ -29,7 +32,7 @@ What changed for people who use RoleCue. The newest entry is first. The format f
 - **Salaries are in US dollars** on the Job Board, in job postings and in moderation. The amounts themselves are not converted.
 - **Dates look the same on every page** in each language.
 - **Lists and tables** use larger text, and a click anywhere on a row opens it.
-- **The landing page** shows pictures of the current app.
+- **Questions on the landing page** are a chat with Cue: five questions in place of six, with the live practice price.
 - **One filter bar for every list.** Search first, then the filters, then how many results there are and the order. Lists follow
   your typing, and a filter in use turns into a chip you can take off with one click.
 - **One step bar** for role profiles, interview setup, job postings, avatars and sign-up. A finished step takes you back to it.
@@ -44,10 +47,10 @@ What changed for people who use RoleCue. The newest entry is first. The format f
 
 ### Removed
 
+- **The feature carousel, the practice wheel and their stock photos** on the landing page. Pictures of the app took their place.
 - **"Refresh status"** on a Role Profile. The page updates by itself when the analysis is done.
 
 ### Fixed
 
-- The landing page showed `<flip/>` in a heading.
 - The progress chart on the dashboard broke into loose dots when a session had no complete score.
 - Red buttons were hard to read in dark mode.
