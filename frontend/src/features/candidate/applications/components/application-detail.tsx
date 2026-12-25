@@ -32,6 +32,7 @@ import { PostingContent } from "./posting-content";
 import { ShortWindowNotice } from "./short-window-notice";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useTranslations } from "next-intl";
+import { useBreadcrumbLabel } from "@/components/layout/breadcrumb-labels";
 
 // One Application for the Candidate who submitted it. It never shows a transcript, audio or video.
 export function CandidateApplicationDetail({ id }: { id: string }) {
@@ -49,6 +50,7 @@ export function CandidateApplicationDetail({ id }: { id: string }) {
     refetchInterval: 30_000,
     retry: false,
   });
+  useBreadcrumbLabel(id, query.data?.job_posting_title);
   const denied = isAccessDenied(query.error);
   useEffect(() => {
     if (denied) void cache.invalidateQueries({ queryKey: ["auth", "me"] });

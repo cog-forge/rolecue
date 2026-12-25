@@ -281,7 +281,22 @@
       "verifiedTitle": "Đã xác minh email",
       "verifiedDescription": "Tài khoản của bạn đã sẵn sàng. Chào mừng đến với RoleCue."
     },
-    "breadcrumb": "Đường dẫn"
+    "breadcrumb": "Đường dẫn",
+    "crumbs": {
+      "details": "Chi tiết",
+      "new": "Tạo mới",
+      "settings": "Cài đặt",
+      "questions": "Câu hỏi",
+      "evaluation": "Đánh giá",
+      "interviewResults": "Kết quả phỏng vấn",
+      "myListings": "Tin bán của tôi",
+      "upload": "Tải lên",
+      "setup": "Vai trò và chủ đề",
+      "skills": "Kỹ năng",
+      "jobDescription": "Mô tả công việc",
+      "interviewer": "Người phỏng vấn và phòng",
+      "preflight": "Kiểm tra và bắt đầu"
+    }
   },
   "dataTable": {
     "results": "{start}–{end} trên {total} · Trang {page}/{pages}",

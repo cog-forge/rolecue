@@ -52,6 +52,7 @@ import {
   MarketplaceLoading,
   marketplaceRoutes,
 } from "./marketplace-shared";
+import { useBreadcrumbLabel } from "@/components/layout/breadcrumb-labels";
 
 export function ListingFormScreen({ id }: { id?: string }) {
   const t = useTranslations("marketplace");
@@ -63,6 +64,7 @@ export function ListingFormScreen({ id }: { id?: string }) {
     enabled: !!id,
     retry: false,
   });
+  useBreadcrumbLabel(id, listing.data?.title);
   const eligible = useQuery({
     ...eligibleAvatarsQuery(user.id),
     enabled: !id,

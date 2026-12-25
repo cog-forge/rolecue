@@ -281,7 +281,22 @@
       "verifiedTitle": "Email verified",
       "verifiedDescription": "Your account is ready. Welcome to RoleCue."
     },
-    "breadcrumb": "Breadcrumb"
+    "breadcrumb": "Breadcrumb",
+    "crumbs": {
+      "details": "Details",
+      "new": "New",
+      "settings": "Settings",
+      "questions": "Questions",
+      "evaluation": "Evaluation",
+      "interviewResults": "Interview results",
+      "myListings": "My listings",
+      "upload": "Upload",
+      "setup": "Role & topic",
+      "skills": "Skills",
+      "jobDescription": "Job description",
+      "interviewer": "Interviewer & room",
+      "preflight": "Check & start"
+    }
   },
   "dataTable": {
     "results": "{start}–{end} of {total} · Page {page} of {pages}",

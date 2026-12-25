@@ -40,6 +40,7 @@ import {
 } from "../utils/format";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useEmploymentType } from "@/lib/i18n/employment-type";
+import { useBreadcrumbLabel } from "@/components/layout/breadcrumb-labels";
 
 // Only a website the profile rules accept (https, a host, no credentials) becomes a link.
 function safeWebsite(value: string | null) {
@@ -77,6 +78,7 @@ export function JobPostingDetail({
     refetchOnMount: "always",
     retry: false,
   });
+  useBreadcrumbLabel(id, query.data?.title);
   const denied = isAccessDenied(query.error);
   useEffect(() => {
     if (denied) void cache.invalidateQueries({ queryKey: ["auth", "me"] });

@@ -45,6 +45,7 @@ import {
   marketplaceRoutes,
 } from "./marketplace-shared";
 import { ListingActionDialog } from "./listing-action-dialog";
+import { useBreadcrumbLabel } from "@/components/layout/breadcrumb-labels";
 
 // Pending first: it is the queue the Admin opens this screen for.
 const reviewTabs = [
@@ -202,6 +203,7 @@ export function AdminMarketplaceDetail({ id }: { id: string }) {
     queryFn: ({ signal }) => getAdminListing(id, signal),
     retry: false,
   });
+  useBreadcrumbLabel(id, listing.data?.title);
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-10">
       <MarketplaceBack href={marketplaceRoutes.admin} />

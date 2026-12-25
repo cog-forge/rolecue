@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { routes } from "@/config/routes";
 import { getPosting, jobPostingKeys } from "../api/job-postings";
@@ -26,6 +26,7 @@ import {
   capacityKeys,
   getCapacity,
 } from "@/features/recruiter/capacity/api/capacity";
+import { useBreadcrumbLabel } from "@/components/layout/breadcrumb-labels";
 
 type Indicator = { left: number; width: number };
 export const PostingNavigationContext = createContext<{
@@ -49,6 +50,15 @@ export function PostingNavigation({
   const pathname = usePathname();
   const user = useSessionUser();
   const cache = useQueryClient();
+  // Every posting sub-page sits under these tabs, so the tabs name the posting in the header
+  // breadcrumb. Same key and freshness as the overview, so this read is the one the page uses.
+  const posting = useQuery({
+    queryKey: jobPostingKeys.detail(user.id, postingId),
+    queryFn: ({ signal }) => getPosting(postingId, signal),
+    staleTime: 15_000,
+    retry: false,
+  });
+  useBreadcrumbLabel(postingId, posting.data?.title);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   const indicator = useRef<Indicator | null>(null);
   const getIndicator = useCallback(() => indicator.current, []);

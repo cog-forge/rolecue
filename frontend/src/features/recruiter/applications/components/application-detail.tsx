@@ -27,6 +27,7 @@ import { CvPreview } from "./cv-link";
 import { InterviewResultLink } from "./interview-result-link";
 import { ScreeningActions } from "./screening-actions";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { useBreadcrumbLabel } from "@/components/layout/breadcrumb-labels";
 
 // The label follows the list's wording: an eligible Application shows the time left to interview.
 // A missed deadline is shown as rejected, so its deadline is labelled as the former deadline.
@@ -52,6 +53,8 @@ export function ApplicationDetail({
     postingId,
     applicationId,
   );
+  useBreadcrumbLabel(postingId, query.data?.job_posting.title);
+  useBreadcrumbLabel(applicationId, query.data?.candidate.name);
 
   if (notFound)
     return (
