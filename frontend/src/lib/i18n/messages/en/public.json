@@ -151,6 +151,53 @@
       "titleLine2": "starts here.",
       "text": "A little practice before the real conversation.",
       "cta": "Get started"
+    },
+    "dive": {
+      "title": "How a practice session works",
+      "gauge": "Steps of a practice session",
+      "fromJobDescription": "From the job description",
+      "interviewer": "Interviewer",
+      "you": "You",
+      "followUp": "Follow-up",
+      "youNextTime": "You, next session",
+      "missing": "Missing",
+      "meaning": {
+        "question": "",
+        "followUp": "",
+        "feedback": ""
+      },
+      "stops": {
+        "role": {
+          "word": "Role",
+          "title": "Bring the job posting",
+          "text": "RoleCue reads the description and picks out what they will ask you.",
+          "alt": "Confirming a role in RoleCue"
+        },
+        "answer": {
+          "word": "Answer",
+          "title": "Take a seat, answer out loud",
+          "text": "A 3D interviewer asks in spoken English. You talk, they listen.",
+          "alt": "The interview room with a 3D interviewer"
+        },
+        "followUp": {
+          "word": "Follow-up",
+          "title": "Get the follow-up",
+          "text": "The next question holds on to what you just said.",
+          "alt": "The interviewer asks a follow-up question"
+        },
+        "report": {
+          "word": "Review",
+          "title": "See what was missing",
+          "text": "A score for each criterion, and notes on every answer.",
+          "alt": "The report after a practice session"
+        },
+        "again": {
+          "word": "Again",
+          "title": "Say it better next time",
+          "text": "Your roadmap points to the weakest topic, so you know what to practise.",
+          "alt": "The practice roadmap of a role"
+        }
+      }
     }
   },
   "metadata": {

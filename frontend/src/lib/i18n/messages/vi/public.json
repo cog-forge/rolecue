@@ -151,6 +151,53 @@
       "titleLine2": "bắt đầu từ đây.",
       "text": "Luyện tập một chút trước cuộc trò chuyện thật.",
       "cta": "Bắt đầu"
+    },
+    "dive": {
+      "title": "Một buổi luyện diễn ra thế nào",
+      "gauge": "Các bước của một buổi luyện",
+      "fromJobDescription": "Từ mô tả công việc",
+      "interviewer": "Người phỏng vấn",
+      "you": "Bạn",
+      "followUp": "Hỏi tiếp",
+      "youNextTime": "Bạn, buổi sau",
+      "missing": "Còn thiếu",
+      "meaning": {
+        "question": "Giao dịch bị kẹt khi tải cao, bạn sửa thế nào?",
+        "followUp": "Sao bạn biết nguyên nhân là thiếu index?",
+        "feedback": "Bạn nêu cách sửa, chưa nói cách tìm ra nguyên nhân."
+      },
+      "stops": {
+        "role": {
+          "word": "Vị trí",
+          "title": "Mang theo tin tuyển dụng",
+          "text": "RoleCue đọc mô tả công việc và lấy ra những gì họ sẽ hỏi bạn.",
+          "alt": "Trang xác nhận vị trí trong RoleCue"
+        },
+        "answer": {
+          "word": "Trả lời",
+          "title": "Ngồi vào phòng, trả lời thành tiếng",
+          "text": "Người phỏng vấn 3D hỏi bằng giọng nói, bằng tiếng Anh. Bạn nói, họ nghe.",
+          "alt": "Phòng phỏng vấn với người phỏng vấn 3D"
+        },
+        "followUp": {
+          "word": "Hỏi tiếp",
+          "title": "Bị hỏi tiếp, như thật",
+          "text": "Câu sau bám vào chính điều bạn vừa nói.",
+          "alt": "Người phỏng vấn hỏi tiếp"
+        },
+        "report": {
+          "word": "Nhìn lại",
+          "title": "Biết rõ chỗ còn thiếu",
+          "text": "Điểm theo từng tiêu chí, nhận xét cho từng câu.",
+          "alt": "Báo cáo sau buổi luyện"
+        },
+        "again": {
+          "word": "Lần sau",
+          "title": "Lần sau, bạn nói khác",
+          "text": "Lộ trình chỉ ra chủ đề yếu nhất để luyện tiếp.",
+          "alt": "Lộ trình luyện tập của một vị trí"
+        }
+      }
     }
   },
   "metadata": {
