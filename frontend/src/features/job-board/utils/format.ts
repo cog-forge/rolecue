@@ -1,5 +1,6 @@
 import type { useTranslations } from "next-intl";
 import type { Formatters } from "@/lib/i18n/formatters";
+import { salaryRange, type SalaryRange } from "@/lib/salary/salary-range";
 import type { BoardPosting, Level } from "../schemas/job-board-schema";
 
 export type JobBoardTranslator = ReturnType<
@@ -31,20 +32,16 @@ export function targetLabel(target: string, t: JobBoardTranslator) {
   return words ? words[0].toUpperCase() + words.slice(1) : t("target.skill");
 }
 
-// The API stores salary as plain integers with no currency, so numbers are shown as stored.
+// "1,000 – 2,000 USD", or null for an older posting with no salary.
 export function salaryText(
-  posting: Pick<BoardPosting, "salary_min" | "salary_max">,
+  posting: SalaryRange,
   fmt: Formatters,
   t: JobBoardTranslator,
 ) {
-  const { salary_min: min, salary_max: max } = posting;
-  if (min !== null && max !== null)
-    return min === max
-      ? fmt.number(min)
-      : `${fmt.number(min)} – ${fmt.number(max)}`;
-  if (min !== null) return t("salary.from", { amount: fmt.number(min) });
-  if (max !== null) return t("salary.upTo", { amount: fmt.number(max) });
-  return null;
+  return salaryRange(posting, fmt, {
+    from: (amount) => t("salary.from", { amount }),
+    upTo: (amount) => t("salary.upTo", { amount }),
+  });
 }
 
 const DAY = 86_400_000;

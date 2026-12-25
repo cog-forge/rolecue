@@ -51,8 +51,23 @@ type ExtractJobPostingRequest struct {
 	RawText *string `json:"raw_text" binding:"required"`
 }
 
+// CheckJobPostingDraftRequest carries what the Recruiter filled in, before it is saved.
+type CheckJobPostingDraftRequest struct {
+	Title          string                      `json:"title" binding:"required"`
+	SeniorityLevel string                      `json:"seniority_level" binding:"required"`
+	Requirements   []domain.PostingRequirement `json:"requirements" binding:"required"`
+	RefinementNote string                      `json:"refinement_note"`
+	Location       *string                     `json:"location"`
+	EmploymentType *string                     `json:"employment_type"`
+	SalaryMin      *int32                      `json:"salary_min"`
+	SalaryMax      *int32                      `json:"salary_max"`
+	SalaryCurrency string                      `json:"salary_currency" enums:"USD,VND"`
+	RawText        string                      `json:"raw_text" binding:"required"`
+}
+
 // CreateJobPostingRequest carries the Recruiter's uploaded JD PDF and the requirements they
-// confirmed in review. Required fields are pointers so a missing field differs from a zero value.
+// confirmed in review. Required fields are pointers so a missing field differs from a zero value. A missing
+// salary field is refused by the service, which names every one that is missing.
 type CreateJobPostingRequest struct {
 	Title               *string                      `json:"title" binding:"required"`
 	DocumentID          *string                      `json:"document_id" binding:"required" format:"uuid"`
@@ -61,8 +76,9 @@ type CreateJobPostingRequest struct {
 	RefinementNote      string                       `json:"refinement_note"`
 	Location            *string                      `json:"location"`
 	EmploymentType      *string                      `json:"employment_type"`
-	SalaryMin           *int32                       `json:"salary_min"`
-	SalaryMax           *int32                       `json:"salary_max"`
+	SalaryMin           *int32                       `json:"salary_min" binding:"required"`
+	SalaryMax           *int32                       `json:"salary_max" binding:"required"`
+	SalaryCurrency      string                       `json:"salary_currency" binding:"required" enums:"USD,VND"`
 	InterviewDuration   *int32                       `json:"interview_duration"`
 	TargetQuestionCount *int32                       `json:"target_question_count"`
 	// EarlyStopRun: weak or off-focus core answers in a row that end an interview early. Omit or null for the
@@ -267,7 +283,7 @@ func (h *JobPostingHandler) Create(c *gin.Context) {
 	result, err := h.service.Create(c.Request.Context(), userID, role, domain.CreateInput{
 		Title: *req.Title, DocumentID: *req.DocumentID, SeniorityLevel: domain.Level(*req.SeniorityLevel),
 		Requirements: *req.Requirements, RefinementNote: req.RefinementNote, Location: req.Location, EmploymentType: req.EmploymentType,
-		SalaryMin: req.SalaryMin, SalaryMax: req.SalaryMax, InterviewDuration: req.InterviewDuration,
+		SalaryMin: req.SalaryMin, SalaryMax: req.SalaryMax, SalaryCurrency: req.SalaryCurrency, InterviewDuration: req.InterviewDuration,
 		TargetQuestionCount: req.TargetQuestionCount, EarlyStopRun: req.EarlyStopRun,
 		RequiredAvatarID: *req.RequiredAvatarID, RequiredVoiceID: *req.RequiredVoiceID,
 	})

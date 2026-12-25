@@ -3,7 +3,9 @@ import {
   boardApiParams,
   boardSearch,
   defaultBoardFilters,
+  hasTextFilters,
   parseBoardFilters,
+  withSalaryCurrency,
 } from "@/features/job-board/utils/board-filters";
 
 describe("board filters", () => {
@@ -32,12 +34,14 @@ describe("board filters", () => {
     expect(
       parseBoardFilters({
         level: "Senior",
+        salaryCurrency: "usd",
         minSalary: "1000",
         posted: "7d",
         sort: "salary_desc",
       }),
     ).toMatchObject({
       level: "senior",
+      salaryCurrency: "USD",
       minSalary: "1000",
       posted: "7d",
       sort: "salary_desc",
@@ -45,11 +49,59 @@ describe("board filters", () => {
     expect(
       parseBoardFilters({
         level: "boss",
+        salaryCurrency: "EUR",
         minSalary: "-5",
         posted: "1y",
         sort: "oldest",
       }),
     ).toEqual(defaultBoardFilters);
+  });
+
+  it("drops the salary filter and sort of an old link that names no currency", () => {
+    const old = parseBoardFilters({
+      q: "Go",
+      minSalary: "10000000",
+      sort: "salary_desc",
+    });
+    expect(old).toEqual({ ...defaultBoardFilters, search: "Go" });
+    expect(boardApiParams(old)).toEqual({ limit: 20, offset: 0, search: "Go" });
+    expect(boardSearch(old)).toBe("?q=Go");
+  });
+
+  it("only takes an amount offered in the chosen currency", () => {
+    const minSalary = (salaryCurrency: string, amount: string) =>
+      parseBoardFilters({ salaryCurrency, minSalary: amount }).minSalary;
+    expect(minSalary("USD", "2000")).toBe("2000");
+    expect(minSalary("VND", "20000000")).toBe("20000000");
+    // The other currency's amount, and "Salary disclosed" (1), which no longer exists.
+    expect(minSalary("USD", "20000000")).toBe("");
+    expect(minSalary("VND", "1")).toBe("");
+  });
+
+  it("starts the amount again in another currency and turns the salary sort off without one", () => {
+    const filters = {
+      ...defaultBoardFilters,
+      salaryCurrency: "USD" as const,
+      minSalary: "2000",
+      sort: "salary_desc" as const,
+    };
+    expect(withSalaryCurrency(filters, "VND")).toEqual({
+      salaryCurrency: "VND",
+      minSalary: "",
+      sort: "salary_desc",
+    });
+    expect(withSalaryCurrency(filters, "")).toEqual({
+      salaryCurrency: "",
+      minSalary: "",
+      sort: "newest",
+    });
+  });
+
+  it("counts a currency on its own as a filter", () => {
+    expect(hasTextFilters(defaultBoardFilters)).toBe(false);
+    expect(
+      hasTextFilters({ ...defaultBoardFilters, salaryCurrency: "VND" }),
+    ).toBe(true);
   });
 
   it.each([
@@ -83,11 +135,14 @@ describe("board filters", () => {
       search: "Go dev",
       location: "Hà Nội",
       type: "Full-time",
+      salaryCurrency: "VND" as const,
+      minSalary: "20000000",
+      sort: "salary_desc" as const,
       page: 2,
     };
     const query = boardSearch(filters);
     expect(query).toBe(
-      "?q=Go+dev&location=H%C3%A0+N%E1%BB%99i&type=Full-time&page=2",
+      "?q=Go+dev&location=H%C3%A0+N%E1%BB%99i&type=Full-time&salaryCurrency=VND&minSalary=20000000&sort=salary_desc&page=2",
     );
     expect(
       parseBoardFilters(Object.fromEntries(new URLSearchParams(query))),
@@ -105,6 +160,9 @@ describe("board filters", () => {
         search: "Go",
         location: "Hanoi",
         type: "Full-time",
+        salaryCurrency: "USD",
+        minSalary: "3000",
+        sort: "salary_desc",
         page: 3,
       }),
     ).toEqual({
@@ -113,6 +171,9 @@ describe("board filters", () => {
       search: "Go",
       location: "Hanoi",
       employment_type: "Full-time",
+      salary_currency: "USD",
+      min_salary: 3000,
+      sort: "salary_desc",
     });
   });
 });

@@ -222,7 +222,7 @@ func (q *Queries) GetLevelIDByName(ctx context.Context, arg GetLevelIDByNamePara
 
 const getOwnedPosting = `-- name: GetOwnedPosting :one
 SELECT jp.id, jp.jd_id, jp.title, jp.status::text AS status, jp.reject_reason, jp.location, jp.employment_type,
-       jp.salary_min, jp.salary_max, jp.interview_slot, jp.interview_duration, jp.target_question_count, jp.early_stop_run, jp.created_at, jp.updated_at,
+       jp.salary_min, jp.salary_max, jp.salary_currency, jp.interview_slot, jp.interview_duration, jp.target_question_count, jp.early_stop_run, jp.created_at, jp.updated_at,
        jp.required_avatar_id, a.name AS avatar_name, jp.required_voice_id, v.name AS voice_name,
        jd.content_path, jd.raw_text, COALESCE(jd.refinement_note, '')::text AS refinement_note, lower(l.name) AS level_name,
        jp.review_submitted, jp.review_withdrawn_at,
@@ -250,6 +250,7 @@ type GetOwnedPostingRow struct {
 	EmploymentType      *string
 	SalaryMin           *int32
 	SalaryMax           *int32
+	SalaryCurrency      string
 	InterviewSlot       *int32
 	InterviewDuration   *int32
 	TargetQuestionCount *int32
@@ -282,6 +283,7 @@ func (q *Queries) GetOwnedPosting(ctx context.Context, arg GetOwnedPostingParams
 		&i.EmploymentType,
 		&i.SalaryMin,
 		&i.SalaryMax,
+		&i.SalaryCurrency,
 		&i.InterviewSlot,
 		&i.InterviewDuration,
 		&i.TargetQuestionCount,
@@ -351,12 +353,12 @@ func (q *Queries) InsertJobDescription(ctx context.Context, arg InsertJobDescrip
 
 const insertJobPosting = `-- name: InsertJobPosting :one
 INSERT INTO public.job_postings (
-    jd_id, recruiter_id, title, location, employment_type, salary_min, salary_max,
+    jd_id, recruiter_id, title, location, employment_type, salary_min, salary_max, salary_currency,
     interview_duration, target_question_count, early_stop_run, required_avatar_id, required_voice_id
 )
 VALUES (
     $1, $2, $3, $4, $5, $6,
-    $7, $8, $9, $10, $11, $12
+    $7, $8, $9, $10, $11, $12, $13
 )
 RETURNING id, created_at, updated_at
 `
@@ -369,6 +371,7 @@ type InsertJobPostingParams struct {
 	EmploymentType      *string
 	SalaryMin           *int32
 	SalaryMax           *int32
+	SalaryCurrency      string
 	InterviewDuration   *int32
 	TargetQuestionCount *int32
 	EarlyStopRun        *int32
@@ -391,6 +394,7 @@ func (q *Queries) InsertJobPosting(ctx context.Context, arg InsertJobPostingPara
 		arg.EmploymentType,
 		arg.SalaryMin,
 		arg.SalaryMax,
+		arg.SalaryCurrency,
 		arg.InterviewDuration,
 		arg.TargetQuestionCount,
 		arg.EarlyStopRun,
@@ -746,14 +750,15 @@ UPDATE public.job_postings SET
     employment_type = CASE WHEN $5::boolean THEN $6::text ELSE employment_type END,
     salary_min = CASE WHEN $7::boolean THEN $8::integer ELSE salary_min END,
     salary_max = CASE WHEN $9::boolean THEN $10::integer ELSE salary_max END,
-    interview_duration = CASE WHEN $11::boolean THEN $12::integer ELSE interview_duration END,
-    target_question_count = CASE WHEN $13::boolean THEN $14::integer ELSE target_question_count END,
-    early_stop_run = CASE WHEN $15::boolean THEN $16::integer ELSE early_stop_run END,
-    required_avatar_id = CASE WHEN $17::boolean THEN $18::uuid ELSE required_avatar_id END,
-    required_voice_id = CASE WHEN $19::boolean THEN $20::uuid ELSE required_voice_id END,
+    salary_currency = CASE WHEN $11::boolean THEN $12::text ELSE salary_currency END,
+    interview_duration = CASE WHEN $13::boolean THEN $14::integer ELSE interview_duration END,
+    target_question_count = CASE WHEN $15::boolean THEN $16::integer ELSE target_question_count END,
+    early_stop_run = CASE WHEN $17::boolean THEN $18::integer ELSE early_stop_run END,
+    required_avatar_id = CASE WHEN $19::boolean THEN $20::uuid ELSE required_avatar_id END,
+    required_voice_id = CASE WHEN $21::boolean THEN $22::uuid ELSE required_voice_id END,
     review_withdrawn_at = CASE WHEN status = 'pending' AND review_submitted THEN NOW() ELSE review_withdrawn_at END,
     review_submitted = CASE WHEN status = 'pending' AND review_submitted THEN false ELSE review_submitted END
-WHERE id = $21 AND recruiter_id = $22 AND status IN ('pending', 'rejected')
+WHERE id = $23 AND recruiter_id = $24 AND status IN ('pending', 'rejected')
 `
 
 type UpdatePostingParams struct {
@@ -767,6 +772,8 @@ type UpdatePostingParams struct {
 	SalaryMin              *int32
 	SetSalaryMax           bool
 	SalaryMax              *int32
+	SetSalaryCurrency      bool
+	SalaryCurrency         string
 	SetInterviewDuration   bool
 	InterviewDuration      *int32
 	SetTargetQuestionCount bool
@@ -793,6 +800,8 @@ func (q *Queries) UpdatePosting(ctx context.Context, arg UpdatePostingParams) er
 		arg.SalaryMin,
 		arg.SetSalaryMax,
 		arg.SalaryMax,
+		arg.SetSalaryCurrency,
+		arg.SalaryCurrency,
 		arg.SetInterviewDuration,
 		arg.InterviewDuration,
 		arg.SetTargetQuestionCount,

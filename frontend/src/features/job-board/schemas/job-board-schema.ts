@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { salaryCurrencySchema } from "@/lib/salary/currency";
 
 // Mirrors the Go job board contract (snake_case). The API never sends the question bank,
 // evaluation weights, interview capacity or the required avatar/voice, so neither does this schema.
@@ -22,6 +23,7 @@ export const boardPostingSchema = z.object({
   employment_type: z.string().nullable(),
   salary_min: z.number().int().nullable(),
   salary_max: z.number().int().nullable(),
+  salary_currency: salaryCurrencySchema,
   seniority_level: levelSchema,
   created_at: z.iso.datetime({ offset: true }),
   published_at: z.iso.datetime({ offset: true }).nullable().optional(),

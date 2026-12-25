@@ -60,7 +60,7 @@ func decodeChange[T any](data []byte, present *bool, value **T) error {
 	return nil
 }
 
-// Edit changes a pending or rejected posting. Title, seniority, avatar and voice may change but not
+// Edit changes a pending or rejected posting. Title, seniority, salary, avatar and voice may change but not
 // be cleared; the optional details and the refinement note may be cleared with null. Requirements, when present, replace
 // the list. Every field may be resent unchanged (so a client can submit the whole form): an
 // unchanged seniority or requirement list does not count as a change to the question bank's
@@ -74,8 +74,9 @@ type Edit struct {
 	RefinementNote      StringChange       `json:"refinement_note" swaggertype:"string" extensions:"x-nullable"`
 	Location            StringChange       `json:"location" swaggertype:"string" extensions:"x-nullable"`
 	EmploymentType      StringChange       `json:"employment_type" swaggertype:"string" extensions:"x-nullable"`
-	SalaryMin           Int32Change        `json:"salary_min" swaggertype:"integer" extensions:"x-nullable"`
-	SalaryMax           Int32Change        `json:"salary_max" swaggertype:"integer" extensions:"x-nullable"`
+	SalaryMin           Int32Change        `json:"salary_min" swaggertype:"integer"`
+	SalaryMax           Int32Change        `json:"salary_max" swaggertype:"integer"`
+	SalaryCurrency      StringChange       `json:"salary_currency" swaggertype:"string" enums:"USD,VND"`
 	InterviewDuration   Int32Change        `json:"interview_duration" swaggertype:"integer" extensions:"x-nullable"`
 	TargetQuestionCount Int32Change        `json:"target_question_count" swaggertype:"integer" extensions:"x-nullable"`
 	// EarlyStopRun: null uses the default run (3), -1 turns the early stop off, otherwise 1 to the core

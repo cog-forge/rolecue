@@ -266,11 +266,15 @@
         "senior": "Senior",
         "lead": "Lead"
       },
+      "currency": {
+        "label": "Loại tiền",
+        "all": "Mọi loại tiền"
+      },
       "salary": {
         "label": "Mức lương",
         "all": "Mọi mức lương",
-        "disclosed": "Có công khai lương",
-        "from": "Từ {amount}"
+        "from": "Từ {amount}",
+        "needsCurrency": "Chọn loại tiền trước"
       },
       "posted": {
         "label": "Thời gian đăng",
@@ -282,7 +286,8 @@
       "sort": {
         "label": "Sắp xếp",
         "newest": "Mới đăng nhất",
-        "salary_desc": "Lương cao nhất"
+        "salary_desc": "Lương cao nhất",
+        "needsCurrency": "Lương cao nhất (chọn loại tiền trước)"
       },
       "tooLong": "Chỉ nhập tối đa {max} ký tự.",
       "submit": "Tìm kiếm",

@@ -1,3 +1,5 @@
+import { salaryCurrencies, type SalaryCurrency } from "@/lib/salary/currency";
+
 // The board filters live in the URL so reload, back and sharing keep them.
 export const BOARD_PAGE_SIZE = 20;
 // Go rejects a filter longer than 200 characters.
@@ -23,6 +25,12 @@ export const BOARD_EMPLOYMENT_TYPES = [
 export const BOARD_POSTED_WINDOWS = ["today", "7d", "30d"] as const;
 export type BoardPostedWindow = (typeof BOARD_POSTED_WINDOWS)[number] | "";
 
+// The minimum salaries offered in each currency. Amounts are never compared across currencies.
+export const BOARD_SALARY_STEPS: Record<SalaryCurrency, readonly number[]> = {
+  USD: [1_000, 2_000, 3_000, 5_000],
+  VND: [10_000_000, 20_000_000, 30_000_000, 50_000_000],
+};
+
 export const BOARD_SORTS = ["newest", "salary_desc"] as const;
 export type BoardSort = (typeof BOARD_SORTS)[number];
 
@@ -31,6 +39,8 @@ export type BoardFilters = Readonly<{
   location: string;
   type: string;
   level?: BoardLevel;
+  // The minimum salary and the salary sort only mean something in one currency: without it both are off.
+  salaryCurrency?: SalaryCurrency | "";
   minSalary?: string;
   posted?: BoardPostedWindow;
   sort?: BoardSort;
@@ -43,6 +53,7 @@ export const defaultBoardFilters: BoardFilters = {
   location: "",
   type: "",
   level: "",
+  salaryCurrency: "",
   minSalary: "",
   posted: "",
   sort: "newest",
@@ -73,19 +84,28 @@ export function parseBoardFilters(params: SearchParams): BoardFilters {
   const posted = (BOARD_POSTED_WINDOWS as readonly string[]).includes(rawPosted)
     ? (rawPosted as BoardPostedWindow)
     : "";
+  const rawCurrency = text(params.salaryCurrency).toUpperCase();
+  const salaryCurrency =
+    salaryCurrencies.find((currency) => currency === rawCurrency) ?? "";
+  // The API refuses a minimum salary or the salary sort without a currency, as in an older saved link.
   const rawSalary = text(params.minSalary);
-  const salaryNum = Number(rawSalary);
   const minSalary =
-    rawSalary !== "" && Number.isInteger(salaryNum) && salaryNum > 0
-      ? String(salaryNum)
+    salaryCurrency &&
+    BOARD_SALARY_STEPS[salaryCurrency].some(
+      (step) => String(step) === rawSalary,
+    )
+      ? rawSalary
       : "";
-  const rawSort = text(params.sort);
-  const sort: BoardSort = rawSort === "salary_desc" ? "salary_desc" : "newest";
+  const sort: BoardSort =
+    salaryCurrency && text(params.sort) === "salary_desc"
+      ? "salary_desc"
+      : "newest";
   return {
     search: text(params.q),
     location: text(params.location),
     type: text(params.type),
     level,
+    salaryCurrency,
     minSalary,
     posted,
     sort,
@@ -99,6 +119,7 @@ export function hasTextFilters(filters: BoardFilters) {
     filters.location !== "" ||
     filters.type !== "" ||
     Boolean(filters.level) ||
+    Boolean(filters.salaryCurrency) ||
     Boolean(filters.minSalary) ||
     Boolean(filters.posted) ||
     (Boolean(filters.sort) && filters.sort !== "newest")
@@ -122,6 +143,8 @@ export function boardSearch(filters: BoardFilters, job: string | null = null) {
   if (filters.location) params.set("location", filters.location);
   if (filters.type) params.set("type", filters.type);
   if (filters.level) params.set("level", filters.level);
+  if (filters.salaryCurrency)
+    params.set("salaryCurrency", filters.salaryCurrency);
   if (filters.minSalary) params.set("minSalary", filters.minSalary);
   if (filters.posted) params.set("posted", filters.posted);
   if (filters.sort && filters.sort !== "newest")
@@ -143,6 +166,18 @@ function publishedFromForWindow(window?: BoardPostedWindow): string | null {
   return new Date(now.getTime() - days * 86_400_000).toISOString();
 }
 
+// Another currency starts its amounts again; without one the salary sort is off too.
+export function withSalaryCurrency(
+  filters: BoardFilters,
+  salaryCurrency: SalaryCurrency | "",
+): Pick<BoardFilters, "salaryCurrency" | "minSalary" | "sort"> {
+  return {
+    salaryCurrency,
+    minSalary: "",
+    sort: salaryCurrency ? filters.sort : "newest",
+  };
+}
+
 export function boardApiParams(filters: BoardFilters) {
   const params: Record<string, string | number> = {
     limit: BOARD_PAGE_SIZE,
@@ -152,6 +187,7 @@ export function boardApiParams(filters: BoardFilters) {
   if (filters.location) params.location = filters.location;
   if (filters.type) params.employment_type = filters.type;
   if (filters.level) params.seniority_level = filters.level;
+  if (filters.salaryCurrency) params.salary_currency = filters.salaryCurrency;
   if (filters.minSalary) params.min_salary = Number(filters.minSalary);
   if (filters.sort && filters.sort !== "newest") params.sort = filters.sort;
   const publishedFrom = publishedFromForWindow(filters.posted);

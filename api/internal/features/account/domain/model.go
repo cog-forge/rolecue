@@ -256,6 +256,7 @@ type ExportPosting struct {
 	EmploymentType *string              `json:"employment_type"`
 	SalaryMin      *int32               `json:"salary_min"`
 	SalaryMax      *int32               `json:"salary_max"`
+	SalaryCurrency string               `json:"salary_currency"`
 	CreatedAt      time.Time            `json:"created_at"`
 	PublishedAt    *time.Time           `json:"published_at"`
 	Goal           *ExportRecruiterGoal `json:"goal,omitempty"`

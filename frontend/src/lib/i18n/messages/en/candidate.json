@@ -266,11 +266,15 @@
         "senior": "Senior",
         "lead": "Lead"
       },
+      "currency": {
+        "label": "Currency",
+        "all": "Any currency"
+      },
       "salary": {
         "label": "Salary",
         "all": "Any salary",
-        "disclosed": "Salary disclosed",
-        "from": "From {amount}"
+        "from": "From {amount}",
+        "needsCurrency": "Choose a currency first"
       },
       "posted": {
         "label": "Posted date",
@@ -282,7 +286,8 @@
       "sort": {
         "label": "Sort by",
         "newest": "Newest first",
-        "salary_desc": "Highest salary"
+        "salary_desc": "Highest salary",
+        "needsCurrency": "Highest salary (choose a currency first)"
       },
       "tooLong": "Keep this to {max} characters or fewer.",
       "submit": "Search",

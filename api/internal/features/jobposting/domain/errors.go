@@ -2,6 +2,7 @@ package domain
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 )
@@ -87,6 +88,31 @@ func CheckEarlyStopRun(run *int32, coreQuestions int64) error {
 		return EarlyStopRunError(max)
 	}
 	return nil
+}
+
+// MissingAmounts names the salary amounts a posting does not have. A new posting needs both, and so does a
+// submission: a posting created before salaries were required may have none.
+func MissingAmounts(min, max *int32) []string {
+	var missing []string
+	if min == nil {
+		missing = append(missing, "salary_min")
+	}
+	if max == nil {
+		missing = append(missing, "salary_max")
+	}
+	return missing
+}
+
+// SalaryRequired refuses the named salary fields as missing, all at once; it returns nil for none.
+func SalaryRequired(fields ...string) error {
+	if len(fields) == 0 {
+		return nil
+	}
+	issues := make([]apperror.FieldIssue, 0, len(fields))
+	for _, field := range fields {
+		issues = append(issues, apperror.Field(field, apperror.ReasonRequired))
+	}
+	return apperror.Invalid("a salary range is required: "+strings.Join(fields, ", "), issues...)
 }
 
 // CheckSalary is the cross-field rule shared by create and the merged result of an edit.

@@ -63,6 +63,16 @@ func validateCreate(in domain.CreateInput) (domain.CreateInput, error) {
 	if in.EmploymentType, err = optionalText(in.EmploymentType, "employment_type"); err != nil {
 		return in, err
 	}
+	missing := domain.MissingAmounts(in.SalaryMin, in.SalaryMax)
+	if in.SalaryCurrency == "" {
+		missing = append(missing, "salary_currency")
+	}
+	if err := domain.SalaryRequired(missing...); err != nil {
+		return in, err
+	}
+	if err := checkCurrency(in.SalaryCurrency); err != nil {
+		return in, err
+	}
 	if err := checkNumbers(in.SalaryMin, in.SalaryMax, in.InterviewDuration); err != nil {
 		return in, err
 	}
@@ -137,6 +147,26 @@ func validatePatch(p domain.Edit) (domain.Edit, error) {
 	}
 	if p.EmploymentType.Value, err = optionalText(p.EmploymentType.Value, "employment_type"); err != nil {
 		return p, err
+	}
+	// The salary can change but not be cleared. A posting that never had one keeps its other fields editable:
+	// only a field that was sent is checked.
+	var cleared []string
+	if p.SalaryMin.Present && p.SalaryMin.Value == nil {
+		cleared = append(cleared, "salary_min")
+	}
+	if p.SalaryMax.Present && p.SalaryMax.Value == nil {
+		cleared = append(cleared, "salary_max")
+	}
+	if p.SalaryCurrency.Present && deref(p.SalaryCurrency.Value) == "" {
+		cleared = append(cleared, "salary_currency")
+	}
+	if err := domain.SalaryRequired(cleared...); err != nil {
+		return p, err
+	}
+	if p.SalaryCurrency.Present {
+		if err := checkCurrency(*p.SalaryCurrency.Value); err != nil {
+			return p, err
+		}
 	}
 	if err := checkNumbers(p.SalaryMin.Value, p.SalaryMax.Value, p.InterviewDuration.Value); err != nil {
 		return p, err
@@ -249,6 +279,13 @@ func checkRequirements(rows []domain.PostingRequirement) ([]domain.PostingRequir
 		out = append(out, domain.PostingRequirement{Name: name, Target: row.Target, Type: row.Type})
 	}
 	return out, nil
+}
+
+func checkCurrency(currency string) error {
+	if !domain.ValidCurrency(currency) {
+		return refuse("salary_currency must be USD or VND", apperror.Field("salary_currency", apperror.ReasonInvalid))
+	}
+	return nil
 }
 
 func checkNumbers(salaryMin, salaryMax, duration *int32) error {

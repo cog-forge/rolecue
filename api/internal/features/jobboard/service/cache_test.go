@@ -128,4 +128,15 @@ func TestListCacheHitAndInvalidation(t *testing.T) {
 	if repo.calls != 2 {
 		t.Fatalf("ListOpen called %d times after bump, want 2", repo.calls)
 	}
+
+	// The currency is part of the key: a list of one currency is never served for the other.
+	for _, currency := range []string{"USD", "VND"} {
+		filter.SalaryCurrency = &currency
+		if _, _, err := svc.List(context.Background(), "candidate", filter); err != nil {
+			t.Fatal(err)
+		}
+		if got := repo.filter.SalaryCurrency; got == nil || *got != currency {
+			t.Fatalf("%s list was served from another filter's cache", currency)
+		}
+	}
 }

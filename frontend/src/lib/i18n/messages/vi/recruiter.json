@@ -302,6 +302,8 @@
         "location": "Địa điểm",
         "employmentType": "Hình thức làm việc",
         "salary": "Mức lương",
+        "salaryFrom": "Từ {amount}",
+        "salaryUpTo": "Tối đa {amount}",
         "interviewLength": "Giới hạn thời gian phỏng vấn",
         "earlyStop": "Dừng sớm",
         "earlyStopRun": "{count, plural, other {Sau # câu trả lời yếu liên tiếp}}",
@@ -404,9 +406,12 @@
           "freelance": "Làm việc tự do"
         },
         "salaryMin": "Lương tối thiểu",
-        "salaryMinPlaceholder": "VD: 2000",
         "salaryMax": "Lương tối đa",
-        "salaryMaxPlaceholder": "VD: 3500",
+        "salaryRange": "Khoảng lương",
+        "salaryCurrency": "Loại tiền",
+        "salaryPlaceholder": "VD: {amount}",
+        "salaryCurrencyHint": "Đổi loại tiền sẽ xóa cả hai mức lương đã nhập.",
+        "salaryWideHint": "Khoảng lương quá rộng: mức tối đa gấp hơn 3 lần mức tối thiểu nên ứng viên khó biết mức lương thực tế.",
         "interviewDuration": "Giới hạn thời gian phỏng vấn (phút)",
         "durationRange": "1 đến {max} phút",
         "durationHint": "Từ 1 đến {max} phút. Buổi phỏng vấn tự kết thúc khi hết thời gian này; câu trả lời đang dở vẫn được nói hết. Để trống nếu không giới hạn."

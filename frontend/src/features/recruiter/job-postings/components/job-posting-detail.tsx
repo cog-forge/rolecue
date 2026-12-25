@@ -40,6 +40,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { coverageBlocks } from "@/lib/api/coverage-schema";
 import { useUnsavedChangesGuard } from "@/lib/hooks/use-unsaved-changes-guard";
+import { salaryRange } from "@/lib/salary/salary-range";
 import { cn } from "@/lib/utils";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { dashboardKeys } from "@/features/recruiter/dashboard/api/dashboard";
@@ -907,9 +908,10 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
 
   const notSet = tCommon("labels.notSet");
   const salaryValue =
-    posting.salary_min === null && posting.salary_max === null
-      ? notSet
-      : `${posting.salary_min !== null ? fmt.number(posting.salary_min) : "…"} – ${posting.salary_max !== null ? fmt.number(posting.salary_max) : "…"}`;
+    salaryRange(posting, fmt, {
+      from: (amount) => t("salaryFrom", { amount }),
+      upTo: (amount) => t("salaryUpTo", { amount }),
+    }) ?? notSet;
 
   const requiredReqs = posting.requirements.filter(
     (row) => row.type === "required",

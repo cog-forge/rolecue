@@ -15,8 +15,15 @@ import {
   type Control,
   type FieldError,
   type UseFormRegisterReturn,
+  type UseFormReturn,
 } from "react-hook-form";
-import { LoaderCircle, Plus, ScanText, Trash2 } from "lucide-react";
+import {
+  LoaderCircle,
+  Plus,
+  ScanText,
+  Trash2,
+  TriangleAlert,
+} from "lucide-react";
 import { gooeyToast } from "goey-toast";
 import { Button } from "@/components/ui/button";
 import { FileUpload, type FileUploadItem } from "@/components/ui/file-upload";
@@ -62,6 +69,7 @@ import {
 } from "../schemas/job-posting-schema";
 import { isAccessDenied } from "../utils/api-error";
 import { InterviewerPreview } from "./interviewer-preview";
+import { SalaryAmountInput } from "./salary-amount-input";
 import { VoicePreviewButton } from "./voice-preview-button";
 import { JdDocumentLink } from "./jd-document-link";
 import { Notice } from "./notice";
@@ -76,7 +84,10 @@ import {
   type FieldMessageOptions,
 } from "@/lib/forms/server-field-errors";
 import { useEmploymentType } from "@/lib/i18n/employment-type";
+import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useVoiceLabel } from "@/lib/i18n/voice-accent";
+import { salaryCurrencies, type SalaryCurrency } from "@/lib/salary/currency";
+import { isWideSalaryRange } from "@/lib/salary/salary-range";
 import { requiredStar } from "@/components/ui/required-mark";
 
 // The JD is a PDF; the API stores it and reads its text.
@@ -93,6 +104,7 @@ const postingServerFields = new Set([
   "employment_type",
   "salary_min",
   "salary_max",
+  "salary_currency",
   "interview_duration",
   "target_question_count",
   "early_stop_run",
@@ -110,6 +122,12 @@ const employmentTypes = [
   ["partTime", "Part-time"],
   ["freelance", "Freelance"],
 ] as const;
+
+// Amounts that read as a monthly salary in each currency, as examples in the empty fields.
+const salaryExamples: Record<SalaryCurrency, { min: number; max: number }> = {
+  USD: { min: 1_000, max: 2_000 },
+  VND: { min: 20_000_000, max: 30_000_000 },
+};
 
 export type PostingFormLocks = Readonly<{
   textEditable: boolean;
@@ -880,26 +898,7 @@ export function PostingForm({
             error={errors.employment_type}
           />
         </div>
-        <TextField
-          id="posting-salary-min"
-          required
-          label={t("details.salaryMin")}
-          placeholder={t("details.salaryMinPlaceholder")}
-          inputMode="numeric"
-          error={errors.salary_min}
-          disabled={busy}
-          registration={register("salary_min")}
-        />
-        <TextField
-          id="posting-salary-max"
-          required
-          label={t("details.salaryMax")}
-          placeholder={t("details.salaryMaxPlaceholder")}
-          inputMode="numeric"
-          error={errors.salary_max}
-          disabled={busy}
-          registration={register("salary_max")}
-        />
+        <SalaryFields form={form} disabled={busy} />
         <TextField
           id="posting-duration"
           label={t("details.interviewDuration")}
@@ -1172,6 +1171,172 @@ function TextField({
 }
 
 type FormControl = Control<PostingValues>;
+
+// The salary range: its currency, then both amounts in that currency.
+function SalaryFields({
+  form: { control, setValue, clearErrors },
+  disabled,
+}: {
+  form: UseFormReturn<PostingValues>;
+  disabled: boolean;
+}) {
+  const t = useTranslations("recruiter.postings.form.details");
+  const [currency, min, max] = useWatch({
+    control,
+    name: ["salary_currency", "salary_min", "salary_max"],
+  });
+  const wide =
+    /^\d+$/.test(min) &&
+    /^\d+$/.test(max) &&
+    isWideSalaryRange(Number(min), Number(max));
+  const hintId = "posting-salary-hint";
+  return (
+    <div
+      role="group"
+      aria-label={t("salaryRange")}
+      className="grid gap-4 sm:col-span-2 sm:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)]"
+    >
+      <Controller
+        control={control}
+        name="salary_currency"
+        render={({ field, fieldState: { error } }) => (
+          <div className="space-y-2">
+            <label
+              htmlFor="posting-salary-currency"
+              className={cn("text-sm font-medium", requiredStar)}
+            >
+              {t("salaryCurrency")}
+            </label>
+            <Select
+              value={field.value}
+              disabled={disabled}
+              onValueChange={(next) => {
+                if (!next || next === field.value) return;
+                field.onChange(next);
+                // Amounts are never converted, so 20,000,000 typed as VND must not become USD.
+                setValue("salary_min", "", { shouldDirty: true });
+                setValue("salary_max", "", { shouldDirty: true });
+                clearErrors(["salary_min", "salary_max"]);
+              }}
+            >
+              <SelectTrigger
+                id="posting-salary-currency"
+                ref={field.ref}
+                className="w-full bg-background shadow-none data-[size=default]:h-11"
+                aria-invalid={!!error}
+                aria-describedby={
+                  [hintId, error && "posting-salary-currency-error"]
+                    .filter(Boolean)
+                    .join(" ") || undefined
+                }
+                onBlur={field.onBlur}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper" align="start">
+                {salaryCurrencies.map((option) => (
+                  <SelectItem key={option} value={option}>
+                    {option}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <FieldErrorText id="posting-salary-currency" error={error} />
+          </div>
+        )}
+      />
+      <SalaryAmountField
+        id="posting-salary-min"
+        name="salary_min"
+        label={t("salaryMin")}
+        example={salaryExamples[currency].min}
+        control={control}
+        disabled={disabled}
+      />
+      <SalaryAmountField
+        id="posting-salary-max"
+        name="salary_max"
+        label={t("salaryMax")}
+        example={salaryExamples[currency].max}
+        control={control}
+        disabled={disabled}
+        hintId={wide ? hintId : undefined}
+      />
+      {/* One line that is always there, tall enough for the longer text: the fields below never move. */}
+      <p
+        id={hintId}
+        aria-live="polite"
+        className={cn(
+          "-mt-2 flex min-h-8 items-start gap-1.5 text-xs sm:col-span-3",
+          wide
+            ? "font-medium text-amber-700 dark:text-amber-300"
+            : "text-muted-foreground",
+        )}
+      >
+        {wide && (
+          <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
+        )}
+        {wide ? t("salaryWideHint") : t("salaryCurrencyHint")}
+      </p>
+    </div>
+  );
+}
+
+function SalaryAmountField({
+  id,
+  name,
+  label,
+  example,
+  control,
+  disabled,
+  hintId,
+}: {
+  id: string;
+  name: "salary_min" | "salary_max";
+  label: string;
+  example: number;
+  control: FormControl;
+  disabled: boolean;
+  hintId?: string;
+}) {
+  const t = useTranslations("recruiter.postings.form.details");
+  const fmt = useFormatters();
+  return (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field, fieldState: { error } }) => (
+        <div className="space-y-2">
+          <label
+            htmlFor={id}
+            className={cn("text-sm font-medium", requiredStar)}
+          >
+            {label}
+          </label>
+          <SalaryAmountInput
+            id={id}
+            name={field.name}
+            ref={field.ref}
+            value={field.value}
+            onValueChange={field.onChange}
+            onBlur={field.onBlur}
+            disabled={disabled}
+            placeholder={t("salaryPlaceholder", {
+              amount: fmt.number(example),
+            })}
+            aria-invalid={!!error}
+            aria-describedby={
+              [hintId, error && `${id}-error`].filter(Boolean).join(" ") ||
+              undefined
+            }
+            className="h-11 tabular-nums"
+          />
+          <FieldErrorText id={id} error={error} />
+        </div>
+      )}
+    />
+  );
+}
 
 function RowSelect({
   id,

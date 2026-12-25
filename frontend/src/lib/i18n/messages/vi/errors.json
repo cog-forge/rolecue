@@ -237,6 +237,7 @@
     "employmentType": "Hình thức làm việc",
     "salaryMin": "Lương tối thiểu",
     "salaryMax": "Lương tối đa",
+    "salaryCurrency": "Loại tiền của mức lương",
     "interviewDuration": "Thời lượng phỏng vấn",
     "targetQuestionCount": "Số câu hỏi",
     "requiredAvatarId": "Người phỏng vấn",

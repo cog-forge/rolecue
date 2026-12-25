@@ -429,6 +429,69 @@ func TestEscapedWildcardsMatchLiterally(t *testing.T) {
 	}
 }
 
+// Amounts are stored as written and never converted: 2,000 USD is worth more than 30,000,000 VND, so a
+// minimum and the salary order only make sense among postings of the asked currency.
+func TestSalaryFiltersCompareOneCurrency(t *testing.T) {
+	ctx, b := newBoard(t)
+	post := func(title string, hour int, lowest, highest *int32, currency string) uuid.UUID {
+		id := b.seed.posting(b.recruiter, postingSpec{title: title, status: "open", rawText: ptr("jd"),
+			createdAt: b.base.Add(time.Duration(hour) * time.Hour)})
+		b.seed.exec(`UPDATE public.job_postings SET salary_min = $2, salary_max = $3, salary_currency = $4 WHERE id = $1`,
+			id, lowest, highest, currency)
+		return id
+	}
+	usdLow := post("usd low", 5, ptr(int32(800)), ptr(int32(1200)), "USD")
+	usdHigh := post("usd high", 1, ptr(int32(1500)), ptr(int32(2000)), "USD")
+	vndLow := post("vnd low", 4, ptr(int32(15_000_000)), ptr(int32(20_000_000)), "VND")
+	vndHigh := post("vnd high", 2, ptr(int32(25_000_000)), ptr(int32(30_000_000)), "VND")
+	vndNone := post("vnd older posting without a salary", 3, nil, nil, "VND")
+
+	svc, err := service.New(b.repo, noTexts{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, tc := range map[string]struct {
+		filter domain.BoardFilter
+		want   []uuid.UUID
+	}{
+		"no currency lists both":     {domain.BoardFilter{}, []uuid.UUID{usdLow, vndLow, vndNone, vndHigh, usdHigh}},
+		"USD only":                   {domain.BoardFilter{SalaryCurrency: ptr("USD")}, []uuid.UUID{usdLow, usdHigh}},
+		"VND only":                   {domain.BoardFilter{SalaryCurrency: ptr("VND")}, []uuid.UUID{vndLow, vndNone, vndHigh}},
+		"USD minimum":                {domain.BoardFilter{SalaryCurrency: ptr("USD"), MinSalary: ptr(int32(1500))}, []uuid.UUID{usdHigh}},
+		"VND minimum":                {domain.BoardFilter{SalaryCurrency: ptr("VND"), MinSalary: ptr(int32(1500))}, []uuid.UUID{vndLow, vndHigh}},
+		"USD, highest salary first":  {domain.BoardFilter{SalaryCurrency: ptr("USD"), Sort: "salary_desc"}, []uuid.UUID{usdHigh, usdLow}},
+		"VND, highest salary first":  {domain.BoardFilter{SalaryCurrency: ptr("VND"), Sort: "salary_desc"}, []uuid.UUID{vndHigh, vndLow, vndNone}},
+		"minimum nobody in USD pays": {domain.BoardFilter{SalaryCurrency: ptr("USD"), MinSalary: ptr(int32(10_000_000))}, nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := tc.filter
+			f.Search, f.Limit = &b.seed.tag, 100
+			got, total, err := svc.List(ctx, "candidate", f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			sameIDs(t, got, tc.want...)
+			if total != int64(len(tc.want)) {
+				t.Fatalf("total = %d, want %d", total, len(tc.want))
+			}
+			for _, item := range got {
+				want := "VND"
+				if item.ID == usdLow || item.ID == usdHigh {
+					want = "USD"
+				}
+				if item.SalaryCurrency != want {
+					t.Fatalf("%s: salary_currency = %q, want %q", item.Title, item.SalaryCurrency, want)
+				}
+			}
+		})
+	}
+
+	detail, err := b.repo.GetOpen(ctx, b.candidate, usdHigh)
+	if err != nil || detail.SalaryCurrency != "USD" || detail.SalaryMax == nil || *detail.SalaryMax != 2000 {
+		t.Fatalf("detail salary = %v %q, err = %v", detail.SalaryMax, detail.SalaryCurrency, err)
+	}
+}
+
 type noTexts struct{}
 
 func (noTexts) Download(context.Context, string) (storage.Object, error) {

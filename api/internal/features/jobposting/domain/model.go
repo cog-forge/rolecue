@@ -76,6 +76,14 @@ var requirementTargets = map[string]bool{
 
 func ValidTarget(target string) bool { return requirementTargets[target] }
 
+// The currencies a salary range can use. Amounts are never converted.
+const (
+	CurrencyUSD = "USD"
+	CurrencyVND = "VND"
+)
+
+func ValidCurrency(currency string) bool { return currency == CurrencyUSD || currency == CurrencyVND }
+
 // PostingRequirement is one requirement the Recruiter confirmed in review.
 type PostingRequirement struct {
 	Name   string          `json:"name"`
@@ -102,12 +110,14 @@ type JobPosting struct {
 	SeniorityLevel Level                `json:"seniority_level"`
 	Requirements   []PostingRequirement `json:"requirements"`
 	// RefinementNote is the Recruiter's optional guidance for question generation.
-	RefinementNote    string  `json:"refinement_note"`
-	Location          *string `json:"location"`
-	EmploymentType    *string `json:"employment_type"`
-	SalaryMin         *int32  `json:"salary_min"`
-	SalaryMax         *int32  `json:"salary_max"`
-	InterviewDuration *int32  `json:"interview_duration"`
+	RefinementNote string  `json:"refinement_note"`
+	Location       *string `json:"location"`
+	EmploymentType *string `json:"employment_type"`
+	SalaryMin      *int32  `json:"salary_min"`
+	SalaryMax      *int32  `json:"salary_max"`
+	// SalaryCurrency is USD or VND. Amounts are never converted.
+	SalaryCurrency    string `json:"salary_currency"`
+	InterviewDuration *int32 `json:"interview_duration"`
 	// EarlyStopRun is how many weak or off-focus core answers in a row end a recruitment interview early:
 	// null uses the default (3), -1 turns the early stop off, otherwise 1 to CoreQuestionCount.
 	EarlyStopRun   *int32 `json:"early_stop_run"`
@@ -187,6 +197,7 @@ type CreateInput struct {
 	EmploymentType      *string
 	SalaryMin           *int32
 	SalaryMax           *int32
+	SalaryCurrency      string
 	InterviewDuration   *int32
 	TargetQuestionCount *int32
 	EarlyStopRun        *int32

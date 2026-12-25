@@ -528,3 +528,10 @@ func newRequirementNames(before, next []domain.PostingRequirement) []string {
 	}
 	return names
 }
+
+func deref(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
+}

@@ -172,7 +172,7 @@ func (f fixture) create(t *testing.T, ctx context.Context, title string) uuid.UU
 	t.Helper()
 	record, err := f.repo.Create(ctx, f.recruiter, domain.NewPosting{ContentPath: f.grant(t, ctx, f.recruiter), CreateInput: domain.CreateInput{
 		Title: title, RawText: "JD text read from the PDF", SeniorityLevel: domain.Senior, Location: ptr("Ho Chi Minh City"), SalaryMin: ptr(int32(1000)),
-		SalaryMax: ptr(int32(2000)), InterviewDuration: ptr(int32(30)), RequiredAvatarID: f.avatar, RequiredVoiceID: f.voice,
+		SalaryMax: ptr(int32(2000)), SalaryCurrency: domain.CurrencyUSD, InterviewDuration: ptr(int32(30)), RequiredAvatarID: f.avatar, RequiredVoiceID: f.voice,
 		Requirements: []domain.PostingRequirement{
 			{Name: "Go", Target: "programming_language", Type: domain.Required},
 			{Name: "Kafka", Target: "technology", Type: domain.Preferred},
@@ -220,7 +220,7 @@ func TestCreateRejectsForeignAvatarAndInactiveVoice(t *testing.T) {
 		"missing voice":  {RequiredAvatarID: f.avatar, RequiredVoiceID: uuid.New()},
 	} {
 		t.Run(name, func(t *testing.T) {
-			input.Title, input.SeniorityLevel = "Rejected", domain.Mid
+			input.Title, input.SeniorityLevel, input.SalaryCurrency = "Rejected", domain.Mid, domain.CurrencyUSD
 			input.Requirements = []domain.PostingRequirement{{Name: "Go", Target: "tool", Type: domain.Required}}
 			_, err := f.repo.Create(ctx, f.recruiter, domain.NewPosting{CreateInput: input, ContentPath: "x"})
 			if codeOf(err) != apperror.CodeValidation {
@@ -296,6 +296,7 @@ func TestUpdate(t *testing.T) {
 		Title:             domain.StringChange{Present: true, Value: ptr("Senior Backend Engineer")},
 		Location:          domain.StringChange{Present: true},
 		SalaryMax:         domain.Int32Change{Present: true, Value: ptr(int32(3000))},
+		SalaryCurrency:    domain.StringChange{Present: true, Value: ptr(domain.CurrencyVND)},
 		SeniorityLevel:    domain.StringChange{Present: true, Value: ptr("lead")},
 		RequiredVoiceID:   domain.UUIDChange{Present: true, Value: &newVoice},
 		InterviewDuration: domain.Int32Change{Present: true, Value: ptr(int32(45))},
@@ -323,6 +324,9 @@ func TestUpdate(t *testing.T) {
 	// An empty edit changes nothing and succeeds.
 	if err := f.repo.Update(ctx, f.recruiter, id, domain.Edit{}, nil); err != nil {
 		t.Fatalf("empty edit: %v", err)
+	}
+	if got, err := f.repo.Get(ctx, f.recruiter, id); err != nil || got.SalaryCurrency != domain.CurrencyVND || *got.SalaryMin != 1000 {
+		t.Fatalf("salary after an empty edit = %v %s, %v", got.SalaryMin, got.SalaryCurrency, err)
 	}
 }
 
@@ -392,7 +396,7 @@ func TestUpdateGuards(t *testing.T) {
 func TestCreateReturnsStoredPosting(t *testing.T) {
 	ctx, f := newFixture(t)
 	record, err := f.repo.Create(ctx, f.recruiter, domain.NewPosting{ContentPath: f.grant(t, ctx, f.recruiter), CreateInput: domain.CreateInput{
-		Title: "Returned", SeniorityLevel: domain.Junior, RequiredAvatarID: f.avatar, RequiredVoiceID: f.voice,
+		Title: "Returned", SeniorityLevel: domain.Junior, SalaryCurrency: domain.CurrencyVND, RequiredAvatarID: f.avatar, RequiredVoiceID: f.voice,
 		Requirements: []domain.PostingRequirement{{Name: "Go", Target: "tool", Type: domain.Required}},
 	}})
 	if err != nil {
@@ -456,7 +460,7 @@ func TestVoiceSelectionWaitsForAdminDeactivation(t *testing.T) {
 	}{
 		{"create", forCreate, func() error {
 			record, err := f.repo.Create(ctx, f.recruiter, domain.NewPosting{ContentPath: f.grant(t, ctx, f.recruiter), CreateInput: domain.CreateInput{
-				Title: "Raced", SeniorityLevel: domain.Mid, RequiredAvatarID: f.avatar, RequiredVoiceID: forCreate,
+				Title: "Raced", SeniorityLevel: domain.Mid, SalaryCurrency: domain.CurrencyUSD, RequiredAvatarID: f.avatar, RequiredVoiceID: forCreate,
 				Requirements: []domain.PostingRequirement{{Name: "Go", Target: "tool", Type: domain.Required}},
 			}})
 			if err == nil {
@@ -626,7 +630,7 @@ func TestCustomSeniorityLevel(t *testing.T) {
 	otherAvatar := f.seed.avatar(other)
 	create := func(owner, avatar uuid.UUID) (domain.Record, error) {
 		return f.repo.Create(ctx, owner, domain.NewPosting{ContentPath: f.grant(t, ctx, owner), CreateInput: domain.CreateInput{
-			Title: "Custom level", SeniorityLevel: domain.Level(name), RequiredAvatarID: avatar, RequiredVoiceID: f.voice,
+			Title: "Custom level", SeniorityLevel: domain.Level(name), SalaryCurrency: domain.CurrencyUSD, RequiredAvatarID: avatar, RequiredVoiceID: f.voice,
 			Requirements: []domain.PostingRequirement{{Name: "Go", Target: "tool", Type: domain.Required}},
 		}})
 	}
@@ -643,7 +647,7 @@ func TestCustomSeniorityLevel(t *testing.T) {
 	}
 	// And the built-in levels still resolve for everyone.
 	if built, err := f.repo.Create(ctx, other, domain.NewPosting{ContentPath: f.grant(t, ctx, other), CreateInput: domain.CreateInput{
-		Title: "Built-in", SeniorityLevel: domain.Senior, RequiredAvatarID: otherAvatar, RequiredVoiceID: f.voice,
+		Title: "Built-in", SeniorityLevel: domain.Senior, SalaryCurrency: domain.CurrencyUSD, RequiredAvatarID: otherAvatar, RequiredVoiceID: f.voice,
 		Requirements: []domain.PostingRequirement{{Name: "Go", Target: "tool", Type: domain.Required}},
 	}}); err != nil {
 		t.Errorf("built-in level broke: %v", err)

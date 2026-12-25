@@ -156,7 +156,7 @@ func (r *Repository) Create(ctx context.Context, recruiterID uuid.UUID, input do
 		row, err := q.InsertJobPosting(ctx, InsertJobPostingParams{
 			JdID: jdID, RecruiterID: recruiterID, Title: input.Title, Location: input.Location,
 			EmploymentType: input.EmploymentType, SalaryMin: input.SalaryMin, SalaryMax: input.SalaryMax,
-			InterviewDuration: input.InterviewDuration, TargetQuestionCount: input.TargetQuestionCount,
+			SalaryCurrency: input.SalaryCurrency, InterviewDuration: input.InterviewDuration, TargetQuestionCount: input.TargetQuestionCount,
 			EarlyStopRun:     input.EarlyStopRun,
 			RequiredAvatarID: input.RequiredAvatarID,
 			RequiredVoiceID:  input.RequiredVoiceID,
@@ -167,7 +167,7 @@ func (r *Repository) Create(ctx context.Context, recruiterID uuid.UUID, input do
 		record = domain.Record{ContentPath: input.ContentPath, StoredText: &input.RawText, JobPosting: domain.JobPosting{
 			ID: row.ID, Title: input.Title, Status: domain.StatusPending, SeniorityLevel: input.SeniorityLevel,
 			Requirements: input.Requirements, RefinementNote: input.RefinementNote, Location: input.Location, EmploymentType: input.EmploymentType,
-			SalaryMin: input.SalaryMin, SalaryMax: input.SalaryMax, InterviewDuration: input.InterviewDuration,
+			SalaryMin: input.SalaryMin, SalaryMax: input.SalaryMax, SalaryCurrency: input.SalaryCurrency, InterviewDuration: input.InterviewDuration,
 			TargetQuestionCount: input.TargetQuestionCount, EarlyStopRun: input.EarlyStopRun,
 			RequiredAvatar: &domain.Ref{ID: input.RequiredAvatarID, Name: avatar},
 			RequiredVoice:  &domain.Ref{ID: input.RequiredVoiceID, Name: voice}, CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time,
@@ -223,7 +223,7 @@ func (r *Repository) Get(ctx context.Context, recruiterID, id uuid.UUID) (domain
 		SeniorityLevel: domain.Level(row.LevelName), RefinementNote: row.RefinementNote, ReviewSubmitted: row.ReviewSubmitted,
 		ReviewWithdrawnAt: timePtr(row.ReviewWithdrawnAt),
 		Location:          row.Location, EmploymentType: row.EmploymentType,
-		SalaryMin: row.SalaryMin, SalaryMax: row.SalaryMax, InterviewDuration: row.InterviewDuration,
+		SalaryMin: row.SalaryMin, SalaryMax: row.SalaryMax, SalaryCurrency: row.SalaryCurrency, InterviewDuration: row.InterviewDuration,
 		TargetQuestionCount: row.TargetQuestionCount, EarlyStopRun: row.EarlyStopRun,
 		InterviewSlot: row.InterviewSlot, RequiredAvatar: namedRef(row.RequiredAvatarID, row.AvatarName),
 		RequiredVoice: namedRef(row.RequiredVoiceID, row.VoiceName), CoreQuestionCount: row.CoreQuestionCount,
@@ -502,6 +502,7 @@ func updateParams(recruiterID, id uuid.UUID, patch domain.Edit) UpdatePostingPar
 		SetEmploymentType: patch.EmploymentType.Present, EmploymentType: patch.EmploymentType.Value,
 		SetSalaryMin: patch.SalaryMin.Present, SalaryMin: patch.SalaryMin.Value,
 		SetSalaryMax: patch.SalaryMax.Present, SalaryMax: patch.SalaryMax.Value,
+		SetSalaryCurrency:    patch.SalaryCurrency.Present,
 		SetInterviewDuration: patch.InterviewDuration.Present, InterviewDuration: patch.InterviewDuration.Value,
 		SetTargetQuestionCount: patch.TargetQuestionCount.Present, TargetQuestionCount: patch.TargetQuestionCount.Value,
 		SetEarlyStopRun: patch.EarlyStopRun.Present, EarlyStopRun: patch.EarlyStopRun.Value,
@@ -509,6 +510,9 @@ func updateParams(recruiterID, id uuid.UUID, patch domain.Edit) UpdatePostingPar
 	}
 	if patch.Title.Value != nil {
 		p.Title = *patch.Title.Value
+	}
+	if patch.SalaryCurrency.Value != nil {
+		p.SalaryCurrency = *patch.SalaryCurrency.Value
 	}
 	if patch.RequiredAvatarID.Value != nil {
 		p.RequiredAvatarID = *patch.RequiredAvatarID.Value

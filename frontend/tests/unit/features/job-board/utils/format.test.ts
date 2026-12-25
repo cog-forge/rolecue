@@ -19,15 +19,19 @@ const t = tFor("en");
 
 describe("salaryText", () => {
   it.each([
-    [10_000_000, 20_000_000, "10,000,000 – 20,000,000"],
-    [1500, 1500, "1,500"],
-    [1500, null, "From 1,500"],
-    [null, 2500, "Up to 2,500"],
-    [null, null, null],
-  ])("formats %s to %s with no currency", (min, max, expected) => {
-    expect(salaryText({ salary_min: min, salary_max: max }, fmt, t)).toBe(
-      expected,
-    );
+    [10_000_000, 20_000_000, "VND", "10,000,000 – 20,000,000 VND"],
+    [1500, 1500, "USD", "1,500 USD"],
+    [1500, null, "USD", "From 1,500 USD"],
+    [null, 2500, "USD", "Up to 2,500 USD"],
+    [null, null, "VND", null],
+  ] as const)("formats %s to %s in %s", (min, max, currency, expected) => {
+    expect(
+      salaryText(
+        { salary_min: min, salary_max: max, salary_currency: currency },
+        fmt,
+        t,
+      )?.replaceAll("\u00a0", " ") ?? null,
+    ).toBe(expected);
   });
 });
 
@@ -65,12 +69,15 @@ describe("in Vietnamese", () => {
   const viFmt = formattersFor("vi");
 
   it("translates the salary prefixes and keeps the numbers as stored", () => {
-    expect(salaryText({ salary_min: 1500, salary_max: null }, viFmt, viT)).toBe(
-      "Từ 1.500",
-    );
-    expect(salaryText({ salary_min: null, salary_max: 2500 }, viFmt, viT)).toBe(
-      "Tối đa 2.500",
-    );
+    const usd = (salary_min: number | null, salary_max: number | null) =>
+      salaryText(
+        { salary_min, salary_max, salary_currency: "USD" },
+        viFmt,
+        viT,
+      )?.replaceAll("\u00a0", " ");
+    expect(usd(1500, null)).toBe("Từ 1.500 USD");
+    expect(usd(null, 2500)).toBe("Tối đa 2.500 USD");
+    expect(usd(1000, 2000)).toBe("1.000 – 2.000 USD");
   });
 
   it("words the publication age in Vietnamese", () => {

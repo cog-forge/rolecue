@@ -71,6 +71,7 @@ const base = {
   employment_type: "Full-time" as string | null,
   salary_min: 1000,
   salary_max: 5000,
+  salary_currency: "USD",
   interview_duration: 45,
   target_question_count: 20,
   interview_slot: null as number | null,
@@ -660,7 +661,28 @@ describe("JobPostingDetail", () => {
       }),
     ).not.toBeInTheDocument();
     expect(screen.getByText("45 minutes")).toBeInTheDocument();
+    expect(screen.getByText("1,000 – 5,000 USD")).toBeInTheDocument();
   });
+
+  it.each([
+    [null, null, "Not set"],
+    [20_000_000, null, "From 20,000,000 VND"],
+    [null, 30_000_000, "Up to 30,000,000 VND"],
+  ])(
+    "shows an older posting's salary of %s to %s as %s",
+    async (salary_min, salary_max, expected) => {
+      serve({
+        ...base,
+        status: "open",
+        salary_min: salary_min as unknown as number,
+        salary_max: salary_max as unknown as number,
+        salary_currency: "VND",
+      });
+      mount();
+      const label = await screen.findByText("Salary");
+      expect(label.parentElement).toHaveTextContent(expected);
+    },
+  );
 
   it("links to the evaluation criteria and shows the interview slots", async () => {
     serve({ ...base, interview_slot: 5 });

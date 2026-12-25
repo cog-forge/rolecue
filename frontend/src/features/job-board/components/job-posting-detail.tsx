@@ -312,19 +312,22 @@ function PostingContent({
         )}
       </header>
 
-      <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-        {facts.map((fact) => (
-          <div
-            key={fact.label}
-            className="space-y-1 rounded-xl border bg-card p-3.5"
-          >
-            <dt className="text-xs text-muted-foreground">{fact.label}</dt>
-            <dd className="font-medium tabular-nums [overflow-wrap:anywhere]">
-              {fact.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {/* Sized by the panel, not the screen: four narrow tiles would break a salary in the middle of a number. */}
+      <div className="@container">
+        <dl className="grid grid-cols-2 gap-3 text-sm @2xl:grid-cols-4">
+          {facts.map((fact) => (
+            <div
+              key={fact.label}
+              className="space-y-1 rounded-xl border bg-card p-3.5"
+            >
+              <dt className="text-xs text-muted-foreground">{fact.label}</dt>
+              <dd className="font-medium tabular-nums [overflow-wrap:anywhere]">
+                {fact.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
 
       <section className="space-y-3">
         <Section className="text-base font-semibold">

@@ -191,7 +191,8 @@ func storageError(err error) error {
 }
 
 // validateFilter checks paging, trims the text filters and drops empty ones. search and location
-// become escaped LIKE patterns, so a typed % or _ matches itself.
+// become escaped LIKE patterns, so a typed % or _ matches itself. A minimum salary and the salary order
+// compare amounts, which only makes sense within one currency.
 func validateFilter(filter domain.BoardFilter) (domain.BoardFilter, error) {
 	if filter.PublishedFrom != nil && filter.PublishedTo != nil && !filter.PublishedFrom.Before(*filter.PublishedTo) {
 		return domain.BoardFilter{}, apperror.New(apperror.CodeValidation, "invalid publication date window")
@@ -208,6 +209,16 @@ func validateFilter(filter domain.BoardFilter) (domain.BoardFilter, error) {
 	}
 	if filter.EmploymentType, err = textFilter(filter.EmploymentType, "employment_type", false); err != nil {
 		return domain.BoardFilter{}, err
+	}
+	if filter.SalaryCurrency, err = textFilter(filter.SalaryCurrency, "salary_currency", false); err != nil {
+		return domain.BoardFilter{}, err
+	}
+	if currency := filter.SalaryCurrency; currency != nil && *currency != "USD" && *currency != "VND" {
+		return domain.BoardFilter{}, apperror.New(apperror.CodeValidation, "salary_currency must be USD or VND")
+	}
+	if filter.SalaryCurrency == nil && (filter.MinSalary != nil || filter.Sort == "salary_desc") {
+		return domain.BoardFilter{}, apperror.New(apperror.CodeValidation,
+			"min_salary and sort=salary_desc need salary_currency (USD or VND): amounts of different currencies are not compared")
 	}
 	return filter, nil
 }

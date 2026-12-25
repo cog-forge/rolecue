@@ -12,6 +12,7 @@ const posting = {
   employment_type: "Full-time",
   salary_min: 1000,
   salary_max: 2000,
+  salary_currency: "USD",
   seniority_level: "mid",
   created_at: "2026-10-12T08:00:00Z",
 };
@@ -38,6 +39,20 @@ describe("job board schemas", () => {
     expect(parsed.data.items[0].title).toBe("Go Backend Engineer");
   });
 
+  it("needs a salary currency it knows", () => {
+    const parse = (salary_currency: unknown) =>
+      boardPageEnvelopeSchema.safeParse({
+        success: true,
+        data: {
+          items: [{ ...posting, salary_currency }],
+          pagination: { limit: 20, offset: 0, total: 1 },
+        },
+      }).success;
+    expect(parse("VND")).toBe(true);
+    expect(parse("EUR")).toBe(false);
+    expect(parse(undefined)).toBe(false);
+  });
+
   it("accepts null optional fields", () => {
     const parsed = boardPageEnvelopeSchema.parse({
       success: true,
@@ -50,6 +65,7 @@ describe("job board schemas", () => {
             employment_type: null,
             salary_min: null,
             salary_max: null,
+            salary_currency: "USD",
           },
         ],
         pagination: { limit: 20, offset: 0, total: 1 },

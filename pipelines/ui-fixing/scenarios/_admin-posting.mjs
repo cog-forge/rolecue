@@ -3,7 +3,7 @@ const reqs = [["Java", "programming_language", "required"], ["Spring Boot", "fra
 export const posting = {
   id: postingId, title: "Java Backend Engineer", status: "pending", reject_reason: null,
   recruiter: { id: "22222222-2222-4222-8222-222222222222", name: "Rec Ruiter", email: "rec@example.com" },
-  location: "Ho Chi Minh City", employment_type: "Internship", salary_min: null, salary_max: null, interview_slot: null, interview_duration: 30,
+  location: "Ho Chi Minh City", employment_type: "Internship", salary_min: null, salary_max: null, salary_currency: "VND", interview_slot: null, interview_duration: 30,
   required_avatar: { id: "55555555-5555-4555-8555-555555555555", name: "Linh" }, required_voice: null,
   created_at: "2026-12-12T08:00:00Z", content_path: "https://files.example.com/jd/java.pdf", document_url: null, document_expires_at: null,
   raw_text: "Northstar Systems is seeking a curious Java Backend Engineer Intern.\n\nWhat you will do\n- Implement RESTful endpoints using Java and Spring Boot.\n- Write unit tests with JUnit 5 and Mockito.\n- Package services with Docker.",

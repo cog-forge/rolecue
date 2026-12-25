@@ -5,6 +5,10 @@ import {
   requirementNameProblem,
   type RequirementNameProblem,
 } from "./input-rules";
+import {
+  DEFAULT_SALARY_CURRENCY,
+  salaryCurrencySchema,
+} from "@/lib/salary/currency";
 
 export { requirementNameProblem };
 
@@ -61,6 +65,7 @@ export const postingSchema = z.object({
   employment_type: z.string().nullable(),
   salary_min: z.number().int().nullable(),
   salary_max: z.number().int().nullable(),
+  salary_currency: salaryCurrencySchema,
   interview_duration: z.number().int().nullable(),
   // Weak core answers in a row that end a recruitment interview: null is the default run, -1 is off.
   early_stop_run: z.number().int().nullable().optional(),
@@ -129,6 +134,26 @@ export const suggestionSchema = z.object({
   requirements: z.array(requirementSchema),
 });
 export type Suggestion = z.infer<typeof suggestionSchema>;
+
+// POST /job-postings/check-draft: what the AI would change before the posting is saved. It only advises.
+export const draftIssueSchema = z.object({
+  field: z.enum([
+    "requirement",
+    "seniority_level",
+    "refinement_note",
+    "salary",
+    "location",
+    "employment_type",
+  ]),
+  // The name of the requirement, as sent.
+  requirement: z.string().optional(),
+  // What the JD says instead, word for word. Salary, location and employment type have no reason, and no quote
+  // when the AI gave none.
+  jd_value: z.string().optional(),
+  reason: z.string().optional(),
+  suggestion: z.string().optional(),
+});
+export type DraftIssue = z.infer<typeof draftIssueSchema>;
 
 // POST /job-postings/documents: the stored PDF and the text read from it.
 export const documentSchema = z.object({
@@ -325,6 +350,7 @@ export const createPostingFormSchema = (
       ),
       salary_min: optionalWhole(t("salaryMin"), 0, INT32_MAX, t("salaryLimit")),
       salary_max: optionalWhole(t("salaryMax"), 0, INT32_MAX, t("salaryLimit")),
+      salary_currency: salaryCurrencySchema,
       interview_duration: optionalWhole(
         t("interviewDuration"),
         1,
@@ -419,6 +445,7 @@ export const emptyPostingValues: PostingValues = {
   employment_type: "",
   salary_min: "",
   salary_max: "",
+  salary_currency: DEFAULT_SALARY_CURRENCY,
   interview_duration: "",
   target_question_count: String(DEFAULT_TARGET_QUESTION_COUNT),
   early_stop_run: "",
@@ -445,6 +472,7 @@ export function postingValues(posting: JobPosting): PostingValues {
     employment_type: posting.employment_type ?? "",
     salary_min: numberText(posting.salary_min),
     salary_max: numberText(posting.salary_max),
+    salary_currency: posting.salary_currency,
     interview_duration: numberText(posting.interview_duration),
     target_question_count: numberText(posting.target_question_count ?? null),
     early_stop_run:
@@ -480,6 +508,7 @@ export function createBody(values: PostingValues) {
     employment_type: detail(values.employment_type),
     salary_min: whole(values.salary_min),
     salary_max: whole(values.salary_max),
+    salary_currency: values.salary_currency,
     interview_duration: whole(values.interview_duration),
     target_question_count: whole(values.target_question_count),
     early_stop_run: values.early_stop_off
@@ -490,7 +519,28 @@ export function createBody(values: PostingValues) {
   };
 }
 
-export type CreatePostingBody = ReturnType<typeof createBody>;
+export type CreatePostingBody = ReturnType<typeof createBody> & {
+  // The AI already read the requirement names, so the save does not warn about them again.
+  requirements_checked?: true;
+};
+
+// Body for POST /job-postings/check-draft: the fields the questions and the Admin's review depend on.
+export function draftBody(values: PostingValues) {
+  const body = createBody(values);
+  return {
+    title: body.title,
+    seniority_level: body.seniority_level,
+    requirements: body.requirements,
+    refinement_note: body.refinement_note,
+    location: body.location,
+    employment_type: body.employment_type,
+    salary_min: body.salary_min,
+    salary_max: body.salary_max,
+    salary_currency: body.salary_currency,
+    raw_text: values.raw_text,
+  };
+}
+export type DraftBody = ReturnType<typeof draftBody>;
 export type PostingPatch = Partial<CreatePostingBody>;
 
 const sameRequirements = (a: Requirement[], b: Requirement[]) =>
@@ -521,10 +571,13 @@ export function postingPatch(
   if (next.location !== posting.location) patch.location = next.location;
   if (next.employment_type !== posting.employment_type)
     patch.employment_type = next.employment_type;
-  if (next.salary_min !== posting.salary_min)
+  // A salary can be changed but not removed: the API refuses null for these.
+  if (next.salary_min !== null && next.salary_min !== posting.salary_min)
     patch.salary_min = next.salary_min;
-  if (next.salary_max !== posting.salary_max)
+  if (next.salary_max !== null && next.salary_max !== posting.salary_max)
     patch.salary_max = next.salary_max;
+  if (next.salary_currency !== posting.salary_currency)
+    patch.salary_currency = next.salary_currency;
   if (next.interview_duration !== posting.interview_duration)
     patch.interview_duration = next.interview_duration;
   if (next.target_question_count !== (posting.target_question_count ?? null))

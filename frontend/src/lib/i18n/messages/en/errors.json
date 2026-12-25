@@ -237,6 +237,7 @@
     "employmentType": "Employment type",
     "salaryMin": "Minimum salary",
     "salaryMax": "Maximum salary",
+    "salaryCurrency": "Salary currency",
     "interviewDuration": "Interview time limit",
     "targetQuestionCount": "Number of questions",
     "requiredAvatarId": "Interviewer",

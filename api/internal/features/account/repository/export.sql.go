@@ -266,7 +266,7 @@ func (q *Queries) ExportInterviews(ctx context.Context, id uuid.UUID) ([]ExportI
 }
 
 const exportPostings = `-- name: ExportPostings :many
-SELECT id, title, status::text AS status, location, employment_type, salary_min, salary_max, created_at, published_at
+SELECT id, title, status::text AS status, location, employment_type, salary_min, salary_max, salary_currency, created_at, published_at
 FROM public.job_postings
 WHERE recruiter_id = $1
 ORDER BY created_at, id
@@ -280,6 +280,7 @@ type ExportPostingsRow struct {
 	EmploymentType *string
 	SalaryMin      *int32
 	SalaryMax      *int32
+	SalaryCurrency string
 	CreatedAt      pgtype.Timestamptz
 	PublishedAt    pgtype.Timestamptz
 }
@@ -301,6 +302,7 @@ func (q *Queries) ExportPostings(ctx context.Context, id uuid.UUID) ([]ExportPos
 			&i.EmploymentType,
 			&i.SalaryMin,
 			&i.SalaryMax,
+			&i.SalaryCurrency,
 			&i.CreatedAt,
 			&i.PublishedAt,
 		); err != nil {

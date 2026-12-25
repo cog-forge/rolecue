@@ -52,6 +52,7 @@ import {
   BOARD_LEVELS,
   BOARD_PAGE_SIZE,
   BOARD_POSTED_WINDOWS,
+  BOARD_SALARY_STEPS,
   FILTER_MAX,
   boardSearch,
   defaultBoardFilters,
@@ -59,6 +60,7 @@ import {
   isFilterTooLong,
   parseBoardFilters,
   parseSelectedJob,
+  withSalaryCurrency,
   type BoardFilters,
   type BoardLevel,
   type BoardPostedWindow,
@@ -73,6 +75,8 @@ import {
 import { JobPostingDetail } from "./job-posting-detail";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useEmploymentType } from "@/lib/i18n/employment-type";
+import { salaryCurrencies, type SalaryCurrency } from "@/lib/salary/currency";
+import { salaryAmount } from "@/lib/salary/salary-range";
 
 // The list and the selected posting sit side by side from Tailwind's lg breakpoint.
 const DESKTOP = "(min-width: 1024px)";
@@ -91,9 +95,6 @@ function useDesktop() {
     () => false,
   );
 }
-
-// Posted salaries are whole VND amounts (tens of millions), so the steps are on that scale.
-const SALARY_STEPS = [10_000_000, 20_000_000, 30_000_000, 50_000_000];
 
 const boardHref = (filters: BoardFilters) =>
   `${routes.jobs}${boardSearch(filters)}`;
@@ -194,7 +195,7 @@ export function JobBoard() {
       <PageHeader title={t("title")} description={t("description")} />
 
       <FilterForm
-        key={`${filters.search}\n${filters.location}\n${filters.type}\n${filters.level}\n${filters.minSalary}\n${filters.posted}\n${filters.sort}`}
+        key={`${filters.search}\n${filters.location}\n${filters.type}\n${filters.level}\n${filters.salaryCurrency}\n${filters.minSalary}\n${filters.posted}\n${filters.sort}`}
         filters={filters}
       />
 
@@ -477,6 +478,7 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
   const searchTooLong = isFilterTooLong(search);
   const locationTooLong = isFilterTooLong(location);
   const tooLong = searchTooLong || locationTooLong;
+  const currency = filters.salaryCurrency;
 
   const updateImmediate = (patch: Partial<BoardFilters>) => {
     // A draft over the API limit would be rejected with a 400; keep the last applied value for it.
@@ -649,7 +651,41 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
         </Select>
 
         <Select
-          value={filters.minSalary || ALL_FILTER}
+          value={currency || ALL_FILTER}
+          onValueChange={(value) =>
+            updateImmediate(
+              withSalaryCurrency(
+                filters,
+                value === ALL_FILTER ? "" : (value as SalaryCurrency),
+              ),
+            )
+          }
+        >
+          <SelectTrigger
+            aria-label={t("currency.label")}
+            className={cn(
+              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-background text-xs font-medium data-[size=default]:h-9",
+              currency &&
+                "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
+            )}
+          >
+            <SelectValue placeholder={t("currency.all")} />
+          </SelectTrigger>
+          <SelectContent position="popper" align="start">
+            <SelectItem value={ALL_FILTER}>{t("currency.all")}</SelectItem>
+            {salaryCurrencies.map((option) => (
+              <SelectItem key={option} value={option}>
+                {option}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        {/* Amounts are compared in one currency only. Until it is chosen the control stays in its place, off,
+            and says what it needs; its width is fixed so choosing a currency moves nothing. */}
+        <Select
+          value={currency ? filters.minSalary || ALL_FILTER : ""}
+          disabled={!currency}
           onValueChange={(value) =>
             updateImmediate({ minSalary: value === ALL_FILTER ? "" : value })
           }
@@ -657,21 +693,23 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
           <SelectTrigger
             aria-label={t("salary.label")}
             className={cn(
-              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-background text-xs font-medium data-[size=default]:h-9",
+              "h-9 w-44 cursor-pointer rounded-full bg-background text-xs font-medium disabled:border-dashed disabled:bg-transparent disabled:opacity-100 data-[size=default]:h-9",
               filters.minSalary &&
                 "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
             )}
           >
-            <SelectValue placeholder={t("salary.all")} />
+            <SelectValue placeholder={t("salary.needsCurrency")} />
           </SelectTrigger>
           <SelectContent position="popper" align="start">
             <SelectItem value={ALL_FILTER}>{t("salary.all")}</SelectItem>
-            <SelectItem value="1">{t("salary.disclosed")}</SelectItem>
-            {SALARY_STEPS.map((step) => (
-              <SelectItem key={step} value={String(step)}>
-                {t("salary.from", { amount: fmt.number(step) })}
-              </SelectItem>
-            ))}
+            {currency &&
+              BOARD_SALARY_STEPS[currency].map((step) => (
+                <SelectItem key={step} value={String(step)}>
+                  {t("salary.from", {
+                    amount: salaryAmount(step, currency, fmt),
+                  })}
+                </SelectItem>
+              ))}
           </SelectContent>
         </Select>
 
@@ -722,7 +760,13 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
           </SelectTrigger>
           <SelectContent position="popper" align="start">
             <SelectItem value="newest">{t("sort.newest")}</SelectItem>
-            <SelectItem value="salary_desc">{t("sort.salary_desc")}</SelectItem>
+            <SelectItem
+              value="salary_desc"
+              disabled={!currency}
+              className="data-disabled:opacity-70"
+            >
+              {currency ? t("sort.salary_desc") : t("sort.needsCurrency")}
+            </SelectItem>
           </SelectContent>
         </Select>
 

@@ -14,7 +14,7 @@ export const questions = [
 export const posting = {
   id: postingId, title: "Backend Engineer", status: "pending", reject_reason: null, raw_text: "We build Go services on PostgreSQL. ".repeat(6),
   has_document: false, seniority_level: "senior", requirements: [{ name: "Go", target: "programming_language", type: "required" }],
-  location: "Hanoi", employment_type: null, salary_min: null, salary_max: null, interview_duration: 45, interview_slot: null,
+  location: "Hanoi", employment_type: null, salary_min: null, salary_max: null, salary_currency: "USD", interview_duration: 45, interview_slot: null,
   required_avatar: null, required_voice: null, core_question_count: 3, refinement_note: "", review_submitted: false,
   created_at: "2026-12-12T08:00:00Z", updated_at: "2026-12-12T08:00:00Z", target_question_count: 20,
 };

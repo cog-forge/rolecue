@@ -307,6 +307,7 @@ func TestExportIsOwnerScopedAndHidesRecruitmentScores(t *testing.T) {
 	f := newFixture(t)
 	recruiter, alice, bob := f.user("recruiter"), f.user("candidate"), f.user("candidate")
 	posting := f.posting(recruiter.ID, "open", uuid.NewString())
+	f.exec(`UPDATE public.job_postings SET salary_min = 1000, salary_max = 2000, salary_currency = 'USD' WHERE id = $1`, posting)
 	aliceApp, aliceInterview := f.application(alice.ID, posting, "interviewed", "alice-cv", "alice-rec")
 	practice := f.practice(alice.ID, uuid.NewString())
 	bobApp, bobInterview := f.application(bob.ID, posting, "pending", "bob-cv", "bob-rec")
@@ -364,6 +365,9 @@ func TestExportIsOwnerScopedAndHidesRecruitmentScores(t *testing.T) {
 	}
 	if len(rout.Postings) != 1 || len(rout.Applications) != 0 || len(rout.Interviews) != 0 {
 		t.Fatalf("recruiter export = %+v", rout)
+	}
+	if p := rout.Postings[0]; p.SalaryMin == nil || *p.SalaryMin != 1000 || p.SalaryMax == nil || *p.SalaryMax != 2000 || p.SalaryCurrency != "USD" {
+		t.Fatalf("exported salary = %v-%v %q, want 1000-2000 USD", p.SalaryMin, p.SalaryMax, p.SalaryCurrency)
 	}
 }
 

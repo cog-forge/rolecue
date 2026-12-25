@@ -61,6 +61,7 @@ const posting = {
   employment_type: null,
   salary_min: null,
   salary_max: null,
+  salary_currency: "USD",
   interview_duration: 45,
   interview_slot: 5,
   required_avatar: null,

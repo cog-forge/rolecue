@@ -319,6 +319,16 @@ describe("banner text for refused fields", () => {
     );
   });
 
+  it.each([
+    ["en", "Salary currency"],
+    ["vi", "Loại tiền của mức lương"],
+  ] as const)("names the salary currency field in %s", (locale, label) => {
+    const error = failure("VALIDATION_ERROR", "x", {
+      fields: [{ field: "salary_currency", reason: "invalid" }],
+    });
+    expect(fieldSummary(errorsFor(locale), error)).toContain(label);
+  });
+
   it("keeps a specific code's line even when it names a field", () => {
     const error = failure("JOB_POSTING_SALARY_ORDER", "m", {
       fields: [{ field: "salary_max", reason: "out_of_range" }],

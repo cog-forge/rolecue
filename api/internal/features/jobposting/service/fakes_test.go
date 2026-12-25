@@ -69,7 +69,8 @@ func (f *fakeRepository) Create(_ context.Context, recruiterID uuid.UUID, input 
 	}
 	f.record = domain.Record{ContentPath: input.ContentPath, StoredText: &input.RawText, JobPosting: domain.JobPosting{
 		ID: uuid.New(), Title: input.Title, Status: domain.StatusPending, SeniorityLevel: input.SeniorityLevel,
-		Requirements: input.Requirements,
+		Requirements: input.Requirements, Location: input.Location,
+		SalaryMin: input.SalaryMin, SalaryMax: input.SalaryMax, SalaryCurrency: input.SalaryCurrency,
 	}}
 	return f.record, nil
 }
@@ -217,6 +218,7 @@ func validCreate(documentID string) domain.CreateInput {
 			{Name: "Go", Target: "programming_language", Type: domain.Required},
 			{Name: "PostgreSQL", Target: "database", Type: domain.Preferred},
 		},
+		SalaryMin: ptr(int32(1000)), SalaryMax: ptr(int32(2000)), SalaryCurrency: domain.CurrencyUSD,
 		RequiredAvatarID: uuid.New(), RequiredVoiceID: uuid.New(),
 	}
 }

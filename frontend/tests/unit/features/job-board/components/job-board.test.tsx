@@ -50,6 +50,7 @@ const posting = (i: number, extra: Record<string, unknown> = {}) => ({
   employment_type: "Full-time",
   salary_min: 10_000_000,
   salary_max: 20_000_000,
+  salary_currency: "VND",
   seniority_level: "senior",
   created_at: "2026-10-12T08:00:00Z",
   ...extra,
@@ -132,6 +133,7 @@ describe("JobBoard", () => {
           employment_type: null,
           salary_min: null,
           salary_max: null,
+          salary_currency: "USD",
           seniority_level: "intern",
         }),
       ]),
@@ -153,7 +155,7 @@ describe("JobBoard", () => {
     expect(first).toHaveTextContent("Hanoi");
     expect(first).toHaveTextContent("Full-time");
     expect(first).toHaveTextContent("Senior");
-    expect(first).toHaveTextContent("10,000,000 – 20,000,000");
+    expect(first).toHaveTextContent("10,000,000 – 20,000,000 VND");
     expect(second).toHaveTextContent("Intern");
     expect(second).not.toHaveTextContent("Acme");
     expect(mocks.get).toHaveBeenCalledWith("/job-board", {
@@ -403,6 +405,119 @@ describe("JobBoard", () => {
       "/jobs?q=Go+dev&type=Full-time",
     );
     push.mockRestore();
+  });
+
+  describe("salary filter", () => {
+    const usd = {
+      ...defaultBoardFilters,
+      salaryCurrency: "USD" as const,
+      minSalary: "2000",
+      sort: "salary_desc" as const,
+    };
+    const combobox = (name: string) => screen.getByRole("combobox", { name });
+    async function open(name: string) {
+      fireEvent.keyDown(combobox(name), { key: "ArrowDown" });
+      return (await screen.findAllByRole("option")).map(
+        (option) => option.textContent,
+      );
+    }
+    async function pick(name: string, option: string) {
+      await open(name);
+      const push = vi.spyOn(window.history, "pushState");
+      fireEvent.keyDown(await screen.findByRole("option", { name: option }), {
+        key: "Enter",
+      });
+      const url = push.mock.calls.at(-1)?.[2];
+      push.mockRestore();
+      return url;
+    }
+
+    it("offers no amount and no salary sort until a currency is chosen, and says so", async () => {
+      mocks.get.mockResolvedValue(page([posting(0)]));
+      mount();
+      await screen.findByRole("link", { name: "Posting 1" });
+      expect(combobox("Salary")).toBeDisabled();
+      expect(combobox("Salary")).toHaveTextContent("Choose a currency first");
+      await open("Sort by");
+      expect(
+        screen.getByRole("option", {
+          name: "Highest salary (choose a currency first)",
+        }),
+      ).toHaveAttribute("aria-disabled", "true");
+    });
+
+    it("filters by currency first, then offers that currency's amounts", async () => {
+      mocks.get.mockResolvedValue(page([posting(0)]));
+      const board = mount({ ...defaultBoardFilters, page: 3 });
+      await screen.findByRole("link", { name: "Posting 1" });
+      expect(await pick("Currency", "VND")).toBe("/jobs?salaryCurrency=VND");
+
+      board.navigate({ ...defaultBoardFilters, salaryCurrency: "VND" });
+      await waitFor(() =>
+        expect(mocks.get).toHaveBeenLastCalledWith("/job-board", {
+          params: { limit: 20, offset: 0, salary_currency: "VND" },
+          signal: expect.any(AbortSignal),
+        }),
+      );
+      expect(combobox("Salary")).toBeEnabled();
+      expect(
+        (await open("Salary")).map((text) => text?.replaceAll("\u00a0", " ")),
+      ).toEqual([
+        "Any salary",
+        "From 10,000,000 VND",
+        "From 20,000,000 VND",
+        "From 30,000,000 VND",
+        "From 50,000,000 VND",
+      ]);
+    });
+
+    it("sends the currency, the amount and the salary sort", async () => {
+      mocks.get.mockResolvedValue(page([posting(0)]));
+      mount(usd);
+      await screen.findByRole("link", { name: "Posting 1" });
+      expect(mocks.get).toHaveBeenCalledWith("/job-board", {
+        params: {
+          limit: 20,
+          offset: 0,
+          salary_currency: "USD",
+          min_salary: 2000,
+          sort: "salary_desc",
+        },
+        signal: expect.any(AbortSignal),
+      });
+      expect(combobox("Salary")).toHaveTextContent("From 2,000 USD");
+      expect(combobox("Sort by")).toHaveTextContent("Highest salary");
+      for (const name of ["Currency", "Salary", "Sort by"])
+        expect(combobox(name)).toHaveClass("border-brand-primary/40");
+      expect(
+        screen.getByRole("link", { name: "Clear filters" }),
+      ).toHaveAttribute("href", "/jobs");
+    });
+
+    it("clears the amount with the currency, and the salary sort when none is left", async () => {
+      mocks.get.mockResolvedValue(page([posting(0)]));
+      const board = mount(usd);
+      await screen.findByRole("link", { name: "Posting 1" });
+      expect(await pick("Currency", "VND")).toBe(
+        "/jobs?salaryCurrency=VND&sort=salary_desc",
+      );
+      board.navigate({ ...usd, page: 1 });
+      expect(await pick("Currency", "Any currency")).toBe("/jobs");
+    });
+
+    it("opens an old link with an amount and no currency on all postings", async () => {
+      mocks.get.mockResolvedValue(page([posting(0)]));
+      mocks.search = new URLSearchParams("minSalary=10000000&sort=salary_desc");
+      mountWithSearch();
+      await screen.findByRole("link", { name: "Posting 1" });
+      expect(mocks.get).toHaveBeenCalledWith("/job-board", {
+        params: { limit: 20, offset: 0 },
+        signal: expect.any(AbortSignal),
+      });
+      expect(
+        screen.queryByRole("link", { name: "Clear filters" }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   it("keeps an over-long draft off the URL when a dropdown filter changes", async () => {

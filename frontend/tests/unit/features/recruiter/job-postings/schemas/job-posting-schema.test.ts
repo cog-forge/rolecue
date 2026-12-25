@@ -39,6 +39,7 @@ const posting: JobPosting = {
   employment_type: "Full-time",
   salary_min: 1000,
   salary_max: 5000,
+  salary_currency: "USD",
   interview_duration: 45,
   target_question_count: 20,
   interview_slot: null,
@@ -67,6 +68,7 @@ const valid: PostingValues = {
   employment_type: "Full-time",
   salary_min: "1000",
   salary_max: "5000",
+  salary_currency: "USD",
   required_avatar_id: avatarId,
   required_voice_id: voiceId,
 };
@@ -279,12 +281,56 @@ describe("request bodies", () => {
       employment_type: "Full-time",
       salary_min: 1000,
       salary_max: 5000,
+      salary_currency: "USD",
       interview_duration: null,
       target_question_count: 20,
       early_stop_run: null,
       required_avatar_id: avatarId,
       required_voice_id: voiceId,
     });
+  });
+
+  it("starts a new posting in USD and keeps the currency of a saved one", () => {
+    expect(emptyPostingValues.salary_currency).toBe("USD");
+    // An older posting without amounts opens empty, in its own currency.
+    expect(
+      postingValues({
+        ...posting,
+        salary_min: null,
+        salary_max: null,
+        salary_currency: "VND",
+      }),
+    ).toMatchObject({ salary_min: "", salary_max: "", salary_currency: "VND" });
+  });
+
+  it("patches the currency only when it changed", () => {
+    expect(
+      postingPatch(
+        {
+          ...postingValues(posting),
+          salary_currency: "VND",
+          salary_min: "20000000",
+          salary_max: "30000000",
+        },
+        posting,
+      ),
+    ).toEqual({
+      salary_currency: "VND",
+      salary_min: 20_000_000,
+      salary_max: 30_000_000,
+    });
+    expect(
+      postingPatch({ ...postingValues(posting), salary_min: "2000" }, posting),
+    ).toEqual({ salary_min: 2000 });
+  });
+
+  it("never sends null for the salary", () => {
+    expect(
+      postingPatch(
+        { ...postingValues(posting), salary_min: "", salary_max: " " },
+        posting,
+      ),
+    ).toEqual({});
   });
 
   it("patches only what changed", () => {
