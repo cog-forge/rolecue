@@ -206,22 +206,21 @@ export function FeatureCarousel({ intro }: { intro: ReactNode }) {
           >
             <ArrowRight className="size-4" aria-hidden="true" />
           </Button>
-          {!reduced && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={paused ? t("play") : t("pause")}
-              title={paused ? t("play") : t("pause")}
-              onClick={() => setPaused((value) => !value)}
-              className={cn(
-                "size-11 cursor-pointer rounded-full text-(--rolecue-ink-muted) hover:bg-(--rolecue-hero-surface) motion-reduce:hidden",
-                landingButtonFocus,
-              )}
-            >
-              <PlaybackIcon icon={paused ? "play" : "pause"} />
-            </Button>
-          )}
+          {/* CSS hides it for reduced motion: leaving it out here would differ from the server's HTML. */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={paused ? t("play") : t("pause")}
+            title={paused ? t("play") : t("pause")}
+            onClick={() => setPaused((value) => !value)}
+            className={cn(
+              "size-11 cursor-pointer rounded-full text-(--rolecue-ink-muted) hover:bg-(--rolecue-hero-surface) motion-reduce:hidden",
+              landingButtonFocus,
+            )}
+          >
+            <PlaybackIcon icon={paused ? "play" : "pause"} />
+          </Button>
         </div>
       </Reveal>
 
