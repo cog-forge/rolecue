@@ -191,7 +191,7 @@ test("an approved posting summarises its applications and links to the review in
   await expect(
     page
       .getByRole("navigation", { name: "Posting sections" })
-      .getByRole("link", { name: "Interview results" }),
+      .getByRole("link", { name: "Interview Results" }),
   ).toHaveAttribute(
     "href",
     `/recruiter/interview-results?posting=${postingId}`,

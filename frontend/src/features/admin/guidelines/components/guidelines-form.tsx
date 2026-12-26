@@ -340,7 +340,7 @@ export function GuidelinesForm({
 
         <aside
           aria-label={t("summary.title")}
-          className="space-y-4 xl:sticky xl:top-6"
+          className="space-y-4 xl:sticky xl:top-header-6"
         >
           <Card className="gap-0 border border-border py-0 ring-0">
             <CardContent className="space-y-5 p-5">

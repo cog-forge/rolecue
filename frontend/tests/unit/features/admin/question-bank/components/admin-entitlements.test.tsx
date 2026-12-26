@@ -159,14 +159,14 @@ describe("AdminEntitlements", () => {
     expect(mocks.toastSuccess).toHaveBeenCalledWith("Saved");
   });
 
-  it("locks qbank.max_active_questions in defaults and links to Business settings", async () => {
+  it("locks qbank.max_active_questions in defaults and links to Business Settings", async () => {
     mount();
     const lockedInput = await screen.findByRole("spinbutton", {
       name: "Maximum active questions — System default",
     });
     expect(lockedInput).toBeDisabled();
     expect(
-      screen.getByRole("link", { name: "Edit in Business settings" }),
+      screen.getByRole("link", { name: "Edit in Business Settings" }),
     ).toHaveAttribute("href", "/admin/business-settings");
   });
 

@@ -52,6 +52,7 @@ import {
   MarketplaceLoading,
   marketplaceRoutes,
 } from "./marketplace-shared";
+import { useBreadcrumbLabel } from "@/components/layout/breadcrumb-labels";
 import { PageHeader } from "@/components/layout/page-header";
 
 export function ListingFormScreen({ id }: { id?: string }) {
@@ -64,6 +65,7 @@ export function ListingFormScreen({ id }: { id?: string }) {
     enabled: !!id,
     retry: false,
   });
+  useBreadcrumbLabel(id, listing.data?.title);
   const eligible = useQuery({
     ...eligibleAvatarsQuery(user.id),
     enabled: !id,
@@ -467,7 +469,7 @@ function ListingEditor({
             )
           )}
         </div>
-        <aside className="space-y-5 rounded-3xl bg-card p-5 shadow-card ring-1 ring-border/70 sm:p-6 lg:sticky lg:top-6">
+        <aside className="space-y-5 rounded-3xl bg-card p-5 shadow-card ring-1 ring-border/70 sm:p-6 lg:sticky lg:top-header-6">
           {snapshot && (
             <>
               <ListingPreview

@@ -528,7 +528,7 @@ for (const reduced of [false, true])
     const nav = page.getByRole("navigation", { name: "Posting sections" });
     await nav.getByRole("link", { name: "Evaluation", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: "Evaluation criteria", exact: true }),
+      page.getByRole("heading", { name: "Evaluation Criteria", exact: true }),
     ).toBeVisible();
     await expect(
       nav.getByRole("link", { name: "Evaluation", exact: true }),

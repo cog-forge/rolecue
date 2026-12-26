@@ -105,7 +105,7 @@ test("recruiter replaces the default weights with their own", async ({
   await page.goto(`/recruiter/job-postings/${postingId}/evaluation`);
 
   await expect(
-    page.getByRole("heading", { level: 1, name: "Evaluation criteria" }),
+    page.getByRole("heading", { level: 1, name: "Evaluation Criteria" }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Using the default weights" }),

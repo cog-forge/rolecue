@@ -470,12 +470,12 @@ test("the sidebar opens interview results and candidates can be browsed across p
   });
   await page.goto("/recruiter/applications");
   await page
-    .getByRole("link", { name: "Interview results", exact: true })
+    .getByRole("link", { name: "Interview Results", exact: true })
     .click();
   await expect(page).toHaveURL(resultsPath);
   await summaries;
   await expect(
-    page.getByRole("heading", { name: "Interview results" }),
+    page.getByRole("heading", { name: "Interview Results" }),
   ).toBeVisible();
   await expect(
     page.getByRole("radio", { name: /^Awaiting decision/, checked: true }),

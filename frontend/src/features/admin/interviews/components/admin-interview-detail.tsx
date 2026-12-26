@@ -26,6 +26,7 @@ import {
   isAdminInterviewAccessError,
   type AdminInterviewDetail as InterviewDetail,
 } from "../api/interviews";
+import { useBreadcrumbLabel } from "@/components/layout/breadcrumb-labels";
 
 // Read-only operational view. Recording, transcript and answer content are never rendered here.
 export function AdminInterviewDetail({ id }: { id: string }) {
@@ -40,6 +41,10 @@ export function AdminInterviewDetail({ id }: { id: string }) {
     staleTime: 0,
     retry: false,
   });
+  useBreadcrumbLabel(
+    id,
+    detail.data?.job_posting?.title ?? detail.data?.role_profile?.title,
+  );
   const notFound =
     !validId || adminInterviewErrorCode(detail.error) === "INTERVIEW_NOT_FOUND";
   const denied = isAdminInterviewAccessError(detail.error);

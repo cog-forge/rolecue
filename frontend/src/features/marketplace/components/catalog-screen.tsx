@@ -41,6 +41,7 @@ import {
 } from "./marketplace-shared";
 import { CheckoutDialog } from "./checkout-dialog";
 import { CatalogAvatarPreview } from "./catalog-avatar-preview";
+import { useBreadcrumbLabel } from "@/components/layout/breadcrumb-labels";
 
 export function useMarketplaceParams() {
   const params = useSearchParams();
@@ -220,6 +221,7 @@ export function CatalogDetailScreen({ id }: { id: string }) {
     queryFn: ({ signal }) => getCatalogItem(id, signal),
     retry: false,
   });
+  useBreadcrumbLabel(id, listing.data?.title);
   const paymentVerification = useMutation({
     mutationFn: syncDepositStatus,
     onSettled: () => {

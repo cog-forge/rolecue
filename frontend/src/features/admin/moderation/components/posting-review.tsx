@@ -60,6 +60,7 @@ import {
   DEFAULT_EARLY_STOP_RUN,
   EARLY_STOP_OFF,
 } from "@/features/recruiter/job-postings/schemas/job-posting-schema";
+import { useBreadcrumbLabel } from "@/components/layout/breadcrumb-labels";
 
 type DetailsTranslator = ReturnType<
   typeof useTranslations<"admin.moderation.review.details">
@@ -96,6 +97,7 @@ export function PostingReview({
     refetchOnMount: "always",
     retry: false,
   });
+  useBreadcrumbLabel(id, query.data?.title);
   const decide = useMutation({
     mutationFn: (input: { decision: Decision; reason?: string }) =>
       input.decision === "approve"

@@ -50,7 +50,7 @@ describe("AccountSecurity", () => {
     listAccounts.mockResolvedValueOnce(accounts("credential"));
     renderPage();
     expect(
-      screen.getByRole("heading", { level: 1, name: "Account security" }),
+      screen.getByRole("heading", { level: 1, name: "Account Security" }),
     ).toBeInTheDocument();
     expect(screen.getByText("alex@example.test")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Edit profile" })).toHaveAttribute(

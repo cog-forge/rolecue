@@ -331,7 +331,7 @@ export function RoleReviewForm({
           </p>
         )}
       </div>
-      <div className="min-w-0 space-y-3 xl:sticky xl:top-6">
+      <div className="min-w-0 space-y-3 xl:sticky xl:top-header-6">
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4 xl:flex-col xl:items-stretch">
           <div className="space-y-1">
             <p

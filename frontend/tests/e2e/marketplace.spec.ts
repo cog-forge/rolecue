@@ -180,7 +180,10 @@ test("seller saves, submits and sees the frozen payload; unsaved changes are gua
   const calls = await mockMarketplace(page);
   await page.goto(`/marketplace/my-listings/new?avatar=${avatarId}`);
   await page.getByLabel("Listing title").fill("Refund Bot");
-  await page.getByRole("link", { name: "My listings", exact: true }).click();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "My Listings", exact: true })
+    .click();
   await expect(
     page.getByRole("dialog", { name: "Discard unsaved changes?" }),
   ).toBeVisible();

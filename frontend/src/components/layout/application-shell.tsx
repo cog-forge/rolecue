@@ -3,8 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
-import { ChevronRight, Menu } from "lucide-react";
+import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -14,7 +13,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { getActiveNavigation, getActiveSectionTab } from "@/config/navigation";
+import { getActiveNavigation } from "@/config/navigation";
 import { useWorkspacePreferences } from "@/providers/workspace-provider";
 import {
   WorkspaceSidebar,
@@ -23,9 +22,10 @@ import {
 } from "./workspace-sidebar";
 import { LanguageSwitcher } from "./language-switcher";
 import { WorkspaceSearch } from "./workspace-search";
-import { useNavigationLabels } from "./navigation-labels";
+import { WorkspaceBreadcrumb } from "./workspace-breadcrumb";
+import { BreadcrumbLabelsProvider } from "./breadcrumb-labels";
 import { cn } from "@/lib/utils";
-import { MotionPresenceSwap, PageTransition } from "@/components/motion";
+import { PageTransition } from "@/components/motion";
 import type { NavigationBadges } from "./workspace-sidebar-navigation";
 import { BackToTop } from "./back-to-top";
 import { ActiveSectionProvider } from "./page-header-tile";
@@ -47,7 +47,6 @@ export function ApplicationShell({
 } & WorkspaceAccountActions) {
   const common = useTranslations("common");
   const t = useTranslations("common.shell");
-  const labels = useNavigationLabels();
   const preferences = useWorkspacePreferences();
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -108,159 +107,119 @@ export function ApplicationShell({
       </main>
     );
   const activeItem = getActiveNavigation(user.role, pathname);
-  const pageLabel = activeItem
-    ? labels.item(activeItem.label)
-    : pathname === "/profile"
-      ? t("pageProfile")
-      : pathname === "/settings"
-        ? t("pageSecurity")
-        : t("pageDefault");
-  // The header names where you are (page, then its section tab) and nothing else: the role and
-  // workspace are already in the sidebar, and the page itself carries the h1.
-  const activeSection = activeItem ? getActiveSectionTab(pathname) : undefined;
-  const sectionLabel = activeSection
-    ? t(`sections.${activeSection.tab.key}`)
-    : undefined;
   return (
-    <TooltipProvider delayDuration={150}>
-      <a
-        href="#main-content"
-        className="sr-only z-100 rounded-lg bg-primary px-4 py-3 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
-      >
-        {common("skipToContent")}
-      </a>
-      <div data-slot="workspace-shell" className="flex min-h-dvh bg-background">
-        {!preferences.mobile && (
-          <aside
-            aria-label={t("sidebarLabel")}
-            data-slot="workspace-sidebar"
-            className={cn(
-              "sticky top-3 m-3 mr-0 h-[calc(100dvh-24px)] shrink-0 rounded-3xl bg-sidebar text-sidebar-foreground transition-[width] duration-(--duration-slow) ease-(--ease-smooth-out) motion-reduce:transition-none",
-              preferences.collapsed ? "w-[72px]" : "w-[264px]",
-            )}
-          >
-            <WorkspaceSidebar
-              user={user}
-              navigationBadges={navigationBadges}
-              collapsed={preferences.collapsed}
-              onToggle={preferences.toggleCollapsed}
-              onSearch={openSearch}
-              onNavigate={closeNavigation}
-              {...actions}
-            />
-          </aside>
-        )}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex min-h-14 items-center gap-3 border-b border-border/60 px-5 md:px-8">
-            {preferences.mobile && (
-              <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
-                <SheetTrigger asChild>
-                  <Button
-                    ref={mobileTrigger}
-                    variant="ghost"
-                    className="size-11"
-                    aria-label={t("openNavigation")}
+    <BreadcrumbLabelsProvider>
+      <TooltipProvider delayDuration={150}>
+        <a
+          href="#main-content"
+          className="sr-only z-100 rounded-lg bg-primary px-4 py-3 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        >
+          {common("skipToContent")}
+        </a>
+        <div
+          data-slot="workspace-shell"
+          className="flex min-h-dvh bg-background"
+        >
+          {!preferences.mobile && (
+            <aside
+              aria-label={t("sidebarLabel")}
+              data-slot="workspace-sidebar"
+              className={cn(
+                "sticky top-3 m-3 mr-0 h-[calc(100dvh-24px)] shrink-0 rounded-3xl bg-sidebar text-sidebar-foreground transition-[width] duration-(--duration-slow) ease-(--ease-smooth-out) motion-reduce:transition-none",
+                preferences.collapsed ? "w-[72px]" : "w-[264px]",
+              )}
+            >
+              <WorkspaceSidebar
+                user={user}
+                navigationBadges={navigationBadges}
+                collapsed={preferences.collapsed}
+                onToggle={preferences.toggleCollapsed}
+                onSearch={openSearch}
+                onNavigate={closeNavigation}
+                {...actions}
+              />
+            </aside>
+          )}
+          <div className="flex min-w-0 flex-1 flex-col">
+            {/* Stays on screen while the page scrolls, so where you are, the coin balance and the
+              language stay in reach. z-30 keeps it over in-page sticky bars (z-10/z-20) and under
+              overlays (z-50 and up); globals.css offsets other sticky parts by its height. */}
+            <header
+              data-slot="workspace-header"
+              className="sticky top-0 z-30 flex h-[var(--workspace-header-height,3.5rem)] items-center gap-3 border-b border-border/60 bg-background px-5 md:px-8"
+            >
+              {preferences.mobile && (
+                <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
+                  <SheetTrigger asChild>
+                    <Button
+                      ref={mobileTrigger}
+                      variant="ghost"
+                      className="size-11"
+                      aria-label={t("openNavigation")}
+                    >
+                      <Menu className="size-5" aria-hidden />
+                    </Button>
+                  </SheetTrigger>
+                  <SheetContent
+                    side="left"
+                    className="z-90 w-[min(320px,calc(100vw-32px))]! gap-0 p-0 [&>[data-slot=sheet-close]]:size-11"
                   >
-                    <Menu className="size-5" aria-hidden />
-                  </Button>
-                </SheetTrigger>
-                <SheetContent
-                  side="left"
-                  className="z-90 w-[min(320px,calc(100vw-32px))]! gap-0 p-0 [&>[data-slot=sheet-close]]:size-11"
-                >
-                  <SheetTitle className="sr-only">
-                    {t("navigationTitle")}
-                  </SheetTitle>
-                  <SheetDescription className="sr-only">
-                    {t("navigationDescription", { role: user.role })}
-                  </SheetDescription>
-                  <div
-                    data-slot="workspace-sidebar"
-                    className="min-h-0 flex-1 bg-sidebar text-sidebar-foreground"
-                  >
-                    <WorkspaceSidebar
-                      user={user}
-                      navigationBadges={navigationBadges}
-                      collapsed={false}
-                      onSearch={openSearch}
-                      onNavigate={closeNavigation}
-                      {...actions}
-                    />
-                  </div>
-                </SheetContent>
-              </Sheet>
-            )}
-            <nav aria-label={t("breadcrumb")} className="min-w-0">
-              <MotionPresenceSwap
-                swapKey={`${pageLabel}/${sectionLabel ?? ""}`}
-                y={3}
-              >
-                <ol className="flex min-w-0 items-center gap-1.5 text-sm">
-                  <li className="min-w-0">
-                    {sectionLabel && activeItem ? (
-                      <Link
-                        href={activeItem.href}
-                        className="block truncate rounded-sm text-muted-foreground transition-colors duration-(--duration-quick) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                      >
-                        {pageLabel}
-                      </Link>
-                    ) : (
-                      <span
-                        aria-current="page"
-                        className="block truncate font-semibold"
-                      >
-                        {pageLabel}
-                      </span>
-                    )}
-                  </li>
-                  {sectionLabel && (
-                    <>
-                      <li aria-hidden className="text-muted-foreground/70">
-                        <ChevronRight className="size-3.5" />
-                      </li>
-                      <li className="min-w-0">
-                        <span
-                          aria-current="page"
-                          className="block truncate font-semibold"
-                        >
-                          {sectionLabel}
-                        </span>
-                      </li>
-                    </>
-                  )}
-                </ol>
-              </MotionPresenceSwap>
-            </nav>
-            <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
-              {headerActions}
-              <LanguageSwitcher />
-            </div>
-          </header>
-          <main
-            id="main-content"
-            tabIndex={-1}
-            onClickCapture={rememberTitles}
-            className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-5 py-8 outline-none md:px-8 md:py-10 lg:px-10"
-          >
-            <PageTransition routeKey={pathname} className="space-y-6">
-              <ActiveSectionProvider item={activeItem}>
-                {children}
-              </ActiveSectionProvider>
-            </PageTransition>
-          </main>
+                    <SheetTitle className="sr-only">
+                      {t("navigationTitle")}
+                    </SheetTitle>
+                    <SheetDescription className="sr-only">
+                      {t("navigationDescription", { role: user.role })}
+                    </SheetDescription>
+                    <div
+                      data-slot="workspace-sidebar"
+                      className="min-h-0 flex-1 bg-sidebar text-sidebar-foreground"
+                    >
+                      <WorkspaceSidebar
+                        user={user}
+                        navigationBadges={navigationBadges}
+                        collapsed={false}
+                        onSearch={openSearch}
+                        onNavigate={closeNavigation}
+                        {...actions}
+                      />
+                    </div>
+                  </SheetContent>
+                </Sheet>
+              )}
+              {/* The header names where you are and nothing else: the role and workspace are in the
+                sidebar, and the page itself carries the h1. */}
+              <WorkspaceBreadcrumb role={user.role} pathname={pathname} />
+              <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+                {headerActions}
+                <LanguageSwitcher />
+              </div>
+            </header>
+            <main
+              id="main-content"
+              tabIndex={-1}
+              onClickCapture={rememberTitles}
+              className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-5 py-8 outline-none md:px-8 md:py-10 lg:px-10"
+            >
+              <PageTransition routeKey={pathname} className="space-y-6">
+                <ActiveSectionProvider item={activeItem}>
+                  {children}
+                </ActiveSectionProvider>
+              </PageTransition>
+            </main>
+          </div>
         </div>
-      </div>
-      <BackToTop />
-      <WorkspaceSearch
-        role={user.role}
-        open={searchOpen}
-        onOpenChange={setSearchOpen}
-        onNavigate={closeNavigation}
-        returnFocus={() => {
-          if (searchOrigin.current?.isConnected) searchOrigin.current.focus();
-          else mobileTrigger.current?.focus();
-        }}
-      />
-    </TooltipProvider>
+        <BackToTop />
+        <WorkspaceSearch
+          role={user.role}
+          open={searchOpen}
+          onOpenChange={setSearchOpen}
+          onNavigate={closeNavigation}
+          returnFocus={() => {
+            if (searchOrigin.current?.isConnected) searchOrigin.current.focus();
+            else mobileTrigger.current?.focus();
+          }}
+        />
+      </TooltipProvider>
+    </BreadcrumbLabelsProvider>
   );
 }

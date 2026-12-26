@@ -318,7 +318,7 @@
       "stay": "Stay on this page",
       "leave": "Leave without saving"
     },
-    "title": "New question",
+    "title": "New Question",
     "description": "Save a question you can import into any job posting. It can stay a draft until you add an answer and scoring guide.",
     "back": "Question Bank",
     "summary": "Question",
@@ -367,7 +367,7 @@
     }
   },
   "settings": {
-    "title": "Question Bank settings",
+    "title": "Question Bank Settings",
     "description": "Organise topics and labels, rename difficulty, question types and seniority, and set your defaults and filters.",
     "back": "Question Bank",
     "labels": {
@@ -607,13 +607,13 @@
     }
   },
   "admin": {
-    "setupTitle": "Question Bank setup",
+    "setupTitle": "Question Bank Setup",
     "setupDescription": "System labels and custom fields that every recruiter sees.",
-    "plansTitle": "Plans & limits",
+    "plansTitle": "Plans & Limits",
     "plansDescription": "How many questions, labels and filters each plan allows. Account overrides are set on the account's Limits tab.",
     "defaultsTitle": "System defaults",
     "defaultsHint": "Used when a plan has no value for a limit.",
-    "editInBusinessSettings": "Edit in Business settings",
+    "editInBusinessSettings": "Edit in Business Settings",
     "matrixTitle": "Plan matrix",
     "matrixHint": "Leave a cell empty to inherit the system default. Changes apply within a minute.",
     "limit": "Limit",
@@ -635,7 +635,7 @@
     "confirmDefaultAction": "Save default",
     "saving": "Saving…",
     "cancel": "Cancel",
-    "managedElsewhere": "Managed in Business settings",
+    "managedElsewhere": "Managed in Business Settings",
     "rangeError": "Enter a value between {min} and {max}.",
     "minError": "Enter a value of at least {min}.",
     "tiers": {

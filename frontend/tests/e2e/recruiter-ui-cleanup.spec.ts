@@ -381,7 +381,9 @@ test("admin sees the complete read-only dossier and a total pending badge", asyn
   await page.goto(`/admin/job-postings/${id(5)}`);
 
   await expect(
-    page.getByRole("link", { name: /^Job Posting Moderation/ }),
+    page
+      .getByRole("complementary", { name: "Workspace sidebar" })
+      .getByRole("link", { name: /^Job Posting Moderation/ }),
   ).toHaveAccessibleDescription("7 job postings waiting for review");
   const requirements = page.getByRole("region", {
     name: "Confirmed requirements",
@@ -393,7 +395,7 @@ test("admin sees the complete read-only dossier and a total pending badge", asyn
   await expect(
     requirements.getByText("Focus on production debugging."),
   ).toBeVisible();
-  const evaluation = page.getByRole("region", { name: "Evaluation criteria" });
+  const evaluation = page.getByRole("region", { name: "Evaluation Criteria" });
   await expect(evaluation).toContainText("Custom evaluation criteria");
   await expect(evaluation).toContainText("60%");
   await expect(evaluation.getByRole("textbox")).toHaveCount(0);

@@ -142,7 +142,7 @@ for (const role of ["candidate", "recruiter", "admin"]) {
     const requests = await security(page, role);
     await page.goto("/settings");
     await expect(
-      page.getByRole("heading", { name: "Account security" }),
+      page.getByRole("heading", { name: "Account Security" }),
     ).toBeVisible();
     await expect(page.getByText("This session", { exact: true })).toBeVisible();
     expect(await page.locator("body").innerHTML()).not.toContain(
@@ -259,7 +259,7 @@ test("challenge rejects invalid codes and honors only the local security return 
   await page.getByRole("button", { name: "Verify and sign in" }).click();
   await expect(page).toHaveURL(/\/settings(?:\?auth=signed-in)?$/);
   await expect(
-    page.getByRole("heading", { name: "Account security" }),
+    page.getByRole("heading", { name: "Account Security" }),
   ).toBeVisible();
 });
 

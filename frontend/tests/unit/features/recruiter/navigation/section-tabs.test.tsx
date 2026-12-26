@@ -15,11 +15,11 @@ describe("SectionTabs", () => {
     renderWithIntl(<SectionTabs section="candidates" />);
     const nav = screen.getByRole("navigation", { name: "Candidate sections" });
     expect(nav).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "CV inbox" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "CV Inbox" })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    const results = screen.getByRole("link", { name: "Interview results" });
+    const results = screen.getByRole("link", { name: "Interview Results" });
     expect(results).toHaveAttribute("href", "/recruiter/interview-results");
     expect(results).not.toHaveAttribute("aria-current");
   });
@@ -28,7 +28,7 @@ describe("SectionTabs", () => {
     mocks.pathname = "/recruiter/rubrics";
     renderWithIntl(<SectionTabs section="library" />);
     expect(
-      screen.getByRole("link", { name: "Scoring guides" }),
+      screen.getByRole("link", { name: "Scoring Guides" }),
     ).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Questions" })).not.toHaveAttribute(
       "aria-current",

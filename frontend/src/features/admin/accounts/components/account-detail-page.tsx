@@ -45,6 +45,7 @@ import { accountDate, accountName } from "./accounts-table";
 import { useAccountClock } from "../hooks/use-account-clock";
 import { isAccountLocked } from "../schemas/account-state";
 import { routes } from "@/config/routes";
+import { useBreadcrumbLabel } from "@/components/layout/breadcrumb-labels";
 
 type DetailTab = "overview" | "coins" | "config" | "history" | "limits";
 
@@ -74,6 +75,7 @@ export function AccountDetailPage({
   });
 
   const user = !detail.error ? detail.data : undefined;
+  useBreadcrumbLabel(id, user ? accountName(user) : undefined);
   const now = useAccountClock(user ? [user] : [], detail.dataUpdatedAt);
   const locked = user ? isAccountLocked(user, now) : false;
   const expired = user?.banned && !locked && !!user.banExpires;

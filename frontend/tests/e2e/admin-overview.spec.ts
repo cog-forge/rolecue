@@ -159,7 +159,7 @@ test("admin sees period KPIs, interview activity and current operations", async 
   await page.goto("/admin/dashboard");
 
   await expect(
-    page.getByRole("heading", { level: 1, name: "Admin dashboard" }),
+    page.getByRole("heading", { level: 1, name: "Admin Dashboard" }),
   ).toBeVisible();
   await expect(page.getByText(/^Last 30 days · Updated/)).toBeVisible();
   const metrics = page.getByRole("region", { name: "Key metrics" });
@@ -267,7 +267,7 @@ test("an unsupported window in the URL falls back to 30 days", async ({
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Admin dashboard",
+      name: "Admin Dashboard",
       exact: true,
     }),
   ).toBeVisible();
@@ -341,7 +341,7 @@ for (const user of [candidateUser, recruiterUser])
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Admin dashboard",
+        name: "Admin Dashboard",
         exact: true,
       }),
     ).toHaveCount(0);

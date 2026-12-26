@@ -713,7 +713,10 @@ export function QuestionBankWorkspace({
         </p>
       </MotionCollapse>
 
-      <MotionCollapse open={selected.size > 0} className="sticky top-2 z-10">
+      <MotionCollapse
+        open={selected.size > 0}
+        className="sticky top-header-2 z-10"
+      >
         <div
           role="toolbar"
           aria-label={t("bulk.title")}

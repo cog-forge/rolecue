@@ -32,6 +32,7 @@ import { PostingContent } from "./posting-content";
 import { ShortWindowNotice } from "./short-window-notice";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useTranslations } from "next-intl";
+import { useBreadcrumbLabel } from "@/components/layout/breadcrumb-labels";
 import { PageHeader } from "@/components/layout/page-header";
 import { Cue } from "@/components/cue/cue";
 import { cn } from "@/lib/utils";
@@ -52,6 +53,7 @@ export function CandidateApplicationDetail({ id }: { id: string }) {
     refetchInterval: 30_000,
     retry: false,
   });
+  useBreadcrumbLabel(id, query.data?.job_posting_title);
   const denied = isAccessDenied(query.error);
   useEffect(() => {
     if (denied) void cache.invalidateQueries({ queryKey: ["auth", "me"] });
@@ -243,7 +245,7 @@ function ApplicationContent({
           )}
         </div>
 
-        <aside className="min-w-0 space-y-4 lg:sticky lg:top-6">
+        <aside className="min-w-0 space-y-4 lg:sticky lg:top-header-6">
           <Card className="rounded-3xl">
             <CardContent>
               <dl className="grid gap-4 text-sm sm:max-lg:grid-cols-2">

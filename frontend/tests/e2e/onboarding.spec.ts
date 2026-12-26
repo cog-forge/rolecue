@@ -144,7 +144,7 @@ test("profile page waits for onboarding instead of fetching behind the dialog", 
   await expect(page.getByRole("dialog")).toBeVisible();
   expect(state().profileGetCalls).toBe(0);
   await expect(
-    page.getByRole("heading", { name: "Your profile", exact: true }),
+    page.getByRole("heading", { name: "Your Profile", exact: true }),
   ).toHaveCount(0);
   await page.getByRole("radio", { name: /^candidate /i }).press("Space");
   await page.getByRole("button", { name: "Continue as candidate" }).click();
@@ -154,7 +154,7 @@ test("profile page waits for onboarding instead of fetching behind the dialog", 
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.goto("/profile");
   await expect(
-    page.getByRole("heading", { name: "Your profile", exact: true }),
+    page.getByRole("heading", { name: "Your Profile", exact: true }),
   ).toBeVisible();
 });
 test("mobile: all fields fit and dialog keeps outside click out", async ({

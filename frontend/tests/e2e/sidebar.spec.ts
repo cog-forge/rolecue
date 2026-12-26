@@ -101,7 +101,9 @@ test("collapse, deep links, back and refresh preserve navigation state", async (
   ).toHaveAttribute("aria-current", "page");
   await page.goto("/interviews/new/setup");
   await expect(
-    page.getByRole("link", { name: "Interviews", exact: true }),
+    page
+      .getByRole("complementary", { name: "Workspace sidebar" })
+      .getByRole("link", { name: "Interviews", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   await expect(
     page.getByRole("link", { name: "Role Profiles", exact: true }),
@@ -111,7 +113,9 @@ test("collapse, deep links, back and refresh preserve navigation state", async (
   await page.goBack();
   await expect(page).toHaveURL(/\/interviews\/new\/setup$/);
   await expect(
-    page.getByRole("link", { name: "Interviews", exact: true }),
+    page
+      .getByRole("complementary", { name: "Workspace sidebar" })
+      .getByRole("link", { name: "Interviews", exact: true }),
   ).toHaveAttribute("aria-current", "page");
 });
 
@@ -121,7 +125,7 @@ test("sidebar groups open independently and reveal the page after route search",
   await session(page, "candidate");
   await page.goto("/dashboard");
   const nav = page.getByRole("navigation", { name: "Candidate navigation" });
-  const practice = nav.getByRole("button", { name: "Interview practice" });
+  const practice = nav.getByRole("button", { name: "Interview Practice" });
   const jobs = nav.getByRole("button", { name: "Jobs" });
   const avatars = nav.getByRole("button", { name: "Avatars" });
   // Every group starts open and closes on its own.
@@ -440,7 +444,7 @@ test("navigation icon motion responds to row hover and keyboard focus, and respe
   await expect(stroke).toHaveAttribute("stroke-dasharray", /^0\./);
   // A group name only folds its pages: it carries the chevron and no icon of its own.
   await expect(
-    page.getByRole("button", { name: "Interview practice" }).locator("svg"),
+    page.getByRole("button", { name: "Interview Practice" }).locator("svg"),
   ).toHaveCount(1);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(link.locator("svg.lucide")).toHaveCount(1);

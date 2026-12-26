@@ -1730,3 +1730,22 @@ html[data-posting-transition]::view-transition-new(posting-tabs) {
   content: "";
   background-image: url("/cue/wow.svg");
 }
+
+/* The workspace header stays on screen while the page scrolls (application-shell.tsx). Its height
+   is the offset for everything else that sticks to the top of the page, and for focus and anchor
+   scrolling, so nothing lands underneath it (WCAG 2.2 focus not obscured). Dialogs, sheets and
+   popovers are not under the header, so inside them the offset is zero. */
+:root:has([data-slot="workspace-header"]) {
+  --workspace-header-height: 3.5rem;
+  scroll-padding-top: calc(var(--workspace-header-height) + 0.75rem);
+}
+[data-slot="dialog-content"],
+[data-slot="sheet-content"],
+[data-slot="popover-content"] {
+  --workspace-header-height: 0px;
+}
+
+/* top-header-4 sticks 1rem below the workspace header, or 1rem from the top where there is none. */
+@utility top-header-* {
+  top: calc(var(--workspace-header-height, 0px) + --spacing(--value(integer)));
+}

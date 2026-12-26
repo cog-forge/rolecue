@@ -226,7 +226,7 @@ for (const language of ["en", "vi"] as const) {
       page.getByRole("heading", {
         name:
           language === "en"
-            ? "Interview practice roadmap"
+            ? "Interview Practice Roadmap"
             : "Lộ trình luyện phỏng vấn",
       }),
     ).toBeVisible();
@@ -506,11 +506,12 @@ test("overview navigation, progress and focused practice preserve the roadmap pr
   const state = await mockApi(page);
   await page.goto(href);
   await page
-    .getByRole("link", { name: "Learning roadmaps", exact: true })
+    .getByRole("complementary", { name: "Workspace sidebar" })
+    .getByRole("link", { name: "Learning Roadmaps", exact: true })
     .click();
   await expect(page).toHaveURL(/\/roadmaps$/);
   await expect(
-    page.getByRole("heading", { level: 1, name: "Learning roadmaps" }),
+    page.getByRole("heading", { level: 1, name: "Learning Roadmaps" }),
   ).toBeVisible();
   await expect(page.getByRole("progressbar")).toHaveAttribute(
     "aria-valuenow",

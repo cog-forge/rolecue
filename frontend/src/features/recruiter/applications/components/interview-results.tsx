@@ -25,6 +25,7 @@ import { HiringAdvice } from "./hiring-advice";
 import { CandidateQuestions } from "@/features/recruiter/knowledge/components/candidate-questions";
 import { InterviewResult } from "./interview-result";
 import { InterviewEvidence } from "./interview-evidence";
+import { useBreadcrumbLabel } from "@/components/layout/breadcrumb-labels";
 
 export function InterviewResults({
   sectionTabs,
@@ -73,6 +74,8 @@ export function InterviewResultDetail({
   const { filters, href } = resultsPage;
   const back = { href: href(filters), label: t("results.backToResults") };
   const application = query.data;
+  useBreadcrumbLabel(postingId, application?.job_posting.title);
+  useBreadcrumbLabel(applicationId, application?.candidate.name);
 
   if (notFound || denied || (query.isError && !application)) {
     return (

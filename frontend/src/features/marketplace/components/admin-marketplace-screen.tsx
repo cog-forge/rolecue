@@ -46,6 +46,7 @@ import {
   marketplaceRoutes,
 } from "./marketplace-shared";
 import { ListingActionDialog } from "./listing-action-dialog";
+import { useBreadcrumbLabel } from "@/components/layout/breadcrumb-labels";
 import { PageHeader } from "@/components/layout/page-header";
 
 // Pending first: it is the queue the Admin opens this screen for.
@@ -199,6 +200,7 @@ export function AdminMarketplaceDetail({ id }: { id: string }) {
     queryFn: ({ signal }) => getAdminListing(id, signal),
     retry: false,
   });
+  useBreadcrumbLabel(id, listing.data?.title);
   return (
     <div className="w-full space-y-6 pb-10">
       <MarketplaceBack href={marketplaceRoutes.admin} />
@@ -350,7 +352,7 @@ function ReviewListing({
             ))}
           </dl>
         </div>
-        <aside className="space-y-5 rounded-2xl bg-card p-6 shadow-card ring-1 ring-border/70 lg:sticky lg:top-6">
+        <aside className="space-y-5 rounded-2xl bg-card p-6 shadow-card ring-1 ring-border/70 lg:sticky lg:top-header-6">
           <ListingPreview path={snapshot.preview_url} title={snapshot.title} />
           <CoinPrice amount={snapshot.price_coins} className="text-xl" />
           <p className="flex items-start gap-2 text-sm text-muted-foreground">

@@ -113,7 +113,7 @@ test("admin sees interview sessions and filters them by type", async ({
   const { listTypes } = await mockAdminInterviews(page);
   await page.goto("/admin/interviews");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Interview sessions" }),
+    page.getByRole("heading", { level: 1, name: "Interview Sessions" }),
   ).toBeVisible();
 
   const table = page.getByRole("table", { name: "Interview sessions" });
@@ -184,13 +184,13 @@ test("admin sidebar lists only the confirmed Admin screens", async ({
     name: "Administrator navigation",
   });
   await expect(
-    nav.getByRole("button", { name: "Interview operations" }),
+    nav.getByRole("button", { name: "Interview Operations" }),
   ).toHaveAttribute("aria-expanded", "true");
   await expect(
     nav.getByRole("link", { name: "Interview Sessions", exact: true }),
   ).toHaveAttribute("aria-current", "page");
 
-  for (const name of ["Governance & moderation", "Finance"]) {
+  for (const name of ["Governance & Moderation", "Finance"]) {
     const group = nav.getByRole("button", { name, exact: true });
     await expect(group).toHaveAttribute("aria-expanded", "true");
   }
@@ -204,11 +204,11 @@ test("admin sidebar lists only the confirmed Admin screens", async ({
     "Interview Sessions",
     "Voice Profiles",
     "Interview Guidelines",
-    "Business settings",
+    "Business Settings",
     "Scoring Guides",
-    "Question taxonomy",
-    "Question Bank setup",
-    "Plans & limits",
+    "Question Taxonomy",
+    "Question Bank Setup",
+    "Plans & Limits",
     "Payment Transactions",
     "Revenue Reports",
     "AI Costs",

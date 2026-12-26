@@ -43,6 +43,7 @@ import { useFormatters } from "@/lib/i18n/use-formatters";
 import { prepareRoadmap, roadmapKeys, type Roadmap } from "../api/roadmap";
 import { useRoadmap } from "../lib/use-roadmap";
 import { RoadmapGantt } from "./roadmap-gantt";
+import { useBreadcrumbLabel } from "@/components/layout/breadcrumb-labels";
 import { PageHeader } from "@/components/layout/page-header";
 
 function errorCode(error: unknown) {
@@ -97,6 +98,7 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
     queryFn: ({ signal }) => getRoleProfile(profileId, signal),
     retry: false,
   });
+  useBreadcrumbLabel(profileId, profile.data?.title);
   const data = query.data;
   const code = errorCode(prepare.error) ?? errorCode(query.error);
   const legacy =

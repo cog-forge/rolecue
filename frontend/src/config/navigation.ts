@@ -359,3 +359,107 @@ export function getActiveSectionTab(url: string) {
         return { section: section as WorkspaceSection, tab };
   return undefined;
 }
+
+// The header breadcrumb's steps below the sidebar page and its section tab: one per level of the URL,
+// so /recruiter/job-postings/:id/questions reads Postings / <posting> / Interview questions. A fixed
+// segment gets its label key under common.shell.crumbs, named like the page's own title; an id stands
+// for a record whose page names it (useBreadcrumbLabel). The current page and steps that are not
+// pages of their own carry no href.
+export type BreadcrumbStepKey =
+  | "newJobPosting"
+  | "newQuestion"
+  | "newListing"
+  | "newAvatar"
+  | "newRoleProfile"
+  | "newInterview"
+  | "questionBankSettings"
+  | "interviewQuestions"
+  | "evaluationCriteria"
+  | "interviewResults"
+  | "myListings"
+  | "uploadAvatar"
+  | "setup"
+  | "skills"
+  | "jobDescription"
+  | "interviewer"
+  | "preflight";
+export type BreadcrumbStep = { href?: string } & (
+  { key: BreadcrumbStepKey } | { record: string }
+);
+// "new" and "settings" mean a different page under each parent, so these match the whole path.
+const breadcrumbPageKeys: ReadonlyArray<readonly [RegExp, BreadcrumbStepKey]> =
+  [
+    [/^\/recruiter\/job-postings\/new$/, "newJobPosting"],
+    [/^\/recruiter\/job-postings\/[^/]+\/questions$/, "interviewQuestions"],
+    [/^\/recruiter\/job-postings\/[^/]+\/evaluation$/, "evaluationCriteria"],
+    [/^\/recruiter\/question-bank\/new$/, "newQuestion"],
+    [/^\/recruiter\/question-bank\/settings$/, "questionBankSettings"],
+    [/^\/marketplace\/my-listings\/new$/, "newListing"],
+    [/^\/avatar-studio\/new$/, "newAvatar"],
+    [/^\/avatar-studio\/upload$/, "uploadAvatar"],
+    [/^\/role-profiles\/new$/, "newRoleProfile"],
+    [/^\/interviews\/new$/, "newInterview"],
+  ];
+const breadcrumbStepKeys: Readonly<Record<string, BreadcrumbStepKey>> = {
+  "interview-results": "interviewResults",
+  "my-listings": "myListings",
+  setup: "setup",
+  skills: "skills",
+  "job-description": "jobDescription",
+  interviewer: "interviewer",
+  preflight: "preflight",
+};
+const notPages = [
+  /^\/interviews\/new$/,
+  /^\/recruiter\/interview-results\/[^/]+$/,
+];
+const decodeSegment = (segment: string) => {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+};
+
+export function getBreadcrumbSteps(
+  role: ProductRole,
+  url: string,
+  item: NavigationItem | undefined,
+  section: { tab: WorkspaceSectionTab } | undefined,
+): BreadcrumbStep[] {
+  const pathname = url.split(/[?#]/)[0].replace(/(.)\/+$/, "$1");
+  // These two live under another page's URL than the sidebar page they belong to.
+  const roadmap = /^\/role-profiles\/([^/]+)\/roadmap$/.exec(pathname);
+  if (role === "candidate" && roadmap) return [{ record: roadmap[1] }];
+  const fromPosting =
+    /^\/recruiter\/job-postings\/([^/]+)\/applications\/([^/]+)$/.exec(
+      pathname,
+    );
+  if (role === "recruiter" && fromPosting)
+    return [
+      {
+        record: fromPosting[1],
+        href: routes.recruiter.jobPosting(fromPosting[1]),
+      },
+      { record: fromPosting[2] },
+    ];
+  const base = [...(item ? (item.match ?? [item.href]) : [])]
+    .concat(section ? [section.tab.href] : [])
+    .filter((prefix) => pathname.startsWith(`${prefix}/`))
+    .sort((a, b) => b.length - a.length)[0];
+  if (!base) return [];
+  const segments = pathname.slice(base.length).split("/").filter(Boolean);
+  let href = base;
+  return segments.map((segment, index) => {
+    href = `${href}/${segment}`;
+    const key =
+      breadcrumbPageKeys.find(([page]) => page.test(href))?.[1] ??
+      breadcrumbStepKeys[segment];
+    const linked =
+      index < segments.length - 1 && !notPages.some((page) => page.test(href));
+    return {
+      ...(key ? { key } : { record: decodeSegment(segment) }),
+      ...(linked ? { href } : {}),
+    };
+  });
+}

@@ -41,6 +41,7 @@ import {
 } from "../utils/format";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useEmploymentType } from "@/lib/i18n/employment-type";
+import { useBreadcrumbLabel } from "@/components/layout/breadcrumb-labels";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatTile } from "@/components/ui/stat-tile";
 
@@ -80,6 +81,7 @@ export function JobPostingDetail({
     refetchOnMount: "always",
     retry: false,
   });
+  useBreadcrumbLabel(id, query.data?.title);
   const denied = isAccessDenied(query.error);
   useEffect(() => {
     if (denied) void cache.invalidateQueries({ queryKey: ["auth", "me"] });
@@ -353,7 +355,7 @@ function PostingContent({
             <div className={panel}>{skills}</div>
             <div className={panel}>{description}</div>
           </div>
-          <aside className="min-w-0 space-y-4 lg:sticky lg:top-6">
+          <aside className="min-w-0 space-y-4 lg:sticky lg:top-header-6">
             <div className="space-y-5 rounded-3xl bg-hero p-5 text-hero-foreground sm:p-6">
               <dl className="grid grid-cols-2 gap-3 text-sm">
                 {facts.map((fact) => (

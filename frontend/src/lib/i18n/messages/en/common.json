@@ -195,23 +195,23 @@
       "library": {
         "label": "Library sections",
         "questions": "Questions",
-        "scoringGuides": "Scoring guides",
-        "documents": "Interview documents"
+        "scoringGuides": "Scoring Guides",
+        "documents": "Interview Documents"
       },
       "candidates": {
         "label": "Candidate sections",
-        "inbox": "CV inbox",
-        "results": "Interview results"
+        "inbox": "CV Inbox",
+        "results": "Interview Results"
       }
     },
     "nav": {
       "groups": {
-        "practice": "Interview practice",
+        "practice": "Interview Practice",
         "career": "Jobs",
         "avatar": "Avatars",
         "recruitment": "Recruitment",
-        "governance": "Governance & moderation",
-        "operations": "Interview operations",
+        "governance": "Governance & Moderation",
+        "operations": "Interview Operations",
         "finance": "Finance",
         "questionBank": "Question Bank"
       },
@@ -241,16 +241,16 @@
         "interviewGuidelines": "Interview Guidelines",
         "questionBank": "Question Bank",
         "scoringRubrics": "Scoring Guides",
-        "roadmaps": "Learning roadmaps",
+        "roadmaps": "Learning Roadmaps",
         "marketplace": "Avatar Marketplace",
         "marketplaceReview": "Marketplace Review",
-        "businessSettings": "Business settings",
-        "questionTaxonomy": "Question taxonomy",
-        "questionBankSetup": "Question Bank setup",
-        "plansLimits": "Plans & limits",
-        "myQuestions": "My questions",
-        "newQuestion": "New question",
-        "questionBankManage": "Question Bank settings",
+        "businessSettings": "Business Settings",
+        "questionTaxonomy": "Question Taxonomy",
+        "questionBankSetup": "Question Bank Setup",
+        "plansLimits": "Plans & Limits",
+        "myQuestions": "My Questions",
+        "newQuestion": "New Question",
+        "questionBankManage": "Question Bank Settings",
         "interviewDocuments": "Interview Documents"
       }
     },
@@ -280,7 +280,27 @@
       "verifiedTitle": "Email verified",
       "verifiedDescription": "Your account is ready. Welcome to RoleCue."
     },
-    "breadcrumb": "Breadcrumb"
+    "breadcrumb": "Breadcrumb",
+    "crumbs": {
+      "details": "Details",
+      "newJobPosting": "New Job Posting",
+      "newQuestion": "New Question",
+      "newListing": "New Avatar Listing",
+      "newAvatar": "New Avatar",
+      "newRoleProfile": "New Role Profile",
+      "newInterview": "New Interview",
+      "questionBankSettings": "Question Bank Settings",
+      "interviewQuestions": "Interview Questions",
+      "evaluationCriteria": "Evaluation Criteria",
+      "uploadAvatar": "Upload Your Own Avatar",
+      "interviewResults": "Interview Results",
+      "myListings": "My Listings",
+      "setup": "Role & Topic",
+      "skills": "Skills",
+      "jobDescription": "Job Description",
+      "interviewer": "Interviewer & Room",
+      "preflight": "Check & Start"
+    }
   },
   "dataTable": {
     "results": "{start}–{end} of {total} · Page {page} of {pages}",
@@ -296,7 +316,7 @@
   },
   "profile": {
     "header": {
-      "title": "Your profile"
+      "title": "Your Profile"
     },
     "access": {
       "checking": "Checking your account access…",

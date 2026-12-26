@@ -10,6 +10,7 @@ import { qbankKeys } from "../api/qbank2";
 import type { SearchResult, WorkItem } from "../api/types";
 import { QuestionDetail } from "./question-detail";
 import { routes } from "@/config/routes";
+import { useBreadcrumbLabel } from "@/components/layout/breadcrumb-labels";
 
 type CachedSearchData = SearchResult | InfiniteData<SearchResult>;
 
@@ -30,6 +31,8 @@ export function QuestionPage({ questionRef }: { questionRef: string }) {
   const router = useRouter();
   const cache = useQueryClient();
   const user = useSessionUser();
+  // The key in the URL is already readable (Q-0042), so it names the crumb itself.
+  useBreadcrumbLabel(questionRef, questionRef);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

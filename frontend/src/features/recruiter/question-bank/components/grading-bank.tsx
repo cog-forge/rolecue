@@ -322,7 +322,7 @@ export function GradingBank({
       </div>
       {bank.editable && selected.length > 0 && (
         <div
-          className="sticky top-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rolecue-brand/25 bg-card px-4 py-3 shadow-md"
+          className="sticky top-header-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rolecue-brand/25 bg-card px-4 py-3 shadow-md"
           aria-label={t("selectionActions")}
         >
           <p

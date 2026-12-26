@@ -19,7 +19,7 @@ describe("AdminQuestionBankSetup", () => {
   it("renders the page header and system-scoped label and field managers", () => {
     renderWithIntl(<AdminQuestionBankSetup />, { locale: "en" });
     expect(
-      screen.getByRole("heading", { level: 1, name: "Question Bank setup" }),
+      screen.getByRole("heading", { level: 1, name: "Question Bank Setup" }),
     ).toBeVisible();
     expect(screen.getByTestId("labels-manager")).toHaveAttribute(
       "data-scope",

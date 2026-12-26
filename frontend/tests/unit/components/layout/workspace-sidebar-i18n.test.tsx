@@ -65,7 +65,7 @@ describe("workspace sidebar", () => {
       name: "Candidate navigation",
     });
     expect(
-      within(nav).getByRole("button", { name: "Interview practice" }),
+      within(nav).getByRole("button", { name: "Interview Practice" }),
     ).toHaveAttribute("aria-expanded", "true");
     // Every group starts open; a click closes it.
     const avatars = within(nav).getByRole("button", { name: "Avatars" });

@@ -47,6 +47,7 @@ import { RoleReviewSummary } from "./role-review-summary";
 import { seniorityLabel } from "../lib/labels";
 import { setupHref } from "@/features/interview-setup/lib/setup-params";
 import { CandidateGoalInsightsPanel } from "@/features/analytics/components/candidate-goal-insights-panel";
+import { useBreadcrumbLabel } from "@/components/layout/breadcrumb-labels";
 import { PageHeader } from "@/components/layout/page-header";
 
 type ReviewAction = {
@@ -89,6 +90,7 @@ export function RoleProfileDetail({
         : false,
     refetchOnWindowFocus: "always",
   });
+  useBreadcrumbLabel(id, query.data?.title);
   const update = (profile: RoleProfile) => {
     cache.setQueryData(key, profile);
     void cache.invalidateQueries({ queryKey: roleProfileKeys.lists(user.id) });

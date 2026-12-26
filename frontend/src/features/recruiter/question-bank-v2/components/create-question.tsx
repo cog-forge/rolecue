@@ -601,7 +601,7 @@ export function CreateQuestion() {
           </Section>
         </MotionStagger>
 
-        <aside className="lg:sticky lg:top-4">
+        <aside className="lg:sticky lg:top-header-4">
           <MotionFade delay={0.08}>
             <section className="space-y-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
               <div className="flex items-center gap-3">

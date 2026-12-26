@@ -94,7 +94,7 @@
     "loadingCard": "Loading {title}…"
   },
   "history": {
-    "heading": "Interview history",
+    "heading": "Interview History",
     "loading": "Loading your interview history…",
     "denied": "You don't have access to interview history",
     "checking": "Checking your account access… If this stays, sign in again with a candidate account.",
@@ -1209,7 +1209,7 @@
       "adminDescription": "Coin balances and top-ups are reserved for candidate practice and recruiter posting workspaces.",
       "adminAlertTitle": "Administrator Accounts Do Not Have a Personal Wallet",
       "adminAlertBody": "Platform payment audits and revenue monitoring are governed under the Administrator Finance portal.",
-      "title": "Transaction history",
+      "title": "Transaction History",
       "balanceGroup": "Coin balance",
       "balance": "Available balance",
       "balanceUnavailable": "Unavailable",
@@ -1529,7 +1529,7 @@
   },
   "avatarUpload": {
     "back": "Back to your avatars",
-    "title": "Upload your own avatar",
+    "title": "Upload Your Own Avatar",
     "dropHere": "Drop your VRM file here",
     "hint": "A .vrm file, VRM 1.0, up to {max} MB.",
     "choose": "Choose a VRM file",
@@ -1611,7 +1611,7 @@
   "avatarStudio": {
     "header": {
       "back": "Personal Avatar Studio",
-      "title": "Create an avatar",
+      "title": "Create an Avatar",
       "slotsChecking": "Checking avatar slots…",
       "slotsFailed": "Couldn't check your avatar slots.",
       "slotsUsed": "{used} of {capacity} avatar slots used",
@@ -2117,7 +2117,7 @@
     }
   },
   "roadmap": {
-    "heading": "Interview practice roadmap",
+    "heading": "Interview Practice Roadmap",
     "flaggedPracticePolicy": "Practice sessions flagged for possible interference with grading are excluded from roadmap progress.",
     "backToProfile": "Back to Role Profile",
     "backToLibrary": "Open Role Profiles",
@@ -2214,7 +2214,7 @@
     }
   },
   "roadmapOverview": {
-    "heading": "Learning roadmaps",
+    "heading": "Learning Roadmaps",
     "createProfile": "Create a role profile",
     "loading": "Loading roadmaps…",
     "loadFailed": "Your roadmaps could not be loaded. Please try again.",

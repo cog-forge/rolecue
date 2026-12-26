@@ -122,7 +122,7 @@
       }
     },
     "tabs": {
-      "interviewResults": "Interview results",
+      "interviewResults": "Interview Results",
       "label": "Posting sections",
       "overview": "Overview",
       "applications": "Applications",
@@ -262,7 +262,7 @@
       "count": "{count, plural, one {# posting} other {# postings}}"
     },
     "new": {
-      "title": "New job posting",
+      "title": "New Job Posting",
       "description": "Upload the job description and review the requirements RoleCue suggests. Next, set up interview questions from your Question Bank, write your own, or generate with AI before submitting for approval.",
       "noAccess": "You don't have access to create job postings. Checking your account access…",
       "saveFailed": "{reason} Your draft is still here.",
@@ -544,7 +544,7 @@
       "cvHeading": "CV"
     },
     "results": {
-      "title": "Interview results",
+      "title": "Interview Results",
       "open": "View interview result",
       "openApplication": "View application and CV",
       "backToResults": "Back to interview results",
@@ -953,7 +953,7 @@
     }
   },
   "evaluation": {
-    "title": "Evaluation criteria",
+    "title": "Evaluation Criteria",
     "description": "Decide how much each skill counts when a candidate’s interview is scored. This is separate from the interview questions.",
     "loading": "Loading the evaluation criteria…",
     "loadError": {
