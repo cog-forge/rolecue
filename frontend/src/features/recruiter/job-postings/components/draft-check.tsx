@@ -160,6 +160,15 @@ export function DraftIssueList({
         return null;
     }
   };
+  const differs = ({ jd_level, jd_value }: DraftIssue) => {
+    if (jd_level) {
+      const level = seniorityLevel(jd_level);
+      return jd_value
+        ? t("differsLevel", { level, value: jd_value })
+        : t("differsLevelNoQuote", { level });
+    }
+    return jd_value ? t("differs", { value: jd_value }) : t("differsNoQuote");
+  };
   return (
     <ul className="space-y-2">
       {issues.map((issue) => {
@@ -178,10 +187,7 @@ export function DraftIssueList({
               )}
             </p>
             <p className="first-letter:uppercase">
-              {issue.reason ??
-                (issue.jd_value
-                  ? t("differs", { value: issue.jd_value })
-                  : t("differsNoQuote"))}
+              {issue.reason ?? differs(issue)}
             </p>
             {(!issue.reason || issue.suggestion) && (
               <p className="text-muted-foreground first-letter:uppercase">

@@ -46,6 +46,8 @@
       },
       "differs": "The JD says “{value}”.",
       "differsNoQuote": "This differs from what the JD says.",
+      "differsLevel": "The JD describes a {level} role: “{value}”.",
+      "differsLevelNoQuote": "The JD describes a {level} role.",
       "differsHint": "Make the two match. An administrator compares them during review.",
       "unavailable": "AI could not check this posting",
       "unavailableHint": "The posting is still saved. Look over the requirements, seniority and salary yourself."

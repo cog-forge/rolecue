@@ -61,7 +61,7 @@ func TestDraftIssuesKeepOnlyWhatFitsTheDraft(t *testing.T) {
 		{"field":"requirement","id":"r2","reason":"Said twice","suggestion":""},
 		{"field":"requirement","id":"r9","reason":"Unknown id","suggestion":""},
 		{"field":"requirement","reason":"No id","suggestion":""},
-		{"field":"seniority_level","jd_level":"mid","reason":"One level apart","suggestion":""},
+		{"field":"seniority_level","reason":"Compared here, not by the model","suggestion":""},
 		{"field":"title","reason":"Not a field of this check","suggestion":""}],
 		"field_comparison":[
 			{"field":"salary","jd_value":"15.000.000 - 22.000.000 VND/tháng","result":"match"},
@@ -121,17 +121,43 @@ func TestDraftIssuesReportDetailsThatDifferFromTheJD(t *testing.T) {
 	}
 }
 
-func TestLevelsApart(t *testing.T) {
+func TestDraftIssuesCompareTheLevels(t *testing.T) {
+	const quote = "ít nhất 1 năm kinh nghiệm"
+	jd := sampleJD + "\nCấp bậc: Nhân viên, " + quote
 	for _, tc := range []struct {
-		posting, jd string
-		want        bool
+		name, posting, level string
+		wantLevel, wantQuote string
 	}{
-		{"intern", "senior", true}, {"senior", "junior", true}, {"lead", "mid", true}, {"principal", "junior", true},
-		{"junior", "mid", false}, {"mid", "mid", false}, {"lead", "senior", false}, {"intern", "", false}, {"principal", "unknown", false},
+		{"far apart", "lead", `{"level":"junior","quote":"` + quote + `","fits":true}`, "junior", quote},
+		{"another spelling of the level", "senior", `{"level":" Junior ","quote":"` + quote + `"}`, "junior", quote},
+		{"a quote the JD does not hold", "lead", `{"level":"junior","quote":"at least one year"}`, "junior", ""},
+		{"neighbours", "mid", `{"level":"junior","quote":"` + quote + `","fits":false}`, "", ""},
+		{"the same", "junior", `{"level":"junior","quote":"` + quote + `"}`, "", ""},
+		{"nothing to show for it", "lead", `{"level":"junior","quote":""}`, "", ""},
+		{"the JD does not say", "lead", `{"level":"","quote":"","fits":true}`, "", ""},
+		{"an unknown level", "lead", `{"level":"expert","quote":"` + quote + `","fits":false}`, "", ""},
+		{"a level of the Recruiter, refused", "principal", `{"level":"junior","quote":"` + quote + `","fits":false}`, "junior", quote},
+		{"a level of the Recruiter, accepted", "principal", `{"level":"senior","quote":"` + quote + `","fits":true}`, "", ""},
+		{"malformed", "lead", `"junior"`, "", ""},
 	} {
-		if got := levelsApart(tc.posting, tc.jd); got != tc.want {
-			t.Errorf("levelsApart(%q, %q) = %v", tc.posting, tc.jd, got)
-		}
+		t.Run(tc.name, func(t *testing.T) {
+			draft := sampleDraft()
+			draft.SeniorityLevel, draft.RawText = domain.Level(tc.posting), jd
+			got, err := checkReply(t, draft, `{"jd_level":`+tc.level+`,"issues":[]}`)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.wantLevel == "" {
+				if len(got) != 0 {
+					t.Fatalf("issues = %+v, want none", got)
+				}
+				return
+			}
+			want := domain.DraftIssue{Field: domain.DraftSeniority, JDLevel: domain.Level(tc.wantLevel), JDValue: tc.wantQuote}
+			if len(got) != 1 || got[0] != want {
+				t.Fatalf("issues = %+v, want %+v", got, want)
+			}
+		})
 	}
 }
 
@@ -155,9 +181,9 @@ func TestCheckDraftWritesInTheLanguageAndFallsBack(t *testing.T) {
 		}}}
 	}
 	checker := &PostingDraftChecker{adapter: &TaskAdapter{route: &Route{task: config.TaskEvaluation, budget: time.Second,
-		entries: []routeEntry{answer("no JSON"), answer(`{"issues":[{"field":"seniority_level","jd_level":"Senior","reason":"JD cần 5 năm","suggestion":"Chọn Senior"}]}`)}}}}
+		entries: []routeEntry{answer("no JSON"), answer(`{"issues":[{"field":"requirement","id":"r2","reason":"Không phải kỹ năng","suggestion":"Viết tên kỹ năng"}]}`)}}}}
 	got, err := checker.CheckDraft(context.Background(), sampleDraft(), "vi")
-	if err != nil || len(got) != 1 || got[0].Suggestion != "Chọn Senior" {
+	if err != nil || len(got) != 1 || got[0].Suggestion != "Viết tên kỹ năng" {
 		t.Fatalf("issues = %+v, err = %v", got, err)
 	}
 	if len(systems) != 2 || !strings.Contains(systems[1], "Write both in Vietnamese") || strings.Contains(systems[1], "%!") {

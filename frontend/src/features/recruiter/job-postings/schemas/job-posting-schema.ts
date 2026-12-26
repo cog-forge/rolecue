@@ -180,8 +180,10 @@ export const draftIssueSchema = z.object({
   ]),
   // The name of the requirement, as sent.
   requirement: z.string().optional(),
-  // What the JD says instead, word for word. Salary, location and employment type have no reason, and no quote
-  // when the AI gave none.
+  // The level the JD describes, for the seniority.
+  jd_level: z.string().optional(),
+  // What the JD says instead, word for word. Seniority, salary, location and employment type have no reason, and
+  // no quote when the AI gave none.
   jd_value: z.string().optional(),
   reason: z.string().optional(),
   suggestion: z.string().optional(),

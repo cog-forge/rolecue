@@ -19757,12 +19757,27 @@
                         "employment_type"
                     ]
                 },
+                "jd_level": {
+                    "description": "JDLevel is the level the JD describes; only for seniority_level.",
+                    "enum": [
+                        "intern",
+                        "junior",
+                        "mid",
+                        "senior",
+                        "lead"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.Level"
+                        }
+                    ]
+                },
                 "jd_value": {
-                    "description": "JDValue is what the JD says instead, word for word; only for salary, location and employment_type, and\nempty when the AI gave no exact quote.",
+                    "description": "JDValue is what the JD says instead, word for word; only for seniority_level, salary, location and\nemployment_type, and empty when the AI gave no exact quote.",
                     "type": "string"
                 },
                 "reason": {
-                    "description": "Reason and Suggestion are written by the AI in the requested language; for the other fields.",
+                    "description": "Reason and Suggestion are written by the AI in the requested language; only for requirement and\nrefinement_note.",
                     "type": "string"
                 },
                 "requirement": {

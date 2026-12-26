@@ -46,6 +46,8 @@
       },
       "differs": "JD ghi “{value}”.",
       "differsNoQuote": "Khác với nội dung trong JD.",
+      "differsLevel": "JD mô tả cấp bậc {level}: “{value}”.",
+      "differsLevelNoQuote": "JD mô tả cấp bậc {level}.",
       "differsHint": "Sửa cho khớp với JD. Quản trị viên sẽ so hai bên khi duyệt.",
       "unavailable": "AI chưa kiểm tra được tin này",
       "unavailableHint": "Tin vẫn được lưu. Hãy tự xem lại yêu cầu, cấp bậc và mức lương."

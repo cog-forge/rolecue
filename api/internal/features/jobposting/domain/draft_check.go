@@ -35,10 +35,13 @@ type DraftIssue struct {
 	Field string `json:"field" enums:"requirement,seniority_level,refinement_note,salary,location,employment_type"`
 	// Requirement is the name of the requirement, as sent; only for field "requirement".
 	Requirement string `json:"requirement,omitempty"`
-	// JDValue is what the JD says instead, word for word; only for salary, location and employment_type, and
-	// empty when the AI gave no exact quote.
+	// JDLevel is the level the JD describes; only for seniority_level.
+	JDLevel Level `json:"jd_level,omitempty" enums:"intern,junior,mid,senior,lead"`
+	// JDValue is what the JD says instead, word for word; only for seniority_level, salary, location and
+	// employment_type, and empty when the AI gave no exact quote.
 	JDValue string `json:"jd_value,omitempty"`
-	// Reason and Suggestion are written by the AI in the requested language; for the other fields.
+	// Reason and Suggestion are written by the AI in the requested language; only for requirement and
+	// refinement_note.
 	Reason     string `json:"reason,omitempty"`
 	Suggestion string `json:"suggestion,omitempty"`
 }

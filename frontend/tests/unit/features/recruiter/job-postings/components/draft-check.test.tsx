@@ -34,12 +34,13 @@ const values: PostingValues = {
   salary_max: "2000",
 };
 const issues: DraftIssue[] = [
+  { field: "seniority_level", jd_level: "senior", jd_value: "5 năm" },
   {
-    field: "seniority_level",
-    reason: "JD cần 5 năm.",
-    suggestion: "Chọn Senior.",
+    field: "requirement",
+    requirement: "asdf",
+    reason: "Không phải kỹ năng.",
+    suggestion: "Xóa yêu cầu này.",
   },
-  { field: "requirement", requirement: "asdf", reason: "Không phải kỹ năng." },
   { field: "location", jd_value: "Hà Nội" },
   { field: "salary", jd_value: "3000 USD" },
   { field: "employment_type" },
@@ -128,9 +129,10 @@ describe("the AI check before a save", () => {
     });
     for (const text of [
       "Thực tập sinh",
-      "JD cần 5 năm.",
-      "Chọn Senior.",
+      "JD mô tả cấp bậc Senior: “5 năm”.",
       "asdf",
+      "Không phải kỹ năng.",
+      "Xóa yêu cầu này.",
       "Làm việc từ xa",
       "JD ghi “Hà Nội”.",
       "1.000 – 2.000\u00a0USD",
@@ -213,6 +215,17 @@ describe("the AI check before a save", () => {
     renderWithIntl(<Form relevant={() => false} />);
     await press("Save");
     expect(save.mock.calls).toEqual([[true]]);
+  });
+
+  it("names the level of the JD when the AI gave no exact quote", async () => {
+    mocks.post.mockResolvedValue(
+      answer([{ field: "seniority_level", jd_level: "senior" }]),
+    );
+    renderWithIntl(<Form />);
+    await press("Save");
+    expect(await screen.findByRole("dialog")).toHaveTextContent(
+      "The JD describes a Senior role.",
+    );
   });
 
   it("knows the form field of each remark", () => {

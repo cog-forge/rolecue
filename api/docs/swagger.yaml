@@ -1993,14 +1993,25 @@ definitions:
         - location
         - employment_type
         type: string
+      jd_level:
+        allOf:
+        - $ref: '#/definitions/domain.Level'
+        description: JDLevel is the level the JD describes; only for seniority_level.
+        enum:
+        - intern
+        - junior
+        - mid
+        - senior
+        - lead
       jd_value:
         description: |-
-          JDValue is what the JD says instead, word for word; only for salary, location and employment_type, and
-          empty when the AI gave no exact quote.
+          JDValue is what the JD says instead, word for word; only for seniority_level, salary, location and
+          employment_type, and empty when the AI gave no exact quote.
         type: string
       reason:
-        description: Reason and Suggestion are written by the AI in the requested
-          language; for the other fields.
+        description: |-
+          Reason and Suggestion are written by the AI in the requested language; only for requirement and
+          refinement_note.
         type: string
       requirement:
         description: Requirement is the name of the requirement, as sent; only for
