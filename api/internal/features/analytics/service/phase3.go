@@ -131,14 +131,15 @@ func evaluatePreFlight(raw repository.PreFlightRaw) domain.PreFlightReadiness {
 		}
 	}
 
-	// 6. Salary transparency check.
-	if raw.SalaryMin == nil && raw.SalaryMax == nil {
-		score -= 5
+	// 6. Salary range, which a posting needs to be submitted.
+	if raw.SalaryMin == nil || raw.SalaryMax == nil {
+		hasFail = true
+		score -= 30
 		checks = append(checks, domain.PreFlightCheck{
 			Code:   "missing_salary_range",
-			Status: "warn",
-			Title:  "No salary range specified",
-			Detail: "Listings with a clear salary range typically attract higher-intent candidates.",
+			Status: "fail",
+			Title:  "No complete salary range",
+			Detail: "A posting needs a minimum and a maximum salary before it can be submitted.",
 		})
 	}
 
