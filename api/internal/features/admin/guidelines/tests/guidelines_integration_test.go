@@ -68,8 +68,15 @@ func newEnv(t *testing.T) *env {
 	}
 	t.Cleanup(func() {
 		bg := context.Background()
-		_, _ = pool.Exec(bg, `UPDATE public.interviews SET behavior_guideline_id = NULL WHERE behavior_guideline_id IN (SELECT id FROM public.interview_behavior_guidelines WHERE updated_by = $1)`, e.admin)
-		if _, err := pool.Exec(bg, `DELETE FROM public.interview_behavior_guidelines WHERE updated_by = $1`, e.admin); err != nil {
+		// An interview that another package starts between the two statements records the guideline again.
+		var err error
+		for range 5 {
+			_, _ = pool.Exec(bg, `UPDATE public.interviews SET behavior_guideline_id = NULL WHERE behavior_guideline_id IN (SELECT id FROM public.interview_behavior_guidelines WHERE updated_by = $1)`, e.admin)
+			if _, err = pool.Exec(bg, `DELETE FROM public.interview_behavior_guidelines WHERE updated_by = $1`, e.admin); err == nil {
+				break
+			}
+		}
+		if err != nil {
 			t.Errorf("cleanup guidelines: %v", err)
 		}
 		_, _ = pool.Exec(bg, `DELETE FROM public.users WHERE id = $1`, e.admin)

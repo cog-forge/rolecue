@@ -53,8 +53,15 @@ func newGuidelineAdmin(t *testing.T, ctx context.Context, pool *pgxpool.Pool, fo
 	}
 	t.Cleanup(func() {
 		bg := context.Background()
-		_, _ = pool.Exec(bg, `UPDATE public.interviews SET behavior_guideline_id = NULL WHERE behavior_guideline_id IN (SELECT id FROM public.interview_behavior_guidelines WHERE updated_by = $1)`, a.id)
-		if _, err := pool.Exec(bg, `DELETE FROM public.interview_behavior_guidelines WHERE updated_by = $1`, a.id); err != nil {
+		// An interview that another package starts between the two statements records the guideline again.
+		var err error
+		for range 5 {
+			_, _ = pool.Exec(bg, `UPDATE public.interviews SET behavior_guideline_id = NULL WHERE behavior_guideline_id IN (SELECT id FROM public.interview_behavior_guidelines WHERE updated_by = $1)`, a.id)
+			if _, err = pool.Exec(bg, `DELETE FROM public.interview_behavior_guidelines WHERE updated_by = $1`, a.id); err == nil {
+				break
+			}
+		}
+		if err != nil {
 			t.Errorf("cleanup guidelines: %v", err)
 		}
 		_, _ = pool.Exec(bg, `DELETE FROM public.users WHERE id = $1`, a.id)

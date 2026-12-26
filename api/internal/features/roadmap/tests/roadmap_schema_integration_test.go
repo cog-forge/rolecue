@@ -34,9 +34,6 @@ func TestProfileCreationCreatesExactlyOnePendingRoadmap(t *testing.T) {
 func TestProfileAndRoadmapAreOneTransaction(t *testing.T) {
 	e := newEnv(t)
 	owner := e.user(t, "candidate")
-	jdCount := e.count(t, `SELECT count(*) FROM job_descriptions`)
-	roadmapCount := e.count(t, `SELECT count(*) FROM roadmaps`)
-	profileCount := e.count(t, `SELECT count(*) FROM role_profiles WHERE candidate_id=$1`, owner)
 
 	// The same statement the repository runs, rolled back after the insert: neither row may survive.
 	tx, err := e.pool.Begin(e.ctx)
@@ -55,9 +52,10 @@ func TestProfileAndRoadmapAreOneTransaction(t *testing.T) {
 	if err = tx.Rollback(e.ctx); err != nil {
 		t.Fatal(err)
 	}
-	if e.count(t, `SELECT count(*) FROM roadmaps`) != roadmapCount ||
-		e.count(t, `SELECT count(*) FROM role_profiles WHERE candidate_id=$1`, owner) != profileCount ||
-		e.count(t, `SELECT count(*) FROM job_descriptions`) != jdCount {
+	// By id: other packages add rows to the same tables while this one runs.
+	if e.count(t, `SELECT count(*) FROM roadmaps WHERE role_profile_id=$1`, profile) != 0 ||
+		e.count(t, `SELECT count(*) FROM role_profiles WHERE id=$1`, profile) != 0 ||
+		e.count(t, `SELECT count(*) FROM job_descriptions WHERE id=$1`, jd) != 0 {
 		t.Fatal("a rolled back creation left a profile, roadmap or job description behind")
 	}
 }
