@@ -83,13 +83,13 @@ export function InterviewActivityChart({ overview }: { overview: Overview }) {
     <Card
       role="region"
       aria-labelledby="admin-interview-activity"
-      className="min-w-0 gap-0 p-0 xl:col-start-1 xl:col-end-9 xl:row-start-2"
+      className="min-w-0 gap-0 rounded-3xl p-0 xl:col-start-1 xl:col-end-9 xl:row-start-2"
     >
       <div className="flex flex-wrap items-start justify-between gap-4 px-4 pt-5 sm:px-6">
         <div className="space-y-1">
           <h2
             id="admin-interview-activity"
-            className="text-lg font-semibold tracking-tight"
+            className="text-xl leading-tight font-bold"
           >
             {t("title")}
           </h2>
@@ -101,7 +101,7 @@ export function InterviewActivityChart({ overview }: { overview: Overview }) {
           <div
             role="group"
             aria-label={t("mode")}
-            className="flex max-w-full flex-wrap gap-0.5 rounded-lg bg-muted p-1"
+            className="flex max-w-full flex-wrap gap-0.5 rounded-full bg-secondary p-1 dark:bg-muted"
           >
             {modes.map((value) => (
               <button
@@ -110,9 +110,9 @@ export function InterviewActivityChart({ overview }: { overview: Overview }) {
                 aria-pressed={mode === value}
                 onClick={() => setMode(value)}
                 className={cn(
-                  "min-h-11 cursor-pointer rounded-md px-2.5 text-xs font-medium outline-none transition-colors motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3",
+                  "min-h-11 cursor-pointer rounded-full px-3 text-sm font-semibold outline-none transition-colors motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3",
                   mode === value
-                    ? "bg-background text-brand-primary-ink shadow-xs"
+                    ? "bg-card text-brand-primary-ink shadow-xs"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >

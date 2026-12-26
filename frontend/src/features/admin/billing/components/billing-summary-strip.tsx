@@ -63,13 +63,7 @@ export function BillingSummaryStrip({
                   role="group"
                   aria-label={item?.label}
                   className={cn(
-                    "flex flex-col gap-1 border-t-4 border-border/70 p-4",
-                    [
-                      "border-t-emerald-500", // gate-ignore: semantic metric hue (UI-RULES §1b)
-                      "border-t-sky-500", // gate-ignore: semantic metric hue (UI-RULES §1b)
-                      "border-t-violet-500", // gate-ignore: semantic metric hue (UI-RULES §1b)
-                      "border-t-amber-500", // gate-ignore: semantic metric hue (UI-RULES §1b)
-                    ][index % 4],
+                    "flex flex-col gap-1 border-border/70 p-5 max-sm:not-first:border-t sm:max-lg:nth-[n+3]:border-t",
                     index > 0 && "lg:border-l",
                   )}
                 >
@@ -78,7 +72,7 @@ export function BillingSummaryStrip({
                       <dt className="text-sm text-muted-foreground">
                         {item.label}
                       </dt>
-                      <dd className="text-xl font-semibold whitespace-nowrap text-foreground tabular-nums">
+                      <dd className="font-heading text-2xl leading-tight font-bold whitespace-nowrap text-foreground tabular-nums">
                         {item.value}
                       </dd>
                       <dd className="text-xs text-muted-foreground">

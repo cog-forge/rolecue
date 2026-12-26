@@ -1,10 +1,9 @@
 import type { ReusableBankQuestionType } from "../schemas/reusable-bank-schema";
 
 export const DIFFICULTY_BADGE_CLASS: Record<string, string> = {
-  easy: "border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
-  medium:
-    "border-amber-500/30 bg-amber-500/12 text-amber-700 dark:text-amber-300",
-  hard: "border-rose-500/30 bg-rose-500/12 text-rose-700 dark:text-rose-300",
+  easy: "border-tone-mint/25 bg-tone-mint-soft text-tone-mint",
+  medium: "border-tone-sun/25 bg-tone-sun-soft text-tone-sun",
+  hard: "border-tone-rose/25 bg-tone-rose-soft text-tone-rose",
 };
 
 export type QuestionTypeMeta = {
@@ -18,44 +17,43 @@ export const QUESTION_TYPE_META: Record<string, QuestionTypeMeta> = {
   conceptual: {
     label: "Theory & Concepts",
     shortLabel: "Theory",
-    badgeClass:
-      "border-blue-500/35 bg-blue-500/12 text-blue-700 dark:border-blue-400/35 dark:bg-blue-400/15 dark:text-blue-300 font-medium",
-    barClass: "bg-blue-500 dark:bg-blue-400",
+    badgeClass: "border-tone-sky/25 bg-tone-sky-soft text-tone-sky font-medium",
+    barClass: "bg-chart-1",
   },
   practical: {
     label: "Practical & Hands-on",
     shortLabel: "Practical",
     badgeClass:
-      "border-teal-500/35 bg-teal-500/12 text-teal-700 dark:border-teal-400/35 dark:bg-teal-400/15 dark:text-teal-300 font-medium",
-    barClass: "bg-teal-500 dark:bg-teal-400",
+      "border-tone-teal/25 bg-tone-teal-soft text-tone-teal font-medium",
+    barClass: "bg-tone-teal",
   },
   debugging: {
     label: "Debugging & Incident",
     shortLabel: "Debugging",
     badgeClass:
-      "border-orange-500/35 bg-orange-500/12 text-orange-700 dark:border-orange-400/35 dark:bg-orange-400/15 dark:text-orange-300 font-medium",
-    barClass: "bg-orange-500 dark:bg-orange-400",
+      "border-tone-peach/25 bg-tone-peach-soft text-tone-peach font-medium",
+    barClass: "bg-chart-3",
   },
   problem_solving: {
     label: "Logic & Problem-Solving",
     shortLabel: "Logic",
     badgeClass:
-      "border-purple-500/35 bg-purple-500/12 text-purple-700 dark:border-purple-400/35 dark:bg-purple-400/15 dark:text-purple-300 font-medium",
-    barClass: "bg-purple-500 dark:bg-purple-400",
+      "border-tone-lilac/25 bg-tone-lilac-soft text-tone-lilac font-medium",
+    barClass: "bg-chart-4",
   },
   system_design: {
     label: "System Design",
     shortLabel: "System Design",
     badgeClass:
-      "border-indigo-500/35 bg-indigo-500/12 text-indigo-700 dark:border-indigo-400/35 dark:bg-indigo-400/15 dark:text-indigo-300 font-medium",
-    barClass: "bg-indigo-500 dark:bg-indigo-400",
+      "border-brand-primary/25 bg-brand-secondary text-brand-secondary-foreground font-medium",
+    barClass: "bg-brand-deep",
   },
   behavioral: {
     label: "Behavioral & Situational",
     shortLabel: "Behavioral",
     badgeClass:
-      "border-pink-500/35 bg-pink-500/12 text-pink-700 dark:border-pink-400/35 dark:bg-pink-400/15 dark:text-pink-300 font-medium",
-    barClass: "bg-pink-500 dark:bg-pink-400",
+      "border-tone-rose/25 bg-tone-rose-soft text-tone-rose font-medium",
+    barClass: "bg-chart-5",
   },
 };
 
@@ -122,51 +120,51 @@ export function inferQuestionTypeFromText(
 }
 
 export const TECH_TAG_BADGE_CLASS =
-  "border-sky-500/35 bg-sky-500/12 text-sky-700 dark:border-sky-400/35 dark:bg-sky-400/12 dark:text-sky-300 font-semibold";
+  "border-tone-sky/25 bg-tone-sky-soft text-tone-sky font-semibold";
 
 export const SCORING_GUIDE_BADGE_CLASS =
   "border-border/80 bg-muted/40 text-muted-foreground font-normal";
 
 export const SENIORITY_BADGE_CLASS =
-  "border-indigo-500/25 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300";
+  "border-brand-primary/25 bg-brand-secondary text-brand-secondary-foreground";
 
 export const READY_BADGE_CLASS =
-  "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-medium";
+  "border-tone-mint/25 bg-tone-mint-soft text-tone-mint font-medium";
 
 export const ATTENTION_BADGE_CLASS =
-  "border-amber-500/35 bg-amber-500/15 text-amber-700 dark:text-amber-300 font-medium";
+  "border-tone-sun/25 bg-tone-sun-soft text-tone-sun font-medium";
 
 const TOPIC_PALETTE = [
   {
     match: "/software-engineering",
-    pill: "border-indigo-500/35 bg-indigo-500/12 text-indigo-700 hover:bg-indigo-500/20 dark:border-indigo-400/35 dark:bg-indigo-400/15 dark:text-indigo-200",
-    dot: "bg-indigo-500 dark:bg-indigo-400",
+    pill: "border-brand-primary/25 bg-brand-secondary text-brand-secondary-foreground hover:bg-brand-primary/20",
+    dot: "bg-brand-deep",
   },
   {
     match: "/cloud-devops",
-    pill: "border-cyan-500/35 bg-cyan-500/12 text-cyan-800 hover:bg-cyan-500/20 dark:border-cyan-400/35 dark:bg-cyan-400/15 dark:text-cyan-200",
-    dot: "bg-cyan-500 dark:bg-cyan-400",
+    pill: "border-tone-teal/25 bg-tone-teal-soft text-tone-teal hover:bg-tone-teal/20",
+    dot: "bg-tone-teal",
   },
   {
     match: "/data-ai",
-    pill: "border-violet-500/35 bg-violet-500/12 text-violet-800 hover:bg-violet-500/20 dark:border-violet-400/35 dark:bg-violet-400/15 dark:text-violet-200",
-    dot: "bg-violet-500 dark:bg-violet-400",
+    pill: "border-tone-lilac/25 bg-tone-lilac-soft text-tone-lilac hover:bg-tone-lilac/20",
+    dot: "bg-chart-4",
   },
   {
     match: "/qa",
-    pill: "border-amber-500/35 bg-amber-500/12 text-amber-800 hover:bg-amber-500/20 dark:border-amber-400/35 dark:bg-amber-400/15 dark:text-amber-200",
-    dot: "bg-amber-500 dark:bg-amber-400",
+    pill: "border-tone-sun/25 bg-tone-sun-soft text-tone-sun hover:bg-tone-sun/20",
+    dot: "bg-chart-3",
   },
   {
     match: "/soft-skills",
-    pill: "border-pink-500/35 bg-pink-500/12 text-pink-800 hover:bg-pink-500/20 dark:border-pink-400/35 dark:bg-pink-400/15 dark:text-pink-200",
-    dot: "bg-pink-500 dark:bg-pink-400",
+    pill: "border-tone-rose/25 bg-tone-rose-soft text-tone-rose hover:bg-tone-rose/20",
+    dot: "bg-chart-5",
   },
 ] as const;
 
 const FALLBACK_TOPIC_PILL =
-  "border-teal-500/35 bg-teal-500/12 text-teal-800 hover:bg-teal-500/20 dark:border-teal-400/35 dark:bg-teal-400/15 dark:text-teal-200";
-const FALLBACK_TOPIC_DOT = "bg-teal-500 dark:bg-teal-400";
+  "border-tone-teal/25 bg-tone-teal-soft text-tone-teal hover:bg-tone-teal/20";
+const FALLBACK_TOPIC_DOT = "bg-tone-teal";
 
 export function topicPillClass(path: string | null | undefined): string {
   if (!path) {

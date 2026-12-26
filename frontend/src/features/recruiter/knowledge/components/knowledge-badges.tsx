@@ -12,9 +12,9 @@ import { cn } from "@/lib/utils";
 import type { DocumentStatus } from "../schemas/knowledge-schema";
 
 const statusTone: Record<DocumentStatus, string> = {
-  processing: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-  review: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-  active: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+  processing: "bg-tone-sky-soft text-tone-sky",
+  review: "bg-tone-sun-soft text-tone-sun",
+  active: "bg-tone-mint-soft text-tone-mint",
   failed: "bg-destructive/10 text-destructive",
 };
 const statusIcon = {
@@ -50,9 +50,9 @@ export function StatusBadge({ status }: { status: DocumentStatus }) {
 }
 
 const sourceTone = {
-  grounded: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  general: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-  fixed: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+  grounded: "bg-tone-mint-soft text-tone-mint",
+  general: "bg-tone-sky-soft text-tone-sky",
+  fixed: "bg-tone-sun-soft text-tone-sun",
 } as const;
 
 // Where a reply came from: the posting's documents, a general practice answer, or the fixed line.

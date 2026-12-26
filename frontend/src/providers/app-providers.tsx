@@ -1,6 +1,6 @@
 "use client";
 import { QueryProvider } from "./query-provider";
-import { GooeyToaster } from "goey-toast";
+import { GooeyToaster } from "@/components/ui/goey-toaster";
 import { MotionConfig, useReducedMotion } from "motion/react";
 import { WorkspacePreferencesProvider } from "./workspace-provider";
 export function AppProviders({ children }: { children: React.ReactNode }) {
@@ -10,16 +10,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       <QueryProvider>
         <WorkspacePreferencesProvider>
           {children}
-          <GooeyToaster
-            position="bottom-right"
-            theme="dark"
-            preset="smooth"
-            spring={!reducedMotion}
-            duration={5000}
-            closeButton
-            showTimestamp={false}
-            visibleToasts={3}
-          />
+          <GooeyToaster spring={!reducedMotion} />
         </WorkspacePreferencesProvider>
       </QueryProvider>
     </MotionConfig>

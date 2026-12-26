@@ -63,7 +63,7 @@ export function CloseIntakeDialog({
         </DialogHeader>
         {capacity && isFunded && capacity.interview_slot !== null && (
           <div
-            className="space-y-3 rounded-xl border border-border/80 bg-muted/35 p-4 text-sm"
+            className="space-y-3 rounded-xl bg-muted p-4 text-sm"
             aria-label={t("summaryLabel")}
           >
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5">
@@ -113,7 +113,7 @@ export function CloseIntakeDialog({
                 <dt className="text-xs text-muted-foreground">
                   {t("refundableLabel")}
                 </dt>
-                <dd className="font-semibold text-emerald-700 tabular-nums dark:text-emerald-300">
+                <dd className="font-semibold text-tone-mint tabular-nums">
                   {fmt.coins(refundableCoins)}
                 </dd>
               </div>

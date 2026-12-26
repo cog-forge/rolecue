@@ -10,7 +10,7 @@ import { AlertCircle, LoaderCircle, MailCheck } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { useShakeInvalidFields } from "../hooks/use-shake-invalid-fields";
 import {
   createForgotPasswordSchema,
@@ -61,7 +61,7 @@ export function ForgotPasswordForm() {
     <div className="w-full">
       <header className="mb-6 text-center">
         <RoleCueMark className="mx-auto size-28 object-contain" priority />
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
+        <h1 className="mt-2 text-3xl leading-tight font-extrabold text-foreground">
           {t("title")}
         </h1>
         <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
@@ -72,7 +72,7 @@ export function ForgotPasswordForm() {
         <div
           role="status"
           aria-live="polite"
-          className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card p-5 text-center text-sm leading-6 text-muted-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200"
+          className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card p-5 text-center text-sm leading-6 text-muted-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-(--duration-fast)"
         >
           <span
             className="flex size-10 items-center justify-center rounded-xl bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)"
@@ -94,7 +94,7 @@ export function ForgotPasswordForm() {
           >
             <label
               htmlFor="forgot-email"
-              className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+              className="block text-xs font-semibold text-muted-foreground"
             >
               {t("email")}
             </label>
@@ -122,7 +122,7 @@ export function ForgotPasswordForm() {
           {requestError && (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/5 p-3 text-sm text-destructive"
+              className="flex items-start gap-2.5 rounded-xl bg-tone-rose-soft p-3 text-sm text-destructive"
             >
               <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
               <p>{requestError}</p>
@@ -132,7 +132,7 @@ export function ForgotPasswordForm() {
             type="submit"
             disabled={isSubmitting}
             aria-busy={isSubmitting}
-            className="h-11 w-full rounded-xl sm:h-12"
+            className="h-11 w-full sm:h-12"
           >
             {isSubmitting && (
               <LoaderCircle className="animate-spin" aria-hidden />

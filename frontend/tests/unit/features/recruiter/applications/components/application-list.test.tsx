@@ -287,7 +287,7 @@ describe("ApplicationList", () => {
     );
   });
 
-  it("searches as the Recruiter types, and clears the search with one button", async () => {
+  it("searches as the Recruiter types", async () => {
     serve(page([application(1)]));
     mount();
     await rows();
@@ -305,8 +305,20 @@ describe("ApplicationList", () => {
         "/recruiter/applications?q=linh",
       ),
     );
-    fireEvent.click(within(form).getByRole("button", { name: "Clear search" }));
-    expect(input).toHaveValue("");
+    push.mockRestore();
+  });
+
+  it("offers one button that takes every filter off", async () => {
+    serve(page([application(1)]));
+    mount(
+      {},
+      { ...defaultApplicationFilters, status: "approved", search: "linh" },
+    );
+    await rows();
+    const push = vi
+      .spyOn(window.history, "pushState")
+      .mockImplementation(() => {});
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(push).toHaveBeenLastCalledWith(null, "", "/recruiter/applications");
     push.mockRestore();
   });
@@ -315,15 +327,15 @@ describe("ApplicationList", () => {
     serve(page([application(1)]));
     mount({}, { ...defaultApplicationFilters, status: "approved" });
     await rows();
-    const tabs = screen.getByRole("tablist", { name: "Status" });
-    expect(within(tabs).getByRole("tab", { selected: true })).toHaveTextContent(
-      "Approved",
-    );
+    const statuses = screen.getByRole("radiogroup", { name: "Status" });
+    expect(
+      within(statuses).getByRole("radio", { checked: true }),
+    ).toHaveTextContent("Approved");
     const push = vi
       .spyOn(window.history, "pushState")
       .mockImplementation(() => {});
     fireEvent.click(
-      within(tabs).getByRole("tab", { name: "Interview eligible" }),
+      within(statuses).getByRole("radio", { name: "Interview eligible" }),
     );
     expect(push).toHaveBeenCalledWith(
       null,

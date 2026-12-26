@@ -87,7 +87,7 @@ export function MorphButton({
       transition={phase === "error" && !reduce ? { duration: 0.28 } : spring}
       className={cn(
         buttonVariants({ variant, size }),
-        "h-auto min-h-11 gap-2 overflow-hidden rounded-2xl px-4 py-2 whitespace-normal",
+        "h-auto min-h-11 gap-2 overflow-hidden rounded-full px-5 py-2 whitespace-normal",
         // The spring below does the press and hover; switch off the shared CSS version so they do not stack.
         "motion-safe:hover:not-disabled:scale-100 motion-safe:active:not-aria-[haspopup]:scale-100",
         className,
@@ -121,7 +121,7 @@ export function MorphButton({
           {Trailing && phase === "idle" && (
             <span
               aria-hidden="true"
-              className="inline-flex w-0 -translate-x-1 overflow-hidden opacity-0 transition-[width,opacity,transform] duration-200 ease-(--ease-smooth-out) group-hover/button:w-4 group-hover/button:translate-x-0 group-hover/button:opacity-100 group-focus-visible/button:w-4 group-focus-visible/button:translate-x-0 group-focus-visible/button:opacity-100 motion-reduce:transition-none"
+              className="inline-flex w-0 -translate-x-1 overflow-hidden opacity-0 transition-[width,opacity,transform] duration-(--duration-fast) ease-(--ease-smooth-out) group-hover/button:w-4 group-hover/button:translate-x-0 group-hover/button:opacity-100 group-focus-visible/button:w-4 group-focus-visible/button:translate-x-0 group-focus-visible/button:opacity-100 motion-reduce:transition-none"
             >
               <Trailing className="size-4 shrink-0" />
             </span>

@@ -77,6 +77,14 @@ const filterFields = {
   interview_id: "Interview ID",
 } as const;
 
+const ALL_OPTIONS = "__all__";
+
+function facetOptions(keys: string[] | undefined, current: string) {
+  const options = new Set((keys ?? []).filter(Boolean));
+  if (current) options.add(current);
+  return [...options].sort((a, b) => a.localeCompare(b));
+}
+
 export function presetRange(
   period: Exclude<Period, "custom">,
   now = new Date(),
@@ -152,6 +160,14 @@ export function Analysis({
   const summaryQuery = useQuery(aiCosts.summary(filter));
   const breakdown = useQuery(aiCosts.breakdown(filter, group));
   const calls = useQuery(aiCosts.calls(filter, page));
+  // Provider, model and task are picked from what was actually called in the
+  // chosen period, so nobody has to guess the exact names.
+  const facetRange = { from: filter.from, to: filter.to };
+  const facets = {
+    provider: useQuery(aiCosts.breakdown(facetRange, "provider")),
+    model: useQuery(aiCosts.breakdown(facetRange, "model")),
+    task: useQuery(aiCosts.breakdown(facetRange, "task")),
+  };
   const summary = summaryQuery.data;
   const csv = useMutation({ mutationFn: exportCosts });
 
@@ -298,17 +314,47 @@ export function Analysis({
                   <Label htmlFor={fieldPrefix + field}>
                     {filterFields[field]}
                   </Label>
-                  <Input
-                    id={fieldPrefix + field}
-                    className="min-h-11 w-full"
-                    value={draft[field]}
-                    placeholder={
-                      field === "interview_id" ? "Any interview" : "All"
-                    }
-                    onChange={(event) =>
-                      setDraft({ ...draft, [field]: event.target.value })
-                    }
-                  />
+                  {field !== "interview_id" ? (
+                    <Select
+                      value={draft[field] || ALL_OPTIONS}
+                      onValueChange={(value) =>
+                        setDraft({
+                          ...draft,
+                          [field]: value === ALL_OPTIONS ? "" : value,
+                        })
+                      }
+                    >
+                      <SelectTrigger
+                        id={fieldPrefix + field}
+                        className="min-h-11 w-full"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={ALL_OPTIONS}>All</SelectItem>
+                        {facetOptions(
+                          facets[field].data?.rows.map((row) => row.key),
+                          draft[field],
+                        ).map((option) => (
+                          <SelectItem key={option} value={option}>
+                            {option}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <Input
+                      id={fieldPrefix + field}
+                      className="min-h-11 w-full"
+                      value={draft[field]}
+                      placeholder={
+                        field === "interview_id" ? "Any interview" : "All"
+                      }
+                      onChange={(event) =>
+                        setDraft({ ...draft, [field]: event.target.value })
+                      }
+                    />
+                  )}
                 </div>
               ),
             )}

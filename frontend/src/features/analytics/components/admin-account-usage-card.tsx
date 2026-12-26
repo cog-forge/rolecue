@@ -20,7 +20,7 @@ export function AdminAccountUsageCard({ userId }: AdminAccountUsageCardProps) {
 
   if (isLoading) {
     return (
-      <div className="rounded-xl border bg-card p-5">
+      <div className="rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
         <div className="h-5 w-44 animate-pulse rounded bg-muted" />
         <div className="mt-4 grid gap-3 sm:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
@@ -41,18 +41,18 @@ export function AdminAccountUsageCard({ userId }: AdminAccountUsageCardProps) {
     !Array.isArray(data.by_task)
   ) {
     return (
-      <div className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
+      <div className="rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5 text-sm text-muted-foreground">
         Could not load account usage telemetry.
       </div>
     );
   }
 
   return (
-    <div className="space-y-5 rounded-xl border bg-card p-5">
+    <div className="space-y-5 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Activity className="size-4 text-primary" aria-hidden />
-          <h3 className="text-lg font-semibold">
+          <h3 className="text-lg font-bold">
             Per-Account Usage &amp; AI Cost Attribution
           </h3>
           <Badge variant="outline" className="capitalize">
@@ -75,51 +75,51 @@ export function AdminAccountUsageCard({ userId }: AdminAccountUsageCardProps) {
 
       {/* Financial & AI Cost KPIs */}
       <div className="grid gap-3 sm:grid-cols-4">
-        <div className="rounded-lg border bg-muted/25 p-3.5">
-          <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
-            <DollarSign className="size-3.5 text-emerald-500" aria-hidden />
+        <div className="rounded-xl bg-muted p-3.5">
+          <p className="flex items-center gap-1 text-xs text-muted-foreground">
+            <DollarSign className="size-3.5 text-tone-mint" aria-hidden />
             Billed AI Cost ({windowDays}d)
           </p>
-          <p className="mt-1 text-lg font-bold tabular-nums">
+          <p className="mt-1 text-xl font-heading font-bold tabular-nums">
             ${Number(data.billed_cost_usd_in_window || 0).toFixed(4)}
           </p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             All-time: ${Number(data.all_time_billed_cost_usd || 0).toFixed(4)}
             {(data.unpriced_calls_in_window ?? 0) > 0 && (
-              <span className="text-amber-600 dark:text-amber-400">
+              <span className="text-tone-sun">
                 {" "}
                 · {data.unpriced_calls_in_window} unpriced ({windowDays}d)
               </span>
             )}
           </p>
         </div>
-        <div className="rounded-lg border bg-muted/25 p-3.5">
-          <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
-            <Cpu className="size-3.5 text-sky-500" aria-hidden />
+        <div className="rounded-xl bg-muted p-3.5">
+          <p className="flex items-center gap-1 text-xs text-muted-foreground">
+            <Cpu className="size-3.5 text-tone-sky" aria-hidden />
             AI Calls ({windowDays}d)
           </p>
-          <p className="mt-1 text-lg font-bold tabular-nums">
+          <p className="mt-1 text-xl font-heading font-bold tabular-nums">
             {data.billed_calls_in_window} billed
           </p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {data.actor_calls_in_window} triggered by user
           </p>
         </div>
-        <div className="rounded-lg border bg-muted/25 p-3.5">
-          <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
-            <Coins className="size-3.5 text-amber-500" aria-hidden />
+        <div className="rounded-xl bg-muted p-3.5">
+          <p className="flex items-center gap-1 text-xs text-muted-foreground">
+            <Coins className="size-3.5 text-tone-sun" aria-hidden />
             Coins Spent ({windowDays}d)
           </p>
-          <p className="mt-1 text-lg font-bold tabular-nums">
+          <p className="mt-1 text-xl font-heading font-bold tabular-nums">
             {data.coins_spent_in_window}
           </p>
         </div>
-        <div className="rounded-lg border bg-muted/25 p-3.5">
-          <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
-            <Coins className="size-3.5 text-emerald-500" aria-hidden />
+        <div className="rounded-xl bg-muted p-3.5">
+          <p className="flex items-center gap-1 text-xs text-muted-foreground">
+            <Coins className="size-3.5 text-tone-mint" aria-hidden />
             Coins Deposited ({windowDays}d)
           </p>
-          <p className="mt-1 text-lg font-bold tabular-nums">
+          <p className="mt-1 text-xl font-heading font-bold tabular-nums">
             {data.coins_deposited_in_window}
           </p>
         </div>

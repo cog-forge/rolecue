@@ -1,16 +1,13 @@
 {
   "dashboard": {
     "heading": "Dashboard",
-    "description": "See your practice progress and the next steps in your job search.",
     "retry": "Try again",
     "applications": {
       "title": "Applications",
       "loading": "Loading your applications…",
       "error": "We couldn't load your applications.",
-      "empty": "You haven't applied to any postings yet.",
       "browse": "Browse the Job Board",
       "count": "{count, plural, one {{countText} application} other {{countText} applications}}",
-      "next": "Next step: start the interview for <name>{title}</name>.",
       "view": "View all applications",
       "status": {
         "pending": "Awaiting CV review",
@@ -25,9 +22,7 @@
       "title": "Practice activity",
       "loading": "Loading your practice activity…",
       "error": "We couldn't load your practice activity.",
-      "empty": "No practice sessions yet. Start one to see your feedback here.",
       "start": "Start a practice interview",
-      "count": "{count, plural, one {{countText} session} other {{countText} sessions}}",
       "view": "View history",
       "status": {
         "in_progress": "In progress",
@@ -39,18 +34,14 @@
       "scoreWithheld": "No overall score",
       "emptyTitle": "No practice sessions yet",
       "startFirst": "Start first session",
-      "recent": "Latest sessions",
       "partial": "Partial score"
     },
     "profiles": {
       "title": "Role Profiles",
       "loading": "Loading your Role Profiles…",
       "error": "We couldn't load your Role Profiles.",
-      "empty": "You haven't added a Role Profile yet. Add one to shape your practice interviews.",
       "add": "Add a Role Profile",
       "count": "{count, plural, one {{countText} Role Profile} other {{countText} Role Profiles}}",
-      "next": "Next step: {status} for <name>{title}</name>.",
-      "ready": "Your Role Profiles are ready for practice.",
       "manage": "Manage Role Profiles",
       "status": {
         "draft": "Draft",
@@ -67,26 +58,20 @@
       "loading": "Loading your practice progress…",
       "error": "We couldn't load your practice progress.",
       "latest": "Latest complete score",
-      "noScore": "Complete a practice session to see your score.",
       "sessions": "Practice sessions",
       "best": "Best score shown",
       "score": "Score",
       "chartLabel": "Complete practice scores over recent sessions",
-      "scope": "{count, plural, one {Your latest session} other {Your latest # sessions}}",
       "viewValues": "View scores",
       "emptyTitle": "No complete scores yet",
-      "empty": "Complete a practice interview to see your scores over time.",
-      "startPractice": "Start practice",
-      "explanation": "Complete practice scores only. Gaps are sessions without a complete score. Different roles and rubrics may assess different skills."
+      "startPractice": "Start practice"
     },
     "focus": {
       "title": "What to work on",
       "loading": "Loading your latest feedback…",
       "error": "We couldn't load your latest feedback.",
       "emptyTitle": "Feedback after your first practice",
-      "empty": "Your latest feedback will show which skills to focus on next.",
       "startPractice": "Start practice",
-      "description": "The lowest assessed metrics in your latest practice report.",
       "view": "Read feedback",
       "unassessedTitle": "No assessed metrics in this report",
       "unassessed": "Open the report to check the session details. Unassessed skills are not zero scores."
@@ -100,8 +85,6 @@
       "practiceLabel": "Keep practising",
       "practiceTitle": "Practise for your target role",
       "practiceDescription": "Choose a Role Profile and rehearse the technical skills the role calls for.",
-      "invitedDescription": "Review the application and complete your interview before the deadline.",
-      "ongoingDescription": "Open the session details to check its current status.",
       "deadline": "Complete by {date}",
       "openApplication": "Review application",
       "openSession": "Check session",
@@ -111,9 +94,7 @@
     "loadingCard": "Loading {title}…"
   },
   "history": {
-    "eyebrow": "Practice",
     "heading": "Interview history",
-    "description": "Your past interviews, newest first. Open one to see its report.",
     "loading": "Loading your interview history…",
     "denied": "You don't have access to interview history",
     "checking": "Checking your account access… If this stays, sign in again with a candidate account.",
@@ -170,7 +151,6 @@
   },
   "interviewHub": {
     "title": "Interviews",
-    "description": "Start a practice interview, pick up where you left off, or review recent sessions.",
     "newInterview": "New interview",
     "retry": "Try again",
     "resume": {
@@ -219,7 +199,6 @@
   "jobBoard": {
     "board": {
       "title": "Job Board",
-      "description": "Explore reviewed job postings that are accepting applications.",
       "loading": "Loading open job postings…",
       "deniedTitle": "You don't have access to the Job Board",
       "accessChecking": "Checking your account access… If this stays, sign in again with a candidate account.",
@@ -285,8 +264,7 @@
         "salary_desc": "Highest salary"
       },
       "tooLong": "Keep this to {max} characters or fewer.",
-      "submit": "Search",
-      "clear": "Clear filters"
+      "count": "{count, plural, one {# job} other {# jobs}}"
     },
     "detail": {
       "invalidTitle": "This link isn't valid",
@@ -323,7 +301,8 @@
       "description": "Job description",
       "noDescription": "The recruiter hasn't added a job description.",
       "showFull": "Show the full description",
-      "showLess": "Show less"
+      "showLess": "Show less",
+      "postedBy": "Posted by {name}"
     },
     "level": {
       "intern": "Intern",
@@ -520,6 +499,15 @@
         "color": "Give every range a colour.",
         "end": "The last range must end at 100%."
       }
+    },
+    "delta": {
+      "title": "Since your earlier sessions",
+      "more": "See your goal",
+      "score": "Score",
+      "thinking": "Thinking time",
+      "week": "Sessions this week",
+      "points": "{value} points",
+      "seconds": "{value} s"
     }
   },
   "interviewRoom": {
@@ -849,9 +837,7 @@
   },
   "avatars": {
     "inventory": {
-      "eyebrow": "Your interviewers, your way",
       "title": "Personal Avatar Studio",
-      "intro": "Create 3D avatars from your photos, give each one a personality, and keep them in your private inventory.",
       "buySlots": "Buy slots",
       "createAvatar": "Create avatar",
       "uploadVrm": "Upload VRM",
@@ -1026,16 +1012,11 @@
       "ariaLabel": "Role Profile progress",
       "input": "Add JD",
       "review": "Review role",
-      "confirmed": "Confirmed",
-      "complete": ", complete",
-      "current": ", current step",
-      "upcoming": ", upcoming"
+      "confirmed": "Confirmed"
     },
     "library": {
       "heading": "Role Profiles",
-      "description": "Save job descriptions, review their requirements, and choose a role for your next practice interview. Your profiles are private.",
       "add": "Add Role Profile",
-      "saved": "Saved profiles",
       "summary": "{total, plural, one {# Role Profile} other {# Role Profiles}}",
       "matches": "{total, plural, one {# matching profile} other {# matching profiles}}",
       "loading": "Loading Role Profiles",
@@ -1077,7 +1058,6 @@
     "entry": {
       "back": "Role Profiles",
       "heading": "Bring the role into the room.",
-      "description": "Start with a job description. We'll extract the role context, and you stay in control of the review.",
       "sourceLabel": "Job description source",
       "textTab": "Paste text",
       "pdfTab": "Upload PDF",
@@ -1105,10 +1085,7 @@
         }
       },
       "next": {
-        "title": "What happens next",
-        "save": "We save your JD text or original PDF privately.",
-        "extract": "AI extracts requirements and expected proficiency.",
-        "review": "You review and confirm the role context."
+        "title": "What happens next"
       }
     },
     "upload": {
@@ -1134,7 +1111,6 @@
       "retry": "Try again",
       "backToLibrary": "Back to Role Profiles",
       "back": "Role Profiles",
-      "refresh": "Refresh status",
       "title": {
         "review": "Confirm the role before you practice.",
         "analysis": "Let’s find the role’s focus.",
@@ -1169,7 +1145,6 @@
       "chooseLevel": "Choose a level",
       "seniorityRequired": "Select a seniority level before confirming.",
       "requirementsTitle": "Technical requirements",
-      "requirementsHelp": "Set the expected proficiency for each requirement.",
       "addRequirement": "Add requirement",
       "maxRequirements": "Maximum of 200 requirements reached.",
       "noteLabel": "Make the practice your own.",
@@ -1206,7 +1181,6 @@
     },
     "summary": {
       "requirementsTitle": "Technical requirements",
-      "requirementsHelp": "The requirements and proficiency saved for this role.",
       "proficiencyLabel": "Proficiency for {name}",
       "sourceLabel": "From the JD — requirement {number}",
       "fromJd": "From the JD",
@@ -1236,7 +1210,6 @@
       "adminAlertTitle": "Administrator Accounts Do Not Have a Personal Wallet",
       "adminAlertBody": "Platform payment audits and revenue monitoring are governed under the Administrator Finance portal.",
       "title": "Transaction history",
-      "description": "Track coin top-ups, spending, refunds and marketplace trades.",
       "balanceGroup": "Coin balance",
       "balance": "Available balance",
       "balanceUnavailable": "Unavailable",
@@ -1247,10 +1220,8 @@
       "refreshAria": "Refresh transaction history",
       "refresh": "Refresh",
       "refreshing": "Refreshing…",
-      "filterScope": "Filters apply to the transactions on this page.",
-      "filterLabel": "Filter transactions on this page",
+      "filterLabel": "Filter transactions",
       "currentPageOnly": "Current page only",
-      "pageSummary": "Page {page} of {pages} ({total} total)",
       "showAllOnPage": "Show all on this page",
       "tabs": {
         "all": "All Transactions",
@@ -1298,7 +1269,6 @@
       "coinsAriaPending": "{coins} Coins pending",
       "whenPaid": "when paid",
       "notPosted": "Not posted",
-      "showing": "Showing {shown} of {total} transactions on this page.",
       "pagesLabel": "Transaction pages",
       "csv": {
         "export": "Export CSV",
@@ -1313,7 +1283,10 @@
       },
       "trade": "Trade",
       "tradeSpent": "Marketplace purchase · spent",
-      "tradeReceived": "Marketplace sale · received"
+      "tradeReceived": "Marketplace sale · received",
+      "type": "Type",
+      "transactionId": "Transaction ID",
+      "count": "{count, plural, one {# transaction} other {# transactions}}"
     },
     "describe": {
       "pack": "{name} pack",
@@ -1444,9 +1417,7 @@
       "notFoundBody": "It may have been removed, or it isn't yours.",
       "errorTitle": "We couldn't load this application",
       "errorBody": "Please try again in a moment.",
-      "eyebrow": "Application",
       "facts": {
-        "status": "Status",
         "submitted": "Submitted",
         "deadline": "Interview deadline",
         "result": "Interview result",
@@ -1469,7 +1440,7 @@
         "inProgress": "In progress"
       },
       "resumeNote": "Pick up where you left off. Resuming uses no new interview slot.",
-      "startNote": "Free for you. Complete it before the deadline.",
+      "startNote": "Free for you.",
       "endReason": {
         "completed": "Every question answered",
         "left": "You left early",
@@ -1484,18 +1455,9 @@
       }
     },
     "hiringSteps": {
-      "review": {
-        "title": "The recruiter reviews your CV",
-        "detail": "No interview starts until your CV is approved."
-      },
-      "interview": {
-        "title": "Complete the AI interview within 24 hours",
-        "detail": "If your CV is approved, the interview opens in My Applications. It is free for you."
-      },
-      "decision": {
-        "title": "The recruiter makes the final decision",
-        "detail": "Your application shows the outcome once they decide."
-      },
+      "review": "The recruiter reviews your CV",
+      "interview": "If approved, you have 24 hours for the AI interview, free",
+      "decision": "The recruiter decides",
       "current": " (current step)"
     },
     "apply": {
@@ -1504,9 +1466,7 @@
       "keepBrowsing": "Keep browsing",
       "viewMine": "View my application",
       "title": "Apply for {title}",
-      "description": "The recruiter reviews your CV first; no interview starts from this step.",
-      "descriptionWhere": "{where}. The recruiter reviews your CV first; no interview starts from this step.",
-      "terms": "You can apply to each job once and cannot withdraw afterwards. The recruiter who owns this job posting sees your CV. If they approve it, you have 24 hours to take the interview."
+      "terms": "The recruiter sees your CV. You can apply once and can't withdraw. If your CV is approved, you have 24 hours for the interview."
     },
     "cvForm": {
       "errors": {
@@ -1554,22 +1514,22 @@
       }
     },
     "filters": {
-      "button": "Filter",
       "sortLabel": "Sort applications",
-      "remove": "Remove the {name} filter",
-      "clearAll": "Clear all",
       "sort": {
         "recent": "Newest first",
         "oldest": "Oldest first",
         "updated_desc": "Recently updated",
         "updated_asc": "Least recently updated"
-      }
+      },
+      "label": "Filter applications",
+      "status": "Status",
+      "showAll": "Show all applications",
+      "count": "{count, plural, one {# application} other {# applications}}"
     }
   },
   "avatarUpload": {
     "back": "Back to your avatars",
     "title": "Upload your own avatar",
-    "intro": "Bring a ready-made VRM model. Look at it in 3D first, name it, and use it as your interviewer in practice interviews.",
     "dropHere": "Drop your VRM file here",
     "hint": "A .vrm file, VRM 1.0, up to {max} MB.",
     "choose": "Choose a VRM file",
@@ -1651,9 +1611,7 @@
   "avatarStudio": {
     "header": {
       "back": "Personal Avatar Studio",
-      "eyebrow": "Your interviewer, your way",
       "title": "Create an avatar",
-      "intro": "A familiar face for your next interview. Add a personality, create the look in Avaturn, and make it part of your practice.",
       "slotsChecking": "Checking avatar slots…",
       "slotsFailed": "Couldn't check your avatar slots.",
       "slotsUsed": "{used} of {capacity} avatar slots used",
@@ -1743,10 +1701,7 @@
       "save": {
         "title": "Save",
         "description": "Your personal avatar"
-      },
-      "complete": ", complete",
-      "current": ", current step",
-      "upcoming": ", upcoming"
+      }
     },
     "photoGuide": {
       "label": "Photo preparation guide",
@@ -1820,10 +1775,8 @@
     "roleProfile": {
       "title": "Choose a Role Profile",
       "loading": {
-        "description": "Checking your saved Role Profiles…",
         "status": "Loading your Role Profiles…"
       },
-      "intro": "Your interview is built from a confirmed Role Profile.",
       "loadFailed": "We couldn't complete that step. Please try again.",
       "confirmFirst": {
         "title": "Confirm this role first.",
@@ -1860,7 +1813,6 @@
     },
     "interviewer": {
       "title": "Choose your interviewer",
-      "description": "Pick who interviews you, how they sound and the room you sit in. Your choices are saved as you go.",
       "needProfile": {
         "title": "Choose your Role Profile first.",
         "description": "Pick the confirmed role you want to practise for, then choose your interviewer.",
@@ -1933,7 +1885,6 @@
       "practice": {
         "resumeTitle": "Resume your interview",
         "startTitle": "Get ready to start",
-        "description": "Review your interview details and make sure your microphone works.",
         "confirm": "Confirm this Role Profile before starting.",
         "notFound": "We couldn't find this Role Profile. Choose another one.",
         "openProfile": "Open Role Profile",
@@ -1962,7 +1913,6 @@
         "context": "Recruitment interview",
         "resumeTitle": "Resume your interview",
         "startTitle": "Get ready for your interview",
-        "description": "Check your microphone before you start. The company reviews this interview.",
         "back": "Back to application",
         "loading": "Loading your application…",
         "notFound": "We couldn't find this application.",
@@ -2180,18 +2130,15 @@
     "loadFailed": "Your roadmap could not be loaded. Please try again.",
     "progress": "{count} of {total} topics achieved",
     "progressLabel": "Share of topics achieved",
-    "progressMeaning": "Progress measures topics achieved. Scores measure the quality of your answers.",
     "mapTitle": "Your practice, topic by topic",
-    "mapDescription": "Bars show average scores. Build a full question window to reach the target.",
     "target": "Target · {threshold}/100",
     "selectTopic": "View topic: {title}",
     "notEvaluated": "Not evaluated yet",
     "score": "{score}/100",
     "average": "Average {score}/100",
-    "evidence": "{count}/{total} different questions",
-    "provisional": "Provisional score · more questions needed",
+    "evidence": "{count}/{total} questions",
+    "provisional": "Provisional",
     "belowThreshold": "Just below {threshold} before rounding. Not yet achieved.",
-    "unlocked": "Choose any topic. The order is a guide; every topic is available.",
     "topicDetails": "Selected topic details",
     "topic": "Topic",
     "lastEvaluated": "Last evaluated: {when}",
@@ -2253,7 +2200,6 @@
     "preparingQuestions": "Preparing questions for your topic. This may take a few minutes. Please keep this page open.",
     "loadingResult": "Checking which topics received results…",
     "resultTitle": "Your roadmap after this session",
-    "resultDescription": "These topics received evidence from this session. The scores below reflect their current question windows, including other sessions.",
     "resultUnavailable": "This profile does not have a ready roadmap yet. Your practice report remains available.",
     "noSessionEvidence": "No answers from this session have been linked to topic history yet. Topics without evidence keep their existing status.",
     "resultFailed": "We could not check topic history. No topic update is being assumed.",
@@ -2268,9 +2214,7 @@
     }
   },
   "roadmapOverview": {
-    "eyebrow": "Your practice",
     "heading": "Learning roadmaps",
-    "intro": "See where you stand, choose a topic, and continue practicing for each role.",
     "createProfile": "Create a role profile",
     "loading": "Loading roadmaps…",
     "loadFailed": "Your roadmaps could not be loaded. Please try again.",
@@ -2279,19 +2223,16 @@
     "emptyDescription": "Create and confirm a role profile to prepare a roadmap tailored to your interview goals.",
     "continueTitle": "Continue practicing",
     "libraryTitle": "All roadmaps",
-    "byProfile": "By role profile",
     "loadingSuggestion": "Finding your next practice topic…",
     "noReadyTitle": "Your next practice is taking shape",
     "noReadyDescription": "Review your role profiles or open a roadmap below to check its preparation status.",
     "openProfiles": "Manage role profiles",
     "keepPracticing": "Keep your skills fresh",
     "completedHint": "You have achieved every topic in this roadmap. You can keep practicing with the same role profile.",
-    "moreEvidence": "Practice a few more different questions to build enough evidence for this topic.",
-    "focusHint": "Continue with this topic, or practice across the whole role.",
     "viewRoadmap": "View roadmap",
     "viewStatus": "View status",
     "reviewProfile": "Review profile",
-    "needsConfirmation": "Confirm this role profile to prepare its roadmap.",
+    "needsConfirmation": "Not confirmed yet",
     "progress": "{count} of {total} topics achieved",
     "progressLabel": "Progress for {title}",
     "unavailableProgress": "Not available yet",
@@ -2313,9 +2254,66 @@
       "action": "Preview topics",
       "toggle": "Preview topics for {title}",
       "heading": "Your topics at a glance",
-      "hint": "Select a topic · checkmarks show achieved topics",
       "rail": "Roadmap topics · scroll horizontally for more",
       "noDescription": "Practice this topic to build your interview skills."
+    }
+  },
+  "goal": {
+    "title": "Practice goal",
+    "edit": "Edit goal",
+    "set": "Set a goal",
+    "status": {
+      "achieved": "Reached",
+      "on_track": "On track",
+      "at_risk": "A little behind",
+      "behind": "Behind"
+    },
+    "ready": "Ready",
+    "thisWeek": "Sessions this week",
+    "topics": "Topics achieved",
+    "average": "Average score",
+    "next": "Practise next",
+    "practise": "Practise",
+    "focus": "{topic}",
+    "form": {
+      "weekly": "Sessions a week",
+      "score": "Target score",
+      "date": "Target date (optional)",
+      "priorities": "Topics first (up to {max})",
+      "error": "We couldn't save your goal. Check the numbers and try again.",
+      "save": "Save goal",
+      "cancel": "Cancel",
+      "remove": "Remove goal"
+    },
+    "details": {
+      "open": "Scores in detail",
+      "byDifficulty": "By difficulty",
+      "byType": "By question type",
+      "traps": "Often scored 0",
+      "answering": "How you answer",
+      "thinking": "Thinking time",
+      "speaking": "Speaking time",
+      "recovery": "Better on follow-ups",
+      "seconds": "{count} s",
+      "trend": "Scores over time",
+      "scatter": "Score and thinking time",
+      "score": "Score",
+      "types": {
+        "concept_explanation": "Concept explanation",
+        "comparison_choice": "Comparison and choice",
+        "scenario_debugging": "Scenario debugging",
+        "technical_experience": "Technical experience"
+      }
+    },
+    "steps": {
+      "diagnostic_baseline": "Do your first practice interview",
+      "set_practice_goal": "Set a goal to see your pace",
+      "off_focus_answers": "Answer the question asked first",
+      "weak_signal_pattern": "Go back over the basics",
+      "hard_difficulty_gap": "Practise harder questions",
+      "slow_reflex_high_knowledge": "Start answering sooner",
+      "rushed_answers": "Take a few seconds before you answer",
+      "pacing_behind": "Catch up on this week's sessions"
     }
   }
 }

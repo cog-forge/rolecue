@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode, type MouseEvent } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { IconTile } from "@/components/ui/icon-tile";
 import { cn } from "@/lib/utils";
 import type { DataTableColumn } from "./data-table";
 
@@ -30,9 +31,10 @@ export function DataPanel({
   children,
   className,
 }: {
-  icon: LucideIcon;
+  /** Leave out `icon` and `summary` when the page title already says what the list is. */
+  icon?: LucideIcon;
   /** Live text such as the entry count; announced politely when it changes. */
-  summary: ReactNode;
+  summary?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   toolbar?: ReactNode;
@@ -44,37 +46,37 @@ export function DataPanel({
     <div
       data-slot="data-panel"
       className={cn(
-        "flex w-full min-w-0 flex-col gap-4 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200",
+        "flex w-full min-w-0 flex-col gap-4 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-(--duration-fast)",
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-4">
-        <div
-          className={cn(
-            "flex min-w-0 gap-3",
-            description ? "items-start" : "items-center",
-          )}
-        >
-          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-workspace-accent/10 text-workspace-accent">
-            <Icon className="size-4" aria-hidden />
-          </span>
-          <div className="flex min-w-0 flex-col gap-1">
-            <p
-              role="status"
-              aria-live="polite"
-              className="text-lg font-semibold tracking-[-0.01em]"
-            >
-              {summary}
-            </p>
-            {description && (
-              <p className="text-sm leading-5 text-muted-foreground">
-                {description}
-              </p>
+      {(summary || actions) && (
+        <div className="flex items-center justify-between gap-4">
+          <div
+            className={cn(
+              "flex min-w-0 gap-3",
+              description ? "items-start" : "items-center",
             )}
+          >
+            {Icon && <IconTile icon={Icon} />}
+            <div className="flex min-w-0 flex-col gap-1">
+              <p
+                role="status"
+                aria-live="polite"
+                className="font-heading text-xl leading-tight font-bold"
+              >
+                {summary}
+              </p>
+              {description && (
+                <p className="text-sm leading-5 text-muted-foreground">
+                  {description}
+                </p>
+              )}
+            </div>
           </div>
+          {actions && <div className="shrink-0">{actions}</div>}
         </div>
-        {actions && <div className="shrink-0">{actions}</div>}
-      </div>
+      )}
       {toolbar && (
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {toolbar}
@@ -87,6 +89,21 @@ export function DataPanel({
 }
 
 /** The rows of a DataPanel. `rowAction` is a trailing icon cell, such as an "open" link. */
+/** Opens a row from anywhere on it, through the link marked `data-row-link`. The link stays the one tab stop. */
+export function openRow(event: MouseEvent<HTMLElement>) {
+  const row = event.currentTarget;
+  const target = event.target as HTMLElement;
+  // A click in a dialog opened from the row bubbles here through React, but is not on the row.
+  if (!row.contains(target)) return;
+  if (target.closest("a, button, input, select, textarea, label, summary"))
+    return;
+  if (window.getSelection()?.toString()) return;
+  const link = row.querySelector<HTMLAnchorElement>("a[data-row-link]");
+  if (!link) return;
+  if (event.metaKey || event.ctrlKey) window.open(link.href, "_blank");
+  else link.click();
+}
+
 export function PanelTable<T>({
   rows,
   columns,
@@ -112,7 +129,7 @@ export function PanelTable<T>({
   return (
     <div
       className={cn(
-        "min-w-0 overflow-hidden rounded-xl border border-border",
+        "min-w-0 overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70",
         className,
       )}
     >
@@ -120,14 +137,14 @@ export function PanelTable<T>({
         aria-label={label}
         className={cn("min-w-160 text-left", tableClassName)}
       >
-        <TableHeader className="bg-muted/40">
+        <TableHeader className="bg-muted">
           <TableRow className="hover:bg-transparent">
             {columns.map((column) => (
               <TableHead
                 key={column.id}
                 scope="col"
                 className={cn(
-                  "h-10 px-4 text-xs font-medium text-muted-foreground",
+                  "h-10 px-4 text-xs font-semibold text-muted-foreground",
                   column.headerClassName,
                 )}
               >
@@ -146,7 +163,11 @@ export function PanelTable<T>({
         </TableHeader>
         <TableBody>
           {rows.map((row) => (
-            <TableRow key={getRowId(row)} className="border-border/70">
+            <TableRow
+              key={getRowId(row)}
+              onClick={openRow}
+              className="border-border/70 has-[[data-row-link]]:cursor-pointer"
+            >
               {columns.map((column) => (
                 <TableCell
                   key={column.id}
@@ -231,7 +252,7 @@ export function PanelPagination({
               max={pages}
               step={1}
               inputMode="numeric"
-              className="h-10 w-20 [appearance:textfield] bg-background text-center text-sm shadow-none [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none"
+              className="h-10 w-20 [appearance:textfield] text-center text-sm shadow-none [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none"
               value={jump}
               disabled={disabled}
               onChange={(event) => setJump(event.target.value)}
@@ -255,7 +276,7 @@ export function PanelPagination({
             onClick={() => onPageChange(page - 1)}
           >
             <ChevronLeft
-              className="transition-transform duration-150 ease-(--ease-smooth-out) motion-safe:group-hover/prev:-translate-x-0.5"
+              className="transition-transform duration-(--duration-quick) ease-(--ease-smooth-out) motion-safe:group-hover/prev:-translate-x-0.5"
               aria-hidden
             />
           </Button>
@@ -267,7 +288,7 @@ export function PanelPagination({
             onClick={() => onPageChange(page + 1)}
           >
             <ChevronRight
-              className="transition-transform duration-150 ease-(--ease-smooth-out) motion-safe:group-hover/next:translate-x-0.5"
+              className="transition-transform duration-(--duration-quick) ease-(--ease-smooth-out) motion-safe:group-hover/next:translate-x-0.5"
               aria-hidden
             />
           </Button>

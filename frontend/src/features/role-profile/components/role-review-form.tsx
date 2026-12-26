@@ -134,7 +134,7 @@ export function RoleReviewForm({
       <div className="min-w-0 space-y-5">
         <fieldset disabled={disabled} className="min-w-0 space-y-5">
           <legend className="sr-only">{t("review.legend")}</legend>
-          <div className="grid gap-4 rounded-3xl border bg-card p-4 shadow-xs sm:grid-cols-[minmax(0,1fr)_minmax(9rem,1fr)] sm:p-5 md:grid-cols-[minmax(0,2fr)_minmax(9rem,1fr)]">
+          <div className="grid gap-4 rounded-3xl bg-card shadow-card ring-1 ring-border/70 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(9rem,1fr)] sm:p-5 md:grid-cols-[minmax(0,2fr)_minmax(9rem,1fr)]">
             <div className="space-y-2">
               <label htmlFor="role-title" className="text-sm font-semibold">
                 {t("review.roleTitle")}
@@ -207,24 +207,21 @@ export function RoleReviewForm({
               </p>
             </div>
           </div>
-          <section className="@container/requirements rounded-3xl border bg-card shadow-xs">
-            <div className="flex flex-wrap items-start justify-between gap-3 px-4 py-4 sm:px-5">
+          <section className="@container/requirements rounded-3xl bg-card shadow-card ring-1 ring-border/70">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
               <div className="min-w-0 flex-[1_1_15rem] space-y-1">
-                <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold tracking-tight">
+                <h2 className="flex flex-wrap items-center gap-2 text-xl leading-tight font-bold">
                   {t("review.requirementsTitle")}
                   <span className="min-w-6 rounded-full bg-rolecue-brand/9 px-1.5 text-center text-xs leading-6 font-semibold text-rolecue-brand tabular-nums">
                     {rows.fields.length}
                   </span>
                 </h2>
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  {t("review.requirementsHelp")}
-                </p>
               </div>
               <div className="flex flex-col items-end gap-1">
                 <Button
                   type="button"
                   variant="outline"
-                  className="h-auto min-h-11 rounded-xl border-rolecue-brand/20 bg-rolecue-brand/5 px-3 py-2 whitespace-normal text-rolecue-brand hover:border-rolecue-brand/40 hover:bg-rolecue-brand/10 hover:text-rolecue-brand dark:border-rolecue-brand/20 dark:bg-rolecue-brand/5 dark:hover:bg-rolecue-brand/10"
+                  className="h-auto min-h-11 border-rolecue-brand/20 bg-rolecue-brand/5 px-3 py-2 whitespace-normal text-rolecue-brand hover:border-rolecue-brand/40 hover:bg-rolecue-brand/10 hover:text-rolecue-brand dark:border-rolecue-brand/20 dark:bg-rolecue-brand/5 dark:hover:bg-rolecue-brand/10"
                   disabled={rows.fields.length >= 200}
                   aria-describedby={
                     rows.fields.length >= 200
@@ -281,7 +278,7 @@ export function RoleReviewForm({
               </p>
             )}
           </section>
-          <div className="space-y-3 rounded-3xl border bg-card p-4 shadow-xs sm:p-5">
+          <div className="space-y-3 rounded-3xl bg-card shadow-card ring-1 ring-border/70 p-4 sm:p-5">
             <label
               htmlFor="refinement-note"
               className="font-semibold tracking-tight"
@@ -324,7 +321,7 @@ export function RoleReviewForm({
             ref={submitErrorRef}
             role="alert"
             tabIndex={-1}
-            className="flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm text-destructive outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex items-start gap-2.5 rounded-xl bg-tone-rose-soft p-4 text-sm text-destructive outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <TriangleAlert
               className="mt-0.5 size-4 shrink-0"
@@ -335,7 +332,7 @@ export function RoleReviewForm({
         )}
       </div>
       <div className="min-w-0 space-y-3 xl:sticky xl:top-6">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-card p-4 shadow-sm xl:flex-col xl:items-stretch">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4 xl:flex-col xl:items-stretch">
           <div className="space-y-1">
             <p
               role="status"
@@ -371,7 +368,7 @@ export function RoleReviewForm({
             <Button
               type="button"
               disabled={disabled}
-              className="h-auto min-h-11 gap-2 rounded-xl px-4 py-2 font-semibold whitespace-normal shadow-sm"
+              className="h-auto min-h-11 gap-2 px-4 py-2 font-semibold whitespace-normal shadow-sm"
               onClick={() =>
                 void form.handleSubmit((values) => submit(values, true))()
               }
@@ -386,7 +383,7 @@ export function RoleReviewForm({
               type="submit"
               variant="outline"
               disabled={disabled}
-              className="h-auto min-h-11 rounded-xl px-3 py-2 whitespace-normal"
+              className="h-auto min-h-11 px-3 py-2 whitespace-normal"
             >
               {saving ? (
                 <LoaderCircle

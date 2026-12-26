@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
+import { PageHeader } from "@/components/layout/page-header";
 
-// One heading per step, in the workspace's header grammar (accent context line, title, one line
-// of help). The wizard navigation above it says where the step sits.
+// One heading per step, in the workspace's header: the section tile, the title, one line of help and
+// what is being set up. The wizard navigation above it says where the step sits.
 export function SetupHeader({
   context,
   title,
@@ -12,20 +13,16 @@ export function SetupHeader({
   description?: ReactNode;
 }) {
   return (
-    <header className="space-y-3">
-      {context && (
-        <p className="text-xs font-semibold tracking-widest text-workspace-accent uppercase">
-          {context}
-        </p>
-      )}
-      <h1 className="text-3xl font-semibold tracking-tight text-balance [overflow-wrap:anywhere] sm:text-4xl">
-        {title}
-      </h1>
-      {description && (
-        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          {description}
-        </p>
-      )}
-    </header>
+    <PageHeader
+      title={title}
+      meta={
+        context ? (
+          <span className="font-medium text-foreground [overflow-wrap:anywhere]">
+            {context}
+          </span>
+        ) : undefined
+      }
+      description={description}
+    />
   );
 }

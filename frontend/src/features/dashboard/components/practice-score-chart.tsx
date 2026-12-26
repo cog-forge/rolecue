@@ -38,7 +38,7 @@ export function PracticeScoreChart({ data }: { data: ScorePoint[] }) {
           color: "var(--brand-primary)",
         },
       }}
-      className="mt-3 h-40 w-full aspect-auto sm:h-44 [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground"
+      className="mt-3 h-44 w-full aspect-auto sm:h-56 [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground"
       aria-label={t("chartLabel")}
     >
       <AreaChart
@@ -96,16 +96,17 @@ export function PracticeScoreChart({ data }: { data: ScorePoint[] }) {
           }
         />
         <Area
-          type="monotone"
+          type="linear"
           dataKey="score"
           stroke="var(--color-score)"
           strokeWidth={2.5}
           fill={`url(#${gradient})`}
-          connectNulls={false}
+          // A session without a complete score leaves no dot; the line goes on to the next one that has it.
+          connectNulls
           isAnimationActive="auto"
           animationBegin={200}
           animationDuration={1200}
-          animationEasing="ease-in-out"
+          animationEasing="ease-out"
           dot={{ r: 3, strokeWidth: 2, fill: "var(--background)" }}
           activeDot={{ r: 5 }}
         />

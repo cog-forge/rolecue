@@ -70,7 +70,7 @@ func (r *Repository) GetOpen(ctx context.Context, candidateID, id uuid.UUID) (do
 			EmploymentType: row.EmploymentType, SalaryMin: row.SalaryMin, SalaryMax: row.SalaryMax,
 			SeniorityLevel: row.LevelName, CreatedAt: row.CreatedAt.Time, PublishedAt: timeValue(row.PublishedAt),
 		},
-		CompanyWebsite: row.CompanyWebsite, InterviewDuration: row.InterviewDuration,
+		CompanyWebsite: row.CompanyWebsite, PostedBy: nonEmpty(row.RecruiterName), InterviewDuration: row.InterviewDuration,
 		AlreadyApplied: row.ApplicationID.Valid, Requirements: make([]domain.BoardRequirement, 0, len(requirements)),
 	}}
 	if row.ApplicationID.Valid {
@@ -189,4 +189,12 @@ LIMIT $3`, owner, q, limit)
 		return nil, persistenceError(err)
 	}
 	return result, nil
+}
+
+// nonEmpty turns a blank name into nil, so the API sends null instead of "".
+func nonEmpty(value string) *string {
+	if value == "" {
+		return nil
+	}
+	return &value
 }

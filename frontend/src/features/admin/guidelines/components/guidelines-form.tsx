@@ -102,7 +102,7 @@ export function GuidelinesForm({
       className="space-y-5"
     >
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_17rem]">
-        <div className="divide-y rounded-xl border border-border bg-card">
+        <div className="divide-y rounded-2xl bg-card shadow-card ring-1 ring-border/70">
           <section
             aria-labelledby="style-heading"
             className="space-y-6 p-4 sm:p-5"
@@ -245,7 +245,7 @@ export function GuidelinesForm({
                       <label
                         key={value}
                         htmlFor={`max-${value}`}
-                        className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-2 text-center text-sm font-medium tabular-nums transition-[background-color,border-color,color] duration-[var(--duration-quick)] has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary has-[[data-state=checked]]:text-primary-foreground has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-disabled:cursor-not-allowed has-disabled:opacity-60 hover:bg-muted motion-reduce:transition-none"
+                        className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-2 text-center text-sm font-medium tabular-nums transition-[background-color,border-color,color] duration-(--duration-quick) has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary has-[[data-state=checked]]:text-primary-foreground has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-disabled:cursor-not-allowed has-disabled:opacity-60 hover:bg-muted motion-reduce:transition-none"
                       >
                         <RadioGroupItem
                           id={`max-${value}`}
@@ -280,20 +280,17 @@ export function GuidelinesForm({
             <div className="flex items-start gap-3">
               <span
                 aria-hidden
-                className="grid size-9 shrink-0 place-items-center rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300" // gate-ignore: semantic section hue (UI-RULES §1b)
+                className="grid size-9 shrink-0 place-items-center rounded-lg bg-tone-sun-soft text-tone-sun" // gate-ignore: semantic section hue (UI-RULES §1b)
               >
                 <ShieldAlert className="size-4.5" />
               </span>
               <div className="min-w-0 flex-1">
                 <h2
                   id="topics-heading"
-                  className="text-lg font-semibold tracking-tight"
+                  className="text-xl leading-tight font-bold"
                 >
                   {tFields("avoidTopics.label")}
                 </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {tFields("avoidTopics.help")}
-                </p>
               </div>
               <span
                 aria-hidden
@@ -345,10 +342,12 @@ export function GuidelinesForm({
           aria-label={t("summary.title")}
           className="space-y-4 xl:sticky xl:top-6"
         >
-          <Card className="gap-0 rounded-xl border border-border py-0 shadow-none ring-0">
+          <Card className="gap-0 border border-border py-0 ring-0">
             <CardContent className="space-y-5 p-5">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-lg font-semibold">{t("summary.title")}</h2>
+                <h2 className="text-xl leading-tight font-bold">
+                  {t("summary.title")}
+                </h2>
                 <MessageCircle
                   className="size-4 text-workspace-accent"
                   aria-hidden
@@ -356,7 +355,7 @@ export function GuidelinesForm({
               </div>
               <div className="rounded-xl bg-muted/60 p-4">
                 <div className="flex items-baseline gap-2">
-                  <span className="text-5xl font-semibold tracking-tighter tabular-nums">
+                  <span className="text-5xl font-heading font-extrabolder tabular-nums">
                     {effective}
                   </span>
                   <span className="text-xs text-muted-foreground">
@@ -442,7 +441,7 @@ export function GuidelinesForm({
       {error && (
         <p
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm"
+          className="flex items-start gap-2 rounded-xl bg-tone-rose-soft p-4 text-sm"
         >
           <CircleAlert
             className="mt-0.5 size-4 shrink-0 text-destructive"

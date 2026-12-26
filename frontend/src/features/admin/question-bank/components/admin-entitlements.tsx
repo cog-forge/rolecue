@@ -14,7 +14,7 @@ import {
   RotateCcw,
   SlidersHorizontal,
 } from "lucide-react";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import {
@@ -52,11 +52,11 @@ import { cn } from "@/lib/utils";
 
 // One hue per plan, so its column is recognised without reading the header.
 const TIER_HUE: Record<string, string> = {
-  starter: "bg-sky-500/15 text-sky-800 dark:text-sky-200", // gate-ignore: semantic plan hue (UI-RULES §1b)
-  growth: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200", // gate-ignore: semantic plan hue (UI-RULES §1b)
-  enterprise: "bg-violet-500/15 text-violet-800 dark:text-violet-200", // gate-ignore: semantic plan hue (UI-RULES §1b)
-  scholarship: "bg-amber-500/15 text-amber-900 dark:text-amber-200", // gate-ignore: semantic plan hue (UI-RULES §1b)
-  vip: "bg-rose-500/15 text-rose-800 dark:text-rose-200", // gate-ignore: semantic plan hue (UI-RULES §1b)
+  starter: "bg-tone-sky-soft text-tone-sky", // gate-ignore: semantic plan hue (UI-RULES §1b)
+  growth: "bg-tone-mint-soft text-tone-mint", // gate-ignore: semantic plan hue (UI-RULES §1b)
+  enterprise: "bg-tone-lilac-soft text-tone-lilac", // gate-ignore: semantic plan hue (UI-RULES §1b)
+  scholarship: "bg-tone-sun-soft text-tone-sun", // gate-ignore: semantic plan hue (UI-RULES §1b)
+  vip: "bg-tone-rose-soft text-tone-rose", // gate-ignore: semantic plan hue (UI-RULES §1b)
 };
 
 const TIERS = [
@@ -97,10 +97,7 @@ export function AdminEntitlements() {
   };
 
   return (
-    <section
-      className="mx-auto w-full max-w-6xl min-w-0 space-y-6"
-      aria-label={t("plansTitle")}
-    >
+    <section className="w-full min-w-0 space-y-6" aria-label={t("plansTitle")}>
       <PageHeader
         title={t("plansTitle")}
         description={t("plansDescription")}
@@ -125,7 +122,7 @@ export function AdminEntitlements() {
       {isLoading ? (
         <div role="status" aria-label={t("loadingLabel")} className="space-y-6">
           <div aria-hidden className="space-y-6">
-            <div className="space-y-3 rounded-xl border border-border bg-card p-5">
+            <div className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
               <Skeleton className="h-5 w-36" />
               <Skeleton className="h-4 w-64" />
               <div className="divide-y rounded-lg border border-border">
@@ -240,7 +237,7 @@ function Defaults({ defs }: { defs: EntitlementDefinition[] }) {
 
   return (
     <section
-      className="space-y-4 rounded-xl border border-t-4 border-border border-t-sky-500 bg-card p-5" // gate-ignore: semantic panel hue (UI-RULES §1b)
+      className="space-y-4 rounded-3xl bg-card p-6 shadow-card ring-1 ring-border/70"
       aria-labelledby="ent-defaults-h"
     >
       <SectionHeading
@@ -323,7 +320,7 @@ function Defaults({ defs }: { defs: EntitlementDefinition[] }) {
           {save.isError && (
             <p
               role="alert"
-              className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm"
+              className="flex items-start gap-2 rounded-xl bg-tone-rose-soft p-3 text-sm"
             >
               <CircleAlert
                 className="mt-0.5 size-4 shrink-0 text-destructive"
@@ -412,7 +409,7 @@ function Matrix({
   });
   return (
     <section
-      className="space-y-4 rounded-xl border border-t-4 border-border border-t-violet-500 bg-card p-5" // gate-ignore: semantic panel hue (UI-RULES §1b)
+      className="space-y-4 rounded-3xl bg-card p-6 shadow-card ring-1 ring-border/70"
       aria-labelledby="ent-plans-h"
     >
       <SectionHeading
@@ -423,7 +420,7 @@ function Matrix({
       />
       <div className="overflow-hidden rounded-lg border border-border">
         <Table aria-label={t("matrixTitle")} className="min-w-[44rem]">
-          <TableHeader className="bg-muted/40">
+          <TableHeader className="bg-muted">
             <TableRow className="hover:bg-transparent">
               <TableHead
                 scope="col"
@@ -547,7 +544,7 @@ function Cell({
             setDraft(next);
             onSave(next === "" ? null : next === "true", revert);
           }}
-          className="h-9 cursor-pointer rounded-md border border-border bg-background px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-9 cursor-pointer rounded-md border border-border bg-card px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <option value="">
             {placeholder !== undefined ? t("inherit") : "—"}

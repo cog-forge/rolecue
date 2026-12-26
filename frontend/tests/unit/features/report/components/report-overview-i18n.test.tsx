@@ -129,7 +129,6 @@ describe("ReportOverview in Vietnamese", () => {
         name: "Phỏng vấn luyện tập",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Báo cáo phỏng vấn")).toBeInTheDocument();
     expect(screen.getByText("Hoàn tất")).toBeInTheDocument();
     expect(screen.getByText(/Bắt đầu lúc/)).toBeInTheDocument();
     expect(screen.getByText(/Hoàn tất lúc/)).toBeInTheDocument();
@@ -145,9 +144,6 @@ describe("ReportOverview in Vietnamese", () => {
       "72,00 / 100",
     );
     expect(screen.getByTestId("scoring-outcome")).toHaveTextContent("Đầy đủ");
-    expect(
-      screen.getByText(/Điểm từng câu chỉ để tham khảo/),
-    ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Tóm tắt" }),
     ).toBeInTheDocument();

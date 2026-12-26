@@ -619,7 +619,8 @@ test("recruitment: start from the Application with the company's interviewer, fo
     })
     .check();
   await start.click();
-  await expect(page.getByRole("alert").filter({ hasText: /\w/ })).toContainText(
+  // Next.js announces the page title in an alert of its own.
+  await expect(page.locator("[data-slot=alert]")).toContainText(
     "All interview slots for this posting are taken.",
   );
   await expect(

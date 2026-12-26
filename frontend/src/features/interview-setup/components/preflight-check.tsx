@@ -11,6 +11,7 @@ import {
   RefreshCw,
   TriangleAlert,
 } from "lucide-react";
+import { Cue } from "@/components/cue/cue";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { MorphButton, type MorphPhase } from "@/components/ui/morph-button";
@@ -147,10 +148,11 @@ export function PreflightCheck({
         </span>
         <h2
           id={`${inputId}-heading`}
-          className="text-lg font-semibold tracking-tight"
+          className="text-xl leading-tight font-bold"
         >
           {t("title")}
         </h2>
+        <Cue mood="listen" className="-my-6 ml-auto w-20 shrink-0" />
       </div>
 
       <div className="space-y-1.5">
@@ -240,14 +242,14 @@ export function PreflightCheck({
           aria-label={t("meterLabel")}
           value={Math.round(state.level * 100)}
           className="h-2"
-          indicatorClassName="bg-(--rolecue-cue-green) duration-75"
+          indicatorClassName="bg-(--rolecue-cue-green) duration-(--duration-quick)"
         />
       </div>
 
       {state.error && (
         <p
           role="alert"
-          className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+          className="flex items-start gap-2 rounded-lg bg-tone-rose-soft p-3 text-sm text-destructive"
         >
           <TriangleAlert
             aria-hidden="true"
@@ -344,7 +346,7 @@ export function PreflightCheck({
               />
             )}
             <Button
-              className="h-auto min-h-11 whitespace-normal rounded-2xl py-2"
+              className="h-auto min-h-11 whitespace-normal py-2"
               variant="ghost"
               onClick={microphone.stop}
             >
@@ -354,7 +356,7 @@ export function PreflightCheck({
         )}
         {state.status === "requesting" && (
           <Button
-            className="h-auto min-h-11 whitespace-normal rounded-2xl py-2"
+            className="h-auto min-h-11 whitespace-normal py-2"
             variant="outline"
             onClick={microphone.stop}
           >

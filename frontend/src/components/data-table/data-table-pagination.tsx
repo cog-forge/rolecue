@@ -79,7 +79,7 @@ export function DataTablePagination({
                   onClick={() => onPageChange(1)}
                 >
                   <ChevronsLeft
-                    className="transition-transform duration-150 ease-(--ease-smooth-out) motion-safe:group-hover/first:-translate-x-0.5"
+                    className="transition-transform duration-(--duration-quick) ease-(--ease-smooth-out) motion-safe:group-hover/first:-translate-x-0.5"
                     aria-hidden
                   />
                 </Button>
@@ -93,7 +93,7 @@ export function DataTablePagination({
                   onClick={() => onPageChange(page - 1)}
                 >
                   <ChevronLeft
-                    className="transition-transform duration-150 ease-(--ease-smooth-out) motion-safe:group-hover/prev:-translate-x-0.5"
+                    className="transition-transform duration-(--duration-quick) ease-(--ease-smooth-out) motion-safe:group-hover/prev:-translate-x-0.5"
                     aria-hidden
                   />
                 </Button>
@@ -157,7 +157,7 @@ export function DataTablePagination({
                   onClick={() => onPageChange(page + 1)}
                 >
                   <ChevronRight
-                    className="transition-transform duration-150 ease-(--ease-smooth-out) motion-safe:group-hover/next:translate-x-0.5"
+                    className="transition-transform duration-(--duration-quick) ease-(--ease-smooth-out) motion-safe:group-hover/next:translate-x-0.5"
                     aria-hidden
                   />
                 </Button>
@@ -171,7 +171,7 @@ export function DataTablePagination({
                   onClick={() => onPageChange(pages)}
                 >
                   <ChevronsRight
-                    className="transition-transform duration-150 ease-(--ease-smooth-out) motion-safe:group-hover/last:translate-x-0.5"
+                    className="transition-transform duration-(--duration-quick) ease-(--ease-smooth-out) motion-safe:group-hover/last:translate-x-0.5"
                     aria-hidden
                   />
                 </Button>

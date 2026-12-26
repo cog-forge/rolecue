@@ -287,20 +287,16 @@ test("the dashboard shows the Role Profiles, practice, application and coin card
 
   const roleProfiles = page.getByRole("region", { name: "Role Profiles" });
   await expect(roleProfiles).toContainText("1 Role Profile");
-  await expect(roleProfiles).toContainText(
-    "Next step: Waiting for your review for Frontend Developer.",
-  );
+  await expect(roleProfiles).toContainText("Frontend Developer");
+  await expect(roleProfiles).toContainText("Waiting for your review");
 
   const practice = page.getByRole("region", { name: "Practice activity" });
-  await expect(practice).toContainText("1 session");
   await expect(practice).toContainText("Frontend Developer");
   await expect(practice).toContainText("82.00/100");
 
   const applications = page.getByRole("region", { name: "Applications" });
   await expect(applications).toContainText("1 application");
-  await expect(applications).toContainText(
-    "Next step: start the interview for Backend Engineer.",
-  );
+  await expect(applications).toContainText("Backend Engineer");
 });
 
 test("when the applications request fails, that card shows its error and the other cards still load", async ({
@@ -404,8 +400,8 @@ for (const width of [320, 390, 768, 1280, 1440]) {
       .getByRole("option", { name: "Last 20 sessions", exact: true })
       .click();
     await expect(
-      page.getByText("Your latest 20 sessions", { exact: false }),
-    ).toBeVisible();
+      page.getByRole("combobox", { name: "Practice history window" }),
+    ).toHaveText("Last 20 sessions");
   });
 }
 

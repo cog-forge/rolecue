@@ -53,8 +53,8 @@ const list = z.object({
 });
 const path = "/quota-requests";
 const colors = {
-  pending: "text-amber-800 dark:text-amber-300",
-  approved: "text-emerald-700 dark:text-emerald-300",
+  pending: "text-tone-sun",
+  approved: "text-tone-mint",
   rejected: "text-destructive",
 };
 
@@ -160,7 +160,7 @@ function Content({ admin, initial }: { admin: boolean; initial: Key }) {
             ) : (
               <QuotaForm key={key} quota={key} current={current} />
             ))}
-          <h3 className="font-semibold">{t("history")}</h3>
+          <h3 className="font-bold">{t("history")}</h3>
         </>
       )}
       {!requests.length && (

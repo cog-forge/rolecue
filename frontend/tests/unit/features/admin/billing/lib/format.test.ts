@@ -80,14 +80,15 @@ describe("Billing Format Utilities", () => {
   });
 
   describe("formatDateOnly and formatDateTime in UTC+7", () => {
-    it("formats ISO date string into dd/MM/yyyy", () => {
-      expect(formatDateOnly("2026-10-24")).toBe("24/10/2026");
+    it("formats a calendar day in the reader's language", () => {
+      expect(formatDateOnly("2026-10-24")).toBe("Oct 24, 2026");
+      expect(formatDateOnly("2026-10-24", "vi")).toBe("24 thg 10, 2026");
     });
 
     it("formats timestamps into UTC+7 Vietnam time", () => {
       // 2026-10-24T03:00:00Z is 10:00 in UTC+7
       const formatted = formatDateTime("2026-10-24T03:00:00Z");
-      expect(formatted).toBe("24/10/2026 10:00");
+      expect(formatted).toBe("Oct 24, 2026, 10:00 AM");
     });
   });
 

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowDownRight, ArrowRight, Check, History } from "lucide-react";
+import { ArrowRight, Check, History } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
@@ -26,17 +26,10 @@ export function RoadmapGantt({ roadmap }: { roadmap: Roadmap }) {
   const [historyId, setHistoryId] = useState<string | null>(null);
   if (!selected) return null;
   return (
-    <div className="overflow-hidden rounded-xl border bg-card">
-      <div className="flex flex-wrap items-start justify-between gap-5 border-b p-5 sm:p-6">
-        <div>
-          <h2 className="text-xl font-semibold tracking-tight">
-            {t("mapTitle")}
-          </h2>
-          <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-            {t("mapDescription")}
-          </p>
-        </div>
-        <span className="flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium tabular-nums">
+    <div className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70">
+      <div className="flex flex-wrap items-center justify-between gap-5 border-b p-5 sm:px-6">
+        <h2 className="text-xl font-bold">{t("mapTitle")}</h2>
+        <span className="flex items-center gap-2 rounded-full bg-muted px-3 py-2 text-xs font-medium tabular-nums">
           <span
             className="h-4 border-l-2 border-dashed border-brand-primary"
             aria-hidden="true"
@@ -70,17 +63,17 @@ export function RoadmapGantt({ roadmap }: { roadmap: Roadmap }) {
                     onClick={() => setSelectedId(item.id)}
                     className={cn(
                       "group grid w-full min-w-0 cursor-pointer gap-4 px-5 py-5 text-left text-foreground outline-none transition-colors duration-(--duration-quick) hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none sm:grid-cols-[minmax(10rem,0.8fr)_minmax(0,1.3fr)] sm:gap-6 sm:px-6",
-                      active && "bg-brand-primary/10",
+                      active && "bg-accent",
                     )}
                   >
                     <div className="flex min-w-0 items-start gap-3">
                       <span
                         className={cn(
-                          "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md border text-xs tabular-nums",
+                          "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted text-xs font-semibold tabular-nums",
                           achieved
-                            ? "border-(--rolecue-cue-green)/30 bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)"
+                            ? "bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)"
                             : active
-                              ? "border-brand-primary/40 bg-brand-secondary text-brand-secondary-foreground"
+                              ? "bg-brand-secondary text-brand-secondary-foreground"
                               : "text-muted-foreground",
                         )}
                       >
@@ -99,23 +92,23 @@ export function RoadmapGantt({ roadmap }: { roadmap: Roadmap }) {
                     </div>
                     <div className="min-w-0 space-y-2">
                       <div
-                        className="relative h-8 rounded-md bg-muted/50"
+                        className="relative h-8 rounded-lg bg-muted"
                         aria-hidden="true"
                       >
                         {[25, 50, 75].map((n) => (
                           <span
                             key={n}
-                            className="absolute inset-y-0 border-l border-background"
+                            className="absolute inset-y-0 border-l border-card"
                             style={{ left: `${n}%` }}
                           />
                         ))}
                         {item.score !== null && (
                           <div
                             className={cn(
-                              "absolute inset-y-1 left-0 min-w-1 rounded-sm transition-[width] duration-(--duration-slow) ease-(--ease-smooth-out) motion-reduce:transition-none",
+                              "absolute inset-y-0 left-0 min-w-1 rounded-lg transition-[width] duration-(--duration-slow) ease-(--ease-smooth-out) motion-reduce:transition-none",
                               achieved
                                 ? "bg-(--rolecue-cue-green)"
-                                : "bg-brand-primary/80",
+                                : "bg-brand-primary",
                               item.evidence_question_count <
                                 roadmap.window_size && "opacity-60",
                             )}
@@ -146,10 +139,6 @@ export function RoadmapGantt({ roadmap }: { roadmap: Roadmap }) {
               );
             })}
           </ol>
-          <div className="flex items-start gap-2 border-t px-5 py-4 text-xs leading-relaxed text-muted-foreground sm:px-6">
-            <ArrowDownRight className="size-4 shrink-0" aria-hidden="true" />
-            {t("unlocked")}
-          </div>
         </div>
         <aside
           aria-label={t("topicDetails")}
@@ -160,7 +149,7 @@ export function RoadmapGantt({ roadmap }: { roadmap: Roadmap }) {
             data-open="true"
             key={selected.id}
           >
-            <h3 className="text-lg leading-snug font-semibold [overflow-wrap:anywhere]">
+            <h3 className="text-lg leading-snug font-bold [overflow-wrap:anywhere]">
               {selected.title}
             </h3>
             <TopicStatus item={selected} />

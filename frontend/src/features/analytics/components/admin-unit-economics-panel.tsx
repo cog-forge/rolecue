@@ -25,7 +25,7 @@ export function AdminUnitEconomicsPanel() {
 
   if (isLoading) {
     return (
-      <div className="space-y-4 rounded-xl border bg-card p-5">
+      <div className="space-y-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
         <div className="h-5 w-48 animate-pulse rounded bg-muted" />
         <div className="grid gap-3 sm:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
@@ -52,7 +52,7 @@ export function AdminUnitEconomicsPanel() {
   const recruitment = data.by_interview_type.recruitment;
 
   return (
-    <section className="space-y-5 rounded-xl border bg-card p-5">
+    <section className="space-y-5 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
       <SectionHeading
         icon={DollarSign}
         title="Unit economics"
@@ -76,9 +76,9 @@ export function AdminUnitEconomicsPanel() {
 
       {/* 3 Core Unit Cost KPIs */}
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-lg border bg-muted/20 p-3.5">
+        <div className="rounded-xl bg-muted p-3.5">
           <p className="text-xs text-muted-foreground">Practice, avg AI cost</p>
-          <p className="mt-1 text-lg font-bold tabular-nums">
+          <p className="mt-1 text-xl font-heading font-bold tabular-nums">
             ${practice ? Number(practice.avg_ai_cost_usd).toFixed(4) : "0.0000"}
           </p>
           <p className="text-xs text-muted-foreground">
@@ -87,18 +87,18 @@ export function AdminUnitEconomicsPanel() {
               ? Number(practice.total_ai_cost_usd).toFixed(4)
               : "0.0000"}
             {(practice?.unpriced_calls ?? 0) > 0 && (
-              <span className="text-amber-600 dark:text-amber-400">
+              <span className="text-tone-sun">
                 {" "}
                 · {practice?.unpriced_calls} unpriced
               </span>
             )}
           </p>
         </div>
-        <div className="rounded-lg border bg-muted/20 p-3.5">
+        <div className="rounded-xl bg-muted p-3.5">
           <p className="text-xs text-muted-foreground">
             Recruitment, avg AI cost
           </p>
-          <p className="mt-1 text-lg font-bold tabular-nums">
+          <p className="mt-1 text-xl font-heading font-bold tabular-nums">
             $
             {recruitment
               ? Number(recruitment.avg_ai_cost_usd).toFixed(4)
@@ -110,27 +110,27 @@ export function AdminUnitEconomicsPanel() {
               ? Number(recruitment.total_ai_cost_usd).toFixed(4)
               : "0.0000"}
             {(recruitment?.unpriced_calls ?? 0) > 0 && (
-              <span className="text-amber-600 dark:text-amber-400">
+              <span className="text-tone-sun">
                 {" "}
                 · {recruitment?.unpriced_calls} unpriced
               </span>
             )}
           </p>
         </div>
-        <div className="rounded-lg border bg-muted/20 p-3.5">
+        <div className="rounded-xl bg-muted p-3.5">
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
             Non-interview AI cost
             <InfoTip label="What counts as non-interview">
               JD analysis, question bank and advice calls.
             </InfoTip>
           </p>
-          <p className="mt-1 text-lg font-bold tabular-nums">
+          <p className="mt-1 text-xl font-heading font-bold tabular-nums">
             ${Number(data.non_interview_ai_cost_usd || 0).toFixed(4)}
           </p>
           <p className="text-xs text-muted-foreground">
             Overhead not directly tied to an interview
             {(data.non_interview_unpriced_calls ?? 0) > 0 && (
-              <span className="text-amber-600 dark:text-amber-400">
+              <span className="text-tone-sun">
                 {" "}
                 · {data.non_interview_unpriced_calls} unpriced
               </span>
@@ -164,7 +164,7 @@ export function AdminUnitEconomicsPanel() {
                 </div>
                 <div className="flex items-center gap-4">
                   <span className="flex items-center gap-1 text-muted-foreground">
-                    <Coins className="size-3 text-amber-500" aria-hidden />
+                    <Coins className="size-3 text-tone-sun" aria-hidden />
                     {row.coins_spent}c
                   </span>
                   <span className="font-semibold">
@@ -208,7 +208,7 @@ export function AdminUnitEconomicsPanel() {
                   </div>
                   <div className="flex items-center gap-3">
                     <span>{acc.coins_spent}c spent</span>
-                    <span className="font-semibold text-rose-600 dark:text-rose-400">
+                    <span className="font-semibold text-tone-rose">
                       ${Number(acc.total_ai_cost_usd).toFixed(4)}
                     </span>
                     <Button

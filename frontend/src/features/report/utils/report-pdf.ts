@@ -168,7 +168,6 @@ li{margin-bottom:16px}.follow-up{border-left:2px solid #aaa;padding-left:14px}.g
 ${paragraph(day)}
 ${heading("overallScore")}${overall}${outcome}
 ${formula ? paragraph(ts("formulaRule")) + paragraph(formula) : ""}
-${scoring?.method === "rubric" ? paragraph(ts("questionTotalNote")) : ""}
 ${report.summary ? heading("summary") + paragraph(report.summary) : ""}
 ${breakdown.length ? heading("breakdown") + "<ul>" + breakdown.map(metric).join("") + "</ul>" : ""}
 ${

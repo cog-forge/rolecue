@@ -6,7 +6,7 @@
     "queue": "Yêu cầu tăng hạn mức",
     "title": "Hạn mức của bạn",
     "description": "Chọn hạn mức và nhập tổng số bạn muốn sử dụng.",
-    "review": "So sánh hạn mức hiện tại với mức đề nghị. Bạn có thể duyệt một mức khác.",
+    "review": "Người dùng xin tăng hạn mức hiện có. So sánh hai con số; bạn có thể duyệt một mức khác.",
     "loading": "Đang tải yêu cầu…",
     "retry": "Thử lại",
     "waiting": "Yêu cầu của bạn đang chờ duyệt.",
@@ -265,8 +265,7 @@
       "label": "Tìm trang trong không gian làm việc",
       "placeholder": "Bạn muốn đến đâu?",
       "results": "Các trang trong không gian làm việc",
-      "empty": "Không có trang phù hợp.",
-      "hint": "Dùng ↑ ↓ để chọn trang, Enter để mở, Esc để đóng."
+      "empty": "Không có trang phù hợp."
     },
     "session": {
       "checkingSession": "Đang kiểm tra phiên đăng nhập…",
@@ -275,9 +274,9 @@
       "checkFailed": "Không thể kiểm tra phiên đăng nhập. Vui lòng thử lại.",
       "retry": "Thử lại",
       "openingWorkspace": "Đang mở không gian làm việc của bạn…",
-      "signedInTitle": "Đã đăng nhập",
+      "signedInTitle": "Đăng nhập thành công",
       "signedInVerify": "Hãy xác minh email để mở trang tổng quan.",
-      "signedInWelcome": "Chào mừng bạn trở lại RoleCue.",
+      "signedInWelcome": "Mừng bạn quay lại. Mình luyện tiếp nhé!",
       "verifiedTitle": "Đã xác minh email",
       "verifiedDescription": "Tài khoản của bạn đã sẵn sàng. Chào mừng đến với RoleCue."
     },
@@ -297,9 +296,7 @@
   },
   "profile": {
     "header": {
-      "eyebrow": "Tài khoản của bạn",
-      "title": "Hồ sơ của bạn",
-      "description": "Đôi nét về bạn. Hãy luôn cập nhật thông tin ở mọi nơi bạn làm việc trên RoleCue."
+      "title": "Hồ sơ của bạn"
     },
     "access": {
       "checking": "Đang kiểm tra quyền truy cập tài khoản…",
@@ -321,25 +318,19 @@
       "verified": "Đã xác minh",
       "unverified": "Chưa xác minh",
       "memberSince": "Thành viên từ",
-      "securityHint": "Quản lý mật khẩu và bảo mật tài khoản trong phần cài đặt.",
       "security": "Bảo mật tài khoản"
     },
     "form": {
       "label": "Chỉnh sửa hồ sơ của bạn",
-      "personal": "Cá nhân",
       "personalTitle": "Thông tin cá nhân",
-      "personalDescription": "Luôn cập nhật tên và ảnh của bạn.",
       "displayName": "Tên hiển thị",
-      "company": "Công ty",
       "companyTitle": "Thông tin công ty",
-      "companyDescription": "Bạn có thể cập nhật các thông tin này sau khi hoàn tất thiết lập.",
       "companyName": "Tên công ty",
       "companyWebsite": "Website công ty",
       "websiteHint": "Chúng tôi sẽ tự thêm https:// nếu bạn chỉ nhập tên miền.",
       "saving": "Đang lưu thay đổi của bạn…",
       "unsaved": "Bạn có thay đổi chưa lưu.",
       "saved": "Đã lưu hồ sơ của bạn.",
-      "idle": "Các thay đổi sẽ hiển thị trong toàn bộ không gian làm việc của bạn.",
       "discard": "Hủy thay đổi",
       "savingButton": "Đang lưu…",
       "save": "Lưu thay đổi"
@@ -389,5 +380,39 @@
     "exceeds": "Mỗi buổi phỏng vấn hỏi {limit} câu; bộ này cần {min} câu để phủ hết.",
     "blockedRecruiter": "Hãy phủ đủ mảng đánh giá để gửi duyệt.",
     "blockedAdmin": "Bộ câu hỏi phỏng vấn chưa phủ hết các mảng đánh giá."
+  },
+  "toast": {
+    "done": "Xong rồi, bạn làm tiếp nhé!",
+    "failed": "Chưa được rồi",
+    "notice": "Bạn để ý nhé"
+  },
+  "usage": {
+    "title": "Mức sử dụng",
+    "from": "Từ",
+    "today": "đến hôm nay",
+    "sessions": "Buổi luyện tập",
+    "questions": "Câu đã trả lời",
+    "spoken": "Thời gian nói",
+    "days": "Ngày có luyện",
+    "minutes": "{minutes} phút {seconds} giây",
+    "seconds": "{seconds} giây",
+    "applications": "Đơn ứng tuyển",
+    "interviews": "Buổi phỏng vấn",
+    "qualified": "Đạt yêu cầu",
+    "perQualified": "Xu mỗi người đạt",
+    "quotas": {
+      "daily_ai_actions": "Lượt dùng AI hôm nay",
+      "active_job_postings": "Tin đang mở",
+      "reusable_question_bank": "Ngân hàng câu hỏi"
+    }
+  },
+  "steps": {
+    "done": "(đã xong)",
+    "current": "(bước hiện tại)",
+    "blocked": "(cần chỉnh sửa)"
+  },
+  "filters": {
+    "clear": "Xóa bộ lọc",
+    "remove": "Bỏ lọc: {name}"
   }
 }

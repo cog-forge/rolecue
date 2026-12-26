@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -708,7 +708,7 @@ function BulkSaveToBankDialogInner({
             {previewQuery.isError && (
               <div
                 role="alert"
-                className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
+                className="rounded-lg bg-tone-rose-soft p-4 text-sm text-destructive"
               >
                 {errorMessage(previewQuery.error, t("previewError"))}
               </div>
@@ -717,7 +717,7 @@ function BulkSaveToBankDialogInner({
             {semanticFailed && confirmResult === null && (
               <div
                 role="alert"
-                className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200"
+                className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-tone-sun/25 bg-tone-sun-soft px-3.5 py-2.5 text-xs text-tone-sun"
               >
                 <span className="flex items-center gap-2">
                   <AlertTriangle className="size-4 shrink-0" aria-hidden />
@@ -739,7 +739,7 @@ function BulkSaveToBankDialogInner({
             {confirmResult && (
               <div
                 role="alert"
-                className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3.5 text-sm text-foreground"
+                className="mb-4 rounded-lg border border-tone-sun/25 bg-tone-sun-soft p-3.5 text-sm text-foreground"
               >
                 {t("outcomeSummaryWarning", {
                   saved: confirmResult.saved_count,
@@ -759,7 +759,7 @@ function BulkSaveToBankDialogInner({
                         type="button"
                         size="sm"
                         variant="outline"
-                        className="h-8 gap-1.5 rounded-full border-rolecue-brand/40 bg-rolecue-brand/8 px-3 text-xs font-medium text-rolecue-brand hover:bg-rolecue-brand/15 dark:border-sky-400/40 dark:bg-sky-400/10 dark:text-sky-300 dark:hover:bg-sky-400/20"
+                        className="h-8 gap-1.5 rounded-full border-rolecue-brand/40 bg-rolecue-brand/8 px-3 text-xs font-medium text-rolecue-brand hover:bg-rolecue-brand/15"
                         disabled={busy}
                         onClick={() =>
                           classifyMut.mutate({
@@ -800,7 +800,7 @@ function BulkSaveToBankDialogInner({
                               ? "secondary"
                               : "ghost"
                           }
-                          className="h-7 rounded-full px-3 text-xs text-amber-800 dark:text-amber-200"
+                          className="h-7 rounded-full px-3 text-xs text-tone-sun"
                           onClick={() => setFilterTab("needs_decision")}
                         >
                           Needs decision ({flaggedCount})
@@ -827,7 +827,7 @@ function BulkSaveToBankDialogInner({
                     {isCapacityExceeded ? (
                       <Badge
                         variant="outline"
-                        className="gap-1 border-rose-500/40 bg-rose-500/12 font-medium text-rose-700 tabular-nums dark:text-rose-300"
+                        className="gap-1 border-tone-rose/25 bg-tone-rose-soft font-medium text-tone-rose tabular-nums"
                       >
                         <AlertTriangle className="size-3" />
                         {remainingSlots} free · {overBy} over limit
@@ -844,8 +844,8 @@ function BulkSaveToBankDialogInner({
                             "rounded-full px-2 py-0.5 text-sm font-bold",
                             remainingSlots <=
                               Math.max(5, preview.summary.max_capacity * 0.1)
-                              ? "bg-amber-500/20 text-amber-700 dark:text-amber-300"
-                              : "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300",
+                              ? "bg-tone-sun-soft text-tone-sun"
+                              : "bg-tone-mint-soft text-tone-mint",
                           )}
                         >
                           {remainingSlots} free
@@ -856,7 +856,7 @@ function BulkSaveToBankDialogInner({
                 </div>
 
                 {removedCount > 0 && confirmResult === null && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted px-3 py-2 text-xs">
                     <span className="text-muted-foreground tabular-nums">
                       {tq("removedBanner", { count: removedCount })}
                     </span>
@@ -948,7 +948,7 @@ function BulkSaveToBankDialogInner({
                             key={item.core_question_id}
                             className={`space-y-2 rounded-lg border p-3.5 transition-colors ${
                               classified
-                                ? "border-emerald-500/30 bg-emerald-500/[0.02]"
+                                ? "border-tone-mint/25 bg-tone-mint-soft"
                                 : "bg-card"
                             }`}
                           >
@@ -983,7 +983,7 @@ function BulkSaveToBankDialogInner({
                                       <TooltipTrigger asChild>
                                         <Badge
                                           variant="outline"
-                                          className="cursor-help gap-1 border-rose-500/40 bg-rose-500/15 font-medium text-rose-700 dark:text-rose-200"
+                                          className="cursor-help gap-1 border-tone-rose/25 bg-tone-rose-soft font-medium text-tone-rose"
                                         >
                                           <Copy className="size-3" />
                                           {t("statusExact")}
@@ -1019,7 +1019,7 @@ function BulkSaveToBankDialogInner({
                                       <TooltipTrigger asChild>
                                         <Badge
                                           variant="outline"
-                                          className="cursor-help gap-1 border-orange-500/40 bg-orange-500/15 font-medium text-orange-800 dark:text-orange-200"
+                                          className="cursor-help gap-1 border-tone-peach/25 bg-tone-peach-soft font-medium text-tone-peach"
                                         >
                                           <Sparkles className="size-3" />
                                           {t("statusSemantic", {
@@ -1061,7 +1061,7 @@ function BulkSaveToBankDialogInner({
                                       <TooltipTrigger asChild>
                                         <Badge
                                           variant="outline"
-                                          className="cursor-help gap-1 border-amber-500/40 bg-amber-500/15 font-medium text-amber-800 dark:text-amber-200"
+                                          className="cursor-help gap-1 border-tone-sun/25 bg-tone-sun-soft font-medium text-tone-sun"
                                         >
                                           <Sparkles className="size-3" />
                                           {t("statusSimilar", {
@@ -1138,7 +1138,7 @@ function BulkSaveToBankDialogInner({
                                   >
                                     <SelectTrigger
                                       aria-label="Question type"
-                                      className={`h-7 w-auto gap-1.5 rounded-full px-2.5 text-[11px] data-[size=default]:h-7 ${
+                                      className={`h-7 w-auto gap-1.5 rounded-full px-2.5 text-xs data-[size=default]:h-7 ${
                                         currentType
                                           ? "border-0 font-medium"
                                           : "border-dashed text-muted-foreground"
@@ -1185,7 +1185,7 @@ function BulkSaveToBankDialogInner({
                                   >
                                     <SelectTrigger
                                       aria-label="Difficulty"
-                                      className={`h-7 w-auto gap-1.5 rounded-full px-2.5 text-[11px] data-[size=default]:h-7 ${
+                                      className={`h-7 w-auto gap-1.5 rounded-full px-2.5 text-xs data-[size=default]:h-7 ${
                                         currentDifficulty
                                           ? "border-0 font-medium"
                                           : "border-dashed text-muted-foreground"
@@ -1224,14 +1224,14 @@ function BulkSaveToBankDialogInner({
                                     <Badge
                                       key={tag}
                                       variant="outline"
-                                      className={`h-6 gap-1 rounded-full pr-1.5 pl-2 text-[11px] ${TECH_TAG_BADGE_CLASS}`}
+                                      className={`h-6 gap-1 rounded-full pr-1.5 pl-2 text-xs ${TECH_TAG_BADGE_CLASS}`}
                                     >
                                       #{tag}
                                       {confirmResult === null && (
                                         <button
                                           type="button"
                                           aria-label={`Remove tag ${tag}`}
-                                          className="rounded-full p-0.5 hover:bg-sky-500/20"
+                                          className="rounded-full p-0.5 hover:bg-tone-sky-soft"
                                           onClick={() =>
                                             removeItemTag(item, tag)
                                           }
@@ -1289,7 +1289,7 @@ function BulkSaveToBankDialogInner({
                                             value={draft}
                                             placeholder="+ tag"
                                             disabled={busy}
-                                            className="h-6 w-28 rounded-full px-2.5 text-[11px]"
+                                            className="h-6 w-28 rounded-full px-2.5 text-xs"
                                             onFocus={() =>
                                               setFocusedTagInputId(
                                                 item.core_question_id,
@@ -1341,7 +1341,7 @@ function BulkSaveToBankDialogInner({
                                           {isFocused &&
                                             suggestions.length > 0 && (
                                               <div className="absolute top-full left-0 z-50 mt-1 w-48 overflow-hidden rounded-lg border bg-popover p-1 shadow-md">
-                                                <p className="px-2 py-1 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+                                                <p className="px-2 py-1 text-xs font-medium text-muted-foreground">
                                                   Recommended tags
                                                 </p>
                                                 <div className="max-h-44 overflow-y-auto">
@@ -1355,13 +1355,13 @@ function BulkSaveToBankDialogInner({
                                                       }}
                                                       className="flex w-full cursor-pointer items-center justify-between rounded-md px-2 py-1 text-left text-xs text-popover-foreground hover:bg-accent"
                                                     >
-                                                      <span className="truncate font-medium text-sky-600 dark:text-sky-300">
+                                                      <span className="truncate font-medium text-tone-sky">
                                                         #{sg}
                                                       </span>
                                                       {ownBankTagSet.has(
                                                         sg,
                                                       ) && (
-                                                        <span className="ml-1 shrink-0 text-[10px] text-muted-foreground">
+                                                        <span className="ml-1 shrink-0 text-xs text-muted-foreground">
                                                           Bank
                                                         </span>
                                                       )}
@@ -1392,10 +1392,10 @@ function BulkSaveToBankDialogInner({
                                     <SelectTrigger
                                       className={`w-44 rounded-full text-xs font-medium ${
                                         chosen === "save_new"
-                                          ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                                          ? "border-tone-mint/25 bg-tone-mint-soft text-tone-mint"
                                           : chosen === "replace_old" ||
                                               chosen === "merge_tags"
-                                            ? "border-sky-500/35 bg-sky-500/10 text-sky-700 dark:text-sky-300"
+                                            ? "border-tone-sky/25 bg-tone-sky-soft text-tone-sky"
                                             : "border-border text-muted-foreground"
                                       }`}
                                     >
@@ -1443,7 +1443,7 @@ function BulkSaveToBankDialogInner({
                             </div>
 
                             {item.match_reason && (
-                              <p className="rounded-md border border-amber-500/25 bg-amber-500/[0.06] px-2.5 py-1.5 text-xs text-amber-900 dark:text-amber-200">
+                              <p className="rounded-md border border-tone-sun/25 bg-tone-sun-soft px-2.5 py-1.5 text-xs text-tone-sun">
                                 <span className="font-semibold">
                                   {t("aiMatchReason")}:{" "}
                                 </span>
@@ -1492,7 +1492,7 @@ function BulkSaveToBankDialogInner({
               <p
                 className={`text-xs tabular-nums ${
                   isCapacityExceeded
-                    ? "font-semibold text-rose-600 dark:text-rose-400"
+                    ? "font-semibold text-tone-rose"
                     : "text-muted-foreground"
                 }`}
               >
@@ -1607,7 +1607,7 @@ function BulkSaveToBankDialogInner({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {confirmPromptMode === "capacity_exceeded" && (
-                <AlertTriangle className="size-5 shrink-0 text-rose-500" />
+                <AlertTriangle className="size-5 shrink-0 text-tone-rose" />
               )}
               {confirmPromptMode === "capacity_exceeded"
                 ? "Question Bank capacity limit exceeded"
@@ -1632,33 +1632,25 @@ function BulkSaveToBankDialogInner({
 
           {confirmPromptMode === "capacity_exceeded" && (
             <div className="space-y-2.5">
-              <div className="grid grid-cols-3 gap-2 rounded-lg border bg-muted/30 p-3 text-center tabular-nums">
+              <div className="grid grid-cols-3 gap-2 rounded-xl bg-muted p-3 text-center tabular-nums">
                 <div>
-                  <p className="text-[11px] text-muted-foreground">
-                    Free slots
-                  </p>
+                  <p className="text-xs text-muted-foreground">Free slots</p>
                   <p className="text-lg font-bold text-foreground">
                     {remainingSlots}
                   </p>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {activeCount} / {maxCapacity}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-muted-foreground">
-                    New to save
-                  </p>
+                  <p className="text-xs text-muted-foreground">New to save</p>
                   <p className="text-lg font-bold text-foreground">
                     {newToSave}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-muted-foreground">
-                    Must remove
-                  </p>
-                  <p className="text-lg font-bold text-rose-600 dark:text-rose-400">
-                    {overBy}
-                  </p>
+                  <p className="text-xs text-muted-foreground">Must remove</p>
+                  <p className="text-lg font-bold text-tone-rose">{overBy}</p>
                 </div>
               </div>
               <p className="text-xs text-muted-foreground">

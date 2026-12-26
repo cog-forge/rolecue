@@ -180,7 +180,9 @@ function InteractivePreview({ item }: { item: CatalogItem }) {
       )}
       {ready && (
         <section className="space-y-3 pt-2">
-          <h2 className="text-lg font-semibold">{preview("poses")}</h2>
+          <h2 className="text-xl leading-tight font-bold">
+            {preview("poses")}
+          </h2>
           <div className="grid grid-cols-2 gap-2">
             {poses.map(({ name, icon: Icon }) => (
               <Button

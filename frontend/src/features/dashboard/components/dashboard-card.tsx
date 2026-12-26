@@ -7,7 +7,8 @@ import { ErrorState } from "@/components/ui/error-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { accentBar } from "@/lib/accent";
+import type { LucideIcon } from "lucide-react";
+import { IconTile, type IconTileTone } from "@/components/ui/icon-tile";
 
 // Shared shadcn frame and transitions.dev skeleton reveal for every dashboard widget.
 export function DashboardCard({
@@ -15,6 +16,8 @@ export function DashboardCard({
   children,
   className,
   action,
+  icon,
+  iconTone = "brand",
   tone,
   isLoading = false,
   compact = false,
@@ -23,7 +26,11 @@ export function DashboardCard({
   children: ReactNode;
   className?: string;
   action?: ReactNode;
-  tone?: "accent";
+  icon: LucideIcon;
+  /** The pastel of the subject, from lib/tone.ts. */
+  iconTone?: IconTileTone;
+  /** The hero ground, for the one card that says what to do next. */
+  tone?: "hero";
   isLoading?: boolean;
   compact?: boolean;
 }) {
@@ -37,14 +44,17 @@ export function DashboardCard({
     >
       <Card
         className={cn(
-          "h-full gap-4 overflow-hidden rounded-xl py-4 shadow-none [--card-spacing:--spacing(5)] sm:py-5 sm:[--card-spacing:--spacing(6)]",
-          accentBar(title),
-          tone === "accent" && "border-brand-primary/20 bg-brand-primary/5",
+          "h-full gap-4 overflow-hidden rounded-3xl py-5 [--card-spacing:--spacing(5)] sm:py-6 sm:[--card-spacing:--spacing(6)]",
+          tone === "hero" && "bg-hero text-hero-foreground ring-0",
         )}
       >
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-          <CardTitle>
-            <h2 id={titleId} className="text-lg font-semibold">
+          <CardTitle className="flex min-w-0 items-center gap-3">
+            <IconTile icon={icon} tone={tone === "hero" ? "hero" : iconTone} />
+            <h2
+              id={titleId}
+              className="min-w-0 text-xl leading-tight font-bold"
+            >
               {title}
             </h2>
           </CardTitle>

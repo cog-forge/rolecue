@@ -232,7 +232,7 @@ export function RubricLibrary({
     <div
       ref={region}
       data-open="false"
-      className="t-panel-slide mx-auto w-full max-w-6xl space-y-7 pb-8"
+      className="t-panel-slide w-full space-y-7 pb-8"
     >
       <PageHeader
         titleRef={heading}
@@ -271,11 +271,11 @@ export function RubricLibrary({
       {notice && (
         <Alert
           role="status"
-          className="border-emerald-500/25 bg-[var(--rolecue-status-on-bg)] px-4 py-3 text-[var(--rolecue-status-on-ink)]"
+          className="border-tone-mint/25 bg-[var(--rolecue-status-on-bg)] px-4 py-3 text-[var(--rolecue-status-on-ink)]"
         >
           <Check
             aria-hidden
-            className="motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-75 motion-safe:duration-200"
+            className="motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-75 motion-safe:duration-(--duration-fast)"
           />
           <AlertDescription className="text-inherit">
             {t("saved")}
@@ -303,7 +303,7 @@ export function RubricLibrary({
               {current && (!current.can_manage || current.locked) && (
                 <div
                   role="status"
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rolecue-brand/25 bg-rolecue-brand/5 px-4 py-2.5"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-secondary/60 px-4 py-2.5"
                 >
                   <p className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Lock
@@ -364,7 +364,7 @@ export function RubricLibrary({
         </>
       ) : (
         <>
-          <Card className="gap-0 rounded-xl py-0 [--card-spacing:--spacing(5)]">
+          <Card className="gap-0 py-0 [--card-spacing:--spacing(5)]">
             <CardHeader className="flex flex-wrap items-center justify-between gap-4 border-b bg-muted/30 py-4 sm:flex-row">
               {role === "recruiter" ? (
                 <SlidingTabs
@@ -391,12 +391,12 @@ export function RubricLibrary({
                   triggerClassName="h-9"
                 />
               ) : (
-                <h2 className="font-semibold">{t("system")}</h2>
+                <h2 className="font-bold">{t("system")}</h2>
               )}
               {list.data && (
                 <Badge
                   variant="outline"
-                  className="border-border bg-background px-3 py-1 text-muted-foreground tabular-nums"
+                  className="border-border bg-card px-3 py-1 text-muted-foreground tabular-nums"
                 >
                   {t("count", { count: list.data.pagination.total })}
                 </Badge>
@@ -427,7 +427,7 @@ export function RubricLibrary({
                   >
                     <SelectTrigger
                       aria-label={t("status")}
-                      className="h-11 w-full bg-background data-[size=default]:h-11 sm:w-auto sm:min-w-40"
+                      className="h-11 w-full bg-card data-[size=default]:h-11 sm:w-auto sm:min-w-40"
                     >
                       <SelectValue />
                     </SelectTrigger>
@@ -511,7 +511,7 @@ export function RubricLibrary({
                               title={t("lockedReason", {
                                 count: r.reference_count ?? 0,
                               })}
-                              className="border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200"
+                              className="border-tone-sun/25 bg-tone-sun-soft text-tone-sun"
                             >
                               <LockKeyhole
                                 aria-hidden
@@ -523,7 +523,7 @@ export function RubricLibrary({
                           {r.is_active && !r.locked && (
                             <Badge
                               variant="outline"
-                              className="border-emerald-500/25 bg-[var(--rolecue-status-on-bg)] text-[var(--rolecue-status-on-ink)]"
+                              className="border-tone-mint/25 bg-[var(--rolecue-status-on-bg)] text-[var(--rolecue-status-on-ink)]"
                             >
                               <Check aria-hidden className="mr-1 size-3" />
                               {t("active")}
@@ -540,7 +540,7 @@ export function RubricLibrary({
                           {r.description}
                         </p>
                         <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span className="inline-flex max-w-full items-center rounded-full border border-brand-primary/25 bg-brand-primary/10 px-2.5 py-0.5 font-medium text-brand-primary-ink break-all">
+                          <span className="inline-flex max-w-full items-center rounded-full border border-transparent bg-brand-secondary px-2.5 py-0.5 font-medium text-brand-secondary-foreground break-all">
                             {isStarterQuestionType(r.question_type)
                               ? t(`types.${r.question_type}.label`)
                               : humanizeQuestionType(r.question_type)}
@@ -686,8 +686,8 @@ export function RubricLibrary({
                 confirm?.kind === "delete"
                   ? "bg-destructive/12 text-destructive ring-destructive/25"
                   : confirm?.rubric.is_active
-                    ? "bg-amber-500/12 text-amber-600 ring-amber-500/25 dark:text-amber-400"
-                    : "bg-emerald-500/12 text-emerald-600 ring-emerald-500/25 dark:text-emerald-400",
+                    ? "bg-tone-sun-soft text-tone-sun ring-tone-sun/25"
+                    : "bg-tone-mint-soft text-tone-mint ring-tone-mint/25",
               )}
             >
               {confirm?.kind === "delete" ? (

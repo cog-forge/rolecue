@@ -16,6 +16,7 @@ import {
 } from "@/features/recruiter/applications/utils/application-filters";
 import type { JobPosting } from "../schemas/job-posting-schema";
 import { postingInboxHref, takesApplications } from "../utils/posting-guidance";
+import { cn } from "@/lib/utils";
 
 const awaitingFilters: ApplicationFilters = {
   ...defaultApplicationFilters,
@@ -55,12 +56,15 @@ export function PostingApplications({ posting }: { posting: JobPosting }) {
       aria-labelledby="applications-heading"
       className={
         waiting && waiting > 0
-          ? "flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/[0.05] px-4 py-3"
-          : "flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3"
+          ? "flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-hero p-5 text-hero-foreground"
+          : "flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5"
       }
     >
       <div className="min-w-0 space-y-0.5">
-        <h2 id="applications-heading" className="text-lg font-semibold">
+        <h2
+          id="applications-heading"
+          className="text-xl leading-tight font-bold"
+        >
           {t("title")}
         </h2>
         {!enabled ? (
@@ -84,14 +88,17 @@ export function PostingApplications({ posting }: { posting: JobPosting }) {
             })}
           </p>
         ) : (
-          <p className="text-xs text-muted-foreground">
+          <p
+            className={cn(
+              "text-sm",
+              waiting > 0 ? "text-hero-muted" : "text-muted-foreground",
+            )}
+          >
             {t.rich("summary", {
               total,
               waiting,
               count: (chunks) => (
-                <span className="font-semibold text-foreground tabular-nums">
-                  {chunks}
-                </span>
+                <span className="font-semibold tabular-nums">{chunks}</span>
               ),
             })}
           </p>

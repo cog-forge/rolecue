@@ -149,9 +149,7 @@ describe("CandidateApplicationDetail", () => {
       "href",
       `/interviews/new/preflight?applicationId=${id}`,
     );
-    expect(
-      screen.getByText("Free for you. Complete it before the deadline."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Free for you.")).toBeInTheDocument();
     expect(mocks.get).toHaveBeenCalledWith(`/applications/${id}/interviewer`, {
       signal: expect.any(AbortSignal),
     });

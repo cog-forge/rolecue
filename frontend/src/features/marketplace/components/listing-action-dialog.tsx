@@ -140,17 +140,14 @@ export function ListingActionDialog({
           {requiresSharingConsent && (
             <section
               aria-labelledby="sharing-consent-title"
-              className="space-y-3 rounded-xl border border-brand-primary/20 bg-brand-primary/5 p-4"
+              className="space-y-3 rounded-xl bg-brand-secondary/60 p-4"
             >
               <div className="flex gap-3">
                 <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-primary/10 text-brand-primary-ink">
                   <ShieldCheck aria-hidden className="size-4" />
                 </span>
                 <div className="space-y-1">
-                  <h3
-                    id="sharing-consent-title"
-                    className="text-sm font-semibold"
-                  >
+                  <h3 id="sharing-consent-title" className="text-sm font-bold">
                     {t("sharingConsentTitle")}
                   </h3>
                   <p className="text-sm leading-relaxed text-muted-foreground">
@@ -160,7 +157,7 @@ export function ListingActionDialog({
               </div>
               <label
                 htmlFor="listing-sharing-consent"
-                className="flex cursor-pointer items-start gap-3 rounded-lg bg-background/70 p-3 text-sm leading-relaxed"
+                className="flex cursor-pointer items-start gap-3 rounded-lg bg-card/70 p-3 text-sm leading-relaxed"
               >
                 <Checkbox
                   id="listing-sharing-consent"

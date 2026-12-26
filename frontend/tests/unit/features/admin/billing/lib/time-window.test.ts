@@ -10,7 +10,7 @@ import { timeWindowFor } from "../fixtures/translators";
 
 const t = timeWindowFor("en");
 
-// 27/10/2026 15:00 in Vietnam.
+// Oct 27, 2026 15:00 in Vietnam.
 const now = new Date("2026-10-27T08:00:00Z");
 
 function resolved(window: TimeWindow, at: Date = now) {
@@ -47,7 +47,7 @@ describe("resolveTimeWindow", () => {
   });
 
   it("uses the Vietnam calendar day, not the UTC one", () => {
-    // 31/10/2026 23:30 UTC is already 01/11/2026 06:30 in Vietnam.
+    // Oct 31, 2026 23:30 UTC is already Nov 1, 2026 06:30 in Vietnam.
     const lateUtc = new Date("2026-10-31T23:30:00Z");
     expect(resolved({ preset: "today" }, lateUtc)).toEqual({
       dateFrom: "2026-11-01T00:00:00+07:00",
@@ -109,13 +109,13 @@ describe("resolveTimeWindow", () => {
       resolveTimeWindow({ preset: "custom", from: "2026-02-30" }, now).ok,
     ).toBe(false);
     expect(
-      resolveTimeWindow({ preset: "custom", to: "27/10/2026" }, now).ok,
+      resolveTimeWindow({ preset: "custom", to: "Oct 27, 2026" }, now).ok,
     ).toBe(false);
   });
 });
 
 describe("timeWindowLabel", () => {
-  it("names presets and formats custom ranges as dd/MM/yyyy", () => {
+  it("names presets and formats custom ranges", () => {
     expect(timeWindowLabel(ALL_TIME, t)).toBe("All time");
     expect(timeWindowLabel({ preset: "last_7_days" }, t)).toBe("Last 7 days");
     expect(timeWindowLabel({ preset: "this_month" }, t)).toBe("This month");
@@ -128,27 +128,27 @@ describe("timeWindowLabel", () => {
         },
         t,
       ),
-    ).toBe("01/10/2026 – 27/10/2026");
+    ).toBe("Oct 1, 2026 – Oct 27, 2026");
     expect(timeWindowLabel({ preset: "custom", from: "2026-10-01" }, t)).toBe(
-      "From 01/10/2026",
+      "From Oct 1, 2026",
     );
     expect(timeWindowLabel({ preset: "custom", to: "2026-10-27" }, t)).toBe(
-      "Until 27/10/2026",
+      "Until Oct 27, 2026",
     );
     expect(timeWindowLabel({ preset: "custom" }, t)).toBe("All time");
   });
 });
 
 describe("timeWindowLabel in Vietnamese", () => {
-  it("names presets and open-ended ranges in Vietnamese, dates stay dd/MM/yyyy", () => {
+  it("names presets and open-ended ranges in Vietnamese", () => {
     const vi = timeWindowFor("vi");
     expect(timeWindowLabel({ preset: "last_7_days" }, vi)).toBe("7 ngày qua");
-    expect(timeWindowLabel({ preset: "custom", from: "2026-10-01" }, vi)).toBe(
-      "Từ 01/10/2026",
-    );
-    expect(timeWindowLabel({ preset: "custom", to: "2026-10-27" }, vi)).toBe(
-      "Đến 27/10/2026",
-    );
+    expect(
+      timeWindowLabel({ preset: "custom", from: "2026-10-01" }, vi, "vi"),
+    ).toBe("Từ 1 thg 10, 2026");
+    expect(
+      timeWindowLabel({ preset: "custom", to: "2026-10-27" }, vi, "vi"),
+    ).toBe("Đến 27 thg 10, 2026");
     expect(timeWindowLabel(ALL_TIME, vi)).toBe("Mọi lúc");
   });
 });

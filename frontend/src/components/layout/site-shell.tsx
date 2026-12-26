@@ -47,7 +47,7 @@ export async function SiteShell({
       </header>
       <main
         id="main-content"
-        className="mx-auto max-w-6xl space-y-8 px-6 py-12 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-200"
+        className="mx-auto max-w-6xl space-y-8 px-6 py-12 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-(--duration-fast)"
       >
         {children}
       </main>

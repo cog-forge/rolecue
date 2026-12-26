@@ -12,16 +12,15 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { ChevronRight, ClipboardCheck, X } from "lucide-react";
+import { ChevronRight, ClipboardCheck } from "lucide-react";
+import { openRow } from "@/components/data-table/data-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  ClearFilter,
+  FilterBar,
+  FilterSelect,
+} from "@/components/data-table/filter-bar";
 import { TableSkeleton } from "@/components/ui/skeleton-presets";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
@@ -81,56 +80,55 @@ export function ModerationQueue({ filters }: { filters: QueueFilters }) {
   );
 
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-6">
+    <section className="w-full space-y-6">
       <PageHeader title={t("title")} description={t("description")} />
 
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground">
-          <span id="queue-status-label">{t("statusFilter")}</span>
-          <Select
-            value={filters.status}
-            onValueChange={(status) =>
-              router.push(
-                queueHref({
-                  ...filters,
-                  status: status as QueueStatus,
-                  page: 1,
-                }),
-                { scroll: false },
-              )
-            }
-          >
-            <SelectTrigger
-              aria-labelledby="queue-status-label"
-              className="h-10 w-48 cursor-pointer bg-background text-sm text-foreground"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {tabs.map((tab) => (
-                <SelectItem key={tab} value={tab}>
-                  {tab === "all" ? tCommon("labels.all") : t(`tabs.${tab}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <DateFilter key={`${filters.from}-${filters.to}`} filters={filters} />
-      </div>
-
-      {filters.recruiterId && (
-        <p className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted-foreground">{t("oneRecruiter")}</span>
-          <Link
-            href={queueHref({ ...filters, recruiterId: null, page: 1 })}
-            scroll={false}
-            className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <X className="size-4" aria-hidden />
-            {t("showAllRecruiters")}
-          </Link>
-        </p>
-      )}
+      <FilterBar
+        label={t("filters")}
+        count={
+          query.isSuccess && !query.isPlaceholderData
+            ? t("count", { count: total })
+            : null
+        }
+        onClear={
+          hasActiveFilters
+            ? () =>
+                router.push(queueHref(defaultQueueFilters), { scroll: false })
+            : undefined
+        }
+        actions={
+          <DateFilter key={`${filters.from}-${filters.to}`} filters={filters} />
+        }
+      >
+        <FilterSelect<QueueStatus>
+          label={t("statusFilter")}
+          value={filters.status}
+          rest="pending"
+          options={tabs.map((tab) => ({
+            value: tab,
+            label: tab === "all" ? tCommon("labels.all") : t(`tabs.${tab}`),
+          }))}
+          onChange={(status) =>
+            router.push(queueHref({ ...filters, status, page: 1 }), {
+              scroll: false,
+            })
+          }
+        />
+        {filters.recruiterId && (
+          <span className="relative inline-flex h-11 min-w-0 items-center rounded-full border border-brand-primary/40 bg-brand-secondary/60 pr-12 pl-4 text-sm font-medium text-brand-secondary-foreground">
+            <span className="truncate">{t("oneRecruiter")}</span>
+            <ClearFilter
+              name={t("oneRecruiter")}
+              onClear={() =>
+                router.push(
+                  queueHref({ ...filters, recruiterId: null, page: 1 }),
+                  { scroll: false },
+                )
+              }
+            />
+          </span>
+        )}
+      </FilterBar>
 
       {query.isPending || query.isPlaceholderData ? (
         <div role="status" className="space-y-3">
@@ -156,6 +154,7 @@ export function ModerationQueue({ filters }: { filters: QueueFilters }) {
       ) : page && page.items.length === 0 ? (
         <EmptyState
           icons={[ClipboardCheck]}
+          cue="happy"
           title={t(`empty.${filters.status}`)}
           description={t("emptyHint")}
           action={
@@ -170,7 +169,7 @@ export function ModerationQueue({ filters }: { filters: QueueFilters }) {
         />
       ) : page ? (
         <>
-          <div className="relative overflow-x-auto rounded-xl border border-border">
+          <div className="relative overflow-x-auto rounded-2xl bg-card shadow-card ring-1 ring-border/70">
             <table className="w-full min-w-[760px] text-left text-sm">
               <caption className="sr-only">
                 {t("table.caption", {
@@ -179,7 +178,7 @@ export function ModerationQueue({ filters }: { filters: QueueFilters }) {
                   total,
                 })}
               </caption>
-              <thead className="bg-muted/40">
+              <thead className="bg-muted">
                 <tr className="border-b text-xs text-muted-foreground">
                   <th scope="col" className="py-3 pr-4 pl-4 font-medium">
                     {t("table.posting")}
@@ -257,8 +256,9 @@ function QueueRow({
   }`;
   return (
     <tr
+      onClick={openRow}
       className={cn(
-        "border-b align-middle transition-colors last:border-b-0 hover:bg-muted/30",
+        "cursor-pointer border-b align-middle transition-colors last:border-b-0 hover:bg-muted/30",
         posting.is_resubmission && "bg-primary/[0.04]",
       )}
     >
@@ -301,6 +301,7 @@ function QueueRow({
           className="h-10 rounded-full"
         >
           <Link
+            data-row-link
             href={reviewHref}
             aria-label={t("reviewLabel", { title: posting.title })}
           >
@@ -356,10 +357,13 @@ function DateFilter({ filters }: { filters: QueueFilters }) {
       noValidate
       aria-label={t("label")}
       onSubmit={submit}
-      className="flex flex-wrap items-end gap-2"
+      className="flex flex-wrap items-center gap-2"
     >
-      <div className="space-y-1">
-        <label htmlFor="queue-from" className="text-xs font-medium">
+      <div className="flex items-center gap-2">
+        <label
+          htmlFor="queue-from"
+          className="text-sm whitespace-nowrap text-muted-foreground"
+        >
           {t("from")}
         </label>
         <Input
@@ -368,13 +372,16 @@ function DateFilter({ filters }: { filters: QueueFilters }) {
           value={from}
           max={to || undefined}
           onChange={(event) => setFrom(event.target.value)}
-          className="h-10 rounded-md"
+          className="h-11 rounded-full bg-card px-4"
           aria-invalid={invalid}
           aria-describedby={invalid ? "queue-date-error" : undefined}
         />
       </div>
-      <div className="space-y-1">
-        <label htmlFor="queue-to" className="text-xs font-medium">
+      <div className="flex items-center gap-2">
+        <label
+          htmlFor="queue-to"
+          className="text-sm whitespace-nowrap text-muted-foreground"
+        >
           {t("to")}
         </label>
         <Input
@@ -383,7 +390,7 @@ function DateFilter({ filters }: { filters: QueueFilters }) {
           value={to}
           min={from || undefined}
           onChange={(event) => setTo(event.target.value)}
-          className="h-10 rounded-md"
+          className="h-11 rounded-full bg-card px-4"
           aria-invalid={invalid}
           aria-describedby={invalid ? "queue-date-error" : undefined}
         />
@@ -391,13 +398,13 @@ function DateFilter({ filters }: { filters: QueueFilters }) {
       <Button
         type="submit"
         variant={from || to ? "default" : "outline"}
-        className="h-10 rounded-md"
+        className="h-11"
         disabled={invalid}
       >
         {t("apply")}
       </Button>
       {(filters.from || filters.to) && (
-        <Button asChild variant="ghost" className="h-10 rounded-md">
+        <Button asChild variant="ghost" className="h-11">
           <Link
             href={queueHref({ ...filters, from: null, to: null, page: 1 })}
             scroll={false}

@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function RegisterPage() {
   return (
-    <LoginView>
+    <LoginView scene="register">
       <RegisterForm />
     </LoginView>
   );

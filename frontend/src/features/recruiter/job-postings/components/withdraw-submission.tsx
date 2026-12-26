@@ -47,7 +47,7 @@ export function WithdrawSubmission({
       <Button
         type="button"
         variant="outline"
-        className="w-full shrink-0 cursor-pointer gap-1.5 rounded-full border-amber-500/50 bg-background font-semibold text-amber-800 hover:bg-amber-500/10 sm:w-auto dark:text-amber-300"
+        className="w-full shrink-0 cursor-pointer gap-1.5 rounded-full border-tone-sun/25 bg-card font-semibold text-tone-sun hover:bg-tone-sun-soft sm:w-auto"
         onClick={() => {
           withdraw.reset();
           setOpen(true);
@@ -85,7 +85,7 @@ export function WithdrawSubmission({
             </Button>
             <Button
               type="button"
-              className="h-11 cursor-pointer bg-amber-600 text-white hover:bg-amber-700"
+              className="h-11 cursor-pointer bg-tone-sun text-background hover:bg-tone-sun/90"
               disabled={withdraw.isPending}
               aria-busy={withdraw.isPending}
               onClick={() => withdraw.mutate()}

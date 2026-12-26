@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ArrowUpRight, Info, Store } from "lucide-react";
+import { ArrowUpRight, Store } from "lucide-react";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useSessionUser } from "@/features/auth/components/session-gate";
@@ -37,14 +37,7 @@ export function MyListingsScreen() {
   });
   return (
     <MarketplaceShell own>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border bg-muted/40 px-4 py-2">
-        <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Info
-            aria-hidden
-            className="size-4 shrink-0 text-brand-primary-ink"
-          />
-          {t("myEmptyDescription")}
-        </p>
+      <div className="flex justify-end">
         <Link
           href={user.role === "recruiter" ? "/recruiter/billing" : "/billing"}
           className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md px-2 text-sm font-medium text-brand-primary-ink underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
@@ -86,9 +79,7 @@ export function MyListingsScreen() {
                   />
                   <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                      <h2 className="break-words font-semibold">
-                        {item.title}
-                      </h2>
+                      <h2 className="break-words font-bold">{item.title}</h2>
                       <ListingStatusBadge status={item.status} />
                     </div>
                     <p className="line-clamp-2 break-words text-sm text-muted-foreground">

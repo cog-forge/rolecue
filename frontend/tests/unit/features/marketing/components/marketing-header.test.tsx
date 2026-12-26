@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { MarketingHeader } from "@/features/marketing/components/marketing-header";
 
@@ -35,5 +35,21 @@ describe("MarketingHeader", () => {
     expect(
       screen.getByRole("link", { name: "Open workspace" }),
     ).toHaveAttribute("href", "/recruiter/dashboard");
+  });
+
+  it("offers the sections of the landing in the menu of a small screen", () => {
+    renderWithIntl(<MarketingHeader />);
+    fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
+    const menu = within(screen.getByRole("dialog"));
+    expect(
+      menu.getAllByRole("link").map((link) => link.getAttribute("href")),
+    ).toEqual([
+      "#how",
+      "#room",
+      "#recruiters",
+      "#pricing",
+      "#questions",
+      "/login",
+    ]);
   });
 });

@@ -15,7 +15,7 @@ import { useShakeInvalidFields } from "@/features/auth/hooks/use-shake-invalid-f
 import { authClient } from "@/lib/auth/client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   AlertCircle,
   CircleCheck,
@@ -242,7 +242,7 @@ function ChangePasswordForm({
       {message && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-lg border border-destructive/25 bg-destructive/5 p-3 text-sm text-destructive"
+          className="flex items-start gap-2 rounded-lg bg-tone-rose-soft p-3 text-sm text-destructive"
         >
           <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
           <p>{message}</p>

@@ -153,7 +153,7 @@ describe("JobBoard", () => {
     expect(first).toHaveTextContent("Hanoi");
     expect(first).toHaveTextContent("Full-time");
     expect(first).toHaveTextContent("Senior");
-    expect(first).toHaveTextContent("10,000,000 – 20,000,000");
+    expect(first).toHaveTextContent("$10,000,000 – $20,000,000");
     expect(second).toHaveTextContent("Intern");
     expect(second).not.toHaveTextContent("Acme");
     expect(mocks.get).toHaveBeenCalledWith("/job-board", {
@@ -372,7 +372,7 @@ describe("JobBoard", () => {
       target: { value: " Hanoi" },
     });
     const push = vi.spyOn(window.history, "pushState");
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    fireEvent.submit(screen.getByLabelText("Location"));
     expect(push).toHaveBeenCalledWith(
       null,
       "",
@@ -442,7 +442,10 @@ describe("JobBoard", () => {
       "aria-invalid",
       "true",
     );
-    expect(screen.getByRole("button", { name: "Search" })).toBeDisabled();
+    const push = vi.spyOn(window.history, "pushState");
+    fireEvent.submit(screen.getByLabelText("Location"));
+    expect(push).not.toHaveBeenCalled();
+    push.mockRestore();
   });
 
   it("shows a first-time empty state without a clear action", async () => {
@@ -452,7 +455,7 @@ describe("JobBoard", () => {
       await screen.findByText("There are no open job postings yet."),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: /clear/i }),
+      screen.queryByRole("button", { name: /clear/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -466,10 +469,10 @@ describe("JobBoard", () => {
       "href",
       "/jobs",
     );
-    expect(screen.getByRole("link", { name: "Clear filters" })).toHaveAttribute(
-      "href",
-      "/jobs",
-    );
+    const push = vi.spyOn(window.history, "pushState");
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(push).toHaveBeenCalledWith(null, "", "/jobs");
+    push.mockRestore();
   });
 
   it("offers the first page when the page is past the end", async () => {
@@ -526,7 +529,7 @@ describe("JobBoard", () => {
     },
   );
 
-  it("adds visible focus rings on posting links and the search capsule", async () => {
+  it("adds visible focus rings on posting links and the search field", async () => {
     mocks.get.mockResolvedValue(
       page([posting(0, { top_skills: ["Go"], required_skill_count: 1 })]),
     );
@@ -536,7 +539,7 @@ describe("JobBoard", () => {
     expect(postingLink).toHaveClass("focus-visible:ring-3");
 
     const searchInput = screen.getByLabelText("Job title, company, or skill");
-    expect(searchInput.closest("div.focus-within\\:ring-3")).not.toBeNull();
+    expect(searchInput.closest("[data-slot=input-group]")).not.toBeNull();
   });
 
   it("highlights active filter pills and offers a practice link on an unfiltered empty board", async () => {
@@ -546,10 +549,40 @@ describe("JobBoard", () => {
       name: "Seniority level",
     });
     expect(levelTrigger).toHaveClass("border-brand-primary/40");
+    // The pill in force is also the way out of it.
+    const push = vi.spyOn(window.history, "pushState");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove filter: Senior" }),
+    );
+    expect(push).toHaveBeenCalledWith(null, "", "/jobs");
+    push.mockRestore();
 
     first.navigate(defaultBoardFilters);
     expect(
       await screen.findByRole("link", { name: "Practice interviews" }),
     ).toHaveAttribute("href", "/interviews");
+  });
+
+  it("follows the typing after a rest, keeps the field, and leaves one step in the history", async () => {
+    mocks.get.mockResolvedValue(page(postings(0, 2), 2));
+    const board = mount();
+    expect(await screen.findByText("2 jobs")).toBeInTheDocument();
+    const replace = vi.spyOn(window.history, "replaceState");
+    const push = vi.spyOn(window.history, "pushState");
+    const field = screen.getByLabelText("Job title, company, or skill");
+    fireEvent.change(field, { target: { value: "pla" } });
+    fireEvent.change(field, { target: { value: "platform " } });
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith(null, "", "/jobs?q=platform"),
+    );
+    expect(replace).toHaveBeenCalledOnce();
+    expect(push).not.toHaveBeenCalled();
+    // The address catching up does not touch what is being typed; Back does.
+    board.navigate({ ...defaultBoardFilters, search: "platform" });
+    expect(field).toHaveValue("platform ");
+    board.navigate(defaultBoardFilters);
+    expect(field).toHaveValue("");
+    replace.mockRestore();
+    push.mockRestore();
   });
 });

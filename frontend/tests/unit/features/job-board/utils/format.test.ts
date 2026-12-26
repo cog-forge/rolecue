@@ -19,12 +19,12 @@ const t = tFor("en");
 
 describe("salaryText", () => {
   it.each([
-    [10_000_000, 20_000_000, "10,000,000 – 20,000,000"],
-    [1500, 1500, "1,500"],
-    [1500, null, "From 1,500"],
-    [null, 2500, "Up to 2,500"],
+    [2_000, 3_500, "$2,000 – $3,500"],
+    [1500, 1500, "$1,500"],
+    [1500, null, "From $1,500"],
+    [null, 2500, "Up to $2,500"],
     [null, null, null],
-  ])("formats %s to %s with no currency", (min, max, expected) => {
+  ])("formats %s to %s in US dollars", (min, max, expected) => {
     expect(salaryText({ salary_min: min, salary_max: max }, fmt, t)).toBe(
       expected,
     );
@@ -64,12 +64,12 @@ describe("in Vietnamese", () => {
   const viT = tFor("vi");
   const viFmt = formattersFor("vi");
 
-  it("translates the salary prefixes and keeps the numbers as stored", () => {
+  it("translates the salary prefixes and writes the currency after the amount", () => {
     expect(salaryText({ salary_min: 1500, salary_max: null }, viFmt, viT)).toBe(
-      "Từ 1.500",
+      "Từ 1.500 USD",
     );
     expect(salaryText({ salary_min: null, salary_max: 2500 }, viFmt, viT)).toBe(
-      "Tối đa 2.500",
+      "Tối đa 2.500 USD",
     );
   });
 

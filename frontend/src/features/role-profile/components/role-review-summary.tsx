@@ -32,10 +32,10 @@ export function RoleReviewSummary({
   const t = useTranslations("candidate.roleProfiles.summary");
   const labels = useTranslations("candidate.roleProfiles.labels");
   return (
-    <div className="space-y-7">
+    <div className="space-y-4">
       {!embedded && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="min-w-0 text-2xl font-semibold [overflow-wrap:anywhere]">
+          <h2 className="min-w-0 text-2xl font-bold [overflow-wrap:anywhere]">
             {profile.title}
           </h2>
           {profile.seniorityLevel && (
@@ -45,25 +45,22 @@ export function RoleReviewSummary({
           )}
         </div>
       )}
-      <section>
+      <section className="rounded-3xl bg-card p-5 shadow-card ring-1 ring-border/70 sm:p-6">
         <div className="border-b pb-4">
-          <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
+          <h2 className="flex flex-wrap items-center gap-2 text-xl leading-tight font-bold">
             {t("requirementsTitle")}
             <span className="min-w-6 rounded-full bg-brand-secondary px-2 py-0.5 text-center text-xs font-semibold text-brand-secondary-foreground tabular-nums">
               {profile.requirements.length}
             </span>
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t("requirementsHelp")}
-          </p>
         </div>
-        <ul>
+        <ul className="gap-x-8 md:grid md:grid-cols-2">
           {profile.requirements.map((item, index) => {
             const customTarget = isCustomTarget(item);
             return (
               <li
                 key={`${item.kind}-${item.name}`}
-                className="min-w-0 border-b px-2 py-5"
+                className="min-w-0 border-b py-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="min-w-0 text-base font-medium break-words">
@@ -99,7 +96,7 @@ export function RoleReviewSummary({
                         {t("fromJd")}
                       </AccordionTrigger>
                       <AccordionContent>
-                        <blockquote className="border-l-2 pl-3 leading-relaxed text-muted-foreground">
+                        <blockquote className="rounded-lg bg-muted px-3 py-2 leading-relaxed text-muted-foreground">
                           “{item.evidenceText}”
                         </blockquote>
                       </AccordionContent>
@@ -112,8 +109,8 @@ export function RoleReviewSummary({
         </ul>
       </section>
       {profile.refinementNote && (
-        <div className="space-y-2 rounded-xl border bg-card p-5 sm:p-6">
-          <h2 className="font-semibold">{t("noteTitle")}</h2>
+        <div className="space-y-2 rounded-3xl bg-card p-5 shadow-card ring-1 ring-border/70 sm:p-6">
+          <h2 className="text-xl leading-tight font-bold">{t("noteTitle")}</h2>
           <p className="text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">
             {profile.refinementNote}
           </p>
@@ -130,7 +127,7 @@ export function RoleReviewSummary({
               <Check className="size-5" />
             </span>
             <div>
-              <h2 className="font-semibold">{t("savedTitle")}</h2>
+              <h2 className="font-bold">{t("savedTitle")}</h2>
               <p role="status" className="mt-1 text-sm text-muted-foreground">
                 {t("savedStatus")}
               </p>

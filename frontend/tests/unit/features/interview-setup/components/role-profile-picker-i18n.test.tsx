@@ -126,7 +126,6 @@ it("speaks Vietnamese and leaves the Role Profile titles as stored", async () =>
   expect(
     await screen.findByRole("heading", { level: 1, name: "Chọn hồ sơ vị trí" }),
   ).toBeInTheDocument();
-  expect(screen.getByText("Thiết lập phỏng vấn")).toBeInTheDocument();
   const group = await screen.findByRole("radiogroup", {
     name: "Các hồ sơ vị trí đã xác nhận",
   });

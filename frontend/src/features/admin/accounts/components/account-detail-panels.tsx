@@ -4,7 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { useTranslations } from "next-intl";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   AlertTriangle,
   History,
@@ -99,28 +99,29 @@ const CANDIDATE_PLANS = [
 const PLAN_STYLE = {
   starter: {
     icon: Sprout,
-    chip: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-    selected: "border-sky-500 bg-sky-500/10 ring-1 ring-sky-500/40",
+    chip: "bg-tone-sky-soft text-tone-sky",
+    selected: "border-tone-sky/25 bg-tone-sky-soft ring-1 ring-tone-sky/25",
   }, // gate-ignore: semantic plan hue (UI-RULES §1b)
   growth: {
     icon: Rocket,
-    chip: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-    selected: "border-emerald-500 bg-emerald-500/10 ring-1 ring-emerald-500/40",
+    chip: "bg-tone-mint-soft text-tone-mint",
+    selected: "border-tone-mint/25 bg-tone-mint-soft ring-1 ring-tone-mint/25",
   }, // gate-ignore: semantic plan hue (UI-RULES §1b)
   enterprise: {
     icon: Building2,
-    chip: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
-    selected: "border-violet-500 bg-violet-500/10 ring-1 ring-violet-500/40",
+    chip: "bg-tone-lilac-soft text-tone-lilac",
+    selected:
+      "border-tone-lilac/25 bg-tone-lilac-soft ring-1 ring-tone-lilac/25",
   }, // gate-ignore: semantic plan hue (UI-RULES §1b)
   scholarship: {
     icon: ScholarIcon,
-    chip: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-    selected: "border-amber-500 bg-amber-500/10 ring-1 ring-amber-500/40",
+    chip: "bg-tone-sun-soft text-tone-sun",
+    selected: "border-tone-sun/25 bg-tone-sun-soft ring-1 ring-tone-sun/25",
   }, // gate-ignore: semantic plan hue (UI-RULES §1b)
   vip: {
     icon: Crown,
-    chip: "bg-rose-500/15 text-rose-700 dark:text-rose-300",
-    selected: "border-rose-500 bg-rose-500/10 ring-1 ring-rose-500/40",
+    chip: "bg-tone-rose-soft text-tone-rose",
+    selected: "border-tone-rose/25 bg-tone-rose-soft ring-1 ring-tone-rose/25",
   }, // gate-ignore: semantic plan hue (UI-RULES §1b)
 } as const;
 
@@ -242,8 +243,8 @@ export function AccountCoinsPanel({
     <form
       className={
         compact
-          ? "space-y-4 rounded-xl border bg-card p-4"
-          : "space-y-4 rounded-xl border bg-card p-5"
+          ? "space-y-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4"
+          : "space-y-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5"
       }
       onSubmit={(e) => {
         e.preventDefault();
@@ -255,7 +256,7 @@ export function AccountCoinsPanel({
     >
       {!compact && (
         <div>
-          <h2 className="text-lg font-semibold text-foreground">
+          <h2 className="text-xl leading-tight font-bold text-foreground">
             {t("title")}
           </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -325,7 +326,7 @@ export function AccountCoinsPanel({
       </div>
 
       {compact && (
-        <div className="grid grid-cols-3 gap-2 rounded-lg border bg-muted/30 p-3 text-center text-xs tabular-nums">
+        <div className="grid grid-cols-3 gap-2 rounded-xl bg-muted p-3 text-center text-xs tabular-nums">
           <div>
             <p className="text-muted-foreground">{t("currentShort")}</p>
             <p className="mt-0.5 text-sm font-semibold text-foreground">
@@ -401,8 +402,8 @@ export function AccountCoinsPanel({
       ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
           {formContent}
-          <aside className="space-y-4 rounded-xl border bg-muted/30 p-5">
-            <h3 className="text-lg font-semibold text-foreground">
+          <aside className="space-y-4 rounded-xl bg-muted p-5">
+            <h3 className="text-lg font-bold text-foreground">
               {t("previewTitle")}
             </h3>
             <div className="space-y-3 text-sm tabular-nums">
@@ -468,7 +469,7 @@ export function AccountCoinsPanel({
               })}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-1 rounded-lg border bg-muted/40 p-3 text-xs">
+          <div className="space-y-1 rounded-xl bg-muted p-3 text-xs">
             <p className="font-medium text-foreground">{t("reasonLabel")}</p>
             <p className="break-words text-muted-foreground">{cleanReason}</p>
           </div>
@@ -648,12 +649,12 @@ export function AccountConfigPanel({
     <div className="space-y-3">
       {isRecruiter && (
         <>
-          <div className="space-y-3 rounded-xl border bg-card p-5">
+          <div className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-start gap-2.5">
                 <span
                   aria-hidden
-                  className="grid size-8 shrink-0 place-items-center rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300" // gate-ignore: semantic field hue (UI-RULES §1b)
+                  className="grid size-8 shrink-0 place-items-center rounded-lg bg-tone-sky-soft text-tone-sky" // gate-ignore: semantic field hue (UI-RULES §1b)
                 >
                   <QBankIcon className="size-4" />
                 </span>
@@ -747,7 +748,7 @@ export function AccountConfigPanel({
             )}
 
             {isBelowActiveQBank && (
-              <div className="space-y-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200">
+              <div className="space-y-2 rounded-lg border border-tone-sun/25 bg-tone-sun-soft p-3 text-xs text-tone-sun">
                 {" "}
                 {/* gate-ignore: semantic warning callout */}
                 <div className="flex items-start gap-2">
@@ -779,7 +780,7 @@ export function AccountConfigPanel({
           <OverrideFieldCard
             id="admin-slot-price"
             icon={CoinIcon}
-            hue="bg-amber-500/15 text-amber-700 dark:text-amber-300" // gate-ignore: semantic field hue (UI-RULES §1b)
+            hue="bg-tone-sun-soft text-tone-sun" // gate-ignore: semantic field hue (UI-RULES §1b)
             label={t("slotPriceLabel")}
             hint={t("slotPriceHint")}
             value={slotPriceInput}
@@ -797,7 +798,7 @@ export function AccountConfigPanel({
         <OverrideFieldCard
           id="admin-practice-price"
           icon={CoinIcon}
-          hue="bg-amber-500/15 text-amber-700 dark:text-amber-300" // gate-ignore: semantic field hue (UI-RULES §1b)
+          hue="bg-tone-sun-soft text-tone-sun" // gate-ignore: semantic field hue (UI-RULES §1b)
           label={t("practicePriceLabel")}
           hint={t("practicePriceHint")}
           value={practicePriceInput}
@@ -813,7 +814,7 @@ export function AccountConfigPanel({
       <OverrideFieldCard
         id="admin-daily-ai-limit"
         icon={BotIcon}
-        hue="bg-violet-500/15 text-violet-700 dark:text-violet-300" // gate-ignore: semantic field hue (UI-RULES §1b)
+        hue="bg-tone-lilac-soft text-tone-lilac" // gate-ignore: semantic field hue (UI-RULES §1b)
         label={t("dailyAiLabel")}
         hint={t("dailyAiHint")}
         value={aiLimitInput}
@@ -829,7 +830,7 @@ export function AccountConfigPanel({
 
   const presetsAndFlags = (
     <div className="space-y-4">
-      <div className="space-y-3 rounded-xl border bg-card p-5">
+      <div className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-sm font-semibold">
             <Sparkles className="size-4 text-brand-primary-ink" aria-hidden />
@@ -838,7 +839,7 @@ export function AccountConfigPanel({
           {planTier && (
             <Badge
               variant="outline"
-              className="border-primary/35 bg-primary/10 text-xs capitalize text-brand-primary-ink"
+              className="border-transparent bg-brand-secondary text-xs capitalize text-brand-secondary-foreground"
             >
               {planTier}
             </Badge>
@@ -862,7 +863,7 @@ export function AccountConfigPanel({
                   className={`cursor-pointer rounded-lg border p-3 text-left transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
                     planTier === plan.id
                       ? PLAN_STYLE[plan.id].selected
-                      : "border-border bg-background"
+                      : "border-border bg-card"
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
@@ -900,7 +901,7 @@ export function AccountConfigPanel({
                   className={`cursor-pointer rounded-lg border p-3 text-left transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
                     planTier === plan.id
                       ? PLAN_STYLE[plan.id].selected
-                      : "border-border bg-background"
+                      : "border-border bg-card"
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
@@ -927,7 +928,7 @@ export function AccountConfigPanel({
         </div>
       </div>
 
-      <div className="space-y-3 rounded-xl border bg-card p-5">
+      <div className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
         <div>
           <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
             {t("flagsTitle")}
@@ -941,17 +942,15 @@ export function AccountConfigPanel({
               return (
                 <label
                   key={flagKey}
-                  className={`flex cursor-pointer items-start justify-between gap-3 rounded-lg border border-l-4 p-3 transition-colors hover:bg-muted/40 ${
-                    enabled
-                      ? "border-l-emerald-500 bg-emerald-500/5" // gate-ignore: semantic on state (UI-RULES §1b)
-                      : "border-l-rose-500 bg-rose-500/5" // gate-ignore: semantic off state (UI-RULES §1b)
+                  className={`flex cursor-pointer items-start justify-between gap-3 rounded-xl p-3 transition-colors ${
+                    enabled ? "bg-tone-mint-soft" : "bg-tone-rose-soft"
                   }`}
                 >
                   <div className="min-w-0">
                     <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
                       <Power
                         aria-hidden
-                        className={`size-3.5 ${enabled ? "text-emerald-600" : "text-rose-600"}`} // gate-ignore: semantic on/off state (UI-RULES §1b)
+                        className={`size-3.5 ${enabled ? "text-tone-mint" : "text-tone-rose"}`}
                       />
                       {t(`flags.${flagKey}.label`)}
                       <HelpTip label={t(`flags.${flagKey}.label`)}>
@@ -1010,7 +1009,7 @@ export function AccountConfigPanel({
           });
         }}
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/30 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted px-4 py-3">
           <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
             {t("title")}
             <HelpTip label={t("title")}>{t("banner")}</HelpTip>
@@ -1152,7 +1151,7 @@ function OverrideBadge({
   return isCustom ? (
     <Badge
       variant="outline"
-      className="shrink-0 border-primary/35 bg-primary/10 text-xs font-medium text-brand-primary-ink"
+      className="shrink-0 border-transparent bg-brand-secondary text-xs font-medium text-brand-secondary-foreground"
     >
       {customLabel}
     </Badge>
@@ -1195,7 +1194,7 @@ function OverrideFieldCard({
   const isCustom = value.trim() !== "";
   return (
     <div
-      className={`space-y-2 rounded-xl border border-l-4 bg-card p-4 ${isCustom ? "border-l-amber-500" : "border-l-transparent"}`} // gate-ignore: semantic override state (UI-RULES §1b)
+      className={`space-y-2 rounded-2xl p-4 ${isCustom ? "bg-tone-sun-soft" : "bg-muted"}`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-start gap-2.5">
@@ -1323,7 +1322,7 @@ export function AccountAuditHistoryPanel({
         return (
           <div
             key={entry.id}
-            className="space-y-1.5 rounded-xl border bg-card p-4 text-xs"
+            className="space-y-1.5 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4 text-xs"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -1364,7 +1363,7 @@ export function AccountAuditHistoryPanel({
                 ) : entry.action.startsWith("entitlement_") ? (
                   <Badge
                     variant="outline"
-                    className="gap-1 border-primary/35 bg-primary/10 text-brand-primary-ink"
+                    className="gap-1 border-transparent bg-brand-secondary text-brand-secondary-foreground"
                   >
                     <KeyRound className="size-3" aria-hidden />
                     {t("entitlementUpdate")}
@@ -1372,7 +1371,7 @@ export function AccountAuditHistoryPanel({
                 ) : (
                   <Badge
                     variant="outline"
-                    className="gap-1 border-primary/35 bg-primary/10 text-brand-primary-ink"
+                    className="gap-1 border-transparent bg-brand-secondary text-brand-secondary-foreground"
                   >
                     <SlidersHorizontal className="size-3" aria-hidden />
                     {t("configUpdate")}

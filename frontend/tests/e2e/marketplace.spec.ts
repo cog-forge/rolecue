@@ -16,8 +16,9 @@ for (const role of ["candidate", "recruiter"] as const) {
       page.getByRole("heading", { name: "Refund Bot" }),
     ).toBeVisible();
     await expect(page.getByText("Image preview unavailable")).toBeVisible();
-    await page.getByRole("textbox", { name: "Search avatars" }).fill("Refund");
-    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await page
+      .getByRole("searchbox", { name: "Search avatars" })
+      .fill("Refund");
     await expect(page).toHaveURL(/q=Refund/);
     await page.getByRole("combobox", { name: "Sort by" }).click();
     await page.getByRole("option", { name: "Price: low to high" }).click();

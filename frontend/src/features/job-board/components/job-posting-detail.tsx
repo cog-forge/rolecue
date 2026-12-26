@@ -15,6 +15,7 @@ import {
   Clock,
   ExternalLink,
   MapPin,
+  UserRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -40,6 +41,8 @@ import {
 } from "../utils/format";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useEmploymentType } from "@/lib/i18n/employment-type";
+import { PageHeader } from "@/components/layout/page-header";
+import { StatTile } from "@/components/ui/stat-tile";
 
 // Only a website the profile rules accept (https, a host, no credentials) becomes a link.
 function safeWebsite(value: string | null) {
@@ -147,19 +150,20 @@ export function JobPostingDetail({
     <PostingContent
       posting={query.data}
       canApply={user.role === "candidate"}
-      variant={variant}
+      backHref={page ? backHref : undefined}
     />
   );
 
-  if (!page) return content;
+  if (!page || (validId && query.isSuccess && !denied && !unavailable))
+    return content;
   return (
-    <section className="mx-auto w-full max-w-4xl space-y-6">
+    <section className="w-full space-y-6">
       <Link
         href={backHref}
-        className="group -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm font-medium text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="group -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm font-medium text-muted-foreground transition-colors duration-(--duration-quick) outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <ArrowLeft
-          className="size-4 transition-transform duration-150 group-hover:-translate-x-0.5 motion-reduce:transition-none"
+          className="size-4 transition-transform duration-(--duration-quick) group-hover:-translate-x-0.5 motion-reduce:transition-none"
           aria-hidden
         />
         {t("back")}
@@ -169,23 +173,27 @@ export function JobPostingDetail({
   );
 }
 
+const panel =
+  "rounded-3xl bg-card p-5 shadow-card ring-1 ring-border/70 sm:p-6";
+
 function PostingContent({
   posting,
   canApply,
-  variant,
+  backHref,
 }: {
   posting: BoardPostingDetail;
   canApply: boolean;
-  variant: Variant;
+  /** Set on the posting's own page; without it this is the panel beside the board list. */
+  backHref?: string;
 }) {
   const employmentType = useEmploymentType();
   const t = useTranslations("candidate.jobBoard");
   const fmt = useFormatters();
   const [applying, setApplying] = useState(false);
+  const page = backHref !== undefined;
   const website = safeWebsite(posting.company_website);
   const salary = salaryText(posting, fmt, t);
-  const Heading = variant === "page" ? "h1" : "h2";
-  const Section = variant === "page" ? "h2" : "h3";
+  const Section = page ? "h2" : "h3";
   const facts: { label: string; value: string }[] = [
     {
       label: t("detail.facts.level"),
@@ -212,155 +220,199 @@ function PostingContent({
       : []),
   ];
 
+  const meta = (
+    <>
+      {website ? (
+        <a
+          href={website.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-sm font-medium text-foreground underline-offset-4 outline-none [overflow-wrap:anywhere] hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-0"
+        >
+          <Building2 className="size-4 shrink-0" aria-hidden />
+          {/* Without a company name, the website's host still says whose posting it is. */}
+          {posting.company_name ?? website.hostname}
+          <ExternalLink className="size-3.5 shrink-0" aria-hidden />
+          <span className="sr-only">{t("detail.newTab")}</span>
+        </a>
+      ) : (
+        posting.company_name && (
+          <span className="inline-flex items-center gap-1.5 font-medium text-foreground [overflow-wrap:anywhere]">
+            <Building2 className="size-4 shrink-0" aria-hidden />
+            {posting.company_name}
+          </span>
+        )
+      )}
+      {posting.location && (
+        <span className="inline-flex items-center gap-1.5 [overflow-wrap:anywhere]">
+          <MapPin className="size-4 shrink-0" aria-hidden />
+          {posting.location}
+        </span>
+      )}
+      {posting.posted_by && (
+        <span className="inline-flex items-center gap-1.5 [overflow-wrap:anywhere]">
+          <UserRound className="size-4 shrink-0" aria-hidden />
+          {t("detail.postedBy", { name: posting.posted_by })}
+        </span>
+      )}
+      <span className="inline-flex items-center gap-1.5">
+        <Clock className="size-4 shrink-0" aria-hidden />
+        <time
+          dateTime={posting.published_at ?? posting.created_at}
+          title={fullDate(posting.published_at ?? posting.created_at, fmt)}
+        >
+          {publicationText(posting, fmt, t)}
+        </time>
+      </span>
+    </>
+  );
+  const action =
+    canApply &&
+    (posting.already_applied ? (
+      <Button
+        asChild
+        variant="outline"
+        className={cn(
+          "h-auto min-h-11 border-transparent bg-(--rolecue-status-on-bg) py-2 text-(--rolecue-status-on-ink) whitespace-normal hover:bg-(--rolecue-status-on-bg)/85 hover:text-(--rolecue-status-on-ink)",
+          page && "w-full",
+        )}
+      >
+        <Link
+          href={
+            posting.application_id
+              ? applicationHref(posting.application_id)
+              : routes.applications
+          }
+        >
+          <CircleCheck aria-hidden className="size-4 shrink-0" />
+          {t("detail.applied")}
+        </Link>
+      </Button>
+    ) : (
+      <ArrowButton
+        className={page ? "h-12 w-full" : "px-6"}
+        onClick={() => setApplying(true)}
+        label={t("detail.apply")}
+      />
+    ));
+  const appliedNote = canApply && posting.already_applied && (
+    <p
+      role="status"
+      className={cn(
+        "text-sm",
+        page ? "text-hero-muted" : "text-muted-foreground",
+      )}
+    >
+      {t("detail.alreadyApplied")}
+    </p>
+  );
+
+  const skills = (
+    <section className="space-y-3">
+      <Section className="text-xl leading-tight font-bold">
+        {t("detail.skillsHeading")}
+      </Section>
+      {posting.requirements.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("detail.noSkills")}</p>
+      ) : (
+        <Skills requirements={posting.requirements} />
+      )}
+    </section>
+  );
+  const hiring = (
+    <section className="space-y-3">
+      <Section className="text-xl leading-tight font-bold">
+        {t("detail.howHiring")}
+      </Section>
+      <HiringSteps />
+    </section>
+  );
+  const description = (
+    <section className="space-y-3">
+      <Section className="text-xl leading-tight font-bold">
+        {t("detail.description")}
+      </Section>
+      <JobDescription text={posting.raw_text} />
+    </section>
+  );
+  // Kept mounted while open: the "applied" refetch must not take the success step away.
+  const dialog = canApply && (!posting.already_applied || applying) && (
+    <ApplyDialog posting={posting} open={applying} onOpenChange={setApplying} />
+  );
+
+  if (page)
+    return (
+      <article className="space-y-6">
+        <PageHeader
+          back={{ href: backHref, label: t("detail.back") }}
+          title={posting.title}
+          meta={meta}
+        />
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
+          <div className="min-w-0 space-y-4 max-lg:order-last">
+            <div className={panel}>{skills}</div>
+            <div className={panel}>{description}</div>
+          </div>
+          <aside className="min-w-0 space-y-4 lg:sticky lg:top-6">
+            <div className="space-y-5 rounded-3xl bg-hero p-5 text-hero-foreground sm:p-6">
+              <dl className="grid grid-cols-2 gap-3 text-sm">
+                {facts.map((fact) => (
+                  <div key={fact.label} className="space-y-0.5">
+                    <dt className="text-hero-muted">{fact.label}</dt>
+                    <dd className="font-heading text-lg leading-snug font-bold tabular-nums [overflow-wrap:anywhere]">
+                      {fact.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {action}
+              {appliedNote}
+            </div>
+            <div className={panel}>{hiring}</div>
+          </aside>
+        </div>
+        {dialog}
+      </article>
+    );
+
   return (
-    <article className="space-y-7 duration-300 animate-in fade-in motion-reduce:animate-none">
+    <article className="space-y-7 duration-(--duration-fast) animate-in fade-in motion-reduce:animate-none">
       <header className="space-y-4">
         <div className="space-y-2">
-          <Heading
-            className={cn(
-              "font-semibold tracking-tight text-balance [overflow-wrap:anywhere]",
-              variant === "page"
-                ? "text-2xl sm:text-[1.75rem] sm:leading-tight"
-                : "text-xl sm:text-2xl",
-            )}
-          >
+          <h2 className="text-2xl leading-tight font-extrabold text-balance [overflow-wrap:anywhere] sm:text-3xl sm:leading-tight">
             {posting.title}
-          </Heading>
-          <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
-            {website ? (
-              <a
-                href={website.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-sm font-medium text-foreground underline-offset-4 outline-none [overflow-wrap:anywhere] hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-0"
-              >
-                <Building2 className="size-4 shrink-0" aria-hidden />
-                {/* Without a company name, the website's host still says whose posting it is. */}
-                {posting.company_name ?? website.hostname}
-                <ExternalLink className="size-3.5 shrink-0" aria-hidden />
-                <span className="sr-only">{t("detail.newTab")}</span>
-              </a>
-            ) : (
-              posting.company_name && (
-                <span className="inline-flex items-center gap-1.5 font-medium text-foreground [overflow-wrap:anywhere]">
-                  <Building2 className="size-4 shrink-0" aria-hidden />
-                  {posting.company_name}
-                </span>
-              )
-            )}
-            {posting.location && (
-              <span className="inline-flex items-center gap-1.5 [overflow-wrap:anywhere]">
-                <MapPin className="size-4 shrink-0" aria-hidden />
-                {posting.location}
-              </span>
-            )}
-            <span className="inline-flex items-center gap-1.5">
-              <Clock className="size-4 shrink-0" aria-hidden />
-              <time
-                dateTime={posting.published_at ?? posting.created_at}
-                title={fullDate(
-                  posting.published_at ?? posting.created_at,
-                  fmt,
-                )}
-              >
-                {publicationText(posting, fmt, t)}
-              </time>
-            </span>
-          </p>
+          </h2>
+          <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
+            {meta}
+          </div>
         </div>
-
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          {canApply &&
-            (posting.already_applied ? (
-              <Button
-                asChild
-                variant="outline"
-                className="h-auto min-h-11 border-(--rolecue-status-on-ink)/25 bg-(--rolecue-status-on-bg) py-2 text-(--rolecue-status-on-ink) whitespace-normal hover:bg-(--rolecue-status-on-bg)/85 hover:text-(--rolecue-status-on-ink)"
-              >
-                <Link
-                  href={
-                    posting.application_id
-                      ? applicationHref(posting.application_id)
-                      : routes.applications
-                  }
-                >
-                  <CircleCheck aria-hidden className="size-4 shrink-0" />
-                  {t("detail.applied")}
-                </Link>
-              </Button>
-            ) : (
-              <ArrowButton
-                className="px-6"
-                onClick={() => setApplying(true)}
-                label={t("detail.apply")}
-              />
-            ))}
-          {variant === "panel" && (
-            <Link
-              href={routes.job(posting.id)}
-              className="inline-flex min-h-11 items-center gap-1 rounded-sm text-sm font-medium text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {t("detail.openPage")}
-              <ArrowUpRight className="size-4" aria-hidden />
-            </Link>
-          )}
+          {action}
+          <Link
+            href={routes.job(posting.id)}
+            className="inline-flex min-h-11 items-center gap-1 rounded-sm text-sm font-medium text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            {t("detail.openPage")}
+            <ArrowUpRight className="size-4" aria-hidden />
+          </Link>
         </div>
-        {canApply && posting.already_applied && (
-          <p role="status" className="text-sm text-muted-foreground">
-            {t("detail.alreadyApplied")}
-          </p>
-        )}
+        {appliedNote}
       </header>
 
-      <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
         {facts.map((fact) => (
-          <div
+          <StatTile
             key={fact.label}
-            className="space-y-1 rounded-xl border bg-card p-3.5"
-          >
-            <dt className="text-xs text-muted-foreground">{fact.label}</dt>
-            <dd className="font-medium tabular-nums [overflow-wrap:anywhere]">
-              {fact.value}
-            </dd>
-          </div>
+            label={fact.label}
+            value={<span className="text-lg">{fact.value}</span>}
+          />
         ))}
       </dl>
 
-      <section className="space-y-3">
-        <Section className="text-base font-semibold">
-          {t("detail.skillsHeading")}
-        </Section>
-        {posting.requirements.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {t("detail.noSkills")}
-          </p>
-        ) : (
-          <Skills requirements={posting.requirements} />
-        )}
-      </section>
-
-      <section className="space-y-3">
-        <Section className="text-base font-semibold">
-          {t("detail.howHiring")}
-        </Section>
-        <HiringSteps />
-      </section>
-
-      <section className="space-y-3">
-        <Section className="text-base font-semibold">
-          {t("detail.description")}
-        </Section>
-        <JobDescription text={posting.raw_text} />
-      </section>
-
-      {/* Kept mounted while open: the "applied" refetch must not take the success step away. */}
-      {canApply && (!posting.already_applied || applying) && (
-        <ApplyDialog
-          posting={posting}
-          open={applying}
-          onOpenChange={setApplying}
-        />
-      )}
+      {skills}
+      {hiring}
+      {description}
+      {dialog}
     </article>
   );
 }
@@ -402,10 +454,10 @@ export function Skills({ requirements }: { requirements: BoardRequirement[] }) {
                     key={`${item.name}-${i}`}
                     title={targetLabel(item.target, t)}
                     className={cn(
-                      "rounded-md border px-2.5 py-1 text-sm [overflow-wrap:anywhere]",
+                      "rounded-full px-3 py-1 text-sm [overflow-wrap:anywhere]",
                       item.type === "preferred"
-                        ? "border-dashed border-border bg-muted/30 text-muted-foreground"
-                        : "border-brand-primary/20 bg-brand-secondary/60 font-medium text-brand-secondary-foreground",
+                        ? "bg-muted text-muted-foreground"
+                        : "bg-brand-secondary font-medium text-brand-secondary-foreground",
                     )}
                   >
                     {item.name}

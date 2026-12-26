@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { AlertCircle, CircleCheck, LoaderCircle, Mail } from "lucide-react";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { Button } from "@/components/ui/button";
 import { RoleCueMark } from "@/components/brand/rolecue-mark";
 import { authClient } from "@/lib/auth/client";
@@ -57,7 +57,7 @@ export function VerificationNotice({
         <RoleCueMark className="mx-auto size-24 object-contain" />
         <h1
           id="verification-title"
-          className="mt-4 text-2xl font-semibold tracking-tight"
+          className="mt-4 text-3xl leading-tight font-extrabold"
         >
           {t("heading")}
         </h1>
@@ -79,14 +79,14 @@ export function VerificationNotice({
         {error && (
           <div
             role="alert"
-            className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-destructive/25 bg-destructive/5 px-3 py-2.5 text-sm text-destructive"
+            className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-tone-rose-soft px-3 py-2.5 text-sm text-destructive"
           >
             <AlertCircle className="size-4 shrink-0" aria-hidden />
             <p>{t("sendError")}</p>
           </div>
         )}
         <Button
-          className="mt-6 h-11 w-full rounded-xl"
+          className="mt-6 h-11 w-full "
           onClick={() => void send()}
           disabled={sending}
           aria-busy={sending}

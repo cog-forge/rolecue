@@ -13,14 +13,13 @@ const toneOf = (coverage: Coverage): Tone =>
       ? "partial"
       : "poor";
 const fill: Record<Tone, string> = {
-  ok: "bg-emerald-500",
-  partial: "bg-amber-500",
+  ok: "bg-chart-2",
+  partial: "bg-chart-3",
   poor: "bg-destructive",
 };
 const panel: Record<Tone, string> = {
   ok: "",
-  partial:
-    "border-amber-500/30 bg-amber-50 dark:border-amber-400/30 dark:bg-amber-500/10",
+  partial: "border-tone-sun/25 bg-tone-sun-soft",
   poor: "border-destructive/30 bg-destructive/5",
 };
 
@@ -48,7 +47,7 @@ function CoverageMeter({ coverage, tone }: { coverage: Coverage; tone: Tone }) {
             key={index}
             aria-hidden
             className={cn(
-              "h-full min-w-0 flex-1 rounded-full transition-colors duration-300 motion-reduce:transition-none",
+              "h-full min-w-0 flex-1 rounded-full transition-colors duration-(--duration-fast) motion-reduce:transition-none",
               index < coverage.covered ? fill[tone] : "bg-muted-foreground/20",
             )}
           />
@@ -83,11 +82,8 @@ export function MetricCoverage({
         data-coverage="ok"
         className={cn("space-y-1.5", className)}
       >
-        <h2 className="flex items-center gap-2 text-lg font-semibold">
-          <CircleCheck
-            className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
-            aria-hidden
-          />
+        <h2 className="flex items-center gap-2 text-lg font-bold">
+          <CircleCheck className="size-4 shrink-0 text-tone-mint" aria-hidden />
           {t("ok")}
         </h2>
         <CoverageMeter coverage={coverage} tone={tone} />
@@ -112,10 +108,7 @@ export function MetricCoverage({
       )}
     >
       <div className="flex items-center gap-2 text-sm font-semibold">
-        <TriangleAlert
-          className="size-4 shrink-0 text-amber-600 dark:text-amber-400"
-          aria-hidden
-        />
+        <TriangleAlert className="size-4 shrink-0 text-tone-sun" aria-hidden />
         <h2>{t("title")}</h2>
       </div>
       <CoverageMeter coverage={coverage} tone={tone} />
@@ -126,7 +119,7 @@ export function MetricCoverage({
             {missing.map((metric) => (
               <span
                 key={metric.id}
-                className="rounded-full border bg-background/70 px-2.5 py-0.5 text-xs font-medium [overflow-wrap:anywhere]"
+                className="rounded-full border bg-card/70 px-2.5 py-0.5 text-xs font-medium [overflow-wrap:anywhere]"
               >
                 {metric.name}
               </span>

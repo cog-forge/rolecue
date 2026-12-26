@@ -33,6 +33,8 @@ export type BoardPosting = z.infer<typeof boardPostingSchema>;
 
 export const boardPostingDetailSchema = boardPostingSchema.extend({
   company_website: z.string().nullable(),
+  // Display name of the Recruiter who posted it.
+  posted_by: z.string().nullable().optional(),
   interview_duration: z.number().int().nullable(),
   raw_text: z.string(),
   requirements: z.array(boardRequirementSchema),

@@ -23,7 +23,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { AlertCircle, ArrowRight } from "lucide-react";
 import { CoinIcon } from "@/components/icons/coin-icon";
 import { Button } from "@/components/ui/button";
@@ -432,7 +432,7 @@ export function StartPanel({
     <section
       aria-label={t("barLabel")}
       className={cn(
-        "grid min-w-0 gap-3 rounded-2xl border bg-card p-4 sm:px-5",
+        "grid min-w-0 gap-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4 sm:px-5",
         practice
           ? "sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
           : "sticky bottom-0 z-10 lg:static",
@@ -482,7 +482,7 @@ export function StartPanel({
           <Button
             type="button"
             variant="outline"
-            className="h-auto min-h-11 whitespace-normal py-2 bg-background"
+            className="h-auto min-h-11 whitespace-normal py-2 bg-card"
             onClick={() => setAddingCoins(true)}
           >
             <CoinIcon className="size-4" /> {t("addCoins")}
@@ -549,7 +549,7 @@ function Problem({
     <Button
       asChild
       variant="outline"
-      className="h-auto min-h-11 whitespace-normal py-2 bg-background"
+      className="h-auto min-h-11 whitespace-normal py-2 bg-card"
     >
       <Link href={href}>{text}</Link>
     </Button>
@@ -560,7 +560,7 @@ function Problem({
       <Button
         type="button"
         variant="outline"
-        className="h-auto min-h-11 whitespace-normal py-2 bg-background"
+        className="h-auto min-h-11 whitespace-normal py-2 bg-card"
         onClick={onAddCoins}
       >
         <CoinIcon className="size-4" /> {tPanel("addCoins")}
@@ -571,7 +571,7 @@ function Problem({
       <Button
         type="button"
         variant="outline"
-        className="h-auto min-h-11 whitespace-normal py-2 bg-background"
+        className="h-auto min-h-11 whitespace-normal py-2 bg-card"
         onClick={onStartNew}
       >
         {t("startNew")}
@@ -604,7 +604,7 @@ function Problem({
   return (
     <Alert
       variant="destructive"
-      className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm duration-(--duration-fast) ease-(--ease-smooth-out) animate-in fade-in slide-in-from-top-1 motion-reduce:animate-none"
+      className="space-y-3 rounded-lg bg-tone-rose-soft p-3 text-sm duration-(--duration-fast) ease-(--ease-smooth-out) animate-in fade-in slide-in-from-top-1 motion-reduce:animate-none"
     >
       <AlertDescription className="flex items-start gap-2">
         <AlertCircle

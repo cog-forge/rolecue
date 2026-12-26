@@ -46,7 +46,7 @@ export function AdminInterviewDetail({ id }: { id: string }) {
 
   return (
     <section
-      className="mx-auto w-full max-w-6xl min-w-0 space-y-6"
+      className="w-full min-w-0 space-y-6"
       aria-label={t("detail.label")}
     >
       <PageHeader
@@ -84,7 +84,7 @@ export function AdminInterviewDetail({ id }: { id: string }) {
         <div
           role="status"
           aria-label={t("detail.loadingLabel")}
-          className="flex flex-col gap-6 rounded-xl border border-border bg-card p-4 sm:p-6"
+          className="flex flex-col gap-6 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4 sm:p-6"
         >
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
@@ -158,7 +158,7 @@ function InterviewDetailFields({ interview }: { interview: InterviewDetail }) {
     [fields("voice"), interview.voice?.name ?? t("none")],
   ];
   return (
-    <div className="flex flex-col gap-6 rounded-xl border border-border bg-card p-4 text-card-foreground sm:p-6">
+    <div className="flex flex-col gap-6 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4 text-card-foreground sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
           <UserAvatar
@@ -188,14 +188,11 @@ function InterviewDetailFields({ interview }: { interview: InterviewDetail }) {
       </div>
       <dl className="grid gap-3 sm:grid-cols-3">
         {stats.map(([label, value]) => (
-          <div
-            key={label}
-            className="rounded-xl border border-border bg-muted/30 px-4 py-3"
-          >
+          <div key={label} className="rounded-xl bg-muted px-4 py-3">
             <dt className="text-xs font-medium text-muted-foreground">
               {label}
             </dt>
-            <dd className="mt-1 text-2xl font-semibold tabular-nums">
+            <dd className="mt-1 text-2xl font-heading font-extrabold tabular-nums">
               {value}
             </dd>
           </div>
@@ -205,7 +202,7 @@ function InterviewDetailFields({ interview }: { interview: InterviewDetail }) {
         <section aria-labelledby="interview-setup" className="min-w-0">
           <h2
             id="interview-setup"
-            className="mb-2 text-base font-semibold text-foreground"
+            className="mb-2 text-base font-bold text-foreground"
           >
             {t("sections.setup")}
           </h2>
@@ -224,7 +221,7 @@ function InterviewDetailFields({ interview }: { interview: InterviewDetail }) {
         <section aria-labelledby="interview-status" className="min-w-0">
           <h2
             id="interview-status"
-            className="mb-2 text-base font-semibold text-foreground"
+            className="mb-2 text-base font-bold text-foreground"
           >
             {t("sections.status")}
           </h2>

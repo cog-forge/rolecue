@@ -32,6 +32,7 @@ const detail = (extra: Record<string, unknown> = {}) => ({
       title: "Go Backend Engineer",
       company_name: "Acme",
       company_website: "https://acme.example.com",
+      posted_by: "Nguyen Van A",
       location: "Hanoi",
       employment_type: "Full-time",
       salary_min: 10_000_000,
@@ -109,8 +110,9 @@ describe("JobPostingDetail", () => {
     expect(company).toHaveAttribute("target", "_blank");
     expect(company).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.getByText("Hanoi")).toBeInTheDocument();
+    expect(screen.getByText("Posted by Nguyen Van A")).toBeInTheDocument();
     expect(screen.getByText("Mid-level")).toBeInTheDocument();
-    expect(screen.getByText("10,000,000 – 20,000,000")).toBeInTheDocument();
+    expect(screen.getByText("$10,000,000 – $20,000,000")).toBeInTheDocument();
     expect(screen.getByText("30 minutes")).toBeInTheDocument();
   });
 
@@ -175,7 +177,7 @@ describe("JobPostingDetail", () => {
       await screen.findByRole("heading", { name: "How hiring works" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Complete the AI interview within 24 hours"),
+      screen.getByText(/you have 24 hours for the AI interview/),
     ).toBeInTheDocument();
   });
 
