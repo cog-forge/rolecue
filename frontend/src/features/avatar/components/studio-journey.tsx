@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
-import { Camera, Check, ScanFace, Sun, UserRound } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Camera, ScanFace, Sun, UserRound } from "lucide-react";
+import { StepBar } from "@/components/ui/step-bar";
 
 const steps = ["details", "create", "save"] as const;
 
@@ -13,58 +13,21 @@ export function StudioJourney({
 }) {
   const t = useTranslations("candidate.avatarStudio.journey");
   return (
-    <ol
-      aria-label={t("label")}
-      className="grid grid-cols-3 border-y py-5 sm:py-6"
-    >
-      {steps.map((step, index) => {
-        const done = complete || index < current;
-        return (
-          <li
-            key={step}
-            aria-current={!complete && current === index ? "step" : undefined}
-            className={cn(
-              "flex min-w-0 items-center gap-2 sm:gap-3",
-              index > 0 && "border-l pl-3 sm:pl-6",
-            )}
-          >
-            <span
-              aria-hidden
-              className={cn(
-                "flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-medium transition-colors duration-(--duration-fast) motion-reduce:transition-none sm:size-9",
-                done
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : current === index
-                    ? "border-rolecue-brand bg-rolecue-brand/10 text-foreground"
-                    : "text-muted-foreground",
-              )}
-            >
-              {done ? <Check className="size-4" /> : `0${index + 1}`}
-            </span>
-            <div className="min-w-0">
-              <p
-                className={cn(
-                  "text-sm font-medium",
-                  current < index && !complete && "text-muted-foreground",
-                )}
-              >
-                {t(`${step}.title`)}
-                <span className="sr-only">
-                  {done
-                    ? t("complete")
-                    : current === index
-                      ? t("current")
-                      : t("upcoming")}
-                </span>
-              </p>
-              <p className="mt-0.5 hidden text-xs text-muted-foreground sm:block">
-                {t(`${step}.description`)}
-              </p>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
+    <StepBar
+      label={t("label")}
+      steps={steps.map((step, index) => ({
+        id: step,
+        label: t(`${step}.title`),
+        detail: t(`${step}.description`),
+        // No way back from here: leaving the creator loses the draft, so only its own close button does that.
+        state:
+          complete || index < current
+            ? "done"
+            : index === current
+              ? "current"
+              : "upcoming",
+      }))}
+    />
   );
 }
 
@@ -79,24 +42,19 @@ export function StudioPhotoGuide() {
   return (
     <aside
       aria-label={t("label")}
-      className="rounded-2xl bg-muted/60 p-6 sm:p-8"
+      className="rounded-2xl bg-card p-6 shadow-card ring-1 ring-border/70 sm:p-8"
     >
       <div
         aria-hidden
-        className="relative mx-auto mb-6 flex size-32 items-center justify-center rounded-3xl border border-border bg-background/70"
+        className="relative mx-auto mb-6 flex size-32 items-center justify-center rounded-3xl bg-hero"
       >
-        <UserRound className="size-14 text-muted-foreground" strokeWidth={1} />
+        <UserRound className="size-14 text-hero-foreground" strokeWidth={1} />
         <ScanFace
           className="absolute inset-0 size-full p-2 text-rolecue-brand/70"
           strokeWidth={0.6}
         />
       </div>
-      <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
-        {t("eyebrow")}
-      </p>
-      <h2 className="mt-2 text-xl font-semibold tracking-tight">
-        {t("title")}
-      </h2>
+      <h2 className="text-xl font-bold">{t("title")}</h2>
       <ul className="mt-6 space-y-5">
         {photoTips.map(({ icon: Icon, key }) => (
           <li key={key} className="flex gap-3">

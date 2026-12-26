@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useWatch, type Control } from "react-hook-form";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -176,12 +176,12 @@ export function DraftIssueList({
         return (
           <li
             key={`${issue.field}-${issue.requirement ?? ""}`}
-            className="space-y-1 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] px-3.5 py-3 text-sm leading-relaxed [overflow-wrap:anywhere]"
+            className="space-y-1 rounded-xl border border-tone-sun/25 bg-tone-sun-soft px-3.5 py-3 text-sm leading-relaxed [overflow-wrap:anywhere]"
           >
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="font-semibold">{t(`field.${issue.field}`)}</span>
               {value && (
-                <span className="rounded-md bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-amber-900 dark:text-amber-200">
+                <span className="rounded-md bg-card/70 px-1.5 py-0.5 text-xs font-medium text-tone-sun">
                   {value}
                 </span>
               )}
@@ -238,10 +238,7 @@ export function DraftRemarksNotice({
   return (
     <section aria-label={t("title", { count: issues.length })}>
       <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold">
-        <Sparkles
-          className="size-4 text-amber-600 dark:text-amber-400"
-          aria-hidden
-        />
+        <Sparkles className="size-4 text-tone-sun" aria-hidden />
         {t("title", { count: issues.length })}
       </h2>
       <DraftIssueList issues={issues} values={remarks.values} />
@@ -275,7 +272,7 @@ export function DraftCheckDialog({
       >
         <DialogHeader>
           <div className="flex items-start gap-3.5 pr-6">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/30 dark:text-amber-300">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-tone-sun-soft text-tone-sun ring-1 ring-tone-sun/25">
               <Sparkles className="size-5" aria-hidden />
             </div>
             <div className="space-y-1.5 text-left">

@@ -32,13 +32,10 @@ export function HiringSteps({
             >
               {index + 1}
             </span>
-            <div className="min-w-0 text-sm">
-              <p className="font-medium">
-                {t(`${step}.title`)}
-                {active && <span className="sr-only">{t("current")}</span>}
-              </p>
-              <p className="text-muted-foreground">{t(`${step}.detail`)}</p>
-            </div>
+            <p className="min-w-0 self-center text-sm">
+              {t(step)}
+              {active && <span className="sr-only">{t("current")}</span>}
+            </p>
           </li>
         );
       })}

@@ -185,3 +185,9 @@ export function useWorkspacePreferences() {
     );
   return value;
 }
+
+/** The sidebar's width as far as it is known, for the frame that stands in while the account loads. */
+export function useWorkspaceFrame(): { collapsed: boolean | null } {
+  const preferences = useContext(PreferencesContext);
+  return { collapsed: preferences?.ready ? preferences.collapsed : null };
+}

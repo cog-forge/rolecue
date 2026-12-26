@@ -111,7 +111,7 @@ describe("InterviewHistory", () => {
       ]),
     );
     renderHistory();
-    expect(screen.getAllByRole("status")[0]).toHaveTextContent(
+    expect(screen.getByRole("status")).toHaveAccessibleName(
       /loading your interview history/i,
     );
 

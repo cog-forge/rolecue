@@ -202,7 +202,7 @@ describe("PostingReview", () => {
     expect(
       within(screen.getByRole("region", { name: "Decision" })).getByText("50"),
     ).toBeInTheDocument();
-    expect(screen.getByText("1,500 – 2,500 USD")).toBeInTheDocument();
+    expect(screen.getByText("$1,500 – $2,500")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /back to moderation queue/i }),
     ).toHaveAttribute("href", "/admin/job-postings?status=all");

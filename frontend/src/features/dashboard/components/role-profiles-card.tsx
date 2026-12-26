@@ -13,6 +13,7 @@ import {
   FileText,
   LoaderCircle,
   type LucideIcon,
+  FileUser,
 } from "lucide-react";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/utils";
@@ -22,6 +23,7 @@ import type {
   RoleProfileStatus,
   RoleProfileSummary,
 } from "../schemas/dashboard-schema";
+import { subjectTone } from "@/lib/tone";
 import { CardError, CardLoading, DashboardCard } from "./dashboard-card";
 
 const PREVIEW_COUNT = 3;
@@ -62,6 +64,8 @@ export function RoleProfilesCard({ className }: { className?: string }) {
 
   return (
     <DashboardCard
+      icon={FileUser}
+      iconTone={subjectTone.role}
       title={t("title")}
       className={className}
       isLoading={query.isPending}
@@ -98,7 +102,7 @@ function RoleProfilesBody({
         variant="plain"
         icons={[FileText]}
         title={t("emptyTitle")}
-        description={t("empty")}
+        description={null}
         action={{
           label: t("add"),
           href: routes.roleProfiles.new,
@@ -108,25 +112,11 @@ function RoleProfilesBody({
       />
     );
 
-  const pending = items.find((profile) => profile.status !== "confirmed");
   return (
     <div className="space-y-3">
-      <p className="text-3xl font-semibold tracking-tight tabular-nums">
+      <p className="font-heading text-3xl leading-tight font-bold tabular-nums">
         {t("count", { count: total, countText: String(total) })}
       </p>
-      {pending ? (
-        <p className="text-sm text-muted-foreground">
-          {t.rich("next", {
-            status: t(`status.${pending.status}`),
-            title: pending.title,
-            name: (chunks) => (
-              <span className="font-medium text-foreground">{chunks}</span>
-            ),
-          })}
-        </p>
-      ) : (
-        <p className="text-sm text-muted-foreground">{t("ready")}</p>
-      )}
       <ul className="divide-y">
         {items.map((profile) => {
           const { icon: StatusIcon, className: badgeClass } =
@@ -138,7 +128,7 @@ function RoleProfilesBody({
             >
               <Link
                 href={routes.roleProfiles.detail(profile.id)}
-                className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center rounded-md px-1 -mx-1 font-medium underline-offset-4 outline-none transition-colors duration-150 hover:bg-muted/40 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center rounded-md px-1 -mx-1 font-medium underline-offset-4 outline-none transition-colors duration-(--duration-quick) hover:bg-muted/40 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <span className="truncate">{profile.title}</span>
               </Link>

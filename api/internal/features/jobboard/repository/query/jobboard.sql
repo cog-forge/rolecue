@@ -67,7 +67,7 @@ WHERE jp.status = 'open' AND jp.interview_slot IS NOT NULL
   AND (sqlc.narg(min_salary)::int IS NULL OR COALESCE(jp.salary_max, jp.salary_min) >= sqlc.narg(min_salary)::int);
 
 -- name: GetOpenPosting :one
-SELECT jp.id, jp.jd_id, jp.title, u.company_name, u.company_website, jp.location, jp.employment_type,
+SELECT jp.id, jp.jd_id, jp.title, u.company_name, u.company_website, COALESCE(btrim(u.name), '')::text AS recruiter_name, jp.location, jp.employment_type,
        jp.salary_min, jp.salary_max, jp.salary_currency, jp.interview_duration, lower(l.name) AS level_name, jp.created_at, jp.published_at,
        jd.content_path, jd.raw_text, own.id AS application_id
 FROM public.job_postings jp

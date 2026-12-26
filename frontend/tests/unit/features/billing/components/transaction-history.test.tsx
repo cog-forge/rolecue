@@ -4,13 +4,19 @@ import { renderWithIntl } from "@tests/helpers/intl";
 import { TransactionHistory } from "@/features/billing/components/transaction-history";
 import type { TransactionPage } from "@/features/billing/schemas/wallet-schema";
 
-// Panels swap without an exit animation, so a test sees one panel at a time.
-vi.mock("motion/react", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("motion/react")>()),
-  useReducedMotion: () => true,
-}));
+// jsdom has no layout, and the open list scrolls to its choice.
+Element.prototype.scrollIntoView = vi.fn();
 
-it("scopes filters and counts to the current page, preserving access to matching later pages", () => {
+async function pickType(name: string) {
+  fireEvent.keyDown(screen.getByRole("combobox", { name: "Type" }), {
+    key: "ArrowDown",
+  });
+  fireEvent.keyDown(await screen.findByRole("option", { name }), {
+    key: "Enter",
+  });
+}
+
+it("scopes filters and counts to the current page, preserving access to matching later pages", async () => {
   const props = {
     currentUserId: "user",
     isLoading: false,
@@ -36,25 +42,18 @@ it("scopes filters and counts to the current page, preserving access to matching
   const { rerender } = renderWithIntl(
     <TransactionHistory {...props} data={firstPage} />,
   );
-  fireEvent.mouseDown(screen.getByRole("tab", { name: "Coin Spending" }), {
-    button: 0,
-    ctrlKey: false,
-  });
-  expect(screen.getByRole("tab", { name: "Coin Spending" })).toHaveAttribute(
-    "aria-selected",
-    "true",
+  expect(screen.getByText("21 transactions")).toBeInTheDocument();
+  await pickType("Coin Spending");
+  expect(screen.getByRole("combobox", { name: "Type" })).toHaveTextContent(
+    "Coin Spending",
   );
-  expect(screen.getByRole("tabpanel")).toHaveAccessibleName("Coin Spending");
   expect(
     screen.getByText(
       "No spend transactions on this page. Other pages may contain matching transactions.",
     ),
   ).toBeInTheDocument();
-  expect(
-    screen.getByText("Showing 0 of 20 transactions on this page."),
-  ).toBeInTheDocument();
+  expect(screen.getByText("0 transactions")).toBeInTheDocument();
   expect(screen.getByText("Current page only")).toBeInTheDocument();
-  expect(screen.getByText(/Page 1 of 2 \(21 total\)/)).toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "Show all on this page" }),
   ).toBeInTheDocument();
@@ -89,9 +88,7 @@ it("scopes filters and counts to the current page, preserving access to matching
     />,
   );
   expect(screen.getByText("Practice")).toBeInTheDocument();
-  expect(
-    screen.getByText("Showing 1 of 1 transactions on this page."),
-  ).toBeInTheDocument();
+  expect(screen.getByText("1 transaction")).toBeInTheDocument();
 });
 
 describe("unavailable transaction dates", () => {
@@ -135,7 +132,7 @@ it("shows when each transaction happened in the viewer's local time", () => {
     month: "short",
     day: "numeric",
     year: "numeric",
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
   }).format(new Date(createdAt));
 
@@ -183,7 +180,7 @@ describe("what each row says", () => {
     onRefresh: vi.fn(),
   };
 
-  it("labels received and spent coins and filters out unposted transactions from both directions", () => {
+  it("labels received and spent coins and filters out unposted transactions from both directions", async () => {
     renderWithIntl(
       <TransactionHistory
         {...base}
@@ -226,17 +223,12 @@ describe("what each row says", () => {
     expect(screen.getByRole("cell", incoming)).toBeInTheDocument();
     expect(screen.getByRole("cell", outgoing)).toBeInTheDocument();
     expect(screen.getByRole("cell", pending)).toBeInTheDocument();
-    fireEvent.mouseDown(screen.getByRole("tab", { name: "Coins in" }), {
-      button: 0,
-      ctrlKey: false,
-    });
+    await pickType("Coins in");
     expect(screen.getByRole("cell", incoming)).toBeInTheDocument();
     expect(screen.queryByRole("cell", outgoing)).not.toBeInTheDocument();
     expect(screen.queryByRole("cell", pending)).not.toBeInTheDocument();
-    fireEvent.mouseDown(screen.getByRole("tab", { name: "Coins out" }), {
-      button: 0,
-      ctrlKey: false,
-    });
+    // "Coins out" would list the same single row, so only the kind is offered.
+    await pickType("Coin Spending");
     expect(screen.getByRole("cell", outgoing)).toBeInTheDocument();
     expect(screen.queryByRole("cell", incoming)).not.toBeInTheDocument();
     expect(screen.queryByRole("cell", pending)).not.toBeInTheDocument();
@@ -345,11 +337,6 @@ describe("marketplace trade directions", () => {
       ).toBeVisible();
       expect(screen.getByText("Refund Bot")).toBeVisible();
       expect(screen.getByText("+20")).toBeVisible();
-      expect(
-        screen.queryByRole("tab", {
-          name: locale === "en" ? "Refunds" : "Hoàn xu",
-        }),
-      ).not.toBeInTheDocument();
     },
   );
   it("labels a buyer's payment as spent even when the listing name contains refund", () => {
@@ -449,5 +436,53 @@ describe("status affordance, empty CTA and WCAG 2.5.3 refresh label", () => {
     expect(successBadge?.querySelector("svg")).toBeTruthy();
     const failedBadge = screen.getByText("Failed").closest("[data-slot=badge]");
     expect(failedBadge?.querySelector("svg")).toBeTruthy();
+  });
+});
+
+describe("transaction filters", () => {
+  const show = (items: TransactionPage["items"]) =>
+    renderWithIntl(
+      <TransactionHistory
+        currentUserId="user"
+        isLoading={false}
+        isFetching={false}
+        error={null}
+        page={1}
+        onPageChange={vi.fn()}
+        onRefresh={vi.fn()}
+        data={{ items, total: items.length, page: 1, page_size: 20 }}
+      />,
+    );
+  const topup = (id: string) => ({
+    id,
+    to: "user",
+    amount: 100,
+    currency: "COIN" as const,
+    status: "success" as const,
+    payos_order_code: 7,
+  });
+
+  it("shows the ID of every transaction", () => {
+    show([topup("tx-1"), topup("tx-2")]);
+    expect(screen.getAllByText("Transaction ID")).toHaveLength(2);
+    expect(screen.getByText("tx-1")).toBeInTheDocument();
+    expect(screen.getByText("tx-2")).toBeInTheDocument();
+  });
+
+  it("leaves out a type that lists the same rows as an earlier one", async () => {
+    show([topup("tx-1")]);
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Type" }), {
+      key: "ArrowDown",
+    });
+    await screen.findByRole("option", { name: "All Transactions" });
+    // Every row is a top-up that came in, so "Top-ups" and "Coins in" would repeat "All".
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual([
+      "All Transactions",
+      "Coin Spending",
+      "Marketplace trades",
+      "Coins out",
+    ]);
   });
 });

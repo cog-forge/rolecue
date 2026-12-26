@@ -79,7 +79,7 @@ export function InterviewResult({
         <p
           className={
             interview.end_reason === "stopped_early"
-              ? "font-medium text-amber-800 dark:text-amber-300"
+              ? "font-medium text-tone-sun"
               : ""
           }
         >
@@ -133,7 +133,7 @@ export function InterviewResult({
           <div
             role="alert"
             data-testid="injection-flagged"
-            className="flex items-start gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm"
+            className="flex items-start gap-3 rounded-lg bg-tone-rose-soft p-3 text-sm"
           >
             <ShieldAlert
               className="mt-0.5 size-4 shrink-0 text-destructive"
@@ -159,7 +159,7 @@ export function InterviewResult({
             </p>
             <Button
               variant="outline"
-              className="h-11 bg-background"
+              className="h-11 bg-card"
               disabled={isRefreshing}
               aria-busy={isRefreshing}
               onClick={onRefresh}
@@ -218,7 +218,7 @@ function EvaluationBreakdown({
       )}
       {report.summary && (
         <div className="space-y-1">
-          <p className="text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+          <p className="text-xs font-semibold text-muted-foreground">
             {t("aiGenerated")}
           </p>
           <p className="leading-relaxed [overflow-wrap:anywhere]">
@@ -238,7 +238,7 @@ function EvaluationBreakdown({
           <p className="text-muted-foreground">{t("noBreakdownYet")}</p>
           <Button
             variant="outline"
-            className="h-11 bg-background"
+            className="h-11 bg-card"
             disabled={query.isFetching}
             onClick={() => void query.refetch()}
           >

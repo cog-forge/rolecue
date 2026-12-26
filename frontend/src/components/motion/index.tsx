@@ -11,6 +11,12 @@ import {
 } from "motion/react";
 import { cn } from "@/lib/utils";
 
+/**
+ * The three lengths of motion in the workspace, in seconds, the same as --duration-* in globals.css: quick answers a press or
+ * a hover, fast moves something into place, slow brings in a whole panel. One curve for all of them.
+ */
+export const MOTION_SECONDS = { quick: 0.15, fast: 0.25, slow: 0.4 } as const;
+
 /** Shared easing curve aligned with --ease-smooth-out in globals.css. */
 export const MOTION_EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -29,12 +35,12 @@ export const MOTION_PRESS_SPRING: Transition = {
 };
 
 export const MOTION_FAST: Transition = {
-  duration: 0.16,
+  duration: MOTION_SECONDS.quick,
   ease: MOTION_EASE,
 };
 
 export const MOTION_NORMAL: Transition = {
-  duration: 0.22,
+  duration: MOTION_SECONDS.fast,
   ease: MOTION_EASE,
 };
 
@@ -89,11 +95,7 @@ export function MotionFade({
     <motion.div
       initial={reducedMotion ? false : { opacity: 0, y }}
       animate={{ opacity: 1, y: 0 }}
-      transition={
-        reducedMotion
-          ? { duration: 0 }
-          : { duration: 0.24, delay, ease: MOTION_EASE }
-      }
+      transition={reducedMotion ? { duration: 0 } : { ...MOTION_NORMAL, delay }}
       className={className}
       {...rest}
     >
@@ -116,7 +118,7 @@ const staggerItemVariants: Variants = {
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.22, ease: MOTION_EASE },
+    transition: MOTION_NORMAL,
   },
 };
 
@@ -198,11 +200,7 @@ export function MotionCollapse({
           exit={
             reducedMotion ? { opacity: 0 } : { opacity: 0, height: 0, y: -4 }
           }
-          transition={
-            reducedMotion
-              ? { duration: 0 }
-              : { duration: 0.2, ease: MOTION_EASE }
-          }
+          transition={reducedMotion ? { duration: 0 } : MOTION_NORMAL}
           className={cn("overflow-hidden", className)}
         >
           {children}
@@ -237,7 +235,7 @@ export function MotionPresenceSwap({
         initial={{ opacity: 0, y }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -y }}
-        transition={{ duration: 0.15, ease: MOTION_EASE }}
+        transition={MOTION_FAST}
         className={className}
       >
         {children}

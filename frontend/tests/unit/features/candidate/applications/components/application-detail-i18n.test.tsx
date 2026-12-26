@@ -69,9 +69,7 @@ describe("CandidateApplicationDetail in Vietnamese", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByText("Acme Robotics · Hanoi")).toBeInTheDocument();
-    expect(screen.getByText("Đơn ứng tuyển")).toBeInTheDocument();
     expect(screen.getByText("Đang chờ xét duyệt CV")).toBeInTheDocument();
-    expect(screen.getByText("Trạng thái")).toBeInTheDocument();
     expect(screen.getByText("20 thg 10, 2026")).toBeInTheDocument();
     expect(
       screen.getByText(/CV của bạn đang chờ được xét duyệt/),

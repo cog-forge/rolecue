@@ -18,6 +18,7 @@ import { routes } from "@/config/routes";
 import type { PracticeQuery } from "../api/dashboard";
 import type { InterviewHistoryItem } from "../schemas/dashboard-schema";
 import { recentPractice } from "../utils/practice-summary";
+import { subjectTone } from "@/lib/tone";
 import { CardError, CardLoading, DashboardCard } from "./dashboard-card";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { formatScore } from "@/features/report/utils/scoring";
@@ -32,6 +33,8 @@ export function PracticeActivityCard({
   const t = useTranslations("candidate.dashboard.practice");
   return (
     <DashboardCard
+      icon={History}
+      iconTone={subjectTone.practice}
       isLoading={query.isPending}
       title={t("title")}
       className={className}
@@ -57,7 +60,7 @@ export function PracticeActivityCard({
           variant="plain"
           icons={[History]}
           title={t("emptyTitle")}
-          description={t("empty")}
+          description={null}
           action={{
             label: t("startFirst"),
             href: routes.interviews.root,
@@ -67,13 +70,6 @@ export function PracticeActivityCard({
         />
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">
-            {t("count", {
-              count: query.data.total,
-              countText: String(query.data.total),
-            })}{" "}
-            · {t("recent")}
-          </p>
           <ul className="divide-y">
             {recentPractice(query.data.items)
               .slice(0, 3)
@@ -104,15 +100,15 @@ function PracticeRow({ item }: { item: InterviewHistoryItem }) {
     <li>
       <Link
         href={routes.reports.detail(item.id)}
-        className="group -mx-2 flex min-h-20 cursor-pointer items-center justify-between gap-4 rounded-md px-2 py-3 outline-none transition-colors duration-150 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="group -mx-2 flex min-h-20 cursor-pointer items-center justify-between gap-4 rounded-md px-2 py-3 outline-none transition-colors duration-(--duration-quick) hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <div className="min-w-0 space-y-1">
           <p className="truncate text-sm font-medium group-hover:underline underline-offset-4">
             {item.role_profile_title}
           </p>
           <p className="text-xs text-muted-foreground tabular-nums">
-            {fmt.date(item.started_at, "calendarDay")} ·{" "}
-            {t(`status.${item.status}`)}
+            {fmt.date(item.started_at, "calendarDay")}
+            {item.status !== "completed" && ` · ${t(`status.${item.status}`)}`}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-3">
@@ -128,7 +124,7 @@ function PracticeRow({ item }: { item: InterviewHistoryItem }) {
           ) : (
             <Badge
               variant="secondary"
-              className="h-auto min-h-5 max-w-32 gap-1 text-center leading-tight whitespace-normal"
+              className="h-auto min-h-5 max-w-44 gap-1 text-center leading-tight whitespace-normal"
             >
               <StatusIcon aria-hidden className="size-3 shrink-0" />
               {item.score_outcome === "withheld"

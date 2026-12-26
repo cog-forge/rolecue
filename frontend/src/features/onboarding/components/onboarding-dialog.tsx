@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StepBar } from "@/components/ui/step-bar";
 import { OnboardingFrame } from "./onboarding-frame";
 import {
   getMyProfile,
@@ -108,7 +109,6 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
           className="max-h-[calc(100dvh-1.5rem)] max-w-[calc(100%_-_1.5rem)] gap-0 overflow-y-auto rounded-2xl border-0 bg-transparent p-0 shadow-none sm:max-w-[640px]"
         >
           <OnboardingFrame
-            imageSrc="/images/onboarding-art-blue.webp"
             topBar={
               <Button
                 type="button"
@@ -124,51 +124,23 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
               </Button>
             }
             progress={
-              <ol
-                aria-label={t("progress")}
-                className="mx-auto mb-5 flex max-w-sm items-center gap-2 text-xs font-medium text-muted-foreground sm:mb-6"
-              >
-                <li
-                  aria-current={!selected ? "step" : undefined}
-                  className={cn(
-                    "flex shrink-0 items-center gap-1.5",
-                    !selected && "text-foreground",
-                  )}
-                >
-                  <span className="grid size-5 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
-                    {selected ? (
-                      <Check className="size-3" aria-hidden="true" />
-                    ) : (
-                      "1"
-                    )}
-                  </span>
-                  {t("choose")}
-                </li>
-                <li
-                  role="presentation"
-                  className="h-px flex-1 bg-border"
-                  aria-hidden="true"
-                />
-                <li
-                  aria-current={selected ? "step" : undefined}
-                  className={cn(
-                    "flex shrink-0 items-center gap-1.5",
-                    selected && "text-foreground",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "grid size-5 place-items-center rounded-full text-xs font-semibold",
-                      selected
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted text-muted-foreground",
-                    )}
-                  >
-                    2
-                  </span>
-                  {t("details")}
-                </li>
-              </ol>
+              // The role is fixed once chosen, so the first step is a mark, not a way back.
+              <StepBar
+                label={t("progress")}
+                className="mx-auto mb-5 max-w-md sm:mb-6"
+                steps={[
+                  {
+                    id: "role",
+                    label: t("choose"),
+                    state: selected ? "done" : "current",
+                  },
+                  {
+                    id: "details",
+                    label: t("details"),
+                    state: selected ? "current" : "upcoming",
+                  },
+                ]}
+              />
             }
             heading={
               <DialogTitle
@@ -217,7 +189,7 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
                           checked={checked}
                           onChange={() => setRole(value)}
                         />
-                        <span className="flex h-full flex-col rounded-xl border border-border bg-card p-5 text-left transition-[border-color,background-color,box-shadow] duration-150 hover:border-brand-primary/50 hover:bg-muted/40 peer-checked:border-brand-primary peer-checked:bg-accent peer-checked:ring-1 peer-checked:ring-brand-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-card motion-reduce:transition-none">
+                        <span className="flex h-full flex-col rounded-xl border border-border bg-card p-5 text-left transition-[border-color,background-color,box-shadow] duration-(--duration-quick) hover:border-brand-primary/50 hover:bg-muted/40 peer-checked:border-brand-primary peer-checked:bg-accent peer-checked:ring-1 peer-checked:ring-brand-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-card motion-reduce:transition-none">
                           <span className="mb-4 flex items-center justify-between gap-2">
                             <Icon
                               className="size-6 text-brand-primary-ink"
@@ -229,7 +201,7 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
                                 "grid size-5 place-items-center rounded-full border",
                                 checked
                                   ? "border-primary bg-primary text-primary-foreground"
-                                  : "border-border bg-background",
+                                  : "border-border bg-card",
                               )}
                             >
                               {checked && <Check className="size-3" />}
@@ -251,7 +223,7 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
                 {choose.isError && (
                   <p
                     role="alert"
-                    className="flex items-start gap-2 rounded-lg border border-destructive/25 bg-destructive/5 p-3 text-sm text-destructive"
+                    className="flex items-start gap-2 rounded-lg bg-tone-rose-soft p-3 text-sm text-destructive"
                   >
                     <CircleAlert
                       className="mt-0.5 size-4 shrink-0"
@@ -268,7 +240,7 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
                     size="lg"
                     disabled={!role || choose.isPending}
                     aria-busy={choose.isPending}
-                    className="h-11 w-full rounded-xl text-sm font-semibold"
+                    className="h-11 w-full text-sm font-semibold"
                   >
                     {choose.isPending ? (
                       <LoaderCircle
@@ -329,7 +301,7 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
             {signOut.error && (
               <p
                 role="alert"
-                className="mt-4 flex items-start gap-2 rounded-lg border border-destructive/25 bg-destructive/5 p-3 text-sm text-destructive"
+                className="mt-4 flex items-start gap-2 rounded-lg bg-tone-rose-soft p-3 text-sm text-destructive"
               >
                 <CircleAlert
                   className="mt-0.5 size-4 shrink-0"

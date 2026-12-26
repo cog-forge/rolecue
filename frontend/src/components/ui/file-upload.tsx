@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { MOTION_FAST } from "@/components/motion";
 import { useFormatter, useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -77,7 +78,7 @@ export interface FileUploadProps {
   classNames?: FileUploadClassNames;
 }
 
-const rowTransition = { duration: 0.18, ease: [0.16, 1, 0.3, 1] } as const;
+const rowTransition = MOTION_FAST;
 
 const statusIcons = {
   queued: null,
@@ -89,7 +90,7 @@ const statusIcons = {
 const statusTones = {
   queued: "text-muted-foreground",
   uploading: "text-foreground",
-  success: "text-emerald-700 dark:text-emerald-400",
+  success: "text-tone-mint",
   error: "text-destructive",
 };
 
@@ -307,7 +308,7 @@ function FileUploadRow({
             )}
           >
             <div
-              className="h-full origin-left rounded-full bg-workspace-accent motion-safe:transition-transform motion-safe:duration-200"
+              className="h-full origin-left rounded-full bg-workspace-accent motion-safe:transition-transform motion-safe:duration-(--duration-fast)"
               style={{ transform: `scaleX(${progress / 100})` }}
             />
           </div>

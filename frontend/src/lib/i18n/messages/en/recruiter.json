@@ -219,11 +219,6 @@
         "funding": "Fund slots",
         "screening": "Screening"
       },
-      "state": {
-        "done": "(done)",
-        "current": "(current step)",
-        "blocked": "(needs changes)"
-      },
       "detail": {
         "requirementsSaved": "Reviewed and saved",
         "requirementsReview": "Review what RoleCue extracted",
@@ -274,7 +269,6 @@
       "fallbackName": "Selected interviewer",
       "hint": "Drag to rotate. Scroll or pinch to zoom. Every candidate will use this interviewer and the voice selected above."
     },
-    "quota": {},
     "list": {
       "title": "Postings",
       "description": "Prepare your posting, questions and evaluation criteria. After approval, fund interview slots to publish it.",
@@ -339,7 +333,9 @@
         "form": "Search your job postings",
         "label": "Search by title",
         "tooLong": "Keep the search to {max} characters or fewer."
-      }
+      },
+      "allStatuses": "All statuses",
+      "count": "{count, plural, one {# posting} other {# postings}}"
     },
     "new": {
       "title": "New job posting",
@@ -411,10 +407,8 @@
       "createLabel": "Create job posting",
       "editLabel": "Edit job posting",
       "policy": "Postings are reviewed against the <policy>Job Posting Policy</policy>.",
-      "next": "Next, review your interview questions and evaluation criteria before submitting. After approval, fund interview slots to publish this posting.",
       "jd": {
         "title": "Job description",
-        "editable": "Upload the job description as a PDF with selectable text, up to 5 MB. RoleCue reads it and suggests the requirements.",
         "locked": "The PDF is locked while the posting is pending. It can be replaced after a rejection."
       },
       "pdf": {
@@ -447,7 +441,6 @@
       },
       "role": {
         "title": "Role and requirements",
-        "description": "Candidates are interviewed on these requirements, and interview questions are built from them.",
         "titleLabel": "Title",
         "titlePlaceholder": "e.g. Senior Backend Engineer",
         "questionsWarning": "This posting's questions were written from the job description, seniority, requirements and refinement note. If you change these, the {count, plural, one {# question} other {# questions}} it has may no longer fit. None is deleted without your approval.",
@@ -474,7 +467,6 @@
       },
       "details": {
         "title": "Posting details",
-        "description": "Candidates see these on the posting. Only the interview time limit is optional.",
         "location": "Location",
         "employmentType": "Employment type",
         "employmentTypeUnset": "Not specified",
@@ -498,8 +490,6 @@
       },
       "interviewer": {
         "title": "Interviewer",
-        "description": "Every applicant is interviewed by this model and voice. Both are required.",
-        "requiredNotice": "Both an interviewer model and a voice must be selected before you can save a draft.",
         "modelLabel": "Interviewer model",
         "modelPlaceholder": "Choose a model",
         "modelEmpty": "You don't have an interviewer model yet. <studio>Create one in Personal Avatar Studio</studio>",
@@ -588,14 +578,13 @@
       "searchInputLabel": "Search by name or email",
       "searchPlaceholder": "Search name or email",
       "searchTooLong": "Keep the search to {max} characters or fewer.",
-      "clearSearch": "Clear search",
       "postingSearchPlaceholder": "Search job postings…",
       "postingsEmpty": "No job postings match.",
       "postingsLoading": "Loading job postings…",
-      "clearPosting": "Show all job postings",
       "postingsMore": "Showing {shown} of {total}. Type to find the rest.",
       "postingsError": "We couldn't load your job postings.",
-      "postingsRetry": "Try again"
+      "postingsRetry": "Try again",
+      "count": "{count, plural, one {# application} other {# applications}}"
     },
     "list": {
       "loading": "Loading applications…",
@@ -1443,7 +1432,6 @@
         "expected_answer_invalid": "Expected answer exceeds the limits"
       },
       "rubricStep": "Check the scoring rubric",
-      "bankHint": "Each group shares scoring criteria. Review answers one question at a time, or select questions to change their rubric together.",
       "selectionActions": "Selected question actions",
       "clearSelection": "Clear selection",
       "changeSelectedRubric": "Change rubric",
@@ -1462,7 +1450,6 @@
     },
     "hybrid": {
       "targetLabel": "Total Interview Questions",
-      "targetHelper": "Every candidate will be asked all configured Main Questions in their interview.",
       "targetSaved": "Total interview questions updated.",
       "targetInvalid": "Enter a whole number between 1 and 100.",
       "targetBelowCurrent": "Question count cannot be lower than your current {current} questions. Delete extra questions first.",
@@ -1506,25 +1493,19 @@
   },
   "reusableBank": {
     "title": "Question Bank",
-    "description": "Your private library of reusable interview questions. Importing into a job posting creates an independent copy.",
     "tabs": {
       "active": "Active",
       "needsAttention": "Needs attention",
       "archived": "Archived"
     },
     "empty": {
-      "title": "Your Question Bank is empty",
-      "description": "Create reusable questions here or save strong questions from any job posting."
+      "title": "Your Question Bank is empty"
     },
     "error": {
       "title": "Could not load your Question Bank"
     },
     "deleteDialog": {
-      "title": "Delete archived question permanently?",
-      "description": "This permanently removes the template from your Question Bank. Existing job postings and past interviews are never affected."
-    },
-    "editor": {
-      "description": "Editing a template never changes questions already imported into job postings."
+      "title": "Delete archived question permanently?"
     },
     "conflict": {
       "exactTitle": "Duplicate question found",
@@ -1609,16 +1590,13 @@
   "knowledge": {
     "library": {
       "title": "Interview documents",
-      "description": "Company documents the interviewer may answer candidates' questions from. You approve each one; nothing else is said as fact.",
       "upload": {
         "title": "Upload a document",
-        "description": "PDF with selectable text, DOCX, Markdown or text · up to 5 MB",
         "browse": "Choose file",
         "tooLarge": "Documents can be up to 5 MB."
       },
       "empty": {
-        "title": "No documents yet",
-        "description": "Upload a handbook, an FAQ or team notes so candidates' questions get real answers."
+        "title": "No documents yet"
       },
       "status": {
         "processing": "Processing",
@@ -1630,21 +1608,17 @@
         "empty": "No text was found in this file."
       },
       "deleteDialog": {
-        "title": "Delete this document?",
-        "description": "\"{title}\" and its passages are removed and no posting uses it any more. Answers already given in past interviews stay."
+        "title": "Delete this document?"
       }
     },
     "review": {
-      "description": "This is what the interviewer may answer from. Approve when it is right.",
       "empty": "No passages."
     },
     "posting": {
-      "title": "Reverse questions",
-      "description": "Choose the documents this posting answers candidates' questions from, then test what the interviewer would say."
+      "title": "Reverse questions"
     },
     "preview": {
-      "title": "Test it",
-      "description": "Ask what a candidate might ask. Nothing is stored."
+      "title": "Test it"
     },
     "source": {
       "grounded": "From your documents",

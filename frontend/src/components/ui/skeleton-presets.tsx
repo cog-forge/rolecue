@@ -87,7 +87,7 @@ export function CardGridSkeleton({
       {Array.from({ length: count }, (_, i) => (
         <div
           key={i}
-          className="flex flex-col justify-between rounded-2xl border bg-card/60 p-6 shadow-xs space-y-4"
+          className="flex flex-col justify-between rounded-2xl border bg-card p-6 shadow-card shadow-xs space-y-4"
         >
           <div className="space-y-3">
             <div className="flex items-center justify-between">
@@ -166,7 +166,7 @@ export function DetailSkeleton({ className }: { className?: string }) {
       </div>
 
       {/* Hero header block */}
-      <div className="rounded-2xl border bg-card/70 p-6 sm:p-8 space-y-4">
+      <div className="rounded-2xl border bg-card p-6 shadow-card sm:p-8 space-y-4">
         <div className="flex flex-wrap items-center gap-3">
           <Skeleton className="h-7 w-20 rounded-full" />
           <Skeleton className="h-7 w-28 rounded-full" />
@@ -177,14 +177,14 @@ export function DetailSkeleton({ className }: { className?: string }) {
 
       {/* Main content grid */}
       <div className="grid gap-6 md:grid-cols-3">
-        <div className="rounded-2xl border bg-card/60 p-6 space-y-4 md:col-span-2">
+        <div className="rounded-2xl border bg-card p-6 shadow-card space-y-4 md:col-span-2">
           <Skeleton className="h-6 w-40 rounded-md" />
           <Skeleton className="h-4 w-full rounded-md" />
           <Skeleton className="h-4 w-5/6 rounded-md" />
           <Skeleton className="h-4 w-3/4 rounded-md" />
           <Skeleton className="h-32 w-full rounded-xl mt-4" />
         </div>
-        <div className="rounded-2xl border bg-card/60 p-6 space-y-4">
+        <div className="rounded-2xl border bg-card p-6 shadow-card space-y-4">
           <Skeleton className="h-6 w-32 rounded-md" />
           <Skeleton className="h-16 w-full rounded-xl" />
           <Skeleton className="h-16 w-full rounded-xl" />

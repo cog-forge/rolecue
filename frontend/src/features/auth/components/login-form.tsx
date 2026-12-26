@@ -29,7 +29,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { gooeyToast as toast } from "goey-toast";
+import { gooeyToast as toast } from "@/components/ui/goey-toaster";
 import { useShakeInvalidFields } from "../hooks/use-shake-invalid-fields";
 import {
   createLoginSchema,
@@ -174,12 +174,9 @@ export function LoginForm({
     <div className="w-full">
       <header className="mb-7 text-center">
         <RoleCueMark className="mx-auto size-32 object-contain" priority />
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        <h1 className="mt-2 text-3xl leading-tight font-extrabold text-foreground">
           {t("heading")}
         </h1>
-        <p className="mx-auto mt-1.5 max-w-xs text-sm leading-normal text-muted-foreground">
-          {t("welcome")}
-        </p>
       </header>
 
       {securityDestination && (
@@ -197,7 +194,7 @@ export function LoginForm({
       {locked ? (
         <div
           role="alert"
-          className="mb-4 rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm"
+          className="mb-4 rounded-xl bg-tone-rose-soft p-4 text-sm"
         >
           <div className="flex items-center gap-2 font-semibold text-foreground">
             <LockKeyhole
@@ -213,7 +210,7 @@ export function LoginForm({
       ) : oauthFailed ? (
         <div
           role="alert"
-          className="mb-4 flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/5 p-3 text-sm text-foreground"
+          className="mb-4 flex items-start gap-2.5 rounded-xl bg-tone-rose-soft p-3 text-sm text-foreground"
         >
           <AlertCircle
             className="mt-0.5 size-4 shrink-0 text-destructive"
@@ -309,7 +306,7 @@ export function LoginForm({
                       }
                     }}
                     aria-busy={isConnecting}
-                    className="group h-12 w-full rounded-xl border-border bg-card px-2 text-sm font-medium text-foreground shadow-2xs transition-[border-color,background-color,box-shadow,transform] duration-150 hover:border-foreground/30 hover:bg-muted/60 hover:shadow-sm motion-safe:active:scale-[0.99]"
+                    className="group h-12 w-full rounded-xl border-border bg-card px-2 text-sm font-medium text-foreground shadow-2xs transition-[border-color,background-color,box-shadow,transform] duration-(--duration-quick) hover:border-foreground/30 hover:bg-muted/60 hover:shadow-sm motion-safe:active:scale-[0.99]"
                   >
                     {isConnecting ? (
                       <LoaderCircle
@@ -318,7 +315,7 @@ export function LoginForm({
                       />
                     ) : (
                       <Icon
-                        className={`size-4 shrink-0 motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:scale-110 ${className}`}
+                        className={`size-4 shrink-0 motion-safe:transition-transform motion-safe:duration-(--duration-quick) motion-safe:group-hover:scale-110 ${className}`}
                       />
                     )}
                     <span>{isConnecting ? t("connecting") : name}</span>
@@ -328,7 +325,7 @@ export function LoginForm({
             )}
           </div>
 
-          <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-wider text-muted-foreground">
+          <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
             <Separator className="flex-1" />
             <span className="select-none font-medium">{t("orEmail")}</span>
             <Separator className="flex-1" />
@@ -348,7 +345,7 @@ export function LoginForm({
         >
           <label
             htmlFor="login-email"
-            className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+            className="block text-xs font-semibold text-muted-foreground"
           >
             {t("email")}
           </label>
@@ -380,7 +377,7 @@ export function LoginForm({
           <div className="flex items-center justify-between gap-3">
             <label
               htmlFor="login-password"
-              className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+              className="block text-xs font-semibold text-muted-foreground"
             >
               {t("password")}
             </label>
@@ -448,7 +445,7 @@ export function LoginForm({
           type="submit"
           disabled={pending}
           aria-busy={isSubmitting}
-          className="mt-1 h-11 w-full rounded-xl px-4 text-sm font-medium sm:h-12"
+          className="mt-1 h-11 w-full px-4 text-sm font-medium sm:h-12"
         >
           {isSubmitting && (
             <LoaderCircle className="animate-spin" aria-hidden />

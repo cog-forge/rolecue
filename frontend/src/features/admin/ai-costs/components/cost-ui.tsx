@@ -170,7 +170,7 @@ export function DataStatus({ summary }: { summary: Summary }) {
   return (
     <section
       aria-label="Data completeness"
-      className="space-y-3 rounded-xl border bg-card px-4 py-4 sm:px-5"
+      className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 px-4 py-4 sm:px-5"
     >
       <SectionHeading
         icon={ShieldCheck}
@@ -179,7 +179,7 @@ export function DataStatus({ summary }: { summary: Summary }) {
         hintLabel="When this was updated"
       />
       {incomplete && (
-        <p className="flex items-center gap-1.5 text-sm font-medium text-amber-800 dark:text-amber-200">
+        <p className="flex items-center gap-1.5 text-sm font-medium text-tone-sun">
           <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
           Partial data. Recorded totals may rise.
         </p>

@@ -13,7 +13,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   CircleAlert,
   Coins,
@@ -52,6 +52,7 @@ import {
   EmptySlotCard,
 } from "./avatar-slot-card";
 import { BuySlotsDialog } from "./buy-slots-dialog";
+import { PageHeader } from "@/components/layout/page-header";
 
 // Page numbers and the open preview live in the URL so reload and Back keep them.
 function pageFrom(value: string | null) {
@@ -177,67 +178,56 @@ function PersonalInventory({
   const firstSlot = (page - 1) * avatarPageSize;
 
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-5">
-        <div className="space-y-3">
-          <p className="text-xs font-semibold tracking-widest text-brand-primary-ink uppercase">
-            {t("eyebrow")}
-          </p>
-          <h1
-            ref={heading}
-            tabIndex={-1}
-            className="text-2xl font-semibold tracking-tight text-balance outline-none sm:text-[1.75rem] sm:leading-tight"
-          >
-            {t("title")}
-          </h1>
-          <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
-            {t("intro")}
-          </p>
-        </div>
-        {full ? (
-          <div className="flex flex-col gap-2 sm:items-end">
+    <section className="w-full space-y-8">
+      <PageHeader
+        titleRef={heading}
+        title={t("title")}
+        actions={
+          full ? (
+            <div className="flex flex-col gap-2 sm:items-end">
+              <div className="flex flex-wrap items-center gap-3">
+                {/* Shown but off, with its reason in view: a hidden button leaves people hunting for the feature. */}
+                <CreateButton
+                  disabled
+                  aria-describedby="upload-reason"
+                  label={t("uploadVrm")}
+                  icon={Upload}
+                  variant="outline"
+                  className="disabled:cursor-not-allowed"
+                />
+                <Button className="h-11" onClick={() => setBuying(true)}>
+                  <Coins aria-hidden /> {t("buySlots")}
+                </Button>
+              </div>
+              <p
+                id="upload-reason"
+                className="text-xs leading-relaxed text-muted-foreground"
+              >
+                {t("uploadVrmFull")}
+              </p>
+            </div>
+          ) : canCreate ? (
             <div className="flex flex-wrap items-center gap-3">
-              {/* Shown but off, with its reason in view: a hidden button leaves people hunting for the feature. */}
               <CreateButton
-                disabled
-                aria-describedby="upload-reason"
+                href={routes.avatarStudioUpload}
                 label={t("uploadVrm")}
                 icon={Upload}
                 variant="outline"
-                className="disabled:cursor-not-allowed"
               />
-              <Button className="h-11" onClick={() => setBuying(true)}>
-                <Coins aria-hidden /> {t("buySlots")}
-              </Button>
+              <CreateButton
+                href={routes.avatarStudioNew}
+                label={t("createAvatar")}
+              />
             </div>
-            <p
-              id="upload-reason"
-              className="text-xs leading-relaxed text-muted-foreground"
-            >
-              {t("uploadVrmFull")}
-            </p>
-          </div>
-        ) : canCreate ? (
-          <div className="flex flex-wrap items-center gap-3">
+          ) : (
             <CreateButton
-              href={routes.avatarStudioUpload}
-              label={t("uploadVrm")}
-              icon={Upload}
-              variant="outline"
-            />
-            <CreateButton
-              href={routes.avatarStudioNew}
+              disabled
+              aria-describedby="create-reason"
               label={t("createAvatar")}
             />
-          </div>
-        ) : (
-          <CreateButton
-            disabled
-            aria-describedby="create-reason"
-            label={t("createAvatar")}
-          />
-        )}
-      </header>
+          )
+        }
+      />
       {!canCreate && !full && (
         <p id="create-reason" className="sr-only">
           {summary.isPending ? t("checking") : t("checkFailed")}
@@ -276,14 +266,14 @@ function PersonalInventory({
           retryLabel={t("retry")}
         ></ErrorState>
       ) : page > slotPages ? (
-        <div className="space-y-4 rounded-2xl border p-6">
+        <div className="space-y-4 rounded-2xl p-6 bg-card shadow-card ring-1 ring-border/70">
           <p className="text-sm">{t("pastEnd")}</p>
           <Button asChild variant="outline" className="h-11">
             <Link href={routes.avatarStudio}>{t("firstPage")}</Link>
           </Button>
         </div>
       ) : (
-        <div className="space-y-6 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-250 motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)]">
+        <div className="space-y-6 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-(--duration-fast) motion-safe:ease-(--ease-smooth-out)">
           <ul
             key={page}
             aria-label={t("slotsList", {
@@ -453,9 +443,9 @@ function CapacityPanel({
 }) {
   const t = useTranslations("candidate.avatars.inventory.capacity");
   return (
-    <div className="flex flex-col gap-5 rounded-xl border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-5 rounded-2xl bg-card shadow-card ring-1 ring-border/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 flex-1 space-y-2">
-        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+        <p className="text-xs font-medium text-muted-foreground">
           {t("label")}
         </p>
         {loading ? (
@@ -478,7 +468,7 @@ function CapacityPanel({
                 })}
               </p>
               {capacity.is_full && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-400/15 dark:text-amber-200">
+                <span className="inline-flex items-center gap-1 rounded-full bg-tone-sun-soft px-2.5 py-0.5 text-xs font-medium text-tone-sun">
                   <CircleAlert aria-hidden className="size-3.5" />
                   {t("full")}
                 </span>
@@ -526,7 +516,7 @@ function CapacityPanel({
 }
 
 function SlotMeter({ capacity }: { capacity: Capacity }) {
-  const fill = capacity.is_full ? "bg-amber-500" : "bg-foreground/80";
+  const fill = capacity.is_full ? "bg-chart-3" : "bg-foreground/80";
   if (capacity.capacity > segmentLimit || capacity.capacity === 0) {
     const percent =
       capacity.capacity > 0

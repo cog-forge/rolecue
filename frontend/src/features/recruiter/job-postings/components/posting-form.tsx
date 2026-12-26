@@ -25,7 +25,7 @@ import {
   Trash2,
   TriangleAlert,
 } from "lucide-react";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { Button } from "@/components/ui/button";
 import { FileUpload, type FileUploadItem } from "@/components/ui/file-upload";
 import { cn } from "@/lib/utils";
@@ -318,7 +318,6 @@ export function PostingForm({
   });
 
   const avatarId = useWatch({ control, name: "required_avatar_id" });
-  const voiceId = useWatch({ control, name: "required_voice_id" });
   const rawText = useWatch({ control, name: "raw_text" });
   const fileName = useWatch({ control, name: "file_name" });
   const requirementValues = useWatch({ control, name: "requirements" });
@@ -494,7 +493,7 @@ export function PostingForm({
         step="01"
         title={t("jd.title")}
         contentClassName="space-y-4"
-        description={locks.textEditable ? t("jd.editable") : t("jd.locked")}
+        description={locks.textEditable ? undefined : t("jd.locked")}
       >
         {posting?.has_document && !dirtyFields.document_id && (
           <JdDocumentLink postingId={posting.id} />
@@ -535,7 +534,7 @@ export function PostingForm({
                 <div
                   tabIndex={0}
                   aria-label={t("pdf.textRead")}
-                  className="max-h-72 overflow-y-auto rounded-lg border bg-muted/50 p-4 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]"
+                  className="max-h-72 overflow-y-auto rounded-xl bg-muted p-4 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]"
                 >
                   {rawText}
                 </div>
@@ -597,7 +596,7 @@ export function PostingForm({
             )}
           </>
         ) : (
-          <div className="max-h-72 overflow-y-auto rounded-lg border bg-muted/50 p-4 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
+          <div className="max-h-72 overflow-y-auto rounded-xl bg-muted p-4 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
             {rawText}
           </div>
         )}
@@ -608,7 +607,6 @@ export function PostingForm({
         step="02"
         title={t("role.title")}
         contentClassName="space-y-5"
-        description={t("role.description")}
       >
         <TextField
           id="posting-title"
@@ -647,7 +645,7 @@ export function PostingForm({
                     <SelectTrigger
                       ref={field.ref}
                       id="posting-seniority"
-                      className="w-full max-w-xs bg-background shadow-none data-[size=default]:h-11"
+                      className="w-full max-w-xs bg-card shadow-none data-[size=default]:h-11"
                       aria-invalid={!!errors.seniority_level}
                       aria-describedby={describedBy(
                         "posting-seniority",
@@ -702,7 +700,7 @@ export function PostingForm({
                     return (
                       <li
                         key={row.id}
-                        className="grid gap-2 rounded-lg border bg-card p-3 transition-colors duration-[var(--duration-quick)] focus-within:border-foreground/30 hover:border-foreground/20 sm:grid-cols-[minmax(0,1fr)_12rem_9rem_auto] sm:items-start"
+                        className="grid gap-2 rounded-lg border bg-card p-3 transition-colors duration-(--duration-quick) focus-within:border-foreground/30 hover:border-foreground/20 sm:grid-cols-[minmax(0,1fr)_12rem_9rem_auto] sm:items-start"
                       >
                         <div className="space-y-1">
                           <label
@@ -812,7 +810,7 @@ export function PostingForm({
             />
 
             {requirementsChanged && (
-              <div className="space-y-1.5 rounded-lg border border-amber-500/35 bg-amber-500/[0.06] px-4 py-3">
+              <div className="space-y-1.5 rounded-lg border border-tone-sun/25 bg-tone-sun-soft px-4 py-3">
                 <div className="flex min-h-11 items-center gap-3">
                   <Controller
                     control={control}
@@ -858,7 +856,6 @@ export function PostingForm({
         step="03"
         title={t("details.title")}
         contentClassName="grid gap-4 sm:grid-cols-2"
-        description={t("details.description")}
       >
         <div className="space-y-2">
           <label
@@ -927,7 +924,7 @@ export function PostingForm({
                 >
                   <SelectTrigger
                     id="posting-employment-type"
-                    className="w-full bg-background shadow-none data-[size=default]:h-11"
+                    className="w-full bg-card shadow-none data-[size=default]:h-11"
                     ref={field.ref}
                     onBlur={field.onBlur}
                     aria-invalid={!!error}
@@ -974,7 +971,6 @@ export function PostingForm({
           id="posting-target-questions"
           required
           label={th("targetLabel")}
-          hint={th("targetHelper", { coreQuestions: 8 })}
           placeholder="1–100"
           inputMode="numeric"
           error={errors.target_question_count}
@@ -987,7 +983,6 @@ export function PostingForm({
         step="04"
         title={t("interviewer.title")}
         contentClassName="grid gap-4 sm:grid-cols-2"
-        description={t("interviewer.description")}
       >
         <PickerField
           id="posting-avatar"
@@ -1036,11 +1031,6 @@ export function PostingForm({
             />
           )}
         />
-        {(!avatarId || !voiceId) && !avatars.isPending && !voices.isPending && (
-          <p className="text-xs text-muted-foreground sm:col-span-2">
-            {t("interviewer.requiredNotice")}
-          </p>
-        )}
         <div className="space-y-3">
           <TextField
             id="posting-early-stop"
@@ -1103,8 +1093,6 @@ export function PostingForm({
         )}
       </FormSection>
 
-      <p className="text-sm text-muted-foreground">{t("next")}</p>
-
       {submitError && !allServerFieldsShown && (
         <Notice role="alert" tone="danger">
           <p className="text-destructive">{submitError}</p>
@@ -1120,7 +1108,7 @@ export function PostingForm({
         </div>
       )}
       {/* The save bar stays in reach on a long form. */}
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t bg-background/95 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/85">
+      <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t bg-card/95 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/85">
         <Button
           type="submit"
           className="h-10 rounded-full px-5"
@@ -1299,7 +1287,7 @@ function SalaryFields({
               <SelectTrigger
                 id="posting-salary-currency"
                 ref={field.ref}
-                className="w-full bg-background shadow-none data-[size=default]:h-11"
+                className="w-full bg-card shadow-none data-[size=default]:h-11"
                 aria-invalid={!!error}
                 aria-describedby={
                   [hintId, error && "posting-salary-currency-error"]
@@ -1345,9 +1333,7 @@ function SalaryFields({
         aria-live="polite"
         className={cn(
           "-mt-2 flex min-h-8 items-start gap-1.5 text-xs sm:col-span-3",
-          wide
-            ? "font-medium text-amber-700 dark:text-amber-300"
-            : "text-muted-foreground",
+          wide ? "font-medium text-tone-sun" : "text-muted-foreground",
         )}
       >
         {wide && (
@@ -1446,7 +1432,7 @@ function RowSelect({
           >
             <SelectTrigger
               id={id}
-              className="w-full bg-background shadow-none data-[size=default]:h-11"
+              className="w-full bg-card shadow-none data-[size=default]:h-11"
               onBlur={field.onBlur}
             >
               <SelectValue />
@@ -1663,7 +1649,7 @@ function FormSection({
   id?: string;
   step?: string;
   title: string;
-  description: ReactNode;
+  description?: ReactNode;
   contentClassName?: string;
   children: ReactNode;
 }) {
@@ -1675,21 +1661,23 @@ function FormSection({
       <div className="space-y-1.5 lg:pt-1">
         <div className="flex items-center gap-2">
           {step && (
-            <span className="inline-flex h-5 items-center rounded-md bg-rolecue-brand/10 px-1.5 text-[11px] font-semibold tracking-wide text-rolecue-brand tabular-nums dark:bg-sky-400/15 dark:text-sky-300">
+            <span className="inline-flex h-5 items-center rounded-md bg-rolecue-brand/10 px-1.5 text-xs font-semibold tracking-wide text-rolecue-brand tabular-nums">
               {step}
             </span>
           )}
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">
+          <h2 className="text-xl leading-tight font-bold text-foreground">
             {title}
           </h2>
         </div>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          {description}
-        </p>
+        {description && (
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {description}
+          </p>
+        )}
       </div>
       <div
         className={cn(
-          "min-w-0 rounded-xl border border-border/80 bg-card p-5 shadow-xs sm:p-6",
+          "min-w-0 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5 sm:p-6",
           contentClassName,
         )}
       >

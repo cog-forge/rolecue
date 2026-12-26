@@ -8,7 +8,6 @@ import { ErrorState } from "@/components/ui/error-state";
 
 import {
   useEffect,
-  useState,
   useSyncExternalStore,
   type ComponentProps,
   type FormEvent,
@@ -27,18 +26,14 @@ import {
   Building2,
   ChevronRight,
   MapPin,
-  Search,
-  X,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  ClearFilter,
+  FilterBar,
+  FilterSelect,
+  useTypedFilter,
+} from "@/components/data-table/filter-bar";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
@@ -54,6 +49,7 @@ import {
   BOARD_PAGE_SIZE,
   BOARD_POSTED_WINDOWS,
   BOARD_SALARY_STEPS,
+  BOARD_SORTS,
   FILTER_MAX,
   boardSearch,
   defaultBoardFilters,
@@ -110,6 +106,10 @@ function postingHref(id: string, filters: BoardFilters) {
 // is not re-rendered by the server and the current results stay visible while the next ones load.
 function pushFilters(filters: BoardFilters) {
   window.history.pushState(null, "", boardHref(filters));
+}
+// Typing rewrites the current entry, so Back does not walk through half-typed words.
+function replaceFilters(filters: BoardFilters) {
+  window.history.replaceState(null, "", boardHref(filters));
 }
 
 // A real link (open in new tab and copy link still work) whose plain click stays on the page.
@@ -192,13 +192,10 @@ export function JobBoard() {
   const selected = desktop ? (job ?? page?.items[0]?.id ?? null) : null;
 
   return (
-    <section className="mx-auto w-full max-w-7xl space-y-6">
-      <PageHeader title={t("title")} description={t("description")} />
+    <section className="w-full space-y-6">
+      <PageHeader title={t("title")} />
 
-      <FilterForm
-        key={`${filters.search}\n${filters.location}\n${filters.type}\n${filters.level}\n${filters.salaryCurrency}\n${filters.minSalary}\n${filters.posted}\n${filters.sort}`}
-        filters={filters}
-      />
+      <FilterForm filters={filters} total={loading || !page ? null : total} />
 
       {loading ? (
         <div
@@ -210,7 +207,7 @@ export function JobBoard() {
               <Skeleton key={i} className="h-28 rounded-xl" />
             ))}
           </div>
-          <div className="hidden space-y-4 rounded-xl border p-6 lg:block">
+          <div className="hidden space-y-4 rounded-2xl p-6 lg:block bg-card shadow-card ring-1 ring-border/70">
             <Skeleton className="h-8 w-2/3" />
             <Skeleton className="h-4 w-1/2" />
             <Skeleton className="h-11 w-44 rounded-2xl" />
@@ -237,7 +234,7 @@ export function JobBoard() {
           isRetrying={query.isFetching}
         ></ErrorState>
       ) : page && page.items.length === 0 && total > 0 ? (
-        <EmptyState title={t("pastEnd")} description="">
+        <EmptyState cue="think" title={t("pastEnd")} description="">
           <Button
             asChild
             variant="outline"
@@ -251,6 +248,7 @@ export function JobBoard() {
       ) : page && page.items.length === 0 ? (
         <EmptyState
           icons={[BriefcaseBusiness]}
+          cue={filtered ? "think" : "hello"}
           title={filtered ? t("noMatchTitle") : t("emptyTitle")}
           description={filtered ? t("noMatchText") : t("emptyText")}
         >
@@ -285,7 +283,7 @@ export function JobBoard() {
                 aria-label={t("list", counts)}
                 aria-busy={switching}
                 className={cn(
-                  "divide-y rounded-xl border transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none",
+                  "divide-y rounded-2xl transition-opacity duration-(--duration-fast) motion-reduce:transition-none bg-card shadow-card ring-1 ring-border/70",
                   switching && "opacity-60",
                 )}
               >
@@ -322,7 +320,7 @@ export function JobBoard() {
             {selected && (
               <aside
                 aria-label={t("selected")}
-                className="hidden rounded-xl border p-6 lg:sticky lg:top-6 lg:block lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto"
+                className="hidden rounded-3xl p-6 lg:sticky lg:top-6 lg:block lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto bg-card shadow-card ring-1 ring-border/70"
               >
                 <MotionPresenceSwap swapKey={selected} y={6}>
                   <JobPostingDetail id={selected} variant="panel" />
@@ -359,14 +357,13 @@ function PostingCard({
     <li
       aria-current={selected || undefined}
       className={cn(
-        "group relative cursor-pointer p-4 transition-colors duration-[var(--duration-quick)] first:rounded-t-xl last:rounded-b-xl hover:bg-muted/30 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50 motion-reduce:transition-none",
-        selected &&
-          "bg-brand-primary/10 before:absolute before:inset-y-3 before:left-0 before:w-0.5 before:rounded-full before:bg-brand-primary hover:bg-brand-primary/10",
+        "group relative cursor-pointer p-4 transition-colors duration-(--duration-quick) first:rounded-t-2xl last:rounded-b-2xl hover:bg-muted has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50 motion-reduce:transition-none",
+        selected && "bg-accent hover:bg-accent",
       )}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">
+          <h2 className="text-xl leading-tight font-bold [overflow-wrap:anywhere]">
             {/* The stretched link makes the whole card clickable with one tab stop. On wide screens a
                 plain click opens the posting beside the list; below that it opens the posting page. */}
             <Link
@@ -470,11 +467,17 @@ function PageLink({
 }
 
 const ALL_FILTER = "__all__";
-function FilterForm({ filters }: { filters: BoardFilters }) {
+function FilterForm({
+  filters,
+  total,
+}: {
+  filters: BoardFilters;
+  /** How many postings match, or null while that is unknown. */
+  total: number | null;
+}) {
   const employmentType = useEmploymentType();
   const t = useTranslations("candidate.jobBoard.filters");
   const fmt = useFormatters();
-  const [search, setSearch] = useState(filters.search);
   const tPlaces = useTranslations("common.places");
   const places = usePlaceOptions();
   const locations = [
@@ -486,6 +489,12 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
       ? [{ value: filters.location, label: filters.location }]
       : []),
   ];
+  const place = locations.find((option) => option.value === filters.location);
+  const [search, setSearch] = useTypedFilter(
+    filters.search,
+    (value) => replaceFilters({ ...filters, search: value, page: 1 }),
+    (value) => !isFilterTooLong(value),
+  );
   const searchTooLong = isFilterTooLong(search);
   const currency = filters.salaryCurrency;
 
@@ -502,159 +511,119 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (searchTooLong) return;
-    pushFilters({
-      ...filters,
-      search: search.trim(),
-      page: 1,
-    });
+    updateImmediate({});
   };
 
   return (
-    <form
-      role="search"
-      noValidate
-      aria-label={t("form")}
-      onSubmit={submit}
-      className="space-y-3"
-    >
-      {/* Row 1: Unified VietnamWorks-style search capsule */}
-      <div className="flex flex-col gap-2 rounded-2xl border border-border/80 bg-card p-2 shadow-xs transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 sm:flex-row sm:items-center sm:rounded-full sm:p-1.5">
-        <div className="relative flex-1">
-          <label htmlFor="board-search" className="sr-only">
-            {t("search.label")}
-          </label>
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <Input
-            id="board-search"
-            type="search"
-            placeholder={t("search.placeholder")}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            className="h-10 border-0 bg-transparent pl-10 text-sm shadow-none focus-visible:ring-0"
-            aria-invalid={searchTooLong}
-            aria-describedby={searchTooLong ? "board-search-error" : undefined}
-          />
-        </div>
-
-        <span
-          aria-hidden
-          className="hidden h-6 w-px shrink-0 bg-border sm:block"
-        />
-
-        <div className="relative sm:w-52">
-          <label htmlFor="board-location" className="sr-only">
-            {t("location.label")}
-          </label>
-          <MapPin
-            className={cn(
-              "pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2",
-              filters.location
-                ? "text-brand-primary-ink"
-                : "text-muted-foreground",
+    <form noValidate onSubmit={submit}>
+      <FilterBar
+        label={t("form")}
+        search={{
+          id: "board-search",
+          value: search,
+          onChange: setSearch,
+          label: t("search.label"),
+          placeholder: t("search.placeholder"),
+          error: searchTooLong ? t("tooLong", { max: FILTER_MAX }) : undefined,
+        }}
+        field={
+          <div className="relative">
+            <label htmlFor="board-location" className="sr-only">
+              {t("location.label")}
+            </label>
+            <MapPin
+              className={cn(
+                "pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2",
+                place ? "text-brand-primary-ink" : "text-muted-foreground",
+              )}
+              aria-hidden
+            />
+            <SearchSelect
+              id="board-location"
+              value={filters.location || ALL_FILTER}
+              onChange={(value) =>
+                updateImmediate({ location: value === ALL_FILTER ? "" : value })
+              }
+              options={locations}
+              placeholder={t("location.placeholder")}
+              searchPlaceholder={tPlaces("search")}
+              emptyText={tPlaces("noMatch")}
+              className={cn(
+                "h-11 rounded-full bg-card pl-10 text-sm font-medium",
+                place &&
+                  "border-brand-primary/40 bg-brand-secondary/60 pr-12 text-brand-secondary-foreground hover:bg-brand-secondary [&>svg:last-child]:hidden",
+              )}
+            />
+            {place && (
+              <ClearFilter
+                name={place.label}
+                onClear={() => updateImmediate({ location: "" })}
+              />
             )}
-            aria-hidden
-          />
-          <SearchSelect
-            id="board-location"
-            value={filters.location || ALL_FILTER}
-            onChange={(value) =>
-              updateImmediate({ location: value === ALL_FILTER ? "" : value })
-            }
-            options={locations}
-            placeholder={t("location.placeholder")}
-            searchPlaceholder={tPlaces("search")}
-            emptyText={tPlaces("noMatch")}
-            className={cn(
-              "h-10 rounded-full border-0 bg-transparent pl-9 text-sm hover:bg-muted/60 dark:bg-transparent dark:hover:bg-muted/60",
-              filters.location
-                ? "font-medium text-brand-primary-ink"
-                : "text-muted-foreground",
-            )}
-          />
-        </div>
-
-        <Button
-          type="submit"
-          className="h-10 shrink-0 cursor-pointer rounded-full px-6 disabled:cursor-not-allowed"
-          disabled={searchTooLong}
-        >
-          <Search className="size-4" aria-hidden />
-          {t("submit")}
-        </Button>
-      </div>
-
-      {searchTooLong && (
-        <p
-          id="board-search-error"
-          role="alert"
-          className="text-xs text-destructive"
-        >
-          {t("tooLong", { max: FILTER_MAX })}
-        </p>
-      )}
-
-      {/* Row 2: Structured filter pills adapting real RoleCue posting attributes */}
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/70 bg-muted/20 p-2.5">
-        <Select
+          </div>
+        }
+        count={total === null ? null : t("count", { count: total })}
+        onClear={
+          hasTextFilters(filters)
+            ? () => pushFilters(defaultBoardFilters)
+            : undefined
+        }
+        sort={{
+          label: t("sort.label"),
+          value: filters.sort ?? "newest",
+          // Amounts are only put in order within one currency.
+          options: BOARD_SORTS.map((value) =>
+            value === "salary_desc" && !currency
+              ? { value, label: t("sort.needsCurrency"), disabled: true }
+              : { value, label: t(`sort.${value}`) },
+          ),
+          onChange: (value) => updateImmediate({ sort: value as BoardSort }),
+        }}
+      >
+        <FilterSelect
+          label={t("level.label")}
           value={filters.level || ALL_FILTER}
-          onValueChange={(value) =>
+          rest={ALL_FILTER}
+          options={[
+            { value: ALL_FILTER, label: t("level.all") },
+            ...BOARD_LEVELS.map((level) => ({
+              value: level as string,
+              label: t(`level.${level}`),
+            })),
+          ]}
+          onChange={(value) =>
             updateImmediate({
               level: value === ALL_FILTER ? "" : (value as BoardLevel),
             })
           }
-        >
-          <SelectTrigger
-            aria-label={t("level.label")}
-            className={cn(
-              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-background text-xs font-medium data-[size=default]:h-9",
-              filters.level &&
-                "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
-            )}
-          >
-            <SelectValue placeholder={t("level.all")} />
-          </SelectTrigger>
-          <SelectContent position="popper" align="start">
-            <SelectItem value={ALL_FILTER}>{t("level.all")}</SelectItem>
-            {BOARD_LEVELS.map((lvl) => (
-              <SelectItem key={lvl} value={lvl}>
-                {t(`level.${lvl}`)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select
+        />
+        <FilterSelect
+          label={t("type.label")}
           value={filters.type || ALL_FILTER}
-          onValueChange={(value) =>
+          rest={ALL_FILTER}
+          options={[
+            { value: ALL_FILTER, label: t("type.all") },
+            ...BOARD_EMPLOYMENT_TYPES.map((type) => ({
+              value: type as string,
+              label: employmentType(type),
+            })),
+          ]}
+          onChange={(value) =>
             updateImmediate({ type: value === ALL_FILTER ? "" : value })
           }
-        >
-          <SelectTrigger
-            aria-label={t("type.label")}
-            className={cn(
-              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-background text-xs font-medium data-[size=default]:h-9",
-              filters.type &&
-                "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
-            )}
-          >
-            <SelectValue placeholder={t("type.all")} />
-          </SelectTrigger>
-          <SelectContent position="popper" align="start">
-            <SelectItem value={ALL_FILTER}>{t("type.all")}</SelectItem>
-            {BOARD_EMPLOYMENT_TYPES.map((typeOption) => (
-              <SelectItem key={typeOption} value={typeOption}>
-                {employmentType(typeOption)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select
+        />
+        <FilterSelect
+          label={t("currency.label")}
           value={currency || ALL_FILTER}
-          onValueChange={(value) =>
+          rest={ALL_FILTER}
+          options={[
+            { value: ALL_FILTER, label: t("currency.all") },
+            ...salaryCurrencies.map((option) => ({
+              value: option as string,
+              label: option as string,
+            })),
+          ]}
+          onChange={(value) =>
             updateImmediate(
               withSalaryCurrency(
                 filters,
@@ -662,130 +631,49 @@ function FilterForm({ filters }: { filters: BoardFilters }) {
               ),
             )
           }
-        >
-          <SelectTrigger
-            aria-label={t("currency.label")}
-            className={cn(
-              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-background text-xs font-medium data-[size=default]:h-9",
-              currency &&
-                "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
-            )}
-          >
-            <SelectValue placeholder={t("currency.all")} />
-          </SelectTrigger>
-          <SelectContent position="popper" align="start">
-            <SelectItem value={ALL_FILTER}>{t("currency.all")}</SelectItem>
-            {salaryCurrencies.map((option) => (
-              <SelectItem key={option} value={option}>
-                {option}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        {/* Amounts are compared in one currency only. Until it is chosen the control stays in its place, off,
-            and says what it needs; its width is fixed so choosing a currency moves nothing. */}
-        <Select
-          value={currency ? filters.minSalary || ALL_FILTER : ""}
+        />
+        {/* Amounts are compared in one currency only. Until it is chosen the control stays in its place, off, and says
+            what it needs; its width is fixed so choosing a currency moves nothing. */}
+        <FilterSelect
+          label={t("salary.label")}
+          value={filters.minSalary || ALL_FILTER}
+          rest={ALL_FILTER}
           disabled={!currency}
-          onValueChange={(value) =>
+          className="sm:w-56 sm:*:data-[slot=select-trigger]:w-full *:data-[slot=select-trigger]:disabled:border-dashed *:data-[slot=select-trigger]:disabled:bg-transparent *:data-[slot=select-trigger]:disabled:text-muted-foreground *:data-[slot=select-trigger]:disabled:opacity-100"
+          options={[
+            {
+              value: ALL_FILTER,
+              label: currency ? t("salary.all") : t("salary.needsCurrency"),
+            },
+            ...(currency ? BOARD_SALARY_STEPS[currency] : []).map((step) => ({
+              value: String(step),
+              label: t("salary.from", {
+                amount: salaryAmount(step, currency as SalaryCurrency, fmt),
+              }),
+            })),
+          ]}
+          onChange={(value) =>
             updateImmediate({ minSalary: value === ALL_FILTER ? "" : value })
           }
-        >
-          <SelectTrigger
-            aria-label={t("salary.label")}
-            className={cn(
-              "h-9 w-44 cursor-pointer rounded-full bg-background text-xs font-medium disabled:border-dashed disabled:bg-transparent disabled:opacity-100 data-[size=default]:h-9",
-              filters.minSalary &&
-                "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
-            )}
-          >
-            <SelectValue placeholder={t("salary.needsCurrency")} />
-          </SelectTrigger>
-          <SelectContent position="popper" align="start">
-            <SelectItem value={ALL_FILTER}>{t("salary.all")}</SelectItem>
-            {currency &&
-              BOARD_SALARY_STEPS[currency].map((step) => (
-                <SelectItem key={step} value={String(step)}>
-                  {t("salary.from", {
-                    amount: salaryAmount(step, currency, fmt),
-                  })}
-                </SelectItem>
-              ))}
-          </SelectContent>
-        </Select>
-
-        <Select
+        />
+        <FilterSelect
+          label={t("posted.label")}
           value={filters.posted || ALL_FILTER}
-          onValueChange={(value) =>
+          rest={ALL_FILTER}
+          options={[
+            { value: ALL_FILTER, label: t("posted.all") },
+            ...BOARD_POSTED_WINDOWS.map((posted) => ({
+              value: posted as string,
+              label: t(`posted.${posted}`),
+            })),
+          ]}
+          onChange={(value) =>
             updateImmediate({
               posted: value === ALL_FILTER ? "" : (value as BoardPostedWindow),
             })
           }
-        >
-          <SelectTrigger
-            aria-label={t("posted.label")}
-            className={cn(
-              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-background text-xs font-medium data-[size=default]:h-9",
-              filters.posted &&
-                "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
-            )}
-          >
-            <SelectValue placeholder={t("posted.all")} />
-          </SelectTrigger>
-          <SelectContent position="popper" align="start">
-            <SelectItem value={ALL_FILTER}>{t("posted.all")}</SelectItem>
-            {BOARD_POSTED_WINDOWS.map((win) => (
-              <SelectItem key={win} value={win}>
-                {t(`posted.${win}`)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select
-          value={filters.sort}
-          onValueChange={(value) =>
-            updateImmediate({ sort: value as BoardSort })
-          }
-        >
-          <SelectTrigger
-            aria-label={t("sort.label")}
-            className={cn(
-              "h-9 w-auto min-w-36 cursor-pointer rounded-full bg-background text-xs font-medium data-[size=default]:h-9",
-              filters.sort &&
-                filters.sort !== "newest" &&
-                "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
-            )}
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent position="popper" align="start">
-            <SelectItem value="newest">{t("sort.newest")}</SelectItem>
-            <SelectItem
-              value="salary_desc"
-              disabled={!currency}
-              className="data-disabled:opacity-70"
-            >
-              {currency ? t("sort.salary_desc") : t("sort.needsCurrency")}
-            </SelectItem>
-          </SelectContent>
-        </Select>
-
-        {hasTextFilters(filters) && (
-          <Button
-            asChild
-            variant="ghost"
-            size="sm"
-            className="ml-auto h-9 rounded-full px-3 text-xs text-muted-foreground hover:text-foreground"
-          >
-            <FilterLink filters={defaultBoardFilters}>
-              <X className="size-3.5" aria-hidden />
-              {t("clear")}
-            </FilterLink>
-          </Button>
-        )}
-      </div>
+        />
+      </FilterBar>
     </form>
   );
 }

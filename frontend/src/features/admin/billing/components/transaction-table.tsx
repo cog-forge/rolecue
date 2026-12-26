@@ -74,7 +74,7 @@ type TransactionTableProps = {
 const statusStyles: Record<string, string> = {
   success:
     "bg-[var(--rolecue-status-on-bg)] text-[var(--rolecue-status-on-ink)]",
-  pending: "bg-amber-500/15 text-amber-800 dark:text-amber-200",
+  pending: "bg-tone-sun-soft text-tone-sun",
   failed: "bg-destructive/10 text-destructive",
   cancelled: "bg-muted text-muted-foreground",
 };
@@ -255,7 +255,7 @@ export function TransactionTable({
   }
 
   return (
-    <div className="rounded-xl bg-card ring-1 ring-foreground/10">
+    <div className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70">
       <div className="overflow-x-auto">
         <Table className="min-w-[760px]">
           <TableHeader>
@@ -320,7 +320,7 @@ export function TransactionTable({
                   >
                     <TableCell className="align-top text-sm whitespace-nowrap text-foreground tabular-nums">
                       <time dateTime={tx.created_at || undefined}>
-                        {formatDateTime(tx.created_at)}
+                        {formatDateTime(tx.created_at, fmt.locale)}
                       </time>
                     </TableCell>
 
@@ -356,7 +356,7 @@ export function TransactionTable({
                         }}
                         aria-label={t("viewDetails", {
                           title: title.title,
-                          date: formatDateTime(tx.created_at),
+                          date: formatDateTime(tx.created_at, fmt.locale),
                         })}
                         className="block cursor-pointer rounded-sm text-left text-sm text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                       >
@@ -495,7 +495,7 @@ export function TransactionTable({
                     dateTime={activeDetail.created_at || undefined}
                     className="tabular-nums"
                   >
-                    {formatDateTime(activeDetail.created_at)}
+                    {formatDateTime(activeDetail.created_at, fmt.locale)}
                   </time>
                 </DetailRow>
                 <DetailRow label={detailT("paid")}>

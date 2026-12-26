@@ -396,12 +396,12 @@ function ListEditor({ field, filter, clause, onChange }: EditorProps) {
 }
 
 const SEMANTIC_DOT: Record<string, string> = {
-  draft: "bg-amber-500",
-  ready: "bg-emerald-500",
+  draft: "bg-chart-3",
+  ready: "bg-chart-2",
   archived: "bg-slate-400",
-  easy: "bg-emerald-500",
-  medium: "bg-amber-500",
-  hard: "bg-rose-500",
+  easy: "bg-chart-2",
+  medium: "bg-chart-3",
+  hard: "bg-chart-5",
 };
 
 const WITHIN = ["7d", "30d", "90d", "6m", "1y"];
@@ -488,7 +488,7 @@ function NumberEditor({ field, filter, clause, onChange }: EditorProps) {
           aria-label={t("operator")}
           value={op}
           onChange={(e) => setOp(e.target.value)}
-          className="h-8 rounded-md border bg-background px-2 text-sm"
+          className="h-8 rounded-md border bg-card px-2 text-sm"
         >
           {["eq", "gt", "gte", "lt", "lte"]
             .filter((o) => field.operators.includes(o))

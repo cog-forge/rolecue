@@ -167,3 +167,55 @@ describe("VRM upload rights confirmation", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("VRM upload personality", () => {
+  it("fills the text from a starting point and marks the one in use", async () => {
+    await openDetails("everyone");
+    const text = screen.getByLabelText("Personality") as HTMLTextAreaElement;
+    const supportive = screen.getByRole("button", { name: "Supportive" });
+    const direct = screen.getByRole("button", { name: "Direct" });
+
+    fireEvent.click(supportive);
+    expect(text.value).toMatch(/^Patient and encouraging/);
+    expect(supportive).toHaveAttribute("aria-pressed", "true");
+    expect(direct).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(direct);
+    expect(text.value).toMatch(/^Concise and professional/);
+    expect(direct).toHaveAttribute("aria-pressed", "true");
+    expect(supportive).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("stops marking a starting point once the text is edited", async () => {
+    await openDetails("everyone");
+    const supportive = screen.getByRole("button", { name: "Supportive" });
+    fireEvent.click(supportive);
+    fireEvent.change(screen.getByLabelText("Personality"), {
+      target: { value: "Warm, but asks hard follow-ups." },
+    });
+    expect(supportive).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("refuses to save without a personality and sends the one typed", async () => {
+    await openDetails("everyone");
+    fireEvent.change(screen.getByLabelText("Avatar name"), {
+      target: { value: "Mia" },
+    });
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: "I have the right to use this model.",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save avatar" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(mocks.upload).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Technical" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save avatar" }));
+    await waitFor(() => expect(mocks.post).toHaveBeenCalledOnce());
+    expect(mocks.post.mock.calls[0][1]).toMatchObject({
+      name: "Mia",
+      personality: expect.stringMatching(/\S/),
+    });
+  });
+});

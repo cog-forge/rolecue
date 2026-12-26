@@ -1,5 +1,6 @@
 "use client";
 
+import { Filter } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { motion, useReducedMotion } from "motion/react";
@@ -12,6 +13,7 @@ import type { ApplicationStatus } from "@/features/recruiter/applications/schema
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { cn } from "@/lib/utils";
 import type { RecruiterOverview } from "../schemas/overview-schema";
+import { subjectTone } from "@/lib/tone";
 import { OverviewCard } from "./overview-card";
 
 const stages = [
@@ -26,7 +28,7 @@ const tone: Record<(typeof stages)[number], string> = {
   pending: "bg-rolecue-brand/55",
   interview_eligible: "bg-rolecue-brand/70",
   interviewed: "bg-rolecue-brand/85",
-  approved: "bg-emerald-600/80 dark:bg-emerald-500/80",
+  approved: "bg-chart-2/80",
   rejected: "bg-muted-foreground/45",
 };
 
@@ -48,6 +50,8 @@ export function PipelineCard({
     <OverviewCard
       id="recruiter-pipeline"
       title={t("title")}
+      icon={Filter}
+      iconTone={subjectTone.application}
       description={t("description")}
       className={className}
     >

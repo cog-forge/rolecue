@@ -33,6 +33,9 @@ import { PostingContent } from "./posting-content";
 import { ShortWindowNotice } from "./short-window-notice";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useTranslations } from "next-intl";
+import { PageHeader } from "@/components/layout/page-header";
+import { Cue } from "@/components/cue/cue";
+import { cn } from "@/lib/utils";
 
 // One Application for the Candidate who submitted it. It never shows a transcript, audio or video.
 export function CandidateApplicationDetail({ id }: { id: string }) {
@@ -57,17 +60,19 @@ export function CandidateApplicationDetail({ id }: { id: string }) {
   const notFound = apiError(query.error).status === 404;
 
   return (
-    <section className="mx-auto w-full max-w-4xl space-y-6">
-      <Link
-        href={routes.applications}
-        className="group -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm font-medium text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-      >
-        <ArrowLeft
-          className="size-4 transition-transform duration-150 group-hover:-translate-x-0.5 motion-reduce:transition-none"
-          aria-hidden
-        />
-        {t("back")}
-      </Link>
+    <section className="w-full space-y-6">
+      {!query.data && (
+        <Link
+          href={routes.applications}
+          className="group -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm font-medium text-muted-foreground transition-colors duration-(--duration-quick) outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <ArrowLeft
+            className="size-4 transition-transform duration-(--duration-quick) group-hover:-translate-x-0.5 motion-reduce:transition-none"
+            aria-hidden
+          />
+          {t("back")}
+        </Link>
+      )}
 
       {!validId ? (
         <ErrorState
@@ -150,118 +155,149 @@ function ApplicationContent({
     status === "interview_eligible" &&
     deadline !== null &&
     isDeadlinePassed(deadline, now);
+  const canStart = application.can_start_interview && !passed;
 
   return (
-    <div className="space-y-6 duration-300 animate-in fade-in motion-reduce:animate-none">
-      <header className="space-y-3">
-        <p className="text-xs font-semibold tracking-[0.14em] text-brand-primary-ink uppercase">
-          {t("eyebrow")}
-        </p>
-        <h1 className="text-2xl font-semibold tracking-tight text-balance [overflow-wrap:anywhere] sm:text-[1.75rem] sm:leading-tight">
-          {application.job_posting_title}
-        </h1>
-        {application.company_name && (
-          <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-            {[
-              application.company_name,
-              placeName(application.job_posting_location),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-        )}
-        <ApplicationProgress application={application} className="pt-2" />
-      </header>
+    <div className="space-y-6">
+      <PageHeader
+        back={{ href: routes.applications, label: t("back") }}
+        title={application.job_posting_title}
+        meta={
+          <>
+            <CandidateApplicationStatusBadge status={status} />
+            {application.company_name && (
+              <span className="[overflow-wrap:anywhere]">
+                {[
+                  application.company_name,
+                  placeName(application.job_posting_location),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            )}
+          </>
+        }
+      />
 
-      <Card>
-        <CardContent className="space-y-5">
-          <dl className="grid gap-4 text-sm sm:grid-cols-2">
-            <Fact label={t("facts.status")}>
-              <CandidateApplicationStatusBadge status={status} />
-            </Fact>
-            <Fact label={t("facts.submitted")}>
-              <time dateTime={application.created_at} className="tabular-nums">
-                {formatSubmitted(application.created_at, fmt)}
-              </time>
-            </Fact>
-            {deadline && (
-              <Fact label={t("facts.deadline")}>
-                <time dateTime={deadline} className="tabular-nums">
-                  {formatDeadline(deadline, fmt)}
-                </time>
-              </Fact>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="min-w-0 space-y-4">
+          <section
+            className={cn(
+              "space-y-6 rounded-3xl p-5 sm:p-7",
+              canStart
+                ? "bg-hero text-hero-foreground"
+                : "bg-card shadow-card ring-1 ring-border/70",
             )}
-            {application.interview && (
-              <Fact label={t("facts.result")}>
-                {interviewResultText(application.interview, t)}
-              </Fact>
-            )}
-            {application.interview?.end_reason && (
-              <Fact label={t("facts.ended")}>
-                <span data-testid="interview-end-reason">
-                  {t(`endReason.${application.interview.end_reason}`)}
-                </span>
-              </Fact>
-            )}
-            {application.can_start_interview && deadline && (
-              <Fact label={t("facts.timeLeft")}>
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 font-semibold text-amber-700 tabular-nums dark:text-amber-300">
-                  <Clock className="size-3.5" aria-hidden />
-                  {timeLeftText(deadline, now, fmt)}
-                </span>
-              </Fact>
-            )}
-          </dl>
-
-          <StatusMessage
-            status={status}
-            passed={passed}
-            reason={reason}
-            t={t}
-          />
-        </CardContent>
-      </Card>
-
-      {application.blocker &&
-        application.blocker !== "awaiting_final_decision" && (
-          <div
-            role="status"
-            className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/40 p-3.5 text-sm text-foreground"
           >
-            <Info
-              aria-hidden
-              className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+            <div className="flex items-start justify-between gap-6">
+              <StatusMessage
+                status={status}
+                passed={passed}
+                reason={reason}
+                t={t}
+              />
+              {/* Good news only: a rejection is read without a mascot. */}
+              {(canStart || status === "approved") && (
+                <Cue
+                  mood={status === "approved" ? "cheer" : "hello"}
+                  className="-my-3 hidden w-32 shrink-0 sm:block"
+                />
+              )}
+            </div>
+            <ApplicationProgress application={application} onHero={canStart} />
+            {canStart && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                {/* Navigation only: the start (or resume) happens after the microphone check. */}
+                <ArrowButton
+                  aria-describedby="start-interview-note"
+                  href={`${routes.interviews.new.preflight}?applicationId=${encodeURIComponent(application.id)}`}
+                  label={resuming ? tActions("resume") : tActions("start")}
+                />
+                <p
+                  id="start-interview-note"
+                  className="min-w-0 flex-1 basis-64 text-sm text-hero-muted"
+                >
+                  {resuming ? t("resumeNote") : t("startNote")}
+                </p>
+              </div>
+            )}
+          </section>
+
+          {application.blocker &&
+            application.blocker !== "awaiting_final_decision" && (
+              <div
+                role="status"
+                className="flex items-start gap-2.5 rounded-2xl bg-muted p-4 text-sm text-foreground"
+              >
+                <Info
+                  aria-hidden
+                  className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                />
+                <p>{tInterviewer(`blockers.${application.blocker}`)}</p>
+              </div>
+            )}
+          {canStart && !resuming && (
+            <ShortWindowNotice
+              deadline={deadline}
+              durationMinutes={application.posting?.interview_duration}
+              now={now}
             />
-            <p>{tInterviewer(`blockers.${application.blocker}`)}</p>
-          </div>
-        )}
-      {application.can_start_interview && !passed && !resuming && (
-        <ShortWindowNotice
-          deadline={deadline}
-          durationMinutes={application.posting?.interview_duration}
-          now={now}
-        />
-      )}
-      {application.can_start_interview && !passed && (
-        <CompanyInterviewer userId={user.id} applicationId={application.id} />
-      )}
-      {application.can_start_interview && !passed && (
-        <div className="space-y-3 rounded-xl border border-brand-primary/20 bg-brand-primary/5 p-4 sm:p-5">
-          {/* Navigation only: the start (or resume) happens after the microphone check. */}
-          <ArrowButton
-            aria-describedby="start-interview-note"
-            href={`${routes.interviews.new.preflight}?applicationId=${encodeURIComponent(application.id)}`}
-            label={resuming ? tActions("resume") : tActions("start")}
-          />
-          <p
-            id="start-interview-note"
-            className="text-sm text-muted-foreground"
-          >
-            {resuming ? t("resumeNote") : t("startNote")}
-          </p>
+          )}
+          {application.posting && (
+            <PostingContent posting={application.posting} />
+          )}
         </div>
-      )}
-      {application.posting && <PostingContent posting={application.posting} />}
+
+        <aside className="min-w-0 space-y-4 lg:sticky lg:top-6">
+          <Card className="rounded-3xl">
+            <CardContent>
+              <dl className="grid gap-4 text-sm sm:max-lg:grid-cols-2">
+                <Fact label={t("facts.submitted")}>
+                  <time
+                    dateTime={application.created_at}
+                    className="tabular-nums"
+                  >
+                    {formatSubmitted(application.created_at, fmt)}
+                  </time>
+                </Fact>
+                {deadline && (
+                  <Fact label={t("facts.deadline")}>
+                    <time dateTime={deadline} className="tabular-nums">
+                      {formatDeadline(deadline, fmt)}
+                    </time>
+                  </Fact>
+                )}
+                {application.can_start_interview && deadline && (
+                  <Fact label={t("facts.timeLeft")}>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-tone-sun-soft px-2.5 py-0.5 font-semibold text-tone-sun tabular-nums">
+                      <Clock className="size-3.5" aria-hidden />
+                      {timeLeftText(deadline, now, fmt)}
+                    </span>
+                  </Fact>
+                )}
+                {application.interview && (
+                  <Fact label={t("facts.result")}>
+                    {interviewResultText(application.interview, t)}
+                  </Fact>
+                )}
+                {application.interview?.end_reason && (
+                  <Fact label={t("facts.ended")}>
+                    <span data-testid="interview-end-reason">
+                      {t(`endReason.${application.interview.end_reason}`)}
+                    </span>
+                  </Fact>
+                )}
+              </dl>
+            </CardContent>
+          </Card>
+          {canStart && (
+            <CompanyInterviewer
+              userId={user.id}
+              applicationId={application.id}
+            />
+          )}
+        </aside>
+      </div>
     </div>
   );
 }
@@ -290,16 +326,17 @@ function StatusMessage({
   else text = t("message.rejected");
 
   return (
-    <div className="space-y-3 border-t pt-4 text-sm">
-      <p role="status" className="font-medium text-foreground">
+    <div className="space-y-3">
+      <p
+        role="status"
+        className="font-heading text-2xl leading-snug font-bold text-balance"
+      >
         {text}
       </p>
       {status === "rejected" && reason && (
-        <div className="rounded-xl border border-destructive/35 bg-destructive/[0.06] p-3.5">
-          <p className="border-l-2 border-destructive pl-3 text-sm leading-relaxed font-medium text-foreground [overflow-wrap:anywhere]">
-            {t("reason", { reason })}
-          </p>
-        </div>
+        <p className="rounded-xl bg-tone-rose-soft p-4 text-sm leading-relaxed font-medium text-foreground [overflow-wrap:anywhere]">
+          {t("reason", { reason })}
+        </p>
       )}
     </div>
   );

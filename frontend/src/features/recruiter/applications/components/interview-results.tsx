@@ -35,7 +35,7 @@ export function InterviewResults({
   const { filters } = useApplicationPage(undefined, true);
 
   return (
-    <section className="mx-auto w-full max-w-5xl space-y-6">
+    <section className="w-full space-y-6">
       <PageHeader
         back={
           filters.posting
@@ -48,7 +48,7 @@ export function InterviewResults({
         title={t("title")}
         tabs={sectionTabs}
       />
-      <div className="rounded-xl border border-rolecue-brand/15 bg-rolecue-brand/5 p-4">
+      <div className="rounded-xl bg-brand-secondary/60 p-4">
         <ApplicationToolbar interviewResults />
       </div>
       <ApplicationResults interviewResults />
@@ -76,7 +76,7 @@ export function InterviewResultDetail({
 
   if (notFound || denied || (query.isError && !application)) {
     return (
-      <section className="mx-auto w-full max-w-5xl space-y-6">
+      <section className="w-full space-y-6">
         <PageHeader back={back} title={t("results.title")} />
         <ErrorState
           variant="compact"
@@ -96,7 +96,7 @@ export function InterviewResultDetail({
 
   if (!application) {
     return (
-      <section className="mx-auto w-full max-w-5xl space-y-6">
+      <section className="w-full space-y-6">
         <PageHeader back={back} title={t("results.title")} />
         <div role="status">
           <Skeleton className="h-64 rounded-xl" />
@@ -108,7 +108,7 @@ export function InterviewResultDetail({
 
   const { candidate, interview, status, job_posting: posting } = application;
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-6">
+    <section className="w-full space-y-6">
       <PageHeader
         back={back}
         title={candidate.name}
@@ -144,14 +144,14 @@ export function InterviewResultDetail({
           {application.reject_reason && (
             <div
               data-testid="result-reject-reason"
-              className="flex items-start gap-2.5 rounded-xl border border-destructive/35 bg-destructive/[0.06] p-4 text-sm"
+              className="flex items-start gap-2.5 rounded-xl bg-tone-rose-soft p-4 text-sm"
             >
               <AlertCircle
                 className="mt-0.5 size-4 shrink-0 text-destructive"
                 aria-hidden
               />
               <div className="min-w-0 space-y-1">
-                <p className="text-xs font-semibold tracking-wide text-destructive uppercase">
+                <p className="text-xs font-semibold text-destructive">
                   {t("facts.rejectReason")}
                 </p>
                 <p className="leading-relaxed font-medium text-foreground [overflow-wrap:anywhere]">
@@ -202,7 +202,7 @@ export function InterviewResultDetail({
           isRefreshing={query.isFetching}
         />
       ) : (
-        <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
+        <p className="rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5 text-sm text-muted-foreground">
           {t("results.noResult")}
         </p>
       )}

@@ -39,20 +39,18 @@ export function PreFlightReadinessCard({
   }
 
   return (
-    <section className="space-y-4 rounded-2xl border bg-card p-5">
+    <section className="space-y-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
             <ShieldCheck className="size-4 shrink-0 text-primary" aria-hidden />
-            <h2 className="text-lg font-semibold tracking-tight">
-              {t("title")}
-            </h2>
+            <h2 className="text-xl leading-tight font-bold">{t("title")}</h2>
             <Badge
               variant="outline"
               className={
                 data.ready_to_submit
-                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                  : "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                  ? "border-tone-mint/25 bg-tone-mint-soft text-tone-mint"
+                  : "border-tone-sun/25 bg-tone-sun-soft text-tone-sun"
               }
             >
               {data.readiness_score}/100 ·{" "}
@@ -73,21 +71,21 @@ export function PreFlightReadinessCard({
         {data.checks.map((c) => (
           <div
             key={c.code}
-            className="flex items-start gap-2.5 rounded-xl border bg-background px-3.5 py-2.5 text-xs"
+            className="flex items-start gap-2.5 rounded-xl bg-muted px-3.5 py-2.5 text-xs"
           >
             {c.status === "pass" ? (
               <CheckCircle2
-                className="mt-0.5 size-4 shrink-0 text-emerald-500"
+                className="mt-0.5 size-4 shrink-0 text-tone-mint"
                 aria-hidden
               />
             ) : c.status === "fail" ? (
               <XCircle
-                className="mt-0.5 size-4 shrink-0 text-rose-500"
+                className="mt-0.5 size-4 shrink-0 text-tone-rose"
                 aria-hidden
               />
             ) : (
               <AlertTriangle
-                className="mt-0.5 size-4 shrink-0 text-amber-500"
+                className="mt-0.5 size-4 shrink-0 text-tone-sun"
                 aria-hidden
               />
             )}

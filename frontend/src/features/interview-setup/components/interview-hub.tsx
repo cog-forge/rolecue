@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ArrowRight, FileText, Plus } from "lucide-react";
+import { ArrowRight, FileText, History, Mic, Plus } from "lucide-react";
 import { ArrowButton } from "@/components/ui/arrow-button";
 import { CreateButton } from "@/components/ui/create-button";
 import { CometCard } from "@/components/ui/comet-card";
@@ -26,6 +26,9 @@ import {
 import { setupHref } from "../lib/setup-params";
 import { PracticeProgress } from "./resume-callout";
 import { RecentPractice } from "./recent-practice";
+import { PageHeader } from "@/components/layout/page-header";
+import { IconTile } from "@/components/ui/icon-tile";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 const SHORTCUT_COUNT = 3;
 
@@ -38,22 +41,17 @@ export function InterviewHub() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 pb-6 sm:space-y-8">
-      <header className="flex flex-col items-start justify-between gap-4 border-b pb-5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200 sm:flex-row sm:items-end sm:pb-6">
-        <div className="space-y-1.5">
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            {t("title")}
-          </h1>
-          <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-            {t("description")}
-          </p>
-        </div>
-        <CreateButton
-          href={routes.interviews.new.setup}
-          label={t("newInterview")}
-          className="h-11 w-full shrink-0 sm:w-auto"
-        />
-      </header>
+    <div className="w-full space-y-6 pb-6 sm:space-y-8">
+      <PageHeader
+        title={t("title")}
+        actions={
+          <CreateButton
+            href={routes.interviews.new.setup}
+            label={t("newInterview")}
+            className="h-11 w-full shrink-0 sm:w-auto"
+          />
+        }
+      />
 
       {unfinished.isPending ? (
         <Skeleton
@@ -72,7 +70,7 @@ export function InterviewHub() {
         <ResumeList sessions={sessions} />
       ) : null}
 
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
         <QuickStart userId={userId} unfinished={unfinished.data} />
         <RecentPractice userId={userId} />
       </div>
@@ -84,12 +82,20 @@ function ResumeList({ sessions }: { sessions: UnfinishedPractice[] }) {
   const t = useTranslations("candidate.interviewHub.resume");
 
   return (
-    <section aria-labelledby="resume-practice" className="space-y-3">
-      <h2 id="resume-practice" className="text-lg font-semibold">
-        {t("title")}
-      </h2>
-      <p className="text-sm text-muted-foreground">{t("note")}</p>
-      <ul className="divide-y rounded-xl border bg-card">
+    <section
+      aria-labelledby="resume-practice"
+      className="space-y-4 rounded-3xl bg-hero p-5 text-hero-foreground sm:p-6"
+    >
+      <div className="flex items-center gap-3">
+        <IconTile icon={History} tone="hero" />
+        <div className="min-w-0">
+          <h2 id="resume-practice" className="text-xl leading-tight font-bold">
+            {t("title")}
+          </h2>
+          <p className="text-sm text-hero-muted">{t("note")}</p>
+        </div>
+      </div>
+      <ul className="divide-y rounded-2xl bg-card text-card-foreground">
         {sessions.map((session) => {
           const title = session.title || t("untitled");
           const progress = session.questionCount
@@ -105,9 +111,7 @@ function ResumeList({ sessions }: { sessions: UnfinishedPractice[] }) {
               className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5"
             >
               <div className="min-w-0 flex-1 space-y-2">
-                <h3 className="font-semibold [overflow-wrap:anywhere]">
-                  {title}
-                </h3>
+                <h3 className="font-bold [overflow-wrap:anywhere]">{title}</h3>
                 <p className="text-sm text-muted-foreground">
                   <PracticeProgress session={session} />
                 </p>
@@ -155,13 +159,16 @@ function QuickStart({
   const [first, ...otherProfiles] = shortcuts;
 
   return (
-    <section aria-labelledby="practice-shortcuts" className="min-w-0 space-y-4">
-      <h2
+    <section
+      aria-labelledby="practice-shortcuts"
+      className="min-w-0 space-y-4 rounded-3xl bg-card p-5 shadow-card ring-1 ring-border/70 sm:p-6"
+    >
+      <SectionHeading
         id="practice-shortcuts"
-        className="flex min-h-11 items-center text-lg font-semibold tracking-tight"
-      >
-        {t("profiles.title")}
-      </h2>
+        icon={Mic}
+        title={t("profiles.title")}
+        className="min-h-11"
+      />
       {profiles.isPending ? (
         <Skeleton
           role="status"
@@ -182,25 +189,26 @@ function QuickStart({
       ) : first ? (
         <>
           <CometCard rotateDepth={5} translateDepth={3}>
-            <div className="space-y-5 rounded-2xl border border-(--rolecue-on-dark)/10 bg-(--rolecue-surface-dark) p-5 text-(--rolecue-on-dark) shadow-sm sm:p-6">
+            <div className="space-y-5 rounded-2xl bg-hero p-5 text-hero-foreground sm:p-6">
               <div className="space-y-1.5">
-                <h3 className="text-2xl font-semibold tracking-tight text-pretty [overflow-wrap:anywhere]">
+                <h3 className="text-3xl leading-tight font-bold text-pretty [overflow-wrap:anywhere]">
                   {first.title}
                 </h3>
-                <p className="text-sm text-(--rolecue-on-dark-muted)">
+                <p className="text-sm text-hero-muted">
                   {seniority(first.seniorityLevel ?? "notSet")}
                 </p>
               </div>
               <ArrowButton
+                variant="outline"
                 href={interviewerHref(first)}
                 aria-label={t("profiles.startLabel", { title: first.title })}
                 label={t("profiles.startInterview")}
-                className="bg-(--rolecue-on-dark) text-(--rolecue-surface-dark) hover:bg-(--rolecue-on-dark-muted) focus-visible:ring-(--rolecue-on-dark)/70"
+                className="h-11"
               />
             </div>
           </CometCard>
           {otherProfiles.length > 0 && (
-            <ul className="divide-y border-b">
+            <ul className="divide-y">
               {otherProfiles.map((profile) => (
                 <li key={profile.id}>
                   <Link

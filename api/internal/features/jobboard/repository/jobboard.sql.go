@@ -62,7 +62,7 @@ func (q *Queries) CountOpenPostings(ctx context.Context, arg CountOpenPostingsPa
 }
 
 const getOpenPosting = `-- name: GetOpenPosting :one
-SELECT jp.id, jp.jd_id, jp.title, u.company_name, u.company_website, jp.location, jp.employment_type,
+SELECT jp.id, jp.jd_id, jp.title, u.company_name, u.company_website, COALESCE(btrim(u.name), '')::text AS recruiter_name, jp.location, jp.employment_type,
        jp.salary_min, jp.salary_max, jp.salary_currency, jp.interview_duration, lower(l.name) AS level_name, jp.created_at, jp.published_at,
        jd.content_path, jd.raw_text, own.id AS application_id
 FROM public.job_postings jp
@@ -85,6 +85,7 @@ type GetOpenPostingRow struct {
 	Title             string
 	CompanyName       *string
 	CompanyWebsite    *string
+	RecruiterName     string
 	Location          *string
 	EmploymentType    *string
 	SalaryMin         *int32
@@ -110,6 +111,7 @@ func (q *Queries) GetOpenPosting(ctx context.Context, arg GetOpenPostingParams) 
 		&i.Title,
 		&i.CompanyName,
 		&i.CompanyWebsite,
+		&i.RecruiterName,
 		&i.Location,
 		&i.EmploymentType,
 		&i.SalaryMin,

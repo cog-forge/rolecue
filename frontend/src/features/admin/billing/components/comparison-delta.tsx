@@ -45,7 +45,7 @@ export function ComparisonDelta({
         className={cn(
           "inline-flex items-center gap-0.5 font-medium",
           comparison.tone === "positive"
-            ? "text-[color:var(--rolecue-cue-green)]"
+            ? "text-tone-mint"
             : "text-destructive",
         )}
       >

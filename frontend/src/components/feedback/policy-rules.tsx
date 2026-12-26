@@ -22,7 +22,7 @@ const severityStyle: Record<
   },
   must_fix: {
     icon: Wrench,
-    className: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
+    className: "bg-tone-sun-soft text-tone-sun",
   },
   advice: {
     icon: Lightbulb,
@@ -74,7 +74,7 @@ export function PolicyRules({
       )}
       <ul
         aria-labelledby={label ? labelId : undefined}
-        className="divide-y rounded-lg border bg-background/80"
+        className="divide-y rounded-lg border bg-card/80"
       >
         {ruleIds.map((id) => {
           const rule = findPolicyRule(id);

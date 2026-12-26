@@ -4,12 +4,13 @@ import { useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   AlertTriangle,
   ArrowUpRight,
   CheckCircle2,
   ClipboardCheck,
+  Store,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -45,6 +46,7 @@ import {
   marketplaceRoutes,
 } from "./marketplace-shared";
 import { ListingActionDialog } from "./listing-action-dialog";
+import { PageHeader } from "@/components/layout/page-header";
 
 // Pending first: it is the queue the Admin opens this screen for.
 const reviewTabs = [
@@ -121,15 +123,8 @@ export function AdminMarketplaceScreen() {
     },
   ];
   return (
-    <div className="mx-auto max-w-6xl space-y-7 pb-10">
-      <header className="max-w-2xl space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-tight">
-          {t("reviewQueue")}
-        </h1>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          {t("reviewSubtitle")}
-        </p>
-      </header>
+    <div className="w-full space-y-7 pb-10">
+      <PageHeader title={t("reviewQueue")} description={t("reviewSubtitle")} />
       <div className="max-w-full overflow-x-auto">
         <SlidingTabs
           aria-label={t("status")}
@@ -155,6 +150,7 @@ export function AdminMarketplaceScreen() {
           {!listings.data.items.length ? (
             <EmptyState
               icons={[ClipboardCheck]}
+              cue="happy"
               title={t("queueEmpty")}
               description={t("queueEmptyDescription")}
             />
@@ -167,6 +163,7 @@ export function AdminMarketplaceScreen() {
               rowActionLabel={t("columns.review")}
               rowAction={(item) => (
                 <Link
+                  data-row-link
                   href={marketplaceRoutes.review(item.id)}
                   aria-label={t("reviewListing", { title: item.title })}
                   title={t("reviewListing", { title: item.title })}
@@ -203,7 +200,7 @@ export function AdminMarketplaceDetail({ id }: { id: string }) {
     retry: false,
   });
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-10">
+    <div className="w-full space-y-6 pb-10">
       <MarketplaceBack href={marketplaceRoutes.admin} />
       {listing.isPending ? (
         <MarketplaceLoading variant="detail" />
@@ -260,15 +257,17 @@ function ReviewListing({
   }
   return (
     <>
-      <header className="space-y-3">
-        <ListingStatusBadge status={snapshot.status} />
-        <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-tight">
-          {snapshot.title}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {t("by", { name: snapshot.seller.display_name })}
-        </p>
-      </header>
+      <PageHeader
+        title={snapshot.title}
+        titleClassName="break-words"
+        icon={Store}
+        meta={
+          <>
+            <ListingStatusBadge status={snapshot.status} />
+            <span>{t("by", { name: snapshot.seller.display_name })}</span>
+          </>
+        }
+      />
       {stale && (
         <ErrorState
           variant="compact"
@@ -286,27 +285,29 @@ function ReviewListing({
           fetching={reloading}
         />
       )}
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="min-w-0 space-y-7">
-          <ListingCopy
-            description={snapshot.description}
-            personality={snapshot.default_personality}
-          />
-          <section className="space-y-2 rounded-xl border bg-muted/20 p-5">
-            <h2 className="font-semibold">{t("rights")}</h2>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="min-w-0 space-y-4">
+          <div className="rounded-3xl bg-card p-5 shadow-card ring-1 ring-border/70 sm:p-6">
+            <ListingCopy
+              description={snapshot.description}
+              personality={snapshot.default_personality}
+            />
+          </div>
+          <section className="space-y-2 rounded-2xl bg-card p-6 shadow-card ring-1 ring-border/70">
+            <h2 className="font-bold">{t("rights")}</h2>
             <p className="whitespace-pre-wrap break-words text-sm leading-7">
               {snapshot.rights_note}
             </p>
           </section>
           {snapshot.review_note && (
             <section className="space-y-2">
-              <h2 className="font-semibold">{t("reviewNote")}</h2>
+              <h2 className="font-bold">{t("reviewNote")}</h2>
               <p className="whitespace-pre-wrap break-words text-sm leading-7">
                 {snapshot.review_note}
               </p>
             </section>
           )}
-          <dl className="grid gap-5 border-t pt-6 text-sm sm:grid-cols-2">
+          <dl className="grid gap-5 rounded-2xl bg-card p-6 text-sm shadow-card ring-1 ring-border/70 sm:grid-cols-2">
             {[
               { label: t("sellerId"), value: snapshot.seller_id },
               { label: t("assetId"), value: snapshot.asset_id },
@@ -344,12 +345,12 @@ function ReviewListing({
             ].map((row) => (
               <div key={row.label} className="min-w-0 space-y-1">
                 <dt className="text-muted-foreground">{row.label}</dt>
-                <dd className="break-all">{row.value}</dd>
+                <dd className="font-medium break-words">{row.value}</dd>
               </div>
             ))}
           </dl>
         </div>
-        <aside className="space-y-5 rounded-xl border bg-card/50 p-5 lg:sticky lg:top-6">
+        <aside className="space-y-5 rounded-2xl bg-card p-6 shadow-card ring-1 ring-border/70 lg:sticky lg:top-6">
           <ListingPreview path={snapshot.preview_url} title={snapshot.title} />
           <CoinPrice amount={snapshot.price_coins} className="text-xl" />
           <p className="flex items-start gap-2 text-sm text-muted-foreground">

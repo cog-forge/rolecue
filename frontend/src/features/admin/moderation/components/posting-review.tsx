@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   ArrowLeft,
+  BriefcaseBusiness,
   CheckCircle2,
   CircleAlert,
   ExternalLink,
@@ -22,7 +23,7 @@ import {
   Scale,
   XCircle,
 } from "lucide-react";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -55,6 +56,8 @@ import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useEmploymentType } from "@/lib/i18n/employment-type";
 import { useSeniorityLevel } from "@/lib/i18n/seniority-level";
+import { PageHeader } from "@/components/layout/page-header";
+import { subjectTone } from "@/lib/tone";
 import {
   DEFAULT_EARLY_STOP_RUN,
   EARLY_STOP_OFF,
@@ -135,7 +138,7 @@ export function PostingReview({
       : null;
 
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-6">
+    <section className="w-full space-y-6">
       <Link
         href={backHref}
         className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -182,24 +185,26 @@ export function PostingReview({
         />
       ) : (
         <>
-          <header className="space-y-2">
-            <h1 className="text-2xl font-semibold tracking-tight text-balance [overflow-wrap:anywhere] sm:text-[1.75rem] sm:leading-tight">
-              {query.data.title}
-            </h1>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted-foreground">
-              {/* A pending posting is in the queue only once submitted; before that it is not
+          <PageHeader
+            title={query.data.title}
+            icon={BriefcaseBusiness}
+            tone={subjectTone.role}
+            meta={
+              <>
+                {/* A pending posting is in the queue only once submitted; before that it is not
                   "Pending review" yet. */}
-              {query.data.status === "pending" &&
-              !query.data.review_submitted ? (
-                <span>{t("preparing")}</span>
-              ) : (
-                <PostingStatus
-                  status={query.data.status}
-                  isResubmission={query.data.is_resubmission}
-                />
-              )}
-            </div>
-          </header>
+                {query.data.status === "pending" &&
+                !query.data.review_submitted ? (
+                  <span>{t("preparing")}</span>
+                ) : (
+                  <PostingStatus
+                    status={query.data.status}
+                    isResubmission={query.data.is_resubmission}
+                  />
+                )}
+              </>
+            }
+          />
 
           {notice && (
             <p
@@ -219,7 +224,7 @@ export function PostingReview({
               {query.data.is_resubmission && query.data.last_reject_reason && (
                 <div
                   role="note"
-                  className="rounded-xl border border-primary/30 bg-primary/5 p-4 shadow-xs"
+                  className="rounded-xl bg-brand-secondary/60 p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-sm font-semibold text-brand-primary-ink">
@@ -242,10 +247,10 @@ export function PostingReview({
                     {t("resubmission.hint")}
                   </p>
                   <div className="mt-3 space-y-1">
-                    <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                    <p className="text-xs font-semibold text-muted-foreground">
                       {t("resubmission.previousReason")}
                     </p>
-                    <blockquote className="rounded-lg border border-primary/20 bg-background/80 px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-foreground">
+                    <blockquote className="rounded-lg border border-primary/20 bg-card/80 px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-foreground">
                       {query.data.last_reject_reason}
                     </blockquote>
                   </div>
@@ -260,7 +265,7 @@ export function PostingReview({
               <PostingDossier posting={query.data} />
               <MetricCoverage coverage={query.data.coverage} audience="admin" />
               <ReviewQuestionsCard posting={query.data} />
-              <section className="rounded-xl border bg-card p-5">
+              <section className="rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
                 <JdViewer
                   contentPath={query.data.content_path}
                   documentUrl={query.data.document_url}
@@ -319,7 +324,7 @@ function DecisionPanel({
   return (
     <section
       aria-labelledby="decision-heading"
-      className="space-y-4 rounded-xl border p-5"
+      className="space-y-4 rounded-2xl p-5 bg-card shadow-card ring-1 ring-border/70"
     >
       <SectionHeading
         size="lg"
@@ -330,7 +335,7 @@ function DecisionPanel({
       <div className="space-y-1">
         <p className="text-sm text-muted-foreground">{t("questionBank")}</p>
         <p className="text-sm">
-          <span className="text-2xl font-semibold tabular-nums">
+          <span className="text-2xl font-heading font-extrabold tabular-nums">
             {fmt.number(count)}
           </span>{" "}
           {t("coreQuestions", { count })}
@@ -546,7 +551,7 @@ function PostingDossier({ posting }: { posting: ReviewPosting }) {
     <>
       <section
         aria-labelledby="confirmed-requirements-heading"
-        className="space-y-4 rounded-xl border p-5"
+        className="space-y-4 rounded-2xl p-5 bg-card shadow-card ring-1 ring-border/70"
       >
         <SectionHeading
           size="lg"
@@ -589,7 +594,7 @@ function PostingDossier({ posting }: { posting: ReviewPosting }) {
       </section>
       <section
         aria-labelledby="review-evaluation-heading"
-        className="space-y-4 rounded-xl border p-5"
+        className="space-y-4 rounded-2xl p-5 bg-card shadow-card ring-1 ring-border/70"
       >
         <SectionHeading
           size="lg"
@@ -687,7 +692,7 @@ function ReviewQuestionsCard({ posting }: { posting: ReviewPosting }) {
   return (
     <section
       aria-labelledby="review-questions-heading"
-      className="space-y-4 rounded-xl border bg-card p-5"
+      className="space-y-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <SectionHeading
@@ -701,7 +706,7 @@ function ReviewQuestionsCard({ posting }: { posting: ReviewPosting }) {
           {commentedCount > 0 && (
             <Badge
               variant="outline"
-              className="gap-1 border-amber-500/35 bg-amber-500/10 text-xs font-medium text-amber-800 dark:text-amber-300"
+              className="gap-1 border-tone-sun/25 bg-tone-sun-soft text-xs font-medium text-tone-sun"
             >
               <MessageSquare className="size-3" aria-hidden />
               {t("commentedCount", { count: commentedCount })}
@@ -728,7 +733,7 @@ function ReviewQuestionsCard({ posting }: { posting: ReviewPosting }) {
                   key={q.id}
                   className={cn(
                     "space-y-2.5 px-4 py-3.5",
-                    hasComment && "bg-amber-500/[0.03]",
+                    hasComment && "bg-tone-sun-soft/40",
                   )}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -746,7 +751,7 @@ function ReviewQuestionsCard({ posting }: { posting: ReviewPosting }) {
                         className={cn(
                           "gap-1 text-xs font-medium",
                           q.grading_incomplete
-                            ? "border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-300" // gate-ignore: semantic warning chip
+                            ? "border-tone-sun/25 bg-tone-sun-soft text-tone-sun" // gate-ignore: semantic warning chip
                             : "border-(--rolecue-cue-green)/30 bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)",
                         )}
                       >
@@ -780,20 +785,18 @@ function ReviewQuestionsCard({ posting }: { posting: ReviewPosting }) {
                   </div>
                   <div className="space-y-2 pl-6">
                     {q.expected_answer ? (
-                      <p className="border-l-2 border-rolecue-brand/35 pl-2.5 text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
+                      <p className="rounded-lg bg-muted px-3 py-2 text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
                         <span className="font-semibold text-foreground">
                           {t("referenceAnswer")}:{" "}
                         </span>
                         {q.expected_answer}
                       </p>
                     ) : (
-                      <p className="text-xs text-amber-700 dark:text-amber-300">
-                        {t("noAnswer")}
-                      </p>
+                      <p className="text-xs text-tone-sun">{t("noAnswer")}</p>
                     )}
 
                     {hasComment && !isEditing && (
-                      <div className="rounded-lg border border-amber-500/30 bg-amber-500/[0.08] px-3 py-2 text-xs leading-relaxed text-amber-950 dark:text-amber-100">
+                      <div className="rounded-lg border border-tone-sun/25 bg-tone-sun-soft px-3 py-2 text-xs leading-relaxed text-tone-sun">
                         <span className="font-semibold">
                           {t("commentLabel")}:{" "}
                         </span>
@@ -804,7 +807,7 @@ function ReviewQuestionsCard({ posting }: { posting: ReviewPosting }) {
                     )}
 
                     {isEditing && (
-                      <div className="space-y-2 rounded-lg border bg-muted/25 p-3">
+                      <div className="space-y-2 rounded-xl bg-muted p-3">
                         <Textarea
                           aria-label={t("commentLabel")}
                           value={draft}
@@ -812,7 +815,7 @@ function ReviewQuestionsCard({ posting }: { posting: ReviewPosting }) {
                           placeholder={t("commentPlaceholder")}
                           rows={2}
                           maxLength={1000}
-                          className="min-h-16 bg-background text-xs"
+                          className="min-h-16 bg-card text-xs"
                           disabled={commentMut.isPending}
                         />
                         <div className="flex flex-wrap items-center justify-between gap-2">

@@ -186,7 +186,7 @@ describe("RoleProfileLibrary in Vietnamese", () => {
     expect(
       screen.getByRole("heading", { name: "Không tìm thấy hồ sơ phù hợp" }),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Xóa bộ lọc" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Xóa bộ lọc" })[0]);
     expect(input).toHaveFocus();
     expect(input).toHaveValue("");
     expect(

@@ -169,10 +169,10 @@ function Choices({
         {impact === null && (
           <p
             role="status"
-            className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] px-3.5 py-3 text-sm leading-relaxed"
+            className="flex items-start gap-2 rounded-xl border border-tone-sun/25 bg-tone-sun-soft px-3.5 py-3 text-sm leading-relaxed"
           >
             <TriangleAlert
-              className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
+              className="mt-0.5 size-4 shrink-0 text-tone-sun"
               aria-hidden
             />
             {t("unavailable")}
@@ -187,7 +187,7 @@ function Choices({
               {impact.changes.map((change, index) => (
                 <li
                   key={index}
-                  className="space-y-1.5 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] px-3.5 py-3 text-sm leading-relaxed [overflow-wrap:anywhere]"
+                  className="space-y-1.5 rounded-xl border border-tone-sun/25 bg-tone-sun-soft px-3.5 py-3 text-sm leading-relaxed [overflow-wrap:anywhere]"
                 >
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="font-semibold">
@@ -200,10 +200,10 @@ function Choices({
                       </span>
                     )}
                     <ArrowRight
-                      className="size-3.5 shrink-0 text-amber-700 dark:text-amber-300"
+                      className="size-3.5 shrink-0 text-tone-sun"
                       aria-hidden
                     />
-                    <span className="rounded-md bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-amber-900 dark:text-amber-200">
+                    <span className="rounded-md bg-card/70 px-1.5 py-0.5 text-xs font-medium text-tone-sun">
                       <span className="sr-only">{t("after")} </span>
                       {change.after
                         ? value(change.kind, change.after)
@@ -223,7 +223,7 @@ function Choices({
             <h3 id={`${id}-outdated`} className="mb-2 text-sm font-semibold">
               {t("outdatedTitle", counts)}
             </h3>
-            <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere] marker:text-amber-600">
+            <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere] marker:text-tone-sun">
               {outdatedQuestions.map((question) => (
                 <li key={question.id}>{question.content}</li>
               ))}

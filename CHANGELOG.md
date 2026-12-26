@@ -1,0 +1,60 @@
+# Changelog
+
+What changed for people who use RoleCue. The newest entry is first. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## Unreleased
+
+### Added
+
+- **A new landing page, in English and Vietnamese.** Dive with Cue through one practice session, scroll the interview room's door
+  open, change the room by dragging, hear three candidates answer one question, and tear a stub off the ticket. On a phone it
+  loads a lighter film, and with less motion on your device it shows a still picture instead.
+- **Cue, the RoleCue whale.** It greets you at sign-in, points at your next step, waits while a report is graded, and
+  celebrates a score that beats your earlier ones.
+- **A way on from every practice report.** The report now has a button for the topic to practise next.
+- **How many jobs match**, beside the filters of the Job Board.
+- **The practice goal in Vietnamese.** The card was only in English.
+- **Who posted a job.** A posting on the Job Board names the recruiter behind it.
+- **The transaction ID** on every row of your coin history, ready to copy.
+- **What the AI checks** when an administrator reviews a posting: it names the Job Posting Policy and links to it before the review
+  runs.
+
+### Changed
+
+- **New look for the workspace:** a white page, pastel blue accents, rounder shapes and friendlier headings, in light and dark.
+- **A calmer sidebar.** Page names are easy to read, group names step back, and colour marks only the page you are on.
+- **Fewer words.** Sentences that repeated a title or described what was already on screen are gone. Prices, deadlines, limits
+  and privacy notes stay.
+- **Toasts** have a short title, one line, Cue, and a bar that shows the time left.
+- **Practice reports** open with your score and the feedback. The comparison with earlier sessions comes after them.
+- **Practice goal:** four figures and at most three next steps. The detailed scores and charts are folded below.
+- **Job Board:** results follow your typing, and the sort order sits apart from the filters.
+- **Salaries name their currency**, US dollars or Vietnamese dong, on the Job Board, in job postings and in moderation. The amounts
+  themselves are not converted.
+- **Dates look the same on every page** in each language.
+- **Lists and tables** use larger text, and a click anywhere on a row opens it.
+- **Questions on the landing page** are a chat with Cue: five questions in place of six, with the live practice price.
+- **One filter bar for every list.** Search first, then the filters, then how many results there are and the order. Lists follow
+  your typing, and a filter in use turns into a chip you can take off with one click.
+- **One step bar** for role profiles, interview setup, job postings, avatars and sign-up. A finished step takes you back to it.
+- **Role Profile:** each skill takes one line, with its level written out instead of "Saved target".
+- **Coin history:** one "Type" list replaces the tabs, and it leaves out types that would show the same rows twice.
+- **Recruiter dashboard:** what needs your attention comes first, before the figures and charts.
+- **Opening the app:** the sidebar and header are there at once while your account is checked.
+- **Motion** uses three speeds and one curve everywhere. A title moves from its row to the page it opens, and a practice score
+  counts up the first time you see it. Nothing moves if your device asks for less motion.
+- **AI costs (administrators):** provider, model and task are picked from a list, and VND is off until there is an exchange rate.
+- **Profile:** company name and website share a row.
+
+### Removed
+
+- **The feature carousel, the practice wheel and their stock photos** on the landing page. Pictures of the app took their place.
+- **"Refresh status"** on a Role Profile. The page updates by itself when the analysis is done.
+
+### Fixed
+
+- The progress chart on the dashboard broke into loose dots when a session had no complete score.
+- Red buttons were hard to read in dark mode.
+- White cards look like cards: their shadow can be seen, in dark mode too, and avatar cards, error messages, loading screens and
+  the option you picked have one as well.

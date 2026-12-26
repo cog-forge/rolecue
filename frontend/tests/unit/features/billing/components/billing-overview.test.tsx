@@ -62,6 +62,18 @@ function renderComponent() {
   );
 }
 
+// jsdom has no layout, and the open list scrolls to its choice.
+Element.prototype.scrollIntoView = vi.fn();
+
+async function pickType(name: string) {
+  fireEvent.keyDown(screen.getByRole("combobox", { name: "Type" }), {
+    key: "ArrowDown",
+  });
+  fireEvent.keyDown(await screen.findByRole("option", { name }), {
+    key: "Enter",
+  });
+}
+
 describe("BillingOverview", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -437,7 +449,7 @@ describe("BillingOverview", () => {
     });
   });
 
-  it("filters transactions by sliding tab", async () => {
+  it("filters transactions by type", async () => {
     mocks.get.mockImplementation((url: string) => {
       if (url === "/wallet") {
         return Promise.resolve({
@@ -498,20 +510,14 @@ describe("BillingOverview", () => {
       ).toBeInTheDocument();
     });
 
-    // Switch to Coin Spending tab
-    const spendingTab = screen.getByRole("tab", { name: "Coin Spending" });
-    fireEvent.mouseDown(spendingTab, { button: 0, ctrlKey: false });
+    await pickType("Coin Spending");
 
     expect(
       screen.queryByText("Deposit: Starter Package"),
     ).not.toBeInTheDocument();
     expect(screen.getByText("Interview Practice Question")).toBeInTheDocument();
 
-    // Switch to Top-ups tab
-    const topupsTab = screen.getByRole("tab", {
-      name: "Top-ups (PayOS)",
-    });
-    fireEvent.mouseDown(topupsTab, { button: 0, ctrlKey: false });
+    await pickType("Top-ups (PayOS)");
 
     expect(screen.getByText("Deposit: Starter Package")).toBeInTheDocument();
     expect(

@@ -12,10 +12,9 @@ export default async function Page() {
     getTranslations("candidate.applications.list"),
   ]);
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-6">
+    <section className="w-full space-y-6">
       <PageHeader
         title={t("title")}
-        description={t("description")}
         actions={<ArrowButton href={routes.jobs} label={tList("browse")} />}
       />
       <Suspense>

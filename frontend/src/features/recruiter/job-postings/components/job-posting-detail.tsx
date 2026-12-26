@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   AlertTriangle,
   ArrowRight,
@@ -389,7 +389,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
 
   if (query.isPending)
     return (
-      <section className="mx-auto w-full max-w-5xl space-y-8">
+      <section className="w-full space-y-8">
         <PageHeader
           back={back}
           title={<Skeleton className="h-8 w-2/3 rounded-md" />}
@@ -405,7 +405,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
     // 400 is a malformed ID in the URL; retrying cannot help, just like a missing posting.
     const notFound = [400, 404].includes(apiError(query.error).status);
     return (
-      <section className="mx-auto w-full max-w-5xl space-y-8">
+      <section className="w-full space-y-8">
         <PageHeader back={back} title={t("fallbackTitle")} />
         <ErrorState
           title={
@@ -482,28 +482,28 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
   const isIntakeClosed = posting.status === "intake_closed";
   const spotlightTone =
     posting.status === "rejected"
-      ? "border-rose-500/35 bg-rose-500/[0.06]"
+      ? "border-tone-rose/25 bg-tone-rose-soft"
       : inReview
-        ? "border-amber-500/35 bg-amber-500/[0.06] dark:border-amber-400/35 dark:bg-amber-500/10"
+        ? "border-tone-sun/25 bg-tone-sun-soft"
         : needsFunding
-          ? "border-sky-500/40 bg-sky-500/[0.06] dark:border-sky-400/35 dark:bg-sky-500/10"
+          ? "border-tone-sky/25 bg-tone-sky-soft"
           : isLiveFunded
-            ? "border-emerald-500/35 bg-emerald-500/[0.06] dark:border-emerald-400/30 dark:bg-emerald-500/10"
+            ? "border-tone-mint/25 bg-tone-mint-soft"
             : isIntakeClosed
-              ? "border-violet-500/35 bg-violet-500/[0.06] dark:border-violet-400/35 dark:bg-violet-500/10"
+              ? "border-tone-lilac/25 bg-tone-lilac-soft"
               : "border-rolecue-brand/35 bg-rolecue-brand/[0.06]";
   const spotlightIconClass =
     posting.status === "rejected"
-      ? "bg-rose-500/15 text-rose-600 dark:text-rose-300"
+      ? "bg-tone-rose-soft text-tone-rose"
       : inReview
-        ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+        ? "bg-tone-sun-soft text-tone-sun"
         : needsFunding
-          ? "bg-sky-500/15 text-sky-700 dark:text-sky-300"
+          ? "bg-tone-sky-soft text-tone-sky"
           : isLiveFunded
-            ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+            ? "bg-tone-mint-soft text-tone-mint"
             : isIntakeClosed
-              ? "bg-violet-500/15 text-violet-700 dark:text-violet-300"
-              : "bg-rolecue-brand/15 text-rolecue-brand dark:text-sky-300";
+              ? "bg-tone-lilac-soft text-tone-lilac"
+              : "bg-rolecue-brand/15 text-rolecue-brand";
   const SpotlightIcon =
     posting.status === "rejected"
       ? AlertTriangle
@@ -514,7 +514,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
           : Sparkles;
 
   return (
-    <section className="mx-auto w-full max-w-5xl space-y-6">
+    <section className="w-full space-y-6">
       <PageHeader
         back={back}
         title={posting.title}
@@ -555,6 +555,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
         }
       />
       <PostingProgress
+        postingId={posting.id}
         posting={{
           ...posting,
           grading_ready: readiness?.gradingReady,
@@ -570,7 +571,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
       {(nextStepText || action || inReview) && (
         <div
           className={cn(
-            "flex flex-col gap-3 rounded-xl border px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5",
+            "flex flex-col gap-3 rounded-2xl px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5 bg-card shadow-card ring-1 ring-border/70",
             spotlightTone,
           )}
         >
@@ -676,10 +677,10 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
         <Notice
           tone="danger"
           title={t("rejected.title")}
-          className="rounded-xl border-destructive/40 bg-destructive/[0.06] p-4 sm:p-5"
+          className="rounded-2xl bg-card p-5 shadow-card ring-1 ring-border/70"
         >
           {posting.reject_reason && (
-            <blockquote className="mt-1.5 rounded-lg border-l-2 border-destructive bg-background/80 px-3.5 py-2.5 text-sm leading-relaxed font-medium whitespace-pre-line text-foreground [overflow-wrap:anywhere]">
+            <blockquote className="mt-1.5 rounded-lg bg-tone-rose-soft px-3.5 py-2.5 text-sm leading-relaxed font-medium whitespace-pre-line text-foreground [overflow-wrap:anywhere]">
               “{posting.reject_reason}”
             </blockquote>
           )}
@@ -809,7 +810,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <AlertTriangle
-                className="size-5 shrink-0 text-amber-500"
+                className="size-5 shrink-0 text-tone-sun"
                 aria-hidden
               />
               {th("inconsistentModalTitle")}
@@ -966,19 +967,19 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
       {/* Left Main Column: Role Highlights, Grouped Skill Chips, Collapsible JD */}
       <div className="min-w-0 space-y-5">
         {/* At-a-Glance Role Highlights */}
-        <div className="grid gap-3 rounded-xl border bg-card p-4 shadow-xs sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5 sm:grid-cols-2 xl:grid-cols-4">
           <div className="space-y-1">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <Briefcase className="size-3.5" aria-hidden />
               {t("seniority")}
             </span>
-            <p className="text-sm font-bold text-indigo-700 dark:text-indigo-300">
+            <p className="text-sm font-semibold text-foreground">
               {levelLabel(tp, posting.seniority_level)}
             </p>
           </div>
 
           <div className="space-y-1">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <Clock className="size-3.5" aria-hidden />
               {t("employmentType")}
             </span>
@@ -990,7 +991,7 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
           </div>
 
           <div className="space-y-1">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <MapPin className="size-3.5" aria-hidden />
               {t("location")}
             </span>
@@ -1000,20 +1001,20 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
           </div>
 
           <div className="space-y-1">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <Banknote className="size-3.5" aria-hidden />
               {t("salary")}
             </span>
-            <p className="text-sm font-bold text-emerald-700 tabular-nums dark:text-emerald-300 [overflow-wrap:anywhere]">
+            <p className="text-sm font-semibold text-foreground tabular-nums [overflow-wrap:anywhere]">
               {salaryValue}
             </p>
           </div>
         </div>
 
         {/* Requirements as Scannable Grouped Skill Chips */}
-        <section className="space-y-4 rounded-xl border bg-card p-5 shadow-xs">
+        <section className="space-y-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-bold tracking-tight text-foreground">
+            <h2 className="text-xl leading-tight font-bold text-foreground">
               {t("requirements.title")}
             </h2>
             <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
@@ -1023,7 +1024,7 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
 
           {requiredReqs.length > 0 && (
             <div className="space-y-2">
-              <p className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+              <p className="text-xs font-semibold text-muted-foreground">
                 {tp("priority.required")} ({requiredReqs.length})
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -1031,7 +1032,7 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
                   <span
                     key={`req-${row.name}-${row.target}`}
                     title={tp(`target.${row.target}`)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-xs font-medium text-sky-800 dark:border-sky-400/30 dark:bg-sky-400/12 dark:text-sky-200"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-brand-secondary px-3 py-1 text-sm font-medium text-brand-secondary-foreground"
                   >
                     {row.name}
                   </span>
@@ -1042,7 +1043,7 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
 
           {preferredReqs.length > 0 && (
             <div className="space-y-2 border-t pt-3.5">
-              <p className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+              <p className="text-xs font-semibold text-muted-foreground">
                 {tp("priority.preferred")} ({preferredReqs.length})
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -1061,9 +1062,9 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
         </section>
 
         {/* Job Description — Collapsible Document Card */}
-        <section className="space-y-3 rounded-xl border bg-card p-5 shadow-xs">
+        <section className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="inline-flex items-center gap-2 text-lg font-bold tracking-tight text-foreground">
+            <h2 className="inline-flex items-center gap-2 text-xl leading-tight font-bold text-foreground">
               <FileText className="size-4 text-muted-foreground" aria-hidden />
               {t("jobDescription.title")}
             </h2>
@@ -1096,7 +1097,7 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
           <div className="relative">
             <div
               className={cn(
-                "rounded-lg border bg-muted/30 p-4 text-sm leading-relaxed whitespace-pre-wrap text-foreground/90 [overflow-wrap:anywhere]",
+                "rounded-xl bg-muted p-4 text-sm leading-relaxed whitespace-pre-wrap text-foreground/90 [overflow-wrap:anywhere]",
                 jdExpanded ? "max-h-none" : "max-h-60 overflow-hidden",
               )}
             >
@@ -1116,8 +1117,8 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
       <aside className="space-y-4 lg:sticky lg:top-4">
         <PostingApplications posting={posting} />
 
-        <section className="space-y-3 rounded-xl border bg-card p-4 shadow-xs">
-          <h2 className="text-lg font-semibold text-foreground">
+        <section className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4">
+          <h2 className="text-xl leading-tight font-bold text-foreground">
             {t("interviewSetup")}
           </h2>
 
@@ -1182,8 +1183,8 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
           </dl>
 
           {posting.refinement_note && (
-            <div className="rounded-lg border border-border/70 bg-muted/35 p-3 text-xs">
-              <p className="font-semibold tracking-wide text-muted-foreground uppercase">
+            <div className="rounded-xl bg-muted p-3 text-xs">
+              <p className="font-semibold text-muted-foreground">
                 {t("refinementNote")}
               </p>
               <p className="mt-1 leading-relaxed text-foreground/90 [overflow-wrap:anywhere]">

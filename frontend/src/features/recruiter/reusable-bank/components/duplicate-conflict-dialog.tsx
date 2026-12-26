@@ -48,7 +48,7 @@ export function DuplicateConflictDialog({
             {isExact ? (
               <CopyCheck className="size-5 text-destructive" aria-hidden />
             ) : (
-              <AlertTriangle className="size-5 text-amber-500" aria-hidden />
+              <AlertTriangle className="size-5 text-tone-sun" aria-hidden />
             )}
             {isExact ? t("exactTitle") : t("similarTitle", { percent: pct })}
           </DialogTitle>
@@ -58,9 +58,9 @@ export function DuplicateConflictDialog({
         </DialogHeader>
 
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-2 rounded-lg border bg-muted/30 p-4">
+          <div className="space-y-2 rounded-xl bg-muted p-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              <span className="text-xs font-medium text-muted-foreground">
                 {t("existingLabel")}
               </span>
               <Badge variant="secondary">{pct}%</Badge>
@@ -90,7 +90,7 @@ export function DuplicateConflictDialog({
           </div>
 
           <div className="space-y-2 rounded-lg border p-4">
-            <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            <span className="text-xs font-medium text-muted-foreground">
               {t("newLabel")}
             </span>
             <p className="text-sm leading-relaxed font-medium text-foreground">

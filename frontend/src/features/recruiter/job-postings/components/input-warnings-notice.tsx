@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { getPosting, jobPostingKeys } from "../api/job-postings";
 import {

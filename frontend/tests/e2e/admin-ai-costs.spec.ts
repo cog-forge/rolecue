@@ -356,8 +356,8 @@ test("admin opens the cost alert, drills into Groq, exports its calls, and saves
   await page.getByRole("button", { name: "groq", exact: true }).click();
   await expect.poll(() => api.calls.at(-1)?.get("provider")).toBe("groq");
   await expect(
-    page.getByRole("textbox", { name: "Provider", exact: true }),
-  ).toHaveValue("groq");
+    page.getByRole("combobox", { name: "Provider", exact: true }),
+  ).toHaveText("groq");
   const view = page.getByRole("button", { name: /groq.*View call/ });
   await view.click();
   const detail = page.getByRole("dialog", { name: "Provider call details" });
@@ -411,10 +411,13 @@ test("empty reports keep the chart hidden and explain unavailable VND", async ({
   await page.goto("/admin/ai-costs");
   await expect(page.getByText("No AI calls recorded yet")).toBeVisible();
   await expect(page.getByText("Spend over time")).toHaveCount(0);
-  await page.getByRole("button", { name: "VND", exact: true }).click();
+  // Without a recorded rate the VND switch is off, so nobody lands on a page of "not available".
   await expect(
-    page.getByText(/VND not available where no exchange rate/),
-  ).toBeVisible();
+    page.getByRole("button", { name: "VND", exact: true }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "USD", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
 });
 
 test("a recalculation submits once while pending", async ({ page }) => {

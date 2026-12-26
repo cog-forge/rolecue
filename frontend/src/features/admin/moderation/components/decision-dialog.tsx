@@ -120,7 +120,7 @@ export function DecisionDialog({
               "grid size-10 shrink-0 place-items-center rounded-full",
               reject
                 ? "bg-destructive/15 text-destructive"
-                : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+                : "bg-tone-mint-soft text-tone-mint",
             )}
           >
             {reject ? (

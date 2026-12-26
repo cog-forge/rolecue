@@ -1,15 +1,9 @@
-import { AlertTriangle, Check } from "lucide-react";
 import { useTranslations } from "next-intl";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
+import { StepBar, type StepState } from "@/components/ui/step-bar";
+import { routes } from "@/config/routes";
 import type { PostingStatus } from "../schemas/job-posting-schema";
+import { postingInboxHref } from "../utils/posting-guidance";
 
-type StepState = "done" | "current" | "upcoming" | "blocked";
 type StepId =
   "requirements" | "bank" | "evaluation" | "review" | "funding" | "screening";
 type Step = { id: StepId; detail: string; state: StepState };
@@ -156,122 +150,46 @@ function steps(
   return [requirements, bank, evaluation, review, funding, screening];
 }
 
-const barClass: Record<StepState, string> = {
-  done: "bg-emerald-500/80 dark:bg-emerald-400/80",
-  current: "bg-rolecue-brand",
-  upcoming: "bg-border",
-  blocked: "bg-destructive",
-};
-
-const cardClass: Record<StepState, string> = {
-  done: "border-transparent bg-transparent",
-  current:
-    "border-rolecue-brand/40 bg-rolecue-brand/[0.08] ring-1 ring-rolecue-brand/20",
-  upcoming: "border-transparent bg-transparent opacity-85",
-  blocked:
-    "border-destructive/45 bg-destructive/[0.08] ring-1 ring-destructive/20",
-};
-
-const iconBadgeClass: Record<StepState, string> = {
-  done: "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300",
-  current: "bg-brand-primary text-brand-primary-foreground",
-  upcoming: "bg-muted text-muted-foreground",
-  blocked: "bg-destructive text-white",
-};
-
-// Where the posting is on its way to candidates.
+// Where the posting is on its way to candidates. Each step that has a page of its own opens it.
 export function PostingProgress({
   posting,
+  postingId,
   generating = false,
   className,
 }: {
   posting: ProgressPosting;
+  /** Leave out before the posting is saved: there is nothing to open yet. */
+  postingId?: string;
   generating?: boolean;
   className?: string;
 }) {
   const t = useTranslations("recruiter.postings.progress");
+  const pages: Partial<Record<StepId, string>> = postingId
+    ? {
+        requirements: routes.recruiter.jobPosting(postingId),
+        bank: routes.recruiter.jobPostingQuestions(postingId),
+        evaluation: routes.recruiter.jobPostingEvaluation(postingId),
+        screening: postingInboxHref(postingId),
+      }
+    : {};
   return (
-    <TooltipProvider delayDuration={150}>
-      <div
-        className={cn(
-          "rounded-xl border border-border/80 bg-card/70 p-2",
-          className,
-        )}
-      >
-        <ol
-          aria-label={t("label")}
-          className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 xl:grid-cols-6"
-        >
-          {steps(posting, generating, t).map((step, index) => {
-            const label = t(`step.${step.id}`);
-            return (
-              <Tooltip key={step.id}>
-                <TooltipTrigger asChild>
-                  <li
-                    aria-current={step.state === "current" ? "step" : undefined}
-                    title={step.detail}
-                    className={cn(
-                      "flex min-w-0 flex-col justify-center gap-2 rounded-lg border px-3 py-2.5 transition-colors duration-[var(--duration-fast)]",
-                      cardClass[step.state],
-                    )}
-                  >
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "block h-1 w-full rounded-full transition-colors duration-[var(--duration-fast)] ease-[var(--ease-smooth-out)]",
-                        barClass[step.state],
-                      )}
-                    />
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums",
-                          iconBadgeClass[step.state],
-                        )}
-                      >
-                        {step.state === "done" ? (
-                          <Check className="size-3 stroke-[2.5]" />
-                        ) : step.state === "blocked" ? (
-                          <AlertTriangle className="size-3" />
-                        ) : (
-                          index + 1
-                        )}
-                      </span>
-                      <span
-                        className={cn(
-                          "truncate text-[13px] leading-tight",
-                          step.state === "current"
-                            ? "font-semibold text-foreground"
-                            : step.state === "blocked"
-                              ? "font-semibold text-destructive"
-                              : step.state === "done"
-                                ? "font-medium text-foreground"
-                                : "font-medium text-muted-foreground",
-                        )}
-                      >
-                        {generating && step.id === "bank" ? (
-                          <span className="t-shimmer" data-text={label}>
-                            {label}
-                          </span>
-                        ) : (
-                          label
-                        )}
-                        <span className="sr-only">
-                          {step.state === "upcoming"
-                            ? ""
-                            : ` ${t(`state.${step.state}`)}`}
-                        </span>
-                      </span>
-                    </div>
-                  </li>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">{step.detail}</TooltipContent>
-              </Tooltip>
-            );
-          })}
-        </ol>
-      </div>
-    </TooltipProvider>
+    <StepBar
+      label={t("label")}
+      className={className}
+      steps={steps(posting, generating, t).map((step) => {
+        const label = t(`step.${step.id}`);
+        return {
+          ...step,
+          label,
+          content:
+            generating && step.id === "bank" ? (
+              <span className="t-shimmer" data-text={label}>
+                {label}
+              </span>
+            ) : undefined,
+          href: step.state === "upcoming" ? undefined : pages[step.id],
+        };
+      })}
+    />
   );
 }

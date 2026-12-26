@@ -1038,7 +1038,7 @@ describe("JobPostingDetail", () => {
       }),
     ).not.toBeInTheDocument();
     expect(screen.getByText("45 minutes")).toBeInTheDocument();
-    expect(screen.getByText("1,000 – 5,000 USD")).toBeInTheDocument();
+    expect(screen.getByText("$1,000 – $5,000")).toBeInTheDocument();
   });
 
   it.each([

@@ -58,9 +58,7 @@ describe("account security components in Vietnamese", () => {
     );
     const summary = screen.getByRole("navigation", { name: "Tóm tắt bảo mật" });
     expect(summary).toHaveTextContent("Xác thực hai yếu tốTắtNên bật");
-    expect(summary).toHaveTextContent(
-      "Đang đăng nhập3 phiênTrình duyệt này và 2 phiên khác",
-    );
+    expect(summary).toHaveTextContent("Đang đăng nhập3 phiên");
   });
 
   it("translates sessions, keeps the browser identifier as sent", () => {

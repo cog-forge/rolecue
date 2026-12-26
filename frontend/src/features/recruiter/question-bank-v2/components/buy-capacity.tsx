@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { cn } from "@/lib/utils";
 import { Coins, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -133,7 +133,7 @@ export function BuyCapacityButton({
         <Button
           size="sm"
           variant="outline"
-          className="h-8 cursor-pointer gap-1.5 border-brand-primary/60 bg-brand-primary/10 font-semibold text-brand-primary-ink hover:bg-brand-primary hover:text-brand-primary-foreground"
+          className="h-8 cursor-pointer gap-1.5 border-transparent bg-brand-secondary font-semibold text-brand-secondary-foreground hover:bg-brand-primary hover:text-brand-primary-foreground"
         >
           <Coins className="size-3.5" aria-hidden />
           {t(label)}
@@ -248,7 +248,7 @@ export function BuyCapacityButton({
             </fieldset>
           )}
 
-          <dl className="space-y-1.5 rounded-lg border bg-muted/30 p-3 text-sm">
+          <dl className="space-y-1.5 rounded-xl bg-muted p-3 text-sm">
             <div className="flex justify-between gap-3">
               <dt className="text-muted-foreground">{t("youGet")}</dt>
               <dd className="font-medium tabular-nums">

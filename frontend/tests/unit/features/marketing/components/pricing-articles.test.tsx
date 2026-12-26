@@ -83,9 +83,7 @@ describe("pricing copy", () => {
       "vi",
     );
     expect(await screen.findByText("Luyện tập · miễn phí")).toBeVisible();
-    expect(
-      screen.getByText(/Bắt đầu một buổi luyện tập không mất xu/),
-    ).toBeVisible();
+    expect(screen.getByText(/Mỗi buổi luyện không mất xu/)).toBeVisible();
     expect(screen.queryByText(/\b0 xu\b/)).toBeNull();
   });
 
@@ -103,7 +101,7 @@ describe("pricing copy", () => {
       ).toBeGreaterThan(0),
     );
     expect(
-      screen.getByText(/Starting a practice session costs 9 coins/),
+      screen.getByText(/Each practice session costs 9 coins/),
     ).toBeInTheDocument();
   });
 

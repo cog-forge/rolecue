@@ -34,12 +34,10 @@ interface RecruiterGoalIntelligencePanelProps {
 }
 
 const PACING_STYLES: Record<string, string> = {
-  achieved:
-    "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  on_track: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300",
-  at_risk:
-    "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  behind: "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300",
+  achieved: "border-tone-mint/25 bg-tone-mint-soft text-tone-mint",
+  on_track: "border-tone-sky/25 bg-tone-sky-soft text-tone-sky",
+  at_risk: "border-tone-sun/25 bg-tone-sun-soft text-tone-sun",
+  behind: "border-tone-rose/25 bg-tone-rose-soft text-tone-rose",
   too_early: "border-border bg-muted text-muted-foreground",
   no_goal: "border-border bg-muted text-muted-foreground",
 };
@@ -148,7 +146,7 @@ export function RecruiterGoalIntelligencePanel({
 
   if (isLoading) {
     return (
-      <div className="rounded-2xl border bg-card p-5">
+      <div className="rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
         <div className="h-5 w-52 animate-pulse rounded bg-muted" />
         <div className="mt-4 grid gap-3 sm:grid-cols-5">
           {Array.from({ length: 5 }).map((_, i) => (
@@ -175,14 +173,12 @@ export function RecruiterGoalIntelligencePanel({
   const autoApps = Math.ceil(autoInt / 0.4);
 
   return (
-    <section className="space-y-5 rounded-2xl border bg-card p-5">
+    <section className="space-y-5 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Target className="size-4 shrink-0 text-primary" aria-hidden />
-            <h2 className="text-lg font-semibold tracking-tight">
-              {t("title")}
-            </h2>
+            <h2 className="text-xl leading-tight font-bold">{t("title")}</h2>
             <Badge
               variant="outline"
               className={
@@ -206,7 +202,7 @@ export function RecruiterGoalIntelligencePanel({
 
       {/* Goal Editor (2 primary fields + min score + optional Advanced funnel overrides) */}
       {editing && (
-        <div className="space-y-4 rounded-xl border bg-muted/30 p-4">
+        <div className="space-y-4 rounded-xl bg-muted p-4">
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
               <Label htmlFor="rec-hires">{t("hires")}</Label>
@@ -339,11 +335,11 @@ export function RecruiterGoalIntelligencePanel({
         <>
           {/* 5-Stage Funnel */}
           <div className="grid gap-2.5 sm:grid-cols-5">
-            <div className="rounded-xl border bg-muted/20 p-3">
-              <p className="text-[11px] text-muted-foreground">
+            <div className="rounded-xl bg-muted p-3">
+              <p className="text-xs text-muted-foreground">
                 {t("stage.applied")}
               </p>
-              <p className="mt-1 text-lg font-bold tabular-nums">
+              <p className="mt-1 text-xl font-heading font-bold tabular-nums">
                 {data.funnel.applied}
                 {data.goal && (
                   <span className="text-xs font-normal text-muted-foreground">
@@ -353,24 +349,24 @@ export function RecruiterGoalIntelligencePanel({
                 )}
               </p>
             </div>
-            <div className="rounded-xl border bg-muted/20 p-3">
-              <p className="text-[11px] text-muted-foreground">
+            <div className="rounded-xl bg-muted p-3">
+              <p className="text-xs text-muted-foreground">
                 {t("stage.cvApproved")}
               </p>
-              <p className="mt-1 text-lg font-bold tabular-nums">
+              <p className="mt-1 text-xl font-heading font-bold tabular-nums">
                 {data.funnel.cv_approved}
               </p>
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {t("rate", {
                   percent: Math.round(data.funnel.cv_pass_rate * 100),
                 })}
               </p>
             </div>
-            <div className="rounded-xl border bg-muted/20 p-3">
-              <p className="text-[11px] text-muted-foreground">
+            <div className="rounded-xl bg-muted p-3">
+              <p className="text-xs text-muted-foreground">
                 {t("stage.interviewed")}
               </p>
-              <p className="mt-1 text-lg font-bold tabular-nums">
+              <p className="mt-1 text-xl font-heading font-bold tabular-nums">
                 {data.funnel.interviewed}
                 {data.goal && (
                   <span className="text-xs font-normal text-muted-foreground">
@@ -380,11 +376,11 @@ export function RecruiterGoalIntelligencePanel({
                 )}
               </p>
             </div>
-            <div className="rounded-xl border bg-muted/20 p-3">
-              <p className="text-[11px] text-muted-foreground">
+            <div className="rounded-xl bg-muted p-3">
+              <p className="text-xs text-muted-foreground">
                 {t("stage.qualified")}
               </p>
-              <p className="mt-1 text-lg font-bold tabular-nums">
+              <p className="mt-1 text-xl font-heading font-bold tabular-nums">
                 {data.funnel.qualified}
                 {data.goal && (
                   <span className="text-xs font-normal text-muted-foreground">
@@ -393,17 +389,17 @@ export function RecruiterGoalIntelligencePanel({
                   </span>
                 )}
               </p>
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {t("rate", {
                   percent: Math.round(data.funnel.qualification_rate * 100),
                 })}
               </p>
             </div>
-            <div className="rounded-xl border bg-muted/20 p-3">
-              <p className="text-[11px] text-muted-foreground">
+            <div className="rounded-xl bg-muted p-3">
+              <p className="text-xs text-muted-foreground">
                 {t("stage.hired")}
               </p>
-              <p className="mt-1 text-lg font-bold tabular-nums">
+              <p className="mt-1 text-xl font-heading font-bold tabular-nums">
                 {data.funnel.hired}
                 {data.goal && (
                   <span className="text-xs font-normal text-muted-foreground">
@@ -416,7 +412,7 @@ export function RecruiterGoalIntelligencePanel({
           </div>
 
           {/* Slot Forecast Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-muted/15 px-3.5 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted px-3.5 py-2.5 text-xs">
             <span className="flex items-center gap-1.5 font-medium">
               <Users className="size-3.5 shrink-0 text-primary" aria-hidden />
               {t("slots", {
@@ -428,7 +424,7 @@ export function RecruiterGoalIntelligencePanel({
             {data.slot_forecast.shortfall_slots > 0 && (
               <Badge
                 variant="outline"
-                className="border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                className="border-tone-sun/25 bg-tone-sun-soft text-tone-sun"
               >
                 {t("moreSlots", {
                   count: data.slot_forecast.shortfall_slots,
@@ -464,7 +460,7 @@ export function RecruiterGoalIntelligencePanel({
                 simSlotsNeeded - data.slot_forecast.remaining_slots,
               );
               return (
-                <div className="space-y-2.5 rounded-xl border bg-muted/15 p-3.5 text-xs">
+                <div className="space-y-2.5 rounded-xl bg-muted p-3.5 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="flex items-center gap-1.5 font-semibold">
                       <SlidersHorizontal
@@ -526,7 +522,7 @@ export function RecruiterGoalIntelligencePanel({
           {/* Bottleneck Suggestions with 1-click Deep-Links */}
           {data.suggestions.length > 0 && (
             <div className="space-y-2">
-              <h3 className="flex items-center gap-1.5 text-lg font-semibold text-foreground">
+              <h3 className="flex items-center gap-1.5 text-lg font-bold text-foreground">
                 <Sparkles className="size-3.5 shrink-0" aria-hidden />
                 {t("suggestionsTitle")}
               </h3>
@@ -534,16 +530,16 @@ export function RecruiterGoalIntelligencePanel({
                 {data.suggestions.map((s) => (
                   <div
                     key={s.code}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-background p-3"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted p-3"
                   >
                     <div className="flex items-start gap-2.5">
                       <AlertTriangle
                         className={`mt-0.5 size-4 shrink-0 ${
                           s.severity === "critical"
-                            ? "text-rose-500"
+                            ? "text-tone-rose"
                             : s.severity === "warning"
-                              ? "text-amber-500"
-                              : "text-sky-500"
+                              ? "text-tone-sun"
+                              : "text-tone-sky"
                         }`}
                       />
                       <div className="space-y-0.5">
@@ -600,11 +596,11 @@ export function RecruiterGoalIntelligencePanel({
           {/* Anonymized Question Health (only when n >= 5, Fairness Boundary preserved) */}
           {data.question_health.length > 0 && (
             <div className="space-y-2">
-              <h3 className="flex items-center gap-1.5 text-lg font-semibold text-foreground">
+              <h3 className="flex items-center gap-1.5 text-lg font-bold text-foreground">
                 <BarChart3 className="size-3.5 shrink-0" aria-hidden />
                 {t("questionsTitle")}
               </h3>
-              <div className="divide-y rounded-xl border">
+              <div className="divide-y rounded-2xl bg-card shadow-card ring-1 ring-border/70">
                 {data.question_health.slice(0, 5).map((q) => (
                   <div
                     key={q.core_question_id}

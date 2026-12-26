@@ -138,7 +138,7 @@ export function GradingEditor({
           <span
             className={
               question.grading_incomplete
-                ? "text-xs font-medium text-amber-800 dark:text-amber-300"
+                ? "text-xs font-medium text-tone-sun"
                 : "text-xs text-muted-foreground"
             }
           >
@@ -171,7 +171,11 @@ export function GradingEditor({
       <div
         id={id}
         hidden={!expanded && !open}
-        className={expanded ? "" : "rounded-xl border bg-card p-4"}
+        className={
+          expanded
+            ? ""
+            : "rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4"
+        }
       >
         {!bank.editable ? (
           <div className="space-y-2">
@@ -307,7 +311,7 @@ export function GradingEditor({
               )}
             </div>
             {(rubricChanged || baseline.expected_answer === null) && (
-              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-500/25 bg-amber-50 px-4 py-2.5 dark:bg-amber-950/50">
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-tone-sun/25 bg-tone-sun-soft px-4 py-2.5">
                 {mustReview ? (
                   <label className="flex min-h-9 flex-1 items-center gap-3 text-sm font-medium">
                     <Checkbox

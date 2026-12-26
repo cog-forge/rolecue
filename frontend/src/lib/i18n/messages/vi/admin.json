@@ -28,8 +28,7 @@
       },
       "emptyHint": "Các tin mới sẽ xuất hiện tại đây khi nhà tuyển dụng gửi lên.",
       "resetFilters": "Đặt lại bộ lọc",
-      "oneRecruiter": "Đang hiển thị một nhà tuyển dụng.",
-      "showAllRecruiters": "Hiện tất cả nhà tuyển dụng",
+      "oneRecruiter": "Một nhà tuyển dụng",
       "loading": "Đang tải tin tuyển dụng…",
       "denied": {
         "title": "Bạn không có quyền truy cập trang kiểm duyệt",
@@ -51,7 +50,9 @@
       "reviewLabel": "Xem xét {title}",
       "pagination": {
         "summary": "Đang hiển thị {first}–{last} trên {total}"
-      }
+      },
+      "filters": "Lọc tin tuyển dụng",
+      "count": "{count} tin tuyển dụng"
     },
     "dateFilter": {
       "label": "Lọc theo ngày tạo",
@@ -349,7 +350,6 @@
     "filters": {
       "type": "Loại phỏng vấn",
       "allTypes": "Tất cả",
-      "hint": "Chọn một chủ sở hữu hoặc tin tuyển dụng trong danh sách để lọc theo đó.",
       "candidate": "Chủ sở hữu: {name}",
       "jobPosting": "Tin tuyển dụng: {title}",
       "removeCandidate": "Bỏ bộ lọc chủ sở hữu",
@@ -497,7 +497,6 @@
       "statusFilterLabel": "Lọc theo trạng thái tài khoản",
       "statusAll": "Tất cả trạng thái",
       "statusActive": "Đang hoạt động",
-      "lockedHint": "Hiển thị các tài khoản đang bị hạn chế truy cập.",
       "roleFilterLabel": "Lọc tài khoản theo vai trò"
     },
     "status": {
@@ -961,7 +960,6 @@
           "adjustment": "Điều chỉnh",
           "trade": "Giao dịch chợ"
         },
-        "reset": "Đặt lại bộ lọc",
         "export": "Xuất CSV",
         "exporting": "Đang xuất...",
         "searchPlaceholder": "Tìm tên, email, đơn hàng hoặc mã",
@@ -979,7 +977,9 @@
         "minAmountPlaceholder": "Số tiền tối thiểu",
         "minAmountLabel": "Số tiền tối thiểu",
         "maxAmountPlaceholder": "Số tiền tối đa",
-        "maxAmountLabel": "Số tiền tối đa"
+        "maxAmountLabel": "Số tiền tối đa",
+        "filters": "Lọc giao dịch",
+        "count": "{count} giao dịch"
       },
       "table": {
         "columns": {
@@ -1214,7 +1214,6 @@
       },
       "avoidTopics": {
         "label": "Chủ đề cần tránh",
-        "help": "Chọn chủ đề AI cần tránh khi hỏi đào sâu.",
         "options": {
           "compensation": "Mức lương và kỳ vọng thu nhập",
           "personal_life": "Gia đình, tình trạng hôn nhân, tuổi và sức khỏe",
@@ -1513,8 +1512,7 @@
     "summary": {
       "title": "Thay đổi có hiệu lực thế nào",
       "applies": "Thay đổi đến mọi máy chủ API trong khoảng 10 giây và áp dụng cho hoạt động mới.",
-      "override": "Sau lần lưu đầu tiên, các giá trị này thay thế cấu hình khởi động (biến môi trường) cho những mục này.",
-      "history": "Mỗi phiên bản ghi lại người lưu và thời điểm lưu."
+      "override": "Sau lần lưu đầu tiên, các giá trị này thay thế cấu hình khởi động (biến môi trường) cho những mục này."
     },
     "actions": {
       "save": "Lưu thay đổi",

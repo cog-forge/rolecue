@@ -16,7 +16,7 @@ type Tone = "danger" | "warning" | "primary";
 
 const chip: Record<Tone, string> = {
   danger: "bg-destructive/15 text-destructive",
-  warning: "bg-amber-500/15 text-amber-600 dark:text-amber-300",
+  warning: "bg-tone-sun-soft text-tone-sun",
   primary: "bg-brand-primary/15 text-brand-primary-ink",
 };
 

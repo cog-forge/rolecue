@@ -7,12 +7,14 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { BriefcaseBusiness, FileText, Gauge, Mic } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { CapacityNotice } from "@/features/recruiter/question-bank-v2/components/capacity-notice";
 import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { subjectTone } from "@/lib/tone";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import {
@@ -65,8 +67,8 @@ function usePostingCount(status: ListStatus) {
   });
 }
 
-// The Recruiter's home: how the last period went against the one before it, what is moving in the
-// pipeline, and the work that needs them now.
+// The Recruiter's home: the work that needs them now, then how the last period went against the one before it
+// and what is moving in the pipeline.
 export function RecruiterDashboard() {
   const t = useTranslations("recruiter.dashboard");
   const tCommon = useTranslations("common");
@@ -182,7 +184,7 @@ export function RecruiterDashboard() {
     fmt.number(value, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-6">
+    <section className="w-full space-y-6">
       <PageHeader
         title={t("title")}
         description={t("description")}
@@ -205,12 +207,20 @@ export function RecruiterDashboard() {
         </Notice>
       ) : (
         <BentoGrid>
-          {/* Slot 1: the headline figures. */}
+          {/* What needs the Recruiter comes first; it stays mounted while the figures load or fail. */}
+          <AttentionCard
+            todos={todos}
+            allClear={allClear}
+            className="md:col-span-6 xl:col-span-12"
+          />
+          {/* The headline figures. */}
           {data ? (
             <>
               <KpiCard
                 className="md:col-span-3 xl:col-span-3"
                 label={t("kpi.received")}
+                icon={FileText}
+                iconTone={subjectTone.application}
                 value={data.applications.received_in_window}
                 format={fmt.number}
                 change={percentChange(
@@ -225,6 +235,8 @@ export function RecruiterDashboard() {
               <KpiCard
                 className="md:col-span-3 xl:col-span-3"
                 label={t("kpi.completed")}
+                icon={Mic}
+                iconTone={subjectTone.practice}
                 value={data.interviews.completed_in_window}
                 format={fmt.number}
                 change={percentChange(
@@ -238,6 +250,8 @@ export function RecruiterDashboard() {
               <KpiCard
                 className="md:col-span-3 xl:col-span-3"
                 label={t("kpi.score")}
+                icon={Gauge}
+                iconTone={subjectTone.score}
                 value={data.interviews.average_score}
                 format={oneDecimal}
                 change={pointChange(
@@ -258,6 +272,8 @@ export function RecruiterDashboard() {
               <KpiCard
                 className="md:col-span-3 xl:col-span-3"
                 label={t("kpi.live")}
+                icon={BriefcaseBusiness}
+                iconTone={subjectTone.role}
                 value={live.isSuccess ? live.data.count : null}
                 format={fmt.number}
                 comparison={
@@ -273,19 +289,29 @@ export function RecruiterDashboard() {
               {Array.from({ length: 4 }, (_, i) => (
                 <Skeleton
                   key={i}
-                  className="h-36 rounded-xl md:col-span-3 xl:col-span-3"
+                  className="h-40 rounded-3xl md:col-span-3 xl:col-span-3"
                 />
               ))}
             </>
           )}
-          {/* Slot 2: the activity chart, or why it is missing. */}
+          {/* The activity chart, or why it is missing, beside where applications stand. */}
           {data ? (
-            <ActivityCard
-              overview={data}
-              className="md:col-span-6 xl:col-span-8 xl:col-start-1"
-            />
+            <>
+              <ActivityCard
+                overview={data}
+                className="md:col-span-6 xl:col-span-8"
+              />
+              <PipelineCard
+                overview={data}
+                className="md:col-span-6 xl:col-span-4"
+              />
+              <TopPostingsCard
+                overview={data}
+                className="md:col-span-6 xl:col-span-12"
+              />
+            </>
           ) : overview.isError ? (
-            <div className="md:col-span-6 xl:col-span-8">
+            <div className="md:col-span-6 xl:col-span-12">
               <ErrorState
                 variant="inline"
                 description={t("loadFailed")}
@@ -295,31 +321,11 @@ export function RecruiterDashboard() {
               />
             </div>
           ) : (
-            <Skeleton className="h-80 rounded-xl md:col-span-6 xl:col-span-8 xl:col-start-1" />
-          )}
-          {/* Slot 3: what needs the Recruiter. It stays mounted while the figures load or fail. */}
-          <AttentionCard
-            todos={todos}
-            allClear={allClear}
-            className={
-              data || !overview.isError
-                ? "md:col-span-6 xl:col-span-4 xl:col-start-9 xl:row-span-2 xl:row-start-2"
-                : "md:col-span-6 xl:col-span-4 xl:col-start-9"
-            }
-          />
-          {/* Slot 4: where applications stand and which postings draw them. */}
-          {data ? (
             <>
-              <PipelineCard
-                overview={data}
-                className="md:col-span-3 xl:col-span-4"
-              />
-              <TopPostingsCard
-                overview={data}
-                className="md:col-span-3 xl:col-span-4"
-              />
+              <Skeleton className="h-80 rounded-3xl md:col-span-6 xl:col-span-8" />
+              <Skeleton className="h-80 rounded-3xl md:col-span-6 xl:col-span-4" />
             </>
-          ) : null}
+          )}
           {!data && !overview.isError && (
             <div role="status" className="sr-only">
               {t("loading")}

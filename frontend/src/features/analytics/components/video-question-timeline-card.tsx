@@ -62,23 +62,21 @@ export function VideoQuestionTimelineCard({
       : type.replaceAll("_", " ");
 
   return (
-    <section className="space-y-3 rounded-2xl border bg-card p-4">
+    <section className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Film className="size-4 shrink-0 text-primary" aria-hidden />
-          <h3 className="text-lg font-semibold">{t("title")}</h3>
+          <h3 className="text-lg font-bold">{t("title")}</h3>
           {!data.clock_exact && (
-            <Badge variant="outline" className="text-[10px]">
+            <Badge variant="outline" className="text-xs">
               {t("estimated")}
             </Badge>
           )}
         </div>
-        <span className="text-[11px] text-muted-foreground">
-          {t("disclaimer")}
-        </span>
+        <span className="text-xs text-muted-foreground">{t("disclaimer")}</span>
       </div>
 
-      <div className="divide-y rounded-xl border text-xs">
+      <div className="divide-y rounded-2xl text-xs bg-card shadow-card ring-1 ring-border/70">
         {data.chapters.map((ch) => (
           <div key={ch.question_number} className="space-y-2 px-3.5 py-2.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -87,7 +85,7 @@ export function VideoQuestionTimelineCard({
                   type="button"
                   size="sm"
                   variant="secondary"
-                  className="h-11 shrink-0 gap-1 px-2 font-mono text-[11px]"
+                  className="h-11 shrink-0 gap-1 px-2 font-mono text-xs"
                   onClick={() => onSeek?.(ch.start_ms)}
                 >
                   <Play className="size-2.5" aria-hidden />
@@ -96,7 +94,7 @@ export function VideoQuestionTimelineCard({
                 <span className="font-semibold">
                   {t("question", { number: ch.question_number })}
                 </span>
-                <Badge variant="outline" className="h-5 px-1.5 text-[10px]">
+                <Badge variant="outline" className="h-5 px-1.5 text-xs">
                   {difficulty(ch.difficulty)}
                 </Badge>
                 <p className="order-last w-full text-sm wrap-anywhere sm:order-none sm:min-w-0 sm:flex-1">
@@ -112,7 +110,7 @@ export function VideoQuestionTimelineCard({
                 {ch.events.length > 0 && (
                   <Badge
                     variant="outline"
-                    className="border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                    className="border-tone-sun/25 bg-tone-sun-soft text-tone-sun"
                   >
                     {t("observations", { count: ch.events.length })}
                   </Badge>
@@ -128,7 +126,7 @@ export function VideoQuestionTimelineCard({
                       key={`${ev.type}-${ev.start_ms}-${idx}`}
                       type="button"
                       onClick={() => onSeek?.(ev.start_ms!)}
-                      className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 hover:bg-amber-500/20 dark:text-amber-200"
+                      className="inline-flex items-center gap-1 rounded-full border border-tone-sun/25 bg-tone-sun-soft px-2.5 py-0.5 text-xs font-medium text-tone-sun hover:bg-tone-sun-soft"
                       title={ev.evidence}
                     >
                       <Clock className="size-2.5" aria-hidden />
@@ -137,7 +135,7 @@ export function VideoQuestionTimelineCard({
                   ) : (
                     <span
                       key={`${ev.type}-notime-${idx}`}
-                      className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-200"
+                      className="inline-flex items-center gap-1 rounded-full border border-tone-sun/25 bg-tone-sun-soft px-2.5 py-0.5 text-xs font-medium text-tone-sun"
                       title={ev.evidence}
                     >
                       {eventLabel(ev.type)}
@@ -152,7 +150,7 @@ export function VideoQuestionTimelineCard({
 
       {Array.isArray(data.unaligned_events) &&
         data.unaligned_events.length > 0 && (
-          <div className="space-y-1.5 rounded-xl border bg-muted/20 p-3 text-xs">
+          <div className="space-y-1.5 rounded-xl bg-muted p-3 text-xs">
             <p className="font-semibold text-muted-foreground">
               {t("other", { count: data.unaligned_events.length })}
             </p>
@@ -163,7 +161,7 @@ export function VideoQuestionTimelineCard({
                     key={`unaligned-${ev.type}-${ev.start_ms}-${idx}`}
                     type="button"
                     onClick={() => onSeek?.(ev.start_ms!)}
-                    className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 hover:bg-amber-500/20 dark:text-amber-200"
+                    className="inline-flex items-center gap-1 rounded-full border border-tone-sun/25 bg-tone-sun-soft px-2.5 py-0.5 text-xs font-medium text-tone-sun hover:bg-tone-sun-soft"
                     title={ev.evidence}
                   >
                     <Clock className="size-2.5" aria-hidden />
@@ -172,7 +170,7 @@ export function VideoQuestionTimelineCard({
                 ) : (
                   <span
                     key={`unaligned-${ev.type}-notime-${idx}`}
-                    className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-200"
+                    className="inline-flex items-center gap-1 rounded-full border border-tone-sun/25 bg-tone-sun-soft px-2.5 py-0.5 text-xs font-medium text-tone-sun"
                     title={ev.evidence}
                   >
                     {eventLabel(ev.type)}

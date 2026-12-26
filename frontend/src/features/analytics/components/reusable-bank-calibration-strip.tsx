@@ -10,15 +10,11 @@ import { getReusableBankAnalytics } from "../api/analytics";
 import { useDifficulty } from "../hooks/use-difficulty";
 
 const TAG_STYLES: Record<string, string> = {
-  calibrated:
-    "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  too_hard:
-    "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300",
-  too_easy: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300",
-  unclear_wording:
-    "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  low_discrimination:
-    "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  calibrated: "border-tone-mint/25 bg-tone-mint-soft text-tone-mint",
+  too_hard: "border-tone-rose/25 bg-tone-rose-soft text-tone-rose",
+  too_easy: "border-tone-sky/25 bg-tone-sky-soft text-tone-sky",
+  unclear_wording: "border-tone-sun/25 bg-tone-sun-soft text-tone-sun",
+  low_discrimination: "border-tone-sun/25 bg-tone-sun-soft text-tone-sun",
 };
 
 const TAGS = [
@@ -58,7 +54,7 @@ export function ReusableBankCalibrationStrip() {
   const readyItems = data.items.filter((i) => i.status === "ready");
 
   return (
-    <section className="space-y-3 rounded-2xl border bg-card p-4">
+    <section className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <BarChart3 className="size-4 shrink-0 text-primary" aria-hidden />
@@ -72,7 +68,7 @@ export function ReusableBankCalibrationStrip() {
           {data.summary.needs_attention_count > 0 && (
             <Badge
               variant="outline"
-              className="border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+              className="border-tone-sun/25 bg-tone-sun-soft text-tone-sun"
             >
               {t("needsWork", { count: data.summary.needs_attention_count })}
             </Badge>
@@ -94,7 +90,7 @@ export function ReusableBankCalibrationStrip() {
       </div>
 
       {expanded && readyItems.length > 0 && (
-        <div className="divide-y rounded-xl border text-xs">
+        <div className="divide-y rounded-2xl text-xs bg-card shadow-card ring-1 ring-border/70">
           {readyItems.slice(0, 12).map((item) => (
             <div
               key={item.reusable_question_id}

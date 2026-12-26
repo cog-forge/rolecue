@@ -67,7 +67,7 @@ export function NewJobPosting() {
     : null;
 
   return (
-    <section className="mx-auto w-full max-w-5xl space-y-8">
+    <section className="w-full space-y-8">
       <PageHeader
         back={{ href: routes.recruiter.jobPostings, label: tp("backToList") }}
         title={t("title")}

@@ -203,23 +203,23 @@ describe("RecruiterDashboard", () => {
     const list = await rows();
 
     expect(await list.findByText("CVs awaiting review")).toBeInTheDocument();
-    expect(list.getByRole("link", { name: "Review CVs" })).toHaveAttribute(
+    expect(list.getByRole("link", { name: /Review CVs/ })).toHaveAttribute(
       "href",
       "/recruiter/applications?status=pending",
     );
-    expect(list.getByRole("link", { name: "Continue drafts" })).toHaveAttribute(
+    expect(list.getByRole("link", { name: /Continue drafts/ })).toHaveAttribute(
       "href",
       "/recruiter/job-postings?status=draft",
     );
-    expect(list.getByRole("link", { name: "Fix postings" })).toHaveAttribute(
+    expect(list.getByRole("link", { name: /Fix postings/ })).toHaveAttribute(
       "href",
       "/recruiter/job-postings?status=rejected",
     );
-    expect(list.getByRole("link", { name: "Fund & publish" })).toHaveAttribute(
+    expect(list.getByRole("link", { name: /Fund & publish/ })).toHaveAttribute(
       "href",
       "/recruiter/job-postings?status=approved",
     );
-    expect(list.getByRole("link", { name: "View candidates" })).toHaveAttribute(
+    expect(list.getByRole("link", { name: /View candidates/ })).toHaveAttribute(
       "href",
       "/recruiter/applications?status=interview_eligible",
     );
@@ -529,7 +529,7 @@ describe("RecruiterDashboard in Vietnamese", () => {
     mount("vi");
     const list = await rows("vi");
     expect(await list.findByText("CV đang chờ duyệt")).toBeInTheDocument();
-    expect(list.getByRole("link", { name: "Duyệt CV" })).toHaveAttribute(
+    expect(list.getByRole("link", { name: /Duyệt CV/ })).toHaveAttribute(
       "href",
       "/recruiter/applications?status=pending",
     );
@@ -557,7 +557,7 @@ describe("RecruiterDashboard in Vietnamese", () => {
     ).closest("li") as HTMLElement;
     expect(row).toHaveTextContent(/Sớm nhất: .*GMT\+7/);
     expect(row).toHaveTextContent("Chỉ 100 ứng viên được duyệt đầu tiên");
-    expect(within(row).getByLabelText("50 trở lên")).toBeInTheDocument();
+    expect(within(row).getByText("50 trở lên")).toBeInTheDocument();
   });
 
   it("translates the empty, loading, error and access-denied states", async () => {

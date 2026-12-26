@@ -9,6 +9,7 @@ import {
   type Transition,
   type Variants,
 } from "motion/react";
+import { MOTION_FAST } from "@/components/motion";
 import { cn } from "@/lib/utils";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -40,7 +41,7 @@ const panelSpring: Transition = {
   damping: 38,
   mass: 0.9,
 };
-const panelFade: Transition = { duration: 0.16, ease: "easeOut" };
+const panelFade: Transition = MOTION_FAST;
 // How far a panel travels while it enters or leaves, in pixels. It is a hint of direction, not a full
 // page slide, so a tall panel never sweeps across the whole screen.
 const panelTravel = 36;
@@ -166,8 +167,8 @@ export function SlidingTabs({
                   transition={reducedMotion ? { duration: 0 } : indicatorSpring}
                   className={
                     pill
-                      ? "pointer-events-none absolute inset-0 -z-10 rounded-md border border-transparent bg-background shadow-sm dark:border-input dark:bg-input/30"
-                      : "pointer-events-none absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-workspace-accent"
+                      ? "pointer-events-none absolute inset-0 -z-10 rounded-full border border-transparent bg-card shadow-sm shadow-brand-deep/10 dark:border-input dark:bg-input/30"
+                      : "pointer-events-none absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-workspace-accent"
                   }
                 />
               )}

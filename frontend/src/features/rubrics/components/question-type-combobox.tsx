@@ -77,7 +77,7 @@ export function QuestionTypeCombobox({
           aria-describedby={describedBy}
           disabled={disabled}
           className={cn(
-            "h-11 w-full justify-between bg-background px-3 font-normal",
+            "h-11 w-full justify-between bg-card px-3 font-normal",
             !value && "text-muted-foreground",
             className,
           )}

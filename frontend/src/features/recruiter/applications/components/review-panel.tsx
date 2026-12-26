@@ -108,7 +108,7 @@ export function ReviewPanel({
 
   if (notFound || denied || (query.isError && !query.data))
     return (
-      <section className="space-y-4 rounded-xl border bg-card p-5">
+      <section className="space-y-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
         <div className="flex justify-end">{navigation}</div>
         <ErrorState
           variant="compact"
@@ -133,7 +133,7 @@ export function ReviewPanel({
     return (
       <section
         role="status"
-        className="space-y-4 rounded-xl border bg-card p-5"
+        className="space-y-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5"
       >
         <div className="flex items-center gap-3">
           <Skeleton className="size-9 rounded-full" />
@@ -159,7 +159,7 @@ export function ReviewPanel({
   return (
     <section
       aria-labelledby={headingId}
-      className="space-y-4 rounded-xl border bg-card p-5 shadow-xs"
+      className="space-y-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5"
     >
       {/* ATS Sticky-style Candidate Header + Status + Quick Nav */}
       <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-4">
@@ -169,7 +169,7 @@ export function ReviewPanel({
             <div className="flex flex-wrap items-center gap-2">
               <h2
                 id={headingId}
-                className="text-lg leading-tight font-bold tracking-tight [overflow-wrap:anywhere]"
+                className="text-lg leading-tight font-bold [overflow-wrap:anywhere]"
               >
                 {candidate.name}
               </h2>
@@ -224,7 +224,7 @@ export function ReviewPanel({
             <span aria-hidden className="text-border">
               ·
             </span>
-            <span className="inline-flex items-center gap-1.5 font-medium text-amber-700 tabular-nums dark:text-amber-300">
+            <span className="inline-flex items-center gap-1.5 font-medium text-tone-sun tabular-nums">
               <CalendarClock className="size-3.5 shrink-0" aria-hidden />
               {waitingForInterview
                 ? t("facts.completeBy")
@@ -242,7 +242,7 @@ export function ReviewPanel({
       </div>
 
       {reasonText && (
-        <div className="flex items-start gap-2 rounded-lg border border-rose-500/25 bg-rose-500/[0.06] px-3.5 py-2.5 text-xs text-rose-800 dark:text-rose-200">
+        <div className="flex items-start gap-2 rounded-lg border border-tone-rose/25 bg-tone-rose-soft px-3.5 py-2.5 text-xs text-tone-rose">
           <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           <p className="[overflow-wrap:anywhere]">
             <span className="font-semibold">{t("facts.rejectReason")}: </span>
@@ -266,7 +266,7 @@ export function ReviewPanel({
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="bg-background"
+                  className="bg-card"
                   onClick={onNextPage}
                 >
                   {t("panel.goToNextPage")}
@@ -277,7 +277,7 @@ export function ReviewPanel({
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="bg-background"
+                  className="bg-card"
                   onClick={onPreviousPage}
                 >
                   {t("panel.goToPreviousPage")}

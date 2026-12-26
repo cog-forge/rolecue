@@ -57,7 +57,7 @@ export function JdViewer({
             src={`${file.url.href}#navpanes=0`}
             title={t("pdfTitle")}
             referrerPolicy="no-referrer"
-            className="h-[70vh] w-full rounded-lg border bg-muted/30"
+            className="h-[70vh] w-full rounded-xl bg-muted"
           />
         </>
       ) : rawText !== null ? (
@@ -65,7 +65,7 @@ export function JdViewer({
           role="region"
           tabIndex={0}
           aria-label={t("textLabel")}
-          className="max-h-[70vh] overflow-y-auto rounded-lg border bg-muted/30 p-4 text-sm leading-relaxed whitespace-pre-wrap outline-none focus-visible:ring-2 focus-visible:ring-ring [overflow-wrap:anywhere]"
+          className="max-h-[70vh] overflow-y-auto rounded-xl bg-muted p-4 text-sm leading-relaxed whitespace-pre-wrap outline-none focus-visible:ring-2 focus-visible:ring-ring [overflow-wrap:anywhere]"
         >
           {rawText}
         </div>

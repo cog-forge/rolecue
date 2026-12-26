@@ -163,16 +163,21 @@ describe("catalog", () => {
       ).toBe(false);
     },
   );
-  it("submits search and resets pagination", async () => {
+  it("follows the typing and resets pagination", async () => {
     mount(<CatalogScreen />);
     await screen.findByText("Refund Bot");
-    fireEvent.change(screen.getByRole("textbox", { name: "Search avatars" }), {
-      target: { value: "calm" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
-    expect(mocks.push).toHaveBeenCalledWith("/marketplace?q=calm", {
-      scroll: false,
-    });
+    fireEvent.change(
+      screen.getByRole("searchbox", { name: "Search avatars" }),
+      {
+        target: { value: "calm" },
+      },
+    );
+    await waitFor(() =>
+      expect(mocks.replace).toHaveBeenCalledWith("/marketplace?q=calm", {
+        scroll: false,
+      }),
+    );
+    expect(mocks.push).not.toHaveBeenCalled();
   });
   it.each(["owned", "own"] as const)(
     "hides purchase for %s listings",

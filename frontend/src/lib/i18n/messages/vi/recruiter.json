@@ -219,11 +219,6 @@
         "funding": "Nạp lượt",
         "screening": "Sàng lọc"
       },
-      "state": {
-        "done": "(đã xong)",
-        "current": "(bước hiện tại)",
-        "blocked": "(cần chỉnh sửa)"
-      },
       "detail": {
         "requirementsSaved": "Đã xem lại và lưu",
         "requirementsReview": "Xem lại những gì RoleCue đã trích xuất",
@@ -274,7 +269,6 @@
       "fallbackName": "Người phỏng vấn đã chọn",
       "hint": "Kéo để xoay. Cuộn hoặc chụm hai ngón để thu phóng. Mọi ứng viên sẽ được phỏng vấn bởi người phỏng vấn này và giọng nói đã chọn ở trên."
     },
-    "quota": {},
     "list": {
       "title": "Tin tuyển dụng",
       "description": "Chuẩn bị tin tuyển dụng, câu hỏi và tiêu chí đánh giá. Sau khi được duyệt, hãy nạp lượt phỏng vấn để đăng tuyển.",
@@ -339,7 +333,9 @@
         "form": "Tìm tin tuyển dụng của bạn",
         "label": "Tìm theo tiêu đề",
         "tooLong": "Từ khóa tìm kiếm tối đa {max} ký tự."
-      }
+      },
+      "allStatuses": "Tất cả trạng thái",
+      "count": "{count} tin tuyển dụng"
     },
     "new": {
       "title": "Tin tuyển dụng mới",
@@ -411,10 +407,8 @@
       "createLabel": "Tạo tin tuyển dụng",
       "editLabel": "Chỉnh sửa tin tuyển dụng",
       "policy": "Tin được duyệt theo <policy>Chính sách đăng tin tuyển dụng</policy>.",
-      "next": "Tiếp theo, hãy xem lại ngân hàng câu hỏi và tiêu chí đánh giá trước khi gửi duyệt. Sau khi được duyệt, hãy nạp lượt phỏng vấn để đăng tuyển.",
       "jd": {
         "title": "Mô tả công việc",
-        "editable": "Tải lên mô tả công việc dưới dạng PDF có thể chọn văn bản, tối đa 5 MB. RoleCue sẽ đọc tệp và gợi ý các yêu cầu.",
         "locked": "Tệp PDF bị khóa khi tin đang chờ duyệt. Bạn có thể thay tệp sau khi tin bị từ chối."
       },
       "pdf": {
@@ -447,7 +441,6 @@
       },
       "role": {
         "title": "Vị trí và yêu cầu",
-        "description": "Ứng viên được phỏng vấn dựa trên các yêu cầu này, và ngân hàng câu hỏi được tạo từ chúng.",
         "titleLabel": "Tiêu đề",
         "titlePlaceholder": "VD: Kỹ sư Backend cấp cao",
         "questionsWarning": "Câu hỏi của tin này được viết từ mô tả công việc, cấp bậc, yêu cầu và ghi chú tinh chỉnh. Nếu bạn đổi các mục này, {count} câu hỏi hiện có có thể không còn phù hợp. Không câu nào bị xóa khi bạn chưa đồng ý.",
@@ -474,7 +467,6 @@
       },
       "details": {
         "title": "Chi tiết tin tuyển dụng",
-        "description": "Ứng viên thấy các thông tin này trên tin tuyển dụng. Chỉ giới hạn thời gian phỏng vấn là không bắt buộc.",
         "location": "Địa điểm",
         "employmentType": "Hình thức làm việc",
         "employmentTypeUnset": "Chưa xác định",
@@ -498,8 +490,6 @@
       },
       "interviewer": {
         "title": "Người phỏng vấn",
-        "description": "Mọi ứng viên đều được phỏng vấn bởi mô hình và giọng nói này. Cả hai đều bắt buộc.",
-        "requiredNotice": "Cần chọn cả mô hình người phỏng vấn và giọng nói trước khi lưu bản nháp.",
         "modelLabel": "Mô hình người phỏng vấn",
         "modelPlaceholder": "Chọn một mô hình",
         "modelEmpty": "Bạn chưa có mô hình người phỏng vấn nào. <studio>Tạo một mô hình trong Avatar Studio cá nhân</studio>",
@@ -588,14 +578,13 @@
       "searchInputLabel": "Tìm theo tên hoặc email",
       "searchPlaceholder": "Tìm theo tên hoặc email",
       "searchTooLong": "Nội dung tìm kiếm tối đa {max} ký tự.",
-      "clearSearch": "Xóa tìm kiếm",
       "postingSearchPlaceholder": "Tìm tin tuyển dụng…",
       "postingsEmpty": "Không có tin tuyển dụng phù hợp.",
       "postingsLoading": "Đang tải tin tuyển dụng…",
-      "clearPosting": "Hiện tất cả tin tuyển dụng",
       "postingsMore": "Đang hiện {shown} / {total}. Nhập để tìm thêm.",
       "postingsError": "Không tải được tin tuyển dụng.",
-      "postingsRetry": "Thử lại"
+      "postingsRetry": "Thử lại",
+      "count": "{count} đơn ứng tuyển"
     },
     "list": {
       "loading": "Đang tải đơn ứng tuyển…",
@@ -1443,7 +1432,6 @@
         "expected_answer_invalid": "Đáp án vượt giới hạn"
       },
       "rubricStep": "Kiểm tra barem chấm",
-      "bankHint": "Mỗi nhóm dùng chung tiêu chí chấm. Xem lại đáp án từng câu, hoặc chọn các câu cần đổi barem cùng lúc.",
       "selectionActions": "Thao tác với các câu đã chọn",
       "clearSelection": "Bỏ chọn",
       "changeSelectedRubric": "Đổi barem",
@@ -1462,7 +1450,6 @@
     },
     "hybrid": {
       "targetLabel": "Tổng số câu hỏi phỏng vấn",
-      "targetHelper": "Mỗi ứng viên sẽ được hỏi toàn bộ các Câu hỏi chính đã cấu hình trong buổi phỏng vấn.",
       "targetSaved": "Đã cập nhật tổng số câu hỏi phỏng vấn.",
       "targetInvalid": "Hãy nhập số nguyên từ 1 đến 100.",
       "targetBelowCurrent": "Số câu hỏi không thể nhỏ hơn {current} câu hiện có. Hãy xóa bớt câu hỏi trước.",
@@ -1506,25 +1493,19 @@
   },
   "reusableBank": {
     "title": "Ngân hàng câu hỏi",
-    "description": "Thư viện riêng các câu hỏi phỏng vấn tái sử dụng của bạn. Khi nhập vào tin tuyển dụng, hệ thống tạo một bản sao độc lập.",
     "tabs": {
       "active": "Đang hoạt động",
       "needsAttention": "Cần hoàn thiện",
       "archived": "Đã lưu trữ"
     },
     "empty": {
-      "title": "Ngân hàng câu hỏi của bạn đang trống",
-      "description": "Tạo câu hỏi mẫu tại đây hoặc lưu các câu hỏi hay từ bất kỳ tin tuyển dụng nào."
+      "title": "Ngân hàng câu hỏi của bạn đang trống"
     },
     "error": {
       "title": "Không thể tải Ngân hàng câu hỏi"
     },
     "deleteDialog": {
-      "title": "Xóa vĩnh viễn câu hỏi đã lưu trữ?",
-      "description": "Thao tác này xóa vĩnh viễn mẫu câu hỏi khỏi Ngân hàng của bạn. Các tin tuyển dụng và buổi phỏng vấn cũ không bị ảnh hưởng."
-    },
-    "editor": {
-      "description": "Sửa mẫu câu hỏi không làm thay đổi các câu đã nhập vào tin tuyển dụng."
+      "title": "Xóa vĩnh viễn câu hỏi đã lưu trữ?"
     },
     "conflict": {
       "exactTitle": "Phát hiện câu hỏi trùng khớp",
@@ -1609,16 +1590,13 @@
   "knowledge": {
     "library": {
       "title": "Tài liệu phỏng vấn",
-      "description": "Tài liệu công ty mà người phỏng vấn được dùng để trả lời câu hỏi của ứng viên. Bạn duyệt từng tài liệu; ngoài ra không có gì được nói như sự thật.",
       "upload": {
         "title": "Tải tài liệu lên",
-        "description": "PDF có chữ chọn được, DOCX, Markdown hoặc văn bản · tối đa 5 MB",
         "browse": "Chọn tệp",
         "tooLarge": "Tài liệu tối đa 5 MB."
       },
       "empty": {
-        "title": "Chưa có tài liệu",
-        "description": "Tải lên handbook, FAQ hoặc ghi chú của team để câu hỏi của ứng viên được trả lời đúng."
+        "title": "Chưa có tài liệu"
       },
       "status": {
         "processing": "Đang xử lý",
@@ -1630,21 +1608,17 @@
         "empty": "Không tìm thấy chữ trong tệp này."
       },
       "deleteDialog": {
-        "title": "Xóa tài liệu này?",
-        "description": "\"{title}\" và các đoạn của nó sẽ bị xóa, không tin tuyển dụng nào dùng nó nữa. Câu trả lời đã nói trong các buổi phỏng vấn trước vẫn giữ nguyên."
+        "title": "Xóa tài liệu này?"
       }
     },
     "review": {
-      "description": "Đây là những gì người phỏng vấn được dùng để trả lời. Duyệt khi đã đúng.",
       "empty": "Không có đoạn nào."
     },
     "posting": {
-      "title": "Câu hỏi ngược",
-      "description": "Chọn tài liệu mà tin tuyển dụng này dùng để trả lời câu hỏi của ứng viên, rồi thử xem người phỏng vấn sẽ nói gì."
+      "title": "Câu hỏi ngược"
     },
     "preview": {
-      "title": "Thử hỏi",
-      "description": "Hỏi điều ứng viên có thể hỏi. Không có gì được lưu."
+      "title": "Thử hỏi"
     },
     "source": {
       "grounded": "Từ tài liệu của bạn",

@@ -21,9 +21,9 @@ export function Delta({
   if (change.kind === "none") return null;
   const tone =
     change.kind === "up" || change.kind === "new"
-      ? "text-emerald-700 dark:text-emerald-400"
+      ? "text-tone-mint"
       : change.kind === "down"
-        ? "text-rose-700 dark:text-rose-400"
+        ? "text-tone-rose"
         : "text-muted-foreground";
   const Icon =
     change.kind === "up" || change.kind === "new"

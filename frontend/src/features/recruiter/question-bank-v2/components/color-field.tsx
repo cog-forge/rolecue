@@ -32,7 +32,7 @@ export function ColorField({
           <button
             type="button"
             aria-label={label}
-            className="flex h-9 w-36 cursor-pointer items-center gap-2 rounded-md border bg-background px-2 text-sm shadow-xs transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="flex h-9 w-36 cursor-pointer items-center gap-2 rounded-md border bg-card px-2 text-sm shadow-xs transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             <span
               className="size-5 rounded-full ring-1 ring-black/10 ring-inset dark:ring-white/20"
@@ -54,7 +54,7 @@ export function ColorField({
               color={hex}
               onChange={(c) => onChange(c.toLowerCase())}
               aria-label={t("hex")}
-              className="h-8 w-full rounded-md border bg-background px-2 font-mono text-sm uppercase focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="h-8 w-full rounded-md border bg-card px-2 font-mono text-sm uppercase focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             />
           </div>
           <div

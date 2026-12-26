@@ -52,7 +52,7 @@ export function ResumeCallout({
           className="mt-0.5 size-5 shrink-0 text-rolecue-brand"
         />
         <div className="min-w-0 space-y-1">
-          <h2 className="font-semibold [overflow-wrap:anywhere]">{title}</h2>
+          <h2 className="font-bold [overflow-wrap:anywhere]">{title}</h2>
           {details && (
             <p className="text-sm text-muted-foreground">{details}</p>
           )}

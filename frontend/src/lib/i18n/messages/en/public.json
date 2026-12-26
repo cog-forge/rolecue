@@ -2,9 +2,11 @@
   "header": {
     "signIn": "Sign in",
     "openWorkspace": "Open workspace",
-    "features": "Features",
     "how": "How it works",
-    "questions": "Questions",
+    "room": "The room",
+    "recruiters": "For recruiters",
+    "pricing": "Pricing",
+    "questions": "FAQ",
     "mainNavigation": "Main navigation",
     "home": "RoleCue home",
     "openNavigation": "Open navigation",
@@ -14,140 +16,133 @@
     "mobileNavigation": "Mobile navigation"
   },
   "landing": {
-    "focus": "Role-focused practice",
-    "madeFor": "Made for clearer technical conversations",
-    "meet": "Meet RoleCue",
-    "about": "RoleCue combines job context, spoken conversation and interview evaluation in one private practice space.",
     "hero": {
-      "ariaLabel": "RoleCue hero",
+      "ariaLabel": "RoleCue",
       "headline": "Walk in ready.",
-      "headlineLeft": "WALK IN",
-      "headlineRight": "READY.",
-      "roleBasedTitle": "100% Role-Based",
-      "roleBasedText": "Built around your job description",
-      "feedbackTitle": "Instant Feedback",
-      "feedbackText": "A clearer next response",
-      "practiceTitle": "Real interview practice",
-      "practiceText": "Get feedback, build confidence, and perform better.",
-      "tagline": "Practice the role before the room.",
-      "start": "Start now",
-      "sideLabel": "ROLE-BASED",
-      "sideText": "Practice from the actual job requirements."
+      "headlineLeft": "Walk in",
+      "headlineRight": "Ready.",
+      "feedbackTitle": "Instant feedback",
+      "feedbackText": "Your next answer gets clearer",
+      "practiceTitle": "Practice that feels real",
+      "practiceText": "A 3D interviewer asks out loud, then follows up on what you just said.",
+      "roleTitle": "Built on your role",
+      "roleText": "Questions come from the job description you are aiming for.",
+      "tagline": "Do one round before the real one.",
+      "start": "Start now"
     },
-    "aboutHeading": {
-      "line1": "A practice room",
-      "middle": "for the ",
-      "highlight": "role ahead."
-    },
-    "featureCarousel": {
-      "ariaLabel": "Explore RoleCue features",
-      "tabListLabel": "RoleCue features",
-      "previous": "Previous feature",
-      "next": "Next feature",
-      "play": "Play feature previews",
-      "pause": "Pause feature previews",
-      "items": {
-        "roleContext": {
-          "label": "Job description context",
-          "description": "Technical skills and topics drawn from your target job description.",
-          "alt": "A candidate reviewing a target role brief at a softly lit blue desk"
-        },
-        "spokenInterviews": {
-          "label": "Voice-first conversations",
-          "description": "A spoken interview with an AI interviewer, in your own words.",
-          "alt": "A candidate speaking thoughtfully toward a laptop during interview practice"
-        },
-        "followUpQuestions": {
-          "label": "Adaptive questions",
-          "description": "Each question responds to your answer and the role context.",
-          "alt": "A candidate sketching technical ideas while explaining an approach"
-        },
-        "personalInterviewer": {
-          "label": "Interviewer options",
-          "description": "System or personal 3D avatars, with a voice profile you choose.",
-          "alt": "An inviting interview workspace with an interviewer portrait on a laptop"
-        },
-        "usefulFeedback": {
-          "label": "Session evaluation",
-          "description": "A post-interview report on your technical responses.",
-          "alt": "Hands reviewing feedback and noting an improvement at a pastel blue desk"
-        }
-      }
-    },
-    "practiceLoop": {
-      "ariaLabel": "A closer look at the RoleCue loop.",
-      "titleStart": "A <flip/> look",
-      "titleEnd": " at the RoleCue loop.",
-      "flipWords": {
-        "first": "closer",
-        "second": "deeper",
-        "third": "clearer"
+    "dive": {
+      "title": "How a practice session works",
+      "gauge": "Steps of a practice session",
+      "fromJobDescription": "From the job description",
+      "interviewer": "Interviewer",
+      "you": "You",
+      "followUp": "Follow-up",
+      "youNextTime": "You, next session",
+      "missing": "Missing",
+      "meaning": {
+        "question": "",
+        "followUp": "",
+        "feedback": ""
       },
-      "intro": "Five moments in one rehearsal, from your first job brief to the real interview.",
-      "wheelLabel": "The practice loop",
-      "chooseLabel": "Choose a practice moment",
-      "show": "Show {title}",
-      "instructions": "Use the arrow keys or choose a moment to explore the practice loop.",
-      "hintReduced": "Choose a moment",
-      "hintMotion": "Scroll or drag to explore",
-      "moments": {
-        "brief": {
-          "title": "Bring the job brief",
-          "alt": "A sunlit desk with a laptop and notebook beside an open window."
-        },
-        "setup": {
-          "title": "Set up your session",
-          "alt": "A bright, welcoming practice room with two chairs and a wooden table."
+      "stops": {
+        "role": {
+          "word": "Role",
+          "title": "Bring the job posting",
+          "text": "RoleCue reads the description and picks out what they will ask you.",
+          "alt": "Confirming a role in RoleCue"
         },
         "answer": {
-          "title": "Answer out loud",
-          "alt": "Two professionals having a thoughtful conversation in a warm, light-filled office."
+          "word": "Answer",
+          "title": "Take a seat, answer out loud",
+          "text": "A 3D interviewer asks in spoken English. You talk, they listen.",
+          "alt": "The interview room with a 3D interviewer"
         },
-        "review": {
-          "title": "Review the conversation",
-          "alt": "A person quietly reviewing a notebook beside a laptop in afternoon sunlight."
+        "followUp": {
+          "word": "Follow-up",
+          "title": "Get the follow-up",
+          "text": "The next question holds on to what you just said.",
+          "alt": "The interviewer asks a follow-up question"
         },
-        "next": {
-          "title": "Take it into the interview",
-          "alt": "A person walking toward an open office doorway filled with warm daylight."
+        "report": {
+          "word": "Review",
+          "title": "See what was missing",
+          "text": "A score for each criterion, and notes on every answer.",
+          "alt": "The report after a practice session"
+        },
+        "again": {
+          "word": "Again",
+          "title": "Say it better next time",
+          "text": "Your roadmap points to the weakest topic, so you know what to practise.",
+          "alt": "The practice roadmap of a role"
         }
       }
     },
+    "door": {
+      "title": "Then the door opens",
+      "alt": "A scene from the app, seen from the candidate’s chair: the interviewer opens the door, walks in, says hello and sits down across the desk",
+      "soundOn": "Turn sound on",
+      "soundOff": "Turn sound off",
+      "captions": {
+        "hands": "Hands on the table.",
+        "opens": "The door opens.",
+        "walks": "Your interviewer walks in.",
+        "hello": "“Hello!”",
+        "begin": "Here we go."
+      }
+    },
+    "rooms": {
+      "title": "Change the room, change the mood",
+      "text": "Pick the room, the voice and the person across the desk. You can even make an interviewer from your own photos.",
+      "executiveAlt": "The same interviewer in the Executive room, at dusk",
+      "siliconValleyAlt": "The interviewer in the Silicon Valley room, in daylight",
+      "drag": "Drag to change the room",
+      "shareOfExecutive": "{share}% Executive room"
+    },
+    "recruiters": {
+      "title": "Three candidates, one question",
+      "text": "You approve the questions and the scoring first. Everyone is asked the same, has 24 hours to answer, and pays nothing. The rest is listening.",
+      "notes": {
+        "mai": "Has numbers, and a reason for each step.",
+        "phuc": "A clear point, but no result after the fix.",
+        "anh": "The right direction, but no concrete example."
+      },
+      "example": "An example. The names, answers and scores are made up.",
+      "cta": "RoleCue for recruiters"
+    },
+    "ticket": {
+      "title": "{count, plural, =0 {One ticket for your practice} =1 {One ticket, one session} =4 {One ticket, four sessions} other {One ticket, # sessions}}",
+      "text": "Pay once. It never renews by itself. Bigger packs are there when you need them.",
+      "cta": "Create account",
+      "session": "Session {session}, {coins}"
+    },
     "faq": {
-      "eyebrow": "Before you begin",
-      "title": "A few things to know.",
+      "title": "Ask Cue before you start",
       "ariaLabel": "Questions about RoleCue",
       "items": {
-        "audience": {
-          "question": "Who is RoleCue for?",
-          "answer": "RoleCue is for people preparing for technical interviews, whether you’re starting out or moving to a new role."
+        "needs": {
+          "question": "What do I need?",
+          "answer": "A job description and a microphone. If you can’t talk right now, type your answers instead."
         },
-        "gettingStarted": {
-          "question": "What do I need to get started?",
-          "answer": "Create an account, bring a target job description, and have a microphone ready for the spoken interview."
+        "role": {
+          "question": "Are the questions about my role?",
+          "answer": "Yes. I read your job description, and each follow-up builds on the answer you just gave."
         },
-        "jobDescription": {
-          "question": "Are the questions based on my job description?",
-          "answer": "Yes. RoleCue uses the technical context in your job description to guide the interview. Later questions also respond to your answers."
+        "language": {
+          "question": "Which language is the interview in?",
+          "answer": "English, both the questions and the feedback. The app itself also speaks Vietnamese."
         },
-        "interviewer": {
-          "question": "Can I choose my interviewer?",
-          "answer": "Yes. For your own practice sessions, choose an available system or personal 3D avatar and a voice profile."
-        },
-        "afterSession": {
-          "question": "What do I get after a session?",
-          "answer": "You get an interview report with an evaluation of your technical responses, so you can review your attempt and see what to improve."
+        "privacy": {
+          "question": "Can recruiters see my practice?",
+          "answer": "No. Your practice sessions and role profiles are yours alone."
         },
         "free": {
           "question": "Can I start for free?",
-          "answer": "Creating an account is free. Starting a practice session costs {practice, plural, =0 {nothing} one {# coin} other {# coins}}."
+          "answer": "Creating an account is free. Each practice session costs {practice, plural, =0 {nothing} one {# coin} other {# coins}}."
         }
       }
     },
     "closing": {
-      "titleLine1": "Your next interview",
-      "titleLine2": "starts here.",
-      "text": "A little practice before the real conversation.",
+      "title": "The room is open",
       "cta": "Get started"
     }
   },

@@ -53,31 +53,24 @@ import {
 
 // One hue per criterion, so a long list of criteria is easy to tell apart. Words and numbers carry the meaning;
 // colour only helps the eye.
-// gate-ignore: semantic panel hues (UI-RULES §1b)
 const HUES = [
   {
-    bar: "border-t-sky-500",
-    chip: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
+    chip: "bg-tone-sky-soft text-tone-sky",
   },
   {
-    bar: "border-t-violet-500",
-    chip: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
+    chip: "bg-tone-lilac-soft text-tone-lilac",
   },
   {
-    bar: "border-t-emerald-500",
-    chip: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+    chip: "bg-tone-mint-soft text-tone-mint",
   },
   {
-    bar: "border-t-amber-500",
-    chip: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+    chip: "bg-tone-sun-soft text-tone-sun",
   },
   {
-    bar: "border-t-rose-500",
-    chip: "bg-rose-500/15 text-rose-700 dark:text-rose-300",
+    chip: "bg-tone-rose-soft text-tone-rose",
   },
   {
-    bar: "border-t-cyan-500",
-    chip: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300",
+    chip: "bg-tone-teal-soft text-tone-teal",
   },
 ] as const;
 
@@ -155,7 +148,7 @@ export function RubricForm({
     else onClose();
   }
   const errors = form.formState.errors;
-  const fieldClass = "h-11 bg-background";
+  const fieldClass = "h-11 bg-card";
   return (
     <form
       onSubmit={(event) => {
@@ -196,10 +189,7 @@ export function RubricForm({
         </p>
       )}
       {error && (
-        <Alert
-          variant="destructive"
-          className="border-destructive/30 bg-destructive/5 p-4"
-        >
+        <Alert variant="destructive" className="bg-tone-rose-soft p-4">
           <CircleAlert aria-hidden />
           <AlertDescription className="space-y-3">
             <p>{error}</p>
@@ -238,7 +228,7 @@ export function RubricForm({
           ref={summary}
           tabIndex={-1}
           role="alert"
-          className="scroll-mt-24 rounded-xl border border-destructive p-4 text-sm focus-visible:ring-2"
+          className="scroll-mt-24 rounded-xl border border-destructive p-4 text-sm focus-visible:ring-2 bg-card"
         >
           <AlertDescription>
             <p>{t("validationSummary")}</p>
@@ -262,11 +252,11 @@ export function RubricForm({
         className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_280px]"
       >
         <div className="space-y-6">
-          <Card className="gap-5 rounded-xl border-t-4 border-t-sky-500 py-6 [--card-spacing:--spacing(6)]">
+          <Card className="gap-5 rounded-3xl py-6 [--card-spacing:--spacing(6)]">
             <CardHeader>
               <CardTitle>
-                <h2 className="flex items-center gap-3 text-lg font-semibold">
-                  <span className="grid size-8 place-items-center rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300">
+                <h2 className="flex items-center gap-3 text-xl leading-tight font-bold">
+                  <span className="grid size-10 place-items-center rounded-lg bg-tone-sky-soft text-tone-sky">
                     <FileText className="size-4" aria-hidden />
                   </span>
                   {t("details")}
@@ -347,14 +337,14 @@ export function RubricForm({
               <h2
                 id="criteria-heading"
                 tabIndex={-1}
-                className="flex items-center gap-3 text-lg font-semibold"
+                className="flex items-center gap-3 text-xl leading-tight font-bold"
               >
-                <span className="grid size-8 place-items-center rounded-lg bg-violet-500/15 text-violet-700 dark:text-violet-300">
+                <span className="grid size-10 place-items-center rounded-lg bg-tone-lilac-soft text-tone-lilac">
                   <ListChecks className="size-4" aria-hidden />
                 </span>
                 {t("criteria")}
               </h2>
-              <span className="rounded-full bg-violet-500/15 px-2.5 py-0.5 text-sm font-medium text-violet-700 tabular-nums dark:text-violet-300">
+              <span className="rounded-full bg-tone-lilac-soft px-2.5 py-0.5 text-sm font-medium text-tone-lilac tabular-nums">
                 {fields.length}/10
               </span>
             </div>
@@ -365,8 +355,7 @@ export function RubricForm({
                 <Card
                   key={field.fieldKey}
                   className={cn(
-                    "gap-0 rounded-xl border-t-4 py-0 [--card-spacing:--spacing(6)]",
-                    hue.bar,
+                    "gap-0 rounded-3xl py-0 [--card-spacing:--spacing(6)]",
                   )}
                 >
                   <CardHeader className="flex flex-row items-center justify-between border-b bg-muted/30 py-4">
@@ -433,7 +422,7 @@ export function RubricForm({
                                 id={`metric-${i}`}
                                 ref={metricField.ref}
                                 onBlur={metricField.onBlur}
-                                className="h-11 w-full bg-background data-[size=default]:h-11"
+                                className="h-11 w-full bg-card data-[size=default]:h-11"
                                 aria-invalid={!!error?.metric_id}
                                 aria-describedby={`criterion-error-${i}`}
                               >
@@ -526,11 +515,11 @@ export function RubricForm({
           </section>
         </div>
         <aside className="h-fit lg:sticky lg:top-20" aria-label={t("summary")}>
-          <Card className="gap-3 rounded-xl border-t-4 border-t-emerald-500 py-5 [--card-spacing:--spacing(5)]">
+          <Card className="gap-3 rounded-3xl py-5 [--card-spacing:--spacing(5)]">
             <CardHeader>
               <CardTitle>
-                <h2 className="flex items-center gap-3 font-semibold">
-                  <span className="grid size-8 place-items-center rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                <h2 className="flex items-center gap-3 font-bold">
+                  <span className="grid size-10 place-items-center rounded-lg bg-tone-mint-soft text-tone-mint">
                     <Gauge className="size-4" aria-hidden />
                   </span>
                   {t("summary")}
@@ -555,7 +544,7 @@ export function RubricForm({
                   <dt className="text-sm text-muted-foreground">
                     {t("totalPoints")}
                   </dt>
-                  <dd className="text-2xl font-semibold text-emerald-700 tabular-nums dark:text-emerald-300">
+                  <dd className="text-2xl font-heading font-extrabold text-tone-mint tabular-nums">
                     {criteria.reduce(
                       (n, c) =>
                         n + (Number.isFinite(c.max_points) ? c.max_points : 0),

@@ -20,9 +20,10 @@ const t = tFor("en");
 describe("salaryText", () => {
   it.each([
     [10_000_000, 20_000_000, "VND", "10,000,000 – 20,000,000 VND"],
-    [1500, 1500, "USD", "1,500 USD"],
-    [1500, null, "USD", "From 1,500 USD"],
-    [null, 2500, "USD", "Up to 2,500 USD"],
+    [2_000, 3_500, "USD", "$2,000 – $3,500"],
+    [1500, 1500, "USD", "$1,500"],
+    [1500, null, "USD", "From $1,500"],
+    [null, 2500, "USD", "Up to $2,500"],
     [null, null, "VND", null],
   ] as const)("formats %s to %s in %s", (min, max, currency, expected) => {
     expect(
@@ -68,7 +69,7 @@ describe("in Vietnamese", () => {
   const viT = tFor("vi");
   const viFmt = formattersFor("vi");
 
-  it("translates the salary prefixes and keeps the numbers as stored", () => {
+  it("translates the salary prefixes and writes the currency after the amount", () => {
     const usd = (salary_min: number | null, salary_max: number | null) =>
       salaryText(
         { salary_min, salary_max, salary_currency: "USD" },

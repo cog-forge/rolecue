@@ -931,7 +931,7 @@ describe("NewJobPosting in Vietnamese", () => {
 });
 
 describe("NewJobPosting UX hints and unsaved-changes guard", () => {
-  it("explains why Suggest requirements is disabled and that avatar and voice are required", async () => {
+  it("explains why Suggest requirements is disabled", async () => {
     mocks.post.mockImplementation((path: string) =>
       Promise.resolve(
         documentStep(
@@ -949,11 +949,6 @@ describe("NewJobPosting UX hints and unsaved-changes guard", () => {
     expect(suggest).toHaveAccessibleDescription(
       /at least 100 characters of text to enable suggestions/i,
     );
-    expect(
-      await screen.findByText(
-        /Both an interviewer model and a voice must be selected before you can save a draft/i,
-      ),
-    ).toBeInTheDocument();
 
     pickFile(pdf());
     await screen.findByLabelText("Text read from the PDF");

@@ -75,35 +75,34 @@ export function AccountManagement() {
         />
       ) : (
         <DataPanel
-          icon={UsersRound}
-          summary={
-            searchPending || list.isFetching
-              ? t("status.loading")
-              : filtered
-                ? t("status.matchingCount", { count: total })
-                : t("status.count", { count: total })
-          }
-          actions={
-            <Button
-              variant="outline"
-              className="h-10"
-              disabled={list.isFetching || lockDialog.pending}
-              onClick={() => void refresh()}
-            >
-              <RefreshCw
-                className={cn(
-                  "size-4",
-                  list.isFetching && "motion-safe:animate-spin",
-                )}
-                aria-hidden
-              />
-              {t("status.refresh")}
-            </Button>
-          }
           toolbar={
             <AccountsToolbar
               query={params}
               search={search}
+              count={
+                searchPending || list.isFetching
+                  ? t("status.loading")
+                  : filtered
+                    ? t("status.matchingCount", { count: total })
+                    : t("status.count", { count: total })
+              }
+              actions={
+                <Button
+                  variant="outline"
+                  className="h-10"
+                  disabled={list.isFetching || lockDialog.pending}
+                  onClick={() => void refresh()}
+                >
+                  <RefreshCw
+                    className={cn(
+                      "size-4",
+                      list.isFetching && "motion-safe:animate-spin",
+                    )}
+                    aria-hidden
+                  />
+                  {t("status.refresh")}
+                </Button>
+              }
               onSearchChange={changeSearch}
               disabled={lockDialog.pending}
               onChange={changeQuery}
@@ -123,7 +122,7 @@ export function AccountManagement() {
           {notice && (
             <div
               role="status"
-              className="space-y-3 rounded-xl border p-4 text-sm"
+              className="space-y-3 rounded-2xl p-4 text-sm bg-card shadow-card ring-1 ring-border/70"
             >
               <p>{notice}</p>
               {needsRefresh && (

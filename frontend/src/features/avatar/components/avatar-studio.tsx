@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import {
-  ArrowLeft,
   ArrowRight,
   Check,
   CircleAlert,
@@ -44,6 +43,7 @@ import type { Avatar, AvatarMetadata } from "../schemas/avatar-schema";
 import { AvatarDetailsForm } from "./avatar-details-form";
 import { AvaturnCreator } from "./avaturn-creator";
 import { StudioJourney, StudioPhotoGuide } from "./studio-journey";
+import { PageHeader } from "@/components/layout/page-header";
 
 export function AvatarStudio() {
   const user = useSessionUser();
@@ -260,76 +260,64 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
         focusMode && creatorOpen ? "max-w-none" : "max-w-6xl",
       )}
     >
-      <Button asChild variant="ghost" className="-ml-3 h-11 px-3">
-        <Link href={routes.avatarStudio}>
-          <ArrowLeft aria-hidden /> {t("header.back")}
-        </Link>
-      </Button>
-      <header className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-        <div className="space-y-3">
-          <p className="text-xs font-semibold tracking-widest text-brand-primary-ink uppercase">
-            {t("header.eyebrow")}
-          </p>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-tight">
-            {t("header.title")}
-          </h1>
-          <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
-            {t("header.intro")}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-3 rounded-xl border bg-card p-3 sm:min-w-64">
-          <span
-            aria-hidden
-            className="flex size-10 items-center justify-center rounded-lg bg-muted"
-          >
-            <UserRound className="size-5 text-muted-foreground" />
-          </span>
-          <div className="flex-1">
-            <p role="status" className="text-xs font-medium tabular-nums">
-              {capacity.isPending
-                ? t("header.slotsChecking")
-                : capacity.error
-                  ? t("header.slotsFailed")
-                  : capacity.data
-                    ? t("header.slotsUsed", {
-                        used: capacity.data.used,
-                        capacity: capacity.data.capacity,
-                      })
-                    : t("header.slotsUnavailable")}
-            </p>
-            {capacity.data && (
-              <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-                {t("header.slotsAvailable", {
-                  available: capacity.data.available,
-                })}
-              </p>
-            )}
-          </div>
-          <Button
-            className="size-11"
-            size="icon"
-            variant="ghost"
-            aria-label={t("header.refresh")}
-            title={t("header.refresh")}
-            disabled={capacity.isFetching}
-            onClick={() => void capacity.refetch()}
-          >
-            <RotateCcw
+      <PageHeader
+        back={{ href: routes.avatarStudio, label: t("header.back") }}
+        title={t("header.title")}
+        actions={
+          <div className="flex shrink-0 items-center gap-3 rounded-xl bg-muted p-3 sm:min-w-64">
+            <span
               aria-hidden
-              className={cn(
-                "size-4",
-                capacity.isFetching &&
-                  "animate-spin motion-reduce:animate-none",
+              className="flex size-10 items-center justify-center rounded-lg bg-muted"
+            >
+              <UserRound className="size-5 text-muted-foreground" />
+            </span>
+            <div className="flex-1">
+              <p role="status" className="text-xs font-medium tabular-nums">
+                {capacity.isPending
+                  ? t("header.slotsChecking")
+                  : capacity.error
+                    ? t("header.slotsFailed")
+                    : capacity.data
+                      ? t("header.slotsUsed", {
+                          used: capacity.data.used,
+                          capacity: capacity.data.capacity,
+                        })
+                      : t("header.slotsUnavailable")}
+              </p>
+              {capacity.data && (
+                <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                  {t("header.slotsAvailable", {
+                    available: capacity.data.available,
+                  })}
+                </p>
               )}
-            />
-          </Button>
-        </div>
-      </header>
+            </div>
+            <Button
+              className="size-11"
+              size="icon"
+              variant="ghost"
+              aria-label={t("header.refresh")}
+              title={t("header.refresh")}
+              disabled={capacity.isFetching}
+              onClick={() => void capacity.refetch()}
+            >
+              <RotateCcw
+                aria-hidden
+                className={cn(
+                  "size-4",
+                  capacity.isFetching &&
+                    "animate-spin motion-reduce:animate-none",
+                )}
+              />
+            </Button>
+          </div>
+        }
+      />
       <StudioJourney current={step} complete={stage === "success"} />
       {!url && (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-xl border bg-muted p-4 text-sm"
+          className="flex items-start gap-3 rounded-xl bg-muted p-4 text-sm"
         >
           <CircleAlert
             aria-hidden
@@ -342,7 +330,7 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
         !["processing", "success", "unknown"].includes(stage) && (
           <div
             role="alert"
-            className="flex items-start gap-3 rounded-xl border bg-muted p-4 text-sm"
+            className="flex items-start gap-3 rounded-xl bg-muted p-4 text-sm"
           >
             <CircleAlert
               aria-hidden
@@ -362,7 +350,7 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
       {error && (
         <div
           role="alert"
-          className="flex flex-col gap-3 rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm leading-relaxed sm:flex-row sm:items-start"
+          className="flex flex-col gap-3 rounded-xl bg-tone-rose-soft p-4 text-sm leading-relaxed sm:flex-row sm:items-start"
         >
           <CircleAlert
             aria-hidden
@@ -390,7 +378,7 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
               <h2
                 ref={stageHeading}
                 tabIndex={-1}
-                className="text-xl font-semibold break-words tracking-tight outline-none"
+                className="text-xl font-bold break-words outline-none"
               >
                 {t("creating.title", { name: metadata?.name ?? "" })}
               </h2>
@@ -442,11 +430,11 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
             <aside
               aria-label={t("creating.asideLabel")}
               className={cn(
-                "space-y-5 rounded-2xl border bg-card p-5",
+                "space-y-5 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5",
                 focusMode && "hidden",
               )}
             >
-              <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
+              <p className="text-xs font-medium text-muted-foreground">
                 {t("creating.asideTitle")}
               </p>
               <dl className="space-y-4">
@@ -468,7 +456,7 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
                 </div>
               </dl>
               <div className="space-y-2 border-t pt-5">
-                <h3 className="text-lg font-semibold">
+                <h3 className="text-lg font-bold">
                   {t("creating.beforeTitle")}
                 </h3>
                 <p className="text-xs leading-relaxed text-muted-foreground">
@@ -476,7 +464,7 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
                 </p>
               </div>
               <div className="space-y-2 border-t pt-5">
-                <h3 className="text-lg font-semibold">
+                <h3 className="text-lg font-bold">
                   {t("creating.finalTitle")}
                 </h3>
                 <p className="text-xs leading-relaxed text-muted-foreground">
@@ -489,7 +477,7 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
       ) : stage === "processing" ? (
         <div
           role="status"
-          className="flex min-h-96 flex-col items-center justify-center rounded-2xl border bg-card px-6 py-12 text-center animate-in fade-in duration-(--duration-slow) motion-reduce:animate-none"
+          className="flex min-h-96 flex-col items-center justify-center rounded-2xl bg-card shadow-card ring-1 ring-border/70 px-6 py-12 text-center animate-in fade-in duration-(--duration-slow) motion-reduce:animate-none"
         >
           <span className="mb-6 flex size-20 items-center justify-center rounded-3xl border bg-muted">
             <LoaderCircle
@@ -497,13 +485,13 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
               aria-hidden
             />
           </span>
-          <p className="mb-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">
+          <p className="mb-2 text-xs font-medium text-muted-foreground">
             {t("processing.step")}
           </p>
           <h2
             ref={stageHeading}
             tabIndex={-1}
-            className="t-shimmer text-2xl font-semibold tracking-tight outline-none"
+            className="t-shimmer text-2xl font-bold outline-none"
             data-text={t("processing.title")}
             aria-label={t("processing.title")}
           >
@@ -519,7 +507,7 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
           </p>
         </div>
       ) : stage === "success" && saved ? (
-        <div className="rounded-2xl border bg-card p-6 sm:p-10 animate-in fade-in slide-in-from-bottom-2 duration-(--duration-slow) motion-reduce:animate-none">
+        <div className="rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-6 sm:p-10 animate-in fade-in slide-in-from-bottom-2 duration-(--duration-slow) motion-reduce:animate-none">
           <div role="status" className="space-y-4">
             <span
               aria-hidden
@@ -527,13 +515,13 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
             >
               <Check className="size-6 text-rolecue-brand animate-in zoom-in duration-(--duration-slow) motion-reduce:animate-none" />
             </span>
-            <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
+            <p className="text-xs font-medium text-muted-foreground">
               {t("success.eyebrow")}
             </p>
             <h2
               ref={stageHeading}
               tabIndex={-1}
-              className="text-2xl font-semibold break-words tracking-tight outline-none"
+              className="text-2xl font-bold break-words outline-none"
             >
               {t("success.title", { name: saved.name })}
             </h2>
@@ -571,11 +559,11 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
           </div>
         </div>
       ) : stage === "unknown" ? (
-        <div className="space-y-3 rounded-2xl border bg-card p-6 sm:p-8">
+        <div className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-6 sm:p-8">
           <h2
             ref={stageHeading}
             tabIndex={-1}
-            className="text-xl font-semibold outline-none"
+            className="text-xl font-bold outline-none"
           >
             {t("unknown.title")}
           </h2>
@@ -590,7 +578,7 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
         </div>
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          <div className="rounded-2xl border bg-card p-6 sm:p-8">
+          <div className="rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-6 sm:p-8">
             <AvatarDetailsForm
               initialValues={metadata ?? undefined}
               serverError={detailsError}

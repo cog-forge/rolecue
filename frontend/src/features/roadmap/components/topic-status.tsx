@@ -40,7 +40,7 @@ export function TopicScore({
   const t = useTranslations("candidate.roadmap");
   const fmt = useFormatters();
   return (
-    <div className="space-y-1 text-sm">
+    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
       <p className="font-medium tabular-nums">
         {item.score === null
           ? t("notEvaluated")

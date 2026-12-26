@@ -7,7 +7,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   adminBillingKeys,
   exportBillingCSV,
@@ -210,7 +210,7 @@ export function AdminBillingView() {
       />
 
       {/* Filter & Export Toolbar */}
-      <section className="space-y-4 rounded-xl border bg-card p-4">
+      <section className="space-y-4">
         <TransactionToolbar
           tab={tab}
           onTabChange={(nextTab) => {
@@ -250,6 +250,8 @@ export function AdminBillingView() {
           }}
           timeWindowError={timeWindow.error}
           onReset={handleReset}
+          filtered={hasActiveFilters}
+          total={transactionsQuery.data?.total ?? null}
         />
 
         {/* Error State */}

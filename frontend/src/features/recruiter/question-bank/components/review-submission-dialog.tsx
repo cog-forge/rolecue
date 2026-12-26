@@ -117,7 +117,7 @@ export function ReviewSubmissionDialog({
           {/* On a short screen the details scroll, so the agreement and the buttons stay in view. */}
           <div className="-mx-1 max-h-[max(9rem,calc(100dvh-31rem))] space-y-3 overflow-y-auto px-1 pb-1">
             {posting ? (
-              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-xl border bg-muted/30 p-3.5">
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-xl bg-muted p-3.5">
                 {summary.map(([label, value]) => (
                   <div key={label} className="contents">
                     <dt className="text-muted-foreground">{label}</dt>

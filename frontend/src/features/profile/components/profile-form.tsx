@@ -20,13 +20,7 @@ import {
   ProfilePhotoField,
   type ProfilePhotoDraft,
 } from "./profile-photo-field";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   createProfileFormSchema,
   normalizeHttpsProfileUrlInput,
@@ -36,6 +30,7 @@ import {
   type ProfilePatch,
   type ProfileValues,
 } from "../schemas/profile-schema";
+import { IconTile } from "@/components/ui/icon-tile";
 
 function ProfileField({
   id,
@@ -193,20 +188,18 @@ export function ProfileForm({
       aria-label={t("form.label")}
       noValidate
       onSubmit={submit}
-      className="min-w-0 space-y-6"
+      className="min-w-0 space-y-4"
     >
-      <Card className="gap-5 py-6">
+      <Card className="gap-4 py-5">
         <CardHeader className="px-6">
-          <div className="mb-1 flex items-center gap-2 text-muted-foreground">
-            <UserRound className="size-4" aria-hidden />
-            <span className="text-xs font-semibold tracking-wider uppercase">
-              {t("form.personal")}
-            </span>
-          </div>
           <CardTitle>
-            <h2 className="text-lg font-semibold">{t("form.personalTitle")}</h2>
+            <span className="flex items-center gap-2.5">
+              <IconTile icon={UserRound} tone="sky" />
+              <h2 className="text-xl leading-tight font-bold">
+                {t("form.personalTitle")}
+              </h2>
+            </span>
           </CardTitle>
-          <CardDescription>{t("form.personalDescription")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5 px-6">
           <ProfileField
@@ -228,22 +221,18 @@ export function ProfileForm({
         </CardContent>
       </Card>
       {profile.role === "recruiter" && (
-        <Card className="gap-5 py-6">
+        <Card className="gap-4 py-5">
           <CardHeader className="px-6">
-            <div className="mb-1 flex items-center gap-2 text-muted-foreground">
-              <Building2 className="size-4" aria-hidden />
-              <span className="text-xs font-semibold tracking-wider uppercase">
-                {t("form.company")}
-              </span>
-            </div>
             <CardTitle>
-              <h2 className="text-lg font-semibold">
-                {t("form.companyTitle")}
-              </h2>
+              <span className="flex items-center gap-2.5">
+                <IconTile icon={Building2} tone="lilac" />
+                <h2 className="text-xl leading-tight font-bold">
+                  {t("form.companyTitle")}
+                </h2>
+              </span>
             </CardTitle>
-            <CardDescription>{t("form.companyDescription")}</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-5 px-6">
+          <CardContent className="grid items-start gap-4 px-6 lg:grid-cols-2">
             <ProfileField
               id="profile-company"
               label={t("form.companyName")}
@@ -280,7 +269,7 @@ export function ProfileForm({
       {error && !serverFieldsShown && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm text-destructive"
+          className="flex items-start gap-2.5 rounded-xl bg-tone-rose-soft p-4 text-sm text-destructive"
         >
           <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
           <span>{error}</span>
@@ -302,9 +291,7 @@ export function ProfileForm({
             ? t("form.saving")
             : dirty
               ? t("form.unsaved")
-              : saved
-                ? t("form.saved")
-                : t("form.idle")}
+              : saved && t("form.saved")}
         </p>
         <div className="flex shrink-0 gap-2">
           <Button

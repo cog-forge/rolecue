@@ -4,7 +4,7 @@ import { ErrorState } from "@/components/ui/error-state";
 
 import { useCallback, useEffect } from "react";
 import { isAxiosError } from "axios";
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, UserRound } from "lucide-react";
 import {
   useQuery,
   useMutation,
@@ -22,6 +22,8 @@ import { ProfileForm } from "./profile-form";
 import { ProfileSummary } from "./profile-summary";
 import { apiErrorMessage } from "@/lib/i18n/api-errors";
 import { useTranslations } from "next-intl";
+import { PageHeader } from "@/components/layout/page-header";
+import { subjectTone } from "@/lib/tone";
 
 function denied(error: unknown) {
   return (
@@ -86,21 +88,15 @@ export function ProfileOverview() {
     saveError = apiErrorMessage(errorsT, mutation.error, t("saveFailed"));
   }
   return (
-    <section className="mx-auto w-full max-w-5xl space-y-8">
-      <header className="space-y-2">
-        <p className="text-xs font-semibold tracking-[0.14em] text-brand-primary-ink uppercase">
-          {t("header.eyebrow")}
-        </p>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-tight">
-          {t("header.title")}
-        </h1>
-        <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
-          {t("header.description")}
-        </p>
-        {user.role !== "admin" && <QuotaDialog />}
-      </header>
+    <section className="w-full space-y-8">
+      <PageHeader
+        icon={UserRound}
+        tone={subjectTone.people}
+        title={t("header.title")}
+        actions={user.role !== "admin" && <QuotaDialog />}
+      />
       {accessDenied ? (
-        <div className="space-y-4 rounded-xl border border-destructive/25 bg-destructive/5 p-6">
+        <div className="space-y-4 rounded-xl bg-tone-rose-soft p-6">
           <div className="flex items-start gap-3">
             <CircleAlert
               aria-hidden
@@ -148,7 +144,7 @@ export function ProfileOverview() {
             {query.error && (
               <div
                 role="alert"
-                className="flex flex-wrap items-center gap-2 rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm text-destructive"
+                className="flex flex-wrap items-center gap-2 rounded-xl bg-tone-rose-soft p-4 text-sm text-destructive"
               >
                 <CircleAlert aria-hidden className="size-4 shrink-0" />
                 <span>{t("refreshFailed")}</span>

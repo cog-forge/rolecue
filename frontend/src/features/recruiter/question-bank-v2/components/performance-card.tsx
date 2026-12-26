@@ -20,18 +20,18 @@ export function PerformanceCard({ item }: { item: WorkItem }) {
   const p = q.data;
   const stat = (label: string, value: string) => (
     <div className="rounded-lg bg-muted/50 px-3 py-2">
-      <div className="text-lg font-semibold tabular-nums">{value}</div>
+      <div className="text-xl font-heading font-bold tabular-nums">{value}</div>
       <div className="text-xs text-muted-foreground">{label}</div>
     </div>
   );
   return (
     <section
-      className="space-y-2 rounded-xl border p-3"
+      className="space-y-2 rounded-xl p-3 bg-muted"
       aria-labelledby="qb-perf-h"
     >
       <h3
         id="qb-perf-h"
-        className="flex items-center gap-1.5 text-sm font-semibold"
+        className="flex items-center gap-1.5 text-sm font-bold"
       >
         <BarChart3 className="size-4 text-brand-primary-ink" aria-hidden />
         {t("title")}

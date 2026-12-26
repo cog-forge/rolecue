@@ -54,7 +54,7 @@ export function RecruitmentEnvironment({
   return (
     <div className="space-y-4">
       <SetupBlockers blockers={view.blockers} target={target} params={{}} />
-      <section className="rounded-xl border bg-card p-5 sm:p-6">
+      <section className="rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5 sm:p-6">
         <EnvironmentPicker value={view.environment} onChange={choose} />
         <SaveStatus
           state={state}

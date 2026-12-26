@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import {
   ALL_TIME,
   billingPresets,
@@ -116,7 +117,11 @@ export function TimeWindowFilter({
         }}
       >
         <SelectTrigger
-          className="h-9 w-full text-xs sm:w-[160px]"
+          className={cn(
+            "h-11 w-full rounded-full bg-card px-4 text-sm font-medium shadow-none data-[size=default]:h-11 sm:w-44",
+            value.preset !== "all" &&
+              "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground",
+          )}
           aria-label={t("label")}
         >
           <SelectValue />
@@ -151,7 +156,7 @@ export function TimeWindowFilter({
               }
               aria-invalid={Boolean(error)}
               aria-describedby={error ? errorId : undefined}
-              className="h-9 text-xs"
+              className="h-11 rounded-full bg-card px-4 text-sm shadow-none"
             />
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-none">
@@ -171,7 +176,7 @@ export function TimeWindowFilter({
               }
               aria-invalid={Boolean(error)}
               aria-describedby={error ? errorId : undefined}
-              className="h-9 text-xs"
+              className="h-11 rounded-full bg-card px-4 text-sm shadow-none"
             />
           </div>
         </>

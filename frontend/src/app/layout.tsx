@@ -35,6 +35,15 @@ const plusJakartaSans = localFont({
   display: "swap",
 });
 
+// Round display face for workspace headings and scores, subset to Latin and Vietnamese.
+const baloo = localFont({
+  src: "../assets/fonts/baloo-2/baloo-2-variable.woff2",
+  variable: "--font-baloo",
+  weight: "400 800",
+  style: "normal",
+  display: "swap",
+});
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("public.metadata");
   return {
@@ -73,7 +82,7 @@ export default async function RootLayout({
         />
       </head>
       <body
-        className={`${albertSans.variable} ${plusJakartaSans.variable} min-h-screen bg-background font-sans text-foreground antialiased`}
+        className={`${albertSans.variable} ${plusJakartaSans.variable} ${baloo.variable} min-h-screen bg-background font-sans text-foreground antialiased`}
       >
         <NextIntlClientProvider>
           <AppProviders>{children}</AppProviders>

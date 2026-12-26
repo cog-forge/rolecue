@@ -12,7 +12,7 @@ import { PasswordVisibilityIcon } from "@/components/icons/password-visibility-i
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { useShakeInvalidFields } from "../hooks/use-shake-invalid-fields";
 import {
   createRegisterSchema,
@@ -105,7 +105,7 @@ export function RegisterForm() {
 
   if (submittedEmail) {
     return (
-      <section className="w-full text-center motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200">
+      <section className="w-full text-center motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-(--duration-fast)">
         <RoleCueMark className="mx-auto size-28 object-contain" priority />
         <div
           className="mx-auto mt-3 flex size-11 items-center justify-center rounded-xl bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)"
@@ -113,7 +113,7 @@ export function RegisterForm() {
         >
           <MailCheck className="size-5" />
         </div>
-        <h1 className="mt-3 text-2xl font-semibold tracking-tight text-foreground">
+        <h1 className="mt-3 text-3xl leading-tight font-extrabold text-foreground">
           {t("checkEmail")}
         </h1>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
@@ -141,7 +141,7 @@ export function RegisterForm() {
           onClick={resend}
           disabled={isResending}
           aria-busy={isResending}
-          className="mt-5 h-11 w-full rounded-xl sm:h-12"
+          className="mt-5 h-11 w-full sm:h-12"
         >
           {isResending && <LoaderCircle className="animate-spin" aria-hidden />}
           {isResending ? t("sending") : t("resend")}
@@ -163,12 +163,9 @@ export function RegisterForm() {
     <div className="w-full">
       <header className="mb-6 text-center">
         <RoleCueMark className="mx-auto size-28 object-contain" priority />
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
+        <h1 className="mt-2 text-3xl leading-tight font-extrabold text-foreground">
           {t("heading")}
         </h1>
-        <p className="mt-1.5 text-sm text-muted-foreground">
-          {t("description")}
-        </p>
       </header>
       <form
         ref={formRef}
@@ -285,7 +282,7 @@ export function RegisterForm() {
         {message && (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/5 p-3 text-sm text-destructive"
+            className="flex items-start gap-2.5 rounded-xl bg-tone-rose-soft p-3 text-sm text-destructive"
           >
             <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
             <p>{message}</p>
@@ -295,7 +292,7 @@ export function RegisterForm() {
           type="submit"
           disabled={isSubmitting}
           aria-busy={isSubmitting}
-          className="h-11 w-full rounded-xl sm:h-12"
+          className="h-11 w-full sm:h-12"
         >
           {isSubmitting && (
             <LoaderCircle className="animate-spin" aria-hidden />
@@ -351,7 +348,7 @@ function Field({
     <div className={`t-input-wrap space-y-1.5 ${error ? "is-error" : ""}`}>
       <label
         htmlFor={id}
-        className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+        className="block text-xs font-semibold text-muted-foreground"
       >
         {label}
       </label>

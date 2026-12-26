@@ -18679,6 +18679,10 @@ const docTemplate = `{
                 "location": {
                     "type": "string"
                 },
+                "posted_by": {
+                    "description": "PostedBy is the display name of the Recruiter who posted it, so a Candidate can see who is hiring.",
+                    "type": "string"
+                },
                 "published_at": {
                     "type": "string"
                 },

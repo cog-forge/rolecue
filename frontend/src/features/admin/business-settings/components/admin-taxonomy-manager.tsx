@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   Check,
   ChevronRight,
@@ -188,7 +188,7 @@ export function AdminTaxonomyManager() {
     createMut.isPending || updateMut.isPending || deleteMut.isPending;
 
   return (
-    <section className="mx-auto w-full max-w-4xl space-y-6">
+    <section className="w-full space-y-6">
       <PageHeader
         title={t("title")}
         description={t("description", { maxDepth: MAX_DEPTH })}
@@ -202,7 +202,7 @@ export function AdminTaxonomyManager() {
 
         <TabsContent value="topics" className="space-y-4">
           <form
-            className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3.5"
+            className="flex flex-wrap items-center gap-2 rounded-xl bg-muted p-3.5"
             onSubmit={(e) => {
               e.preventDefault();
               const name = newRootName.trim();
@@ -268,7 +268,7 @@ export function AdminTaxonomyManager() {
               {roots.map((root) => (
                 <div
                   key={root.topic.id}
-                  className="overflow-hidden rounded-xl border bg-card"
+                  className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70"
                 >
                   <TopicTreeNode
                     node={root}
@@ -428,7 +428,7 @@ function TopicTreeNode({
       {hasChildren ? (
         <ChevronRight
           className={cn(
-            "size-4 shrink-0 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none",
+            "size-4 shrink-0 text-muted-foreground transition-transform duration-(--duration-quick) motion-reduce:transition-none",
             isOpen && "rotate-90 text-foreground",
           )}
           aria-hidden="true"
@@ -465,7 +465,7 @@ function TopicTreeNode({
       {topic.question_count > 0 && (
         <Badge
           variant="secondary"
-          className="h-5 rounded-full px-2 text-[11px] font-medium tabular-nums"
+          className="h-5 rounded-full px-2 text-xs font-medium tabular-nums"
         >
           {t("questionCount", { count: topic.question_count })}
         </Badge>

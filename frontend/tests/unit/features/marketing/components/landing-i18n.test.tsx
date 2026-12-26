@@ -1,12 +1,10 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { expect, it, vi } from "vitest";
-import { FaqSection } from "@/features/marketing/components/faq-section";
 import { RoleCueLanding } from "@/features/marketing/components/rolecue-landing";
-import { WorkWheelSection } from "@/features/marketing/components/work-wheel-section";
 
-// The FAQ quotes the live practice price; these tests are about the copy, so the price read is fixed.
 vi.mock("@/lib/pricing/use-public-prices", () => ({
+  usePublicPrices: () => ({ practice_coins: 5 }),
   usePriceCopyValues: () => ({ practice: 5, interviewSlot: 1, avatarSlot: 1 }),
 }));
 
@@ -20,113 +18,73 @@ vi.mock("@/lib/auth/client", () => ({
   authClient: { useSession: () => ({ data: null, isPending: false }) },
 }));
 
-it("renders the landing hero, navigation and footer in Vietnamese", () => {
-  renderWithIntl(<RoleCueLanding />, { locale: "vi" });
+const headings = {
+  en: [
+    "How a practice session works",
+    "Then the door opens",
+    "Change the room, change the mood",
+    "Three candidates, one question",
+    "One ticket, four sessions",
+    "Ask Cue before you start",
+    "The room is open",
+  ],
+  vi: [
+    "Một buổi luyện diễn ra thế nào",
+    "Rồi cánh cửa mở",
+    "Đổi phòng, đổi cả không khí",
+    "Ba ứng viên, cùng một câu hỏi",
+    "Một vé, bốn buổi luyện",
+    "Hỏi Cue trước khi bắt đầu",
+    "Phòng đang mở",
+  ],
+} as const;
 
+it.each(["en", "vi"] as const)("tells the same story in %s", (locale) => {
+  renderWithIntl(<RoleCueLanding />, { locale });
+  expect(
+    screen
+      .getAllByRole("heading", { level: 2 })
+      .map((heading) => heading.textContent),
+  ).toEqual(headings[locale]);
+});
+
+it("greets in Vietnamese and leads to a practice session", () => {
+  renderWithIntl(<RoleCueLanding />, { locale: "vi" });
   expect(
     screen.getByRole("heading", { level: 1, name: "Sẵn sàng bước vào." }),
   ).toBeInTheDocument();
-  const cta = screen.getByRole("link", { name: "Bắt đầu ngay" });
-  expect(cta).toHaveAttribute("href", "/interviews/new/job-description");
-  expect(
-    screen.getByText("Luyện đúng vị trí trước khi bước vào phòng."),
-  ).toBeInTheDocument();
-  expect(screen.getByText("Luyện phỏng vấn như thật")).toBeInTheDocument();
-  expect(screen.getByText("THEO VỊ TRÍ")).toBeInTheDocument();
-  expect(screen.getByRole("region", { name: "Phần đầu trang RoleCue" }));
-
-  const nav = screen.getByRole("navigation", { name: "Điều hướng chính" });
-  expect(within(nav).getByRole("link", { name: "Tính năng" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Bắt đầu ngay" })).toHaveAttribute(
     "href",
-    "#about",
+    "/interviews/new/job-description",
   );
-  expect(
-    screen.getByRole("button", { name: "Mở điều hướng" }),
-  ).toBeInTheDocument();
-
-  // The feature carousel, closing invitation and its accessible names.
-  expect(
-    screen.getByRole("heading", {
-      name: /Phòng luyện tập.*vị trí sắp tới\./,
-    }),
-  ).toBeInTheDocument();
-  expect(
-    screen.getByRole("tab", { name: /Bối cảnh từ JD/ }),
-  ).toBeInTheDocument();
-  expect(
-    screen.getByRole("button", { name: "Tính năng tiếp theo" }),
-  ).toBeInTheDocument();
-  expect(
-    screen
-      .getAllByRole("link", { name: "Bắt đầu" })
-      .find((link) => link.getAttribute("href") === "/register"),
-  ).toHaveAttribute("href", "/register");
-  expect(
-    screen.getByRole("img", {
-      name: "Một ứng viên xem bản mô tả vị trí mục tiêu bên chiếc bàn làm việc xanh dịu, đủ ánh sáng",
-    }),
-  ).toBeInTheDocument();
+  const nav = screen.getByRole("navigation", { name: "Điều hướng chính" });
+  expect(within(nav).getByRole("link", { name: "Cách luyện" })).toHaveAttribute(
+    "href",
+    "#how",
+  );
 });
 
-it("keeps the English landing copy unchanged", () => {
+it("shows the app in the language of the page", () => {
+  const { container } = renderWithIntl(<RoleCueLanding />, { locale: "vi" });
+  const pictures = [...container.querySelectorAll("img")].map((image) =>
+    decodeURIComponent(image.src),
+  );
+  expect(pictures.some((src) => src.includes("/landing/vi/role.webp"))).toBe(
+    true,
+  );
+  expect(pictures.some((src) => src.includes("/landing/en/"))).toBe(false);
+});
+
+it("keeps the interview in English and explains it in Vietnamese only", () => {
+  const { unmount } = renderWithIntl(<RoleCueLanding />, { locale: "vi" });
+  const question =
+    "Transactions start to hang under heavy load. How would you fix it?";
+  const meaning = "Giao dịch bị kẹt khi tải cao, bạn sửa thế nào?";
+  expect(screen.getByText(question)).toHaveAttribute("lang", "en");
+  expect(screen.getByText(meaning)).toBeInTheDocument();
+  unmount();
+
   renderWithIntl(<RoleCueLanding />);
-
-  expect(
-    screen.getByRole("heading", { level: 1, name: "Walk in ready." }),
-  ).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Get started" })).toBeInTheDocument();
-  expect(
-    screen.getByRole("heading", {
-      name: /Your next interview\s*starts here\./,
-    }),
-  ).toBeInTheDocument();
-  expect(screen.getByRole("tab", { name: /Voice-first conversations/ }));
-});
-
-it("renders the practice loop in Vietnamese", () => {
-  const width = vi
-    .spyOn(HTMLElement.prototype, "clientWidth", "get")
-    .mockReturnValue(1440);
-  const height = vi
-    .spyOn(HTMLElement.prototype, "clientHeight", "get")
-    .mockReturnValue(684);
-  try {
-    renderWithIntl(<WorkWheelSection />, { locale: "vi" });
-    expect(
-      screen.getByRole("heading", {
-        name: "Nhìn gần hơn vào vòng luyện tập của RoleCue.",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("listbox", { name: "Vòng luyện tập" }),
-    ).toBeInTheDocument();
-    const choice = screen.getByRole("button", {
-      name: "Xem: Thiết lập buổi luyện tập",
-    });
-    fireEvent.click(choice);
-    expect(
-      screen.getByRole("list", { name: "Chọn một khoảnh khắc luyện tập" }),
-    ).toBeInTheDocument();
-  } finally {
-    width.mockRestore();
-    height.mockRestore();
-  }
-});
-
-it("renders the FAQ in Vietnamese and opens an answer", async () => {
-  renderWithIntl(<FaqSection />, { locale: "vi" });
-
-  expect(
-    screen.getByRole("heading", { name: "Vài điều nên biết." }),
-  ).toBeInTheDocument();
-  expect(screen.getByText("RoleCue dành cho ai?")).toBeInTheDocument();
-  const question = screen.getByRole("button", {
-    name: /Tôi có thể bắt đầu miễn phí không\?/,
-  });
-  fireEvent.click(question);
-  await waitFor(() =>
-    expect(
-      screen.getByText(/Bắt đầu một buổi luyện tập tốn 5 xu/),
-    ).toBeVisible(),
-  );
+  expect(screen.getByText(question)).toBeInTheDocument();
+  expect(screen.queryByText(meaning)).toBeNull();
 });

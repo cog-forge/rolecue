@@ -147,7 +147,7 @@ function Rule({ rule }: { rule: PolicyRule }) {
           <div className="mt-4 flex max-w-2xl items-start gap-3 rounded-lg border border-(--rolecue-border) bg-(--rolecue-surface) p-4 text-base leading-7 text-(--rolecue-ink-muted)">
             <CircleCheck
               aria-hidden
-              className="mt-1.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+              className="mt-1.5 size-4 shrink-0 text-tone-mint"
             />
             <p>
               <strong className="font-semibold text-(--rolecue-ink)">

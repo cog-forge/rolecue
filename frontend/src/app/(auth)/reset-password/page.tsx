@@ -13,7 +13,7 @@ export default async function ResetPasswordPage({
 }: PageProps<"/reset-password">) {
   const { token } = await searchParams;
   return (
-    <LoginView>
+    <LoginView scene="recover">
       <ResetPasswordForm
         token={typeof token === "string" ? token : undefined}
       />

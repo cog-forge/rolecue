@@ -83,7 +83,7 @@ function PriceForm() {
         }
       })}
     >
-      <h3 className="font-semibold">Add a price version</h3>
+      <h3 className="font-bold">Add a price version</h3>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <SettingField
           label="Provider"
@@ -132,7 +132,7 @@ function PriceForm() {
         />
       </div>
       {preview !== null && (
-        <p className="rounded-lg border bg-muted/30 p-3 text-sm">
+        <p className="rounded-xl bg-muted p-3 text-sm">
           Cost of {measure}{" "}
           <strong className="ml-1">
             <Money usd={preview} />
@@ -274,7 +274,7 @@ export function PriceSettings() {
       <CardContent className="space-y-6">
         <PriceForm />
         <section className="space-y-2 border-t pt-4">
-          <h3 className="font-semibold">Price versions</h3>
+          <h3 className="font-bold">Price versions</h3>
           <SettingsData query={prices} label="price versions">
             {(records) => (
               <CostTable

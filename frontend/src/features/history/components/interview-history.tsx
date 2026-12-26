@@ -21,7 +21,6 @@ import {
   CircleAlert,
   Clock,
   GraduationCap,
-  History,
   Inbox,
   LoaderCircle,
   Play,
@@ -37,6 +36,7 @@ import {
   PanelPagination,
   PanelTable,
 } from "@/components/data-table/data-panel";
+import { FilterBar } from "@/components/data-table/filter-bar";
 import { FilterChips } from "@/components/data-table/panel-controls";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
@@ -76,27 +76,18 @@ export function InterviewHistory() {
   }, [cache, denied]);
 
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-6">
-      <div className="space-y-1.5">
-        <p className="text-xs font-semibold tracking-[0.12em] text-brand-primary-ink uppercase">
-          {t("eyebrow")}
-        </p>
-        <PageHeader
-          title={t("heading")}
-          description={t("description")}
-          actions={
-            <Button
-              asChild
-              className="h-10 cursor-pointer gap-2 rounded-md font-medium"
-            >
-              <Link href={routes.interviews.root}>
-                <Play className="size-4" aria-hidden="true" />
-                {t("startPractice")}
-              </Link>
-            </Button>
-          }
-        />
-      </div>
+    <section className="w-full space-y-6">
+      <PageHeader
+        title={t("heading")}
+        actions={
+          <Button asChild className="h-10 cursor-pointer gap-2 font-medium">
+            <Link href={routes.interviews.root}>
+              <Play className="size-4" aria-hidden="true" />
+              {t("startPractice")}
+            </Link>
+          </Button>
+        }
+      />
 
       {denied ? (
         <ErrorState
@@ -145,20 +136,24 @@ function HistoryPanel({
   const empty = !loading && items.length === 0 && page === 1;
   return (
     <DataPanel
-      icon={History}
-      summary={loading ? t("loading") : t("summary", { total })}
       toolbar={
-        <FilterChips<HistoryTypeFilter>
+        <FilterBar
           label={t("filter")}
-          value={current}
-          disabled={loading}
-          onChange={(type) =>
-            go({ type: type === "all" ? undefined : type, page: 1 })
+          count={loading ? null : t("summary", { total })}
+          segments={
+            <FilterChips<HistoryTypeFilter>
+              label={t("filter")}
+              value={current}
+              disabled={loading}
+              onChange={(type) =>
+                go({ type: type === "all" ? undefined : type, page: 1 })
+              }
+              options={historyTypeFilters.map((type) => ({
+                id: type,
+                label: t(`types.${type}`),
+              }))}
+            />
           }
-          options={historyTypeFilters.map((type) => ({
-            id: type,
-            label: t(`types.${type}`),
-          }))}
         />
       }
       footer={
@@ -177,7 +172,12 @@ function HistoryPanel({
       {loading ? (
         <TableSkeleton columns={5} label={t("loading")} />
       ) : pastEnd ? (
-        <EmptyState variant="plain" title={t("pastEnd")} description="">
+        <EmptyState
+          variant="plain"
+          cue="think"
+          title={t("pastEnd")}
+          description=""
+        >
           <ArrowButton
             variant="outline"
             className="mt-4"
@@ -189,6 +189,7 @@ function HistoryPanel({
         <EmptyState
           variant="plain"
           icons={[Inbox]}
+          cue="hello"
           title={
             filters.type === "practice"
               ? t("emptyPractice")
@@ -252,7 +253,7 @@ function HistoryTable({ items }: { items: HistoryItem[] }) {
     {
       id: "started",
       header: t("columns.started"),
-      className: "text-xs text-muted-foreground tabular-nums",
+      className: "text-muted-foreground tabular-nums",
       cell: (item) => (
         <time dateTime={item.started_at}>
           {formatInterviewTime(item.started_at, fmt)}
@@ -304,20 +305,18 @@ function HistoryTable({ items }: { items: HistoryItem[] }) {
       cell: (item) => (
         <div className="flex flex-wrap items-center gap-x-4">
           {item.status === "in_progress" && (
-            <Link
-              href={routes.interviews.room(item.id)}
-              className="inline-flex min-h-11 cursor-pointer items-center rounded-sm text-sm font-medium text-brand-primary-ink underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {t("continue")}
-            </Link>
+            <Button asChild size="sm">
+              <Link href={routes.interviews.room(item.id)}>
+                {t("continue")}
+              </Link>
+            </Button>
           )}
           {item.application_id ? (
-            <Link
-              href={routes.application(item.application_id)}
-              className="inline-flex min-h-11 cursor-pointer items-center rounded-sm text-sm font-medium text-brand-primary-ink underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {t("application")}
-            </Link>
+            <Button asChild variant="outline" size="sm">
+              <Link href={routes.application(item.application_id)}>
+                {t("application")}
+              </Link>
+            </Button>
           ) : null}
         </div>
       ),
@@ -332,6 +331,7 @@ function HistoryTable({ items }: { items: HistoryItem[] }) {
       rowActionLabel={t("columns.open")}
       rowAction={(item) => (
         <Link
+          data-row-link
           href={routes.reports.detail(item.id)}
           aria-label={t("openReport", { title: titleOf(item) ?? "" })}
           title={t("openReport", { title: titleOf(item) ?? "" })}
@@ -369,7 +369,7 @@ function HistoryStatusBadge({ status }: { status: HistoryItem["status"] }) {
     return (
       <Badge
         variant="outline"
-        className="h-6 gap-1.5 border-primary/25 bg-primary/10 px-2.5 text-brand-primary-ink"
+        className="h-6 gap-1.5 border-transparent bg-brand-secondary px-2.5 text-brand-secondary-foreground"
       >
         <LoaderCircle
           className="size-3.5 shrink-0 motion-safe:animate-spin"

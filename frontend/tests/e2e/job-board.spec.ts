@@ -174,7 +174,8 @@ test("on a phone a candidate searches the board, opens a posting and comes back 
 
   const search = page.getByRole("search", { name: "Search open job postings" });
   await search.getByLabel("Job title").fill("go");
-  await search.getByRole("button", { name: "Search" }).click();
+  // Enter searches at once and leaves a step in the history; typing alone only updates the list.
+  await search.getByLabel("Job title").press("Enter");
   await expect(page).toHaveURL(/\/jobs\?q=go$/);
   await expect(page.getByRole("link", { name: "React Developer" })).toHaveCount(
     0,
@@ -244,7 +245,8 @@ test("browser Back and Forward move between searches", async ({ page }) => {
   ).toBeVisible();
   const search = page.getByRole("search", { name: "Search open job postings" });
   await search.getByLabel("Job title").fill("go");
-  await search.getByRole("button", { name: "Search" }).click();
+  // Enter searches at once and leaves a step in the history; typing alone only updates the list.
+  await search.getByLabel("Job title").press("Enter");
   await expect(page.getByRole("link", { name: "React Developer" })).toHaveCount(
     0,
   );
@@ -334,7 +336,7 @@ test("in Vietnamese the board and posting speak Vietnamese while posting data st
     name: "Tìm tin tuyển dụng đang mở",
   });
   await expect(search.getByLabel("Việc làm, công ty, kỹ năng")).toBeVisible();
-  await expect(search.getByRole("button", { name: "Tìm kiếm" })).toBeVisible();
+  await expect(search.getByRole("combobox", { name: "Sắp xếp" })).toBeVisible();
   await expect(
     page.getByRole("link", { name: "React Developer" }),
   ).toBeVisible();

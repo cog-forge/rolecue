@@ -17,9 +17,7 @@ describe("security summary", () => {
       name: "Security summary",
     });
     expect(summary).toHaveTextContent("Two-factorOffRecommended");
-    expect(summary).toHaveTextContent(
-      "Signed in3 sessionsThis browser and 2 more",
-    );
+    expect(summary).toHaveTextContent("Signed in3 sessions");
     expect(screen.getByRole("link", { name: /Two-factor/ })).toHaveAttribute(
       "href",
       "#two-factor-settings",

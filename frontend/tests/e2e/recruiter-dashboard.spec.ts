@@ -174,7 +174,7 @@ test("the dashboard lists what needs the recruiter and links to where to do it",
     ),
   ).toBe(true);
 
-  await list.getByRole("link", { name: "Fund & publish" }).click();
+  await list.getByRole("link", { name: /Fund & publish/ }).click();
   await expect(page).toHaveURL(/\/recruiter\/job-postings\?status=approved/);
   await expect(page.getByRole("combobox", { name: "Status" })).toHaveText(
     "Needs funding",
@@ -219,7 +219,7 @@ test("a CV row opens the review inbox on the awaiting-review filter", async ({
 }) => {
   await mockDashboard(page, { pending: 2 });
   await page.goto("/recruiter/dashboard");
-  await page.getByRole("link", { name: "Review CVs" }).click();
+  await page.getByRole("link", { name: /Review CVs/ }).click();
   await expect(page).toHaveURL(/\/recruiter\/applications\?status=pending/);
 });
 
@@ -241,7 +241,7 @@ test("the recruiter workspace opens on the dashboard at 390px without horizontal
   await mockDashboard(page, { pending: 12, drafts: 1, unfunded: 2 });
   await page.goto("/recruiter");
   await expect(page).toHaveURL(/\/recruiter\/dashboard/);
-  await expect(page.getByRole("link", { name: "Review CVs" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Review CVs/ })).toBeVisible();
   const overflow = await page.evaluate(
     () =>
       document.documentElement.scrollWidth -

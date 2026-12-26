@@ -8,7 +8,7 @@ export default async function Page() {
   return (
     <Suspense
       fallback={
-        <div role="status" className="mx-auto w-full max-w-7xl space-y-6">
+        <div role="status" className="w-full space-y-6">
           <span className="sr-only">{t("loading")}</span>
           <Skeleton className="h-14 w-64 rounded-lg" />
           <div aria-hidden className="grid grid-cols-2 gap-3 lg:grid-cols-4">

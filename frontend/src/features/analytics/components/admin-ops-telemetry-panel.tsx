@@ -49,9 +49,9 @@ export function AdminOpsTelemetryPanel() {
     <div className="space-y-4">
       {/* Operational Anomaly Strip */}
       {anomalies && (
-        <section className="rounded-2xl border bg-card p-4">
+        <section className="rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4">
           {anomalies.length === 0 ? (
-            <div className="flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+            <div className="flex items-center gap-2 text-xs font-medium text-tone-mint">
               <CheckCircle2 className="size-4 shrink-0" aria-hidden />
               <span>Operational Health: Stable (0 anomalies detected)</span>
             </div>
@@ -65,15 +65,15 @@ export function AdminOpsTelemetryPanel() {
                 {anomalies.slice(0, 5).map((a, idx) => (
                   <div
                     key={`${a.code}-${idx}`}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-background px-3.5 py-2.5 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted px-3.5 py-2.5 text-xs"
                   >
                     <div className="flex items-center gap-2">
                       <Badge
                         variant="outline"
                         className={
                           a.severity === "critical"
-                            ? "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300"
-                            : "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                            ? "border-tone-rose/25 bg-tone-rose-soft text-tone-rose"
+                            : "border-tone-sun/25 bg-tone-sun-soft text-tone-sun"
                         }
                       >
                         {a.severity}
@@ -103,7 +103,7 @@ export function AdminOpsTelemetryPanel() {
 
       {/* Platform Voice, STT & Live Room Health Card */}
       {voice && (
-        <section className="space-y-3 rounded-2xl border bg-card p-5">
+        <section className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
           <SectionHeading
             icon={Radio}
             title={`Voice and room health (${voice.window_days}d)`}
@@ -126,39 +126,39 @@ export function AdminOpsTelemetryPanel() {
           />
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-6 text-xs">
-            <div className="rounded-xl border bg-muted/20 p-3">
+            <div className="rounded-xl bg-muted p-3">
               <p className="text-muted-foreground">STT failure</p>
-              <p className="mt-1 text-base font-bold tabular-nums">
+              <p className="mt-1 text-xl font-heading font-bold tabular-nums">
                 {(voice.overall.stt_failure_rate * 100).toFixed(1)}%
               </p>
             </div>
-            <div className="rounded-xl border bg-muted/20 p-3">
+            <div className="rounded-xl bg-muted p-3">
               <p className="text-muted-foreground">Low confidence</p>
-              <p className="mt-1 text-base font-bold tabular-nums">
+              <p className="mt-1 text-xl font-heading font-bold tabular-nums">
                 {(voice.overall.low_confidence_rate * 100).toFixed(1)}%
               </p>
             </div>
-            <div className="rounded-xl border bg-muted/20 p-3">
+            <div className="rounded-xl bg-muted p-3">
               <p className="text-muted-foreground">Avg retakes</p>
-              <p className="mt-1 text-base font-bold tabular-nums">
+              <p className="mt-1 text-xl font-heading font-bold tabular-nums">
                 {voice.overall.avg_retake_count.toFixed(2)}
               </p>
             </div>
-            <div className="rounded-xl border bg-muted/20 p-3">
+            <div className="rounded-xl bg-muted p-3">
               <p className="text-muted-foreground">Text fallback</p>
-              <p className="mt-1 text-base font-bold tabular-nums">
+              <p className="mt-1 text-xl font-heading font-bold tabular-nums">
                 {(voice.overall.text_fallback_rate * 100).toFixed(1)}%
               </p>
             </div>
-            <div className="rounded-xl border bg-muted/20 p-3">
+            <div className="rounded-xl bg-muted p-3">
               <p className="text-muted-foreground">Reconnect rate</p>
-              <p className="mt-1 text-base font-bold tabular-nums">
+              <p className="mt-1 text-xl font-heading font-bold tabular-nums">
                 {(voice.overall.reconnect_rate * 100).toFixed(1)}%
               </p>
             </div>
-            <div className="rounded-xl border bg-muted/20 p-3">
+            <div className="rounded-xl bg-muted p-3">
               <p className="text-muted-foreground">Nudge rate</p>
-              <p className="mt-1 text-base font-bold tabular-nums">
+              <p className="mt-1 text-xl font-heading font-bold tabular-nums">
                 {(voice.overall.nudge_rate * 100).toFixed(1)}%
               </p>
             </div>
@@ -167,7 +167,7 @@ export function AdminOpsTelemetryPanel() {
           {showVoices &&
             Array.isArray(voice.by_voice) &&
             voice.by_voice.length > 0 && (
-              <div className="divide-y rounded-xl border text-xs">
+              <div className="divide-y rounded-2xl text-xs bg-card shadow-card ring-1 ring-border/70">
                 {voice.by_voice.map((v) => (
                   <div
                     key={v.voice_id}

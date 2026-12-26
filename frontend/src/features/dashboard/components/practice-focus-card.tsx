@@ -13,6 +13,7 @@ import { formatScore } from "@/features/report/utils/scoring";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import type { PracticeQuery } from "../api/dashboard";
 import { recentPractice } from "../utils/practice-summary";
+import { subjectTone } from "@/lib/tone";
 import { DashboardCard, CardError, CardLoading } from "./dashboard-card";
 
 export function PracticeFocusCard({
@@ -50,7 +51,13 @@ export function PracticeFocusCard({
       : [];
   const pending = query.isPending || (Boolean(latest) && report.isPending);
   return (
-    <DashboardCard isLoading={pending} title={t("title")} className={className}>
+    <DashboardCard
+      icon={Target}
+      iconTone={subjectTone.attention}
+      isLoading={pending}
+      title={t("title")}
+      className={className}
+    >
       {pending ? (
         <CardLoading label={t("loading")} />
       ) : query.isError || report.isError ? (
@@ -66,7 +73,7 @@ export function PracticeFocusCard({
           variant="plain"
           icons={[Target]}
           title={t(latest ? "unassessedTitle" : "emptyTitle")}
-          description={t(latest ? "unassessed" : "empty")}
+          description={latest ? t("unassessed") : null}
           action={
             latest
               ? {
@@ -84,9 +91,6 @@ export function PracticeFocusCard({
         />
       ) : (
         <>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {t("description")}
-          </p>
           <ul className="space-y-5">
             {metrics.map((metric) => (
               <li key={metric.metric_id} className="space-y-2">
@@ -102,11 +106,7 @@ export function PracticeFocusCard({
                     </span>
                   </span>
                 </div>
-                <Progress
-                  value={metric.score}
-                  aria-label={metric.name}
-                  className="h-1.5 bg-muted [&_[data-slot=progress-indicator]]:bg-brand-primary"
-                />
+                <Progress value={metric.score} aria-label={metric.name} />
               </li>
             ))}
           </ul>

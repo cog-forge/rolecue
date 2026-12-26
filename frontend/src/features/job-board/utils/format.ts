@@ -32,7 +32,7 @@ export function targetLabel(target: string, t: JobBoardTranslator) {
   return words ? words[0].toUpperCase() + words.slice(1) : t("target.skill");
 }
 
-// "1,000 – 2,000 USD", or null for an older posting with no salary.
+// "$1,000 – $2,000" or "20,000,000 – 30,000,000 VND"; null for an older posting with no salary.
 export function salaryText(
   posting: SalaryRange,
   fmt: Formatters,

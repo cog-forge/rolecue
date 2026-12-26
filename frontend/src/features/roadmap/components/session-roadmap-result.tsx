@@ -79,12 +79,10 @@ function TopicResults({
   );
   return (
     <section
-      className="space-y-4 rounded-xl border bg-card p-4 shadow-xs sm:p-6"
+      className="space-y-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4 sm:p-6"
       aria-label={t("resultTitle")}
     >
-      <h2 className="text-lg font-semibold tracking-tight">
-        {t("resultTitle")}
-      </h2>
+      <h2 className="text-xl leading-tight font-bold">{t("resultTitle")}</h2>
       {roadmap.isPending ? (
         <LoadingMorph variant="compact" label={t("loadingResult")} />
       ) : roadmap.isError ? (
@@ -121,11 +119,11 @@ function TopicResults({
               />
             ) : (
               <>
-                <p className="text-sm text-muted-foreground">
-                  {t(
-                    touched.length ? "resultDescription" : "noSessionEvidence",
-                  )}
-                </p>
+                {touched.length === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    {t("noSessionEvidence")}
+                  </p>
+                )}
                 <ul className="divide-y">
                   {touched.map((item) => (
                     <li
@@ -159,7 +157,8 @@ function TopicResults({
       )}
       <Button
         asChild
-        className="h-auto min-h-11 w-fit gap-2 rounded-xl px-4 py-2 font-semibold whitespace-normal"
+        variant="outline"
+        className="h-auto min-h-11 w-fit gap-2 px-4 py-2 font-semibold whitespace-normal"
       >
         <Link href={routes.roleProfiles.roadmap(profileId)}>
           {t("openRoadmap")}

@@ -84,7 +84,7 @@ export function AIReviewPanel({
   return (
     <section
       aria-labelledby="ai-review-heading"
-      className="@container/ai-review space-y-4 rounded-xl border border-rolecue-brand/30 bg-rolecue-brand/[0.04] p-5"
+      className="@container/ai-review space-y-4 rounded-xl bg-brand-secondary/60 p-5"
     >
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -155,7 +155,7 @@ function ReviewResult({ review }: { review: AIReviewSummary }) {
   const unchecked = problems.filter((check) => check.status === "unchecked");
   return (
     <div className="space-y-4">
-      <div className="space-y-2 rounded-lg border bg-card p-4">
+      <div className="space-y-2 rounded-xl bg-muted p-4">
         <RecommendationBadge recommendation={review.recommendation} />
         <p
           lang={review.language}
@@ -199,7 +199,7 @@ function ReviewResult({ review }: { review: AIReviewSummary }) {
             </Badge>
           )}
         </h3>
-        <div className="divide-y rounded-lg border bg-card">
+        <div className="divide-y rounded-2xl bg-card shadow-card ring-1 ring-border/70">
           {problems.length > 0 ? (
             <ul aria-label={t("rulesTitle")} className="divide-y">
               {problems.map((check) => (
@@ -235,11 +235,8 @@ function Note({
   children: ReactNode;
 }) {
   return (
-    <div className="flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/[0.08] px-4 py-3 text-sm leading-relaxed">
-      <Icon
-        aria-hidden
-        className="mt-1 size-4 shrink-0 text-amber-700 dark:text-amber-300"
-      />
+    <div className="flex items-start gap-3 rounded-lg border border-tone-sun/25 bg-tone-sun-soft px-4 py-3 text-sm leading-relaxed">
+      <Icon aria-hidden className="mt-1 size-4 shrink-0 text-tone-sun" />
       <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
         <p className="font-semibold">{title}</p>
         {children}
@@ -252,8 +249,8 @@ function Note({
 type Tone = "good" | "warning" | "bad" | "neutral";
 const toneClass: Record<Tone, string> = {
   good: "bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)",
-  warning: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
-  bad: "bg-destructive/10 text-red-700 dark:bg-destructive/20 dark:text-red-300",
+  warning: "bg-tone-sun-soft text-tone-sun",
+  bad: "bg-tone-rose-soft text-tone-rose",
   neutral: "border-border bg-muted text-foreground",
 };
 
@@ -464,7 +461,7 @@ function ComparisonTable({ rows }: { rows: FieldComparison[] }) {
       <h3 id="ai-review-comparison" className="text-sm font-semibold">
         {t("title")}
       </h3>
-      <div className="relative overflow-hidden rounded-lg border bg-card">
+      <div className="relative overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70">
         <table
           role="table"
           aria-labelledby="ai-review-comparison"
@@ -472,7 +469,7 @@ function ComparisonTable({ rows }: { rows: FieldComparison[] }) {
         >
           <thead
             role="rowgroup"
-            className="sr-only bg-muted/40 text-xs text-muted-foreground @xl/ai-review:not-sr-only @xl/ai-review:table-header-group"
+            className="sr-only bg-muted text-xs text-muted-foreground @xl/ai-review:not-sr-only @xl/ai-review:table-header-group"
           >
             <tr role="row">
               <th

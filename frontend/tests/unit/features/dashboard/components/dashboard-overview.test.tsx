@@ -206,9 +206,6 @@ describe("DashboardOverview", () => {
     expect(
       screen.getByRole("link", { name: "Platform Engineer" }),
     ).toHaveAttribute("href", `/applications/${APPLICATION_ID}`);
-    expect(
-      screen.getByText(/start the interview for/i, { exact: false }),
-    ).toHaveTextContent("Platform Engineer");
 
     expect(mocks.get).toHaveBeenCalledWith("/interviews", {
       params: { type: "practice", page: 1, page_size: 20 },
@@ -283,7 +280,7 @@ describe("DashboardOverview", () => {
     ).toHaveAttribute("href", "/jobs");
   });
 
-  it("names the next step for a Role Profile that still needs review", async () => {
+  it("shows the status of a Role Profile that still needs review", async () => {
     serve({
       "/role-profiles": {
         success: true,
@@ -303,9 +300,10 @@ describe("DashboardOverview", () => {
     });
     renderOverview();
 
-    expect(
-      await screen.findByText(/next step: waiting for your review/i),
-    ).toHaveTextContent("Frontend Engineer");
+    const profile = await screen.findByRole("link", {
+      name: /Frontend Engineer/,
+    });
+    expect(profile.closest("li")).toHaveTextContent("Waiting for your review");
   });
   it("loads one bounded practice window and reuses it across the dashboard", async () => {
     serve();

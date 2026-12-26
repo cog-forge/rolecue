@@ -221,7 +221,7 @@ export function OnboardingForm({
                         ? "website-hint"
                         : undefined
                   }
-                  className="h-11 rounded-xl bg-background pl-10 shadow-none dark:bg-background"
+                  className="h-11 rounded-xl bg-card pl-10 shadow-none dark:bg-background"
                   autoComplete={
                     field.key === "full_name"
                       ? "name"
@@ -253,7 +253,7 @@ export function OnboardingForm({
       {error && !serverFieldsShown && (
         <p
           role="alert"
-          className="flex items-start gap-2 rounded-lg border border-destructive/25 bg-destructive/5 p-3 text-sm text-destructive"
+          className="flex items-start gap-2 rounded-lg bg-tone-rose-soft p-3 text-sm text-destructive"
         >
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
@@ -265,7 +265,7 @@ export function OnboardingForm({
           size="lg"
           disabled={busy}
           aria-busy={busy}
-          className="h-11 w-full rounded-xl text-sm font-semibold"
+          className="h-11 w-full text-sm font-semibold"
         >
           {busy && (
             <LoaderCircle
