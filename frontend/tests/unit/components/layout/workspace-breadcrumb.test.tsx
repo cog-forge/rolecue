@@ -25,7 +25,7 @@ function mount(pathname: string, name?: string, locale?: "en" | "vi") {
 }
 
 describe("workspace breadcrumb", () => {
-  it("adds one level per page, separated by slashes, ending on the current page", () => {
+  it("adds one level per page, separated by chevrons, ending on the current page", () => {
     mount(`/recruiter/job-postings/${posting}/questions`, "Java Developer");
     const trail = screen.getByRole("navigation", { name: "Breadcrumb" });
     expect(
@@ -36,8 +36,7 @@ describe("workspace breadcrumb", () => {
     ).toHaveAttribute("href", `/recruiter/job-postings/${posting}`);
     const current = within(trail).getByText("Interview Questions");
     expect(current).toHaveAttribute("aria-current", "page");
-    expect(within(trail).queryByText(">")).toBeNull();
-    expect(trail.querySelectorAll("svg.lucide-slash")).toHaveLength(2);
+    expect(trail.querySelectorAll("svg.lucide-chevron-right")).toHaveLength(2);
   });
 
   it("says Details until the page has named its record, never the raw id", () => {

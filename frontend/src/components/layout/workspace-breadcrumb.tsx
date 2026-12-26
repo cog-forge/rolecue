@@ -3,7 +3,7 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Slash } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import {
   getActiveNavigation,
   getActiveSectionTab,
@@ -17,7 +17,7 @@ import { useBreadcrumbLabels } from "./breadcrumb-labels";
 
 type Crumb = { label: string; href?: string };
 
-// Where you are, one step per level separated by "/": the sidebar page, its section tab, then each
+// Where you are, one step per level separated by ">": the sidebar page, its section tab, then each
 // deeper level of the URL (a record, its sub-page). Every step but the current page links back up.
 // On a phone only the current page shows, in full: two crumbs in the space left beside the coins
 // and the language switcher both truncate to a few letters, and every page has its own back link.
@@ -74,11 +74,9 @@ export function WorkspaceBreadcrumb({
               {index > 0 && (
                 <li
                   aria-hidden
-                  className={cn(
-                    "shrink-0 text-muted-foreground/60 max-sm:hidden",
-                  )}
+                  className="shrink-0 text-muted-foreground/70 max-sm:hidden"
                 >
-                  <Slash className="size-3.5" />
+                  <ChevronRight className="size-3.5" />
                 </li>
               )}
               <li
