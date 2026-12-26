@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import Link from "next/link";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PanelTable } from "@/components/data-table/data-panel";
 
@@ -17,13 +18,13 @@ function mount(rowLink = true) {
       getRowId={(row) => row.id}
       label="Interviews"
       rowAction={() => (
-        <a
+        <Link
           href="/reports/1"
           onClick={opened}
           {...(rowLink ? { "data-row-link": true } : {})}
         >
           Open
-        </a>
+        </Link>
       )}
     />,
   );
