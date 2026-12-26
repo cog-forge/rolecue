@@ -175,6 +175,8 @@ var matrixPolicies = map[string]matrixPolicy{
 	"POST /job-postings/document-uploads":                           {access: "recruiter"},
 	"POST /job-postings/document-uploads/:uploadId/complete":        {access: "recruiter"},
 	"POST /job-postings/extract":                                    {access: "recruiter"},
+	"POST /job-postings/check-draft":                                {access: "recruiter"},
+	"POST /job-postings/:id/question-impact":                        {access: "recruiter", ownerScoped: true, fixture: "posting", ownerDenial: matrixConcealedOwner},
 	"POST /marketplace/listings/:id/purchase":                       {access: "onboarded-session", roles: candidateRole | recruiterRole, middlewareOnly: true},
 	"POST /marketplace/my-listings":                                 {access: "onboarded-session", ownerScoped: true, fixture: "unlisted avatar", roles: candidateRole | recruiterRole},
 	"POST /marketplace/my-listings/:id/delist":                      {access: "onboarded-session", ownerScoped: true, fixture: "listing", roles: candidateRole | recruiterRole, ownerDenial: matrixConcealedOwner},

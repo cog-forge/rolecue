@@ -87,22 +87,27 @@ const decidePosting = `-- name: DecidePosting :execrows
 UPDATE public.job_postings
 SET status = $1::text::public.job_posting_status,
     reject_reason = $2::text,
+    reject_rule_ids = CASE
+        WHEN $1::text = 'rejected' THEN $3::text[]
+        ELSE '{}'
+    END,
     last_reject_reason = CASE
         WHEN $1::text = 'rejected' THEN $2::text
         ELSE last_reject_reason
     END,
     review_submitted = ($1::text <> 'rejected'),
     review_withdrawn_at = NULL
-WHERE job_postings.id = $3 AND job_postings.status = 'pending' AND review_submitted
+WHERE job_postings.id = $4 AND job_postings.status = 'pending' AND review_submitted
   AND ($1::text <> 'open'
        OR (EXISTS (SELECT 1 FROM public.core_questions cq WHERE cq.jd_id = job_postings.jd_id)
            AND (SELECT count(*) FROM public.core_questions cq WHERE cq.jd_id = job_postings.jd_id) <= 100))
 `
 
 type DecidePostingParams struct {
-	NewStatus    string
-	RejectReason *string
-	ID           uuid.UUID
+	NewStatus     string
+	RejectReason  *string
+	RejectRuleIds []string
+	ID            uuid.UUID
 }
 
 // The status guard sits in the same statement, so two admins deciding at once cannot both win.
@@ -110,17 +115,52 @@ type DecidePostingParams struct {
 // bank is locked once the posting is approved, so approving an empty one would leave the posting
 // with nothing to interview from.
 func (q *Queries) DecidePosting(ctx context.Context, arg DecidePostingParams) (int64, error) {
-	result, err := q.db.Exec(ctx, decidePosting, arg.NewStatus, arg.RejectReason, arg.ID)
+	result, err := q.db.Exec(ctx, decidePosting,
+		arg.NewStatus,
+		arg.RejectReason,
+		arg.RejectRuleIds,
+		arg.ID,
+	)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected(), nil
 }
 
+const getLatestAIReview = `-- name: GetLatestAIReview :one
+SELECT result, created_at
+FROM public.posting_ai_reviews
+WHERE job_posting_id = $1 AND submission_count = $2
+ORDER BY created_at DESC, id DESC
+LIMIT 1
+`
+
+type GetLatestAIReviewParams struct {
+	JobPostingID    uuid.UUID
+	SubmissionCount int32
+}
+
+type GetLatestAIReviewRow struct {
+	Result    []byte
+	CreatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) GetLatestAIReview(ctx context.Context, arg GetLatestAIReviewParams) (GetLatestAIReviewRow, error) {
+	row := q.db.QueryRow(ctx, getLatestAIReview, arg.JobPostingID, arg.SubmissionCount)
+	var i GetLatestAIReviewRow
+	err := row.Scan(&i.Result, &i.CreatedAt)
+	return i, err
+}
+
 const getPosting = `-- name: GetPosting :one
 SELECT jp.id, jp.jd_id, jp.title, jp.status::text AS status, jp.reject_reason, jp.last_reject_reason, jp.submission_count,
+       jp.reject_rule_ids,
+       COALESCE((SELECT d.rule_ids FROM public.posting_moderation_decisions d
+                 WHERE d.job_posting_id = jp.id AND d.decision = 'rejected'
+                 ORDER BY d.created_at DESC, d.id DESC LIMIT 1), '{}')::text[] AS last_reject_rule_ids,
+       jp.policy_accepted_version, jp.policy_accepted_at,
        jp.location, jp.employment_type,
-       jp.salary_min, jp.salary_max, jp.interview_slot, jp.interview_duration, jp.early_stop_run, jp.created_at, jp.updated_at,
+       jp.salary_min, jp.salary_max, jp.salary_currency, jp.interview_slot, jp.interview_duration, jp.early_stop_run, jp.created_at, jp.updated_at,
        u.id AS recruiter_id, u.name AS recruiter_name, u.email AS recruiter_email,
        jp.required_avatar_id, a.name AS avatar_name,
        jp.required_voice_id, v.name AS voice_name, COALESCE(jd.content_path, '')::text AS content_path,
@@ -156,10 +196,15 @@ type GetPostingRow struct {
 	RejectReason           *string
 	LastRejectReason       *string
 	SubmissionCount        int32
+	RejectRuleIds          []string
+	LastRejectRuleIds      []string
+	PolicyAcceptedVersion  *string
+	PolicyAcceptedAt       pgtype.Timestamptz
 	Location               *string
 	EmploymentType         *string
 	SalaryMin              *int32
 	SalaryMax              *int32
+	SalaryCurrency         string
 	InterviewSlot          *int32
 	InterviewDuration      *int32
 	EarlyStopRun           *int32
@@ -184,6 +229,8 @@ type GetPostingRow struct {
 	WeightsConfigured      bool
 }
 
+// last_reject_rule_ids are the rules of the latest rejection on record; job_postings.reject_rule_ids only holds
+// those of the active one, which a resubmission clears. Empty for rejections made before the policy.
 func (q *Queries) GetPosting(ctx context.Context, arg GetPostingParams) (GetPostingRow, error) {
 	row := q.db.QueryRow(ctx, getPosting, arg.MaxRunes, arg.MaxWords, arg.ID)
 	var i GetPostingRow
@@ -195,10 +242,15 @@ func (q *Queries) GetPosting(ctx context.Context, arg GetPostingParams) (GetPost
 		&i.RejectReason,
 		&i.LastRejectReason,
 		&i.SubmissionCount,
+		&i.RejectRuleIds,
+		&i.LastRejectRuleIds,
+		&i.PolicyAcceptedVersion,
+		&i.PolicyAcceptedAt,
 		&i.Location,
 		&i.EmploymentType,
 		&i.SalaryMin,
 		&i.SalaryMax,
+		&i.SalaryCurrency,
 		&i.InterviewSlot,
 		&i.InterviewDuration,
 		&i.EarlyStopRun,
@@ -223,6 +275,35 @@ func (q *Queries) GetPosting(ctx context.Context, arg GetPostingParams) (GetPost
 		&i.WeightsConfigured,
 	)
 	return i, err
+}
+
+const insertAIReview = `-- name: InsertAIReview :one
+INSERT INTO public.posting_ai_reviews (job_posting_id, submission_count, policy_version, result, requested_by)
+VALUES ($1, $2, $3, $4, $5::uuid)
+RETURNING created_at
+`
+
+type InsertAIReviewParams struct {
+	JobPostingID    uuid.UUID
+	SubmissionCount int32
+	PolicyVersion   string
+	Result          []byte
+	RequestedBy     *uuid.UUID
+}
+
+// submission_count is the one of the posting the AI read, not the current one: the Recruiter can resubmit while
+// the AI is still working.
+func (q *Queries) InsertAIReview(ctx context.Context, arg InsertAIReviewParams) (pgtype.Timestamptz, error) {
+	row := q.db.QueryRow(ctx, insertAIReview,
+		arg.JobPostingID,
+		arg.SubmissionCount,
+		arg.PolicyVersion,
+		arg.Result,
+		arg.RequestedBy,
+	)
+	var created_at pgtype.Timestamptz
+	err := row.Scan(&created_at)
+	return created_at, err
 }
 
 const listPostings = `-- name: ListPostings :many
@@ -422,6 +503,42 @@ func (q *Queries) LockPostingForDecision(ctx context.Context, id uuid.UUID) (Loc
 		&i.ReviewSubmitted,
 	)
 	return i, err
+}
+
+const recordDecision = `-- name: RecordDecision :exec
+INSERT INTO public.posting_moderation_decisions
+    (job_posting_id, admin_id, decision, rule_ids, reason, policy_version, submission_count, ai_review_id)
+SELECT jp.id, $1::uuid, $2::text, $3::text[], $4::text,
+       $5::text, jp.submission_count,
+       (SELECT r.id FROM public.posting_ai_reviews r
+        WHERE r.job_posting_id = jp.id AND r.submission_count = jp.submission_count
+        ORDER BY r.created_at DESC, r.id DESC LIMIT 1)
+FROM public.job_postings jp
+WHERE jp.id = $6
+`
+
+type RecordDecisionParams struct {
+	AdminID       *uuid.UUID
+	Decision      string
+	RuleIds       []string
+	Reason        *string
+	PolicyVersion string
+	ID            uuid.UUID
+}
+
+// The history row of a decision, written in the transaction that made it. Runs after DecidePosting, under the
+// posting lock: submission_count cannot change in between. The AI review it names is the latest one of the
+// submission the Admin decided, or none.
+func (q *Queries) RecordDecision(ctx context.Context, arg RecordDecisionParams) error {
+	_, err := q.db.Exec(ctx, recordDecision,
+		arg.AdminID,
+		arg.Decision,
+		arg.RuleIds,
+		arg.Reason,
+		arg.PolicyVersion,
+		arg.ID,
+	)
+	return err
 }
 
 const setQuestionAdminComment = `-- name: SetQuestionAdminComment :execrows

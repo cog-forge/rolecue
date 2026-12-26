@@ -65,13 +65,14 @@ it("marks itself so that only this page gets the landing colours", () => {
   );
 });
 
-it("links to pricing, privacy and terms from the footer", () => {
+it("links to pricing, privacy, terms and the posting policy from the footer", () => {
   render(<RoleCueLanding />);
   const footer = screen.getByRole("navigation", { name: "Footer navigation" });
   for (const [name, href] of [
     ["Pricing", "/pricing"],
     ["Privacy", "/privacy"],
     ["Terms", "/terms"],
+    ["Job Posting Policy", "/posting-policy"],
   ])
     expect(within(footer).getByRole("link", { name })).toHaveAttribute(
       "href",

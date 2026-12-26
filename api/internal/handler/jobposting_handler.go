@@ -25,8 +25,9 @@ type JobPostingService interface {
 	Quota(ctx context.Context, recruiterID uuid.UUID, role string) (domain.Quota, error)
 	Get(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error)
 	Update(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID, patch domain.Edit) (domain.JobPosting, error)
-	Submit(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error)
-	Resubmit(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error)
+	QuestionImpact(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID, draft domain.Draft, language string) (domain.QuestionImpact, error)
+	Submit(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID, policyVersion string) (domain.JobPosting, error)
+	Resubmit(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID, policyVersion string) (domain.JobPosting, error)
 	Withdraw(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error)
 	Delete(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) error
 	UploadDocument(ctx context.Context, recruiterID uuid.UUID, role string, data []byte) (domain.Document, error)
@@ -37,13 +38,17 @@ type JobPostingService interface {
 type JobPostingExtractor interface {
 	Suggest(ctx context.Context, role, raw string) (domain.Suggestion, error)
 }
+type JobPostingDraftChecker interface {
+	Check(ctx context.Context, role string, draft domain.Draft, language string) (domain.DraftCheck, error)
+}
 type JobPostingHandler struct {
 	service    JobPostingService
 	extraction JobPostingExtractor
+	drafts     JobPostingDraftChecker
 }
 
-func NewJobPostingHandler(service JobPostingService, extraction JobPostingExtractor) *JobPostingHandler {
-	return &JobPostingHandler{service: service, extraction: extraction}
+func NewJobPostingHandler(service JobPostingService, extraction JobPostingExtractor, drafts JobPostingDraftChecker) *JobPostingHandler {
+	return &JobPostingHandler{service: service, extraction: extraction, drafts: drafts}
 }
 
 // ExtractJobPostingRequest carries the JD text to read requirements from.
@@ -51,8 +56,31 @@ type ExtractJobPostingRequest struct {
 	RawText *string `json:"raw_text" binding:"required"`
 }
 
+// CheckJobPostingDraftRequest carries what the Recruiter filled in, before it is saved.
+type CheckJobPostingDraftRequest struct {
+	Title          string                      `json:"title" binding:"required"`
+	SeniorityLevel string                      `json:"seniority_level" binding:"required"`
+	Requirements   []domain.PostingRequirement `json:"requirements" binding:"required"`
+	RefinementNote string                      `json:"refinement_note"`
+	Location       *string                     `json:"location"`
+	EmploymentType *string                     `json:"employment_type"`
+	SalaryMin      *int32                      `json:"salary_min"`
+	SalaryMax      *int32                      `json:"salary_max"`
+	SalaryCurrency string                      `json:"salary_currency" enums:"USD,VND"`
+	RawText        string                      `json:"raw_text" binding:"required"`
+}
+
+func (r CheckJobPostingDraftRequest) draft() domain.Draft {
+	return domain.Draft{
+		Title: r.Title, SeniorityLevel: domain.Level(r.SeniorityLevel), Requirements: r.Requirements,
+		RefinementNote: r.RefinementNote, Location: r.Location, EmploymentType: r.EmploymentType,
+		SalaryMin: r.SalaryMin, SalaryMax: r.SalaryMax, SalaryCurrency: r.SalaryCurrency, RawText: r.RawText,
+	}
+}
+
 // CreateJobPostingRequest carries the Recruiter's uploaded JD PDF and the requirements they
-// confirmed in review. Required fields are pointers so a missing field differs from a zero value.
+// confirmed in review. Required fields are pointers so a missing field differs from a zero value. A missing
+// salary field is refused by the service, which names every one that is missing.
 type CreateJobPostingRequest struct {
 	Title               *string                      `json:"title" binding:"required"`
 	DocumentID          *string                      `json:"document_id" binding:"required" format:"uuid"`
@@ -61,8 +89,9 @@ type CreateJobPostingRequest struct {
 	RefinementNote      string                       `json:"refinement_note"`
 	Location            *string                      `json:"location"`
 	EmploymentType      *string                      `json:"employment_type"`
-	SalaryMin           *int32                       `json:"salary_min"`
-	SalaryMax           *int32                       `json:"salary_max"`
+	SalaryMin           *int32                       `json:"salary_min" binding:"required"`
+	SalaryMax           *int32                       `json:"salary_max" binding:"required"`
+	SalaryCurrency      string                       `json:"salary_currency" binding:"required" enums:"USD,VND"`
 	InterviewDuration   *int32                       `json:"interview_duration"`
 	TargetQuestionCount *int32                       `json:"target_question_count"`
 	// EarlyStopRun: weak or off-focus core answers in a row that end an interview early. Omit or null for the
@@ -70,10 +99,22 @@ type CreateJobPostingRequest struct {
 	EarlyStopRun     *int32     `json:"early_stop_run"`
 	RequiredAvatarID *uuid.UUID `json:"required_avatar_id" binding:"required"`
 	RequiredVoiceID  *uuid.UUID `json:"required_voice_id" binding:"required"`
+	// RequirementsChecked is true when POST /job-postings/check-draft already read these requirement names, so
+	// the save does not warn about them again.
+	RequirementsChecked bool `json:"requirements_checked"`
+}
+
+// SubmitJobPostingRequest records that the Recruiter agrees to the Job Posting Policy.
+type SubmitJobPostingRequest struct {
+	// PolicyVersion is the version the Recruiter read and accepted; it must be the current one.
+	PolicyVersion string `json:"policy_version" binding:"required" example:"1.0"`
 }
 
 // The JD text is up to 20,000 runes; escaped in JSON, a rune can take up to 12 bytes.
 const jobPostingBodyLimit = 512 << 10
+
+// jobPostingSubmitBodyLimit is plenty for a policy version.
+const jobPostingSubmitBodyLimit = 1 << 10
 
 // A JD PDF is up to 5 MB (the service checks it again); the rest covers the multipart framing.
 const (
@@ -122,6 +163,20 @@ func jobPostingJSON(c *gin.Context, target any) bool {
 		return false
 	}
 	return true
+}
+
+// jobPostingPolicyVersion reads the policy version a submission accepts. No body at all reads as no agreement,
+// so the answer is JOB_POSTING_POLICY_NOT_ACCEPTED and not a complaint about the Content-Type.
+func jobPostingPolicyVersion(c *gin.Context) (string, bool) {
+	if c.Request.ContentLength == 0 {
+		return "", true
+	}
+	var req SubmitJobPostingRequest
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, jobPostingSubmitBodyLimit)
+	if !jobPostingJSON(c, &req) {
+		return "", false
+	}
+	return req.PolicyVersion, true
 }
 
 func jobPostingSalaryError(err error) error {
@@ -232,7 +287,7 @@ func jobPostingFilter(c *gin.Context) (domain.ListFilter, bool) {
 
 // Create godoc
 // @Summary Create a Job Posting
-// @Description Recruiter only. Stores the JD PDF uploaded through POST /job-postings/documents (read again on the server) with the requirements confirmed in review. The posting is created pending but not yet submitted: generate its question bank, then submit it for Admin approval. The interviewer avatar must be one of the Recruiter's own avatars and the voice must be active. Trusted Origin required. Unknown fields reject the whole request. Requirement names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field, index (a requirement's position), reason}, when a name is shorter than 2 characters (C and R excepted), has no letter, is one repeated character, or is a link, e-mail address or phone number, or when a name or the note looks like a prompt injection. After a successful save, new requirement names that do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements; the save still succeeds, nothing is stored, and the check is skipped (no warning) when it is off, the AI provider is not configured, or it fails or times out.
+// @Description Recruiter only. Stores the JD PDF uploaded through POST /job-postings/documents (read again on the server) with the requirements confirmed in review. The posting is created pending but not yet submitted: generate its question bank, then submit it for Admin approval. The interviewer avatar must be one of the Recruiter's own avatars and the voice must be active. salary_min, salary_max and salary_currency (USD or VND) are required; amounts are never converted. Trusted Origin required. Unknown fields reject the whole request. Requirement names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field, index (a requirement's position), reason}, when a name is shorter than 2 characters (C and R excepted), has no letter, is one repeated character, or is a link, e-mail address or phone number, or when a name or the note looks like a prompt injection. After a successful save, new requirement names that do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements; the save still succeeds, nothing is stored, and the check is skipped (no warning) when it is off, the AI provider is not configured, or it fails or times out. Up to 5 excerpts of the JD or the location that look like contact details (Job Posting Policy rule JP-10) come back the same way in data.input_warnings.contact_details; this check needs no AI provider.
 // @Tags job-postings
 // @Accept json
 // @Produce json
@@ -267,9 +322,10 @@ func (h *JobPostingHandler) Create(c *gin.Context) {
 	result, err := h.service.Create(c.Request.Context(), userID, role, domain.CreateInput{
 		Title: *req.Title, DocumentID: *req.DocumentID, SeniorityLevel: domain.Level(*req.SeniorityLevel),
 		Requirements: *req.Requirements, RefinementNote: req.RefinementNote, Location: req.Location, EmploymentType: req.EmploymentType,
-		SalaryMin: req.SalaryMin, SalaryMax: req.SalaryMax, InterviewDuration: req.InterviewDuration,
+		SalaryMin: req.SalaryMin, SalaryMax: req.SalaryMax, SalaryCurrency: req.SalaryCurrency, InterviewDuration: req.InterviewDuration,
 		TargetQuestionCount: req.TargetQuestionCount, EarlyStopRun: req.EarlyStopRun,
 		RequiredAvatarID: *req.RequiredAvatarID, RequiredVoiceID: *req.RequiredVoiceID,
+		RequirementsChecked: req.RequirementsChecked,
 	})
 	if err != nil {
 		response.Error(c, err)
@@ -313,6 +369,94 @@ func (h *JobPostingHandler) Extract(c *gin.Context) {
 		return
 	}
 	result, err := h.extraction.Suggest(c.Request.Context(), role, *req.RawText)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, result)
+}
+
+// CheckDraft godoc
+// @Summary Check a Job Posting with AI before saving it
+// @Description Recruiter only. AI reads the unsaved posting and lists what would make poor interview questions or what an Admin would reject: a requirement that is no skill or does not fit the job, a seniority the JD contradicts, an unsuitable note, and a salary, location or employment type that differs from the JD. An empty list means nothing was found. It only advises: nothing is stored or blocked, and a posting can be saved without it. 503 DRAFT_CHECK_UNAVAILABLE when the AI is not configured, fails or takes longer than 20 seconds. Input that a save would refuse is refused with the same errors. Trusted Origin required.
+// @Tags job-postings
+// @Accept json
+// @Produce json
+// @Security SessionCookie
+// @Param Origin header string true "Trusted frontend origin"
+// @Param language query string false "Language of the reasons and suggestions" Enums(en, vi) default(en)
+// @Param request body CheckJobPostingDraftRequest true "Unsaved Job Posting"
+// @Success 200 {object} response.Envelope{data=domain.DraftCheck}
+// @Failure 400 {object} response.Envelope
+// @Failure 401 {object} response.Envelope
+// @Failure 403 {object} response.Envelope
+// @Failure 429 {object} response.Envelope
+// @Failure 503 {object} response.Envelope
+// @Router /job-postings/check-draft [post]
+func (h *JobPostingHandler) CheckDraft(c *gin.Context) {
+	_, role, ok := jobPostingUser(c)
+	if !ok {
+		return
+	}
+	language, ok := moderationLanguage(c)
+	if !ok {
+		return
+	}
+	var req CheckJobPostingDraftRequest
+	if !jobPostingJSON(c, &req) {
+		return
+	}
+	if !roleWriteDeadline(c, domain.DraftCheckTimeout+10*time.Second) {
+		return
+	}
+	result, err := h.drafts.Check(c.Request.Context(), role, req.draft(), language)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, result)
+}
+
+// QuestionImpact godoc
+// @Summary Check what an unsaved edit means for a Job Posting's questions
+// @Description Recruiter only. AI compares the saved posting with the edit and lists the changes that matter for the interview questions (profession, business domain, seniority, main technologies, main duties, focus of the note) and the questions that no longer fit. Contact details, salary, location and wording never count. Both lists are empty when the questions still fit; an edit that changes none of the questions' inputs is answered without the AI. Nothing is stored and nothing is blocked: PATCH /job-postings/{id} with keep_questions keeps the questions, remove_question_ids drops some of them, and without either such an edit deletes them all. 503 DRAFT_CHECK_UNAVAILABLE when the AI is off, fails or takes more than 20 seconds. Trusted Origin required.
+// @Tags job-postings
+// @Accept json
+// @Produce json
+// @Security SessionCookie
+// @Param Origin header string true "Trusted frontend origin"
+// @Param id path string true "Job Posting ID" format(uuid)
+// @Param language query string false "Language of the reasons" Enums(en, vi) default(en)
+// @Param request body CheckJobPostingDraftRequest true "The posting as edited, not saved"
+// @Success 200 {object} response.Envelope{data=domain.QuestionImpact}
+// @Failure 400 {object} response.Envelope
+// @Failure 401 {object} response.Envelope
+// @Failure 403 {object} response.Envelope
+// @Failure 404 {object} response.Envelope
+// @Failure 429 {object} response.Envelope
+// @Failure 503 {object} response.Envelope
+// @Router /job-postings/{id}/question-impact [post]
+func (h *JobPostingHandler) QuestionImpact(c *gin.Context) {
+	recruiterID, role, ok := jobPostingUser(c)
+	if !ok {
+		return
+	}
+	id, ok := jobPostingID(c)
+	if !ok {
+		return
+	}
+	language, ok := moderationLanguage(c)
+	if !ok {
+		return
+	}
+	var req CheckJobPostingDraftRequest
+	if !jobPostingJSON(c, &req) {
+		return
+	}
+	if !roleWriteDeadline(c, domain.DraftCheckTimeout+10*time.Second) {
+		return
+	}
+	result, err := h.service.QuestionImpact(c.Request.Context(), recruiterID, role, id, req.draft(), language)
 	if err != nil {
 		response.Error(c, err)
 		return
@@ -419,7 +563,7 @@ func (h *JobPostingHandler) Get(c *gin.Context) {
 
 // Update godoc
 // @Summary Edit your pending or rejected Job Posting
-// @Description Recruiter only, while the posting is pending or rejected. Absent fields are unchanged; optional details may be cleared with null; unchanged values may be resent. document_id (a new PDF from POST /job-postings/documents) can change only on a rejected posting. Changing seniority, requirements or the JD while pending is refused once the question bank exists; on a rejected posting it clears the bank, which is regenerated after resubmitting. Saving does not resubmit. Requirement names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field, index (a requirement's position), reason}, when a name is shorter than 2 characters (C and R excepted), has no letter, is one repeated character, or is a link, e-mail address or phone number, or when a name or the note looks like a prompt injection. After a successful save, new requirement names that do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements; the save still succeeds, nothing is stored, and the check is skipped (no warning) when it is off, the AI provider is not configured, or it fails or times out. Only names the posting did not have before are checked for warnings. Trusted Origin required.
+// @Description Recruiter only, while the posting is pending or rejected. Absent fields are unchanged; optional details may be cleared with null; unchanged values may be resent. document_id (a new PDF from POST /job-postings/documents) can change only on a rejected posting. Changing seniority, requirements or the JD while pending is refused once the question bank exists; on a rejected posting it clears the bank, unless keep_questions is true: then the questions stay, except those in remove_question_ids (POST /job-postings/{id}/question-impact suggests which). Saving does not resubmit. Requirement names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field, index (a requirement's position), reason}, when a name is shorter than 2 characters (C and R excepted), has no letter, is one repeated character, or is a link, e-mail address or phone number, or when a name or the note looks like a prompt injection. After a successful save, new requirement names that do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements; the save still succeeds, nothing is stored, and the check is skipped (no warning) when it is off, the AI provider is not configured, or it fails or times out. Only names the posting did not have before are checked for warnings. data.input_warnings.contact_details lists up to 5 excerpts that look like contact details (Job Posting Policy rule JP-10) after an edit that changes the JD or the location. salary_min, salary_max and salary_currency (USD or VND) can change but not be null. Trusted Origin required.
 // @Tags job-postings
 // @Accept json
 // @Produce json
@@ -463,12 +607,14 @@ func (h *JobPostingHandler) Update(c *gin.Context) {
 
 // Submit godoc
 // @Summary Submit your prepared Job Posting for Admin review
-// @Description Recruiter only. Puts a pending posting in the Admin review queue. Needs a non-empty question bank in which every question has an active rubric you may use and a valid expected answer (409 GRADING_CONFIG_INCOMPLETE otherwise; GET /job-postings/{id}/questions lists what is missing), and whose questions can together cover every active evaluation metric within the interview question limit (409 METRIC_COVERAGE_INCOMPLETE otherwise; the same bank response names the missing metrics). Generating the bank never submits on its own, and changing a question afterwards withdraws the submission. Repeating it changes nothing; a rejected posting uses resubmit. Trusted Origin required.
+// @Description Recruiter only. Puts a pending posting in the Admin review queue. The body names the version of the Job Posting Policy the Recruiter accepts, which is stored with the submission: 409 JOB_POSTING_POLICY_NOT_ACCEPTED when it is missing or not the current version. A posting without a salary range is refused with 400 VALIDATION_ERROR naming the missing fields. Needs a non-empty question bank in which every question has an active rubric you may use and a valid expected answer (409 GRADING_CONFIG_INCOMPLETE otherwise; GET /job-postings/{id}/questions lists what is missing), and whose questions can together cover every active evaluation metric within the interview question limit (409 METRIC_COVERAGE_INCOMPLETE otherwise; the same bank response names the missing metrics). Generating the bank never submits on its own, and changing a question afterwards withdraws the submission. Repeating it changes nothing; a rejected posting uses resubmit. Trusted Origin required.
 // @Tags job-postings
+// @Accept json
 // @Produce json
 // @Security SessionCookie
 // @Param Origin header string true "Trusted frontend origin"
 // @Param id path string true "Job Posting ID" format(uuid)
+// @Param request body SubmitJobPostingRequest true "The accepted policy version"
 // @Success 200 {object} response.Envelope{data=domain.JobPosting}
 // @Failure 400 {object} response.Envelope
 // @Failure 401 {object} response.Envelope
@@ -487,7 +633,11 @@ func (h *JobPostingHandler) Submit(c *gin.Context) {
 	if !ok {
 		return
 	}
-	result, err := h.service.Submit(c.Request.Context(), userID, role, id)
+	version, ok := jobPostingPolicyVersion(c)
+	if !ok {
+		return
+	}
+	result, err := h.service.Submit(c.Request.Context(), userID, role, id, version)
 	if err != nil {
 		response.Error(c, err)
 		return
@@ -530,12 +680,14 @@ func (h *JobPostingHandler) Withdraw(c *gin.Context) {
 
 // Resubmit godoc
 // @Summary Send your rejected Job Posting for review again
-// @Description Recruiter only. Moves a rejected posting back to pending review and clears the rejection reason. Needs a non-empty question bank whose questions all have an active rubric and a valid expected answer (409 GRADING_CONFIG_INCOMPLETE otherwise) and a bank that covers every active evaluation metric (409 METRIC_COVERAGE_INCOMPLETE otherwise). Repeating it once the posting is pending review changes nothing; open or closed postings return 409. Trusted Origin required.
+// @Description Recruiter only. Moves a rejected posting back to pending review and clears the rejection reason and the policy rules it cites. The body names the version of the Job Posting Policy the Recruiter accepts, as in submit: 409 JOB_POSTING_POLICY_NOT_ACCEPTED when it is missing or not the current version. A posting without a salary range is refused with 400 VALIDATION_ERROR naming the missing fields. Needs a non-empty question bank whose questions all have an active rubric and a valid expected answer (409 GRADING_CONFIG_INCOMPLETE otherwise) and a bank that covers every active evaluation metric (409 METRIC_COVERAGE_INCOMPLETE otherwise). Repeating it once the posting is pending review changes nothing; open or closed postings return 409. Trusted Origin required.
 // @Tags job-postings
+// @Accept json
 // @Produce json
 // @Security SessionCookie
 // @Param Origin header string true "Trusted frontend origin"
 // @Param id path string true "Job Posting ID" format(uuid)
+// @Param request body SubmitJobPostingRequest true "The accepted policy version"
 // @Success 200 {object} response.Envelope{data=domain.JobPosting}
 // @Failure 400 {object} response.Envelope
 // @Failure 401 {object} response.Envelope
@@ -554,7 +706,11 @@ func (h *JobPostingHandler) Resubmit(c *gin.Context) {
 	if !ok {
 		return
 	}
-	result, err := h.service.Resubmit(c.Request.Context(), userID, role, id)
+	version, ok := jobPostingPolicyVersion(c)
+	if !ok {
+		return
+	}
+	result, err := h.service.Resubmit(c.Request.Context(), userID, role, id, version)
 	if err != nil {
 		response.Error(c, err)
 		return
@@ -596,7 +752,7 @@ func (h *JobPostingHandler) Delete(c *gin.Context) {
 
 // UploadDocument godoc
 // @Summary Upload a JD PDF (deprecated: use the presigned document upload)
-// @Description Deprecated: kept for clients already in the field; new clients use POST /job-postings/document-uploads. Recruiter only. Stores the PDF (up to 5 MB, with selectable text) and returns its document_id and the text read from it. Pass document_id to POST /job-postings, or to PATCH /job-postings/{id} on a rejected posting; pass raw_text to POST /job-postings/extract for suggestions. Trusted Origin required.
+// @Description Deprecated: kept for clients already in the field; new clients use POST /job-postings/document-uploads. Recruiter only. Stores the PDF (up to 5 MB, with selectable text) and returns its document_id, the text read from it and contact_details: up to 5 excerpts of that text that look like contact details (Job Posting Policy rule JP-10), a warning only. Pass document_id to POST /job-postings, or to PATCH /job-postings/{id} on a rejected posting; pass raw_text to POST /job-postings/extract for suggestions. Trusted Origin required.
 // @Tags job-postings
 // @Accept multipart/form-data
 // @Produce json
@@ -666,7 +822,7 @@ func (h *JobPostingHandler) CreateDocumentUpload(c *gin.Context) {
 
 // CompleteDocumentUpload godoc
 // @Summary Finish a JD PDF upload
-// @Description Recruiter only. Reads the uploaded PDF back, checks it (type, size, selectable text) and stores it. Returns the same document_id and raw_text as POST /job-postings/documents. Errors: INVALID_PDF (not uploaded yet, not yours, used, expired or not a readable PDF), PDF_TOO_LARGE, JD_TOO_SHORT, JD_TOO_LONG. Trusted Origin required.
+// @Description Recruiter only. Reads the uploaded PDF back, checks it (type, size, selectable text) and stores it. Returns the same document_id, raw_text and contact_details as POST /job-postings/documents. Errors: INVALID_PDF (not uploaded yet, not yours, used, expired or not a readable PDF), PDF_TOO_LARGE, JD_TOO_SHORT, JD_TOO_LONG. Trusted Origin required.
 // @Tags job-postings
 // @Produce json
 // @Security SessionCookie

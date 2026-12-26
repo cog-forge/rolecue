@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/questionbank/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/postingpolicy"
 	"github.com/cog-forge/rolecue/api/internal/pkg/questiontext"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
@@ -53,7 +54,7 @@ func TestGeneratedAndEditedDifficultyAreStored(t *testing.T) {
 		}
 	}
 
-	if err := f.jobs.Submit(ctx, f.recruiter, f.posting); err != nil {
+	if err := f.jobs.Submit(ctx, f.recruiter, f.posting, postingpolicy.Version()); err != nil {
 		t.Fatal(err)
 	}
 	question := byContent["How does a channel block?"]

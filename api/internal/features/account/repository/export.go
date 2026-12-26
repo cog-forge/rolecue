@@ -282,7 +282,7 @@ func (r *Repository) ExportPostings(ctx context.Context, id uuid.UUID) ([]domain
 	for _, row := range rows {
 		out = append(out, domain.ExportPosting{
 			ID: row.ID, Title: row.Title, Status: row.Status, Location: row.Location,
-			EmploymentType: row.EmploymentType, SalaryMin: row.SalaryMin, SalaryMax: row.SalaryMax,
+			EmploymentType: row.EmploymentType, SalaryMin: row.SalaryMin, SalaryMax: row.SalaryMax, SalaryCurrency: row.SalaryCurrency,
 			CreatedAt: row.CreatedAt.Time, PublishedAt: timePtr(row.PublishedAt),
 		})
 	}

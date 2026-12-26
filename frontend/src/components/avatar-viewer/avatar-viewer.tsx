@@ -11,6 +11,7 @@ import {
 } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { Box, LoaderCircle, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -48,18 +49,18 @@ const AvatarCanvas = dynamic(() => import("./avatar-canvas"), {
 
 const noSubscription = () => () => {};
 
-const defaultCopy = {
-  expired: "The preview link expired. Try again to get a fresh one.",
-  network:
-    "We couldn't download this avatar. Check your connection and try again.",
-  invalid: "This avatar file couldn't be displayed.",
-  unsupported: "3D preview isn't available on this device or browser.",
-  stopped: "3D rendering stopped on this device.",
-  startup: "3D preview couldn't start on this device.",
-  loading: "Loading 3D preview…",
-  retry: "Try again",
-  reset: "Reset view",
-};
+const copyKeys = [
+  "expired",
+  "network",
+  "invalid",
+  "unsupported",
+  "stopped",
+  "startup",
+  "loading",
+  "retry",
+  "reset",
+] as const;
+type ViewerCopy = Record<(typeof copyKeys)[number], string>;
 
 /**
  * Reusable 3D VRM viewer: idle pose, orbit/zoom and reset, with a 2D fallback when WebGL or the model
@@ -104,10 +105,14 @@ export function AvatarViewer({
   backgroundSrc?: string;
   onEnvironmentStatusChange?: (status: EnvironmentStatus) => void;
   posterSrc?: string;
-  previewCopy?: Partial<typeof defaultCopy>;
+  previewCopy?: Partial<ViewerCopy>;
   keyboardLabel?: string;
 }) {
-  const copy = { ...defaultCopy, ...previewCopy };
+  const t = useTranslations("common.avatarViewer");
+  const copy = {
+    ...(Object.fromEntries(copyKeys.map((key) => [key, t(key)])) as ViewerCopy),
+    ...previewCopy,
+  };
   const webgl = useSyncExternalStore(
     noSubscription,
     isWebGLAvailable,
@@ -335,7 +340,7 @@ export function AvatarViewer({
                   aria-hidden
                   className="size-5 animate-spin motion-reduce:animate-none"
                 />
-                {immersive ? "Preparing your interviewer…" : copy.loading}
+                {immersive ? t("preparingInterviewer") : copy.loading}
               </div>
             </div>
           )}

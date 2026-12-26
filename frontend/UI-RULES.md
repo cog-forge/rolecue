@@ -34,8 +34,8 @@ If a rule cannot be followed, say so in the hand-off. Do not skip it silently.
   secondary facts only. Nothing goes below it.
 - **Rows open from anywhere**: in `PanelTable`, mark the row's link with `data-row-link`. In a hand-made table, add
   `onClick={openRow}` to the row as well. The link stays the one keyboard stop.
-- **Dates and money**: `useFormatters()` only. A date reads the same way everywhere in one language. Salaries are US dollars
-  (`fmt.usd`), coin packs are VND (`fmt.vnd`).
+- **Dates and money**: `useFormatters()` only. A date reads the same way everywhere in one language. A salary is
+  in the currency of its posting, US dollars or VND (`salaryRange` in `lib/salary/salary-range`); coin packs are VND (`fmt.vnd`).
 - **One filter bar**: every list uses `FilterBar` (`components/data-table/filter-bar`) with `FilterSelect` or `FilterMenu`, and
   `FilterChips` in `segments` when the list has one main split of up to about six parts. Search follows the typing through
   `useTypedFilter`. A filter in force is its own chip, so never add a second row of chips. The question bank keeps its own

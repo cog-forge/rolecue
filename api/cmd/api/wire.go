@@ -111,6 +111,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		provider.ProvideJobPostingRepository,
 		provider.ProvideJobPostingService,
 		provider.ProvideJobPostingExtraction,
+		provider.ProvideJobPostingDraftChecks,
 		provider.ProvideJobPostingHandler,
 		provider.ProvideJobBoardRepository,
 		provider.ProvideJobBoardService,

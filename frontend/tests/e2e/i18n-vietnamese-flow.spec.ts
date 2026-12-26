@@ -34,6 +34,7 @@ const posting = {
   employment_type: "Full-time",
   salary_min: null,
   salary_max: null,
+  salary_currency: "USD",
   interview_duration: 30,
   interview_slot: 5,
   required_avatar: null,

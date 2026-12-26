@@ -31,6 +31,16 @@
     "send": "Send request",
     "saving": "Saving…"
   },
+  "places": {
+    "remote": "Remote",
+    "other": "Other",
+    "choose": "Choose a province or city",
+    "search": "Search a province or city…",
+    "noMatch": "No place matches.",
+    "includes": "includes {places}",
+    "otherLabel": "Name of the workplace",
+    "otherPlaceholder": "E.g. Singapore"
+  },
   "locations": {
     "label": "Suggested locations",
     "loading": "Finding locations…",
@@ -75,6 +85,13 @@
     "contract": "Contract",
     "internship": "Internship",
     "freelance": "Freelance"
+  },
+  "seniorityLevels": {
+    "intern": "Intern",
+    "junior": "Junior",
+    "mid": "Mid-level",
+    "senior": "Senior",
+    "lead": "Lead"
   },
   "labels": {
     "all": "All",
@@ -272,6 +289,7 @@
       "checkingAccount": "Checking your account…",
       "noAccess": "You do not have access to this page.",
       "checkFailed": "Unable to check your session. Please try again.",
+      "reconnecting": "RoleCue can't be reached right now. This page opens by itself once the connection is back.",
       "retry": "Retry",
       "openingWorkspace": "Opening your workspace…",
       "signedInTitle": "Signed in",
@@ -400,6 +418,25 @@
     "exceeds": "An interview asks {limit, plural, one {# question} other {# questions}}; this pool needs {min} to cover every evaluation area.",
     "blockedRecruiter": "Cover every evaluation area to submit.",
     "blockedAdmin": "The interview questions don't cover every evaluation area yet."
+  },
+  "postingPolicy": {
+    "severity": {
+      "block": "Block",
+      "must_fix": "Must fix",
+      "advice": "Advice"
+    }
+  },
+  "avatarViewer": {
+    "expired": "The preview link expired. Try again to get a fresh one.",
+    "network": "We couldn't download this avatar. Check your connection and try again.",
+    "invalid": "This avatar file couldn't be displayed.",
+    "unsupported": "3D preview isn't available on this device or browser.",
+    "stopped": "3D rendering stopped on this device.",
+    "startup": "3D preview couldn't start on this device.",
+    "loading": "Loading 3D preview…",
+    "retry": "Try again",
+    "reset": "Reset view",
+    "preparingInterviewer": "Preparing your interviewer…"
   },
   "toast": {
     "done": "All set. Carry on!",

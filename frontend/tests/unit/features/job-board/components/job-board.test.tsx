@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { choosePlace } from "@tests/helpers/choose-place";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, AxiosHeaders } from "axios";
@@ -50,6 +51,7 @@ const posting = (i: number, extra: Record<string, unknown> = {}) => ({
   employment_type: "Full-time",
   salary_min: 10_000_000,
   salary_max: 20_000_000,
+  salary_currency: "VND",
   seniority_level: "senior",
   created_at: "2026-10-12T08:00:00Z",
   ...extra,
@@ -132,6 +134,7 @@ describe("JobBoard", () => {
           employment_type: null,
           salary_min: null,
           salary_max: null,
+          salary_currency: "USD",
           seniority_level: "intern",
         }),
       ]),
@@ -153,7 +156,7 @@ describe("JobBoard", () => {
     expect(first).toHaveTextContent("Hanoi");
     expect(first).toHaveTextContent("Full-time");
     expect(first).toHaveTextContent("Senior");
-    expect(first).toHaveTextContent("$10,000,000 – $20,000,000");
+    expect(first).toHaveTextContent("10,000,000 – 20,000,000 VND");
     expect(second).toHaveTextContent("Intern");
     expect(second).not.toHaveTextContent("Acme");
     expect(mocks.get).toHaveBeenCalledWith("/job-board", {
@@ -268,25 +271,25 @@ describe("JobBoard", () => {
 
   it("sends filters to the API and keeps them in page and detail links", async () => {
     mocks.get.mockResolvedValue(page(postings(20, 20), 45, 20));
-    mount({ search: "Go", location: "Hanoi", type: "Full-time", page: 2 });
+    mount({ search: "Go", location: "Seoul", type: "Full-time", page: 2 });
     await screen.findByText("Showing 21–40 of 45");
     expect(mocks.get).toHaveBeenCalledWith("/job-board", {
       params: {
         limit: 20,
         offset: 20,
         search: "Go",
-        location: "Hanoi",
+        location: "Seoul",
         employment_type: "Full-time",
       },
       signal: expect.any(AbortSignal),
     });
     expect(screen.getByRole("link", { name: "Next" })).toHaveAttribute(
       "href",
-      "/jobs?q=Go&location=Hanoi&type=Full-time&page=3",
+      "/jobs?q=Go&location=Seoul&type=Full-time&page=3",
     );
     expect(screen.getByRole("link", { name: "Previous" })).toHaveAttribute(
       "href",
-      "/jobs?q=Go&location=Hanoi&type=Full-time",
+      "/jobs?q=Go&location=Seoul&type=Full-time",
     );
     const href = screen
       .getByRole("link", { name: "Posting 21" })
@@ -294,12 +297,15 @@ describe("JobBoard", () => {
     const url = new URL(href, "http://localhost");
     expect(url.pathname).toBe("/jobs/33333333-3333-4333-8333-000000000020");
     expect(url.searchParams.get("back")).toBe(
-      "q=Go&location=Hanoi&type=Full-time&page=2",
+      "q=Go&location=Seoul&type=Full-time&page=2",
     );
     expect(screen.getByLabelText("Job title, company, or skill")).toHaveValue(
       "Go",
     );
-    expect(screen.getByLabelText("Location")).toHaveValue("Hanoi");
+    // A place the list does not have, from a link, still shows what the results are filtered by.
+    expect(
+      screen.getByRole("combobox", { name: "Location" }),
+    ).toHaveTextContent("Seoul");
     expect(
       screen.getByRole("combobox", { name: "Employment type" }),
     ).toHaveTextContent("Full-time");
@@ -368,15 +374,15 @@ describe("JobBoard", () => {
         target: { value: "  Go dev " },
       },
     );
-    fireEvent.change(screen.getByLabelText("Location"), {
-      target: { value: " Hanoi" },
-    });
     const push = vi.spyOn(window.history, "pushState");
-    fireEvent.submit(screen.getByLabelText("Location"));
-    expect(push).toHaveBeenCalledWith(
+    fireEvent.submit(screen.getByLabelText("Job title, company, or skill"));
+    expect(push).toHaveBeenLastCalledWith(null, "", "/jobs?q=Go+dev");
+    // A place is applied as soon as it is chosen, together with what is typed.
+    await choosePlace("Đà Nẵng");
+    expect(push).toHaveBeenLastCalledWith(
       null,
       "",
-      "/jobs?q=Go+dev&location=Hanoi",
+      `/jobs?q=Go+dev&location=${encodeURIComponent("Đà Nẵng").replace("%20", "+")}`,
     );
     push.mockRestore();
   });
@@ -403,6 +409,120 @@ describe("JobBoard", () => {
       "/jobs?q=Go+dev&type=Full-time",
     );
     push.mockRestore();
+  });
+
+  describe("salary filter", () => {
+    const usd = {
+      ...defaultBoardFilters,
+      salaryCurrency: "USD" as const,
+      minSalary: "2000",
+      sort: "salary_desc" as const,
+    };
+    const combobox = (name: string) => screen.getByRole("combobox", { name });
+    async function open(name: string) {
+      fireEvent.keyDown(combobox(name), { key: "ArrowDown" });
+      return (await screen.findAllByRole("option")).map(
+        (option) => option.textContent,
+      );
+    }
+    async function pick(name: string, option: string) {
+      await open(name);
+      const push = vi.spyOn(window.history, "pushState");
+      fireEvent.keyDown(await screen.findByRole("option", { name: option }), {
+        key: "Enter",
+      });
+      const url = push.mock.calls.at(-1)?.[2];
+      push.mockRestore();
+      return url;
+    }
+
+    it("offers no amount and no salary sort until a currency is chosen, and says so", async () => {
+      mocks.get.mockResolvedValue(page([posting(0)]));
+      mount();
+      await screen.findByRole("link", { name: "Posting 1" });
+      expect(combobox("Salary")).toBeDisabled();
+      expect(combobox("Salary")).toHaveTextContent("Choose a currency first");
+      await open("Sort by");
+      expect(
+        screen.getByRole("option", {
+          name: "Highest salary (choose a currency first)",
+        }),
+      ).toHaveAttribute("aria-disabled", "true");
+    });
+
+    it("filters by currency first, then offers that currency's amounts", async () => {
+      mocks.get.mockResolvedValue(page([posting(0)]));
+      const board = mount({ ...defaultBoardFilters, page: 3 });
+      await screen.findByRole("link", { name: "Posting 1" });
+      expect(await pick("Currency", "VND")).toBe("/jobs?salaryCurrency=VND");
+
+      board.navigate({ ...defaultBoardFilters, salaryCurrency: "VND" });
+      await waitFor(() =>
+        expect(mocks.get).toHaveBeenLastCalledWith("/job-board", {
+          params: { limit: 20, offset: 0, salary_currency: "VND" },
+          signal: expect.any(AbortSignal),
+        }),
+      );
+      expect(combobox("Salary")).toBeEnabled();
+      expect(
+        (await open("Salary")).map((text) => text?.replaceAll("\u00a0", " ")),
+      ).toEqual([
+        "Any salary",
+        "From 10,000,000 VND",
+        "From 20,000,000 VND",
+        "From 30,000,000 VND",
+        "From 50,000,000 VND",
+      ]);
+    });
+
+    it("sends the currency, the amount and the salary sort", async () => {
+      mocks.get.mockResolvedValue(page([posting(0)]));
+      mount(usd);
+      await screen.findByRole("link", { name: "Posting 1" });
+      expect(mocks.get).toHaveBeenCalledWith("/job-board", {
+        params: {
+          limit: 20,
+          offset: 0,
+          salary_currency: "USD",
+          min_salary: 2000,
+          sort: "salary_desc",
+        },
+        signal: expect.any(AbortSignal),
+      });
+      expect(combobox("Salary")).toHaveTextContent("From $2,000");
+      expect(combobox("Sort by")).toHaveTextContent("Highest salary");
+      for (const name of ["Currency", "Salary"])
+        expect(combobox(name)).toHaveClass("border-brand-primary/40");
+      const push = vi.spyOn(window.history, "pushState");
+      fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+      expect(push).toHaveBeenCalledWith(null, "", "/jobs");
+      push.mockRestore();
+    });
+
+    it("clears the amount with the currency, and the salary sort when none is left", async () => {
+      mocks.get.mockResolvedValue(page([posting(0)]));
+      const board = mount(usd);
+      await screen.findByRole("link", { name: "Posting 1" });
+      expect(await pick("Currency", "VND")).toBe(
+        "/jobs?salaryCurrency=VND&sort=salary_desc",
+      );
+      board.navigate({ ...usd, page: 1 });
+      expect(await pick("Currency", "Any currency")).toBe("/jobs");
+    });
+
+    it("opens an old link with an amount and no currency on all postings", async () => {
+      mocks.get.mockResolvedValue(page([posting(0)]));
+      mocks.search = new URLSearchParams("minSalary=10000000&sort=salary_desc");
+      mountWithSearch();
+      await screen.findByRole("link", { name: "Posting 1" });
+      expect(mocks.get).toHaveBeenCalledWith("/job-board", {
+        params: { limit: 20, offset: 0 },
+        signal: expect.any(AbortSignal),
+      });
+      expect(
+        screen.queryByRole("button", { name: "Clear filters" }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   it("keeps an over-long draft off the URL when a dropdown filter changes", async () => {
@@ -432,18 +552,14 @@ describe("JobBoard", () => {
   it("blocks a filter longer than the API allows", async () => {
     mocks.get.mockResolvedValue(page([]));
     mount();
-    fireEvent.change(await screen.findByLabelText("Location"), {
-      target: { value: "x".repeat(201) },
-    });
+    const search = await screen.findByLabelText("Job title, company, or skill");
+    fireEvent.change(search, { target: { value: "x".repeat(201) } });
     expect(screen.getByRole("alert")).toHaveTextContent(
       /200 characters or fewer/,
     );
-    expect(screen.getByLabelText("Location")).toHaveAttribute(
-      "aria-invalid",
-      "true",
-    );
+    expect(search).toHaveAttribute("aria-invalid", "true");
     const push = vi.spyOn(window.history, "pushState");
-    fireEvent.submit(screen.getByLabelText("Location"));
+    fireEvent.submit(search);
     expect(push).not.toHaveBeenCalled();
     push.mockRestore();
   });

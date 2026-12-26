@@ -54,7 +54,8 @@ type SearchProps = {
 type SortProps = {
   label: string;
   value: string;
-  options: readonly { value: string; label: string }[];
+  /** Turn an order off while it means nothing, with a label that says what it needs. */
+  options: readonly { value: string; label: string; disabled?: boolean }[];
   onChange: (value: string) => void;
 };
 
@@ -185,7 +186,12 @@ export function FilterBar({
               </SelectTrigger>
               <SelectContent position="popper" align="end">
                 {sort.options.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
+                  <SelectItem
+                    key={option.value}
+                    value={option.value}
+                    disabled={option.disabled}
+                    className="data-disabled:opacity-70"
+                  >
                     {option.label}
                   </SelectItem>
                 ))}

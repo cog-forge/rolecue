@@ -1,6 +1,7 @@
 "use client";
 
-import { LocationInput } from "@/features/locations/location-input";
+import { SearchSelect } from "@/components/ui/search-select";
+import { usePlaceName, usePlaceOptions } from "@/features/locations/places";
 import { EmptyState } from "@/components/ui/empty-state";
 
 import { ErrorState } from "@/components/ui/error-state";
@@ -27,6 +28,7 @@ import {
   MapPin,
 } from "lucide-react";
 import {
+  ClearFilter,
   FilterBar,
   FilterSelect,
   useTypedFilter,
@@ -46,6 +48,7 @@ import {
   BOARD_LEVELS,
   BOARD_PAGE_SIZE,
   BOARD_POSTED_WINDOWS,
+  BOARD_SALARY_STEPS,
   BOARD_SORTS,
   FILTER_MAX,
   boardSearch,
@@ -54,6 +57,7 @@ import {
   isFilterTooLong,
   parseBoardFilters,
   parseSelectedJob,
+  withSalaryCurrency,
   type BoardFilters,
   type BoardLevel,
   type BoardPostedWindow,
@@ -68,6 +72,8 @@ import {
 import { JobPostingDetail } from "./job-posting-detail";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useEmploymentType } from "@/lib/i18n/employment-type";
+import { salaryCurrencies, type SalaryCurrency } from "@/lib/salary/currency";
+import { salaryAmount } from "@/lib/salary/salary-range";
 
 // The list and the selected posting sit side by side from Tailwind's lg breakpoint.
 const DESKTOP = "(min-width: 1024px)";
@@ -86,9 +92,6 @@ function useDesktop() {
     () => false,
   );
 }
-
-// US dollars, like the posted salaries.
-const SALARY_STEPS = [1_000, 2_000, 3_000, 5_000];
 
 const boardHref = (filters: BoardFilters) =>
   `${routes.jobs}${boardSearch(filters)}`;
@@ -344,6 +347,7 @@ function PostingCard({
   const fmt = useFormatters();
   const salary = salaryText(posting, fmt, t);
   const employmentType = useEmploymentType();
+  const placeName = usePlaceName();
   const facts = [
     posting.employment_type && employmentType(posting.employment_type),
     levelText(posting.seniority_level, t),
@@ -397,7 +401,7 @@ function PostingCard({
             {posting.location && (
               <span className="inline-flex items-center gap-1.5 [overflow-wrap:anywhere]">
                 <MapPin className="size-3.5 shrink-0" aria-hidden />
-                {posting.location}
+                {placeName(posting.location)}
               </span>
             )}
           </p>
@@ -474,28 +478,31 @@ function FilterForm({
   const employmentType = useEmploymentType();
   const t = useTranslations("candidate.jobBoard.filters");
   const fmt = useFormatters();
-  const user = useSessionUser();
-  const accepts = (value: string) => !isFilterTooLong(value);
+  const tPlaces = useTranslations("common.places");
+  const places = usePlaceOptions();
+  const locations = [
+    { value: ALL_FILTER, label: t("location.placeholder") },
+    ...places,
+    // A saved link can name a place the list does not have.
+    ...(filters.location &&
+    !places.some((place) => place.value === filters.location)
+      ? [{ value: filters.location, label: filters.location }]
+      : []),
+  ];
+  const place = locations.find((option) => option.value === filters.location);
   const [search, setSearch] = useTypedFilter(
     filters.search,
     (value) => replaceFilters({ ...filters, search: value, page: 1 }),
-    accepts,
-  );
-  const [location, setLocation] = useTypedFilter(
-    filters.location,
-    (value) => replaceFilters({ ...filters, location: value, page: 1 }),
-    accepts,
+    (value) => !isFilterTooLong(value),
   );
   const searchTooLong = isFilterTooLong(search);
-  const locationTooLong = isFilterTooLong(location);
-  const tooLong = searchTooLong || locationTooLong;
+  const currency = filters.salaryCurrency;
 
   const updateImmediate = (patch: Partial<BoardFilters>) => {
     // A draft over the API limit would be rejected with a 400; keep the last applied value for it.
     pushFilters({
       ...filters,
       search: searchTooLong ? filters.search : search.trim(),
-      location: locationTooLong ? filters.location : location.trim(),
       ...patch,
       page: 1,
     });
@@ -503,16 +510,12 @@ function FilterForm({
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (tooLong) return;
+    if (searchTooLong) return;
     updateImmediate({});
   };
 
-  const textError = (invalid: boolean) =>
-    invalid ? t("tooLong", { max: FILTER_MAX }) : undefined;
   return (
     <form noValidate onSubmit={submit}>
-      {/* Two text fields need a submit button for Enter to work; typing alone already updates the list. */}
-      <button type="submit" hidden disabled={tooLong} />
       <FilterBar
         label={t("form")}
         search={{
@@ -521,29 +524,42 @@ function FilterForm({
           onChange: setSearch,
           label: t("search.label"),
           placeholder: t("search.placeholder"),
-          error: textError(searchTooLong),
+          error: searchTooLong ? t("tooLong", { max: FILTER_MAX }) : undefined,
         }}
         field={
           <div className="relative">
+            <label htmlFor="board-location" className="sr-only">
+              {t("location.label")}
+            </label>
             <MapPin
-              className="pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2 text-muted-foreground"
+              className={cn(
+                "pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2",
+                place ? "text-brand-primary-ink" : "text-muted-foreground",
+              )}
               aria-hidden
             />
-            <LocationInput
-              userId={user.id}
-              scope="job-board"
+            <SearchSelect
               id="board-location"
-              type="search"
-              aria-label={t("location.label")}
-              placeholder={t("location.placeholder")}
-              value={location}
-              onValueChange={setLocation}
-              className="h-11 rounded-full bg-card pl-10 text-sm shadow-none"
-              aria-invalid={locationTooLong}
-              aria-describedby={
-                locationTooLong ? "board-location-error" : undefined
+              value={filters.location || ALL_FILTER}
+              onChange={(value) =>
+                updateImmediate({ location: value === ALL_FILTER ? "" : value })
               }
+              options={locations}
+              placeholder={t("location.placeholder")}
+              searchPlaceholder={tPlaces("search")}
+              emptyText={tPlaces("noMatch")}
+              className={cn(
+                "h-11 rounded-full bg-card pl-10 text-sm font-medium",
+                place &&
+                  "border-brand-primary/40 bg-brand-secondary/60 pr-12 text-brand-secondary-foreground hover:bg-brand-secondary [&>svg:last-child]:hidden",
+              )}
             />
+            {place && (
+              <ClearFilter
+                name={place.label}
+                onClear={() => updateImmediate({ location: "" })}
+              />
+            )}
           </div>
         }
         count={total === null ? null : t("count", { count: total })}
@@ -555,10 +571,12 @@ function FilterForm({
         sort={{
           label: t("sort.label"),
           value: filters.sort ?? "newest",
-          options: BOARD_SORTS.map((value) => ({
-            value,
-            label: t(`sort.${value}`),
-          })),
+          // Amounts are only put in order within one currency.
+          options: BOARD_SORTS.map((value) =>
+            value === "salary_desc" && !currency
+              ? { value, label: t("sort.needsCurrency"), disabled: true }
+              : { value, label: t(`sort.${value}`) },
+          ),
           onChange: (value) => updateImmediate({ sort: value as BoardSort }),
         }}
       >
@@ -595,15 +613,43 @@ function FilterForm({
           }
         />
         <FilterSelect
+          label={t("currency.label")}
+          value={currency || ALL_FILTER}
+          rest={ALL_FILTER}
+          options={[
+            { value: ALL_FILTER, label: t("currency.all") },
+            ...salaryCurrencies.map((option) => ({
+              value: option as string,
+              label: option as string,
+            })),
+          ]}
+          onChange={(value) =>
+            updateImmediate(
+              withSalaryCurrency(
+                filters,
+                value === ALL_FILTER ? "" : (value as SalaryCurrency),
+              ),
+            )
+          }
+        />
+        {/* Amounts are compared in one currency only. Until it is chosen the control stays in its place, off, and says
+            what it needs; its width is fixed so choosing a currency moves nothing. */}
+        <FilterSelect
           label={t("salary.label")}
           value={filters.minSalary || ALL_FILTER}
           rest={ALL_FILTER}
+          disabled={!currency}
+          className="sm:w-56 sm:*:data-[slot=select-trigger]:w-full *:data-[slot=select-trigger]:disabled:border-dashed *:data-[slot=select-trigger]:disabled:bg-transparent *:data-[slot=select-trigger]:disabled:text-muted-foreground *:data-[slot=select-trigger]:disabled:opacity-100"
           options={[
-            { value: ALL_FILTER, label: t("salary.all") },
-            { value: "1", label: t("salary.disclosed") },
-            ...SALARY_STEPS.map((step) => ({
+            {
+              value: ALL_FILTER,
+              label: currency ? t("salary.all") : t("salary.needsCurrency"),
+            },
+            ...(currency ? BOARD_SALARY_STEPS[currency] : []).map((step) => ({
               value: String(step),
-              label: t("salary.from", { amount: fmt.usd(step) }),
+              label: t("salary.from", {
+                amount: salaryAmount(step, currency as SalaryCurrency, fmt),
+              }),
             })),
           ]}
           onChange={(value) =>
@@ -628,15 +674,6 @@ function FilterForm({
           }
         />
       </FilterBar>
-      {locationTooLong && (
-        <p
-          id="board-location-error"
-          role="alert"
-          className="mt-2 text-xs text-destructive"
-        >
-          {textError(true)}
-        </p>
-      )}
     </form>
   );
 }

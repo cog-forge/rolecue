@@ -1,6 +1,6 @@
 "use client";
 
-import { LocationInput } from "@/features/locations/location-input";
+import { PlaceField } from "@/features/locations/place-field";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -15,8 +15,16 @@ import {
   type Control,
   type FieldError,
   type UseFormRegisterReturn,
+  type UseFormReturn,
 } from "react-hook-form";
-import { LoaderCircle, Plus, ScanText, Trash2 } from "lucide-react";
+import {
+  LoaderCircle,
+  Plus,
+  ScanText,
+  ScrollText,
+  Trash2,
+  TriangleAlert,
+} from "lucide-react";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import { Button } from "@/components/ui/button";
 import { FileUpload, type FileUploadItem } from "@/components/ui/file-upload";
@@ -61,7 +69,15 @@ import {
   type PostingValues,
 } from "../schemas/job-posting-schema";
 import { isAccessDenied } from "../utils/api-error";
+import { ContactWarning, PolicyLink } from "./contact-warning";
+import {
+  DraftCheckDialog,
+  DraftRemarksNotice,
+  draftIssueField,
+  useDraftCheck,
+} from "./draft-check";
 import { InterviewerPreview } from "./interviewer-preview";
+import { SalaryAmountInput } from "./salary-amount-input";
 import { VoicePreviewButton } from "./voice-preview-button";
 import { JdDocumentLink } from "./jd-document-link";
 import { Notice } from "./notice";
@@ -76,7 +92,10 @@ import {
   type FieldMessageOptions,
 } from "@/lib/forms/server-field-errors";
 import { useEmploymentType } from "@/lib/i18n/employment-type";
+import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useVoiceLabel } from "@/lib/i18n/voice-accent";
+import { salaryCurrencies, type SalaryCurrency } from "@/lib/salary/currency";
+import { isWideSalaryRange } from "@/lib/salary/salary-range";
 import { requiredStar } from "@/components/ui/required-mark";
 
 // The JD is a PDF; the API stores it and reads its text.
@@ -93,6 +112,7 @@ const postingServerFields = new Set([
   "employment_type",
   "salary_min",
   "salary_max",
+  "salary_currency",
   "interview_duration",
   "target_question_count",
   "early_stop_run",
@@ -110,6 +130,12 @@ const employmentTypes = [
   ["partTime", "Part-time"],
   ["freelance", "Freelance"],
 ] as const;
+
+// Amounts that read as a monthly salary in each currency, as examples in the empty fields.
+const salaryExamples: Record<SalaryCurrency, { min: number; max: number }> = {
+  USD: { min: 1_000, max: 2_000 },
+  VND: { min: 20_000_000, max: 30_000_000 },
+};
 
 export type PostingFormLocks = Readonly<{
   textEditable: boolean;
@@ -136,7 +162,12 @@ export function PostingForm({
   // The failed save: a field the API names gets its message under that field.
   serverError?: unknown;
   onDirtyChange?: (dirty: boolean) => void;
-  onSubmit: (values: PostingValues, requirementsChanged: boolean) => void;
+  // requirementsChecked: the AI read these requirement names, so the save need not check them again.
+  onSubmit: (
+    values: PostingValues,
+    requirementsChanged: boolean,
+    requirementsChecked: boolean,
+  ) => void;
 }) {
   const employmentType = useEmploymentType();
   const voiceLabel = useVoiceLabel();
@@ -151,10 +182,16 @@ export function PostingForm({
   const cache = useQueryClient();
   const existingInterviewDuration = posting?.interview_duration;
   const coreQuestionCount = posting?.core_question_count;
+  const existingEarlyStopRun = posting?.early_stop_run;
   const schema = useMemo(
     () =>
-      createPostingFormSchema(v, existingInterviewDuration, coreQuestionCount),
-    [v, existingInterviewDuration, coreQuestionCount],
+      createPostingFormSchema(
+        v,
+        existingInterviewDuration,
+        coreQuestionCount,
+        existingEarlyStopRun,
+      ),
+    [v, existingInterviewDuration, coreQuestionCount, existingEarlyStopRun],
   );
   const form = useForm<PostingValues>({
     resolver: zodResolver(schema),
@@ -170,6 +207,7 @@ export function PostingForm({
     setError,
     clearErrors,
     getFieldState,
+    setFocus,
     trigger,
     formState: { errors, isDirty, dirtyFields },
   } = form;
@@ -208,6 +246,9 @@ export function PostingForm({
     scrollToFirstFieldError(formRef.current);
   }, [serverFields, setError]);
   const [fileError, setFileError] = useState<string | null>(null);
+  // Contact details found in the last JD that was read, while it can still be replaced. Not taken from the
+  // upload request: a next upload that fails leaves this JD, and its warning, in place.
+  const [jdContacts, setJdContacts] = useState<string[]>([]);
 
   const avatars = useQuery({
     queryKey: jobPostingKeys.avatars(user.id),
@@ -272,6 +313,7 @@ export function PostingForm({
       setValue("document_id", document.document_id, options);
       setValue("file_name", file.name, options);
       setValue("raw_text", document.raw_text, options);
+      setJdContacts(document.contact_details);
     },
   });
 
@@ -322,7 +364,27 @@ export function PostingForm({
       setValue("confirmed", false, { shouldDirty: true });
     }
   }, [reviewedInputs, setValue]);
-  const busy = submitting || extract.isPending || upload.isPending;
+  // The AI reads the posting before a save that changes what it looks at. A remark about a locked field would
+  // ask for a change nobody can make.
+  const draftCheck = useDraftCheck(
+    ({ field }) =>
+      !locks.requirementsLocked ||
+      field === "location" ||
+      field === "employment_type" ||
+      field === "salary",
+  );
+  const needsDraftCheck =
+    requirementsChanged ||
+    Boolean(
+      dirtyFields.title ||
+      dirtyFields.location ||
+      dirtyFields.employment_type ||
+      dirtyFields.salary_min ||
+      dirtyFields.salary_max ||
+      dirtyFields.salary_currency,
+    );
+  const busy =
+    submitting || draftCheck.checking || extract.isPending || upload.isPending;
   const questionCount = posting?.core_question_count ?? 0;
 
   const loadFile = (file: File | undefined) => {
@@ -384,7 +446,11 @@ export function PostingForm({
           scrollToFirstFieldError(formEl);
           return;
         }
-        onSubmit(values, requirementsChanged);
+        if (needsDraftCheck)
+          draftCheck.run(values, (checked) =>
+            onSubmit(values, requirementsChanged, checked),
+          );
+        else onSubmit(values, requirementsChanged, false);
       },
       () => {
         scrollToFirstFieldError(formEl);
@@ -412,6 +478,17 @@ export function PostingForm({
       noValidate
       onSubmit={handleFormSubmit}
     >
+      <p className="flex items-start gap-2 pb-5 text-sm leading-relaxed text-muted-foreground">
+        <ScrollText
+          className="mt-0.5 size-4 shrink-0 text-brand-primary-ink"
+          aria-hidden
+        />
+        <span>
+          {t.rich("policy", {
+            policy: (chunks) => <PolicyLink>{chunks}</PolicyLink>,
+          })}
+        </span>
+      </p>
       <FormSection
         step="01"
         title={t("jd.title")}
@@ -450,6 +527,7 @@ export function PostingForm({
                 </p>
               )}
             </div>
+            <ContactWarning excerpts={jdContacts} advice="chooseAgain" />
             {rawText && (
               <div className="space-y-1">
                 <p className="text-sm font-medium">{t("pdf.textRead")}</p>
@@ -545,7 +623,7 @@ export function PostingForm({
           <>
             {mode === "edit" && questionCount > 0 && (
               <Notice tone="warning">
-                <p>{t("role.deleteWarning", { count: questionCount })}</p>
+                <p>{t("role.questionsWarning", { count: questionCount })}</p>
               </Notice>
             )}
             <div className="space-y-2">
@@ -565,6 +643,7 @@ export function PostingForm({
                     onValueChange={(value) => field.onChange(value)}
                   >
                     <SelectTrigger
+                      ref={field.ref}
                       id="posting-seniority"
                       className="w-full max-w-xs bg-card shadow-none data-[size=default]:h-11"
                       aria-invalid={!!errors.seniority_level}
@@ -789,24 +868,20 @@ export function PostingForm({
             control={control}
             name="location"
             render={({ field }) => (
-              <LocationInput
+              <PlaceField
                 id="posting-location"
                 userId={user.id}
-                scope="job-postings"
-                className="h-11 scroll-mb-32"
                 disabled={busy}
-                placeholder={t("details.locationPlaceholder")}
-                aria-invalid={!!errors.location}
-                aria-describedby={describedBy(
+                invalid={!!errors.location}
+                describedBy={describedBy(
                   "posting-location",
                   false,
                   errors.location,
                 )}
-                name={field.name}
                 ref={field.ref}
                 value={field.value ?? ""}
                 onBlur={field.onBlur}
-                onValueChange={field.onChange}
+                onChange={field.onChange}
               />
             )}
           />
@@ -877,26 +952,7 @@ export function PostingForm({
             error={errors.employment_type}
           />
         </div>
-        <TextField
-          id="posting-salary-min"
-          required
-          label={t("details.salaryMin")}
-          placeholder={t("details.salaryMinPlaceholder")}
-          inputMode="numeric"
-          error={errors.salary_min}
-          disabled={busy}
-          registration={register("salary_min")}
-        />
-        <TextField
-          id="posting-salary-max"
-          required
-          label={t("details.salaryMax")}
-          placeholder={t("details.salaryMaxPlaceholder")}
-          inputMode="numeric"
-          error={errors.salary_max}
-          disabled={busy}
-          registration={register("salary_max")}
-        />
+        <SalaryFields form={form} disabled={busy} />
         <TextField
           id="posting-duration"
           label={t("details.interviewDuration")}
@@ -1043,6 +1099,14 @@ export function PostingForm({
         </Notice>
       )}
 
+      {draftCheck.unanswered && (
+        <div className="pb-6">
+          <DraftRemarksNotice
+            remarks={draftCheck.unanswered}
+            control={control}
+          />
+        </div>
+      )}
       {/* The save bar stays in reach on a long form. */}
       <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t bg-card/95 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/85">
         <Button
@@ -1051,21 +1115,21 @@ export function PostingForm({
           disabled={
             busy || (mode === "edit" && !isDirty && !requirementsChanged)
           }
-          aria-busy={submitting}
+          aria-busy={submitting || draftCheck.checking}
         >
-          {submitting && (
+          {(submitting || draftCheck.checking) && (
             <LoaderCircle
               className="size-4 animate-spin motion-reduce:animate-none"
               aria-hidden
             />
           )}
-          {mode === "create"
-            ? submitting
-              ? tCommon("actions.saving")
-              : th("saveAndSetupQuestions")
+          {draftCheck.checking
+            ? tp("draftCheck.checking")
             : submitting
               ? tCommon("actions.saving")
-              : t("submit.save")}
+              : mode === "create"
+                ? th("saveAndSetupQuestions")
+                : t("submit.save")}
         </Button>
         <Button asChild variant="ghost" className="h-10 rounded-full px-4">
           <Link href={routes.recruiter.jobPostings}>
@@ -1077,13 +1141,25 @@ export function PostingForm({
           aria-live="polite"
           className="text-sm text-muted-foreground"
         >
-          {submitting
-            ? t("status.saving")
-            : mode === "edit" && isDirty
-              ? t("status.unsaved")
-              : ""}
+          {draftCheck.checking
+            ? tp("draftCheck.checkingHint")
+            : submitting
+              ? t("status.saving")
+              : mode === "edit" && isDirty
+                ? t("status.unsaved")
+                : ""}
         </p>
       </div>
+      <DraftCheckDialog
+        open={draftCheck.open}
+        remarks={draftCheck.remarks}
+        onBack={draftCheck.goBack}
+        onBackFocus={() => {
+          const first = draftCheck.unanswered?.issues[0];
+          if (first) setFocus(draftIssueField(first, getValues()));
+        }}
+        onContinue={draftCheck.continueAnyway}
+      />
     </form>
   );
 }
@@ -1160,6 +1236,170 @@ function TextField({
 }
 
 type FormControl = Control<PostingValues>;
+
+// The salary range: its currency, then both amounts in that currency.
+function SalaryFields({
+  form: { control, setValue, clearErrors },
+  disabled,
+}: {
+  form: UseFormReturn<PostingValues>;
+  disabled: boolean;
+}) {
+  const t = useTranslations("recruiter.postings.form.details");
+  const [currency, min, max] = useWatch({
+    control,
+    name: ["salary_currency", "salary_min", "salary_max"],
+  });
+  const wide =
+    /^\d+$/.test(min) &&
+    /^\d+$/.test(max) &&
+    isWideSalaryRange(Number(min), Number(max));
+  const hintId = "posting-salary-hint";
+  return (
+    <div
+      role="group"
+      aria-label={t("salaryRange")}
+      className="grid gap-4 sm:col-span-2 sm:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)]"
+    >
+      <Controller
+        control={control}
+        name="salary_currency"
+        render={({ field, fieldState: { error } }) => (
+          <div className="space-y-2">
+            <label
+              htmlFor="posting-salary-currency"
+              className={cn("text-sm font-medium", requiredStar)}
+            >
+              {t("salaryCurrency")}
+            </label>
+            <Select
+              value={field.value}
+              disabled={disabled}
+              onValueChange={(next) => {
+                if (!next || next === field.value) return;
+                field.onChange(next);
+                // Amounts are never converted, so 20,000,000 typed as VND must not become USD.
+                setValue("salary_min", "", { shouldDirty: true });
+                setValue("salary_max", "", { shouldDirty: true });
+                clearErrors(["salary_min", "salary_max"]);
+              }}
+            >
+              <SelectTrigger
+                id="posting-salary-currency"
+                ref={field.ref}
+                className="w-full bg-card shadow-none data-[size=default]:h-11"
+                aria-invalid={!!error}
+                aria-describedby={
+                  [hintId, error && "posting-salary-currency-error"]
+                    .filter(Boolean)
+                    .join(" ") || undefined
+                }
+                onBlur={field.onBlur}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper" align="start">
+                {salaryCurrencies.map((option) => (
+                  <SelectItem key={option} value={option}>
+                    {option}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <FieldErrorText id="posting-salary-currency" error={error} />
+          </div>
+        )}
+      />
+      <SalaryAmountField
+        id="posting-salary-min"
+        name="salary_min"
+        label={t("salaryMin")}
+        example={salaryExamples[currency].min}
+        control={control}
+        disabled={disabled}
+      />
+      <SalaryAmountField
+        id="posting-salary-max"
+        name="salary_max"
+        label={t("salaryMax")}
+        example={salaryExamples[currency].max}
+        control={control}
+        disabled={disabled}
+        hintId={wide ? hintId : undefined}
+      />
+      {/* One line that is always there, tall enough for the longer text: the fields below never move. */}
+      <p
+        id={hintId}
+        aria-live="polite"
+        className={cn(
+          "-mt-2 flex min-h-8 items-start gap-1.5 text-xs sm:col-span-3",
+          wide ? "font-medium text-tone-sun" : "text-muted-foreground",
+        )}
+      >
+        {wide && (
+          <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
+        )}
+        {wide ? t("salaryWideHint") : t("salaryCurrencyHint")}
+      </p>
+    </div>
+  );
+}
+
+function SalaryAmountField({
+  id,
+  name,
+  label,
+  example,
+  control,
+  disabled,
+  hintId,
+}: {
+  id: string;
+  name: "salary_min" | "salary_max";
+  label: string;
+  example: number;
+  control: FormControl;
+  disabled: boolean;
+  hintId?: string;
+}) {
+  const t = useTranslations("recruiter.postings.form.details");
+  const fmt = useFormatters();
+  return (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field, fieldState: { error } }) => (
+        <div className="space-y-2">
+          <label
+            htmlFor={id}
+            className={cn("text-sm font-medium", requiredStar)}
+          >
+            {label}
+          </label>
+          <SalaryAmountInput
+            id={id}
+            name={field.name}
+            ref={field.ref}
+            value={field.value}
+            onValueChange={field.onChange}
+            onBlur={field.onBlur}
+            disabled={disabled}
+            placeholder={t("salaryPlaceholder", {
+              amount: fmt.number(example),
+            })}
+            aria-invalid={!!error}
+            aria-describedby={
+              [hintId, error && `${id}-error`].filter(Boolean).join(" ") ||
+              undefined
+            }
+            className="h-11 tabular-nums"
+          />
+          <FieldErrorText id={id} error={error} />
+        </div>
+      )}
+    />
+  );
+}
 
 function RowSelect({
   id,

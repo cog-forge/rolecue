@@ -39,6 +39,7 @@ const seedTables = [
   "roadmap_items",
   "core_questions",
   "job_postings",
+  "posting_moderation_decisions",
   "recruiter_goals",
   "recruiter_documents",
   "recruiter_document_passages",
@@ -172,7 +173,7 @@ async function seed() {
     const {
       rows: [migration],
     } = await db.query("SELECT version, dirty FROM public.schema_migrations");
-    if (!migration || migration.dirty || Number(migration.version) < 98) {
+    if (!migration || migration.dirty || Number(migration.version) < 102) {
       throw new SeedError(
         "Apply the RoleCue database migrations before seeding.",
       );

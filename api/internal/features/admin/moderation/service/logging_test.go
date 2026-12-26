@@ -29,13 +29,16 @@ func TestApproveLogsDecisionWithoutReason(t *testing.T) {
 	if _, ok := fields["reason_length"]; ok {
 		t.Fatal("an approval must not carry a reason length")
 	}
+	if _, ok := fields["rule_ids"]; ok {
+		t.Fatal("an approval must not carry rules")
+	}
 }
 
 func TestRejectLogsReasonLengthNeverText(t *testing.T) {
 	repo := postingIn(domain.PostingStatusPending)
 	svc, logs := newObservedService(t, repo)
 	reason := "SENTINEL-REASON-7f3a: the salary range is missing"
-	if _, err := svc.Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, reason); err != nil {
+	if _, err := svc.Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, reason, []string{"JP-10", "JP-08"}); err != nil {
 		t.Fatalf("Reject: %v", err)
 	}
 	entries := logs.FilterMessage("job posting moderated").All()
@@ -45,6 +48,9 @@ func TestRejectLogsReasonLengthNeverText(t *testing.T) {
 	fields := entries[0].ContextMap()
 	if fields["status"] != "rejected" || fields["reason_length"] != int64(utf8.RuneCountInString(reason)) {
 		t.Fatalf("rejection fields = %v", fields)
+	}
+	if got := fmt.Sprint(fields["rule_ids"]); got != "[JP-08 JP-10]" {
+		t.Fatalf("logged rules = %s, want the cited rules", got)
 	}
 	for _, entry := range logs.All() {
 		if text := fmt.Sprint(entry.Message, entry.ContextMap()); strings.Contains(text, "SENTINEL") || strings.Contains(text, "salary") {

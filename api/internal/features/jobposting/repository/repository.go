@@ -156,7 +156,7 @@ func (r *Repository) Create(ctx context.Context, recruiterID uuid.UUID, input do
 		row, err := q.InsertJobPosting(ctx, InsertJobPostingParams{
 			JdID: jdID, RecruiterID: recruiterID, Title: input.Title, Location: input.Location,
 			EmploymentType: input.EmploymentType, SalaryMin: input.SalaryMin, SalaryMax: input.SalaryMax,
-			InterviewDuration: input.InterviewDuration, TargetQuestionCount: input.TargetQuestionCount,
+			SalaryCurrency: input.SalaryCurrency, InterviewDuration: input.InterviewDuration, TargetQuestionCount: input.TargetQuestionCount,
 			EarlyStopRun:     input.EarlyStopRun,
 			RequiredAvatarID: input.RequiredAvatarID,
 			RequiredVoiceID:  input.RequiredVoiceID,
@@ -165,9 +165,9 @@ func (r *Repository) Create(ctx context.Context, recruiterID uuid.UUID, input do
 			return err
 		}
 		record = domain.Record{ContentPath: input.ContentPath, StoredText: &input.RawText, JobPosting: domain.JobPosting{
-			ID: row.ID, Title: input.Title, Status: domain.StatusPending, SeniorityLevel: input.SeniorityLevel,
+			ID: row.ID, Title: input.Title, Status: domain.StatusPending, RejectRuleIDs: []string{}, SeniorityLevel: input.SeniorityLevel,
 			Requirements: input.Requirements, RefinementNote: input.RefinementNote, Location: input.Location, EmploymentType: input.EmploymentType,
-			SalaryMin: input.SalaryMin, SalaryMax: input.SalaryMax, InterviewDuration: input.InterviewDuration,
+			SalaryMin: input.SalaryMin, SalaryMax: input.SalaryMax, SalaryCurrency: input.SalaryCurrency, InterviewDuration: input.InterviewDuration,
 			TargetQuestionCount: input.TargetQuestionCount, EarlyStopRun: input.EarlyStopRun,
 			RequiredAvatar: &domain.Ref{ID: input.RequiredAvatarID, Name: avatar},
 			RequiredVoice:  &domain.Ref{ID: input.RequiredVoiceID, Name: voice}, CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time,
@@ -219,11 +219,11 @@ func (r *Repository) Get(ctx context.Context, recruiterID, id uuid.UUID) (domain
 		return domain.Record{}, persistenceError(err)
 	}
 	record := domain.Record{ContentPath: storedPath(row.ContentPath), StoredText: row.RawText, JobPosting: domain.JobPosting{
-		ID: row.ID, Title: row.Title, Status: domain.Status(row.Status), RejectReason: row.RejectReason,
+		ID: row.ID, Title: row.Title, Status: domain.Status(row.Status), RejectReason: row.RejectReason, RejectRuleIDs: append([]string{}, row.RejectRuleIds...),
 		SeniorityLevel: domain.Level(row.LevelName), RefinementNote: row.RefinementNote, ReviewSubmitted: row.ReviewSubmitted,
 		ReviewWithdrawnAt: timePtr(row.ReviewWithdrawnAt),
 		Location:          row.Location, EmploymentType: row.EmploymentType,
-		SalaryMin: row.SalaryMin, SalaryMax: row.SalaryMax, InterviewDuration: row.InterviewDuration,
+		SalaryMin: row.SalaryMin, SalaryMax: row.SalaryMax, SalaryCurrency: row.SalaryCurrency, InterviewDuration: row.InterviewDuration,
 		TargetQuestionCount: row.TargetQuestionCount, EarlyStopRun: row.EarlyStopRun,
 		InterviewSlot: row.InterviewSlot, RequiredAvatar: namedRef(row.RequiredAvatarID, row.AvatarName),
 		RequiredVoice: namedRef(row.RequiredVoiceID, row.VoiceName), CoreQuestionCount: row.CoreQuestionCount,
@@ -233,6 +233,19 @@ func (r *Repository) Get(ctx context.Context, recruiterID, id uuid.UUID) (domain
 		record.Requirements = append(record.Requirements, domain.PostingRequirement{Name: req.Name, Target: req.Target, Type: domain.RequirementType(req.Type)})
 	}
 	return record, nil
+}
+
+// Questions lists the questions of the Recruiter's posting.
+func (r *Repository) Questions(ctx context.Context, recruiterID, id uuid.UUID) ([]domain.PostingQuestion, error) {
+	rows, err := r.queries.ListOwnedQuestions(ctx, ListOwnedQuestionsParams{ID: id, RecruiterID: recruiterID})
+	if err != nil {
+		return nil, persistenceError(err)
+	}
+	questions := make([]domain.PostingQuestion, 0, len(rows))
+	for _, row := range rows {
+		questions = append(questions, domain.PostingQuestion{ID: row.ID, Content: row.Content})
+	}
+	return questions, nil
 }
 
 // Update applies a validated patch to a pending or rejected posting. document, when set, is a
@@ -283,7 +296,7 @@ func (r *Repository) Update(ctx context.Context, recruiterID, id uuid.UUID, patc
 			}
 		}
 		if patch.SeniorityLevel.Present || patch.Requirements.Present || patch.RefinementNote.Present || document != nil {
-			if err := guardQuestionBank(ctx, q, current.JdID, status); err != nil {
+			if err := guardQuestionBank(ctx, q, current.JdID, status, patch); err != nil {
 				return err
 			}
 		}
@@ -323,27 +336,28 @@ func (r *Repository) Update(ctx context.Context, recruiterID, id uuid.UUID, patc
 }
 
 // Submit sends a prepared pending posting to the Admin queue. Resubmit does the same for a rejected
-// posting and clears the rejection reason. Both need a non-empty question bank; repeating either
+// posting and clears the rejection reason and its rules. Both need a salary and a non-empty question bank,
+// and store policyVersion as the Job Posting Policy version accepted with this submission; repeating either
 // once the posting is in the queue changes nothing.
-func (r *Repository) Submit(ctx context.Context, recruiterID, id uuid.UUID) error {
-	_, err := r.SubmitChanged(ctx, recruiterID, id)
+func (r *Repository) Submit(ctx context.Context, recruiterID, id uuid.UUID, policyVersion string) error {
+	_, err := r.SubmitChanged(ctx, recruiterID, id, policyVersion)
 	return err
 }
 
-func (r *Repository) Resubmit(ctx context.Context, recruiterID, id uuid.UUID) error {
-	_, err := r.ResubmitChanged(ctx, recruiterID, id)
+func (r *Repository) Resubmit(ctx context.Context, recruiterID, id uuid.UUID, policyVersion string) error {
+	_, err := r.ResubmitChanged(ctx, recruiterID, id, policyVersion)
 	return err
 }
 
 // SubmitChanged is Submit that also reports whether this call sent the posting to the Admin queue. Submitting a
 // posting that is already in the queue succeeds and reports false.
-func (r *Repository) SubmitChanged(ctx context.Context, recruiterID, id uuid.UUID) (bool, error) {
-	return r.submit(ctx, recruiterID, id, domain.StatusPending)
+func (r *Repository) SubmitChanged(ctx context.Context, recruiterID, id uuid.UUID, policyVersion string) (bool, error) {
+	return r.submit(ctx, recruiterID, id, policyVersion, domain.StatusPending)
 }
 
 // ResubmitChanged is Resubmit that also reports whether this call sent the posting to the Admin queue.
-func (r *Repository) ResubmitChanged(ctx context.Context, recruiterID, id uuid.UUID) (bool, error) {
-	return r.submit(ctx, recruiterID, id, domain.StatusRejected)
+func (r *Repository) ResubmitChanged(ctx context.Context, recruiterID, id uuid.UUID, policyVersion string) (bool, error) {
+	return r.submit(ctx, recruiterID, id, policyVersion, domain.StatusRejected)
 }
 
 // SubmissionNotice reads the posting and the Admin addresses the review email needs.
@@ -377,7 +391,7 @@ func (r *Repository) Withdraw(ctx context.Context, recruiterID, id uuid.UUID) er
 }
 
 // submit sends a posting that is in status from and reports whether it changed anything.
-func (r *Repository) submit(ctx context.Context, recruiterID, id uuid.UUID, from domain.Status) (bool, error) {
+func (r *Repository) submit(ctx context.Context, recruiterID, id uuid.UUID, policyVersion string, from domain.Status) (bool, error) {
 	changed := false
 	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		q := r.queries.WithTx(tx)
@@ -395,6 +409,15 @@ func (r *Repository) submit(ctx context.Context, recruiterID, id uuid.UUID, from
 			return domain.ErrResubmitRequired
 		case status == domain.StatusPending && from == domain.StatusRejected:
 			return domain.ErrNotRejected
+		}
+		// Checked once the posting is known to be the Recruiter's and ready to be sent: another Recruiter's posting
+		// stays not found, and repeating a submit that already reached the queue succeeds above.
+		if err := domain.CheckPolicyVersion(policyVersion); err != nil {
+			return err
+		}
+		// A posting created before salaries were required may have none; it needs one to be reviewed.
+		if err := domain.SalaryRequired(domain.MissingAmounts(current.SalaryMin, current.SalaryMax)...); err != nil {
+			return err
 		}
 		count, err := q.CountCoreQuestions(ctx, current.JdID)
 		if err != nil {
@@ -431,7 +454,7 @@ func (r *Repository) submit(ctx context.Context, recruiterID, id uuid.UUID, from
 		if _, _, err := checkReferences(ctx, q, recruiterID, &current.RequiredAvatarID, &current.RequiredVoiceID); err != nil {
 			return err
 		}
-		if err := q.SubmitPosting(ctx, SubmitPostingParams{ID: id, RecruiterID: recruiterID}); err != nil {
+		if err := q.SubmitPosting(ctx, SubmitPostingParams{ID: id, RecruiterID: recruiterID, PolicyVersion: policyVersion}); err != nil {
 			return err
 		}
 		changed = true
@@ -444,9 +467,10 @@ func (r *Repository) submit(ctx context.Context, recruiterID, id uuid.UUID, from
 }
 
 // guardQuestionBank keeps the bank from outliving the JD it was generated from. While pending, the
-// change is refused until the Recruiter deletes the questions. A rejected posting's bank is
-// cleared in the same transaction before reconfirmation when its inputs change.
-func guardQuestionBank(ctx context.Context, q *Queries, jdID uuid.UUID, status domain.Status) error {
+// change is refused until the Recruiter deletes the questions. A rejected posting's bank is cleared in the same
+// transaction when its inputs change, unless the Recruiter looked at the change and keeps the questions, all of
+// them or all but some.
+func guardQuestionBank(ctx context.Context, q *Queries, jdID uuid.UUID, status domain.Status, patch domain.Edit) error {
 	count, err := q.CountCoreQuestions(ctx, jdID)
 	if err != nil || count == 0 {
 		return err
@@ -454,7 +478,13 @@ func guardQuestionBank(ctx context.Context, q *Queries, jdID uuid.UUID, status d
 	if status == domain.StatusPending {
 		return domain.ErrRequirementsLocked
 	}
-	return q.DeleteCoreQuestions(ctx, jdID)
+	if !patch.KeepQuestions {
+		return q.DeleteCoreQuestions(ctx, jdID)
+	}
+	if len(patch.RemoveQuestionIDs) == 0 {
+		return nil
+	}
+	return q.DeleteSomeCoreQuestions(ctx, DeleteSomeCoreQuestionsParams{JdID: jdID, Ids: patch.RemoveQuestionIDs})
 }
 
 // dropUnchangedBankInputs removes the refinement note, seniority and requirements from the patch
@@ -502,6 +532,7 @@ func updateParams(recruiterID, id uuid.UUID, patch domain.Edit) UpdatePostingPar
 		SetEmploymentType: patch.EmploymentType.Present, EmploymentType: patch.EmploymentType.Value,
 		SetSalaryMin: patch.SalaryMin.Present, SalaryMin: patch.SalaryMin.Value,
 		SetSalaryMax: patch.SalaryMax.Present, SalaryMax: patch.SalaryMax.Value,
+		SetSalaryCurrency:    patch.SalaryCurrency.Present,
 		SetInterviewDuration: patch.InterviewDuration.Present, InterviewDuration: patch.InterviewDuration.Value,
 		SetTargetQuestionCount: patch.TargetQuestionCount.Present, TargetQuestionCount: patch.TargetQuestionCount.Value,
 		SetEarlyStopRun: patch.EarlyStopRun.Present, EarlyStopRun: patch.EarlyStopRun.Value,
@@ -509,6 +540,9 @@ func updateParams(recruiterID, id uuid.UUID, patch domain.Edit) UpdatePostingPar
 	}
 	if patch.Title.Value != nil {
 		p.Title = *patch.Title.Value
+	}
+	if patch.SalaryCurrency.Value != nil {
+		p.SalaryCurrency = *patch.SalaryCurrency.Value
 	}
 	if patch.RequiredAvatarID.Value != nil {
 		p.RequiredAvatarID = *patch.RequiredAvatarID.Value

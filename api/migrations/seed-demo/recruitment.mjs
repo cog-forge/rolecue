@@ -54,6 +54,10 @@ export function recruiterRubric(add, owner, metrics, time) {
   return { id: rubricId, criteria };
 }
 
+// The version in api/internal/pkg/postingpolicy/posting-policy.json. Written out because the seed can run where
+// only the migrations are mounted.
+const policyVersion = "1.0";
+
 const answer = "answer";
 const reachedNot = "notReached";
 
@@ -109,6 +113,8 @@ export const postingCases = [
     suffix: " · Needs revision",
     status: "rejected",
     rejection: "Clarify the seniority and align the required skills with the question bank.",
+    // JP-07: title, level and requirements match the JD. JP-11: questions follow the requirements.
+    rejectedRules: ["JP-07", "JP-11"],
     comments: true,
   },
   // Rejected once, fixed and sent back: the Admin queue shows a resubmission with the earlier reason.
@@ -118,6 +124,7 @@ export const postingCases = [
     submitted: true,
     submissions: 2,
     lastRejection: "The question bank repeats the same topic. Add questions on testing and rollout.",
+    rejectedRules: ["JP-11"],
     comments: true,
   },
   // Sent for review, then taken back by the Recruiter to edit.
@@ -554,6 +561,9 @@ export function recruitmentFixtures(add, transaction, time, catalog) {
     }
     const submissions =
       specification.submissions ?? (specification.submitted || specification.status === "rejected" ? 1 : 0);
+    // Every submission accepts the policy: the first an hour after the draft, a second one after the rejection.
+    let policyAcceptedAt = null;
+    if (submissions > 0) policyAcceptedAt = submissions > 1 ? time(-1 * day) : new Date(at.getTime() + hour);
     add("job_postings", {
       id: posting,
       title,
@@ -570,15 +580,33 @@ export function recruitmentFixtures(add, transaction, time, catalog) {
       required_avatar_id: avatar,
       required_voice_id: voice.id,
       reject_reason: specification.rejection ?? null,
+      // Only an active rejection cites rules; an earlier one is in posting_moderation_decisions.
+      reject_rule_ids: specification.status === "rejected" ? specification.rejectedRules : [],
+      policy_accepted_at: policyAcceptedAt,
+      policy_accepted_version: policyAcceptedAt ? policyVersion : null,
       location: plan.location,
       employment_type: index % 5 === 3 ? "contract" : "full_time",
-      salary_min: 800 + 100 * postingIndex, // US dollars
+      salary_min: 800 + 100 * postingIndex,
       salary_max: 1400 + 150 * postingIndex,
+      salary_currency: "USD",
       interview_duration: specification.duration ?? 30,
       published_at: fundedAt,
       created_at: at,
       updated_at: specification.withdrawn || specification.comments ? time(-1 * day) : (fundedAt ?? at),
     });
+    if (specification.rejectedRules)
+      add("posting_moderation_decisions", {
+        id: id("moderation-decision", posting, 1),
+        job_posting_id: posting,
+        admin_id: users.admin[index % users.admin.length].id,
+        decision: "rejected",
+        rule_ids: specification.rejectedRules,
+        reason: specification.rejection ?? specification.lastRejection,
+        policy_version: policyVersion,
+        submission_count: 1,
+        // After the Admin's question comments, and before a second submission.
+        created_at: time(-2 * day + hour),
+      });
     if (bank.length)
       for (const metric of weights)
         add("metrics_percentage", {

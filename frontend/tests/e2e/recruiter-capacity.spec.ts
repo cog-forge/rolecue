@@ -36,6 +36,7 @@ function posting(status: Status, interviewSlot: number | null) {
     employment_type: "Full-time",
     salary_min: null,
     salary_max: null,
+    salary_currency: "USD",
     interview_duration: 30,
     interview_slot: interviewSlot,
     required_avatar: null,

@@ -773,6 +773,7 @@ describe("EvaluationCriteria", () => {
             employment_type: null,
             salary_min: null,
             salary_max: null,
+            salary_currency: "USD",
             interview_duration: null,
             interview_slot: null,
             required_avatar: null,

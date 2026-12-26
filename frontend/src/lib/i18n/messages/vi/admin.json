@@ -1,5 +1,6 @@
 {
   "moderation": {
+    "readPolicy": "Xem chính sách đăng tin tuyển dụng",
     "status": {
       "pending": "Chờ duyệt",
       "resubmitted": "Gửi duyệt lại",
@@ -80,6 +81,7 @@
         "title": "Đã chỉnh sửa & gửi duyệt lại",
         "attempt": "Lần gửi #{count}",
         "previousReason": "Lý do từ chối lần trước",
+        "previousRules": "Quy tắc vi phạm ở lần trước",
         "hint": "Kiểm tra xem nhà tuyển dụng đã khắc phục vấn đề bên dưới trước khi duyệt."
       },
       "conflict": "Hiện chưa thể quyết định tin tuyển dụng này. Chúng tôi đã làm mới tin giúp bạn.",
@@ -96,6 +98,7 @@
         "coreQuestions": "{count, plural, other {câu hỏi cốt lõi}}",
         "decided": "Tin tuyển dụng này đã được quyết định.",
         "reasonGiven": "Lý do đã gửi cho nhà tuyển dụng:",
+        "rulesCited": "Quy tắc vi phạm",
         "notSubmitted": "Nhà tuyển dụng vẫn đang chuẩn bị tin này và chưa gửi đi để kiểm duyệt.",
         "noQuestions": "Nhà tuyển dụng cần thêm câu hỏi cốt lõi trước khi tin này có thể được duyệt.",
         "gradingIncomplete": "{count} câu hỏi chưa có rubric đang dùng hoặc đáp án mong đợi hợp lệ. Máy chủ sẽ từ chối duyệt cho đến khi nhà tuyển dụng sửa.",
@@ -107,6 +110,7 @@
         "recruiter": "Nhà tuyển dụng",
         "created": "Ngày tạo",
         "company": "Công ty",
+        "website": "Website công ty",
         "seniority": "Cấp bậc",
         "location": "Địa điểm",
         "employmentType": "Hình thức làm việc",
@@ -120,7 +124,10 @@
         "earlyStopRun": "{count, plural, other {Sau # câu trả lời yếu liên tiếp}}",
         "earlyStopOff": "Tắt",
         "avatar": "Người phỏng vấn 3D",
-        "voice": "Hồ sơ giọng nói"
+        "voice": "Hồ sơ giọng nói",
+        "policyAccepted": "Đồng ý chính sách",
+        "policyVersion": "Phiên bản {version}",
+        "notRecorded": "Chưa ghi nhận"
       },
       "dossier": {
         "requirementsTitle": "Yêu cầu đã xác nhận",
@@ -162,41 +169,77 @@
       },
       "aiReview": {
         "title": "Trợ lý AI kiểm duyệt",
-        "criteriaIntro": "AI đánh giá tin này theo các tiêu chí:",
-        "description": "Tạo bản tóm tắt đánh giá độ nhất quán giữa JD và câu hỏi, độ chính xác chuyên môn và sự phù hợp với cấp bậc.",
+        "intro": "AI đối chiếu tin với <policy>Chính sách đăng tin tuyển dụng</policy>. Kết quả chỉ để tham khảo, bạn là người quyết định.",
         "run": "Chạy đánh giá AI",
-        "rerun": "Đánh giá lại",
-        "running": "Đang phân tích tin tuyển dụng & câu hỏi…",
-        "failed": "Chưa thể tạo đánh giá AI lúc này. Vui lòng thử lại.",
+        "rerun": "Chạy lại",
+        "running": "Đang kiểm tra tin…",
+        "runningHint": "Có thể mất khoảng một phút hoặc hơn. Trong lúc chờ, bạn vẫn có thể xem tin và quyết định.",
+        "finished": "Đã có kết quả đánh giá AI.",
+        "failed": "Hiện chưa chạy được đánh giá AI.",
+        "notChecked": "AI chưa kiểm tra các quy tắc. Bạn vẫn có thể tự xem tin rồi quyết định, hoặc chạy lại đánh giá AI sau.",
+        "previousKept": "Kết quả bên dưới là của lần chạy trước. Bạn vẫn có thể quyết định.",
+        "madeAt": "Kiểm tra lúc <time>{date}</time> · Chính sách phiên bản {version}",
         "recommendations": {
           "approve_recommended": "Đủ điều kiện duyệt",
           "needs_review": "Cần xem kỹ thêm",
           "reject_recommended": "Nên yêu cầu chỉnh sửa"
         },
-        "dimensions": {
-          "consistency": "Nhất quán JD & Câu hỏi",
-          "correctness": "Độ chính xác & Chất lượng",
-          "level_alignment": "Phù hợp cấp bậc"
+        "selfCheck": {
+          "title": "Phần bạn cần tự kiểm tra",
+          "jdTruncated": "JD dài hơn phần AI đã đọc. Hãy đọc phần còn lại trước khi quyết định.",
+          "unchecked": "AI chưa có kết quả cho {count} quy tắc: {rules}."
         },
+        "rulesTitle": "Quy tắc cần xem",
+        "noProblems": "AI không thấy điểm nào cần xem.",
+        "passed": "{count} quy tắc đạt",
+        "evidence": "Trích dẫn",
+        "suggestion": "Gợi ý",
         "statuses": {
           "pass": "Đạt",
-          "warn": "Lưu ý",
-          "fail": "Có vấn đề"
+          "warning": "Cần lưu ý",
+          "violation": "Vi phạm",
+          "insufficient_data": "Chưa đủ thông tin",
+          "unchecked": "Chưa kiểm tra"
         },
-        "strengths": "Điểm mạnh",
-        "concerns": "Điểm cần lưu ý"
+        "comparison": {
+          "title": "So sánh tin với JD",
+          "field": "Mục",
+          "result": "Kết quả",
+          "posting": "Tin",
+          "jd": "JD",
+          "fields": {
+            "title": "Chức danh",
+            "seniority_level": "Cấp bậc",
+            "salary": "Mức lương",
+            "location": "Địa điểm",
+            "employment_type": "Hình thức làm việc",
+            "company": "Công ty"
+          },
+          "results": {
+            "match": "Khớp",
+            "mismatch": "Không khớp",
+            "not_in_jd": "JD không ghi",
+            "different_currency": "Khác loại tiền",
+            "unchecked": "Chưa so sánh"
+          }
+        }
       }
     },
     "dialog": {
       "approveTitle": "Duyệt tin tuyển dụng này?",
       "rejectTitle": "Từ chối tin tuyển dụng này?",
       "approveDescription": "<emphasis>{title}</emphasis> sẽ được duyệt. Ứng viên có thể tìm thấy tin sau khi nhà tuyển dụng nạp lượt phỏng vấn.",
-      "rejectDescription": "<emphasis>{title}</emphasis> sẽ không được đăng. Nhà tuyển dụng sẽ xem được lý do của bạn.",
+      "rejectDescription": "<emphasis>{title}</emphasis> sẽ không được đăng. Nhà tuyển dụng sẽ xem được các quy tắc và lý do bạn đưa ra.",
       "approveForm": "Duyệt tin tuyển dụng",
       "rejectForm": "Từ chối tin tuyển dụng",
       "reasonLabel": "Lý do gửi nhà tuyển dụng",
       "required": "(bắt buộc)",
+      "rulesLabel": "Quy tắc tin này vi phạm",
+      "rulesSelected": "{count, plural, =0 {Chưa chọn quy tắc nào} other {Đã chọn # quy tắc: {rules}}}",
+      "rulesSuggested": "AI đã chọn sẵn các quy tắc có đánh dấu. Bạn có thể thay đổi tùy ý.",
+      "suggestedBadge": "AI gợi ý",
       "reasonHint": "Hãy nêu cụ thể để nhà tuyển dụng biết cần chỉnh sửa gì.",
+      "reasonPrefilled": "Đã điền sẵn theo gợi ý của AI. Hãy kiểm tra lại trước khi gửi.",
       "approving": "Đang duyệt…",
       "rejecting": "Đang từ chối…",
       "approve": "Duyệt tin",
@@ -212,6 +255,7 @@
       "missing": "Không tìm thấy mô tả công việc của tin này nên không thể hiển thị. Hãy từ chối tin và yêu cầu nhà tuyển dụng gửi lại."
     },
     "validation": {
+      "rulesRequired": "Hãy chọn ít nhất một quy tắc mà tin này vi phạm.",
       "reasonRequired": "Hãy cho nhà tuyển dụng biết vì sao tin tuyển dụng này bị từ chối.",
       "reasonTooLong": "Lý do tối đa {max, number} ký tự.",
       "reasonInvalid": "Hãy xóa các ký tự không được hỗ trợ khỏi lý do."

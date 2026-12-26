@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -30,10 +32,9 @@ func (f *fakeInputChecker) Unrecognized(_ context.Context, title, seniority stri
 }
 
 func createWith(store *fakeStore, names ...string) domain.CreateInput {
-	return domain.CreateInput{
-		Title: "Backend Engineer", DocumentID: store.putPDF(validText()), SeniorityLevel: domain.Senior,
-		Requirements: requirementRows(names...), RequiredAvatarID: uuid.New(), RequiredVoiceID: uuid.New(),
-	}
+	in := validCreate(store.putPDF(validText()))
+	in.SeniorityLevel, in.Requirements = domain.Senior, requirementRows(names...)
+	return in
 }
 
 func TestCreateReportsUnrecognizedRequirements(t *testing.T) {
@@ -174,5 +175,113 @@ func TestUpdateFailureDoesNotAskTheChecker(t *testing.T) {
 	}
 	if checker.calls != 0 {
 		t.Fatal("a refused save spent a model call")
+	}
+}
+
+// jdWithContacts is a valid JD that breaks rule JP-10.
+func jdWithContacts() string {
+	return validText() + "Send your CV to hr@saomai.example or call 0912 345 678."
+}
+
+var jdContacts = []string{"hr@saomai.example", "0912 345 678"}
+
+// The contact check is local, so it reports with the plausibility check off.
+func TestCreateReportsContactDetailsWithoutAChecker(t *testing.T) {
+	store := newStore()
+	in := validCreate(store.putPDF(jdWithContacts()))
+	in.Location = ptr("Quận 1, Zalo: Sao Mai HR")
+	got, err := newService(t, &fakeRepository{}, store).Create(context.Background(), uuid.New(), "recruiter", in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := append([]string{"Zalo: Sao Mai HR"}, jdContacts...)
+	if got.InputWarnings == nil || !slices.Equal(got.InputWarnings.ContactDetails, want) {
+		t.Fatalf("warnings = %+v, want contact details %q", got.InputWarnings, want)
+	}
+	// Both lists are arrays in JSON, also the one that found nothing.
+	body, err := json.Marshal(got.InputWarnings)
+	if err != nil || !strings.Contains(string(body), `"unrecognized_requirements":[]`) {
+		t.Fatalf("json = %s, %v", body, err)
+	}
+}
+
+func TestInputWarningsHoldBothLists(t *testing.T) {
+	store := newStore()
+	svc := newService(t, &fakeRepository{}, store)
+	svc.SetInputChecker(&fakeInputChecker{})
+	got, err := svc.Create(context.Background(), uuid.New(), "recruiter", createWith(store, "ChiBao"))
+	if err != nil || got.InputWarnings == nil {
+		t.Fatalf("warnings = %+v, err = %v", got.InputWarnings, err)
+	}
+	if got.InputWarnings.ContactDetails == nil || len(got.InputWarnings.ContactDetails) != 0 {
+		t.Fatalf("contact details = %#v, want an empty list", got.InputWarnings.ContactDetails)
+	}
+
+	in := createWith(store, "ChiBao")
+	in.DocumentID = store.putPDF(jdWithContacts())
+	got, err = svc.Create(context.Background(), uuid.New(), "recruiter", in)
+	if err != nil || got.InputWarnings == nil || len(got.InputWarnings.UnrecognizedRequirements) != 1 ||
+		!slices.Equal(got.InputWarnings.ContactDetails, jdContacts) {
+		t.Fatalf("warnings = %+v, err = %v", got.InputWarnings, err)
+	}
+}
+
+func TestContactWarningIsBounded(t *testing.T) {
+	store := newStore()
+	in := validCreate(store.putPDF(validText() + "a1@x.vn b2@x.vn c3@x.vn d4@x.vn e5@x.vn f6@x.vn"))
+	got, err := newService(t, &fakeRepository{}, store).Create(context.Background(), uuid.New(), "recruiter", in)
+	if err != nil || got.InputWarnings == nil || len(got.InputWarnings.ContactDetails) != domain.MaxContactDetails {
+		t.Fatalf("warnings = %+v, err = %v", got.InputWarnings, err)
+	}
+}
+
+// Only an edit that changes the JD or the location is checked again: the Recruiter was told about the rest.
+func TestUpdateReportsContactDetailsOfAChangedJDOrLocation(t *testing.T) {
+	location := func(value *string) domain.Edit {
+		return domain.Edit{Location: domain.StringChange{Present: true, Value: value}}
+	}
+	for _, tt := range []struct {
+		name string
+		edit func(*fakeStore) domain.Edit
+		want []string
+	}{
+		{"new JD", func(store *fakeStore) domain.Edit {
+			id := store.putPDF(correctedText() + "Apply at bit.ly/saomai")
+			return domain.Edit{DocumentID: domain.StringChange{Present: true, Value: &id}}
+		}, []string{"bit.ly/saomai"}},
+		{"new location", func(*fakeStore) domain.Edit { return location(ptr("Hotline: 1900 1234")) },
+			append([]string{"Hotline: 1900 1234"}, jdContacts...)},
+		{"cleared location", func(*fakeStore) domain.Edit { return location(nil) }, jdContacts},
+		{"same location", func(*fakeStore) domain.Edit { return location(ptr(" Quận 1 ")) }, nil},
+		{"other field", func(*fakeStore) domain.Edit {
+			return domain.Edit{Title: domain.StringChange{Present: true, Value: ptr("New title")}}
+		}, nil},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			repo, store := pdfPosting(t, jdWithContacts())
+			repo.record.Status, repo.record.Location = domain.StatusRejected, ptr("Quận 1")
+			got, err := newService(t, repo, store).Update(context.Background(), uuid.New(), "recruiter", repo.record.ID, tt.edit(store))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tt.want == nil {
+				if got.InputWarnings != nil {
+					t.Fatalf("warnings = %+v, want none", got.InputWarnings)
+				}
+				return
+			}
+			if got.InputWarnings == nil || !slices.Equal(got.InputWarnings.ContactDetails, tt.want) {
+				t.Fatalf("warnings = %+v, want contact details %q", got.InputWarnings, tt.want)
+			}
+		})
+	}
+}
+
+// A later read does not repeat the warning: it is not stored.
+func TestGetCarriesNoInputWarnings(t *testing.T) {
+	repo, store := pdfPosting(t, jdWithContacts())
+	got, err := newService(t, repo, store).Get(context.Background(), uuid.New(), "recruiter", repo.record.ID)
+	if err != nil || got.InputWarnings != nil {
+		t.Fatalf("warnings = %+v, err = %v", got.InputWarnings, err)
 	}
 }

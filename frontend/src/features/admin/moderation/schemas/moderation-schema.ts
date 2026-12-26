@@ -1,6 +1,7 @@
 import type { useTranslations } from "next-intl";
 import { z } from "zod";
 import { coverageSchema } from "@/lib/api/coverage-schema";
+import { salaryCurrencySchema } from "@/lib/salary/currency";
 
 // Mirrors api/internal/features/admin/moderation/domain (snake_case JSON).
 export const postingStatuses = [
@@ -67,30 +68,50 @@ export const questionCommentEnvelopeSchema = z.object({
   }),
 });
 
-export const aiReviewDimensionSchema = z.object({
-  status: z.enum(["pass", "warn", "fail"]),
-  summary: z.string(),
+// One Job Posting Policy rule in an AI review. A value this build does not know falls back to the neutral
+// one, never to a pass, so a newer API cannot break the screen or hide a problem.
+export const policyCheckSchema = z.object({
+  rule_id: z.string(),
+  severity: z.enum(["block", "must_fix", "advice"]).nullable().catch(null),
+  status: z
+    .enum(["pass", "warning", "violation", "insufficient_data", "unchecked"])
+    .catch("unchecked"),
+  // The posting's own words, copied as they are, or empty: a missing salary has nothing to quote.
+  evidence: z.string(),
+  suggestion: z.string(),
 });
+export type PolicyCheck = z.infer<typeof policyCheckSchema>;
+
+export const fieldComparisonSchema = z.object({
+  field: z.string(),
+  posting_value: z.string(),
+  jd_value: z.string(),
+  result: z
+    .enum(["match", "mismatch", "not_in_jd", "different_currency", "unchecked"])
+    .catch("unchecked"),
+});
+export type FieldComparison = z.infer<typeof fieldComparisonSchema>;
+
+// The backend computes the recommendation from the rule results. It only advises: the Admin decides.
+export const aiReviewSummarySchema = z.object({
+  recommendation: z
+    .enum(["approve_recommended", "needs_review", "reject_recommended"])
+    .catch("needs_review"),
+  summary: z.string(),
+  // The interface language the summary and the suggestions were written in.
+  language: z.string(),
+  policy_version: z.string(),
+  policy_checks: z.array(policyCheckSchema),
+  field_comparison: z.array(fieldComparisonSchema),
+  jd_truncated: z.boolean(),
+  created_at: z.iso.datetime({ offset: true }),
+});
+export type AIReviewSummary = z.infer<typeof aiReviewSummarySchema>;
 
 export const aiReviewSummaryEnvelopeSchema = z.object({
   success: z.literal(true),
-  data: z.object({
-    recommendation: z.enum([
-      "approve_recommended",
-      "needs_review",
-      "reject_recommended",
-    ]),
-    summary: z.string(),
-    consistency: aiReviewDimensionSchema,
-    correctness: aiReviewDimensionSchema,
-    level_alignment: aiReviewDimensionSchema,
-    strengths: z.array(z.string()),
-    concerns: z.array(z.string()),
-  }),
+  data: aiReviewSummarySchema,
 });
-export type AIReviewSummary = z.infer<
-  typeof aiReviewSummaryEnvelopeSchema
->["data"];
 
 export const reviewPostingEnvelopeSchema = z.object({
   success: z.literal(true),
@@ -100,6 +121,12 @@ export const reviewPostingEnvelopeSchema = z.object({
     status: postingStatusSchema,
     reject_reason: z.string().nullable(),
     last_reject_reason: z.string().nullable().optional(),
+    // The policy rules of the active rejection, and those of the latest one, kept after a resubmission.
+    reject_rule_ids: z.array(z.string()).optional(),
+    last_reject_rule_ids: z.array(z.string()).optional(),
+    // The Recruiter's agreement to the policy at the last submission; null for older postings.
+    policy_accepted_version: z.string().nullable().optional(),
+    policy_accepted_at: z.iso.datetime({ offset: true }).nullable().optional(),
     submission_count: z.number().int().nonnegative().optional(),
     is_resubmission: z.boolean().optional(),
     company_name: z.string().nullable().optional(),
@@ -136,6 +163,7 @@ export const reviewPostingEnvelopeSchema = z.object({
     employment_type: z.string().nullable(),
     salary_min: z.number().int().nullable(),
     salary_max: z.number().int().nullable(),
+    salary_currency: salaryCurrencySchema,
     interview_slot: z.number().int().nullable(),
     interview_duration: z.number().int().nullable(),
     // The Recruiter's early stop: null is the default run (3), -1 is off.
@@ -158,6 +186,9 @@ export const reviewPostingEnvelopeSchema = z.object({
     // Whether the bank measures every metric the posting is scored on (KAN-377). Approval is refused while it
     // does not, so the Admin sees the reason before deciding.
     coverage: coverageSchema.nullable().optional(),
+    // The latest AI review of this submission. One that cannot be read counts as none: it only advises, so
+    // it must not keep the Admin from the posting.
+    ai_review: aiReviewSummarySchema.nullable().catch(null),
   }),
 });
 export type ReviewPosting = z.infer<typeof reviewPostingEnvelopeSchema>["data"];
@@ -167,26 +198,45 @@ export type RejectValidation = ReturnType<
   typeof useTranslations<"admin.moderation.validation">
 >;
 
-// Same rules as the Go service: trimmed, 1-1000 Unicode code points, no NUL.
+// The reject form as the Admin left it. Null means "not touched": the value then comes from the AI review.
+export type RejectDraft = {
+  rule_ids: string[] | null;
+  reject_reason: string | null;
+};
+export type RejectValues = { rule_ids: string[]; reject_reason: string };
+
+// Same rules as the Go service: at least one policy rule, and a reason that is trimmed, 1-1000 Unicode code
+// points, no NUL. `fill` completes an untouched draft, so what is checked and sent is what the form shows.
 export const MAX_REJECT_REASON = 1000;
 const codePoints = (value: string) => Array.from(value).length;
-export function createRejectFormSchema(t: RejectValidation) {
-  return z.object({
-    reject_reason: z.string().superRefine((value, ctx) => {
-      const reason = value.trim();
-      if (!reason)
-        ctx.addIssue({ code: "custom", message: t("reasonRequired") });
-      else if (codePoints(reason) > MAX_REJECT_REASON)
-        ctx.addIssue({
-          code: "custom",
-          message: t("reasonTooLong", { max: MAX_REJECT_REASON }),
-        });
-      else if (reason.includes("\u0000"))
-        ctx.addIssue({ code: "custom", message: t("reasonInvalid") });
-    }),
-  });
+export function createRejectFormSchema(
+  t: RejectValidation,
+  fill: (draft: RejectDraft) => RejectValues,
+) {
+  return z
+    .object({
+      rule_ids: z.array(z.string()).nullable(),
+      reject_reason: z.string().nullable(),
+    })
+    .transform(fill)
+    .pipe(
+      z.object({
+        rule_ids: z.array(z.string()).min(1, t("rulesRequired")),
+        reject_reason: z.string().superRefine((value, ctx) => {
+          const reason = value.trim();
+          if (!reason)
+            ctx.addIssue({ code: "custom", message: t("reasonRequired") });
+          else if (codePoints(reason) > MAX_REJECT_REASON)
+            ctx.addIssue({
+              code: "custom",
+              message: t("reasonTooLong", { max: MAX_REJECT_REASON }),
+            });
+          else if (reason.includes("\u0000"))
+            ctx.addIssue({ code: "custom", message: t("reasonInvalid") });
+        }),
+      }),
+    );
 }
-export type RejectValues = z.infer<ReturnType<typeof createRejectFormSchema>>;
 export function rejectReasonLength(value: string) {
   return codePoints(value.trim());
 }

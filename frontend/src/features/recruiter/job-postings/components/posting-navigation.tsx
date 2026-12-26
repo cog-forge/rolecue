@@ -205,6 +205,9 @@ export function PostingNavigation({
         }),
     );
     transition.current = view;
+    // Skipping a transition rejects these too. That is expected here, not an error to report.
+    view.ready.catch(() => {});
+    view.updateCallbackDone.catch(() => {});
     void view.finished
       .catch(() => {})
       .finally(() => {

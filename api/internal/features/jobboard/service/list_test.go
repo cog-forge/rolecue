@@ -68,6 +68,14 @@ func TestListRejectsBadFilters(t *testing.T) {
 		"invalid UTF-8":     {Limit: 20, Search: ptr("\xff")},
 		"NUL in location":   {Limit: 20, Location: ptr("Ha\x00Noi")},
 		"NUL in employment": {Limit: 20, EmploymentType: ptr("\x00")},
+		"unknown currency":  {Limit: 20, SalaryCurrency: ptr("EUR")},
+		"currency case":     {Limit: 20, SalaryCurrency: ptr("usd")},
+		// Amounts of different currencies are never compared.
+		"minimum without currency":      {Limit: 20, MinSalary: ptr(int32(1000))},
+		"zero minimum without currency": {Limit: 20, MinSalary: ptr(int32(0))},
+		"salary order without currency": {Limit: 20, Sort: "salary_desc"},
+		"salary order, blank currency":  {Limit: 20, Sort: "salary_desc", SalaryCurrency: ptr(" ")},
+		"minimum with unknown currency": {Limit: 20, MinSalary: ptr(int32(1000)), SalaryCurrency: ptr("$")},
 	} {
 		repo := &fakeRepository{}
 		_, _, err := newService(t, repo, nil).List(context.Background(), "candidate", filter)
@@ -75,6 +83,32 @@ func TestListRejectsBadFilters(t *testing.T) {
 		if repo.calls != 0 {
 			t.Fatalf("%s: repository was called", name)
 		}
+	}
+}
+
+func TestListSalaryFiltersNeedOneCurrency(t *testing.T) {
+	for name, filter := range map[string]domain.BoardFilter{
+		"currency alone":   {Limit: 20, SalaryCurrency: ptr("VND")},
+		"minimum":          {Limit: 20, SalaryCurrency: ptr("USD"), MinSalary: ptr(int32(1000))},
+		"salary order":     {Limit: 20, SalaryCurrency: ptr("USD"), Sort: "salary_desc"},
+		"minimum, ordered": {Limit: 20, SalaryCurrency: ptr("VND"), MinSalary: ptr(int32(10_000_000)), Sort: "salary_desc"},
+	} {
+		repo := &fakeRepository{}
+		if _, _, err := newService(t, repo, nil).List(context.Background(), "candidate", filter); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if repo.filter.SalaryCurrency == nil || *repo.filter.SalaryCurrency != *filter.SalaryCurrency ||
+			repo.filter.MinSalary != filter.MinSalary || repo.filter.Sort != filter.Sort {
+			t.Fatalf("%s: filter = %+v", name, repo.filter)
+		}
+	}
+	// The other filters and the default order still need no currency.
+	repo := &fakeRepository{}
+	if _, _, err := newService(t, repo, nil).List(context.Background(), "candidate", domain.BoardFilter{Limit: 20, Sort: "newest", SalaryCurrency: ptr("")}); err != nil {
+		t.Fatal(err)
+	}
+	if repo.filter.SalaryCurrency != nil {
+		t.Fatalf("a blank currency reached the repository: %+v", repo.filter)
 	}
 }
 

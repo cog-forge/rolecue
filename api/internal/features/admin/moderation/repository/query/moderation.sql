@@ -24,10 +24,17 @@ WHERE (jp.status <> 'pending' OR jp.review_submitted)
   AND (sqlc.narg(created_from)::timestamptz IS NULL OR jp.created_at >= sqlc.narg(created_from)::timestamptz)
   AND (sqlc.narg(created_to)::timestamptz IS NULL OR jp.created_at < sqlc.narg(created_to)::timestamptz);
 
+-- last_reject_rule_ids are the rules of the latest rejection on record; job_postings.reject_rule_ids only holds
+-- those of the active one, which a resubmission clears. Empty for rejections made before the policy.
 -- name: GetPosting :one
 SELECT jp.id, jp.jd_id, jp.title, jp.status::text AS status, jp.reject_reason, jp.last_reject_reason, jp.submission_count,
+       jp.reject_rule_ids,
+       COALESCE((SELECT d.rule_ids FROM public.posting_moderation_decisions d
+                 WHERE d.job_posting_id = jp.id AND d.decision = 'rejected'
+                 ORDER BY d.created_at DESC, d.id DESC LIMIT 1), '{}')::text[] AS last_reject_rule_ids,
+       jp.policy_accepted_version, jp.policy_accepted_at,
        jp.location, jp.employment_type,
-       jp.salary_min, jp.salary_max, jp.interview_slot, jp.interview_duration, jp.early_stop_run, jp.created_at, jp.updated_at,
+       jp.salary_min, jp.salary_max, jp.salary_currency, jp.interview_slot, jp.interview_duration, jp.early_stop_run, jp.created_at, jp.updated_at,
        u.id AS recruiter_id, u.name AS recruiter_name, u.email AS recruiter_email,
        jp.required_avatar_id, a.name AS avatar_name,
        jp.required_voice_id, v.name AS voice_name, COALESCE(jd.content_path, '')::text AS content_path,
@@ -76,6 +83,10 @@ WHERE cq.jd_id = @jd_id
 UPDATE public.job_postings
 SET status = sqlc.arg(new_status)::text::public.job_posting_status,
     reject_reason = sqlc.narg(reject_reason)::text,
+    reject_rule_ids = CASE
+        WHEN sqlc.arg(new_status)::text = 'rejected' THEN sqlc.arg(reject_rule_ids)::text[]
+        ELSE '{}'
+    END,
     last_reject_reason = CASE
         WHEN sqlc.arg(new_status)::text = 'rejected' THEN sqlc.narg(reject_reason)::text
         ELSE last_reject_reason
@@ -86,6 +97,34 @@ WHERE job_postings.id = @id AND job_postings.status = 'pending' AND review_submi
   AND (sqlc.arg(new_status)::text <> 'open'
        OR (EXISTS (SELECT 1 FROM public.core_questions cq WHERE cq.jd_id = job_postings.jd_id)
            AND (SELECT count(*) FROM public.core_questions cq WHERE cq.jd_id = job_postings.jd_id) <= 100));
+
+-- The history row of a decision, written in the transaction that made it. Runs after DecidePosting, under the
+-- posting lock: submission_count cannot change in between. The AI review it names is the latest one of the
+-- submission the Admin decided, or none.
+-- name: RecordDecision :exec
+INSERT INTO public.posting_moderation_decisions
+    (job_posting_id, admin_id, decision, rule_ids, reason, policy_version, submission_count, ai_review_id)
+SELECT jp.id, sqlc.narg(admin_id)::uuid, sqlc.arg(decision)::text, sqlc.arg(rule_ids)::text[], sqlc.narg(reason)::text,
+       sqlc.arg(policy_version)::text, jp.submission_count,
+       (SELECT r.id FROM public.posting_ai_reviews r
+        WHERE r.job_posting_id = jp.id AND r.submission_count = jp.submission_count
+        ORDER BY r.created_at DESC, r.id DESC LIMIT 1)
+FROM public.job_postings jp
+WHERE jp.id = @id;
+
+-- submission_count is the one of the posting the AI read, not the current one: the Recruiter can resubmit while
+-- the AI is still working.
+-- name: InsertAIReview :one
+INSERT INTO public.posting_ai_reviews (job_posting_id, submission_count, policy_version, result, requested_by)
+VALUES (@job_posting_id, @submission_count, @policy_version, @result, sqlc.narg(requested_by)::uuid)
+RETURNING created_at;
+
+-- name: GetLatestAIReview :one
+SELECT result, created_at
+FROM public.posting_ai_reviews
+WHERE job_posting_id = @job_posting_id AND submission_count = @submission_count
+ORDER BY created_at DESC, id DESC
+LIMIT 1;
 
 -- name: ListReviewRequirements :many
 SELECT name, target, type::text AS type FROM public.requirements WHERE jd_id = @jd_id ORDER BY name, id;

@@ -17,7 +17,8 @@ What changed for people who use RoleCue. The newest entry is first. The format f
 - **The practice goal in Vietnamese.** The card was only in English.
 - **Who posted a job.** A posting on the Job Board names the recruiter behind it.
 - **The transaction ID** on every row of your coin history, ready to copy.
-- **What the AI checks** when an administrator reviews a posting, listed before the review runs.
+- **What the AI checks** when an administrator reviews a posting: it names the Job Posting Policy and links to it before the review
+  runs.
 
 ### Changed
 
@@ -29,7 +30,8 @@ What changed for people who use RoleCue. The newest entry is first. The format f
 - **Practice reports** open with your score and the feedback. The comparison with earlier sessions comes after them.
 - **Practice goal:** four figures and at most three next steps. The detailed scores and charts are folded below.
 - **Job Board:** results follow your typing, and the sort order sits apart from the filters.
-- **Salaries are in US dollars** on the Job Board, in job postings and in moderation. The amounts themselves are not converted.
+- **Salaries name their currency**, US dollars or Vietnamese dong, on the Job Board, in job postings and in moderation. The amounts
+  themselves are not converted.
 - **Dates look the same on every page** in each language.
 - **Lists and tables** use larger text, and a click anywhere on a row opens it.
 - **Questions on the landing page** are a chat with Cue: five questions in place of six, with the live practice price.

@@ -256,9 +256,12 @@ export function BuyCapacityButton({
               </dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-muted-foreground">{t("newLimit")}</dt>
+              <dt className="text-muted-foreground">
+                {t(renew ? "currentLimit" : "newLimit")}
+              </dt>
               <dd className="font-medium tabular-nums">
-                {valid ? limit + questions : "—"}
+                {/* A renewal starts later, so paying now does not raise the limit yet. */}
+                {renew ? limit : valid ? limit + questions : "—"}
               </dd>
             </div>
             <div className="flex justify-between gap-3">

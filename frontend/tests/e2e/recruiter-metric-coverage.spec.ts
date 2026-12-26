@@ -100,6 +100,7 @@ async function mockCoverage(
     employment_type: null,
     salary_min: null,
     salary_max: null,
+    salary_currency: "USD",
     interview_duration: null,
     interview_slot: null,
     required_avatar: null,
@@ -245,6 +246,9 @@ test("the warning names the missing metric, goes away after a fix, and then Subm
   await submit.click();
   const review = page.getByRole("dialog", { name: "Review & submit" });
   await expect(review.getByText("All evaluation areas covered")).toBeVisible();
+  await review
+    .getByRole("checkbox", { name: /agree to the Job Posting Policy/ })
+    .check();
   await review.getByRole("button", { name: "Submit for approval" }).click();
   await expect(
     page
@@ -290,10 +294,11 @@ test("a submission the server refuses for coverage shows the translated reason",
   await page.goto(`/recruiter/job-postings/${postingId}/questions`);
 
   await page.getByRole("button", { name: "Submit for approval" }).click();
-  await page
-    .getByRole("dialog", { name: "Review & submit" })
-    .getByRole("button", { name: "Submit for approval" })
-    .click();
+  const review = page.getByRole("dialog", { name: "Review & submit" });
+  await review
+    .getByRole("checkbox", { name: /agree to the Job Posting Policy/ })
+    .check();
+  await review.getByRole("button", { name: "Submit for approval" }).click();
   await expect(
     page.getByText(
       "This posting's interview questions don't cover every evaluation area yet. Fix the coverage and try again.",

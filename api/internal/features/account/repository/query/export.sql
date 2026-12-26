@@ -76,7 +76,7 @@ WHERE s.interview_id = @interview_id
 ORDER BY s.question_position, c.position;
 
 -- name: ExportPostings :many
-SELECT id, title, status::text AS status, location, employment_type, salary_min, salary_max, created_at, published_at
+SELECT id, title, status::text AS status, location, employment_type, salary_min, salary_max, salary_currency, created_at, published_at
 FROM public.job_postings
 WHERE recruiter_id = @id
 ORDER BY created_at, id;

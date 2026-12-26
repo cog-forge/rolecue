@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 import { cn } from "@/lib/utils";
 
@@ -48,7 +48,6 @@ export function HeroLottieSequence({
   only,
   className,
 }: HeroLottieSequenceProps = {}) {
-  const motionReduced = useReducedMotion();
   const mediaQueryReduced = useSyncExternalStore(
     subscribeMediaQuery,
     getMediaQuerySnapshot,
@@ -60,8 +59,9 @@ export function HeroLottieSequence({
     () => false,
   );
 
-  const shouldReduceMotion =
-    reducedMotion ?? (Boolean(motionReduced) || mediaQueryReduced);
+  // Not motion's useReducedMotion: it already answers true in the first client render, which then differs from
+  // the server's HTML.
+  const shouldReduceMotion = reducedMotion ?? mediaQueryReduced;
 
   const [index, setIndex] = useState(0);
 

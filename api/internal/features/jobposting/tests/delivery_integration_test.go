@@ -17,6 +17,7 @@ import (
 	bankdomain "github.com/cog-forge/rolecue/api/internal/features/questionbank/domain"
 	bankrepository "github.com/cog-forge/rolecue/api/internal/features/questionbank/repository"
 	bankservice "github.com/cog-forge/rolecue/api/internal/features/questionbank/service"
+	"github.com/cog-forge/rolecue/api/internal/pkg/postingpolicy"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 )
@@ -68,7 +69,7 @@ func TestDeliveryGenerateReviewThenSubmit(t *testing.T) {
 	})
 	moderation := moderationrepository.NewRepository(f.seed.pool)
 
-	if err := f.repo.Submit(ctx, f.recruiter, id); codeOf(err) != apperror.CodeQuestionBankNotReady {
+	if err := f.repo.Submit(ctx, f.recruiter, id, postingpolicy.Version()); codeOf(err) != apperror.CodeQuestionBankNotReady {
 		t.Fatalf("submit before generation: %v", err)
 	}
 	// WS-1A: manual question creation works on an empty bank (0 questions), and subsequent AI
@@ -88,22 +89,22 @@ func TestDeliveryGenerateReviewThenSubmit(t *testing.T) {
 	if err != nil || posting.CoreQuestionCount != 6 || posting.ReviewSubmitted {
 		t.Fatalf("generated bank must await explicit submission: %+v %v", posting.JobPosting, err)
 	}
-	if err := moderation.Decide(ctx, id, moderationdomain.PostingStatusOpen, nil); !errors.Is(err, moderationdomain.ErrNotPending) {
+	if err := moderation.Decide(ctx, id, moderationdomain.Decision{Status: moderationdomain.PostingStatusOpen}); !errors.Is(err, moderationdomain.ErrNotPending) {
 		t.Fatalf("unsubmitted posting was decided: %v", err)
 	}
 	// A hand-added question has no rubric or expected answer yet, so the posting cannot be submitted until
 	// its grading is set (KAN-331). The RB-06 screens do that; here the row is completed directly.
-	if err := f.repo.Submit(ctx, f.recruiter, id); codeOf(err) != apperror.CodeGradingConfigIncomplete {
+	if err := f.repo.Submit(ctx, f.recruiter, id, postingpolicy.Version()); codeOf(err) != apperror.CodeGradingConfigIncomplete {
 		t.Fatalf("submit with an ungraded question: %v", err)
 	}
 	f.seed.exec(`UPDATE public.core_questions SET rubric_id = $2, expected_answer = 'Key points.'
 		WHERE content = 'What is a goroutine leak?' AND jd_id = (SELECT jd_id FROM public.job_postings WHERE id = $1)`, id, f.rubric)
 	for i := 0; i < 2; i++ {
-		if err := f.repo.Submit(ctx, f.recruiter, id); err != nil {
+		if err := f.repo.Submit(ctx, f.recruiter, id, postingpolicy.Version()); err != nil {
 			t.Fatalf("submission %d: %v", i, err)
 		}
 	}
-	if err := moderation.Decide(ctx, id, moderationdomain.PostingStatusOpen, nil); err != nil {
+	if err := moderation.Decide(ctx, id, moderationdomain.Decision{Status: moderationdomain.PostingStatusOpen}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := svc.Add(ctx, f.recruiter, "recruiter", id, "Too late"); codeOf(err) != apperror.CodeQuestionBankLocked {
@@ -121,7 +122,7 @@ func TestDeliveryLastDeleteWithdrawsSubmission(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := f.repo.Submit(ctx, f.recruiter, id); err != nil {
+	if err := f.repo.Submit(ctx, f.recruiter, id, postingpolicy.Version()); err != nil {
 		t.Fatal(err)
 	}
 	if err := svc.Delete(ctx, f.recruiter, "recruiter", id, questions[0].ID); err != nil {
@@ -131,7 +132,7 @@ func TestDeliveryLastDeleteWithdrawsSubmission(t *testing.T) {
 	if err != nil || posting.ReviewSubmitted || posting.CoreQuestionCount != 0 {
 		t.Fatalf("emptied bank stayed submitted: %+v %v", posting.JobPosting, err)
 	}
-	if err := moderationrepository.NewRepository(f.seed.pool).Decide(ctx, id, moderationdomain.PostingStatusOpen, nil); err == nil {
+	if err := moderationrepository.NewRepository(f.seed.pool).Decide(ctx, id, moderationdomain.Decision{Status: moderationdomain.PostingStatusOpen}); err == nil {
 		t.Fatal("approved a posting with an empty bank")
 	}
 }
@@ -149,14 +150,14 @@ func TestDeliveryRejectedCorrectionAndResubmission(t *testing.T) {
 	if _, err := svc.Generate(ctx, f.recruiter, "recruiter", id); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.repo.Submit(ctx, f.recruiter, id); err != nil {
+	if err := f.repo.Submit(ctx, f.recruiter, id, postingpolicy.Version()); err != nil {
 		t.Fatal(err)
 	}
 	reason := "Clarify the role"
-	if err := moderationrepository.NewRepository(f.seed.pool).Decide(ctx, id, moderationdomain.PostingStatusRejected, &reason); err != nil {
+	if err := moderationrepository.NewRepository(f.seed.pool).Decide(ctx, id, moderationdomain.Decision{Status: moderationdomain.PostingStatusRejected, Reason: &reason}); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.repo.Submit(ctx, f.recruiter, id); codeOf(err) != apperror.CodeJobPostingNotPending {
+	if err := f.repo.Submit(ctx, f.recruiter, id, postingpolicy.Version()); codeOf(err) != apperror.CodeJobPostingNotPending {
 		t.Fatalf("submit instead of resubmit: %v", err)
 	}
 	note := "Focus on Java"
@@ -167,7 +168,7 @@ func TestDeliveryRejectedCorrectionAndResubmission(t *testing.T) {
 	if err != nil || posting.CoreQuestionCount != 0 || posting.ReviewSubmitted || posting.RefinementNote != note {
 		t.Fatalf("input change kept the old bank: %+v %v", posting.JobPosting, err)
 	}
-	if err := f.repo.Resubmit(ctx, f.recruiter, id); codeOf(err) != apperror.CodeQuestionBankNotReady {
+	if err := f.repo.Resubmit(ctx, f.recruiter, id, postingpolicy.Version()); codeOf(err) != apperror.CodeQuestionBankNotReady {
 		t.Fatalf("resubmitted without a bank: %v", err)
 	}
 	generated, err := svc.Generate(ctx, f.recruiter, "recruiter", id)
@@ -178,7 +179,7 @@ func TestDeliveryRejectedCorrectionAndResubmission(t *testing.T) {
 	if _, err := svc.Update(ctx, f.recruiter, "recruiter", id, questions[0].ID, "Refined question"); err != nil {
 		t.Fatalf("edit while rejected: %v", err)
 	}
-	if err := f.repo.Resubmit(ctx, f.recruiter, id); err != nil {
+	if err := f.repo.Resubmit(ctx, f.recruiter, id, postingpolicy.Version()); err != nil {
 		t.Fatal(err)
 	}
 	posting, err = f.repo.Get(ctx, f.recruiter, id)
@@ -202,7 +203,7 @@ func TestDeliveryLockedStates(t *testing.T) {
 		if _, err := svc.Generate(ctx, f.recruiter, "recruiter", id); codeOf(err) != apperror.CodeQuestionBankLocked {
 			t.Fatalf("%s generation: %v", status, err)
 		}
-		if err := f.repo.Submit(ctx, f.recruiter, id); codeOf(err) != apperror.CodeJobPostingNotEditable {
+		if err := f.repo.Submit(ctx, f.recruiter, id, postingpolicy.Version()); codeOf(err) != apperror.CodeJobPostingNotEditable {
 			t.Fatalf("%s submission: %v", status, err)
 		}
 	}
@@ -298,7 +299,7 @@ func TestDeliveryDeleteWaitsForApprovalAndIsRefused(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := f.repo.Submit(ctx, f.recruiter, id); err != nil {
+	if err := f.repo.Submit(ctx, f.recruiter, id, postingpolicy.Version()); err != nil {
 		t.Fatal(err)
 	}
 
@@ -337,7 +338,7 @@ func TestDeliveryApprovalWaitsForLastDeleteAndIsRefused(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := f.repo.Submit(ctx, f.recruiter, id); err != nil {
+	if err := f.repo.Submit(ctx, f.recruiter, id, postingpolicy.Version()); err != nil {
 		t.Fatal(err)
 	}
 
@@ -359,7 +360,7 @@ func TestDeliveryApprovalWaitsForLastDeleteAndIsRefused(t *testing.T) {
 
 	done := make(chan error, 1)
 	go func() {
-		done <- moderationrepository.NewRepository(f.seed.pool).Decide(ctx, id, moderationdomain.PostingStatusOpen, nil)
+		done <- moderationrepository.NewRepository(f.seed.pool).Decide(ctx, id, moderationdomain.Decision{Status: moderationdomain.PostingStatusOpen})
 	}()
 	waitForLockWait(t, ctx, f)
 	if err := edit.Commit(ctx); err != nil {

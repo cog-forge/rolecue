@@ -783,6 +783,7 @@
     "youGet": "You get",
     "plusQuestions": "+{n} questions",
     "newLimit": "New limit",
+    "currentLimit": "Current limit",
     "yourBalance": "Your coin balance",
     "balanceUnavailable": "Unavailable",
     "notEnough": "You do not have enough coins.",

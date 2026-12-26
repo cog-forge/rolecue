@@ -152,12 +152,13 @@ export function formatVnd(amount: number) {
   return `${formatVndAmount(amount)} ₫`;
 }
 
-// Salaries are in US dollars: "$2,000" / "2.000 USD". A range names the currency once in Vietnamese.
+// A salary in US dollars: "$2,000" / "2.000 USD". A range names the currency once in Vietnamese, on the same line as the
+// amount (non-breaking space). Salaries can also be in dong: `lib/salary/salary-range` shows either.
 export function formatUsd(min: number, locale: AppLocale, max = min) {
   const text = (value: number) =>
     `${locale === "vi" ? "" : "$"}${formatNumber(value, locale)}`;
   const range = min === max ? text(min) : `${text(min)} – ${text(max)}`;
-  return locale === "vi" ? `${range} USD` : range;
+  return locale === "vi" ? `${range}\u00a0USD` : range;
 }
 
 // "Google, GitHub or Facebook" / "Google, GitHub hoặc Facebook".
@@ -233,7 +234,7 @@ export function createFormatters(locale: AppLocale, t: FormatTranslator) {
     coinAmount: (value: number) => formatNumber(value, locale),
     // Coins with their unit and plural form: "1 coin", "2 coins".
     coins: (value: number) => t("coins", { count: value }),
-    // A salary, or a salary range when `max` is given.
+    // A salary in US dollars, or a range when `max` is given.
     usd: (min: number, max?: number) => formatUsd(min, locale, max),
     // A VND price with the ₫ sign, or just the digits when the page prints its own unit.
     vnd: formatVnd,

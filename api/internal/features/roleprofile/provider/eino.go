@@ -155,7 +155,7 @@ func (e *EinoExtractor) Extract(ctx context.Context, normalizedJD string) (domai
 		}
 		return domain.ExtractionCandidate{}, invalidOutput(fmt.Errorf("trailing extraction data: %w", err))
 	}
-	return candidate, nil
+	return service.TidyCandidate(candidate, normalizedJD), nil
 }
 
 func invalidOutput(cause error) error {

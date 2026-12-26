@@ -34,6 +34,10 @@ func TestCreateNamesTheRefusedField(t *testing.T) {
 			apperror.CodeValidation, apperror.TooLong("location", maxDetailLength)},
 		{"refinement note over the limit", func(in *domain.CreateInput) { in.RefinementNote = strings.Repeat("n", maxRefinementNote+1) },
 			apperror.CodeValidation, apperror.TooLong("refinement_note", maxRefinementNote)},
+		{"unknown currency", func(in *domain.CreateInput) { in.SalaryCurrency = "EUR" },
+			apperror.CodeValidation, apperror.Field("salary_currency", apperror.ReasonInvalid)},
+		{"currency in lower case", func(in *domain.CreateInput) { in.SalaryCurrency = "vnd" },
+			apperror.CodeValidation, apperror.Field("salary_currency", apperror.ReasonInvalid)},
 		{"negative maximum salary", func(in *domain.CreateInput) { in.SalaryMax = ptr(int32(-1)) },
 			apperror.CodeJobPostingSalaryInvalid, apperror.Field("salary_max", apperror.ReasonOutOfRange)},
 		{"salary range reversed", func(in *domain.CreateInput) { in.SalaryMin, in.SalaryMax = ptr(int32(9)), ptr(int32(1)) },
@@ -54,6 +58,64 @@ func TestCreateNamesTheRefusedField(t *testing.T) {
 			assertCode(t, err, tt.code)
 			assertFieldIssues(t, err, tt.want)
 		})
+	}
+}
+
+// Every missing salary field is named at once, so the form marks them all.
+func TestCreateNamesEveryMissingSalaryField(t *testing.T) {
+	required := func(fields ...string) (issues []apperror.FieldIssue) {
+		for _, field := range fields {
+			issues = append(issues, apperror.Field(field, apperror.ReasonRequired))
+		}
+		return issues
+	}
+	for _, tt := range []struct {
+		name   string
+		change func(*domain.CreateInput)
+		want   []apperror.FieldIssue
+	}{
+		{"all", func(in *domain.CreateInput) { in.SalaryMin, in.SalaryMax, in.SalaryCurrency = nil, nil, "" },
+			required("salary_min", "salary_max", "salary_currency")},
+		{"minimum", func(in *domain.CreateInput) { in.SalaryMin = nil }, required("salary_min")},
+		{"maximum", func(in *domain.CreateInput) { in.SalaryMax = nil }, required("salary_max")},
+		{"currency", func(in *domain.CreateInput) { in.SalaryCurrency = "" }, required("salary_currency")},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			repo, in := &fakeRepository{}, validCreate(uuid.NewString())
+			tt.change(&in)
+			_, err := newService(t, repo, newStore()).Create(context.Background(), uuid.New(), "recruiter", in)
+			assertCode(t, err, apperror.CodeValidation)
+			assertFieldIssues(t, err, tt.want...)
+			if repo.createCalls != 0 {
+				t.Fatal("a posting without a salary reached the repository")
+			}
+		})
+	}
+}
+
+// The salary of a posting can change but not be cleared.
+func TestPatchRefusesToClearTheSalary(t *testing.T) {
+	_, err := validatePatch(domain.Edit{
+		SalaryMin: domain.Int32Change{Present: true}, SalaryMax: domain.Int32Change{Present: true},
+		SalaryCurrency: domain.StringChange{Present: true},
+	})
+	assertCode(t, err, apperror.CodeValidation)
+	assertFieldIssues(t, err, apperror.Field("salary_min", apperror.ReasonRequired),
+		apperror.Field("salary_max", apperror.ReasonRequired), apperror.Field("salary_currency", apperror.ReasonRequired))
+
+	_, err = validatePatch(domain.Edit{SalaryCurrency: domain.StringChange{Present: true, Value: ptr("EUR")}})
+	assertCode(t, err, apperror.CodeValidation)
+	assertFieldIssues(t, err, apperror.Field("salary_currency", apperror.ReasonInvalid))
+
+	for name, edit := range map[string]domain.Edit{
+		"currency": {SalaryCurrency: domain.StringChange{Present: true, Value: ptr(domain.CurrencyVND)}},
+		"free job": {SalaryMin: domain.Int32Change{Present: true, Value: ptr(int32(0))}},
+		// An older posting without a salary keeps its other fields editable.
+		"no salary field": {Title: domain.StringChange{Present: true, Value: ptr("Backend Engineer")}},
+	} {
+		if _, err := validatePatch(edit); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
 	}
 }
 

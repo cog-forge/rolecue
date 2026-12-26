@@ -15,6 +15,7 @@ export function LandingFooter() {
     [routes.pricing, t("pricing")],
     [routes.privacy, t("privacy")],
     [routes.terms, t("terms")],
+    [routes.postingPolicy, t("postingPolicy")],
   ] as const;
   return (
     <footer className="overflow-hidden bg-(--landing-footer) text-white">
@@ -25,7 +26,10 @@ export function LandingFooter() {
         )}
       >
         <span>© 2026 {site.name}</span>
-        <nav aria-label={t("footerNavigation")} className="flex gap-x-7">
+        <nav
+          aria-label={t("footerNavigation")}
+          className="flex flex-wrap gap-x-7"
+        >
           {links.map(([href, label]) => (
             <Link
               key={href}

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { choosePlace } from "@tests/helpers/choose-place";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, AxiosHeaders } from "axios";
@@ -14,6 +15,7 @@ import {
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
+  check: vi.fn(),
   replace: vi.fn(),
   toast: vi.fn(),
   warn: vi.fn(),
@@ -28,7 +30,15 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 vi.mock("@/lib/api/client", () => ({
-  apiClient: { get: mocks.get, post: mocks.post },
+  apiClient: {
+    get: mocks.get,
+    // The AI check before a save has its own mock, so the others count only the requests of the form.
+    post: (path: string, ...rest: unknown[]) =>
+      (path === "/job-postings/check-draft" ? mocks.check : mocks.post)(
+        path,
+        ...rest,
+      ),
+  },
 }));
 vi.mock("@/features/auth/components/session-gate", () => ({
   useSessionUser: () => mocks.user,
@@ -77,6 +87,7 @@ const created = {
   employment_type: null,
   salary_min: null,
   salary_max: null,
+  salary_currency: "USD",
   interview_duration: null,
   interview_slot: null,
   required_avatar: { id: avatarId, name: "Linh" },
@@ -150,9 +161,7 @@ async function uploadPdf() {
 }
 // Location, type and both salaries are required; the interview time limit is the only optional detail.
 async function fillDetails() {
-  fireEvent.change(screen.getByRole("combobox", { name: "Location" }), {
-    target: { value: "Hanoi" },
-  });
+  await choosePlace("Hà Nội");
   const type = screen.getByRole("combobox", { name: "Employment type" });
   if (/Not specified/.test(type.textContent ?? "")) {
     fireEvent.keyDown(type, { key: "Enter" });
@@ -183,6 +192,7 @@ beforeEach(() => {
   put = mockStoragePut();
   mocks.get.mockReset();
   mocks.post.mockReset();
+  mocks.check.mockReset().mockResolvedValue(envelope({ issues: [] }));
   mocks.get.mockImplementation((path: string) =>
     Promise.resolve(
       path === "/voices"
@@ -220,10 +230,9 @@ describe("NewJobPosting", () => {
       "placeholder",
       "e.g. Senior Backend Engineer",
     );
-    expect(screen.getByRole("combobox", { name: "Location" })).toHaveAttribute(
-      "placeholder",
-      "e.g. Ho Chi Minh City or Remote",
-    );
+    expect(
+      screen.getByRole("combobox", { name: "Location" }),
+    ).toHaveTextContent("Choose a province or city");
     expect(
       screen.queryByRole("heading", {
         name: "Candidates allowed into interview",
@@ -307,9 +316,7 @@ describe("NewJobPosting", () => {
       fireEvent.change(limit, {
         target: { value: "45" },
       });
-      fireEvent.change(screen.getByRole("combobox", { name: "Location" }), {
-        target: { value: "Hanoi" },
-      });
+      await choosePlace("Hà Nội");
       fireEvent.change(screen.getByLabelText(/Minimum salary/), {
         target: { value: "1000" },
       });
@@ -345,15 +352,18 @@ describe("NewJobPosting", () => {
           requirements: [
             { name: "Go", target: "programming_language", type: "required" },
           ],
-          location: "Hanoi",
+          location: "Hà Nội",
           employment_type: "Part-time",
           salary_min: 1000,
           salary_max: 5000,
+          salary_currency: "USD",
           interview_duration: 45,
           target_question_count: 20,
           early_stop_run: null,
           required_avatar_id: avatarId,
           required_voice_id: voiceId,
+          // The AI read the requirement names, so the save does not check them again.
+          requirements_checked: true,
         }),
       );
       await waitFor(() =>
@@ -768,10 +778,17 @@ describe("NewJobPosting input checks", () => {
   it(
     "saves with a warning for an unrecognised skill and still opens the question bank",
     async () => {
+      const saved = {
+        ...created,
+        requirements: [
+          ...created.requirements,
+          { name: "ChiBao", target: "technology", type: "required" },
+        ],
+      };
       const client = await readyToSave(() =>
         Promise.resolve(
           envelope({
-            ...created,
+            ...saved,
             input_warnings: { unrecognized_requirements: ["ChiBao"] },
           }),
         ),
@@ -795,7 +812,7 @@ describe("NewJobPosting input checks", () => {
           "input-warnings",
           postingId,
         ]),
-      ).toEqual(["ChiBao"]);
+      ).toEqual({ requirements: ["ChiBao"], contacts: [] });
       expect(
         client.getQueryData([
           "recruiter-job-postings",
@@ -803,7 +820,71 @@ describe("NewJobPosting input checks", () => {
           "detail",
           postingId,
         ]),
-      ).toEqual(created);
+      ).toEqual(saved);
+    },
+    LONG_FLOW_MS,
+  );
+
+  it(
+    "keeps the contact details the server found in the JD, and still opens the question bank",
+    async () => {
+      const client = await readyToSave(() =>
+        Promise.resolve(
+          envelope({
+            ...created,
+            input_warnings: {
+              unrecognized_requirements: [],
+              contact_details: ["hr@acme.example"],
+            },
+          }),
+        ),
+      );
+      save();
+      await waitFor(() =>
+        expect(mocks.replace).toHaveBeenCalledWith(
+          `/recruiter/job-postings/${postingId}/questions`,
+        ),
+      );
+      expect(
+        client.getQueryData([
+          "recruiter-job-postings",
+          mocks.user.id,
+          "input-warnings",
+          postingId,
+        ]),
+      ).toEqual({ requirements: [], contacts: ["hr@acme.example"] });
+    },
+    LONG_FLOW_MS,
+  );
+
+  it(
+    "puts a refused currency and amounts under their own fields",
+    async () => {
+      await readyToSave(() =>
+        Promise.reject(
+          failure(400, "VALIDATION_ERROR", "invalid salary", {
+            fields: [
+              { field: "salary_currency", reason: "invalid" },
+              { field: "salary_min", reason: "required" },
+              { field: "salary_max", reason: "required" },
+            ],
+          }),
+        ),
+      );
+      save();
+      const currency = screen.getByRole("combobox", { name: "Currency" });
+      await waitFor(() =>
+        expect(currency).toHaveAccessibleDescription(
+          expect.stringContaining("This value isn't valid."),
+        ),
+      );
+      expect(currency).toHaveAttribute("aria-invalid", "true");
+      for (const label of ["Minimum salary", "Maximum salary"])
+        expect(screen.getByLabelText(label)).toHaveAccessibleDescription(
+          expect.stringContaining("This field is required."),
+        );
+      // Every refused field shows its own message, so there is no banner.
+      expect(screen.queryByText(/We couldn't save the posting/)).toBeNull();
     },
     LONG_FLOW_MS,
   );

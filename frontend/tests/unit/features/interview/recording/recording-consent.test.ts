@@ -32,7 +32,7 @@ beforeEach(() => {
 
 describe("the remembered recording consent", () => {
   it("is versioned and kept per account", () => {
-    expect(CONSENT_VERSION).toBe("2026-11-v1");
+    expect(CONSENT_VERSION).toBe("2026-12-v1");
     expect(acceptedConsentVersion("user-a")).toBeUndefined();
     rememberRecordingConsent("user-a");
     expect(acceptedConsentVersion("user-a")).toBe(CONSENT_VERSION);
@@ -62,7 +62,7 @@ describe("the upload grant request", () => {
     expect(mocks.post.mock.calls[0][1]).toEqual({
       content_type: "video/webm",
       size: 10,
-      consent_version: "2026-11-v1",
+      consent_version: "2026-12-v1",
     });
   });
 

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/jobposting/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/postingpolicy"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
 	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
@@ -28,6 +29,12 @@ type fakeRepository struct {
 	filter                                                                      domain.ListFilter
 	patch                                                                       domain.Edit
 	document                                                                    *domain.NewDocument
+	policyVersion                                                               string
+	questions                                                                   []domain.PostingQuestion
+}
+
+func (f *fakeRepository) Questions(context.Context, uuid.UUID, uuid.UUID) ([]domain.PostingQuestion, error) {
+	return f.questions, f.err
 }
 
 // RecordUpload keeps the grant; grants stays nil in tests that do not exercise ownership.
@@ -69,7 +76,8 @@ func (f *fakeRepository) Create(_ context.Context, recruiterID uuid.UUID, input 
 	}
 	f.record = domain.Record{ContentPath: input.ContentPath, StoredText: &input.RawText, JobPosting: domain.JobPosting{
 		ID: uuid.New(), Title: input.Title, Status: domain.StatusPending, SeniorityLevel: input.SeniorityLevel,
-		Requirements: input.Requirements,
+		Requirements: input.Requirements, Location: input.Location,
+		SalaryMin: input.SalaryMin, SalaryMax: input.SalaryMax, SalaryCurrency: input.SalaryCurrency,
 	}}
 	return f.record, nil
 }
@@ -106,13 +114,16 @@ func (f *fakeRepository) Update(_ context.Context, recruiterID, _ uuid.UUID, pat
 		}
 		f.record.ContentPath, f.record.StoredText = document.ContentPath, &document.RawText
 	}
+	if patch.Location.Present {
+		f.record.Location = patch.Location.Value
+	}
 	return nil
 }
 
 // Resubmit behaves like the SQL: rejected becomes pending without its reason, pending stays.
-func (f *fakeRepository) Resubmit(_ context.Context, recruiterID, _ uuid.UUID) error {
+func (f *fakeRepository) Resubmit(_ context.Context, recruiterID, _ uuid.UUID, policyVersion string) error {
 	f.resubmitCalls++
-	f.recruiter = recruiterID
+	f.recruiter, f.policyVersion = recruiterID, policyVersion
 	if f.err != nil {
 		return f.err
 	}
@@ -217,6 +228,7 @@ func validCreate(documentID string) domain.CreateInput {
 			{Name: "Go", Target: "programming_language", Type: domain.Required},
 			{Name: "PostgreSQL", Target: "database", Type: domain.Preferred},
 		},
+		SalaryMin: ptr(int32(1000)), SalaryMax: ptr(int32(2000)), SalaryCurrency: domain.CurrencyUSD,
 		RequiredAvatarID: uuid.New(), RequiredVoiceID: uuid.New(),
 	}
 }
@@ -259,7 +271,7 @@ func TestNonRecruitersAreForbidden(t *testing.T) {
 			assertCode(t, err, apperror.CodeForbidden)
 			_, err = s.Update(ctx, uuid.New(), role, id, domain.Edit{})
 			assertCode(t, err, apperror.CodeForbidden)
-			_, err = s.Resubmit(ctx, uuid.New(), role, id)
+			_, err = s.Resubmit(ctx, uuid.New(), role, id, postingpolicy.Version())
 			assertCode(t, err, apperror.CodeForbidden)
 			_, err = s.Document(ctx, uuid.New(), role, id)
 			assertCode(t, err, apperror.CodeForbidden)
@@ -277,6 +289,6 @@ func (f *fakeRepository) Withdraw(_ context.Context, recruiterID, _ uuid.UUID) e
 	return f.err
 }
 
-func (f *fakeRepository) Submit(ctx context.Context, recruiterID, id uuid.UUID) error {
-	return f.Resubmit(ctx, recruiterID, id)
+func (f *fakeRepository) Submit(ctx context.Context, recruiterID, id uuid.UUID, policyVersion string) error {
+	return f.Resubmit(ctx, recruiterID, id, policyVersion)
 }

@@ -265,8 +265,10 @@ func TestCoreQuestionRubricColumnsAreNullableAndGuarded(t *testing.T) {
 
 func TestSystemRubricTemplatesAreSeeded(t *testing.T) {
 	ctx, pool := openPool(t)
+	// The seeded ids only: other packages add system rubrics of their own while this one runs.
 	rows, err := pool.Query(ctx, `SELECT r.id, r.name, r.question_type, r.is_active, r.owner_id IS NULL
-		FROM public.rubrics r WHERE r.scope = 'system' ORDER BY r.question_type`)
+		FROM public.rubrics r WHERE r.scope = 'system' AND r.id::text LIKE '00000000-0000-4000-8000-00000000020_'
+		ORDER BY r.question_type`)
 	if err != nil {
 		t.Fatal(err)
 	}

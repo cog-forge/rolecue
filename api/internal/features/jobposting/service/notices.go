@@ -23,8 +23,8 @@ type MailDispatcher interface{ Dispatch(string, email.Message) }
 // posting to the Admin queue (a repeat does not) and reads what the review email needs. The Repository
 // implementation provides it; the service asserts it at call time. Without it no review email is sent.
 type SubmissionRepository interface {
-	SubmitChanged(ctx context.Context, recruiterID, id uuid.UUID) (bool, error)
-	ResubmitChanged(ctx context.Context, recruiterID, id uuid.UUID) (bool, error)
+	SubmitChanged(ctx context.Context, recruiterID, id uuid.UUID, policyVersion string) (bool, error)
+	ResubmitChanged(ctx context.Context, recruiterID, id uuid.UUID, policyVersion string) (bool, error)
 	SubmissionNotice(ctx context.Context, id uuid.UUID) (domain.SubmissionNotice, error)
 }
 
@@ -49,17 +49,17 @@ func (s *Service) SetNotices(dispatcher MailDispatcher, origin, templateID strin
 
 // submitReporting runs a submit through the repository and reports whether it changed anything. A repository
 // that cannot say reports false, so no email goes out.
-func (s *Service) submitReporting(ctx context.Context, recruiterID, id uuid.UUID, resubmit bool) (bool, error) {
+func (s *Service) submitReporting(ctx context.Context, recruiterID, id uuid.UUID, policyVersion string, resubmit bool) (bool, error) {
 	if reporter, ok := s.repository.(SubmissionRepository); ok && s.notices != nil && s.notices.templateID != "" {
 		if resubmit {
-			return reporter.ResubmitChanged(ctx, recruiterID, id)
+			return reporter.ResubmitChanged(ctx, recruiterID, id, policyVersion)
 		}
-		return reporter.SubmitChanged(ctx, recruiterID, id)
+		return reporter.SubmitChanged(ctx, recruiterID, id, policyVersion)
 	}
 	if resubmit {
-		return false, s.repository.Resubmit(ctx, recruiterID, id)
+		return false, s.repository.Resubmit(ctx, recruiterID, id, policyVersion)
 	}
-	return false, s.repository.Submit(ctx, recruiterID, id)
+	return false, s.repository.Submit(ctx, recruiterID, id, policyVersion)
 }
 
 // notifyAdmins tells every Admin that a posting waits for review. It runs after the submit committed and never

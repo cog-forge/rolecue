@@ -7,6 +7,7 @@ import (
 
 	"github.com/cog-forge/rolecue/api/internal/features/jobposting/domain"
 	"github.com/cog-forge/rolecue/api/internal/pkg/email"
+	"github.com/cog-forge/rolecue/api/internal/pkg/postingpolicy"
 	"github.com/google/uuid"
 )
 
@@ -30,12 +31,12 @@ type submitRepo struct {
 	lookups   int
 }
 
-func (r *submitRepo) SubmitChanged(ctx context.Context, recruiterID, id uuid.UUID) (bool, error) {
-	return r.changed, r.Submit(ctx, recruiterID, id)
+func (r *submitRepo) SubmitChanged(ctx context.Context, recruiterID, id uuid.UUID, policyVersion string) (bool, error) {
+	return r.changed, r.Submit(ctx, recruiterID, id, policyVersion)
 }
 
-func (r *submitRepo) ResubmitChanged(ctx context.Context, recruiterID, id uuid.UUID) (bool, error) {
-	return r.changed, r.Resubmit(ctx, recruiterID, id)
+func (r *submitRepo) ResubmitChanged(ctx context.Context, recruiterID, id uuid.UUID, policyVersion string) (bool, error) {
+	return r.changed, r.Resubmit(ctx, recruiterID, id, policyVersion)
 }
 
 func (r *submitRepo) SubmissionNotice(_ context.Context, _ uuid.UUID) (domain.SubmissionNotice, error) {
@@ -66,7 +67,7 @@ func TestSubmitEmailsEveryAdminOnce(t *testing.T) {
 	rec := &mailRecorder{}
 	s := newNoticeService(t, newSubmitRepo(domain.StatusPending, id, true), rec, "tpl-review")
 
-	if _, err := s.Submit(context.Background(), recruiter, recruiterRole, id); err != nil {
+	if _, err := s.Submit(context.Background(), recruiter, recruiterRole, id, postingpolicy.Version()); err != nil {
 		t.Fatal(err)
 	}
 
@@ -94,7 +95,7 @@ func TestResubmitSaysResubmitted(t *testing.T) {
 	rec := &mailRecorder{}
 	s := newNoticeService(t, newSubmitRepo(domain.StatusRejected, id, true), rec, "tpl-review")
 
-	if _, err := s.Resubmit(context.Background(), uuid.New(), recruiterRole, id); err != nil {
+	if _, err := s.Resubmit(context.Background(), uuid.New(), recruiterRole, id, postingpolicy.Version()); err != nil {
 		t.Fatal(err)
 	}
 	if len(rec.messages) != 2 || rec.messages[0].Template.Variables["ACTION"] != "resubmitted" {
@@ -109,7 +110,7 @@ func TestRepeatedSubmitSendsNothing(t *testing.T) {
 	rec := &mailRecorder{}
 	s := newNoticeService(t, repo, rec, "tpl-review")
 
-	if _, err := s.Submit(context.Background(), uuid.New(), recruiterRole, id); err != nil {
+	if _, err := s.Submit(context.Background(), uuid.New(), recruiterRole, id, postingpolicy.Version()); err != nil {
 		t.Fatal(err)
 	}
 	if len(rec.messages) != 0 || repo.lookups != 0 {
@@ -123,7 +124,7 @@ func TestSubmitSucceedsWithoutAdminsAndWhenTheLookupFails(t *testing.T) {
 	noAdmins := newSubmitRepo(domain.StatusPending, id, true)
 	noAdmins.notice.AdminEmails = nil
 	rec := &mailRecorder{}
-	if _, err := newNoticeService(t, noAdmins, rec, "tpl-review").Submit(context.Background(), uuid.New(), recruiterRole, id); err != nil {
+	if _, err := newNoticeService(t, noAdmins, rec, "tpl-review").Submit(context.Background(), uuid.New(), recruiterRole, id, postingpolicy.Version()); err != nil {
 		t.Fatalf("Submit() without admins = %v", err)
 	}
 	if len(rec.messages) != 0 {
@@ -133,7 +134,7 @@ func TestSubmitSucceedsWithoutAdminsAndWhenTheLookupFails(t *testing.T) {
 	failing := newSubmitRepo(domain.StatusPending, id, true)
 	failing.noticeErr = errors.New("database unavailable")
 	rec = &mailRecorder{}
-	if _, err := newNoticeService(t, failing, rec, "tpl-review").Submit(context.Background(), uuid.New(), recruiterRole, id); err != nil {
+	if _, err := newNoticeService(t, failing, rec, "tpl-review").Submit(context.Background(), uuid.New(), recruiterRole, id, postingpolicy.Version()); err != nil {
 		t.Fatalf("Submit() after a failed lookup = %v", err)
 	}
 	if len(rec.messages) != 0 {
@@ -145,7 +146,7 @@ func TestReviewNoticeStaysOffWithoutItsTemplateOrAReportingRepository(t *testing
 	id := uuid.New()
 	repo := newSubmitRepo(domain.StatusPending, id, true)
 	rec := &mailRecorder{}
-	if _, err := newNoticeService(t, repo, rec, "").Submit(context.Background(), uuid.New(), recruiterRole, id); err != nil {
+	if _, err := newNoticeService(t, repo, rec, "").Submit(context.Background(), uuid.New(), recruiterRole, id, postingpolicy.Version()); err != nil {
 		t.Fatal(err)
 	}
 	if len(rec.messages) != 0 || repo.lookups != 0 {
@@ -154,7 +155,7 @@ func TestReviewNoticeStaysOffWithoutItsTemplateOrAReportingRepository(t *testing
 
 	plain := &fakeRepository{record: newSubmitRepo(domain.StatusPending, id, true).record} // cannot say whether it changed anything
 	rec = &mailRecorder{}
-	if _, err := newNoticeService(t, plain, rec, "tpl-review").Submit(context.Background(), uuid.New(), recruiterRole, id); err != nil {
+	if _, err := newNoticeService(t, plain, rec, "tpl-review").Submit(context.Background(), uuid.New(), recruiterRole, id, postingpolicy.Version()); err != nil {
 		t.Fatal(err)
 	}
 	if len(rec.messages) != 0 {

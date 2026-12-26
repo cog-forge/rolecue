@@ -1,4 +1,5 @@
 "use client";
+import { usePlaceName } from "@/features/locations/places";
 import { ArrowButton } from "@/components/ui/arrow-button";
 import { ErrorState } from "@/components/ui/error-state";
 
@@ -112,10 +113,12 @@ export function JobPostingDetail({
       <Skeleton className="h-8 w-2/3" />
       <Skeleton className="h-5 w-1/2" />
       <Skeleton className="h-11 w-48 rounded-2xl" />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-16 rounded-xl" />
-        ))}
+      <div className="@container">
+        <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-16 rounded-xl" />
+          ))}
+        </div>
       </div>
       <Skeleton className="h-64 rounded-xl" />
       <span className="sr-only">{t("loading")}</span>
@@ -189,6 +192,7 @@ function PostingContent({
   backHref?: string;
 }) {
   const employmentType = useEmploymentType();
+  const placeName = usePlaceName();
   const t = useTranslations("candidate.jobBoard");
   const fmt = useFormatters();
   const [applying, setApplying] = useState(false);
@@ -196,7 +200,7 @@ function PostingContent({
   const website = safeWebsite(posting.company_website);
   const salary = salaryText(posting, fmt, t);
   const Section = page ? "h2" : "h3";
-  const facts: { label: string; value: string }[] = [
+  const facts: { label: string; value: string; wide?: boolean }[] = [
     {
       label: t("detail.facts.level"),
       value: levelText(posting.seniority_level, t),
@@ -209,7 +213,16 @@ function PostingContent({
           },
         ]
       : []),
-    ...(salary ? [{ label: t("detail.facts.salary"), value: salary }] : []),
+    ...(salary
+      ? [
+          {
+            label: t("detail.facts.salary"),
+            value: salary,
+            // An amount in dong is too long for half of the narrow side card.
+            wide: posting.salary_currency === "VND",
+          },
+        ]
+      : []),
     ...(posting.interview_duration
       ? [
           {
@@ -248,7 +261,7 @@ function PostingContent({
       {posting.location && (
         <span className="inline-flex items-center gap-1.5 [overflow-wrap:anywhere]">
           <MapPin className="size-4 shrink-0" aria-hidden />
-          {posting.location}
+          {placeName(posting.location)}
         </span>
       )}
       {posting.posted_by && (
@@ -359,7 +372,10 @@ function PostingContent({
             <div className="space-y-5 rounded-3xl bg-hero p-5 text-hero-foreground sm:p-6">
               <dl className="grid grid-cols-2 gap-3 text-sm">
                 {facts.map((fact) => (
-                  <div key={fact.label} className="space-y-0.5">
+                  <div
+                    key={fact.label}
+                    className={cn("space-y-0.5", fact.wide && "col-span-2")}
+                  >
                     <dt className="text-hero-muted">{fact.label}</dt>
                     <dd className="font-heading text-lg leading-snug font-bold tabular-nums [overflow-wrap:anywhere]">
                       {fact.value}
@@ -401,15 +417,18 @@ function PostingContent({
         {appliedNote}
       </header>
 
-      <dl className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
-        {facts.map((fact) => (
-          <StatTile
-            key={fact.label}
-            label={fact.label}
-            value={<span className="text-lg">{fact.value}</span>}
-          />
-        ))}
-      </dl>
+      {/* Sized by the panel, not the screen: four narrow tiles would break a salary in the middle of a number. */}
+      <div className="@container">
+        <dl className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+          {facts.map((fact) => (
+            <StatTile
+              key={fact.label}
+              label={fact.label}
+              value={<span className="text-lg">{fact.value}</span>}
+            />
+          ))}
+        </dl>
+      </div>
 
       {skills}
       {hiring}

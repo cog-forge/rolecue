@@ -245,11 +245,15 @@
         "senior": "Senior",
         "lead": "Lead"
       },
+      "currency": {
+        "label": "Currency",
+        "all": "Any currency"
+      },
       "salary": {
         "label": "Salary",
         "all": "Any salary",
-        "disclosed": "Salary disclosed",
-        "from": "From {amount}"
+        "from": "From {amount}",
+        "needsCurrency": "Choose a currency first"
       },
       "posted": {
         "label": "Posted date",
@@ -261,7 +265,8 @@
       "sort": {
         "label": "Sort by",
         "newest": "Newest first",
-        "salary_desc": "Highest salary"
+        "salary_desc": "Highest salary",
+        "needsCurrency": "Highest salary (choose a currency first)"
       },
       "tooLong": "Keep this to {max} characters or fewer.",
       "count": "{count, plural, one {# job} other {# jobs}}"
@@ -528,7 +533,7 @@
       "answers": "The answers you gave are submitted and evaluated. Questions you haven't answered count as 0.",
       "practice": "The coins for this practice are not refunded.",
       "recruitment": "This counts as your interview for this application. Your recording is uploaded as usual.",
-      "disconnect": "If your connection drops, that is not leaving: reconnect to continue where you were.",
+      "disconnect": "If your connection drops, that is not leaving: reconnect soon to continue where you were. The interview ends by itself if you stay away too long.",
       "stay": "Keep interviewing",
       "confirm": "Leave and submit",
       "submitting": "Submitting…"
@@ -694,7 +699,7 @@
         "title": "This interview is recorded",
         "what": "Your camera and microphone are recorded for the whole interview.",
         "retakes": "The video keeps everything, including answers you record again.",
-        "who": "Only the recruiter of this job posting can watch the recording.",
+        "who": "The recruiter of this job posting can watch it and can ask AI to analyze it.",
         "why": "It is used as interview evidence for your application.",
         "retention": "It is deleted 90 days after the hiring decision."
       },
@@ -730,7 +735,7 @@
         "failed": "We couldn't upload your recording.",
         "failedNote": "Check your connection and try again. The recording stays in this browser until it is uploaded.",
         "rejected": "This recording can't be uploaded. The recruiter will see that it failed.",
-        "consentRequired": "Recording consent is required before this recording can be uploaded.",
+        "consentRequired": "Agree to the points below to upload this recording.",
         "confirmConsentAndUpload": "Confirm consent and upload",
         "exhausted": "You have used every upload attempt for this recording, so it can't be uploaded again. The recruiter will see that it failed.",
         "abandoned": "The recording was not uploaded and was deleted from this browser. The recruiter will see that it failed.",
@@ -761,10 +766,14 @@
         "previewLabel": "Camera preview",
         "startHint": "Turn on your camera to start. This interview is recorded.",
         "consent": {
-          "label": "I consent to this interview being recorded with my camera and microphone, and to the recruiter of this job posting watching the recording as evidence for my application. I understand it is deleted 90 days after the hiring decision.",
+          "label": "Recording consent",
+          "title": "To start, tick all three boxes:",
+          "recording": "I consent to this interview being recorded with video and sound, and to the recruiter of this job posting watching it as evidence. The recording is deleted 90 days after the hiring decision.",
+          "ai": "I understand that the interviewer is AI, and that AI scores my answers and prepares suggestions for the recruiter. A person makes the final decision.",
+          "analysis": "I understand that AI may analyze the recording for signs such as using a phone, reading notes, leaving the frame or looking away. The recruiter reviews the result, and AI never rejects an application on its own.",
           "version": "Consent text version {version}",
-          "declined": "Recruitment interviews are always recorded. Without your consent the interview cannot start, and nothing is recorded.",
-          "startHint": "Tick the recording consent to start. Without it the interview is not started and nothing is recorded."
+          "declined": "If a box is left empty, the interview does not start and nothing is recorded.",
+          "startHint": "Tick all three consent boxes to start."
         }
       },
       "camera": {
@@ -1342,8 +1351,8 @@
       "cancelled": "Payment was cancelled. No coins were credited.",
       "failedTitle": "Payment Unsuccessful",
       "unverifiedTitle": "Unable to Verify Payment",
-      "failedOrder": "We could not verify payment for Order #{code}. If you were charged, please contact support with your order code.",
-      "failed": "We could not verify your payment. Return with a valid order code or contact support if you were charged."
+      "failedOrder": "We could not verify payment for Order #{code}. If you were charged, <contact>contact support</contact> with your order code.",
+      "failed": "We could not verify your payment. Return with a valid order code, or <contact>contact support</contact> if you were charged."
     }
   },
   "applications": {
@@ -1906,7 +1915,8 @@
         "companyInterviewer": "Interviewer chosen by the company",
         "notChosen": "Not chosen yet",
         "environment": "Interview room",
-        "environmentError": "We couldn't load this room."
+        "environmentError": "We couldn't load this room.",
+        "aiInterviewer": "The interviewer is AI, not a real person."
       },
       "checking": "Checking for an unfinished interview…",
       "recruitment": {

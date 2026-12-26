@@ -19,10 +19,10 @@ import (
 type ModerationService interface {
 	List(ctx context.Context, role string, filter domain.ListFilter) ([]domain.PostingSummary, int64, error)
 	Get(ctx context.Context, role string, id uuid.UUID) (domain.ReviewPosting, error)
-	ReviewWithAI(ctx context.Context, role string, id uuid.UUID) (domain.AIReviewSummary, error)
+	ReviewWithAI(ctx context.Context, adminID uuid.UUID, role string, id uuid.UUID, language string) (domain.AIReviewSummary, error)
 	CommentQuestion(ctx context.Context, adminID uuid.UUID, role string, postingID, questionID uuid.UUID, comment string) (domain.QuestionCommentResult, error)
 	Approve(ctx context.Context, adminID uuid.UUID, role string, id uuid.UUID) (domain.ReviewPosting, error)
-	Reject(ctx context.Context, adminID uuid.UUID, role string, id uuid.UUID, reason string) (domain.ReviewPosting, error)
+	Reject(ctx context.Context, adminID uuid.UUID, role string, id uuid.UUID, reason string, ruleIDs []string) (domain.ReviewPosting, error)
 }
 type ModerationHandler struct{ service ModerationService }
 
@@ -30,10 +30,12 @@ func NewModerationHandler(service ModerationService) *ModerationHandler {
 	return &ModerationHandler{service: service}
 }
 
-// RejectPostingRequest is the body of reject. RejectReason is a pointer so a missing field differs from "".
-// The name matches the reject_reason field returned in the posting.
+// RejectPostingRequest is the body of reject. The names match the reject_reason and reject_rule_ids fields
+// returned in the posting. The service refuses a missing field like an empty one, naming the field.
 type RejectPostingRequest struct {
-	RejectReason *string `json:"reject_reason" binding:"required"`
+	RejectReason string `json:"reject_reason" binding:"required"`
+	// RuleIDs are the Job Posting Policy rules the posting breaks, 1 to 15.
+	RuleIDs []string `json:"rule_ids" binding:"required" example:"JP-08,JP-10"`
 }
 
 type QuestionCommentRequest struct {
@@ -142,6 +144,19 @@ func moderationFilter(c *gin.Context) (domain.ListFilter, bool) {
 	return filter, true
 }
 
+// moderationLanguage reads the language the AI review is written in, English by default.
+func moderationLanguage(c *gin.Context) (string, bool) {
+	raw, exists := c.GetQueryArray("language")
+	if !exists {
+		return "en", true
+	}
+	if len(raw) != 1 || (raw[0] != "en" && raw[0] != "vi") {
+		response.Error(c, apperror.New(apperror.CodeValidation, "invalid language; use en or vi"))
+		return "", false
+	}
+	return raw[0], true
+}
+
 // List godoc
 // @Summary List Job Postings for moderation
 // @Description Admin only. Newest first. Without status, returns the pending queue; status=all removes the filter. The date window is [from, to) on created_at.
@@ -184,7 +199,7 @@ func (h *ModerationHandler) List(c *gin.Context) {
 
 // Get godoc
 // @Summary Get a Job Posting for review
-// @Description Admin only. Read-only: the Admin cannot edit posting content, the 3D interviewer or the voice. content_path is the URL of the JD content the Admin reviews; core_question_count and grading_incomplete_count show whether the posting can be approved (it needs at least one), and coverage says whether the bank can cover every active evaluation metric within the interview question limit (passes, covered of total, the missing metrics by name).
+// @Description Admin only. Read-only: the Admin cannot edit posting content, the 3D interviewer or the voice. content_path is the URL of the JD content the Admin reviews; core_question_count and grading_incomplete_count show whether the posting can be approved (it needs at least one), and coverage says whether the bank can cover every active evaluation metric within the interview question limit (passes, covered of total, the missing metrics by name). reject_rule_ids are the Job Posting Policy rules of the active rejection and last_reject_rule_ids those of the latest one, kept after a resubmission. ai_review is the latest AI review of the current submission, or null.
 // @Tags admin-job-postings
 // @Accept json
 // @Produce json
@@ -215,8 +230,27 @@ func (h *ModerationHandler) Get(c *gin.Context) {
 	response.OK(c, result)
 }
 
+// ReviewWithAI godoc
+// @Summary Review a Job Posting with AI
+// @Description Admin only. Trusted Origin required. Checks the posting against every Job Posting Policy rule and compares its fields with the JD. The result only advises: the recommendation is computed by the backend from the rule results, and the Admin decides. A review of a posting that is waiting for a decision is stored and returned as ai_review by GET /admin/job-postings/{id} until the posting is resubmitted.
+// @Tags admin-job-postings
+// @Accept json
+// @Produce json
+// @Security SessionCookie
+// @Param Origin header string true "Trusted frontend origin"
+// @Param id path string true "Job posting ID" format(uuid)
+// @Param language query string false "Language of the summary and the suggestions" Enums(en, vi) default(en)
+// @Success 200 {object} response.Envelope{data=domain.AIReviewSummary}
+// @Failure 400 {object} response.Envelope
+// @Failure 401 {object} response.Envelope
+// @Failure 403 {object} response.Envelope
+// @Failure 404 {object} response.Envelope
+// @Failure 429 {object} response.Envelope
+// @Failure 500 {object} response.Envelope
+// @Failure 503 {object} response.Envelope
+// @Router /admin/job-postings/{id}/ai-review [post]
 func (h *ModerationHandler) ReviewWithAI(c *gin.Context) {
-	_, role, ok := moderationUser(c)
+	adminID, role, ok := moderationUser(c)
 	if !ok {
 		return
 	}
@@ -224,7 +258,14 @@ func (h *ModerationHandler) ReviewWithAI(c *gin.Context) {
 	if !ok {
 		return
 	}
-	result, err := h.service.ReviewWithAI(c.Request.Context(), role, id)
+	language, ok := moderationLanguage(c)
+	if !ok {
+		return
+	}
+	// A review may use its whole time budget, which is longer than the server's write timeout. The server sets
+	// the deadline anew for the next request on the connection.
+	_ = http.NewResponseController(c.Writer).SetWriteDeadline(time.Now().Add(domain.AIReviewTimeout + 15*time.Second))
+	result, err := h.service.ReviewWithAI(c.Request.Context(), adminID, role, id, language)
 	if err != nil {
 		response.Error(c, err)
 		return
@@ -299,14 +340,14 @@ func (h *ModerationHandler) Approve(c *gin.Context) {
 
 // Reject godoc
 // @Summary Reject a pending Job Posting
-// @Description Admin only. Trusted Origin required. Moves pending to rejected and stores reject_reason (1-1000 characters) for the Recruiter. Rejecting an already rejected posting returns it unchanged and keeps the first reason; any other non-pending state is 409. Unknown fields reject the whole request.
+// @Description Admin only. Trusted Origin required. Moves pending to rejected and stores reject_reason (1-1000 characters) and rule_ids, the Job Posting Policy rules the posting breaks, for the Recruiter. Both are required; rule_ids takes 1 to 15 known rules and is stored without duplicates, in policy order. A refused field is named in error.details.fields. Rejecting an already rejected posting returns it unchanged and keeps the first reason and rules; any other non-pending state is 409. Unknown fields reject the whole request.
 // @Tags admin-job-postings
 // @Accept json
 // @Produce json
 // @Security SessionCookie
 // @Param Origin header string true "Trusted frontend origin"
 // @Param id path string true "Job posting ID" format(uuid)
-// @Param request body RejectPostingRequest true "Reject reason; body limit 16 KiB"
+// @Param request body RejectPostingRequest true "Reject reason and policy rules; body limit 16 KiB"
 // @Success 200 {object} response.Envelope{data=domain.ReviewPosting}
 // @Failure 400 {object} response.Envelope
 // @Failure 401 {object} response.Envelope
@@ -329,11 +370,7 @@ func (h *ModerationHandler) Reject(c *gin.Context) {
 	if !moderationJSON(c, &req) {
 		return
 	}
-	if req.RejectReason == nil {
-		response.Error(c, apperror.New(apperror.CodeValidation, "invalid request body"))
-		return
-	}
-	result, err := h.service.Reject(c.Request.Context(), adminID, role, id, *req.RejectReason)
+	result, err := h.service.Reject(c.Request.Context(), adminID, role, id, req.RejectReason, req.RuleIDs)
 	if err != nil {
 		response.Error(c, err)
 		return

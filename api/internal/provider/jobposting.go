@@ -44,6 +44,13 @@ func ProvideJobPostingService(repo *repository.Repository, store storage.Store, 
 	if check := ai.NewPostingInputCheck(logger.ToContext(context.Background(), log), cfg); check != nil {
 		svc.SetInputChecker(check)
 	}
+	// Without a usable model route the Recruiter decides about the questions without the AI's comparison.
+	comparer, err := ai.NewPostingQuestionComparer(context.Background(), cfg)
+	if err != nil {
+		log.Warn("job posting question comparison is off: evaluation model route could not be built", logger.Op("provider.question_impact"), logger.Cause(err))
+	} else {
+		svc.SetQuestionComparer(comparer)
+	}
 	return svc, nil
 }
 
@@ -52,6 +59,17 @@ func ProvideJobPostingService(repo *repository.Repository, store storage.Store, 
 func ProvideJobPostingExtraction(cfg *config.Config, extraction *roleprofileservice.ExtractionService) (*service.Extraction, error) {
 	return service.NewExtraction(extraction, time.Duration(cfg.LLM.MaxRetries+1)*cfg.LLM.Timeout+time.Second)
 }
-func ProvideJobPostingHandler(svc *service.Service, extraction *service.Extraction) *handler.JobPostingHandler {
-	return handler.NewJobPostingHandler(svc, extraction)
+
+// ProvideJobPostingDraftChecks gives Recruiters the AI check of an unsaved posting. Without a usable model route
+// it is off: a posting is then saved unchecked.
+func ProvideJobPostingDraftChecks(cfg *config.Config, log *logger.Logger) *service.DraftChecks {
+	checker, err := ai.NewPostingDraftChecker(context.Background(), cfg)
+	if err != nil {
+		log.Warn("job posting draft check is off: evaluation model route could not be built", logger.Op("provider.draft_check"), logger.Cause(err))
+		return service.NewDraftChecks(nil)
+	}
+	return service.NewDraftChecks(checker)
+}
+func ProvideJobPostingHandler(svc *service.Service, extraction *service.Extraction, drafts *service.DraftChecks) *handler.JobPostingHandler {
+	return handler.NewJobPostingHandler(svc, extraction, drafts)
 }

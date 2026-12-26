@@ -22,6 +22,7 @@ const postings = [
     employment_type: "Full-time",
     salary_min: 10_000_000,
     salary_max: 20_000_000,
+    salary_currency: "VND",
     seniority_level: "senior",
     created_at: "2026-10-12T08:00:00Z",
   },
@@ -33,6 +34,7 @@ const postings = [
     employment_type: "Contract",
     salary_min: null,
     salary_max: null,
+    salary_currency: "USD",
     seniority_level: "junior",
     created_at: "2026-10-10T08:00:00Z",
   },
@@ -64,8 +66,11 @@ async function mockBoard(
     if (url.pathname === "/job-board") {
       listQueries.push(url.searchParams);
       const search = url.searchParams.get("search")?.toLowerCase() ?? "";
-      const items = postings.filter((p) =>
-        p.title.toLowerCase().includes(search),
+      const currency = url.searchParams.get("salary_currency");
+      const items = postings.filter(
+        (p) =>
+          p.title.toLowerCase().includes(search) &&
+          (!currency || p.salary_currency === currency),
       );
       return route.fulfill({
         headers,
@@ -190,6 +195,46 @@ test("on a phone a candidate searches the board, opens a posting and comes back 
   await page.getByRole("link", { name: "Back to Job Board" }).click();
   await expect(page).toHaveURL(/\/jobs\?q=go$/);
   await expect(search.getByLabel("Job title")).toHaveValue("go");
+});
+
+test("a candidate filters by salary in one currency", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const api = await mockBoard(page);
+  await page.goto("/jobs");
+  await expect(page.getByText("10,000,000 – 20,000,000 VND")).toBeVisible();
+
+  const filter = (name: string) =>
+    page.getByRole("combobox", { name, exact: true });
+  await expect(filter("Salary")).toBeDisabled();
+  await expect(filter("Salary")).toHaveText("Choose a currency first");
+  await filter("Currency").click();
+  await page.getByRole("option", { name: "VND" }).click();
+  await expect(page).toHaveURL(/\/jobs\?salaryCurrency=VND$/);
+  await expect(page.getByRole("link", { name: "React Developer" })).toHaveCount(
+    0,
+  );
+
+  await filter("Salary").click();
+  await page.getByRole("option", { name: "From 10,000,000 VND" }).click();
+  await filter("Sort by").click();
+  await page.getByRole("option", { name: "Highest salary" }).click();
+  await expect(page).toHaveURL(
+    /\?salaryCurrency=VND&minSalary=10000000&sort=salary_desc$/,
+  );
+  await expect
+    .poll(() => {
+      const last = api.listQueries.at(-1);
+      return ["salary_currency", "min_salary", "sort"].map((key) =>
+        last?.get(key),
+      );
+    })
+    .toEqual(["VND", "10000000", "salary_desc"]);
+
+  // Amounts are never compared across currencies, so leaving the currency leaves both.
+  await filter("Currency").click();
+  await page.getByRole("option", { name: "Any currency" }).click();
+  await expect(page).toHaveURL(/\/jobs$/);
+  await expect(filter("Sort by")).toHaveText("Newest first");
 });
 
 test("browser Back and Forward move between searches", async ({ page }) => {

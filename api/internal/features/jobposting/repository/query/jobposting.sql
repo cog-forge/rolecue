@@ -28,12 +28,12 @@ UPDATE public.job_descriptions SET level_id = @level_id WHERE id = @id;
 
 -- name: InsertJobPosting :one
 INSERT INTO public.job_postings (
-    jd_id, recruiter_id, title, location, employment_type, salary_min, salary_max,
+    jd_id, recruiter_id, title, location, employment_type, salary_min, salary_max, salary_currency,
     interview_duration, target_question_count, early_stop_run, required_avatar_id, required_voice_id
 )
 VALUES (
     @jd_id, @recruiter_id, @title, sqlc.narg(location), sqlc.narg(employment_type), sqlc.narg(salary_min),
-    sqlc.narg(salary_max), sqlc.narg(interview_duration), sqlc.narg(target_question_count), sqlc.narg(early_stop_run), @required_avatar_id, @required_voice_id
+    sqlc.narg(salary_max), @salary_currency, sqlc.narg(interview_duration), sqlc.narg(target_question_count), sqlc.narg(early_stop_run), @required_avatar_id, @required_voice_id
 )
 RETURNING id, created_at, updated_at;
 
@@ -51,8 +51,8 @@ WHERE a.id = @avatar_id AND i.user_id = @user_id;
 SELECT name FROM public.voices WHERE id = @id AND is_active FOR SHARE;
 
 -- name: GetOwnedPosting :one
-SELECT jp.id, jp.jd_id, jp.title, jp.status::text AS status, jp.reject_reason, jp.location, jp.employment_type,
-       jp.salary_min, jp.salary_max, jp.interview_slot, jp.interview_duration, jp.target_question_count, jp.early_stop_run, jp.created_at, jp.updated_at,
+SELECT jp.id, jp.jd_id, jp.title, jp.status::text AS status, jp.reject_reason, jp.reject_rule_ids, jp.location, jp.employment_type,
+       jp.salary_min, jp.salary_max, jp.salary_currency, jp.interview_slot, jp.interview_duration, jp.target_question_count, jp.early_stop_run, jp.created_at, jp.updated_at,
        jp.required_avatar_id, a.name AS avatar_name, jp.required_voice_id, v.name AS voice_name,
        jd.content_path, jd.raw_text, COALESCE(jd.refinement_note, '')::text AS refinement_note, lower(l.name) AS level_name,
        jp.review_submitted, jp.review_withdrawn_at,
@@ -137,6 +137,16 @@ WHERE cq.jd_id = @jd_id
 -- name: DeleteCoreQuestions :exec
 DELETE FROM public.core_questions WHERE jd_id = @jd_id;
 
+-- name: DeleteSomeCoreQuestions :exec
+DELETE FROM public.core_questions WHERE jd_id = @jd_id AND id = ANY(@ids::uuid[]);
+
+-- name: ListOwnedQuestions :many
+SELECT cq.id, cq.content
+FROM public.core_questions cq
+JOIN public.job_postings jp ON jp.jd_id = cq.jd_id
+WHERE jp.id = @id AND jp.recruiter_id = @recruiter_id
+ORDER BY cq.id;
+
 -- name: UpdateJDDocument :exec
 UPDATE public.job_descriptions SET content_path = @content_path, raw_text = @raw_text WHERE id = @id;
 
@@ -147,6 +157,7 @@ UPDATE public.job_postings SET
     employment_type = CASE WHEN sqlc.arg(set_employment_type)::boolean THEN sqlc.narg(employment_type)::text ELSE employment_type END,
     salary_min = CASE WHEN sqlc.arg(set_salary_min)::boolean THEN sqlc.narg(salary_min)::integer ELSE salary_min END,
     salary_max = CASE WHEN sqlc.arg(set_salary_max)::boolean THEN sqlc.narg(salary_max)::integer ELSE salary_max END,
+    salary_currency = CASE WHEN sqlc.arg(set_salary_currency)::boolean THEN sqlc.arg(salary_currency)::text ELSE salary_currency END,
     interview_duration = CASE WHEN sqlc.arg(set_interview_duration)::boolean THEN sqlc.narg(interview_duration)::integer ELSE interview_duration END,
     target_question_count = CASE WHEN sqlc.arg(set_target_question_count)::boolean THEN sqlc.narg(target_question_count)::integer ELSE target_question_count END,
     early_stop_run = CASE WHEN sqlc.arg(set_early_stop_run)::boolean THEN sqlc.narg(early_stop_run)::integer ELSE early_stop_run END,
@@ -156,13 +167,17 @@ UPDATE public.job_postings SET
     review_submitted = CASE WHEN status = 'pending' AND review_submitted THEN false ELSE review_submitted END
 WHERE id = @id AND recruiter_id = @recruiter_id AND status IN ('pending', 'rejected');
 
--- Sends a prepared posting to the Admin queue; a rejected posting's active reject_reason is cleared
--- while last_reject_reason is preserved for Admin resubmission context.
+-- Sends a prepared posting to the Admin queue; a rejected posting's active reject_reason and the rules it
+-- cites are cleared while last_reject_reason is preserved for Admin resubmission context. Every submission
+-- records the version of the Job Posting Policy the Recruiter accepted with it.
 -- Called only after LockOwnedPosting and the bank and presentation checks.
 -- name: SubmitPosting :exec
 UPDATE public.job_postings
 SET status = 'pending',
     reject_reason = NULL,
+    reject_rule_ids = '{}',
+    policy_accepted_at = NOW(),
+    policy_accepted_version = @policy_version::text,
     review_submitted = true,
     review_withdrawn_at = NULL,
     submission_count = submission_count + 1

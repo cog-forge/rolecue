@@ -7,6 +7,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/cog-forge/rolecue/api/internal/pkg/postingpolicy"
 	"github.com/google/uuid"
 )
 
@@ -29,11 +30,11 @@ func TestSubmitChangedReportsOnlyTheCallThatSentThePosting(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	first, err := f.repo.SubmitChanged(ctx, f.recruiter, id)
+	first, err := f.repo.SubmitChanged(ctx, f.recruiter, id, postingpolicy.Version())
 	if err != nil || !first {
 		t.Fatalf("first submit = %v, %v; want true", first, err)
 	}
-	second, err := f.repo.SubmitChanged(ctx, f.recruiter, id)
+	second, err := f.repo.SubmitChanged(ctx, f.recruiter, id, postingpolicy.Version())
 	if err != nil || second {
 		t.Fatalf("repeated submit = %v, %v; want false", second, err)
 	}

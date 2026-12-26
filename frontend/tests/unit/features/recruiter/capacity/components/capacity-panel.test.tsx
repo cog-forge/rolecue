@@ -355,7 +355,9 @@ describe("CapacityPanel close intake", () => {
     ).toBeInTheDocument();
     expect(within(dialog).getByText("8 coins")).toBeInTheDocument();
     expect(
-      within(dialog).getByText(/Up to 8 coins \(4 unused slots\)/),
+      within(dialog).getByText(
+        /Up to 8 coins \(4 slots in which no interview started\)/,
+      ),
     ).toBeInTheDocument();
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));

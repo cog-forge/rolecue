@@ -1,4 +1,5 @@
 "use client";
+import { usePlaceName } from "@/features/locations/places";
 import { ArrowButton } from "@/components/ui/arrow-button";
 import { ErrorState } from "@/components/ui/error-state";
 
@@ -145,6 +146,7 @@ function ApplicationContent({
   const now = useNow();
   const user = useSessionUser();
   const tInterviewer = useTranslations("candidate.applications.interviewer");
+  const placeName = usePlaceName();
   const {
     status,
     interview_deadline: deadline,
@@ -167,7 +169,10 @@ function ApplicationContent({
             <CandidateApplicationStatusBadge status={status} />
             {application.company_name && (
               <span className="[overflow-wrap:anywhere]">
-                {[application.company_name, application.job_posting_location]
+                {[
+                  application.company_name,
+                  placeName(application.job_posting_location),
+                ]
                   .filter(Boolean)
                   .join(" · ")}
               </span>

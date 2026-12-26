@@ -180,7 +180,7 @@ func matrixEngine(t *testing.T, pool *pgxpool.Pool, sessions nfrSessions) *gin.E
 		provider.ProvideRoleProfileHandler(profiles, documents, roads), handler.NewProfileHandler(profile),
 		handler.NewWalletHandler(walletService), handler.NewQuestionBankHandler(bank, time.Second),
 		nil, provider.ProvideOnboardingHandler(auth), nil, handler.NewInventoryHandler(inventory),
-		nil, nil, provider.ProvideJobPostingHandler(postings, postingExtraction), nil, nil,
+		nil, nil, provider.ProvideJobPostingHandler(postings, postingExtraction, jobposting.NewDraftChecks(nil)), nil, nil,
 		evaluationHandler, handler.NewApplicationHandler(applications), nil, nil,
 		protectedInterview, nil, provider.ProvideAccountHandler(account), handler.NewRubricHandler(rubrics),
 		provider.ProvideRoadmapHandler(provider.ProvideRoadmapReadService(roadmapRepo)),

@@ -13,6 +13,7 @@ import (
 	evaluationdomain "github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
 	evaluationrepository "github.com/cog-forge/rolecue/api/internal/features/evaluation/repository"
 	"github.com/cog-forge/rolecue/api/internal/features/questionbank/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/postingpolicy"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 )
@@ -127,7 +128,7 @@ func TestSubmitAndApprovalAreBlockedWithoutCoverageAndOpenAfterTheFix(t *testing
 	partial := s.rubricOn("qb partial "+s.tag, f.recruiter, metrics[0], metrics[1])
 	saved := f.fill(t, ctx, domain.GeneratedQuestion{Content: "One?", RubricID: &partial, ExpectedAnswer: answer("a")})
 
-	err := f.jobs.Submit(ctx, f.recruiter, f.posting)
+	err := f.jobs.Submit(ctx, f.recruiter, f.posting, postingpolicy.Version())
 	if codeOf(err) != apperror.CodeMetricCoverageIncomplete {
 		t.Fatalf("submit without coverage = %v, want %s", err, apperror.CodeMetricCoverageIncomplete)
 	}
@@ -142,7 +143,7 @@ func TestSubmitAndApprovalAreBlockedWithoutCoverageAndOpenAfterTheFix(t *testing
 	if err != nil || dossier.Coverage == nil || dossier.Coverage.Passes || len(dossier.Coverage.MissingMetrics) != len(metrics)-2 {
 		t.Fatalf("dossier coverage = %+v, err %v; want the failing report with the missing metrics", dossier.Coverage, err)
 	}
-	if err := f.moderate.Decide(ctx, f.posting, moderationdomain.PostingStatusOpen, nil); !errors.Is(err, moderationdomain.ErrMetricCoverageIncomplete) {
+	if err := f.moderate.Decide(ctx, f.posting, moderationdomain.Decision{Status: moderationdomain.PostingStatusOpen}); !errors.Is(err, moderationdomain.ErrMetricCoverageIncomplete) {
 		t.Fatalf("approval without coverage = %v, want ErrMetricCoverageIncomplete", err)
 	}
 	if status, _ := f.state(t, ctx); status != "pending" {
@@ -150,16 +151,16 @@ func TestSubmitAndApprovalAreBlockedWithoutCoverageAndOpenAfterTheFix(t *testing
 	}
 	// Rejection never needs coverage.
 	reason := "not yet"
-	if err := f.moderate.Decide(ctx, f.posting, moderationdomain.PostingStatusRejected, &reason); err != nil {
+	if err := f.moderate.Decide(ctx, f.posting, moderationdomain.Decision{Status: moderationdomain.PostingStatusRejected, Reason: &reason}); err != nil {
 		t.Fatalf("rejection of an uncovered bank = %v, want it allowed", err)
 	}
 
 	// The Recruiter fixes the bank (the edit also reopens the posting for resubmission) and both gates open.
 	f.useRubric(t, ctx, saved[0], f.rubric)
-	if err := f.jobs.Resubmit(ctx, f.recruiter, f.posting); err != nil {
+	if err := f.jobs.Resubmit(ctx, f.recruiter, f.posting, postingpolicy.Version()); err != nil {
 		t.Fatalf("resubmit after the fix = %v", err)
 	}
-	if err := f.moderate.Decide(ctx, f.posting, moderationdomain.PostingStatusOpen, nil); err != nil {
+	if err := f.moderate.Decide(ctx, f.posting, moderationdomain.Decision{Status: moderationdomain.PostingStatusOpen}); err != nil {
 		t.Fatalf("approval after the fix = %v", err)
 	}
 	if status, _ := f.state(t, ctx); status != "open" {
@@ -190,7 +191,7 @@ func TestWeightsDefineWhichMetricsNeedCoverage(t *testing.T) {
 	if report := f.coverage(t, ctx); !report.Passes || report.Total != 2 {
 		t.Fatalf("coverage under two weighted metrics = %+v, want a pass of 2/2", report)
 	}
-	if err := f.jobs.Submit(ctx, f.recruiter, f.posting); err != nil {
+	if err := f.jobs.Submit(ctx, f.recruiter, f.posting, postingpolicy.Version()); err != nil {
 		t.Fatalf("submit under weights the bank covers = %v", err)
 	}
 	// A weight change the bank still covers keeps the submission: not every change is a change of what the Admin
@@ -216,7 +217,7 @@ func TestWeightsDefineWhichMetricsNeedCoverage(t *testing.T) {
 	}
 	// The approval gate itself, with a submission forced back by SQL (the withdrawal is what normally prevents it).
 	s.exec(`UPDATE public.job_postings SET review_submitted = true WHERE id = $1`, f.posting)
-	if err := f.moderate.Decide(ctx, f.posting, moderationdomain.PostingStatusOpen, nil); !errors.Is(err, moderationdomain.ErrMetricCoverageIncomplete) {
+	if err := f.moderate.Decide(ctx, f.posting, moderationdomain.Decision{Status: moderationdomain.PostingStatusOpen}); !errors.Is(err, moderationdomain.ErrMetricCoverageIncomplete) {
 		t.Fatalf("approval after the weight change = %v, want ErrMetricCoverageIncomplete", err)
 	}
 	// Resetting to the defaults makes the whole catalog active again; the forced submission above is withdrawn.
@@ -310,7 +311,7 @@ func TestApprovalRacingAChangeNeverLeavesAnUncoveredApprovedPosting(t *testing.T
 				onlyFirst := s.rubricOn("qb first "+uuid.NewString()[:6], f.recruiter, metrics[0], metrics[1])
 				s.weigh(f.posting, map[uuid.UUID]float64{metrics[0]: 50, metrics[1]: 50})
 				saved := f.fill(t, ctx, domain.GeneratedQuestion{Content: "Cover?", RubricID: &onlyFirst, ExpectedAnswer: answer("a")})
-				if err := f.jobs.Submit(ctx, f.recruiter, f.posting); err != nil {
+				if err := f.jobs.Submit(ctx, f.recruiter, f.posting, postingpolicy.Version()); err != nil {
 					t.Fatal(err)
 				}
 				run := c.setup(f, saved)
@@ -322,7 +323,7 @@ func TestApprovalRacingAChangeNeverLeavesAnUncoveredApprovedPosting(t *testing.T
 				go func() {
 					defer wg.Done()
 					<-start
-					approveErr = f.moderate.Decide(ctx, f.posting, moderationdomain.PostingStatusOpen, nil)
+					approveErr = f.moderate.Decide(ctx, f.posting, moderationdomain.Decision{Status: moderationdomain.PostingStatusOpen})
 				}()
 				go func() {
 					defer wg.Done()
@@ -408,7 +409,7 @@ func TestWeightChangeWithdrawsTheSubmissionOnlyWhenItUncoversTheBank(t *testing.
 			}
 			f.fill(t, ctx, domain.GeneratedQuestion{Content: "One?", RubricID: &rubric, ExpectedAnswer: answer("a")})
 			s.weigh(f.posting, map[uuid.UUID]float64{c.saved[0].MetricID: c.saved[0].Percentage})
-			if err := f.jobs.Submit(ctx, f.recruiter, f.posting); err != nil {
+			if err := f.jobs.Submit(ctx, f.recruiter, f.posting, postingpolicy.Version()); err != nil {
 				t.Fatalf("submit: %v", err)
 			}
 			withdrawn, err := c.step.run(f)

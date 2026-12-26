@@ -10,6 +10,7 @@ import { renderWithProviders, USER } from "./fixtures";
 const mocks = vi.hoisted(() => ({
   buy: vi.fn(),
   wallet: vi.fn(),
+  status: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
 }));
@@ -25,6 +26,7 @@ vi.mock("@/features/recruiter/question-bank-v2/api/qbank2", async (orig) => ({
     typeof import("@/features/recruiter/question-bank-v2/api/qbank2")
   >()),
   purchaseCapacity: mocks.buy,
+  getCapacityStatus: mocks.status,
 }));
 vi.mock("@/features/billing/api/wallet", async (orig) => ({
   ...(await orig<typeof import("@/features/billing/api/wallet")>()),
@@ -52,6 +54,7 @@ async function openDialog() {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.wallet.mockResolvedValue({ balance: 5 });
+  mocks.status.mockRejectedValue(new Error("no status"));
 });
 
 describe("recruiter: buy Question Bank capacity with coins", () => {
@@ -66,6 +69,26 @@ describe("recruiter: buy Question Bank capacity with coins", () => {
     expect(within(dialog).getByText("+300 questions")).toBeInTheDocument();
     expect(within(dialog).getByText("400")).toBeInTheDocument();
     expect(await within(dialog).findByText("5 coins")).toBeInTheDocument();
+  });
+
+  it("does not promise a higher limit now for a renewal that starts later", async () => {
+    mocks.status.mockResolvedValue({
+      blocks: [
+        {
+          questions: 100,
+          starts_at: "2026-12-01T00:00:00Z",
+          expires_at: "2026-12-31T00:00:00Z",
+        },
+      ],
+    });
+    renderWithProviders(<BuyCapacityButton limit={200} />);
+    const dialog = await openDialog();
+    expect(within(dialog).getByText("New limit")).toBeInTheDocument();
+    expect(within(dialog).getByText("300")).toBeInTheDocument();
+    fireEvent.click(await within(dialog).findByLabelText(/Renew: start on/));
+    expect(within(dialog).getByText("Current limit")).toBeInTheDocument();
+    expect(within(dialog).getByText("200")).toBeInTheDocument();
+    expect(within(dialog).queryByText("300")).not.toBeInTheDocument();
   });
 
   it("buys with one idempotency key and reports the new limit", async () => {

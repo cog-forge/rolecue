@@ -37,6 +37,7 @@ const detail = (extra: Record<string, unknown> = {}) => ({
       employment_type: "Full-time",
       salary_min: 10_000_000,
       salary_max: 20_000_000,
+      salary_currency: "VND",
       seniority_level: "mid",
       interview_duration: 30,
       created_at: "2026-10-12T08:00:00Z",
@@ -112,7 +113,7 @@ describe("JobPostingDetail", () => {
     expect(screen.getByText("Hanoi")).toBeInTheDocument();
     expect(screen.getByText("Posted by Nguyen Van A")).toBeInTheDocument();
     expect(screen.getByText("Mid-level")).toBeInTheDocument();
-    expect(screen.getByText("$10,000,000 – $20,000,000")).toBeInTheDocument();
+    expect(screen.getByText("10,000,000 – 20,000,000 VND")).toBeInTheDocument();
     expect(screen.getByText("30 minutes")).toBeInTheDocument();
   });
 
@@ -312,6 +313,7 @@ describe("JobPostingDetail", () => {
         employment_type: null,
         salary_min: null,
         salary_max: null,
+        salary_currency: "USD",
         interview_duration: null,
         raw_text: "  ",
         requirements: [],
@@ -427,6 +429,7 @@ describe("JobPostingDetail", () => {
         employment_type: null,
         salary_min: null,
         salary_max: null,
+        salary_currency: "USD",
         interview_duration: null,
       }),
     );

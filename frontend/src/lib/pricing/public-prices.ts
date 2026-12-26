@@ -17,11 +17,12 @@ const envelopeSchema = z.object({
   data: publicPricesSchema,
 });
 
-// What the prices were before an Admin could change them. Shown until the live prices load, and if they never
-// do, so a screen never prints a blank where a price belongs. The API enforces the real price either way.
+// The prices of a new installation (migration 000091 sets a slot to the practice price). Shown until the live
+// prices load, and if they never do, so a screen never prints a blank where a price belongs. The API enforces
+// the real price either way.
 export const defaultPublicPrices: PublicPrices = {
   practice_coins: 5,
-  interview_slot_coins: 1,
+  interview_slot_coins: 5,
   avatar_slot_coins: 1,
   marketplace_min_coins: 1,
   marketplace_max_coins: 1_000_000,

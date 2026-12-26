@@ -236,7 +236,8 @@ func live(ctx context.Context, o options) error {
 }
 
 func newBench(o options, e env, tally *vb.Tally, capture *vb.Capture, meta vb.Meta) (*vb.Bench, error) {
-	sttClient, err := sttazure.New(sttazure.Config{Key: e.speechKey, Region: e.region, Timeout: 30 * time.Second})
+	// One attempt: a retry would be measured as latency.
+	sttClient, err := sttazure.New(sttazure.Config{Key: e.speechKey, Region: e.region, Timeout: 30 * time.Second}, sttazure.WithRetries(0))
 	if err != nil {
 		return nil, err
 	}

@@ -28,10 +28,87 @@
       "inputWarning": "Đã lưu, nhưng hãy kiểm tra các kỹ năng này",
       "inputWarningHint": "{count} yêu cầu có vẻ không phải là kỹ năng thật. Câu hỏi tạo từ chúng có thể kém chất lượng."
     },
+    "draftCheck": {
+      "checking": "AI đang kiểm tra…",
+      "checkingHint": "Thường mất vài giây. Tin sẽ được lưu ngay sau đó.",
+      "title": "AI gợi ý xem lại {count} điểm",
+      "description": "Đây chỉ là gợi ý và AI có thể nhầm. Bạn quyết định sửa hay giữ nguyên.",
+      "listLabel": "Các điểm AI gợi ý xem lại",
+      "back": "Quay lại sửa",
+      "continue": "Vẫn tiếp tục",
+      "field": {
+        "requirement": "Yêu cầu",
+        "seniority_level": "Cấp bậc",
+        "refinement_note": "Ghi chú tinh chỉnh",
+        "salary": "Mức lương",
+        "location": "Địa điểm",
+        "employment_type": "Hình thức làm việc"
+      },
+      "differs": "JD ghi “{value}”.",
+      "differsNoQuote": "Khác với nội dung trong JD.",
+      "differsLevel": "JD mô tả cấp bậc {level}: “{value}”.",
+      "differsLevelNoQuote": "JD mô tả cấp bậc {level}.",
+      "differsHint": "Sửa cho khớp với JD. Quản trị viên sẽ so hai bên khi duyệt.",
+      "unavailable": "AI chưa kiểm tra được tin này",
+      "unavailableHint": "Tin vẫn được lưu. Hãy tự xem lại yêu cầu, cấp bậc và mức lương."
+    },
+    "questionImpact": {
+      "checking": "AI đang xem lại câu hỏi…",
+      "checkingHint": "AI so nội dung bạn vừa sửa với bản đã lưu để xem {count} câu hỏi hiện có còn phù hợp không. Thường mất vài giây.",
+      "title": "Thay đổi này ảnh hưởng đến câu hỏi phỏng vấn",
+      "description": "Tin này có {count} câu hỏi được viết trước khi bạn sửa. Hãy chọn cách xử lý. AI có thể nhầm, bạn là người quyết định.",
+      "changesTitle": "Nội dung đã đổi",
+      "before": "Trước:",
+      "after": "Bây giờ:",
+      "gone": "Đã bỏ",
+      "kind": {
+        "profession": "Nghề nghiệp",
+        "domain": "Lĩnh vực",
+        "seniority_level": "Cấp bậc",
+        "technology": "Công nghệ",
+        "responsibility": "Công việc chính",
+        "focus": "Trọng tâm phỏng vấn"
+      },
+      "outdatedTitle": "{outdated} câu hỏi không còn phù hợp",
+      "choiceTitle": "Xử lý câu hỏi hiện có",
+      "recommended": "AI đề xuất",
+      "option": {
+        "keep": {
+          "label": "Giữ cả {count} câu hỏi",
+          "hint": "Sau này bạn vẫn sửa, thêm hoặc xóa từng câu được."
+        },
+        "drop": {
+          "label": "Xóa {outdated} câu không còn phù hợp",
+          "hint": "Giữ {left} câu còn lại. Lưu xong, AI có thể viết thêm câu cho đủ."
+        },
+        "all": {
+          "label": "Xóa hết và tạo bộ câu hỏi mới",
+          "hint": "{count} câu hiện có sẽ bị xóa và không khôi phục được."
+        }
+      },
+      "saveToBank": "Lưu các câu hiện có vào Ngân hàng câu hỏi trước",
+      "back": "Quay lại sửa",
+      "save": {
+        "keep": "Lưu và giữ câu hỏi",
+        "drop": "Lưu và xóa {outdated} câu",
+        "all": "Lưu và xóa cả {count} câu"
+      },
+      "unavailable": "AI chưa so sánh được hai bản. Hãy tự xem lại câu hỏi rồi chọn.",
+      "kept": "{count} câu hỏi vẫn phù hợp nên được giữ nguyên.",
+      "dropped": "Đã xóa {count} câu hỏi. Hãy thêm câu mới cho phần vừa đổi."
+    },
     "inputWarnings": {
       "title": "Một số yêu cầu có thể không phải kỹ năng thật",
       "intro": "{count} yêu cầu dưới đây không giống kỹ năng, công nghệ hay lĩnh vực mà hệ thống nhận ra, nên câu hỏi tạo từ chúng có thể kém chất lượng:",
-      "outro": "Hãy kiểm tra chính tả, hoặc thay hoặc xóa chúng trong phần yêu cầu. Hệ thống không chặn gì cả: bạn có thể giữ nguyên nếu chúng đúng."
+      "outro": "Hãy kiểm tra chính tả, hoặc thay hoặc xóa chúng trong phần yêu cầu. Hệ thống không chặn gì cả: bạn có thể giữ nguyên nếu chúng đúng.",
+      "contact": {
+        "title": "Tin có thể chứa thông tin liên hệ",
+        "intro": "<rule>Quy tắc JP-10</rule> không cho phép ghi thông tin liên hệ trong tin và JD. Hệ thống tìm thấy:",
+        "chooseAgain": "Hãy xóa các thông tin này khỏi tệp, rồi chọn lại tệp đã sửa ở đây.",
+        "uploadAgain": "Nếu nằm ở ô địa điểm, hãy sửa ô đó. Nếu nằm trong JD, hãy xóa khỏi tệp và tải tệp lên lại trước khi gửi duyệt.",
+        "locked": "Nếu nằm ở ô địa điểm, hãy sửa ô đó. Nếu nằm trong JD, hiện không thể thay tệp. Quản trị viên có thể từ chối tin vì lý do này, khi đó bạn sẽ thay được tệp.",
+        "maybeWrong": "Đây chỉ là cảnh báo và có thể sai. Hệ thống không chặn gì cả."
+      }
     },
     "level": {
       "intern": "Thực tập sinh",
@@ -80,7 +157,7 @@
       "avatarRequired": "Hãy chọn mô hình người phỏng vấn mà ứng viên sẽ gặp.",
       "voiceRequired": "Hãy chọn giọng nói của người phỏng vấn.",
       "seniorityRequired": "Hãy chọn cấp bậc của vị trí.",
-      "locationRequired": "Hãy nhập địa điểm.",
+      "locationRequired": "Hãy chọn địa điểm.",
       "employmentTypeRequired": "Hãy chọn loại hình công việc.",
       "salaryMinRequired": "Hãy nhập mức lương tối thiểu.",
       "salaryMaxRequired": "Hãy nhập mức lương tối đa.",
@@ -192,7 +269,6 @@
       "fallbackName": "Người phỏng vấn đã chọn",
       "hint": "Kéo để xoay. Cuộn hoặc chụm hai ngón để thu phóng. Mọi ứng viên sẽ được phỏng vấn bởi người phỏng vấn này và giọng nói đã chọn ở trên."
     },
-    "quota": {},
     "list": {
       "title": "Tin tuyển dụng",
       "description": "Chuẩn bị tin tuyển dụng, câu hỏi và tiêu chí đánh giá. Sau khi được duyệt, hãy nạp lượt phỏng vấn để đăng tuyển.",
@@ -288,9 +364,9 @@
       "slots": "Lượt phỏng vấn:",
       "notFunded": "chưa nạp",
       "saveBeforeSubmit": "Hãy lưu hoặc hủy các thay đổi chưa lưu trước khi gửi duyệt.",
-      "rejectedSaveFirstHint": "Mở Câu hỏi phỏng vấn ở tab mới để giữ nguyên các chỉnh sửa chưa lưu tại đây.",
       "rejected": {
         "title": "Quản trị viên yêu cầu chỉnh sửa",
+        "rules": "Quy tắc tin này chưa đáp ứng",
         "body": "Hãy sửa tin tuyển dụng bên dưới và lưu lại, rồi gửi lại từ <bank>câu hỏi phỏng vấn</bank>."
       },
       "readOnly": {
@@ -299,6 +375,8 @@
         "location": "Địa điểm",
         "employmentType": "Hình thức làm việc",
         "salary": "Mức lương",
+        "salaryFrom": "Từ {amount}",
+        "salaryUpTo": "Tối đa {amount}",
         "interviewLength": "Giới hạn thời gian phỏng vấn",
         "earlyStop": "Dừng sớm",
         "earlyStopRun": "{count, plural, other {Sau # câu trả lời yếu liên tiếp}}",
@@ -311,8 +389,11 @@
           "title": "Yêu cầu"
         },
         "jobDescription": {
-          "title": "Mô tả công việc"
-        }
+          "title": "Mô tả công việc",
+          "expand": "Xem toàn bộ mô tả",
+          "collapse": "Thu gọn"
+        },
+        "interviewSetup": "Thiết lập phỏng vấn AI"
       },
       "withdraw": {
         "action": "Rút yêu cầu duyệt",
@@ -325,6 +406,7 @@
     "form": {
       "createLabel": "Tạo tin tuyển dụng",
       "editLabel": "Chỉnh sửa tin tuyển dụng",
+      "policy": "Tin được duyệt theo <policy>Chính sách đăng tin tuyển dụng</policy>.",
       "jd": {
         "title": "Mô tả công việc",
         "locked": "Tệp PDF bị khóa khi tin đang chờ duyệt. Bạn có thể thay tệp sau khi tin bị từ chối."
@@ -361,7 +443,7 @@
         "title": "Vị trí và yêu cầu",
         "titleLabel": "Tiêu đề",
         "titlePlaceholder": "VD: Kỹ sư Backend cấp cao",
-        "deleteWarning": "Thay tệp PDF mô tả công việc, hoặc đổi cấp bậc, yêu cầu hay ghi chú tinh chỉnh sẽ xóa {count} câu hỏi trong ngân hàng câu hỏi của tin này. Bạn có thể tạo lại sau đó.",
+        "questionsWarning": "Câu hỏi của tin này được viết từ mô tả công việc, cấp bậc, yêu cầu và ghi chú tinh chỉnh. Nếu bạn đổi các mục này, {count} câu hỏi hiện có có thể không còn phù hợp. Không câu nào bị xóa khi bạn chưa đồng ý.",
         "seniorityLabel": "Cấp bậc",
         "seniorityPlaceholder": "Chọn cấp bậc",
         "requirementsLegend": "Yêu cầu (ít nhất một)",
@@ -386,7 +468,6 @@
       "details": {
         "title": "Chi tiết tin tuyển dụng",
         "location": "Địa điểm",
-        "locationPlaceholder": "VD: TP. Hồ Chí Minh hoặc Làm việc từ xa",
         "employmentType": "Hình thức làm việc",
         "employmentTypeUnset": "Chưa xác định",
         "employmentTypes": {
@@ -396,10 +477,13 @@
           "internship": "Thực tập",
           "freelance": "Làm việc tự do"
         },
-        "salaryMin": "Lương tối thiểu (USD)",
-        "salaryMinPlaceholder": "VD: 2000",
-        "salaryMax": "Lương tối đa (USD)",
-        "salaryMaxPlaceholder": "VD: 3500",
+        "salaryMin": "Lương tối thiểu",
+        "salaryMax": "Lương tối đa",
+        "salaryRange": "Khoảng lương",
+        "salaryCurrency": "Loại tiền",
+        "salaryPlaceholder": "VD: {amount}",
+        "salaryCurrencyHint": "Đổi loại tiền sẽ xóa cả hai mức lương đã nhập.",
+        "salaryWideHint": "Khoảng lương quá rộng: mức tối đa gấp hơn 3 lần mức tối thiểu nên ứng viên khó biết mức lương thực tế.",
         "interviewDuration": "Giới hạn thời gian phỏng vấn (phút)",
         "durationRange": "1 đến {max} phút",
         "durationHint": "Từ 1 đến {max} phút. Buổi phỏng vấn tự kết thúc khi hết thời gian này; câu trả lời đang dở vẫn được nói hết. Để trống nếu không giới hạn."
@@ -594,7 +678,7 @@
       "approve": "Duyệt CV",
       "reject": "Từ chối CV",
       "approveWindowHint": "Duyệt CV sẽ bắt đầu khung thời gian 24 giờ để ứng viên hoàn tất phỏng vấn.",
-      "approveSlotHint": "Đã dùng {used}/{total} lượt phỏng vấn. Mỗi CV được duyệt vẫn chiếm một lượt kể cả khi ứng viên không phỏng vấn.",
+      "approveSlotHint": "Đã giữ {used}/{total} lượt phỏng vấn. Mỗi CV được duyệt giữ một lượt; lượt chưa bắt đầu phỏng vấn được hoàn xu khi tin đóng.",
       "approvedToast": "Đã duyệt CV",
       "rejectedToast": "Đã từ chối CV",
       "lastSlotTitle": "Duyệt cho lượt phỏng vấn cuối cùng?",
@@ -666,7 +750,7 @@
         "left": "Ứng viên đã rời phòng sớm",
         "abandoned": "Kết thúc do không có hoạt động trong thời gian dài",
         "timed_out": "Kết thúc do hết thời gian phỏng vấn",
-        "stopped_early": "Dừng sớm: ba câu hỏi chính liên tiếp trả lời yếu hoặc lạc đề"
+        "stopped_early": "Dừng sớm: nhiều câu hỏi chính liên tiếp trả lời yếu hoặc lạc đề"
       },
       "questionCount": "{count} câu hỏi",
       "duration": "{minutes} phút",
@@ -860,6 +944,171 @@
     "loadFailed": "Không thể tải số liệu hoạt động. Vui lòng thử lại.",
     "loading": "Đang tải bảng điều khiển…"
   },
+  "insights": {
+    "difficulty": {
+      "easy": "Dễ",
+      "medium": "Trung bình",
+      "hard": "Khó"
+    },
+    "average": "TB: {value}",
+    "skip": "Bỏ qua: {percent}%",
+    "preflight": {
+      "title": "Kiểm tra trước khi gửi duyệt",
+      "ready": "Đủ điều kiện gửi duyệt",
+      "needsAttention": "Cần xem lại",
+      "description": "Hệ thống tự kiểm tra cách chấm điểm câu hỏi, góp ý của quản trị viên, mức lương và số kỹ năng bắt buộc ({level}: {count} kỹ năng, nên từ {max} trở xuống).",
+      "checks": {
+        "question_bank_empty": {
+          "title": "Chưa có câu hỏi nào",
+          "detail": "Hãy tạo hoặc nhập câu hỏi trước khi gửi duyệt."
+        },
+        "incomplete_grading": {
+          "title": "{count} câu hỏi thiếu barem hoặc đáp án kỳ vọng",
+          "detail": "Mỗi câu hỏi cần có barem chấm và đáp án kỳ vọng thì tin mới gửi duyệt được."
+        },
+        "grading_complete": {
+          "title": "Cả {count} câu hỏi đều có barem và đáp án kỳ vọng",
+          "detail": "Phần chấm điểm đã đủ."
+        },
+        "admin_comments_present": {
+          "title": "{count} câu hỏi có góp ý của quản trị viên",
+          "detail": "Hãy xem và sửa theo góp ý trước khi gửi lại, để tránh bị từ chối lần nữa."
+        },
+        "jd_requirement_inflation": {
+          "title": "Có {count} kỹ năng bắt buộc (nên từ {max} trở xuống với cấp bậc {level})",
+          "detail": "Quá nhiều yêu cầu bắt buộc làm giảm số ứng viên phù hợp. Cân nhắc chuyển các kỹ năng không thiết yếu sang mức ưu tiên."
+        },
+        "jd_requirements_balanced": {
+          "title": "{count} kỹ năng bắt buộc, phù hợp với cấp bậc {level}",
+          "detail": "Số yêu cầu bắt buộc hợp lý với cấp bậc này."
+        },
+        "single_difficulty": {
+          "title": "Tất cả câu hỏi có cùng độ khó",
+          "detail": "Kết hợp câu dễ, trung bình và khó giúp phân biệt ứng viên rõ hơn."
+        },
+        "tight_time_budget": {
+          "title": "Thời gian gấp: {minutes, number, ::.0} phút cho mỗi câu hỏi",
+          "detail": "Dưới 2,5 phút mỗi câu dễ khiến ứng viên hết giờ. Cân nhắc tăng thời lượng phỏng vấn."
+        },
+        "missing_salary_range": {
+          "title": "Chưa có đủ mức lương",
+          "detail": "Tin cần có lương tối thiểu và tối đa thì mới gửi duyệt được."
+        }
+      }
+    },
+    "goal": {
+      "title": "Mục tiêu tuyển dụng và tiến độ ứng viên",
+      "description": "Theo dõi ứng viên qua 5 giai đoạn, dự báo số lượt phỏng vấn và thống kê câu hỏi không kèm tên ứng viên.",
+      "pacing": {
+        "achieved": "Đã đạt",
+        "on_track": "Đúng tiến độ",
+        "at_risk": "Có nguy cơ chậm",
+        "behind": "Chậm tiến độ",
+        "too_early": "Còn sớm để đánh giá",
+        "no_goal": "Chưa có mục tiêu"
+      },
+      "edit": "Sửa mục tiêu",
+      "set": "Đặt mục tiêu",
+      "save": "Lưu mục tiêu",
+      "saving": "Đang lưu…",
+      "cancel": "Hủy",
+      "remove": "Xóa mục tiêu",
+      "hires": "Số người cần tuyển",
+      "deadline": "Hạn tuyển",
+      "threshold": "Điểm đạt tối thiểu",
+      "advanced": "Mục tiêu từng giai đoạn (ước tính: {applications} hồ sơ → {interviewed} phỏng vấn → {qualified} đạt điểm)",
+      "applications": "Số hồ sơ ứng tuyển",
+      "interviewed": "Số người được phỏng vấn",
+      "qualified": "Số người đạt điểm",
+      "saveFailed": "Không lưu được mục tiêu tuyển dụng. Hãy kiểm tra lại thông tin rồi thử lại.",
+      "inactive": "Tiến độ ứng viên, dự báo lượt phỏng vấn và thống kê câu hỏi sẽ hiện khi tin được đăng tuyển.",
+      "stage": {
+        "applied": "Đã ứng tuyển",
+        "cvApproved": "Đã duyệt CV",
+        "interviewed": "Đã phỏng vấn",
+        "qualified": "Đạt điểm",
+        "hired": "Đã tuyển"
+      },
+      "rate": "{percent}% đạt",
+      "slots": "Lượt phỏng vấn: đã dùng {used}/{total} (còn {remaining})",
+      "moreSlots": "Nên nạp thêm khoảng {count} lượt",
+      "simulator": {
+        "title": "Thử điểm đạt tối thiểu ({count} buổi phỏng vấn đã chấm)",
+        "minScore": "Điểm tối thiểu: {score}",
+        "label": "Điểm đạt tối thiểu để thử",
+        "result": "Đạt điểm: <strong>{qualified}</strong> ({percent}%) · Ước tính cần thêm lượt phỏng vấn: <strong>{slots}</strong>",
+        "smallSample": "(dùng tỷ lệ mặc định 35% cho đến khi có ít nhất 5 buổi)",
+        "applying": "Đang áp dụng…",
+        "apply": "Dùng {score} cho mục tiêu"
+      },
+      "suggestionsTitle": "Gợi ý từ dữ liệu",
+      "openBank": "Xem câu hỏi",
+      "reviewApplicants": "Xem ứng viên",
+      "suggestions": {
+        "set_hiring_goal": {
+          "title": "Đặt mục tiêu tuyển dụng cho tin này",
+          "detail": "Nhập số người cần tuyển và hạn tuyển để xem tiến độ và dự báo lượt phỏng vấn."
+        },
+        "cv_backlog": {
+          "title": "{count} CV đã chờ hơn 48 giờ",
+          "detail": "Duyệt CV chậm khiến nhiều ứng viên bỏ cuộc. Hãy xem các hồ sơ đang chờ."
+        },
+        "time_limit_pressure": {
+          "title": "{percent}% buổi phỏng vấn bị hết giờ",
+          "detail": "Cân nhắc tăng thời lượng phỏng vấn hoặc giảm số câu hỏi để ứng viên kịp hoàn thành."
+        },
+        "difficulty_mismatch": {
+          "title": "Nhiều buổi dừng sớm hoặc điểm trung bình thấp",
+          "detail": "{stopped}/{completed} buổi phỏng vấn đã dừng sớm. Hãy xem lại tiêu chí duyệt CV hoặc độ khó của câu hỏi."
+        },
+        "high_skip_question": {
+          "title": "Một câu hỏi mức {difficulty} bị bỏ qua {percent}% ({samples} lượt trả lời)",
+          "detail": "Kiểm tra xem câu hỏi có khó hiểu hoặc khó hơn cấp bậc cần tuyển không."
+        },
+        "slot_shortfall": {
+          "title": "Ước tính cần thêm {shortfall} lượt phỏng vấn",
+          "detail": "Với tỷ lệ đạt {percent}%, bạn cần khoảng {needed} buổi phỏng vấn nữa (còn {remaining} lượt) để có {qualified} ứng viên đạt điểm."
+        },
+        "decision_backlog": {
+          "title": "{count} ứng viên đạt điểm đang chờ quyết định",
+          "detail": "Bạn đã có đủ ứng viên đạt điểm. Hãy xem các ứng viên tốt nhất và chốt kết quả tuyển."
+        },
+        "low_applications": {
+          "title": "Số hồ sơ thấp hơn tiến độ ({applied}/{target})",
+          "detail": "{advice, select, salary {Ghi rõ mức lương và bớt các yêu cầu không thiết yếu thường giúp có thêm hồ sơ.} other {Hãy chia sẻ link tin tuyển dụng hoặc nới bớt yêu cầu.}}"
+        }
+      },
+      "questionsTitle": "Thống kê câu hỏi, không kèm tên ứng viên (từ 5 lượt trả lời)",
+      "samples": "{count} lượt trả lời",
+      "repeats": "Nghe lại: {value, number, ::.0}"
+    },
+    "calibration": {
+      "title": "Độ phù hợp của câu hỏi theo dữ liệu thật",
+      "withData": "{count}/{total} câu hỏi có đủ dữ liệu (từ 5 lượt trả lời)",
+      "needsWork": "{count} câu cần xem lại",
+      "hide": "Ẩn chi tiết",
+      "show": "Xem chi tiết",
+      "samples": "{count} lượt trả lời",
+      "tags": {
+        "calibrated": "Phù hợp",
+        "too_hard": "Quá khó",
+        "too_easy": "Quá dễ",
+        "unclear_wording": "Câu chữ khó hiểu",
+        "low_discrimination": "Ít phân biệt được ứng viên"
+      },
+      "deviation": "Độ lệch chuẩn: {value, number, ::.0}",
+      "repeat": "Nghe lại: {percent}%",
+      "followUps": "Câu hỏi thêm: {value, number, ::.0}"
+    },
+    "timeline": {
+      "title": "Video theo từng câu hỏi",
+      "estimated": "Mốc thời gian ước tính",
+      "disclaimer": "Chỉ là quan sát, không phải kết luận",
+      "question": "Câu {number}",
+      "observations": "{count} quan sát",
+      "other": "Quan sát khác ({count})"
+    }
+  },
   "capacity": {
     "title": "Sức chứa phỏng vấn",
     "loading": "Đang tải sức chứa phỏng vấn…",
@@ -913,7 +1162,7 @@
     },
     "closeDialog": {
       "title": "Đóng nhận đơn cho tin tuyển dụng này?",
-      "description": "Các đơn ứng tuyển đang chờ sẽ bị từ chối. Ứng viên đã được duyệt phỏng vấn vẫn giữ suất và vẫn có thể phỏng vấn. Sẽ không nhận thêm đơn ứng tuyển mới.",
+      "description": "Các đơn ứng tuyển đang chờ sẽ bị từ chối. Ứng viên đã được duyệt phỏng vấn vẫn giữ lượt và vẫn có thể phỏng vấn. Sẽ không nhận thêm đơn ứng tuyển mới.",
       "descriptionUnfunded": "Tin tuyển dụng này chưa nạp lượt phỏng vấn. Đóng nhận đơn sẽ ngừng nhận đơn mới và không có khoản hoàn xu nào.",
       "summaryLabel": "Tóm tắt ảnh hưởng khi đóng",
       "fundedSlots": "Lượt đã nạp",
@@ -922,7 +1171,7 @@
       "openSlots": "Lượt chưa duyệt",
       "submittedCvs": "Tổng CV đã nộp",
       "refundableLabel": "Số xu dự kiến hoàn lại",
-      "refundableHint": "Tối đa {amount} ({slots} lượt chưa sử dụng) sẽ được hoàn vào ví sau khi các buổi phỏng vấn còn lại kết thúc.",
+      "refundableHint": "Tối đa {amount} ({slots} lượt chưa có ai bắt đầu phỏng vấn) sẽ được hoàn vào ví khi không còn ai chờ phỏng vấn và bạn đã quyết định xong mọi ứng viên đã phỏng vấn.",
       "refundableNone": "Tất cả lượt đã nạp đều đã được bắt đầu nên sẽ không có khoản hoàn xu nào.",
       "confirm": "Đóng nhận đơn",
       "pending": "Đang đóng nhận đơn…",
@@ -1112,6 +1361,8 @@
       "customCriteria": "Tiêu chí đánh giá tùy chỉnh",
       "alreadyReviewed": "Tin tuyển dụng này đã được xem xét. Hãy đóng hộp thoại này và tải lại tin để xem trạng thái hiện tại.",
       "editCriteria": "Chỉnh sửa tiêu chí đánh giá",
+      "agree": "Tôi đã đọc và đồng ý với <policy>Chính sách đăng tin tuyển dụng</policy>",
+      "agreeHint": "Đánh dấu ô này thì mới gửi duyệt được.",
       "submitting": "Đang gửi…",
       "resubmit": "Gửi duyệt lại",
       "submit": "Gửi duyệt",
@@ -1220,10 +1471,6 @@
       "withdrawnBannerTitle": "Đã rút yêu cầu duyệt",
       "withdrawnBannerBody": "Tin tuyển dụng không còn trong hàng chờ duyệt: bạn đã rút, hoặc câu hỏi/trọng số đã thay đổi. Hãy kiểm tra lại và gửi duyệt khi sẵn sàng.",
       "withdrawnSubmitAgain": "Gửi duyệt lại",
-      "rejectedClearModalTitle": "Lưu câu hỏi trước khi xóa bộ câu hỏi của tin?",
-      "rejectedClearModalBody": "Thay đổi JD, cấp bậc, yêu cầu hoặc ghi chú tinh chỉnh trên tin bị từ chối sẽ xóa {count} câu hỏi phỏng vấn hiện tại. Bạn có thể lưu chúng vào Ngân hàng câu hỏi trước.",
-      "rejectedSaveFirst": "Lưu câu hỏi vào Ngân hàng trước",
-      "rejectedContinueClear": "Tiếp tục & xóa câu hỏi",
       "inconsistentModalTitle": "Các câu hỏi hiện có có thể không còn nhất quán",
       "inconsistentModalBody": "Tin tuyển dụng này đã có {count} câu hỏi phỏng vấn. Thay đổi tiêu đề, yêu cầu hoặc cấu hình phỏng vấn có thể khiến một số câu hỏi đã tạo không còn khớp với tin tuyển dụng.",
       "inconsistentSaveStay": "Lưu & ở lại trang này",
@@ -1241,7 +1488,8 @@
       "title": "Thiếu mức độ khó",
       "body": "Buổi phỏng vấn tăng hoặc giảm độ khó theo câu trả lời của ứng viên, nhưng chỉ chuyển được sang mức mà bộ câu hỏi có cho cùng mảng đánh giá. Thêm một câu ở mức còn thiếu là hết cảnh báo. Điều này không chặn việc gửi duyệt.",
       "item": "{metric}: chưa có câu mức {levels}"
-    }
+    },
+    "allSavedInBank": "Đã lưu cả {count} câu hỏi vào Ngân hàng câu hỏi"
   },
   "reusableBank": {
     "title": "Ngân hàng câu hỏi",

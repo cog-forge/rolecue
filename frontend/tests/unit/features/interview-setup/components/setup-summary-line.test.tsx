@@ -1,4 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
+import { renderWithIntl } from "@tests/helpers/intl";
 import { expect, it } from "vitest";
 import en from "@/lib/i18n/messages/en";
 import vi from "@/lib/i18n/messages/vi";
@@ -12,7 +13,7 @@ const details = [
 ];
 
 it("shows the summary heading and labels each interview setting", () => {
-  render(
+  renderWithIntl(
     <SetupSummaryLine
       title="Your interview"
       profile={profile}
@@ -36,10 +37,13 @@ it("shows the summary heading and labels each interview setting", () => {
     "Interview room",
   ])
     expect(within(group).getByText(label)).toBeVisible();
+  expect(
+    within(group).getByText("The interviewer is AI, not a real person."),
+  ).toBeVisible();
 });
 
 it("has one edit link with a descriptive name and a comfortable target", () => {
-  render(
+  renderWithIntl(
     <SetupSummaryLine
       title="Your interview"
       profile={profile}
@@ -70,7 +74,7 @@ it("keeps edit accessible names containing the visible edit label in en and vi (
 });
 
 it("omits the edit link when there is nowhere to edit", () => {
-  render(
+  renderWithIntl(
     <SetupSummaryLine
       title="Your interview"
       profile={profile}
@@ -81,7 +85,7 @@ it("omits the edit link when there is nowhere to edit", () => {
 });
 
 it("keeps a long value from breaking the line", () => {
-  render(
+  renderWithIntl(
     <SetupSummaryLine
       title="Your interview"
       profile={{ ...profile, value: "A".repeat(200) }}

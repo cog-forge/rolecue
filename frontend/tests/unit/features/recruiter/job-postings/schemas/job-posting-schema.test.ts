@@ -8,6 +8,7 @@ import {
   documentEnvelopeSchema,
   documentLinkEnvelopeSchema,
   emptyPostingValues,
+  keepInputWarnings,
   mergeInputWarnings,
   postingEnvelopeSchema,
   createPostingFormSchema,
@@ -39,6 +40,7 @@ const posting: JobPosting = {
   employment_type: "Full-time",
   salary_min: 1000,
   salary_max: 5000,
+  salary_currency: "USD",
   interview_duration: 45,
   target_question_count: 20,
   interview_slot: null,
@@ -67,6 +69,7 @@ const valid: PostingValues = {
   employment_type: "Full-time",
   salary_min: "1000",
   salary_max: "5000",
+  salary_currency: "USD",
   required_avatar_id: avatarId,
   required_voice_id: voiceId,
 };
@@ -114,8 +117,18 @@ describe("job posting wire schemas", () => {
       documentEnvelopeSchema.safeParse({
         success: true,
         data: { document_id: documentId, raw_text: "JD text" },
-      }).success,
-    ).toBe(true);
+      }),
+    ).toMatchObject({ success: true, data: { data: { contact_details: [] } } });
+    expect(
+      documentEnvelopeSchema.parse({
+        success: true,
+        data: {
+          document_id: documentId,
+          raw_text: "JD text",
+          contact_details: ["hr@acme.example"],
+        },
+      }).data.contact_details,
+    ).toEqual(["hr@acme.example"]);
     expect(
       documentLinkEnvelopeSchema.safeParse({
         success: true,
@@ -279,12 +292,56 @@ describe("request bodies", () => {
       employment_type: "Full-time",
       salary_min: 1000,
       salary_max: 5000,
+      salary_currency: "USD",
       interview_duration: null,
       target_question_count: 20,
       early_stop_run: null,
       required_avatar_id: avatarId,
       required_voice_id: voiceId,
     });
+  });
+
+  it("starts a new posting in USD and keeps the currency of a saved one", () => {
+    expect(emptyPostingValues.salary_currency).toBe("USD");
+    // An older posting without amounts opens empty, in its own currency.
+    expect(
+      postingValues({
+        ...posting,
+        salary_min: null,
+        salary_max: null,
+        salary_currency: "VND",
+      }),
+    ).toMatchObject({ salary_min: "", salary_max: "", salary_currency: "VND" });
+  });
+
+  it("patches the currency only when it changed", () => {
+    expect(
+      postingPatch(
+        {
+          ...postingValues(posting),
+          salary_currency: "VND",
+          salary_min: "20000000",
+          salary_max: "30000000",
+        },
+        posting,
+      ),
+    ).toEqual({
+      salary_currency: "VND",
+      salary_min: 20_000_000,
+      salary_max: 30_000_000,
+    });
+    expect(
+      postingPatch({ ...postingValues(posting), salary_min: "2000" }, posting),
+    ).toEqual({ salary_min: 2000 });
+  });
+
+  it("never sends null for the salary", () => {
+    expect(
+      postingPatch(
+        { ...postingValues(posting), salary_min: "", salary_max: " " },
+        posting,
+      ),
+    ).toEqual({});
   });
 
   it("patches only what changed", () => {
@@ -503,6 +560,78 @@ describe("input warnings", () => {
     ).toEqual(["ChiBao", "Zork", "Qwerty"]);
     expect(mergeInputWarnings(["ChiBao"], [], rows("Go"))).toEqual([]);
   });
+
+  it("reads a warning about one check only, whichever way the other is left out", () => {
+    for (const input_warnings of [
+      { contact_details: ["hr@acme.example"] },
+      { unrecognized_requirements: null, contact_details: ["hr@acme.example"] },
+      { unrecognized_requirements: ["ChiBao"], contact_details: null },
+    ])
+      expect(
+        postingEnvelopeSchema.safeParse({
+          success: true,
+          data: { ...posting, input_warnings },
+        }).success,
+      ).toBe(true);
+  });
+
+  describe("contact details", () => {
+    const saved = (...contact_details: string[]): JobPosting => ({
+      ...posting,
+      input_warnings: contact_details.length ? { contact_details } : undefined,
+    });
+    const kept = { requirements: [], contacts: ["hr@acme.example"] };
+
+    it("come from the create", () => {
+      expect(
+        keepInputWarnings(undefined, saved("hr@acme.example"), null),
+      ).toEqual(kept);
+      expect(keepInputWarnings(undefined, saved(), null).contacts).toEqual([]);
+    });
+
+    it("stay when a later save does not touch the JD", () => {
+      for (const patch of [
+        { title: "New title" },
+        { salary_min: 1500 },
+        { requirements: posting.requirements },
+      ])
+        expect(keepInputWarnings(kept, saved(), patch)).toEqual(kept);
+    });
+
+    it("are replaced by a new JD, and cleared when it has none", () => {
+      const patch = { document_id: documentId };
+      expect(
+        keepInputWarnings(kept, saved("Zalo 0912"), patch).contacts,
+      ).toEqual(["Zalo 0912"]);
+      expect(keepInputWarnings(kept, saved(), patch).contacts).toEqual([]);
+    });
+
+    it("are checked again with a new location", () => {
+      const patch = { location: "12 Lê Lợi, Đà Nẵng" };
+      expect(keepInputWarnings(kept, saved(), patch).contacts).toEqual([]);
+      expect(
+        keepInputWarnings(kept, saved("hr@acme.example"), patch).contacts,
+      ).toEqual(["hr@acme.example"]);
+    });
+
+    it("do not clear the requirement warnings", () => {
+      const requirements = [
+        ...posting.requirements,
+        {
+          name: "ChiBao",
+          target: "technology" as const,
+          type: "required" as const,
+        },
+      ];
+      expect(
+        keepInputWarnings(
+          { requirements: ["ChiBao"], contacts: [] },
+          { ...saved("hr@acme.example"), requirements },
+          { document_id: documentId },
+        ),
+      ).toEqual({ requirements: ["ChiBao"], contacts: ["hr@acme.example"] });
+    });
+  });
 });
 
 describe("early stop", () => {
@@ -553,6 +682,26 @@ describe("early stop", () => {
     expect(runIssues(withRun("6"), 5)).toEqual([
       "Set the early stop to a whole number of questions from 1 to 5, or turn it off.",
     ]);
+  });
+
+  it("keeps a saved run that deleted questions left above the bank", () => {
+    const valid = (run: string, bank: number, saved: number | null) =>
+      createPostingFormSchema(
+        validationFor("en"),
+        undefined,
+        bank,
+        saved,
+      ).safeParse(withRun(run)).success;
+    expect(valid("3", 2, 3)).toBe(true);
+    // A new number has to fit the bank, and without a bank the target decides.
+    expect(valid("4", 2, 3)).toBe(false);
+    expect(valid("3", 2, null)).toBe(false);
+    expect(
+      createPostingFormSchema(validationFor("en"), undefined, 0, 3).safeParse({
+        ...withRun("3"),
+        target_question_count: "2",
+      }).success,
+    ).toBe(false);
   });
 
   it("ignores the number while the early stop is off", () => {

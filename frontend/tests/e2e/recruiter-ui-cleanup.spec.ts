@@ -143,6 +143,7 @@ async function mockWorkspace(page: Page, role: Role = "recruiter") {
           ],
           salary_min: null,
           salary_max: null,
+          salary_currency: "USD",
           interview_duration: 30,
           required_avatar: { id: avatarId, name: avatar.name },
           required_voice: { id: voiceId, name: "Ava" },
@@ -189,6 +190,7 @@ async function mockWorkspace(page: Page, role: Role = "recruiter") {
         refinement_note: "Focus on production debugging.",
         salary_min: 1500,
         salary_max: 2500,
+        salary_currency: "USD",
         interview_duration: 30,
         required_avatar: { id: avatarId, name: avatar.name },
         required_voice: { id: voiceId, name: "Ava" },
@@ -214,6 +216,7 @@ async function mockWorkspace(page: Page, role: Role = "recruiter") {
           employment_type: "Full-time",
           salary_min: 1500,
           salary_max: 2500,
+          salary_currency: "USD",
           seniority_level: "senior",
           created_at: createdAt,
           published_at: "2026-10-29T08:00:00Z",
@@ -348,9 +351,8 @@ test("new posting gives input examples and the selected model has a usable 3D fa
     "placeholder",
     "e.g. Senior Backend Engineer",
   );
-  await expect(page.getByLabel("Location", { exact: true })).toHaveAttribute(
-    "placeholder",
-    "e.g. Ho Chi Minh City or Remote",
+  await expect(page.getByLabel("Location", { exact: true })).toHaveText(
+    "Choose a province or city",
   );
   await expect(
     page.getByRole("heading", { name: "Candidates allowed into interview" }),

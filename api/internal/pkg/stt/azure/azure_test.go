@@ -7,6 +7,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -65,7 +66,7 @@ func TestTranscribe(t *testing.T) {
 				_, _ = w.Write([]byte(tc.body))
 			}))
 			defer server.Close()
-			c, err := New(Config{Key: "test-key", Region: "koreacentral", Timeout: time.Second}, WithEndpoint(server.URL))
+			c, err := New(Config{Key: "test-key", Region: "koreacentral", Timeout: time.Second}, WithEndpoint(server.URL), WithRetries(0))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -93,6 +94,86 @@ func TestTranscribe(t *testing.T) {
 				t.Error("unexpected retry")
 			}
 		})
+	}
+}
+
+func TestRetries(t *testing.T) {
+	const heard = `{"durationMilliseconds":1500,"combinedPhrases":[{"text":"A synthetic answer."}]}`
+	for _, tc := range []struct {
+		name     string
+		statuses []int
+		calls    int
+		reason   string
+	}{
+		{"busy once", []int{429, 200}, 2, ""},
+		{"busy twice", []int{429, 503, 200}, 3, ""},
+		{"busy every time", []int{429, 429, 429, 200}, 3, "rate_limited"},
+		{"rejected key", []int{401, 200}, 1, "auth_rejected"},
+		{"unreadable recording", []int{400, 200}, 1, "unsupported_audio"},
+		{"busy, then unreadable", []int{429, 415, 200}, 2, "unsupported_audio"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var calls atomic.Int32
+			var bodies []string
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				n := calls.Add(1)
+				f, _, err := r.FormFile("audio")
+				if err != nil {
+					t.Error(err)
+					return
+				}
+				defer func() { _ = f.Close() }()
+				data, _ := io.ReadAll(f)
+				bodies = append(bodies, string(data))
+				w.WriteHeader(tc.statuses[n-1])
+				_, _ = w.Write([]byte(heard))
+			}))
+			defer server.Close()
+			c, err := New(Config{Key: "test", Region: "koreacentral", Timeout: 5 * time.Second}, WithEndpoint(server.URL), WithBackoff(time.Millisecond))
+			if err != nil {
+				t.Fatal(err)
+			}
+			result, err := c.Transcribe(context.Background(), stt.Audio{Data: []byte("synthetic audio"), MimeType: "audio/webm"})
+			if FailureReason(err) != tc.reason || int(calls.Load()) != tc.calls {
+				t.Fatalf("reason = %q after %d calls, want %q after %d", FailureReason(err), calls.Load(), tc.reason, tc.calls)
+			}
+			if err == nil && result.Text != "A synthetic answer." {
+				t.Errorf("text = %q", result.Text)
+			}
+			for _, body := range bodies {
+				if body != "synthetic audio" {
+					t.Errorf("an attempt sent %q", body)
+				}
+			}
+		})
+	}
+}
+
+// A wait that the deadline would cut short is not started: the Candidate is told right away.
+func TestRetryNeedsTimeLeft(t *testing.T) {
+	var calls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls.Add(1)
+		w.Header().Set("Retry-After", "60")
+		w.WriteHeader(http.StatusTooManyRequests)
+	}))
+	defer server.Close()
+	c, err := New(Config{Key: "test", Region: "koreacentral", Timeout: 2 * time.Second}, WithEndpoint(server.URL), WithBackoff(time.Millisecond))
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := time.Now()
+	_, err = c.Transcribe(context.Background(), stt.Audio{Data: []byte("audio"), MimeType: "audio/webm"})
+	if FailureReason(err) != "rate_limited" || calls.Load() != 1 || time.Since(start) > time.Second {
+		t.Fatalf("reason = %q after %d calls and %s", FailureReason(err), calls.Load(), time.Since(start))
+	}
+}
+
+func TestRetryAfter(t *testing.T) {
+	for header, want := range map[string]time.Duration{"": 0, "3": 3 * time.Second, " 2 ": 2 * time.Second, "-1": 0, "soon": 0} {
+		if got := retryAfter(header); got != want {
+			t.Errorf("retryAfter(%q) = %s, want %s", header, got, want)
+		}
 	}
 }
 

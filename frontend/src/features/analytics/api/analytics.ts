@@ -225,6 +225,7 @@ export interface RecruiterSuggestion {
   severity: "info" | "warning" | "critical";
   title: string;
   detail: string;
+  params?: Record<string, string | number>;
   action_type:
     | "review_cvs"
     | "adjust_duration"
@@ -531,6 +532,7 @@ export interface PreFlightCheck {
   status: "pass" | "warn" | "fail";
   title: string;
   detail: string;
+  params?: Record<string, string | number>;
 }
 
 export interface PreFlightReadiness {

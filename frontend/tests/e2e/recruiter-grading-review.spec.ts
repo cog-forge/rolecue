@@ -79,6 +79,7 @@ async function mock(
     employment_type: null,
     salary_min: null,
     salary_max: null,
+    salary_currency: "USD",
     interview_duration: null,
     interview_slot: null,
     required_avatar: null,
@@ -362,6 +363,13 @@ for (const locale of ["en", "vi"] as const)
       .click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
+    await dialog
+      .getByRole("checkbox", {
+        name: vi
+          ? /đồng ý với Chính sách đăng tin tuyển dụng/
+          : /agree to the Job Posting Policy/,
+      })
+      .check();
     await dialog
       .getByRole("button", {
         name: vi ? "Gửi duyệt" : "Submit for approval",

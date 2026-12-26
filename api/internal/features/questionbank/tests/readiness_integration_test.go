@@ -16,6 +16,7 @@ import (
 	jobpostingrepository "github.com/cog-forge/rolecue/api/internal/features/jobposting/repository"
 	"github.com/cog-forge/rolecue/api/internal/features/questionbank/domain"
 	qbrepository "github.com/cog-forge/rolecue/api/internal/features/questionbank/repository"
+	"github.com/cog-forge/rolecue/api/internal/pkg/postingpolicy"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 )
@@ -161,7 +162,7 @@ func assertReadiness(t *testing.T, ctx context.Context, f gradingFixture, wantIs
 	if got := domain.GradingIssuesOf(rubricID, domain.RubricState{Active: active, Permitted: permitted}, expected); strings.Join(got, ",") != strings.Join(wantIssues, ",") {
 		t.Fatalf("GradingIssuesOf = %v, want %v", got, wantIssues)
 	}
-	submitErr := f.jobs.Submit(ctx, f.recruiter, f.posting)
+	submitErr := f.jobs.Submit(ctx, f.recruiter, f.posting, postingpolicy.Version())
 	if len(wantIssues) > 0 {
 		if codeOf(submitErr) != apperror.CodeGradingConfigIncomplete {
 			t.Fatalf("submit = %v, want GRADING_CONFIG_INCOMPLETE", submitErr)
@@ -171,14 +172,14 @@ func assertReadiness(t *testing.T, ctx context.Context, f gradingFixture, wantIs
 		}
 		// Force it into the queue (as old data could be) to prove the approval applies the rule on its own.
 		f.s.exec(`UPDATE public.job_postings SET review_submitted = true WHERE id = $1`, f.posting)
-		if err := f.moderate.Decide(ctx, f.posting, moderationdomain.PostingStatusOpen, nil); !errors.Is(err, moderationdomain.ErrGradingIncomplete) {
+		if err := f.moderate.Decide(ctx, f.posting, moderationdomain.Decision{Status: moderationdomain.PostingStatusOpen}); !errors.Is(err, moderationdomain.ErrGradingIncomplete) {
 			t.Fatalf("approval = %v, want ErrGradingIncomplete", err)
 		}
 		if status, _ := f.state(t, ctx); status != "pending" {
 			t.Fatalf("status = %s after a refused approval", status)
 		}
 		// Rejecting never depends on grading.
-		if err := f.moderate.Decide(ctx, f.posting, moderationdomain.PostingStatusRejected, answer("fix it")); err != nil {
+		if err := f.moderate.Decide(ctx, f.posting, moderationdomain.Decision{Status: moderationdomain.PostingStatusRejected, Reason: answer("fix it")}); err != nil {
 			t.Fatalf("reject: %v", err)
 		}
 		return
@@ -186,7 +187,7 @@ func assertReadiness(t *testing.T, ctx context.Context, f gradingFixture, wantIs
 	if submitErr != nil {
 		t.Fatalf("submit of a complete posting: %v", submitErr)
 	}
-	if err := f.moderate.Decide(ctx, f.posting, moderationdomain.PostingStatusOpen, nil); err != nil {
+	if err := f.moderate.Decide(ctx, f.posting, moderationdomain.Decision{Status: moderationdomain.PostingStatusOpen}); err != nil {
 		t.Fatalf("approval of a complete posting: %v", err)
 	}
 }
@@ -223,7 +224,7 @@ func TestBankChangesWithdrawTheSubmission(t *testing.T) {
 		t.Run(st.name, func(t *testing.T) {
 			f := newGradingFixture(t, ctx, s)
 			saved := f.fill(t, ctx, f.goodQuestion("Q1?"), f.goodQuestion("Q2?"))
-			if err := f.jobs.Submit(ctx, f.recruiter, f.posting); err != nil {
+			if err := f.jobs.Submit(ctx, f.recruiter, f.posting, postingpolicy.Version()); err != nil {
 				t.Fatal(err)
 			}
 			if err := st.act(f, saved[0]); err != nil {
@@ -235,7 +236,7 @@ func TestBankChangesWithdrawTheSubmission(t *testing.T) {
 			}
 			if st.change {
 				// The Admin cannot approve what the Recruiter changed after submitting.
-				if err := f.moderate.Decide(ctx, f.posting, moderationdomain.PostingStatusOpen, nil); !errors.Is(err, moderationdomain.ErrNotPending) {
+				if err := f.moderate.Decide(ctx, f.posting, moderationdomain.Decision{Status: moderationdomain.PostingStatusOpen}); !errors.Is(err, moderationdomain.ErrNotPending) {
 					t.Fatalf("approval of a withdrawn submission = %v, want ErrNotPending", err)
 				}
 			}
@@ -255,7 +256,7 @@ func TestApprovalRacingAnEditHasOneConsistentOutcome(t *testing.T) {
 	for i := 0; i < 25; i++ {
 		f := newGradingFixture(t, ctx, s)
 		saved := f.fill(t, ctx, f.goodQuestion("Original?"))
-		if err := f.jobs.Submit(ctx, f.recruiter, f.posting); err != nil {
+		if err := f.jobs.Submit(ctx, f.recruiter, f.posting, postingpolicy.Version()); err != nil {
 			t.Fatal(err)
 		}
 		var approveErr, editErr error
@@ -265,7 +266,7 @@ func TestApprovalRacingAnEditHasOneConsistentOutcome(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			<-start
-			approveErr = f.moderate.Decide(ctx, f.posting, moderationdomain.PostingStatusOpen, nil)
+			approveErr = f.moderate.Decide(ctx, f.posting, moderationdomain.Decision{Status: moderationdomain.PostingStatusOpen})
 		}()
 		go func() {
 			defer wg.Done()
@@ -307,7 +308,7 @@ func TestApprovalRacingAnArchiveIsConsistent(t *testing.T) {
 	for i := 0; i < 20; i++ {
 		f := newGradingFixture(t, ctx, s)
 		f.fill(t, ctx, f.goodQuestion("Q?"))
-		if err := f.jobs.Submit(ctx, f.recruiter, f.posting); err != nil {
+		if err := f.jobs.Submit(ctx, f.recruiter, f.posting, postingpolicy.Version()); err != nil {
 			t.Fatal(err)
 		}
 		var approveErr error
@@ -318,7 +319,7 @@ func TestApprovalRacingAnArchiveIsConsistent(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			<-start
-			approveErr = f.moderate.Decide(ctx, f.posting, moderationdomain.PostingStatusOpen, nil)
+			approveErr = f.moderate.Decide(ctx, f.posting, moderationdomain.Decision{Status: moderationdomain.PostingStatusOpen})
 		}()
 		go func() {
 			defer wg.Done()
@@ -354,7 +355,7 @@ func TestConcurrentDecisionsHaveOneWinner(t *testing.T) {
 	defer s.cleanup()
 	f := newGradingFixture(t, ctx, s)
 	f.fill(t, ctx, f.goodQuestion("Q?"))
-	if err := f.jobs.Submit(ctx, f.recruiter, f.posting); err != nil {
+	if err := f.jobs.Submit(ctx, f.recruiter, f.posting, postingpolicy.Version()); err != nil {
 		t.Fatal(err)
 	}
 	results := make([]error, 6)
@@ -369,7 +370,7 @@ func TestConcurrentDecisionsHaveOneWinner(t *testing.T) {
 			if i%2 == 1 {
 				status = moderationdomain.PostingStatusRejected
 			}
-			results[i] = f.moderate.Decide(ctx, f.posting, status, answer(fmt.Sprintf("reason %d", i)))
+			results[i] = f.moderate.Decide(ctx, f.posting, moderationdomain.Decision{Status: status, Reason: answer(fmt.Sprintf("reason %d", i))})
 		}()
 	}
 	close(start)
@@ -396,7 +397,7 @@ func TestWithdrawnPostingCanBeSubmittedAgain(t *testing.T) {
 	defer s.cleanup()
 	f := newGradingFixture(t, ctx, s)
 	saved := f.fill(t, ctx, f.goodQuestion("Q?"))
-	if err := f.jobs.Submit(ctx, f.recruiter, f.posting); err != nil {
+	if err := f.jobs.Submit(ctx, f.recruiter, f.posting, postingpolicy.Version()); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := f.bank.Update(ctx, f.recruiter, f.posting, saved[0].ID, "Better wording?"); err != nil {
@@ -405,10 +406,10 @@ func TestWithdrawnPostingCanBeSubmittedAgain(t *testing.T) {
 	if _, submitted := f.state(t, ctx); submitted {
 		t.Fatal("the edit did not withdraw the submission")
 	}
-	if err := f.jobs.Submit(ctx, f.recruiter, f.posting); err != nil {
+	if err := f.jobs.Submit(ctx, f.recruiter, f.posting, postingpolicy.Version()); err != nil {
 		t.Fatalf("submit again: %v", err)
 	}
-	if err := f.moderate.Decide(ctx, f.posting, moderationdomain.PostingStatusOpen, nil); err != nil {
+	if err := f.moderate.Decide(ctx, f.posting, moderationdomain.Decision{Status: moderationdomain.PostingStatusOpen}); err != nil {
 		t.Fatalf("approval after the new submission: %v", err)
 	}
 	// Once approved, the bank is locked: no add, edit or delete, grading data included.

@@ -2,20 +2,14 @@ import { useTranslations } from "next-intl";
 import { ExternalLink, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { webUrl } from "../utils/web-url";
 
-// Linked JD files are often PDFs. Only http(s) links are used, so a stored value can never become
-// a javascript: URL.
+// Linked JD files are often PDFs.
 export function jdFile(
   contentPath: string,
 ): { url: URL; isPdf: boolean } | null {
-  let url: URL;
-  try {
-    url = new URL(contentPath);
-  } catch {
-    return null;
-  }
-  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-  return { url, isPdf: url.pathname.toLowerCase().endsWith(".pdf") };
+  const url = webUrl(contentPath);
+  return url && { url, isPdf: url.pathname.toLowerCase().endsWith(".pdf") };
 }
 
 // Postings created in the app store the JD as a PDF, which the API links in documentUrl. The link

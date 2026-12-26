@@ -29,7 +29,8 @@ WHERE jp.status = 'open' AND jp.interview_slot IS NOT NULL
   AND ($4::text IS NULL OR jp.location ILIKE '%' || $4::text || '%')
   AND ($5::text IS NULL OR lower(jp.employment_type) = lower($5::text))
   AND ($6::text IS NULL OR lower(l.name) = lower($6::text))
-  AND ($7::int IS NULL OR COALESCE(jp.salary_max, jp.salary_min) >= $7::int)
+  AND ($7::text IS NULL OR jp.salary_currency = $7::text)
+  AND ($8::int IS NULL OR COALESCE(jp.salary_max, jp.salary_min) >= $8::int)
 `
 
 type CountOpenPostingsParams struct {
@@ -39,6 +40,7 @@ type CountOpenPostingsParams struct {
 	Location       *string
 	EmploymentType *string
 	SeniorityLevel *string
+	SalaryCurrency *string
 	MinSalary      *int32
 }
 
@@ -51,6 +53,7 @@ func (q *Queries) CountOpenPostings(ctx context.Context, arg CountOpenPostingsPa
 		arg.Location,
 		arg.EmploymentType,
 		arg.SeniorityLevel,
+		arg.SalaryCurrency,
 		arg.MinSalary,
 	)
 	var count int64
@@ -60,7 +63,7 @@ func (q *Queries) CountOpenPostings(ctx context.Context, arg CountOpenPostingsPa
 
 const getOpenPosting = `-- name: GetOpenPosting :one
 SELECT jp.id, jp.jd_id, jp.title, u.company_name, u.company_website, COALESCE(btrim(u.name), '')::text AS recruiter_name, jp.location, jp.employment_type,
-       jp.salary_min, jp.salary_max, jp.interview_duration, lower(l.name) AS level_name, jp.created_at, jp.published_at,
+       jp.salary_min, jp.salary_max, jp.salary_currency, jp.interview_duration, lower(l.name) AS level_name, jp.created_at, jp.published_at,
        jd.content_path, jd.raw_text, own.id AS application_id
 FROM public.job_postings jp
 JOIN public.users u ON u.id = jp.recruiter_id
@@ -87,6 +90,7 @@ type GetOpenPostingRow struct {
 	EmploymentType    *string
 	SalaryMin         *int32
 	SalaryMax         *int32
+	SalaryCurrency    string
 	InterviewDuration *int32
 	LevelName         string
 	CreatedAt         pgtype.Timestamptz
@@ -112,6 +116,7 @@ func (q *Queries) GetOpenPosting(ctx context.Context, arg GetOpenPostingParams) 
 		&i.EmploymentType,
 		&i.SalaryMin,
 		&i.SalaryMax,
+		&i.SalaryCurrency,
 		&i.InterviewDuration,
 		&i.LevelName,
 		&i.CreatedAt,
@@ -126,7 +131,7 @@ func (q *Queries) GetOpenPosting(ctx context.Context, arg GetOpenPostingParams) 
 const listOpenPostings = `-- name: ListOpenPostings :many
 
 SELECT jp.id, jp.title, u.company_name, jp.location, jp.employment_type, jp.salary_min, jp.salary_max,
-       lower(l.name) AS level_name, jp.created_at, jp.published_at,
+       jp.salary_currency, lower(l.name) AS level_name, jp.created_at, jp.published_at,
        ARRAY(
            SELECT r.name FROM public.requirements r
            WHERE r.jd_id = jp.jd_id AND r.type = 'required'
@@ -148,11 +153,12 @@ WHERE jp.status = 'open' AND jp.interview_slot IS NOT NULL
   AND ($4::text IS NULL OR jp.location ILIKE '%' || $4::text || '%')
   AND ($5::text IS NULL OR lower(jp.employment_type) = lower($5::text))
   AND ($6::text IS NULL OR lower(l.name) = lower($6::text))
-  AND ($7::int IS NULL OR COALESCE(jp.salary_max, jp.salary_min) >= $7::int)
+  AND ($7::text IS NULL OR jp.salary_currency = $7::text)
+  AND ($8::int IS NULL OR COALESCE(jp.salary_max, jp.salary_min) >= $8::int)
 ORDER BY
-  CASE WHEN $8::text = 'salary_desc' THEN COALESCE(jp.salary_max, jp.salary_min) END DESC NULLS LAST,
+  CASE WHEN $9::text = 'salary_desc' THEN COALESCE(jp.salary_max, jp.salary_min) END DESC NULLS LAST,
   jp.published_at DESC NULLS LAST, jp.created_at DESC, jp.id DESC
-LIMIT $10 OFFSET $9
+LIMIT $11 OFFSET $10
 `
 
 type ListOpenPostingsParams struct {
@@ -162,6 +168,7 @@ type ListOpenPostingsParams struct {
 	Location       *string
 	EmploymentType *string
 	SeniorityLevel *string
+	SalaryCurrency *string
 	MinSalary      *int32
 	Sort           string
 	PageOffset     int32
@@ -176,6 +183,7 @@ type ListOpenPostingsRow struct {
 	EmploymentType     *string
 	SalaryMin          *int32
 	SalaryMax          *int32
+	SalaryCurrency     string
 	LevelName          string
 	CreatedAt          pgtype.Timestamptz
 	PublishedAt        pgtype.Timestamptz
@@ -194,6 +202,8 @@ type ListOpenPostingsRow struct {
 // required avatar/voice.
 // Every filter is optional: a NULL argument disables it. search and location are LIKE patterns the
 // service has already escaped; employment_type matches the whole value, ignoring case.
+// Amounts are never converted, so the service refuses min_salary and the salary_desc order without a
+// salary_currency: only amounts of one currency are compared.
 // top_skills is a preview for the card: the first five required requirements in the same order the
 // detail lists them; required_skill_count lets the card say how many more there are.
 func (q *Queries) ListOpenPostings(ctx context.Context, arg ListOpenPostingsParams) ([]ListOpenPostingsRow, error) {
@@ -204,6 +214,7 @@ func (q *Queries) ListOpenPostings(ctx context.Context, arg ListOpenPostingsPara
 		arg.Location,
 		arg.EmploymentType,
 		arg.SeniorityLevel,
+		arg.SalaryCurrency,
 		arg.MinSalary,
 		arg.Sort,
 		arg.PageOffset,
@@ -224,6 +235,7 @@ func (q *Queries) ListOpenPostings(ctx context.Context, arg ListOpenPostingsPara
 			&i.EmploymentType,
 			&i.SalaryMin,
 			&i.SalaryMax,
+			&i.SalaryCurrency,
 			&i.LevelName,
 			&i.CreatedAt,
 			&i.PublishedAt,

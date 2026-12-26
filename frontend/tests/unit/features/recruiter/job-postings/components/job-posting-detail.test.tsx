@@ -1,20 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
+import { choosePlace } from "@tests/helpers/choose-place";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, AxiosHeaders } from "axios";
 import { JobPostingDetail } from "@/features/recruiter/job-postings/components/job-posting-detail";
+import { postingPolicy } from "@/lib/posting-policy/posting-policy";
 import { mockStoragePut, uploadTicket } from "@tests/helpers/storage-upload";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
+  check: vi.fn(),
+  impact: vi.fn(),
   patch: vi.fn(),
   toast: vi.fn(),
   warn: vi.fn(),
@@ -31,7 +36,17 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 vi.mock("@/lib/api/client", () => ({
-  apiClient: { get: mocks.get, post: mocks.post, patch: mocks.patch },
+  apiClient: {
+    get: mocks.get,
+    // The AI checks before a save have their own mocks, so the others count only the requests of the form.
+    post: (path: string, ...rest: unknown[]) =>
+      (path === "/job-postings/check-draft"
+        ? mocks.check
+        : path.endsWith("/question-impact")
+          ? mocks.impact
+          : mocks.post)(path, ...rest),
+    patch: mocks.patch,
+  },
 }));
 vi.mock("@/features/auth/components/session-gate", () => ({
   useSessionUser: () => mocks.user,
@@ -61,6 +76,7 @@ const base = {
   title: "Backend Engineer",
   status: "pending",
   reject_reason: null as string | null,
+  reject_rule_ids: [] as string[],
   raw_text: "We build Go services on PostgreSQL for payments. ".repeat(3),
   has_document: true,
   seniority_level: "senior",
@@ -71,6 +87,7 @@ const base = {
   employment_type: "Full-time" as string | null,
   salary_min: 1000,
   salary_max: 5000,
+  salary_currency: "USD",
   interview_duration: 45,
   target_question_count: 20,
   interview_slot: null as number | null,
@@ -215,6 +232,13 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.get.mockReset();
   mocks.post.mockReset();
+  mocks.check.mockReset().mockResolvedValue(envelope({ issues: [] }));
+  mocks.impact.mockReset().mockResolvedValue(
+    envelope({
+      changes: [{ kind: "technology", before: "Go", after: "Golang" }],
+      outdated_question_ids: [],
+    }),
+  );
   mocks.patch.mockReset();
 });
 afterEach(async () => {
@@ -231,6 +255,15 @@ afterEach(async () => {
 // Answers the confirmation that a save with consequences asks for.
 async function confirm(name: string) {
   fireEvent.click(await screen.findByRole("button", { name }));
+}
+
+async function deleteAllQuestions() {
+  fireEvent.click(
+    await screen.findByRole("radio", {
+      name: /delete all and create a new set/i,
+    }),
+  );
+  await confirm("Save and delete all 8 questions");
 }
 
 describe("JobPostingDetail", () => {
@@ -264,7 +297,7 @@ describe("JobPostingDetail", () => {
 
   it("edits a pending posting and sends only the changed fields", async () => {
     serve(base);
-    mocks.patch.mockResolvedValue(envelope({ ...base, location: "Da Nang" }));
+    mocks.patch.mockResolvedValue(envelope({ ...base, location: "Đà Nẵng" }));
     mount();
     expect(
       await screen.findByRole("heading", {
@@ -285,9 +318,7 @@ describe("JobPostingDetail", () => {
     });
     expect(save).toBeDisabled();
 
-    fireEvent.change(screen.getByLabelText("Location"), {
-      target: { value: "Da Nang" },
-    });
+    await choosePlace("Đà Nẵng");
     await waitFor(() => expect(save).toBeEnabled());
     fireEvent.click(save);
     // The posting is in review: saving withdraws it, so the Recruiter confirms first.
@@ -300,13 +331,36 @@ describe("JobPostingDetail", () => {
     await confirm("Continue & withdraw");
     await waitFor(() =>
       expect(mocks.patch).toHaveBeenCalledWith(`/job-postings/${postingId}`, {
-        location: "Da Nang",
+        location: "Đà Nẵng",
       }),
     );
+    // The AI looked at the new location first, before anything was saved.
+    expect(mocks.check).toHaveBeenCalledTimes(1);
+    expect(mocks.check.mock.calls[0]?.[1]).toMatchObject({
+      location: "Đà Nẵng",
+      raw_text: base.raw_text,
+    });
     await waitFor(() =>
       expect(mocks.toast).toHaveBeenCalledWith("Changes saved"),
     );
-    expect(await screen.findByLabelText("Location")).toHaveValue("Da Nang");
+    expect(await screen.findByLabelText("Location")).toHaveTextContent(
+      "Đà Nẵng",
+    );
+  });
+
+  it("does not ask the AI about a change it has nothing to say about", async () => {
+    const draft = { ...base, review_submitted: false, core_question_count: 0 };
+    serve(draft);
+    mocks.patch.mockResolvedValue(
+      envelope({ ...draft, interview_duration: 30 }),
+    );
+    mount();
+    fireEvent.change(await screen.findByLabelText(/Interview time limit/), {
+      target: { value: "30" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Save changes/ }));
+    await waitFor(() => expect(mocks.patch).toHaveBeenCalled());
+    expect(mocks.check).not.toHaveBeenCalled();
   });
 
   it("locks seniority and requirements while the pending posting has a question bank", async () => {
@@ -339,7 +393,9 @@ describe("JobPostingDetail", () => {
     expect(
       await screen.findByText("“Add the salary range.”"),
     ).toBeInTheDocument();
-    expect(screen.getByText(/deletes the 3 questions/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/the 3 questions it has may no longer fit/i),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /replace the pdf/i }),
     ).toBeEnabled();
@@ -351,6 +407,67 @@ describe("JobPostingDetail", () => {
       screen.queryByRole("button", { name: /review again/i }),
     ).not.toBeInTheDocument();
   });
+
+  it.each([
+    [
+      "en",
+      "An administrator asked for changes",
+      "Rules this posting does not meet yet",
+      "Clear salary, location and job type (opens in a new tab)",
+      /then resubmit it from its/,
+    ],
+    [
+      "vi",
+      "Quản trị viên yêu cầu chỉnh sửa",
+      "Quy tắc tin này chưa đáp ứng",
+      "Lương, địa điểm, loại hình rõ ràng (mở trong tab mới)",
+      /rồi gửi lại từ/,
+    ],
+  ] as const)(
+    "lists the rules a rejection cites, with the next step, in %s",
+    async (locale, title, label, rule, next) => {
+      serve({
+        ...base,
+        status: "rejected",
+        reject_reason: "The salary is not in the JD.",
+        reject_rule_ids: ["JP-08", "JP-10"],
+      });
+      mount(locale);
+
+      const notice = (await screen.findByRole("heading", { name: title }))
+        .parentElement!;
+      expect(notice).toHaveTextContent("The salary is not in the JD.");
+      const rules = within(notice).getByRole("list", { name: label });
+      expect(within(rules).getAllByRole("listitem")).toHaveLength(2);
+      expect(within(rules).getByRole("link", { name: rule })).toHaveAttribute(
+        "href",
+        "/posting-policy#jp-08",
+      );
+      expect(notice).toHaveTextContent(next);
+    },
+  );
+
+  it.each([[[]], [undefined]])(
+    "shows only the reason when the rejection cites no rule (%s)",
+    async (ruleIds) => {
+      serve({
+        ...base,
+        status: "rejected",
+        reject_reason: "Vague.",
+        reject_rule_ids: ruleIds as unknown as string[],
+      });
+      mount();
+
+      const notice = (
+        await screen.findByRole("heading", {
+          name: "An administrator asked for changes",
+        })
+      ).parentElement!;
+      expect(notice).toHaveTextContent("Vague.");
+      expect(within(notice).queryByRole("list")).not.toBeInTheDocument();
+      expect(notice).not.toHaveTextContent("Rules this posting");
+    },
+  );
 
   it("saves changed requirements, generates the bank and opens it", async () => {
     const rejected = { ...base, status: "rejected", reject_reason: "Vague." };
@@ -371,9 +488,7 @@ describe("JobPostingDetail", () => {
       screen.getByRole("checkbox", { name: /i reviewed these requirements/i }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Continue & clear questions" }),
-    );
+    await deleteAllQuestions();
     await waitFor(() =>
       expect(mocks.replace).toHaveBeenCalledWith(
         `/recruiter/job-postings/${postingId}/questions`,
@@ -383,6 +498,215 @@ describe("JobPostingDetail", () => {
       `/job-postings/${postingId}/questions/generate`,
     );
     expect(mocks.toast).toHaveBeenCalledWith("Changes saved");
+  });
+
+  describe("when an edit of a rejected posting touches what its questions were written from", () => {
+    const rejected = { ...base, status: "rejected", reject_reason: "Vague." };
+    const stale = [
+      "a1111111-1111-4111-8111-111111111111",
+      "a2222222-2222-4222-8222-222222222222",
+    ];
+    const question = (id: string, content: string) => ({
+      id,
+      content,
+      grading_incomplete: false,
+    });
+    const bank = {
+      questions: [
+        question(stale[0], "How do goroutines leak?"),
+        question(stale[1], "When do you use sync.Pool?"),
+        question(
+          "a3333333-3333-4333-8333-333333333333",
+          "Tell me about a hard incident.",
+        ),
+      ],
+      grading_ready: true,
+      grading_incomplete_count: 0,
+      posting_status: "rejected",
+      editable: true,
+      max_question_length: 1000,
+      generation_size: 8,
+      review_submitted: false,
+    };
+    const edit = async (locale: "en" | "vi" = "en") => {
+      mocks.patch.mockResolvedValue(envelope(rejected));
+      mount(locale);
+      fireEvent.change(
+        await screen.findByLabelText(
+          locale === "vi" ? "Yêu cầu 1" : "Requirement 1",
+        ),
+        { target: { value: "Java" } },
+      );
+      fireEvent.click(
+        screen.getByRole("checkbox", {
+          name:
+            locale === "vi"
+              ? /đã xem lại các yêu cầu/i
+              : /i reviewed these requirements/i,
+        }),
+      );
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: locale === "vi" ? "Lưu thay đổi" : "Save changes",
+        }),
+      );
+    };
+    const sent = () => mocks.patch.mock.calls[0][1];
+
+    it("keeps questions that still fit without asking", async () => {
+      serve(rejected);
+      mocks.impact.mockResolvedValue(
+        envelope({ changes: [], outdated_question_ids: [] }),
+      );
+      await edit();
+      await waitFor(() => expect(mocks.patch).toHaveBeenCalledTimes(1));
+      expect(sent()).toMatchObject({ keep_questions: true });
+      expect(sent()).not.toHaveProperty("remove_question_ids");
+      await waitFor(() =>
+        expect(mocks.toast).toHaveBeenCalledWith("Changes saved", {
+          description: "The 8 questions still fit, so they were kept.",
+        }),
+      );
+      expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+      expect(mocks.replace).not.toHaveBeenCalled();
+    });
+
+    it("sends the edit and the language to the comparison", async () => {
+      serve(rejected);
+      await edit("vi");
+      await screen.findByText("Thay đổi này ảnh hưởng đến câu hỏi phỏng vấn");
+      const [path, body, config] = mocks.impact.mock.calls[0];
+      expect(path).toBe(`/job-postings/${postingId}/question-impact`);
+      expect(body.requirements).toEqual([
+        expect.objectContaining({ name: "Java" }),
+      ]);
+      expect(config.params).toEqual({ language: "vi" });
+      expect(mocks.patch).not.toHaveBeenCalled();
+    });
+
+    it("shows what changed, suggests dropping only the questions that no longer fit, and opens the questions", async () => {
+      serve(rejected, null, { bank });
+      mocks.impact.mockResolvedValue(
+        envelope({
+          changes: [
+            {
+              kind: "technology",
+              before: "Go",
+              after: "Java",
+              reason: "The main language is now Java.",
+            },
+            { kind: "seniority_level", before: "senior", after: "junior" },
+          ],
+          outdated_question_ids: stale,
+        }),
+      );
+      await edit();
+      const dialog = await screen.findByRole("dialog", {
+        name: "Your changes affect the interview questions",
+      });
+      expect(
+        await within(dialog).findByText("How do goroutines leak?"),
+      ).toBeInTheDocument();
+      expect(
+        within(dialog).queryByText("Tell me about a hard incident."),
+      ).not.toBeInTheDocument();
+      expect(dialog).toHaveTextContent("The main language is now Java.");
+      expect(dialog).not.toHaveTextContent("seniority_level");
+      const suggested = within(dialog).getByRole("radio", {
+        name: /delete the 2 questions that no longer fit.*AI suggests/i,
+      });
+      expect(suggested).toBeChecked();
+      expect(mocks.patch).not.toHaveBeenCalled();
+      await confirm("Save and delete 2 questions");
+      await waitFor(() => expect(mocks.patch).toHaveBeenCalledTimes(1));
+      expect(sent()).toMatchObject({
+        keep_questions: true,
+        remove_question_ids: stale,
+      });
+      await waitFor(() =>
+        expect(mocks.replace).toHaveBeenCalledWith(
+          `/recruiter/job-postings/${postingId}/questions`,
+        ),
+      );
+    });
+
+    it("lets the Recruiter keep every question against the suggestion", async () => {
+      serve(rejected, null, { bank });
+      mocks.impact.mockResolvedValue(
+        envelope({ changes: [], outdated_question_ids: stale }),
+      );
+      await edit();
+      fireEvent.click(
+        await screen.findByRole("radio", { name: /keep all 8 questions/i }),
+      );
+      await confirm("Save and keep the questions");
+      await waitFor(() => expect(mocks.patch).toHaveBeenCalledTimes(1));
+      expect(sent()).toMatchObject({ keep_questions: true });
+      expect(sent()).not.toHaveProperty("remove_question_ids");
+      expect(mocks.replace).not.toHaveBeenCalled();
+    });
+
+    it("suggests a new set when no question fits any more", async () => {
+      serve({ ...rejected, core_question_count: 2 }, null, { bank });
+      mocks.impact.mockResolvedValue(
+        envelope({
+          changes: [
+            { kind: "profession", before: "Developer", after: "Designer" },
+          ],
+          outdated_question_ids: stale,
+        }),
+      );
+      await edit();
+      expect(
+        await screen.findByRole("radio", {
+          name: /delete all and create a new set.*AI suggests/i,
+        }),
+      ).toBeChecked();
+      expect(screen.getAllByRole("radio")).toHaveLength(2);
+      await confirm("Save and delete all 2 questions");
+      await waitFor(() => expect(mocks.patch).toHaveBeenCalledTimes(1));
+      expect(sent()).not.toHaveProperty("keep_questions");
+    });
+
+    it("asks without a suggestion when AI gives no answer, and deletes nothing by default", async () => {
+      serve(rejected);
+      mocks.impact.mockRejectedValue(
+        failure(503, "DRAFT_CHECK_UNAVAILABLE", "try later"),
+      );
+      await edit();
+      expect(
+        await screen.findByText(/AI could not compare the two versions/),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("radio", { name: /keep all 8 questions/i }),
+      ).toBeChecked();
+      expect(screen.queryByText("AI suggests")).not.toBeInTheDocument();
+      await confirm("Save and keep the questions");
+      await waitFor(() => expect(mocks.patch).toHaveBeenCalledTimes(1));
+      expect(sent()).toMatchObject({ keep_questions: true });
+    });
+
+    it("can be left while AI is reading, and saves nothing", async () => {
+      serve(rejected);
+      let answer: (value: unknown) => void = () => {};
+      mocks.impact.mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+      await edit();
+      await screen.findByRole("dialog", {
+        name: "AI is checking your questions…",
+      });
+      await confirm("Go back and edit");
+      expect(mocks.impact.mock.calls[0][2].signal.aborted).toBe(true);
+      await act(async () =>
+        answer(envelope({ changes: [], outdated_question_ids: [] })),
+      );
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(mocks.patch).not.toHaveBeenCalled();
+      expect(screen.getByLabelText("Requirement 1")).toHaveValue("Java");
+    });
   });
 
   it("warns about an unrecognised skill after a save, keeps the notice and never blocks", async () => {
@@ -412,9 +736,7 @@ describe("JobPostingDetail", () => {
       screen.getByRole("checkbox", { name: /i reviewed these requirements/i }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Continue & clear questions" }),
-    );
+    await deleteAllQuestions();
     await waitFor(() => expect(mocks.replace).toHaveBeenCalled());
     expect(mocks.warn).toHaveBeenCalledWith(
       "Saved, but check these skills",
@@ -455,9 +777,7 @@ describe("JobPostingDetail", () => {
       screen.getByRole("checkbox", { name: /i reviewed these requirements/i }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Continue & clear questions" }),
-    );
+    await deleteAllQuestions();
     expect(
       await screen.findByText(
         "This reads like an instruction to the AI, not a requirement. Rewrite it as a skill or topic.",
@@ -537,11 +857,71 @@ describe("JobPostingDetail", () => {
         name: /Save changes|Confirm & generate questions/,
       }),
     );
-    await confirm("Continue & clear questions");
+    await deleteAllQuestions();
     await waitFor(() =>
       expect(mocks.patch).toHaveBeenCalledWith(`/job-postings/${postingId}`, {
         document_id: newDocumentId,
       }),
+    );
+  });
+
+  it("keeps the contact warning until a new JD is saved, and says what to do in each state", async () => {
+    const warningsKey = [
+      "recruiter-job-postings",
+      mocks.user.id,
+      "input-warnings",
+      postingId,
+    ];
+    const title = "This posting may contain contact details";
+    serve({ ...base, review_submitted: false, core_question_count: 0 });
+    mocks.patch.mockImplementation((_: string, patch: object) =>
+      Promise.resolve(
+        envelope({
+          ...base,
+          review_submitted: false,
+          core_question_count: 0,
+          ...patch,
+        }),
+      ),
+    );
+    const client = mount();
+    await screen.findByRole("heading", { level: 1, name: "Backend Engineer" });
+    expect(screen.queryByText(title)).toBeNull();
+    act(() =>
+      client.setQueryData(warningsKey, {
+        requirements: [],
+        contacts: ["hr@acme.example"],
+      }),
+    );
+    const notice = (await screen.findByRole("heading", { name: title }))
+      .parentElement!;
+    expect(
+      within(notice).getByText("hr@acme.example", { selector: "li" }),
+    ).toBeInTheDocument();
+    // The JD of a posting that was never rejected is locked.
+    expect(notice).toHaveTextContent(/can't be replaced right now/);
+    expect(notice).toHaveTextContent(/only a warning and it can be wrong/);
+
+    fireEvent.change(screen.getByLabelText("Title"), {
+      target: { value: "Platform Engineer" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith("Changes saved"),
+    );
+    expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
+
+    // A rejected posting takes a new file.
+    act(() =>
+      client.setQueryData(
+        ["recruiter-job-postings", mocks.user.id, "detail", postingId],
+        { ...base, status: "rejected", core_question_count: 0 },
+      ),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: title }).parentElement,
+      ).toHaveTextContent(/upload it again before submitting/),
     );
   });
 
@@ -602,9 +982,7 @@ describe("JobPostingDetail", () => {
       ),
     );
     mount();
-    fireEvent.change(await screen.findByLabelText("Location"), {
-      target: { value: "Hue" },
-    });
+    await choosePlace("Huế");
     fireEvent.click(
       screen.getByRole("button", {
         name: /Save changes|Confirm & generate questions/,
@@ -660,7 +1038,28 @@ describe("JobPostingDetail", () => {
       }),
     ).not.toBeInTheDocument();
     expect(screen.getByText("45 minutes")).toBeInTheDocument();
+    expect(screen.getByText("$1,000 – $5,000")).toBeInTheDocument();
   });
+
+  it.each([
+    [null, null, "Not set"],
+    [20_000_000, null, "From 20,000,000 VND"],
+    [null, 30_000_000, "Up to 30,000,000 VND"],
+  ])(
+    "shows an older posting's salary of %s to %s as %s",
+    async (salary_min, salary_max, expected) => {
+      serve({
+        ...base,
+        status: "open",
+        salary_min: salary_min as unknown as number,
+        salary_max: salary_max as unknown as number,
+        salary_currency: "VND",
+      });
+      mount();
+      const label = await screen.findByText("Salary");
+      expect(label.parentElement).toHaveTextContent(expected);
+    },
+  );
 
   it("links to the evaluation criteria and shows the interview slots", async () => {
     serve({ ...base, interview_slot: 5 });
@@ -899,7 +1298,7 @@ describe("JobPostingDetail", () => {
         name: /Save changes|Confirm & generate questions/,
       }),
     );
-    await confirm("Continue & clear questions");
+    await deleteAllQuestions();
     expect(
       await screen.findByText(
         /seniority, requirements and refinement note are locked/i,
@@ -933,9 +1332,7 @@ describe("JobPostingDetail", () => {
       failure(500, "INTERNAL_ERROR", "pq: connection refused"),
     );
     mount();
-    fireEvent.change(await screen.findByLabelText("Location"), {
-      target: { value: "Hue" },
-    });
+    await choosePlace("Huế");
     fireEvent.click(
       screen.getByRole("button", {
         name: /Save changes|Confirm & generate questions/,
@@ -1091,12 +1488,20 @@ describe("JobPostingDetail", () => {
     const confirmBtn = within(dialog).getByRole("button", {
       name: "Submit for approval",
     });
-    await waitFor(() => expect(confirmBtn).toBeEnabled());
+    await within(dialog).findByText("Default criteria · equal weights");
+    expect(confirmBtn).toBeDisabled();
+    fireEvent.click(
+      within(dialog).getByRole("checkbox", {
+        name: /I have read and agree to the Job Posting Policy/,
+      }),
+    );
+    expect(confirmBtn).toBeEnabled();
     fireEvent.click(confirmBtn);
 
     await waitFor(() =>
       expect(mocks.post).toHaveBeenCalledWith(
         `/job-postings/${postingId}/submit`,
+        { policy_version: postingPolicy.version },
       ),
     );
     expect(mocks.toast).toHaveBeenCalledWith("Submitted for approval");
@@ -1150,10 +1555,17 @@ describe("JobPostingDetail", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     const dialog = await screen.findByRole("dialog", {
-      name: /Save questions before clearing/i,
+      name: "Your changes affect the interview questions",
     });
+    // Nothing is lost by keeping the questions, so the link only shows for a choice that deletes some.
+    expect(within(dialog).queryByRole("link")).not.toBeInTheDocument();
+    fireEvent.click(
+      within(dialog).getByRole("radio", {
+        name: /delete all and create a new set/i,
+      }),
+    );
     const saveFirstLink = within(dialog).getByRole("link", {
-      name: /Save questions to Bank first/i,
+      name: /Save the current questions to your Question Bank first/i,
     });
     expect(saveFirstLink).toHaveAttribute(
       "href",
@@ -1163,7 +1575,9 @@ describe("JobPostingDetail", () => {
     expect(mocks.push).not.toHaveBeenCalled();
 
     // Closing dialog keeps edits intact and navigating via an in-app link triggers the unsaved-changes guard
-    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Go back and edit" }),
+    );
     expect(screen.getByLabelText("Requirement 1")).toHaveValue("Golang");
     fireEvent.click(screen.getByRole("link", { name: "Postings" }));
     expect(

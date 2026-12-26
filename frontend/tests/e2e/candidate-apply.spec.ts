@@ -28,6 +28,7 @@ const posting = {
   employment_type: "Full-time",
   salary_min: null,
   salary_max: null,
+  salary_currency: "USD",
   seniority_level: "senior",
   created_at: "2026-10-12T08:00:00Z",
   company_website: null,

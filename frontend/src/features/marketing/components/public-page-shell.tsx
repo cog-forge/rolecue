@@ -13,7 +13,7 @@ export async function PublicPageShell({
   activeKind,
 }: {
   children: React.ReactNode;
-  activeKind?: "pricing" | "privacy" | "terms";
+  activeKind?: "pricing" | "privacy" | "terms" | "postingPolicy";
 }) {
   const t = await getTranslations("public.pages");
   const common = await getTranslations("common");
@@ -21,6 +21,11 @@ export async function PublicPageShell({
     ["pricing", routes.pricing, t("pricing")],
     ["privacy", routes.privacy, t("privacy")],
     ["terms", routes.terms, t("terms")],
+  ] as const;
+  // The Job Posting Policy is for recruiters only, so it stays out of the header.
+  const footerLinks = [
+    ...links,
+    ["postingPolicy", routes.postingPolicy, t("postingPolicy")],
   ] as const;
   return (
     <div
@@ -88,7 +93,7 @@ export async function PublicPageShell({
             aria-label={t("footerNavigation")}
             className="flex flex-wrap gap-x-6"
           >
-            {links.map(([kind, href, label]) => {
+            {footerLinks.map(([kind, href, label]) => {
               const isActive = activeKind === kind;
               return (
                 <Link

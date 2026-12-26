@@ -12,7 +12,7 @@ import (
 
 func (f fixture) newPosting(path string) domain.NewPosting {
 	return domain.NewPosting{ContentPath: path, CreateInput: domain.CreateInput{
-		Title: "Owned upload", SeniorityLevel: domain.Mid, RequiredAvatarID: f.avatar, RequiredVoiceID: f.voice,
+		Title: "Owned upload", SeniorityLevel: domain.Mid, SalaryCurrency: domain.CurrencyUSD, RequiredAvatarID: f.avatar, RequiredVoiceID: f.voice,
 		Requirements: []domain.PostingRequirement{{Name: "Go", Target: "tool", Type: domain.Required}},
 	}}
 }

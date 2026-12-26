@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type Ref } from "react";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +16,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { foldAccents } from "@/lib/text/fold-accents";
 import { cn } from "@/lib/utils";
 
 export type SearchSelectOption = {
@@ -23,11 +24,18 @@ export type SearchSelectOption = {
   label: string;
   /** A short second fact shown after the label; it takes part in the search. */
   detail?: string;
+  /** Like `detail`, but only in the list: the closed field shows the label alone. */
+  note?: string;
+  /** Other words that find the option. They are not shown. */
+  keywords?: string;
+  /** Stays in the list whatever is typed, for an "Other" choice. */
+  alwaysShown?: boolean;
 };
 
 // A select for a long list: type to narrow it, then pick. Built on the popover and command primitives, so
 // it is a combobox for assistive technology and the arrow keys, Enter and Escape work as in a Select.
 export function SearchSelect({
+  ref,
   id,
   value,
   onChange,
@@ -41,6 +49,8 @@ export function SearchSelect({
   disabled,
   className,
 }: {
+  /** The closed field, so a form can focus it when it is invalid. */
+  ref?: Ref<HTMLButtonElement>;
   id?: string;
   value: string | undefined;
   onChange: (value: string) => void;
@@ -57,11 +67,18 @@ export function SearchSelect({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const selected = options.find((option) => option.value === value);
-  const needle = query.trim().toLowerCase();
+  // Accents are ignored, so "da nang" finds "Đà Nẵng".
+  const needle = foldAccents(query.trim());
   // Filtered here, not by cmdk: option values are IDs, which must not take part in the match.
   const shown = needle
-    ? options.filter((option) =>
-        `${option.label} ${option.detail ?? ""}`.toLowerCase().includes(needle),
+    ? options.filter(
+        (option) =>
+          option.alwaysShown ||
+          foldAccents(
+            [option.label, option.detail, option.note, option.keywords].join(
+              " ",
+            ),
+          ).includes(needle),
       )
     : options;
   return (
@@ -77,6 +94,7 @@ export function SearchSelect({
     >
       <PopoverTrigger asChild>
         <Button
+          ref={ref}
           id={id}
           type="button"
           variant="outline"
@@ -117,6 +135,14 @@ export function SearchSelect({
           />
           <CommandList>
             {shown.length === 0 && <CommandEmpty>{emptyText}</CommandEmpty>}
+            {shown.length > 0 && shown.every((o) => o.alwaysShown) && (
+              <p
+                role="status"
+                className="px-3 pt-3 text-sm text-muted-foreground"
+              >
+                {emptyText}
+              </p>
+            )}
             <CommandGroup>
               {shown.map((option) => (
                 <CommandItem
@@ -139,12 +165,12 @@ export function SearchSelect({
                   <span className="max-w-[55%] shrink-0 truncate">
                     {option.label}
                   </span>
-                  {option.detail && (
+                  {(option.detail ?? option.note) && (
                     <span
                       className="ml-auto min-w-0 truncate text-xs text-muted-foreground"
-                      title={option.detail}
+                      title={option.detail ?? option.note}
                     >
-                      {option.detail}
+                      {option.detail ?? option.note}
                     </span>
                   )}
                 </CommandItem>

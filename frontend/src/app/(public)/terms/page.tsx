@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
-import { InformationPage } from "@/features/marketing/components/information-page";
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("public.pages");
-  return { title: t("terms"), description: t("termsIntro") };
-}
+import {
+  LegalPage,
+  legalMetadata,
+} from "@/features/marketing/components/legal-page";
+
+export const generateMetadata = () => legalMetadata("terms");
+
 export default function Page() {
-  return <InformationPage kind="terms" />;
+  return <LegalPage kind="terms" />;
 }

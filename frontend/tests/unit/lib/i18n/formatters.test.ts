@@ -73,7 +73,7 @@ describe("formatDate", () => {
   it("writes salaries in US dollars", () => {
     expect(formatUsd(2000, "en")).toBe("$2,000");
     expect(formatUsd(2000, "en", 3500)).toBe("$2,000 – $3,500");
-    expect(formatUsd(2000, "vi", 3500)).toBe("2.000 – 3.500 USD");
+    expect(formatUsd(2000, "vi", 3500)).toBe("2.000 – 3.500\u00a0USD");
   });
 
   it("returns an empty string for an unreadable date instead of throwing", () => {

@@ -76,6 +76,14 @@ var requirementTargets = map[string]bool{
 
 func ValidTarget(target string) bool { return requirementTargets[target] }
 
+// The currencies a salary range can use. Amounts are never converted.
+const (
+	CurrencyUSD = "USD"
+	CurrencyVND = "VND"
+)
+
+func ValidCurrency(currency string) bool { return currency == CurrencyUSD || currency == CurrencyVND }
+
 // PostingRequirement is one requirement the Recruiter confirmed in review.
 type PostingRequirement struct {
 	Name   string          `json:"name"`
@@ -93,21 +101,25 @@ type Ref struct {
 // uploaded PDF (or the stored text of a posting created before PDF upload); HasDocument is true
 // when the JD is a PDF, which GET /job-postings/{id}/document opens.
 type JobPosting struct {
-	ID             uuid.UUID            `json:"id"`
-	Title          string               `json:"title"`
-	Status         Status               `json:"status"`
-	RejectReason   *string              `json:"reject_reason"`
+	ID           uuid.UUID `json:"id"`
+	Title        string    `json:"title"`
+	Status       Status    `json:"status"`
+	RejectReason *string   `json:"reject_reason"`
+	// RejectRuleIDs are the Job Posting Policy rules the active rejection cites; empty otherwise.
+	RejectRuleIDs  []string             `json:"reject_rule_ids"`
 	RawText        string               `json:"raw_text"`
 	HasDocument    bool                 `json:"has_document"`
 	SeniorityLevel Level                `json:"seniority_level"`
 	Requirements   []PostingRequirement `json:"requirements"`
 	// RefinementNote is the Recruiter's optional guidance for question generation.
-	RefinementNote    string  `json:"refinement_note"`
-	Location          *string `json:"location"`
-	EmploymentType    *string `json:"employment_type"`
-	SalaryMin         *int32  `json:"salary_min"`
-	SalaryMax         *int32  `json:"salary_max"`
-	InterviewDuration *int32  `json:"interview_duration"`
+	RefinementNote string  `json:"refinement_note"`
+	Location       *string `json:"location"`
+	EmploymentType *string `json:"employment_type"`
+	SalaryMin      *int32  `json:"salary_min"`
+	SalaryMax      *int32  `json:"salary_max"`
+	// SalaryCurrency is USD or VND. Amounts are never converted.
+	SalaryCurrency    string `json:"salary_currency"`
+	InterviewDuration *int32 `json:"interview_duration"`
 	// EarlyStopRun is how many weak or off-focus core answers in a row end a recruitment interview early:
 	// null uses the default (3), -1 turns the early stop off, otherwise 1 to CoreQuestionCount.
 	EarlyStopRun   *int32 `json:"early_stop_run"`
@@ -123,18 +135,26 @@ type JobPosting struct {
 	ReviewWithdrawnAt *time.Time `json:"review_withdrawn_at"`
 	CreatedAt         time.Time  `json:"created_at"`
 	UpdatedAt         time.Time  `json:"updated_at"`
-	// InputWarnings is set only in the response of a create or an edit, and only when the plausibility check
-	// found something. It is never stored and never part of a later read.
+	// InputWarnings is set only in the response of a create or an edit, and only when a check found something.
+	// It is never stored and never part of a later read.
 	InputWarnings *InputWarnings `json:"input_warnings,omitempty"`
 }
 
 // InputWarnings are non-blocking remarks about what the Recruiter just saved. The save succeeded; the
-// generated questions may be poor until the listed requirements are fixed.
+// generated questions may be poor until the listed requirements are fixed, and an Admin may reject the posting
+// for the listed contact details. Both lists are always present, empty when their check found nothing.
 type InputWarnings struct {
 	// UnrecognizedRequirements lists requirement names, as saved, that do not look like a real skill,
-	// technology, tool or domain.
+	// technology, tool or domain. The AI check behind it can be off or unavailable; the list is then empty.
 	UnrecognizedRequirements []string `json:"unrecognized_requirements"`
+	// ContactDetails lists up to MaxContactDetails excerpts of the JD or the location that look like contact
+	// details, which rule JP-10 of the Job Posting Policy does not allow. Filled after a create and after an
+	// edit that changed the JD or the location. It only warns: the check can be wrong, and an Admin decides.
+	ContactDetails []string `json:"contact_details"`
 }
+
+// MaxContactDetails is how many excerpts a contact warning lists.
+const MaxContactDetails = 5
 
 // Summary is one row of the Recruiter's own posting list.
 type Summary struct {
@@ -163,9 +183,14 @@ type Record struct {
 }
 
 // Document is an uploaded JD PDF and the text read from it. DocumentID is passed to Create or Edit.
+//
+// ContactDetails holds the same excerpts as InputWarnings.ContactDetails, empty when there are none. They come
+// with the upload because the JD of a posting cannot be replaced before a rejection: this is when the
+// Recruiter can still choose another file.
 type Document struct {
-	DocumentID string `json:"document_id"`
-	RawText    string `json:"raw_text"`
+	DocumentID     string   `json:"document_id"`
+	RawText        string   `json:"raw_text"`
+	ContactDetails []string `json:"contact_details"`
 }
 
 // DocumentLink is a short-lived link to open a posting's JD PDF.
@@ -187,11 +212,14 @@ type CreateInput struct {
 	EmploymentType      *string
 	SalaryMin           *int32
 	SalaryMax           *int32
+	SalaryCurrency      string
 	InterviewDuration   *int32
 	TargetQuestionCount *int32
 	EarlyStopRun        *int32
 	RequiredAvatarID    uuid.UUID
 	RequiredVoiceID     uuid.UUID
+	// RequirementsChecked: the draft check already read the requirement names, so the save does not warn again.
+	RequirementsChecked bool
 }
 
 // NewPosting is a validated CreateInput plus the storage key of its PDF.

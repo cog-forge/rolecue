@@ -60,7 +60,7 @@ func decodeChange[T any](data []byte, present *bool, value **T) error {
 	return nil
 }
 
-// Edit changes a pending or rejected posting. Title, seniority, avatar and voice may change but not
+// Edit changes a pending or rejected posting. Title, seniority, salary, avatar and voice may change but not
 // be cleared; the optional details and the refinement note may be cleared with null. Requirements, when present, replace
 // the list. Every field may be resent unchanged (so a client can submit the whole form): an
 // unchanged seniority or requirement list does not count as a change to the question bank's
@@ -74,8 +74,9 @@ type Edit struct {
 	RefinementNote      StringChange       `json:"refinement_note" swaggertype:"string" extensions:"x-nullable"`
 	Location            StringChange       `json:"location" swaggertype:"string" extensions:"x-nullable"`
 	EmploymentType      StringChange       `json:"employment_type" swaggertype:"string" extensions:"x-nullable"`
-	SalaryMin           Int32Change        `json:"salary_min" swaggertype:"integer" extensions:"x-nullable"`
-	SalaryMax           Int32Change        `json:"salary_max" swaggertype:"integer" extensions:"x-nullable"`
+	SalaryMin           Int32Change        `json:"salary_min" swaggertype:"integer"`
+	SalaryMax           Int32Change        `json:"salary_max" swaggertype:"integer"`
+	SalaryCurrency      StringChange       `json:"salary_currency" swaggertype:"string" enums:"USD,VND"`
 	InterviewDuration   Int32Change        `json:"interview_duration" swaggertype:"integer" extensions:"x-nullable"`
 	TargetQuestionCount Int32Change        `json:"target_question_count" swaggertype:"integer" extensions:"x-nullable"`
 	// EarlyStopRun: null uses the default run (3), -1 turns the early stop off, otherwise 1 to the core
@@ -83,6 +84,14 @@ type Edit struct {
 	EarlyStopRun     Int32Change `json:"early_stop_run" swaggertype:"integer" extensions:"x-nullable"`
 	RequiredAvatarID UUIDChange  `json:"required_avatar_id" swaggertype:"string" format:"uuid"`
 	RequiredVoiceID  UUIDChange  `json:"required_voice_id" swaggertype:"string" format:"uuid"`
+	// RequirementsChecked changes nothing by itself: true when POST /job-postings/check-draft already read these
+	// requirement names, so the save does not warn about them again.
+	RequirementsChecked bool `json:"requirements_checked"`
+	// KeepQuestions keeps the questions of a rejected posting although the JD, seniority, requirements or note
+	// they were written from change. Without it such an edit deletes them all.
+	KeepQuestions bool `json:"keep_questions"`
+	// RemoveQuestionIDs are questions to delete in the same edit; only with keep_questions.
+	RemoveQuestionIDs []uuid.UUID `json:"remove_question_ids" swaggertype:"array,string" format:"uuid"`
 }
 
 // SameRequirements reports whether two validated lists hold the same requirements, in any order.

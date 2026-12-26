@@ -72,6 +72,18 @@ describe("useUnsavedChangesGuard", () => {
     expect(mocks.replace).toHaveBeenCalledTimes(1);
     expect(isGuardEntry()).toBe(false);
   });
+  it("is not armed again while the page leaves after saving", async () => {
+    // The guard rests while the save runs, and the form still reports changes right after it.
+    const { rerender } = render(<Harness active />);
+    rerender(<Harness active={false} />);
+    await waitFor(() => expect(isGuardEntry()).toBe(false));
+    const pushed = vi.spyOn(window.history, "pushState");
+    fireEvent.click(screen.getByRole("button", { name: "Save and open" }));
+    rerender(<Harness active />);
+    expect(mocks.replace).toHaveBeenCalledTimes(1);
+    expect(pushed).not.toHaveBeenCalled();
+    pushed.mockRestore();
+  });
   it("stays out of the way while there is nothing to lose", () => {
     const entries = window.history.length;
     render(<Harness active={false} />);

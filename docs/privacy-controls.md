@@ -37,10 +37,11 @@ The page is `/admin/access-audit`.
 
 ## Recording consent (KAN-297)
 
-The preflight of a recruitment interview shows the versioned consent text (`CONSENT_VERSION = 2026-11-v1`) with a
-required checkbox. Start stays disabled until it is ticked: a recruitment interview is always recorded, so declining
-means the interview does not start and nothing is recorded. The tick is remembered per account in the browser and the
-version is sent as `consent_version` in `POST /interviews/{id}/recording`; the API stores the version and the time
+The preflight of a recruitment interview shows the versioned consent text (`CONSENT_VERSION = 2026-12-v1`) with three
+required checkboxes, one for each purpose: the recording itself, the AI interviewer and its scoring, and the AI analysis
+of the recording (`2026-11-v1` asked only for the recording). Start stays disabled until all three are ticked: a
+recruitment interview is always recorded, so declining means the interview does not start and nothing is recorded. The
+consent is remembered per account in the browser and the version is sent as `consent_version` in `POST /interviews/{id}/recording`; the API stores the version and the time
 (`interviews.recording_consent_version`, `recording_consented_at`) with the upload grant.
 
 `RECORDING_CONSENT_REQUIRED=false` (default): a grant without a consent version still works. When `true`, a grant with

@@ -96,7 +96,7 @@ func (s *seed) jd(levelID uuid.UUID, note string) uuid.UUID {
 
 func (s *seed) posting(jdID, recruiterID uuid.UUID) uuid.UUID {
 	id := uuid.New()
-	s.exec(`INSERT INTO public.job_postings (id, jd_id, recruiter_id, title) VALUES ($1, $2, $3, 'qb posting')`, id, jdID, recruiterID)
+	s.exec(`INSERT INTO public.job_postings (id, jd_id, recruiter_id, title, salary_min, salary_max) VALUES ($1, $2, $3, 'qb posting', 1000, 2000)`, id, jdID, recruiterID)
 	s.later(`DELETE FROM public.job_postings WHERE id = $1`, id)
 	return id
 }

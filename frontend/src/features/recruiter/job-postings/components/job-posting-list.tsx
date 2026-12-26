@@ -1,4 +1,5 @@
 "use client";
+import { usePlaceName } from "@/features/locations/places";
 import { CreateButton } from "@/components/ui/create-button";
 import { ErrorState } from "@/components/ui/error-state";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -340,8 +341,9 @@ function PostingRow({ posting }: { posting: PostingSummary }) {
   const t = useTranslations("recruiter.postings.list.row");
   const fmt = useFormatters();
   const employmentType = useEmploymentType();
+  const placeName = usePlaceName();
   const details = [
-    posting.location,
+    placeName(posting.location),
     posting.employment_type && employmentType(posting.employment_type),
   ]
     .filter(Boolean)

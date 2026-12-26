@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
@@ -62,5 +63,28 @@ func TestDocumentUploadKeepsThePDFChecks(t *testing.T) {
 	assertCode(t, err, apperror.CodeInvalidPDF)
 	if uploads.uploads != 0 {
 		t.Fatal("a refused PDF was stored")
+	}
+}
+
+// Both upload paths report what looks like contact details: a draft's JD cannot be replaced later.
+func TestDocumentUploadReportsContactDetails(t *testing.T) {
+	ctx, recruiter := context.Background(), uuid.New()
+	uploads := uploadgranttest.New()
+	svc := newService(t, &fakeRepository{}, newStore())
+	svc.SetUploads(uploads)
+	for text, want := range map[string][]string{jdWithContacts(): jdContacts, validText(): {}} {
+		direct, err := svc.UploadDocument(ctx, recruiter, "recruiter", fakePDF(text))
+		if err != nil || direct.ContactDetails == nil || !slices.Equal(direct.ContactDetails, want) {
+			t.Fatalf("direct upload: contact details = %#v, want %q (err %v)", direct.ContactDetails, want, err)
+		}
+		ticket, err := svc.CreateDocumentUpload(ctx, recruiter, "recruiter", uploadgrant.TicketRequest{ContentType: pdfContentType, SizeBytes: 100})
+		if err != nil {
+			t.Fatal(err)
+		}
+		uploads.Put(ticket.UploadID, pdfContentType, fakePDF(text))
+		presigned, err := svc.CompleteDocumentUpload(ctx, recruiter, "recruiter", ticket.UploadID)
+		if err != nil || presigned.ContactDetails == nil || !slices.Equal(presigned.ContactDetails, want) {
+			t.Fatalf("presigned upload: contact details = %#v, want %q (err %v)", presigned.ContactDetails, want, err)
+		}
 	}
 }

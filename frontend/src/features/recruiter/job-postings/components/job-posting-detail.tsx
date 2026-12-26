@@ -1,4 +1,5 @@
 "use client";
+import { usePlaceName } from "@/features/locations/places";
 import { ConfirmDialog as LeaveConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ErrorState } from "@/components/ui/error-state";
 import { levelLabel } from "../utils/levels";
@@ -6,7 +7,7 @@ import { levelLabel } from "../utils/levels";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   AlertTriangle,
@@ -27,6 +28,7 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
+import { PolicyRules } from "@/components/feedback/policy-rules";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -40,6 +42,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { coverageBlocks } from "@/lib/api/coverage-schema";
 import { useUnsavedChangesGuard } from "@/lib/hooks/use-unsaved-changes-guard";
+import { salaryRange } from "@/lib/salary/salary-range";
 import { cn } from "@/lib/utils";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { dashboardKeys } from "@/features/recruiter/dashboard/api/dashboard";
@@ -49,6 +52,7 @@ import {
 } from "@/features/recruiter/capacity/api/capacity";
 import { CapacityPanel } from "@/features/recruiter/capacity/components/capacity-panel";
 import {
+  checkQuestionImpact,
   getPosting,
   jobPostingKeys,
   resubmitPosting,
@@ -58,12 +62,15 @@ import {
 import {
   DEFAULT_EARLY_STOP_RUN,
   EARLY_STOP_OFF,
-  mergeInputWarnings,
+  draftBody,
   postingLocks,
   postingPatch,
   postingValues,
   withoutInputWarnings,
+  type DraftBody,
   type JobPosting,
+  type PostingPatch,
+  type QuestionImpact,
 } from "../schemas/job-posting-schema";
 import {
   getBank,
@@ -76,17 +83,23 @@ import { nextStep, primaryAction, statusLine } from "../utils/posting-guidance";
 import { PostingApplications } from "./posting-applications";
 import { JdDocumentLink } from "./jd-document-link";
 import { PostingForm } from "./posting-form";
-import { InputWarningsNotice } from "./input-warnings-notice";
+import {
+  InputWarningsNotice,
+  useKeepInputWarnings,
+} from "./input-warnings-notice";
 import { Notice } from "./notice";
 import { PageHeader, pillClass } from "@/components/layout/page-header";
 import { PostingProgress } from "./posting-progress";
 import { PostingStatus } from "./posting-status";
 import { PostingTabs } from "./posting-tabs";
+import {
+  QuestionImpactDialog,
+  type QuestionChoice,
+} from "./question-impact-dialog";
 import { WithdrawReviewDialog } from "./withdraw-review-dialog";
 import { RecruiterGoalIntelligencePanel } from "@/features/analytics/components/recruiter-goal-intelligence-panel";
 import { PreFlightReadinessCard } from "@/features/analytics/components/preflight-readiness-card";
 import { useFormatters } from "@/lib/i18n/use-formatters";
-import { salaryText } from "@/features/job-board/utils/format";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useEmploymentType } from "@/lib/i18n/employment-type";
 
@@ -107,10 +120,15 @@ const submitStaleCodes = new Set([
   "JOB_POSTING_NOT_EDITABLE",
 ]);
 
+const isUnaffected = (impact: QuestionImpact) =>
+  impact.changes.length + impact.outdated_question_ids.length === 0;
+
 export function JobPostingDetail({ postingId }: { postingId: string }) {
   const t = useTranslations("recruiter.postings.detail");
   const tCommon = useTranslations("common");
   const tp = useTranslations("recruiter.postings");
+  const tImpact = useTranslations("recruiter.postings.questionImpact");
+  const locale = useLocale();
   const tg = useTranslations("recruiter.postings.guidance");
   const tLeave = useTranslations("recruiter.postings.form.leaveDialog");
   const tQb = useTranslations("recruiter.questionBank");
@@ -119,6 +137,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
   const fmt = useFormatters();
   const user = useSessionUser();
   const cache = useQueryClient();
+  const keepWarnings = useKeepInputWarnings();
   const key = jobPostingKeys.detail(user.id, postingId);
   const bankKey = questionBankKeys.detail(user.id, postingId);
   const [notice, setNotice] = useState<string | null>(null);
@@ -126,18 +145,22 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
   const [reviewOpen, setReviewOpen] = useState(false);
   // Remounts the form with the saved values after each successful save.
   const [version, setVersion] = useState(0);
-  // Confirmation before a rejected posting edit clears existing core_questions via guardQuestionBank.
-  const [pendingRejectedClear, setPendingRejectedClear] = useState<{
-    patch: Parameters<typeof updatePosting>[1];
+  // An edit of a rejected posting that changes what its questions were written from. It waits here for what AI
+  // says about the questions and for the Recruiter's choice; undefined means AI is still reading.
+  const [pendingQuestions, setPendingQuestions] = useState<{
+    patch: PostingPatch;
     current: JobPosting;
+    impact?: QuestionImpact | null;
   } | null>(null);
+  const impactRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => impactRequest.current?.abort(), []);
   // Confirmation before saving role/interview changes when questions already exist, warning of potential inconsistency.
   const [pendingInconsistentSave, setPendingInconsistentSave] = useState<{
-    patch: Parameters<typeof updatePosting>[1];
+    patch: PostingPatch;
     current: JobPosting;
   } | null>(null);
   const [pendingWithdrawSave, setPendingWithdrawSave] = useState<{
-    patch: Parameters<typeof updatePosting>[1];
+    patch: PostingPatch;
     current: JobPosting;
     inconsistentQuestionCount: number;
   } | null>(null);
@@ -207,42 +230,27 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
       current,
       clearedQuestions,
       goToQuestions = false,
+      savedNote,
     }: {
-      patch: Parameters<typeof updatePosting>[1];
+      patch: PostingPatch;
       current: JobPosting;
       clearedQuestions: boolean;
       goToQuestions?: boolean;
+      // What happened to the questions, shown under "Changes saved".
+      savedNote?: string;
     }) => {
       let saved = current;
       if (Object.keys(patch).length) {
         saved = await updatePosting(postingId, patch);
         cache.setQueryData(key, withoutInputWarnings(saved));
-        if (patch.requirements) {
-          const flagged = saved.input_warnings?.unrecognized_requirements ?? [];
-          const warningsKey = jobPostingKeys.inputWarnings(user.id, postingId);
-          cache.setQueryData(
-            warningsKey,
-            mergeInputWarnings(
-              cache.getQueryData<string[]>(warningsKey) ?? [],
-              flagged,
-              saved.requirements,
-            ),
-          );
-          if (flagged.length)
-            gooeyToast.warning(tp("toast.inputWarning"), {
-              description: tp("toast.inputWarningHint", {
-                count: flagged.length,
-              }),
-              duration: 12_000,
-            });
-        }
+        keepWarnings(saved, patch);
       }
-      return { saved, clearedQuestions, goToQuestions };
+      return { saved, clearedQuestions, goToQuestions, savedNote };
     },
     retry: false,
-    onSuccess: ({ saved, clearedQuestions, goToQuestions }) => {
+    onSuccess: ({ saved, clearedQuestions, goToQuestions, savedNote }) => {
       setNotice(null);
-      setPendingRejectedClear(null);
+      setPendingQuestions(null);
       setPendingInconsistentSave(null);
       setPendingWithdrawSave(null);
       applySaved(withoutInputWarnings(saved));
@@ -255,13 +263,15 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
         guard.replaceAfterSave(routes.recruiter.jobPostingQuestions(postingId));
         return;
       }
-      gooeyToast.success(t("saved"));
+      void cache.invalidateQueries({ queryKey: bankKey });
+      if (savedNote) gooeyToast.success(t("saved"), { description: savedNote });
+      else gooeyToast.success(t("saved"));
       if (goToQuestions) {
         guard.replaceAfterSave(routes.recruiter.jobPostingQuestions(postingId));
       }
     },
     onError: (error) => {
-      setPendingRejectedClear(null);
+      setPendingQuestions(null);
       setPendingInconsistentSave(null);
       setPendingWithdrawSave(null);
       onStale(error);
@@ -291,6 +301,82 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
       }
     },
   });
+
+  const saveChoice = (
+    pending: {
+      patch: PostingPatch;
+      current: JobPosting;
+      impact?: QuestionImpact | null;
+    },
+    choice: QuestionChoice,
+  ) => {
+    if (saving.current) return;
+    saving.current = true;
+    const removed =
+      choice === "drop" ? (pending.impact?.outdated_question_ids ?? []) : [];
+    save.mutate(
+      {
+        patch:
+          choice === "all"
+            ? pending.patch
+            : {
+                ...pending.patch,
+                keep_questions: true,
+                ...(removed.length > 0 && { remove_question_ids: removed }),
+              },
+        current: pending.current,
+        clearedQuestions: choice === "all",
+        goToQuestions: choice === "drop",
+        savedNote:
+          choice === "drop"
+            ? tImpact("dropped", { count: removed.length })
+            : choice === "keep" &&
+                pending.impact &&
+                isUnaffected(pending.impact)
+              ? tImpact("kept", { count: pending.current.core_question_count })
+              : undefined,
+      },
+      {
+        onSettled: () => {
+          saving.current = false;
+        },
+      },
+    );
+  };
+  // Questions that still fit are kept without asking. Anything else, no answer from AI included, is the
+  // Recruiter's choice: nothing is deleted before it.
+  const askAboutQuestions = async (
+    patch: PostingPatch,
+    current: JobPosting,
+    body: DraftBody,
+  ) => {
+    impactRequest.current?.abort();
+    const request = new AbortController();
+    impactRequest.current = request;
+    setPendingQuestions({ patch, current });
+    let impact: QuestionImpact | null = null;
+    try {
+      impact = await cache.fetchQuery({
+        queryKey: jobPostingKeys.questionImpact(
+          user.id,
+          postingId,
+          body,
+          locale,
+        ),
+        queryFn: () =>
+          checkQuestionImpact(postingId, body, locale, request.signal),
+        staleTime: 5 * 60_000,
+        retry: false,
+      });
+    } catch (error) {
+      if (!request.signal.aborted) onStale(error);
+    }
+    if (request.signal.aborted) return;
+    // The dialog stays on "checking" while this saves, so it never shows a choice nobody has to make.
+    if (impact && isUnaffected(impact))
+      saveChoice({ patch, current, impact }, "keep");
+    else setPendingQuestions({ patch, current, impact });
+  };
 
   const guard = useUnsavedChangesGuard(
     dirty && !save.isPending && !sendForReview.isPending,
@@ -594,10 +680,15 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
           className="rounded-2xl bg-card p-5 shadow-card ring-1 ring-border/70"
         >
           {posting.reject_reason && (
-            <blockquote className="mt-1.5 rounded-lg bg-tone-rose-soft px-3.5 py-2.5 text-sm leading-relaxed font-medium text-foreground [overflow-wrap:anywhere]">
+            <blockquote className="mt-1.5 rounded-lg bg-tone-rose-soft px-3.5 py-2.5 text-sm leading-relaxed font-medium whitespace-pre-line text-foreground [overflow-wrap:anywhere]">
               “{posting.reject_reason}”
             </blockquote>
           )}
+          <PolicyRules
+            ruleIds={posting.reject_rule_ids ?? []}
+            label={t("rejected.rules")}
+            className="pt-2"
+          />
           <p className="pt-1 text-xs leading-relaxed text-muted-foreground">
             {t.rich("rejected.body", {
               bank: (chunks) => (
@@ -621,8 +712,10 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
           submitError={saveError}
           serverError={save.isError ? save.error : undefined}
           onDirtyChange={setDirty}
-          onSubmit={(values) => {
+          onSubmit={(values, _, requirementsChecked) => {
             const patch = postingPatch(values, posting);
+            if (patch.requirements && requirementsChecked)
+              patch.requirements_checked = true;
             if (saving.current || Object.keys(patch).length === 0) return;
             const touchesBankInputs = Boolean(
               patch.document_id ||
@@ -641,7 +734,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
               posting.core_question_count > 0 &&
               touchesBankInputs
             ) {
-              setPendingRejectedClear({ patch, current: posting });
+              void askAboutQuestions(patch, posting, draftBody(values));
               return;
             }
             if (posting.status === "pending" && posting.review_submitted) {
@@ -785,74 +878,21 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
         </DialogContent>
       </Dialog>
 
-      <Dialog
-        open={pendingRejectedClear != null}
-        onOpenChange={(open) =>
-          !open && !save.isPending && setPendingRejectedClear(null)
+      <QuestionImpactDialog
+        open={pendingQuestions !== null}
+        postingId={posting.id}
+        impact={pendingQuestions?.impact}
+        questions={bankQuery.data?.questions ?? []}
+        total={posting.core_question_count}
+        saving={save.isPending}
+        onBack={() => {
+          impactRequest.current?.abort();
+          setPendingQuestions(null);
+        }}
+        onSave={(choice) =>
+          pendingQuestions && saveChoice(pendingQuestions, choice)
         }
-      >
-        <DialogContent className="p-6 sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{th("rejectedClearModalTitle")}</DialogTitle>
-            <DialogDescription>
-              {th("rejectedClearModalBody", {
-                count: posting.core_question_count,
-              })}
-            </DialogDescription>
-          </DialogHeader>
-          <p className="text-xs text-muted-foreground">
-            {t("rejectedSaveFirstHint")}
-          </p>
-          <DialogFooter className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={save.isPending}
-              className="cursor-pointer"
-              onClick={() => setPendingRejectedClear(null)}
-            >
-              {tCommon("actions.cancel")}
-            </Button>
-            <Button asChild variant="outline" className="cursor-pointer">
-              <Link
-                href={routes.recruiter.jobPostingQuestions(posting.id)}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {th("rejectedSaveFirst")}
-                <span className="sr-only">
-                  {" "}
-                  {tCommon("labels.opensInNewTab")}
-                </span>
-              </Link>
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              className="cursor-pointer"
-              disabled={save.isPending}
-              onClick={() => {
-                if (!pendingRejectedClear || saving.current) return;
-                saving.current = true;
-                save.mutate(
-                  {
-                    patch: pendingRejectedClear.patch,
-                    current: pendingRejectedClear.current,
-                    clearedQuestions: true,
-                  },
-                  {
-                    onSettled: () => {
-                      saving.current = false;
-                    },
-                  },
-                );
-              }}
-            >
-              {th("rejectedContinueClear")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      />
 
       {reviewOpen && (
         <ReviewSubmissionDialog
@@ -901,6 +941,7 @@ function BankLink({
 
 function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
   const employmentType = useEmploymentType();
+  const placeName = usePlaceName();
   const t = useTranslations("recruiter.postings.detail.readOnly");
   const tp = useTranslations("recruiter.postings");
   const tCommon = useTranslations("common");
@@ -908,8 +949,11 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
   const [jdExpanded, setJdExpanded] = useState(false);
 
   const notSet = tCommon("labels.notSet");
-  const salaryBoard = useTranslations("candidate.jobBoard");
-  const salaryValue = salaryText(posting, fmt, salaryBoard) ?? notSet;
+  const salaryValue =
+    salaryRange(posting, fmt, {
+      from: (amount) => t("salaryFrom", { amount }),
+      upTo: (amount) => t("salaryUpTo", { amount }),
+    }) ?? notSet;
 
   const requiredReqs = posting.requirements.filter(
     (row) => row.type === "required",
@@ -952,7 +996,7 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
               {t("location")}
             </span>
             <p className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
-              {posting.location ?? notSet}
+              {placeName(posting.location) ?? notSet}
             </p>
           </div>
 
@@ -1038,12 +1082,12 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
                 {jdExpanded ? (
                   <>
                     <ChevronUp className="size-3.5" aria-hidden />
-                    Collapse
+                    {t("jobDescription.collapse")}
                   </>
                 ) : (
                   <>
                     <ChevronDown className="size-3.5" aria-hidden />
-                    Show full JD
+                    {t("jobDescription.expand")}
                   </>
                 )}
               </Button>
@@ -1075,7 +1119,7 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
 
         <section className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4">
           <h2 className="text-xl leading-tight font-bold text-foreground">
-            AI Interview Setup
+            {t("interviewSetup")}
           </h2>
 
           <dl className="divide-y text-sm">

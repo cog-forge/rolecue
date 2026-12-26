@@ -1,4 +1,5 @@
 "use client";
+import { usePlaceName } from "@/features/locations/places";
 import { ArrowButton } from "@/components/ui/arrow-button";
 import { EmptyState } from "@/components/ui/empty-state";
 
@@ -234,7 +235,11 @@ function ApplicationItem({
     interview_deadline: deadline,
     reject_reason: reason,
   } = application;
-  const where = [application.company_name, application.job_posting_location]
+  const placeName = usePlaceName();
+  const where = [
+    application.company_name,
+    placeName(application.job_posting_location),
+  ]
     .filter(Boolean)
     .join(" · ");
   const resuming = application.interview?.status === "in_progress";

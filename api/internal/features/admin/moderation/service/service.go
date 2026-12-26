@@ -26,7 +26,9 @@ const adminRole = "admin"
 type Repository interface {
 	List(ctx context.Context, filter domain.ListFilter) ([]domain.PostingSummary, int64, error)
 	Get(ctx context.Context, id uuid.UUID) (domain.ReviewPosting, error)
-	Decide(ctx context.Context, id uuid.UUID, status domain.PostingStatus, rejectReason *string) error
+	Decide(ctx context.Context, id uuid.UUID, decision domain.Decision) error
+	// SaveAIReview stores a review under the submission the AI read and returns when it was stored.
+	SaveAIReview(ctx context.Context, postingID uuid.UUID, submissionCount int32, adminID uuid.UUID, review domain.AIReviewSummary) (time.Time, error)
 	SetQuestionComment(ctx context.Context, postingID, questionID uuid.UUID, comment *string) error
 }
 
@@ -47,8 +49,10 @@ type EvaluationReader interface {
 	ModerationWeights(context.Context, string, uuid.UUID) (evaluationdomain.PostingWeights, error)
 }
 
+// AIReviewer checks a posting against the Job Posting Policy. language ("en" or "vi") is the language the
+// summary and the suggestions are written in.
 type AIReviewer interface {
-	Review(ctx context.Context, posting domain.ReviewPosting) (domain.AIReviewSummary, error)
+	Review(ctx context.Context, posting domain.ReviewPosting, language string) (domain.AIReviewSummary, error)
 }
 
 type Service struct {
@@ -132,7 +136,9 @@ func (s *Service) Get(ctx context.Context, role string, id uuid.UUID) (domain.Re
 	return s.review(ctx, id)
 }
 
-func (s *Service) ReviewWithAI(ctx context.Context, role string, id uuid.UUID) (domain.AIReviewSummary, error) {
+// ReviewWithAI runs an AI review of the posting and keeps it with the submission it read. It only advises: a
+// failure here never stops the Admin from deciding.
+func (s *Service) ReviewWithAI(ctx context.Context, adminID uuid.UUID, role string, id uuid.UUID, language string) (domain.AIReviewSummary, error) {
 	if err := requireAdmin(role); err != nil {
 		return domain.AIReviewSummary{}, err
 	}
@@ -143,12 +149,32 @@ func (s *Service) ReviewWithAI(ctx context.Context, role string, id uuid.UUID) (
 	if err != nil {
 		return domain.AIReviewSummary{}, err
 	}
-	summary, err := s.reviewer.Review(ctx, posting)
+	summary, err := s.reviewer.Review(ctx, posting, language)
 	if err != nil {
 		s.log.WithContext(ctx).Warn("admin ai review failed", logger.Op("moderation.ai_review"), logger.String("job_posting_id", id.String()), logger.Cause(err))
 		return domain.AIReviewSummary{}, apperror.New(apperror.CodeInternal, "AI review could not be generated right now. Please try again.")
 	}
+	summary.CreatedAt = s.storeAIReview(ctx, adminID, posting, summary)
 	return summary, nil
+}
+
+// storeAIReview stores the review and returns its time. The Admin gets the review even when it could not be
+// stored; it is then only missing from the next read of the posting.
+//
+// Only a review of a posting that waits for a decision is stored. A withdrawn or rejected posting keeps its
+// submission_count while the Recruiter edits it, so a review of it would be filed under a submission whose
+// content the AI did not read. No cache holds ai_review (the queue rows do not carry it), so none is bumped.
+func (s *Service) storeAIReview(ctx context.Context, adminID uuid.UUID, posting domain.ReviewPosting, review domain.AIReviewSummary) time.Time {
+	if posting.Status != domain.PostingStatusPending || !posting.ReviewSubmitted {
+		return time.Now()
+	}
+	createdAt, err := s.repository.SaveAIReview(ctx, posting.ID, posting.SubmissionCount, adminID, review)
+	if err != nil {
+		s.log.WithContext(ctx).Warn("admin ai review could not be stored", logger.Op("moderation.store_ai_review"),
+			logger.String("job_posting_id", posting.ID.String()), logger.Cause(err))
+		return time.Now()
+	}
+	return createdAt
 }
 
 func (s *Service) CommentQuestion(ctx context.Context, adminID uuid.UUID, role string, postingID, questionID uuid.UUID, rawComment string) (domain.QuestionCommentResult, error) {
@@ -189,23 +215,24 @@ func (s *Service) Approve(ctx context.Context, adminID uuid.UUID, role string, i
 	if err := requireAdmin(role); err != nil {
 		return domain.ReviewPosting{}, err
 	}
-	return s.decide(ctx, adminID, id, domain.PostingStatusOpen, nil)
+	return s.decide(ctx, id, domain.Decision{AdminID: adminID, Status: domain.PostingStatusOpen})
 }
 
-func (s *Service) Reject(ctx context.Context, adminID uuid.UUID, role string, id uuid.UUID, reason string) (domain.ReviewPosting, error) {
+// Reject sends the posting back with a reason and the Job Posting Policy rules it breaks, at least one.
+func (s *Service) Reject(ctx context.Context, adminID uuid.UUID, role string, id uuid.UUID, reason string, ruleIDs []string) (domain.ReviewPosting, error) {
 	if err := requireAdmin(role); err != nil {
 		return domain.ReviewPosting{}, err
 	}
-	reason, err := normalizeReason(reason)
+	reason, ruleIDs, err := normalizeRejection(reason, ruleIDs)
 	if err != nil {
 		return domain.ReviewPosting{}, err
 	}
-	return s.decide(ctx, adminID, id, domain.PostingStatusRejected, &reason)
+	return s.decide(ctx, id, domain.Decision{AdminID: adminID, Status: domain.PostingStatusRejected, Reason: &reason, RuleIDs: ruleIDs})
 }
 
 // decide applies the transition. When the posting is no longer pending, repeating the decision it
 // already has succeeds with the current state, so a client retry after a lost response is safe.
-func (s *Service) decide(ctx context.Context, adminID, id uuid.UUID, status domain.PostingStatus, reason *string) (domain.ReviewPosting, error) {
+func (s *Service) decide(ctx context.Context, id uuid.UUID, decision domain.Decision) (domain.ReviewPosting, error) {
 	// Capture the owner and title before the atomic transition; no storage reads are needed for mail or invalidation.
 	var posting domain.ReviewPosting
 	if s.notices != nil || s.cache != nil {
@@ -215,7 +242,7 @@ func (s *Service) decide(ctx context.Context, adminID, id uuid.UUID, status doma
 			return domain.ReviewPosting{}, err
 		}
 	}
-	err := s.repository.Decide(ctx, id, status, reason)
+	err := s.repository.Decide(ctx, id, decision)
 	if err == nil {
 		// Bump caches after commit and before s.review() so the post-write read sees fresh state.
 		if s.cache != nil {
@@ -224,7 +251,7 @@ func (s *Service) decide(ctx context.Context, adminID, id uuid.UUID, status doma
 				cache.NSPosting(id),
 				cache.NSAdminOverview(),
 			}
-			if status == domain.PostingStatusOpen {
+			if decision.Status == domain.PostingStatusOpen {
 				ns = append(ns, cache.NSJobBoard())
 			}
 			if posting.Recruiter.ID != uuid.Nil {
@@ -239,17 +266,18 @@ func (s *Service) decide(ctx context.Context, adminID, id uuid.UUID, status doma
 		// idempotent retry would otherwise leave it with no audit line at all.
 		fields := []zap.Field{
 			logger.Op("moderation.decide"),
-			logger.String("admin_id", adminID.String()),
+			logger.String("admin_id", decision.AdminID.String()),
 			logger.String("job_posting_id", id.String()),
-			logger.String("status", string(status)),
+			logger.String("status", string(decision.Status)),
 		}
-		if reason != nil {
-			// The reason is typed by the Admin; only its length is logged.
-			fields = append(fields, logger.Int("reason_length", utf8.RuneCountInString(*reason)))
+		if decision.Reason != nil {
+			// The reason is typed by the Admin; only its length is logged. The rule IDs are fixed values.
+			fields = append(fields, logger.Int("reason_length", utf8.RuneCountInString(*decision.Reason)),
+				zap.Strings("rule_ids", decision.RuleIDs))
 		}
 		s.log.WithContext(ctx).Info("job posting moderated", fields...)
 		if s.notices != nil {
-			s.notices.send(posting, status, reason)
+			s.notices.send(posting, decision)
 		}
 		return s.review(ctx, id)
 	}
@@ -261,7 +289,7 @@ func (s *Service) decide(ctx context.Context, adminID, id uuid.UUID, status doma
 		return domain.ReviewPosting{}, err
 	}
 	switch posting.Status {
-	case status:
+	case decision.Status:
 		return s.withText(ctx, posting)
 	case domain.PostingStatusPending:
 		if !posting.ReviewSubmitted {

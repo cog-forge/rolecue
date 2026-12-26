@@ -5,6 +5,10 @@ import {
   requirementNameProblem,
   type RequirementNameProblem,
 } from "./input-rules";
+import {
+  DEFAULT_SALARY_CURRENCY,
+  salaryCurrencySchema,
+} from "@/lib/salary/currency";
 
 export { requirementNameProblem };
 
@@ -50,6 +54,8 @@ export const postingSchema = z.object({
   title: z.string(),
   status: postingStatusSchema,
   reject_reason: z.string().nullable(),
+  // The Job Posting Policy rules the active rejection cites.
+  reject_rule_ids: z.array(z.string()).optional(),
   // The text read from the JD PDF (or the stored text of a posting created before PDF upload).
   raw_text: z.string(),
   // True when the JD is a PDF, opened through GET /job-postings/:id/document.
@@ -61,6 +67,7 @@ export const postingSchema = z.object({
   employment_type: z.string().nullable(),
   salary_min: z.number().int().nullable(),
   salary_max: z.number().int().nullable(),
+  salary_currency: salaryCurrencySchema,
   interview_duration: z.number().int().nullable(),
   // Weak core answers in a row that end a recruitment interview: null is the default run, -1 is off.
   early_stop_run: z.number().int().nullable().optional(),
@@ -74,10 +81,15 @@ export const postingSchema = z.object({
   review_withdrawn_at: z.iso.datetime({ offset: true }).nullable().optional(),
   created_at: z.iso.datetime({ offset: true }),
   updated_at: z.iso.datetime({ offset: true }).optional(),
-  // Only in the response of a create or an edit, and only when the plausibility check found something:
-  // requirement names that do not look like a real skill. The save succeeded; nothing is stored.
+  // Only in the response of a create or an edit, and only when a check found something. The save succeeded;
+  // nothing is stored. A list with nothing in it may be missing or null.
   input_warnings: z
-    .object({ unrecognized_requirements: z.array(z.string()) })
+    .object({
+      // Requirement names that do not look like a real skill.
+      unrecognized_requirements: z.array(z.string()).nullish(),
+      // Excerpts of the JD that look like contact details (rule JP-10). A warning only.
+      contact_details: z.array(z.string()).nullish(),
+    })
     .optional(),
 });
 export type JobPosting = z.infer<typeof postingSchema>;
@@ -106,6 +118,32 @@ export function mergeInputWarnings(
   return merged;
 }
 
+// What the last saves flagged, as shown by the notice on the posting's pages.
+export type InputWarnings = { requirements: string[]; contacts: string[] };
+
+// The warnings after a save: `patch` is what an edit sent, null for a create. The server looks for contact
+// details on a create and when an edit sends a new JD or location, and says nothing when it finds none. So its
+// answer replaces the list after those saves, and any other save keeps what was found in the unchanged JD.
+export function keepInputWarnings(
+  previous: InputWarnings | undefined,
+  saved: JobPosting,
+  patch: PostingPatch | null,
+): InputWarnings {
+  const found = saved.input_warnings;
+  const jdChecked =
+    patch === null || "document_id" in patch || "location" in patch;
+  return {
+    requirements: mergeInputWarnings(
+      previous?.requirements ?? [],
+      found?.unrecognized_requirements ?? [],
+      saved.requirements,
+    ),
+    contacts: jdChecked
+      ? (found?.contact_details ?? [])
+      : (previous?.contacts ?? []),
+  };
+}
+
 export const summarySchema = z.object({
   id: z.uuid(),
   title: z.string(),
@@ -130,10 +168,56 @@ export const suggestionSchema = z.object({
 });
 export type Suggestion = z.infer<typeof suggestionSchema>;
 
+// POST /job-postings/check-draft: what the AI would change before the posting is saved. It only advises.
+export const draftIssueSchema = z.object({
+  field: z.enum([
+    "requirement",
+    "seniority_level",
+    "refinement_note",
+    "salary",
+    "location",
+    "employment_type",
+  ]),
+  // The name of the requirement, as sent.
+  requirement: z.string().optional(),
+  // The level the JD describes, for the seniority.
+  jd_level: z.string().optional(),
+  // What the JD says instead, word for word. Seniority, salary, location and employment type have no reason, and
+  // no quote when the AI gave none.
+  jd_value: z.string().optional(),
+  reason: z.string().optional(),
+  suggestion: z.string().optional(),
+});
+export type DraftIssue = z.infer<typeof draftIssueSchema>;
+
+// POST /job-postings/:id/question-impact: what an unsaved edit means for the posting's questions.
+export const questionImpactSchema = z.object({
+  changes: z.array(
+    z.object({
+      kind: z.enum([
+        "profession",
+        "domain",
+        "seniority_level",
+        "technology",
+        "responsibility",
+        "focus",
+      ]),
+      // Empty for something new, and `after` for something that is gone.
+      before: z.string(),
+      after: z.string(),
+      reason: z.string().optional(),
+    }),
+  ),
+  outdated_question_ids: z.array(z.uuid()),
+});
+export type QuestionImpact = z.infer<typeof questionImpactSchema>;
+
 // POST /job-postings/documents: the stored PDF and the text read from it.
 export const documentSchema = z.object({
   document_id: z.uuid(),
   raw_text: z.string(),
+  // Excerpts of the text that look like contact details (rule JP-10). A warning only.
+  contact_details: z.array(z.string()).default([]),
 });
 export type UploadedDocument = z.infer<typeof documentSchema>;
 
@@ -175,6 +259,10 @@ const page = <T extends z.ZodType>(item: T) =>
 export const postingEnvelopeSchema = envelope(postingSchema);
 export const postingPageEnvelopeSchema = envelope(page(summarySchema));
 export const suggestionEnvelopeSchema = envelope(suggestionSchema);
+export const draftCheckEnvelopeSchema = envelope(
+  z.object({ issues: z.array(draftIssueSchema) }),
+);
+export const questionImpactEnvelopeSchema = envelope(questionImpactSchema);
 export const documentEnvelopeSchema = envelope(documentSchema);
 export const documentLinkEnvelopeSchema = envelope(documentLinkSchema);
 export const voicePageEnvelopeSchema = envelope(page(voiceSchema));
@@ -254,6 +342,7 @@ export const createPostingFormSchema = (
   t: PostingValidation,
   existingInterviewDuration?: number | null,
   coreQuestionCount?: number,
+  existingEarlyStopRun?: number | null,
 ) => {
   const nameProblems: Record<RequirementNameProblem, string> = {
     tooShort: t("requirementNameTooShort"),
@@ -325,6 +414,7 @@ export const createPostingFormSchema = (
       ),
       salary_min: optionalWhole(t("salaryMin"), 0, INT32_MAX, t("salaryLimit")),
       salary_max: optionalWhole(t("salaryMax"), 0, INT32_MAX, t("salaryLimit")),
+      salary_currency: salaryCurrencySchema,
       interview_duration: optionalWhole(
         t("interviewDuration"),
         1,
@@ -346,6 +436,10 @@ export const createPostingFormSchema = (
     .superRefine((values, ctx) => {
       // Blank uses the default run; with the early stop off the number is not used.
       const run = values.early_stop_run;
+      // Deleting questions can leave the saved run above the bank. As in the API, that does not block saving
+      // other fields: questions may still be added, and submission checks the run again.
+      const savedRun =
+        Boolean(coreQuestionCount) && run === String(existingEarlyStopRun);
       const earlyStopMax = maxEarlyStopRun(
         coreQuestionCount,
         values.target_question_count,
@@ -353,6 +447,7 @@ export const createPostingFormSchema = (
       if (
         !values.early_stop_off &&
         run !== "" &&
+        !savedRun &&
         (!isWholeAtLeast(run, 1) || Number(run) > earlyStopMax)
       )
         ctx.addIssue({
@@ -419,6 +514,7 @@ export const emptyPostingValues: PostingValues = {
   employment_type: "",
   salary_min: "",
   salary_max: "",
+  salary_currency: DEFAULT_SALARY_CURRENCY,
   interview_duration: "",
   target_question_count: String(DEFAULT_TARGET_QUESTION_COUNT),
   early_stop_run: "",
@@ -445,6 +541,7 @@ export function postingValues(posting: JobPosting): PostingValues {
     employment_type: posting.employment_type ?? "",
     salary_min: numberText(posting.salary_min),
     salary_max: numberText(posting.salary_max),
+    salary_currency: posting.salary_currency,
     interview_duration: numberText(posting.interview_duration),
     target_question_count: numberText(posting.target_question_count ?? null),
     early_stop_run:
@@ -480,6 +577,7 @@ export function createBody(values: PostingValues) {
     employment_type: detail(values.employment_type),
     salary_min: whole(values.salary_min),
     salary_max: whole(values.salary_max),
+    salary_currency: values.salary_currency,
     interview_duration: whole(values.interview_duration),
     target_question_count: whole(values.target_question_count),
     early_stop_run: values.early_stop_off
@@ -490,8 +588,33 @@ export function createBody(values: PostingValues) {
   };
 }
 
-export type CreatePostingBody = ReturnType<typeof createBody>;
-export type PostingPatch = Partial<CreatePostingBody>;
+export type CreatePostingBody = ReturnType<typeof createBody> & {
+  // The AI already read the requirement names, so the save does not warn about them again.
+  requirements_checked?: true;
+};
+
+// Body for POST /job-postings/check-draft: the fields the questions and the Admin's review depend on.
+export function draftBody(values: PostingValues) {
+  const body = createBody(values);
+  return {
+    title: body.title,
+    seniority_level: body.seniority_level,
+    requirements: body.requirements,
+    refinement_note: body.refinement_note,
+    location: body.location,
+    employment_type: body.employment_type,
+    salary_min: body.salary_min,
+    salary_max: body.salary_max,
+    salary_currency: body.salary_currency,
+    raw_text: values.raw_text,
+  };
+}
+export type DraftBody = ReturnType<typeof draftBody>;
+export type PostingPatch = Partial<CreatePostingBody> & {
+  // Without it, an edit of what a rejected posting's questions were written from deletes them all.
+  keep_questions?: boolean;
+  remove_question_ids?: string[];
+};
 
 const sameRequirements = (a: Requirement[], b: Requirement[]) =>
   a.length === b.length &&
@@ -521,10 +644,13 @@ export function postingPatch(
   if (next.location !== posting.location) patch.location = next.location;
   if (next.employment_type !== posting.employment_type)
     patch.employment_type = next.employment_type;
-  if (next.salary_min !== posting.salary_min)
+  // A salary can be changed but not removed: the API refuses null for these.
+  if (next.salary_min !== null && next.salary_min !== posting.salary_min)
     patch.salary_min = next.salary_min;
-  if (next.salary_max !== posting.salary_max)
+  if (next.salary_max !== null && next.salary_max !== posting.salary_max)
     patch.salary_max = next.salary_max;
+  if (next.salary_currency !== posting.salary_currency)
+    patch.salary_currency = next.salary_currency;
   if (next.interview_duration !== posting.interview_duration)
     patch.interview_duration = next.interview_duration;
   if (next.target_question_count !== (posting.target_question_count ?? null))

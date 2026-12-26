@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { JobBoard } from "@/features/job-board/components/job-board";
@@ -41,6 +41,7 @@ const posting = (extra: Record<string, unknown> = {}) => ({
   employment_type: "Full-time",
   salary_min: 10_000_000,
   salary_max: 20_000_000,
+  salary_currency: "VND",
   seniority_level: "senior",
   created_at: "2026-10-12T08:00:00Z",
   top_skills: ["Go", "Kafka"],
@@ -73,6 +74,13 @@ beforeEach(() => {
   mocks.get.mockReset();
 });
 
+// Radix Select calls scrollIntoView when it opens; jsdom does not implement it.
+if (!HTMLElement.prototype.scrollIntoView)
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    configurable: true,
+    value: () => {},
+  });
+
 describe("JobBoard in Vietnamese", () => {
   it("translates the page chrome, filters and card labels but not the posting data", async () => {
     mocks.get.mockResolvedValue(page([posting()]));
@@ -98,6 +106,7 @@ describe("JobBoard in Vietnamese", () => {
     for (const name of [
       "Cấp bậc",
       "Loại hình công việc",
+      "Loại tiền",
       "Mức lương",
       "Thời gian đăng",
       "Sắp xếp",
@@ -118,7 +127,7 @@ describe("JobBoard in Vietnamese", () => {
     expect(card).toHaveTextContent("Toàn thời gian");
     // Labels and numbers follow the language.
     expect(card).toHaveTextContent("Senior");
-    expect(card).toHaveTextContent("10.000.000 – 20.000.000 USD");
+    expect(card).toHaveTextContent("10.000.000 – 20.000.000 VND");
     expect(card).toHaveTextContent("Tạo ngày 12 thg 10, 2026");
     expect(
       within(card).queryByRole("list", { name: "Kỹ năng chính" }),
@@ -142,6 +151,7 @@ describe("JobBoard in Vietnamese", () => {
           employment_type: "Hợp đồng thời vụ",
           salary_min: 5_000_000,
           salary_max: null,
+          salary_currency: "VND",
           published_at: "2026-10-12T08:00:00Z",
         }),
       ]),
@@ -152,8 +162,24 @@ describe("JobBoard in Vietnamese", () => {
     ).closest("li") as HTMLElement;
     expect(card).toHaveTextContent("Thực tập sinh");
     expect(card).toHaveTextContent("Hợp đồng thời vụ");
-    expect(card).toHaveTextContent("Từ 5.000.000");
+    expect(card).toHaveTextContent("Từ 5.000.000 VND");
     expect(card).toHaveTextContent(/Đăng /);
+  });
+
+  it("says that a salary needs a currency first", async () => {
+    mocks.get.mockResolvedValue(page([posting()]));
+    mount();
+    const salary = await screen.findByRole("combobox", { name: "Mức lương" });
+    expect(salary).toBeDisabled();
+    expect(salary).toHaveTextContent("Chọn loại tiền trước");
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Sắp xếp" }), {
+      key: "ArrowDown",
+    });
+    expect(
+      await screen.findByRole("option", {
+        name: "Lương cao nhất (chọn loại tiền trước)",
+      }),
+    ).toHaveAttribute("aria-disabled", "true");
   });
 
   it("explains an empty board and an empty search in Vietnamese", async () => {

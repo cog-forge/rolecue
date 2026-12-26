@@ -32,7 +32,7 @@ func transcribeRecorded(t *testing.T, status int, body string, data []byte) []ai
 		_, _ = w.Write([]byte(body))
 	}))
 	t.Cleanup(server.Close)
-	c, err := New(Config{Key: "test-key", Region: "koreacentral", Timeout: time.Second}, WithEndpoint(server.URL))
+	c, err := New(Config{Key: "test-key", Region: "koreacentral", Timeout: time.Second}, WithEndpoint(server.URL), WithBackoff(time.Millisecond))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,6 +71,13 @@ func TestTranscriptionFailures(t *testing.T) {
 	}
 	if got := transcribeRecorded(t, 200, "not json", []byte("a")); got[0].Status != aiusage.StatusUnknown {
 		t.Errorf("unreadable reply: %+v", got[0])
+	}
+}
+
+// Every attempt reaches the provider, so every attempt is in the ledger.
+func TestRetriesAreRecordedOneByOne(t *testing.T) {
+	if got := transcribeRecorded(t, 429, "private", []byte("a")); len(got) != 3 {
+		t.Fatalf("%d calls recorded, want 3", len(got))
 	}
 }
 

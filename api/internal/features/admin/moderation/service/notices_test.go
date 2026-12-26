@@ -11,6 +11,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/admin/moderation/domain"
 	"github.com/cog-forge/rolecue/api/internal/pkg/email"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
+	"github.com/cog-forge/rolecue/api/internal/pkg/postingpolicy"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
@@ -36,7 +37,7 @@ func TestDecisionNotices(t *testing.T) {
 				if approve {
 					_, err = s.Approve(context.Background(), uuid.New(), "admin", repo.posting.ID)
 				} else {
-					_, err = s.Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, "<Add salary>")
+					_, err = s.Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, "<Add salary>", citedRules)
 				}
 				if err != nil {
 					t.Fatal(err)
@@ -56,7 +57,7 @@ func TestDecisionNotices(t *testing.T) {
 					t.Fatal("approval must reference hosted content only")
 				}
 			} else {
-				if m.Template.ID != "rejected-template" || m.Template.Variables["REJECT_REASON_1"] != "&lt;Add salary&gt;" {
+				if m.Template.ID != "rejected-template" || m.Template.Variables["REJECT_REASON_1"] != "[JP-08] &lt;Add salary&gt;" {
 					t.Fatal("missing rejection data")
 				}
 				repo.posting.Status = domain.PostingStatusPending
@@ -169,27 +170,55 @@ func TestFailedDecisionDoesNotDispatch(t *testing.T) {
 	}
 }
 
-func TestHostedRejectionPreservesMaximumEscapedReason(t *testing.T) {
+// The longest text a rejection can hold: every rule of the policy cited and a reason at its limit in which every
+// character is escaped at full length, or takes the most bytes.
+func TestHostedRejectionPreservesTheLongestEscapedText(t *testing.T) {
+	var all []string
+	for _, rule := range postingpolicy.Rules() {
+		all = append(all, rule.ID)
+	}
+	for name, reason := range map[string]string{
+		"escaped":    strings.Repeat("'", domain.MaxRejectReasonRunes),
+		"multi-byte": strings.Repeat("\U0001F600", domain.MaxRejectReasonRunes),
+		"mixed":      strings.Repeat("'&<界", domain.MaxRejectReasonRunes/4),
+	} {
+		t.Run(name, func(t *testing.T) {
+			repo := postingIn(domain.PostingStatusPending)
+			s := newService(t, repo)
+			recorder := &noticeRecorder{}
+			if err := s.SetNotices(recorder, "https://rolecue.test", "approved", "rejected"); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := s.Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, reason, all); err != nil {
+				t.Fatal(err)
+			}
+			variables := recorder.messages[0].Template.Variables
+			var joined strings.Builder
+			for _, key := range []string{"REJECT_REASON_1", "REJECT_REASON_2", "REJECT_REASON_3", "REJECT_REASON_4"} {
+				value, ok := variables[key]
+				if !ok || len(value) > 2000 {
+					t.Fatalf("%s: present=%v length=%d, want at most 2000", key, ok, len(value))
+				}
+				joined.WriteString(value)
+			}
+			if want := "[" + strings.Join(all, ", ") + "] " + reason; html.UnescapeString(joined.String()) != want {
+				t.Fatal("the rejection text was truncated or changed")
+			}
+		})
+	}
+}
+
+func TestRejectionNoticeCitesTheRulesInPolicyOrder(t *testing.T) {
 	repo := postingIn(domain.PostingStatusPending)
 	s := newService(t, repo)
 	recorder := &noticeRecorder{}
 	if err := s.SetNotices(recorder, "https://rolecue.test", "approved", "rejected"); err != nil {
 		t.Fatal(err)
 	}
-	reason := strings.Repeat("'&<界", 250)
-	if _, err := s.Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, reason); err != nil {
+	if _, err := s.Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, "Remove the phone number", []string{"JP-10", "JP-08", "JP-10"}); err != nil {
 		t.Fatal(err)
 	}
-	variables := recorder.messages[0].Template.Variables
-	var joined strings.Builder
-	for _, key := range []string{"REJECT_REASON_1", "REJECT_REASON_2", "REJECT_REASON_3", "REJECT_REASON_4"} {
-		value, ok := variables[key]
-		if !ok || len(value) > 2000 {
-			t.Fatal("missing variable or provider length limit exceeded")
-		}
-		joined.WriteString(value)
-	}
-	if html.UnescapeString(joined.String()) != reason {
-		t.Fatal("reason was truncated or changed")
+	if got := recorder.messages[0].Template.Variables["REJECT_REASON_1"]; got != "[JP-08, JP-10] Remove the phone number" {
+		t.Fatalf("REJECT_REASON_1 = %q", got)
 	}
 }

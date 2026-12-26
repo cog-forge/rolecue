@@ -17,6 +17,7 @@ import (
 
 	"github.com/cog-forge/rolecue/api/internal/features/jobposting/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/jobposting/repository"
+	"github.com/cog-forge/rolecue/api/internal/pkg/postingpolicy"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -172,7 +173,7 @@ func (f fixture) create(t *testing.T, ctx context.Context, title string) uuid.UU
 	t.Helper()
 	record, err := f.repo.Create(ctx, f.recruiter, domain.NewPosting{ContentPath: f.grant(t, ctx, f.recruiter), CreateInput: domain.CreateInput{
 		Title: title, RawText: "JD text read from the PDF", SeniorityLevel: domain.Senior, Location: ptr("Ho Chi Minh City"), SalaryMin: ptr(int32(1000)),
-		SalaryMax: ptr(int32(2000)), InterviewDuration: ptr(int32(30)), RequiredAvatarID: f.avatar, RequiredVoiceID: f.voice,
+		SalaryMax: ptr(int32(2000)), SalaryCurrency: domain.CurrencyUSD, InterviewDuration: ptr(int32(30)), RequiredAvatarID: f.avatar, RequiredVoiceID: f.voice,
 		Requirements: []domain.PostingRequirement{
 			{Name: "Go", Target: "programming_language", Type: domain.Required},
 			{Name: "Kafka", Target: "technology", Type: domain.Preferred},
@@ -205,8 +206,11 @@ func TestCreateAndGet(t *testing.T) {
 	if got.RequiredAvatar == nil || got.RequiredAvatar.ID != f.avatar || got.RequiredVoice == nil || got.RequiredVoice.ID != f.voice {
 		t.Fatalf("refs avatar=%+v voice=%+v", got.RequiredAvatar, got.RequiredVoice)
 	}
-	if got.InterviewSlot != nil || got.CoreQuestionCount != 0 || *got.SalaryMax != 2000 {
-		t.Fatalf("slot=%v questions=%d salary_max=%v", got.InterviewSlot, got.CoreQuestionCount, got.SalaryMax)
+	if got.InterviewSlot != nil || got.CoreQuestionCount != 0 || *got.SalaryMax != 2000 || got.SalaryCurrency != domain.CurrencyUSD {
+		t.Fatalf("slot=%v questions=%d salary_max=%v %s", got.InterviewSlot, got.CoreQuestionCount, got.SalaryMax, got.SalaryCurrency)
+	}
+	if got.RejectRuleIDs == nil || len(got.RejectRuleIDs) != 0 {
+		t.Fatalf("reject rules = %#v, want an empty list", got.RejectRuleIDs)
 	}
 }
 
@@ -220,7 +224,7 @@ func TestCreateRejectsForeignAvatarAndInactiveVoice(t *testing.T) {
 		"missing voice":  {RequiredAvatarID: f.avatar, RequiredVoiceID: uuid.New()},
 	} {
 		t.Run(name, func(t *testing.T) {
-			input.Title, input.SeniorityLevel = "Rejected", domain.Mid
+			input.Title, input.SeniorityLevel, input.SalaryCurrency = "Rejected", domain.Mid, domain.CurrencyUSD
 			input.Requirements = []domain.PostingRequirement{{Name: "Go", Target: "tool", Type: domain.Required}}
 			_, err := f.repo.Create(ctx, f.recruiter, domain.NewPosting{CreateInput: input, ContentPath: "x"})
 			if codeOf(err) != apperror.CodeValidation {
@@ -296,6 +300,7 @@ func TestUpdate(t *testing.T) {
 		Title:             domain.StringChange{Present: true, Value: ptr("Senior Backend Engineer")},
 		Location:          domain.StringChange{Present: true},
 		SalaryMax:         domain.Int32Change{Present: true, Value: ptr(int32(3000))},
+		SalaryCurrency:    domain.StringChange{Present: true, Value: ptr(domain.CurrencyVND)},
 		SeniorityLevel:    domain.StringChange{Present: true, Value: ptr("lead")},
 		RequiredVoiceID:   domain.UUIDChange{Present: true, Value: &newVoice},
 		InterviewDuration: domain.Int32Change{Present: true, Value: ptr(int32(45))},
@@ -323,6 +328,9 @@ func TestUpdate(t *testing.T) {
 	// An empty edit changes nothing and succeeds.
 	if err := f.repo.Update(ctx, f.recruiter, id, domain.Edit{}, nil); err != nil {
 		t.Fatalf("empty edit: %v", err)
+	}
+	if got, err := f.repo.Get(ctx, f.recruiter, id); err != nil || got.SalaryCurrency != domain.CurrencyVND || *got.SalaryMin != 1000 {
+		t.Fatalf("salary after an empty edit = %v %s, %v", got.SalaryMin, got.SalaryCurrency, err)
 	}
 }
 
@@ -392,7 +400,7 @@ func TestUpdateGuards(t *testing.T) {
 func TestCreateReturnsStoredPosting(t *testing.T) {
 	ctx, f := newFixture(t)
 	record, err := f.repo.Create(ctx, f.recruiter, domain.NewPosting{ContentPath: f.grant(t, ctx, f.recruiter), CreateInput: domain.CreateInput{
-		Title: "Returned", SeniorityLevel: domain.Junior, RequiredAvatarID: f.avatar, RequiredVoiceID: f.voice,
+		Title: "Returned", SeniorityLevel: domain.Junior, SalaryCurrency: domain.CurrencyVND, RequiredAvatarID: f.avatar, RequiredVoiceID: f.voice,
 		Requirements: []domain.PostingRequirement{{Name: "Go", Target: "tool", Type: domain.Required}},
 	}})
 	if err != nil {
@@ -400,7 +408,8 @@ func TestCreateReturnsStoredPosting(t *testing.T) {
 	}
 	f.seed.track(record.ID)
 	if record.Status != domain.StatusPending || record.CreatedAt.IsZero() || record.RequiredAvatar.Name == nil ||
-		*record.RequiredAvatar.Name != "Ava" || record.RequiredVoice.Name == nil {
+		*record.RequiredAvatar.Name != "Ava" || record.RequiredVoice.Name == nil ||
+		record.SalaryCurrency != domain.CurrencyVND || record.RejectRuleIDs == nil {
 		t.Fatalf("record = %+v", record.JobPosting)
 	}
 }
@@ -456,7 +465,7 @@ func TestVoiceSelectionWaitsForAdminDeactivation(t *testing.T) {
 	}{
 		{"create", forCreate, func() error {
 			record, err := f.repo.Create(ctx, f.recruiter, domain.NewPosting{ContentPath: f.grant(t, ctx, f.recruiter), CreateInput: domain.CreateInput{
-				Title: "Raced", SeniorityLevel: domain.Mid, RequiredAvatarID: f.avatar, RequiredVoiceID: forCreate,
+				Title: "Raced", SeniorityLevel: domain.Mid, SalaryCurrency: domain.CurrencyUSD, RequiredAvatarID: f.avatar, RequiredVoiceID: forCreate,
 				Requirements: []domain.PostingRequirement{{Name: "Go", Target: "tool", Type: domain.Required}},
 			}})
 			if err == nil {
@@ -565,15 +574,15 @@ func TestRejectedPostingCorrectionAndResubmit(t *testing.T) {
 	}
 
 	// Only the owner can resubmit.
-	if err := f.repo.Resubmit(ctx, other, id); codeOf(err) != apperror.CodeJobPostingNotFound {
+	if err := f.repo.Resubmit(ctx, other, id, postingpolicy.Version()); codeOf(err) != apperror.CodeJobPostingNotFound {
 		t.Fatalf("other recruiter: %v", err)
 	}
-	if err := f.repo.Resubmit(ctx, f.recruiter, id); codeOf(err) != apperror.CodeQuestionBankNotReady {
+	if err := f.repo.Resubmit(ctx, f.recruiter, id, postingpolicy.Version()); codeOf(err) != apperror.CodeQuestionBankNotReady {
 		t.Fatalf("empty resubmit: %v", err)
 	}
 	question()
 	for call := 1; call <= 2; call++ {
-		if err := f.repo.Resubmit(ctx, f.recruiter, id); err != nil {
+		if err := f.repo.Resubmit(ctx, f.recruiter, id, postingpolicy.Version()); err != nil {
 			t.Fatalf("resubmit call %d: %v", call, err)
 		}
 		if got := get(); got.Status != domain.StatusPending || got.RejectReason != nil {
@@ -592,14 +601,62 @@ func TestRejectedPostingCorrectionAndResubmit(t *testing.T) {
 	}
 }
 
+// The Recruiter can keep the questions of a rejected posting through an edit of what they were written from.
+func TestRejectedPostingEditKeepsTheQuestionsTheRecruiterWants(t *testing.T) {
+	ctx, f := newFixture(t)
+	id, foreign := f.create(t, ctx, "Keeps its questions"), f.create(t, ctx, "Another posting")
+	for _, posting := range []uuid.UUID{id, foreign} {
+		f.seed.exec(`UPDATE public.job_postings SET status = 'rejected', reject_reason = 'Too vague' WHERE id = $1`, posting)
+		f.seed.exec(`INSERT INTO public.core_questions (jd_id, content, rubric_id, expected_answer)
+			SELECT jd_id, 'Question ' || n, $2, 'Key points.' FROM public.job_postings, generate_series(1, 3) n WHERE id = $1`, posting, f.rubric)
+	}
+	questions, err := f.repo.Questions(ctx, f.recruiter, id)
+	if err != nil || len(questions) != 3 || questions[0].Content == "" {
+		t.Fatalf("questions = %+v, %v", questions, err)
+	}
+	if others, err := f.repo.Questions(ctx, f.seed.user("recruiter"), id); err != nil || len(others) != 0 {
+		t.Fatalf("another recruiter reads %+v, %v", others, err)
+	}
+	theirs, err := f.repo.Questions(ctx, f.recruiter, foreign)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	level := func(name string) domain.StringChange { return domain.StringChange{Present: true, Value: &name} }
+	if err := f.repo.Update(ctx, f.recruiter, id, domain.Edit{SeniorityLevel: level("senior"), KeepQuestions: true}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := f.repo.Get(ctx, f.recruiter, id); err != nil || got.SeniorityLevel != domain.Senior || got.CoreQuestionCount != 3 {
+		t.Fatalf("after keeping all: %s, %d questions, %v", got.SeniorityLevel, got.CoreQuestionCount, err)
+	}
+	document := &domain.NewDocument{ContentPath: f.grant(t, ctx, f.recruiter), RawText: "Corrected JD text"}
+	removed := []uuid.UUID{questions[0].ID, theirs[0].ID}
+	if err := f.repo.Update(ctx, f.recruiter, id, domain.Edit{KeepQuestions: true, RemoveQuestionIDs: removed}, document); err != nil {
+		t.Fatal(err)
+	}
+	left, err := f.repo.Questions(ctx, f.recruiter, id)
+	if err != nil || len(left) != 2 || left[0].ID == questions[0].ID || left[1].ID == questions[0].ID {
+		t.Fatalf("after dropping one: %+v, %v", left, err)
+	}
+	if theirs, err = f.repo.Questions(ctx, f.recruiter, foreign); err != nil || len(theirs) != 3 {
+		t.Fatalf("a question of another posting was dropped: %+v, %v", theirs, err)
+	}
+
+	// While pending the bank stays locked, whatever the edit asks for.
+	f.seed.exec(`UPDATE public.job_postings SET status = 'pending', reject_reason = NULL WHERE id = $1`, id)
+	if err := f.repo.Update(ctx, f.recruiter, id, domain.Edit{SeniorityLevel: level("lead"), KeepQuestions: true}, nil); !errors.Is(err, domain.ErrRequirementsLocked) {
+		t.Fatalf("pending posting: %v", err)
+	}
+}
+
 func TestResubmitOnlyFromRejected(t *testing.T) {
 	ctx, f := newFixture(t)
 	id := f.create(t, ctx, "Open")
 	f.seed.exec(`UPDATE public.job_postings SET status = 'open' WHERE id = $1`, id)
-	if err := f.repo.Resubmit(ctx, f.recruiter, id); codeOf(err) != apperror.CodeJobPostingNotEditable {
+	if err := f.repo.Resubmit(ctx, f.recruiter, id, postingpolicy.Version()); codeOf(err) != apperror.CodeJobPostingNotEditable {
 		t.Fatalf("open posting: %v", err)
 	}
-	if err := f.repo.Resubmit(ctx, f.recruiter, uuid.New()); codeOf(err) != apperror.CodeJobPostingNotFound {
+	if err := f.repo.Resubmit(ctx, f.recruiter, uuid.New(), postingpolicy.Version()); codeOf(err) != apperror.CodeJobPostingNotFound {
 		t.Fatalf("missing posting: %v", err)
 	}
 }
@@ -626,7 +683,7 @@ func TestCustomSeniorityLevel(t *testing.T) {
 	otherAvatar := f.seed.avatar(other)
 	create := func(owner, avatar uuid.UUID) (domain.Record, error) {
 		return f.repo.Create(ctx, owner, domain.NewPosting{ContentPath: f.grant(t, ctx, owner), CreateInput: domain.CreateInput{
-			Title: "Custom level", SeniorityLevel: domain.Level(name), RequiredAvatarID: avatar, RequiredVoiceID: f.voice,
+			Title: "Custom level", SeniorityLevel: domain.Level(name), SalaryCurrency: domain.CurrencyUSD, RequiredAvatarID: avatar, RequiredVoiceID: f.voice,
 			Requirements: []domain.PostingRequirement{{Name: "Go", Target: "tool", Type: domain.Required}},
 		}})
 	}
@@ -643,7 +700,7 @@ func TestCustomSeniorityLevel(t *testing.T) {
 	}
 	// And the built-in levels still resolve for everyone.
 	if built, err := f.repo.Create(ctx, other, domain.NewPosting{ContentPath: f.grant(t, ctx, other), CreateInput: domain.CreateInput{
-		Title: "Built-in", SeniorityLevel: domain.Senior, RequiredAvatarID: otherAvatar, RequiredVoiceID: f.voice,
+		Title: "Built-in", SeniorityLevel: domain.Senior, SalaryCurrency: domain.CurrencyUSD, RequiredAvatarID: otherAvatar, RequiredVoiceID: f.voice,
 		Requirements: []domain.PostingRequirement{{Name: "Go", Target: "tool", Type: domain.Required}},
 	}}); err != nil {
 		t.Errorf("built-in level broke: %v", err)

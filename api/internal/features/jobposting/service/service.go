@@ -13,6 +13,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
+	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
@@ -33,8 +34,10 @@ type Repository interface {
 	Quota(ctx context.Context, recruiterID uuid.UUID) (domain.Quota, error)
 	Get(ctx context.Context, recruiterID, id uuid.UUID) (domain.Record, error)
 	Update(ctx context.Context, recruiterID, id uuid.UUID, patch domain.Edit, document *domain.NewDocument) error
-	Submit(ctx context.Context, recruiterID, id uuid.UUID) error
-	Resubmit(ctx context.Context, recruiterID, id uuid.UUID) error
+	// Submit and Resubmit refuse a policyVersion that is not the current Job Posting Policy, and store it with
+	// the submission.
+	Submit(ctx context.Context, recruiterID, id uuid.UUID, policyVersion string) error
+	Resubmit(ctx context.Context, recruiterID, id uuid.UUID, policyVersion string) error
 	Withdraw(ctx context.Context, recruiterID, id uuid.UUID) error
 }
 
@@ -71,6 +74,7 @@ type Service struct {
 	documents  DocumentStore
 	parser     PDFParser
 	inputs     InputChecker
+	questions  QuestionComparer
 	cache      cache.Store
 	uploads    uploadgrant.Uploads
 }
@@ -78,8 +82,8 @@ type Service struct {
 // SetCache installs the optional cache store; nil disables caching.
 func (s *Service) SetCache(c cache.Store) { s.cache = c }
 
-// SetInputChecker turns on the plausibility warnings of a save. Without one, or with nil, a save carries no
-// warnings.
+// SetInputChecker turns on the plausibility warnings of a save. Without one, or with nil, a save warns only
+// about contact details.
 func (s *Service) SetInputChecker(checker InputChecker) { s.inputs = checker }
 
 func New(repository Repository, documents DocumentStore, parser PDFParser) (*Service, error) {
@@ -164,7 +168,7 @@ func (s *Service) UploadDocument(ctx context.Context, recruiterID uuid.UUID, rol
 	if err := s.repository.RecordUpload(ctx, recruiterID, id); err != nil {
 		return domain.Document{}, err
 	}
-	return domain.Document{DocumentID: key, RawText: text}, nil
+	return domain.Document{DocumentID: key, RawText: text, ContactDetails: contactDetails(text)}, nil
 }
 
 // Create reads the uploaded PDF again on the server, so the stored text always comes from the PDF
@@ -195,7 +199,11 @@ func (s *Service) Create(ctx context.Context, recruiterID uuid.UUID, role string
 	if err != nil {
 		return domain.JobPosting{}, err
 	}
-	posting.InputWarnings = s.inputWarnings(ctx, posting, requirementNames(posting.Requirements))
+	var names []string
+	if !input.RequirementsChecked {
+		names = requirementNames(posting.Requirements)
+	}
+	posting.InputWarnings = s.inputWarnings(ctx, posting, names, true)
 	logger.FromContext(ctx).Info("job posting created", logger.Op("jobposting.create"),
 		zap.String("posting_id", posting.ID.String()), zap.String("user_id", recruiterID.String()),
 		zap.String("status", string(posting.Status)), zap.Int("count", len(posting.Requirements)))
@@ -263,11 +271,12 @@ func (s *Service) Update(ctx context.Context, recruiterID uuid.UUID, role string
 		return domain.JobPosting{}, err
 	}
 	var document *domain.NewDocument
-	// The saved posting is read once, before the write: its PDF decides whether the text changes, and its
-	// requirements tell which names are new, so only those are checked for plausibility.
+	// The saved posting is read once, before the write: its PDF decides whether the text changes, its
+	// requirements tell which names are new, so only those are checked for plausibility, and its location
+	// tells whether the contact check has something new to read.
 	var current domain.Record
-	checkNames := s.inputs != nil && patch.Requirements.Present
-	if checkNames || patch.DocumentID.Present {
+	checkNames := s.inputs != nil && patch.Requirements.Present && !patch.RequirementsChecked
+	if checkNames || patch.DocumentID.Present || patch.Location.Present {
 		if current, err = s.repository.Get(ctx, recruiterID, id); err != nil {
 			return domain.JobPosting{}, err
 		}
@@ -300,19 +309,23 @@ func (s *Service) Update(ctx context.Context, recruiterID uuid.UUID, role string
 	if err != nil {
 		return domain.JobPosting{}, err
 	}
+	var newNames []string
 	if checkNames {
-		posting.InputWarnings = s.inputWarnings(ctx, posting, newRequirementNames(current.Requirements, *patch.Requirements.Value))
+		newNames = newRequirementNames(current.Requirements, *patch.Requirements.Value)
 	}
+	moved := patch.Location.Present && deref(patch.Location.Value) != deref(current.Location)
+	posting.InputWarnings = s.inputWarnings(ctx, posting, newNames, document != nil || moved)
 	return posting, nil
 }
 
-// Submit sends the Recruiter's prepared posting for Admin review. Saving an edit or generating the
-// question bank never does this on its own. Repeating it is safe.
-func (s *Service) Submit(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error) {
+// Submit sends the Recruiter's prepared posting for Admin review. policyVersion is the Job Posting Policy
+// version the Recruiter accepted; the repository refuses any other than the current one. Saving an edit or
+// generating the question bank never submits on its own. Repeating it is safe.
+func (s *Service) Submit(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID, policyVersion string) (domain.JobPosting, error) {
 	if err := requireRecruiter(role); err != nil {
 		return domain.JobPosting{}, err
 	}
-	changed, err := s.submitReporting(ctx, recruiterID, id, false)
+	changed, err := s.submitReporting(ctx, recruiterID, id, policyVersion, false)
 	if err != nil {
 		return domain.JobPosting{}, err
 	}
@@ -338,13 +351,14 @@ func logSubmitted(ctx context.Context, op, message string, recruiterID, id uuid.
 		zap.String("to_status", string(domain.StatusPending)))
 }
 
-// Resubmit sends the Recruiter's rejected posting back for Admin review, clearing the old
-// rejection reason. Saving an edit never does this on its own. Repeating it is safe.
-func (s *Service) Resubmit(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID) (domain.JobPosting, error) {
+// Resubmit sends the Recruiter's rejected posting back for Admin review, clearing the old rejection
+// reason and the rules it cites. Like Submit it needs the current policy version. Saving an edit never does
+// this on its own. Repeating it is safe.
+func (s *Service) Resubmit(ctx context.Context, recruiterID uuid.UUID, role string, id uuid.UUID, policyVersion string) (domain.JobPosting, error) {
 	if err := requireRecruiter(role); err != nil {
 		return domain.JobPosting{}, err
 	}
-	changed, err := s.submitReporting(ctx, recruiterID, id, true)
+	changed, err := s.submitReporting(ctx, recruiterID, id, policyVersion, true)
 	if err != nil {
 		return domain.JobPosting{}, err
 	}
@@ -491,18 +505,35 @@ func storageError(err error) error {
 	return apperror.Wrap(apperror.CodeInternal, "job posting file storage failed", err)
 }
 
-// inputWarnings asks the plausibility check about names and returns what it found, or nil. The check is
-// fail-open and bounded by its own timeout; it runs after the save, so a refused or failed save never pays
-// for it, and its result is never stored.
-func (s *Service) inputWarnings(ctx context.Context, posting domain.JobPosting, names []string) *domain.InputWarnings {
-	if s.inputs == nil || len(names) == 0 {
+// inputWarnings returns the remarks about a save, or nil when there are none. It runs after the save, so a
+// refused or failed save never pays for it, and its result is never stored. The plausibility check gets names;
+// it is fail-open and bounded by its own timeout. The contact check reads the location and the JD text when
+// checkContact is set; it is local code, so it runs whether or not the AI check can.
+func (s *Service) inputWarnings(ctx context.Context, posting domain.JobPosting, names []string, checkContact bool) *domain.InputWarnings {
+	warnings := domain.InputWarnings{UnrecognizedRequirements: []string{}, ContactDetails: []string{}}
+	if s.inputs != nil && len(names) > 0 {
+		warnings.UnrecognizedRequirements = append(warnings.UnrecognizedRequirements,
+			s.inputs.Unrecognized(ctx, posting.Title, string(posting.SeniorityLevel), names)...)
+	}
+	if checkContact {
+		warnings.ContactDetails = contactDetails(deref(posting.Location) + "\n" + posting.RawText)
+	}
+	if len(warnings.UnrecognizedRequirements)+len(warnings.ContactDetails) == 0 {
 		return nil
 	}
-	flagged := s.inputs.Unrecognized(ctx, posting.Title, string(posting.SeniorityLevel), names)
-	if len(flagged) == 0 {
-		return nil
+	return &warnings
+}
+
+// contactDetails lists what looks like contact details in text; never nil, so JSON shows [].
+func contactDetails(text string) []string {
+	return append([]string{}, textsafe.FindContactDetails(text, domain.MaxContactDetails)...)
+}
+
+func deref(value *string) string {
+	if value == nil {
+		return ""
 	}
-	return &domain.InputWarnings{UnrecognizedRequirements: flagged}
+	return *value
 }
 
 func requirementNames(rows []domain.PostingRequirement) []string {

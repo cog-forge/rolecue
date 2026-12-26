@@ -3,27 +3,22 @@
 import { useTranslations } from "next-intl";
 import { usePriceCopyValues } from "@/lib/pricing/use-public-prices";
 
-type ArticleId =
-  | "practice"
-  | "recruitment"
-  | "avatar"
-  | "information"
-  | "practiceData"
-  | "recruitmentData"
-  | "access"
-  | "account"
-  | "coins"
-  | "sessions"
-  | "responsibility";
+const articleIds = [
+  "practice",
+  "recruitment",
+  "avatar",
+  "bank",
+  "market",
+] as const;
 
-// The numbered articles of the Pricing, Privacy and Terms pages. A client component because the coin prices in
-// their copy are read live from the API instead of being typed into the translations.
-export function InformationArticles({ ids }: { ids: readonly ArticleId[] }) {
+// The numbered articles of the Pricing page. A client component because the coin prices in their copy are read
+// live from the API instead of being typed into the translations.
+export function PricingArticles() {
   const t = useTranslations("public.pages");
   const values = usePriceCopyValues();
   return (
     <>
-      {ids.map((id, i) => (
+      {articleIds.map((id, i) => (
         <article
           key={id}
           className="grid gap-3 border-t border-(--rolecue-border) py-7 sm:grid-cols-[3rem_1fr] sm:gap-5"

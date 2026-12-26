@@ -31,6 +31,16 @@
     "send": "Gửi yêu cầu",
     "saving": "Đang lưu…"
   },
+  "places": {
+    "remote": "Làm việc từ xa",
+    "other": "Khác",
+    "choose": "Chọn tỉnh, thành phố",
+    "search": "Tìm tỉnh, thành phố…",
+    "noMatch": "Không có nơi nào khớp.",
+    "includes": "gồm {places}",
+    "otherLabel": "Tên nơi làm việc",
+    "otherPlaceholder": "VD: Singapore"
+  },
   "locations": {
     "label": "Địa điểm gợi ý",
     "loading": "Đang tìm địa điểm…",
@@ -75,6 +85,13 @@
     "contract": "Hợp đồng",
     "internship": "Thực tập",
     "freelance": "Làm việc tự do"
+  },
+  "seniorityLevels": {
+    "intern": "Thực tập sinh",
+    "junior": "Junior",
+    "mid": "Middle",
+    "senior": "Senior",
+    "lead": "Trưởng nhóm"
   },
   "labels": {
     "all": "Tất cả",
@@ -272,6 +289,7 @@
       "checkingAccount": "Đang kiểm tra tài khoản…",
       "noAccess": "Bạn không có quyền truy cập trang này.",
       "checkFailed": "Không thể kiểm tra phiên đăng nhập. Vui lòng thử lại.",
+      "reconnecting": "Hiện chưa kết nối được với RoleCue. Trang sẽ tự mở lại khi có kết nối.",
       "retry": "Thử lại",
       "openingWorkspace": "Đang mở không gian làm việc của bạn…",
       "signedInTitle": "Đăng nhập thành công",
@@ -400,6 +418,25 @@
     "exceeds": "Mỗi buổi phỏng vấn hỏi {limit} câu; bộ này cần {min} câu để phủ hết.",
     "blockedRecruiter": "Hãy phủ đủ mảng đánh giá để gửi duyệt.",
     "blockedAdmin": "Bộ câu hỏi phỏng vấn chưa phủ hết các mảng đánh giá."
+  },
+  "postingPolicy": {
+    "severity": {
+      "block": "Chặn",
+      "must_fix": "Phải sửa",
+      "advice": "Nhắc"
+    }
+  },
+  "avatarViewer": {
+    "expired": "Liên kết xem trước đã hết hạn. Hãy thử lại để lấy liên kết mới.",
+    "network": "Không tải được avatar này. Hãy kiểm tra kết nối mạng rồi thử lại.",
+    "invalid": "Không hiển thị được tệp avatar này.",
+    "unsupported": "Thiết bị hoặc trình duyệt này không xem trước 3D được.",
+    "stopped": "Thiết bị này đã dừng hiển thị 3D.",
+    "startup": "Không mở được bản xem trước 3D trên thiết bị này.",
+    "loading": "Đang tải bản xem trước 3D…",
+    "retry": "Thử lại",
+    "reset": "Đặt lại góc nhìn",
+    "preparingInterviewer": "Đang chuẩn bị người phỏng vấn…"
   },
   "toast": {
     "done": "Xong rồi, bạn làm tiếp nhé!",

@@ -1,4 +1,5 @@
 "use client";
+import { usePlaceName } from "@/features/locations/places";
 import { ErrorState } from "@/components/ui/error-state";
 import { EmptyState } from "@/components/ui/empty-state";
 
@@ -333,6 +334,7 @@ function PostingFilter({
 }) {
   const t = useTranslations("recruiter.applications");
   const tStatus = useTranslations("recruiter.postings.status");
+  const placeName = usePlaceName();
   const user = useSessionUser();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -547,7 +549,7 @@ function PostingFilter({
                                   </span>
                                   {posting.location && (
                                     <span className="block truncate text-xs text-muted-foreground">
-                                      {posting.location}
+                                      {placeName(posting.location)}
                                     </span>
                                   )}
                                 </span>
