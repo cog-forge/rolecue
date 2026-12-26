@@ -206,12 +206,12 @@
     },
     "nav": {
       "groups": {
-        "practice": "Interview practice",
+        "practice": "Interview Practice",
         "career": "Jobs",
         "avatar": "Avatars",
         "recruitment": "Recruitment",
-        "governance": "Governance & moderation",
-        "operations": "Interview operations",
+        "governance": "Governance & Moderation",
+        "operations": "Interview Operations",
         "finance": "Finance",
         "questionBank": "Question Bank"
       },

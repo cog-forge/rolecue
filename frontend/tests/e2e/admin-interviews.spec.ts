@@ -184,13 +184,13 @@ test("admin sidebar lists only the confirmed Admin screens", async ({
     name: "Administrator navigation",
   });
   await expect(
-    nav.getByRole("button", { name: "Interview operations" }),
+    nav.getByRole("button", { name: "Interview Operations" }),
   ).toHaveAttribute("aria-expanded", "true");
   await expect(
     nav.getByRole("link", { name: "Interview Sessions", exact: true }),
   ).toHaveAttribute("aria-current", "page");
 
-  for (const name of ["Governance & moderation", "Finance"]) {
+  for (const name of ["Governance & Moderation", "Finance"]) {
     const group = nav.getByRole("button", { name, exact: true });
     await expect(group).toHaveAttribute("aria-expanded", "true");
   }
