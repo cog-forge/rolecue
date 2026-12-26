@@ -534,7 +534,7 @@ socket or ran out of time (§3.1, §3.2). `end_reason` is `completed`, `left`, `
 | `AUDIO_TOO_LARGE` | yes | no | The answer exceeds the audio limits (§6). |
 | `AUDIO_CHUNK_ORDER` | yes | no | A chunk out of order, or a first chunk without `mime_type`. The partial answer is discarded. |
 | `STT_NO_SPEECH` | yes | no | The transcript is empty. The state returns to `listening`; ask the Candidate to answer again. |
-| `STT_FAILED` | yes | no | Speech-to-text failed or timed out. The state returns to `listening` (Integrations §3.2). |
+| `STT_FAILED` | yes | no | Speech-to-text failed or timed out. A busy provider was already asked up to three times with the same recording. The state returns to `listening` (Integrations §3.2). |
 | `ANSWER_TOO_LONG` | yes | no | The transcriber reports a recording, or a draft with its appended part, longer than 3 minutes (plus 5 s grace). The state returns to `listening`; ask for a shorter answer. |
 | `VALIDATION_ERROR` | yes | no | The answer text is empty or longer than 8000 characters. |
 | `APPLICATION_NOT_ELIGIBLE` | no | yes | Recruitment window closed (24-hour deadline) or the Application was decided. Close `4003`. |
@@ -673,7 +673,7 @@ which browsers answer automatically.
 | Interviewer audio | 3 MiB decoded | Over that, the turn is sent as text (`audio_status: unavailable`). |
 | Keepalive | ping every 25 s; closed after 60 s without any frame | Detects dead peers (laptop sleep, network loss) without app-level timers. |
 | Write timeout | 10 s per message | A stalled client cannot block the engine. |
-| STT timeout | `INTERVIEW_STT_TIMEOUT` (30 s) | Bounds `processing`. |
+| STT timeout | `INTERVIEW_STT_TIMEOUT` (30 s) | Bounds `processing`, retries included. |
 | Protocol errors | 8 per connection | Then close `4000`. |
 | Stream memory | 30 min after the last socket closes | Keeps `seq` and remembered ids for reconnects. |
 
