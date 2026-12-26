@@ -37,7 +37,7 @@ export function slotEntrance(index: number) {
 }
 
 const cardClass =
-  "group relative flex min-w-0 flex-col overflow-hidden rounded-2xl transition-[translate,border-color] duration-(--duration-fast) ease-(--ease-smooth-out) motion-reduce:transition-none";
+  "group relative flex min-w-0 flex-col overflow-hidden rounded-2xl transition-[translate,border-color,box-shadow] duration-(--duration-fast) ease-(--ease-smooth-out) motion-reduce:transition-none";
 
 export function AvatarSlotCard({
   avatar,
@@ -111,7 +111,7 @@ export function AvatarSlotCard({
       ref={card}
       className={cn(
         cardClass,
-        "border bg-card hover:-translate-y-0.5 hover:border-foreground/25 motion-reduce:hover:translate-y-0",
+        "border bg-card shadow-card hover:-translate-y-0.5 hover:border-foreground/25 motion-reduce:hover:translate-y-0",
         entrance.className,
       )}
       style={entrance.style}
