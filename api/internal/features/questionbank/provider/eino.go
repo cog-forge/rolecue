@@ -236,7 +236,7 @@ func (g *EinoGenerator) GenerateBatch(ctx context.Context, in domain.GenerationI
 	if !strings.HasPrefix(strings.TrimSpace(content), "{") {
 		return domain.GenerationCandidate{}, invalidOutput(fmt.Errorf("expected JSON object"))
 	}
-	candidate, err := decodeCandidate(content, in.Grading, len(in.Topics) > 0)
+	candidate, err := decodeCandidate(content, in.Grading, idsOf(in))
 	if err != nil {
 		return domain.GenerationCandidate{}, invalidOutput(err)
 	}
@@ -255,8 +255,9 @@ type rawGradedQuestion struct {
 }
 
 // decodeCandidate parses the model's single JSON object. Question-only mode expects strings; grading mode
-// expects objects. Unknown fields and trailing data are refused.
-func decodeCandidate(content string, grading, topics bool) (domain.GenerationCandidate, error) {
+// expects objects. Unknown fields and trailing data are refused. A malformed question of a Roadmap batch is left
+// out and counted, because the caller asks again for what is missing; anywhere else it fails the reply.
+func decodeCandidate(content string, grading bool, ids promptIDs) (domain.GenerationCandidate, error) {
 	var envelope struct {
 		Questions []json.RawMessage `json:"questions"`
 	}
@@ -276,6 +277,7 @@ func decodeCandidate(content string, grading, topics bool) (domain.GenerationCan
 		return domain.GenerationCandidate{}, nil
 	}
 	candidate := domain.GenerationCandidate{Questions: make([]domain.GeneratedQuestion, 0, len(envelope.Questions))}
+	var firstBad error
 	for index, element := range envelope.Questions {
 		if !grading {
 			var text string
@@ -285,16 +287,27 @@ func decodeCandidate(content string, grading, topics bool) (domain.GenerationCan
 			candidate.Questions = append(candidate.Questions, domain.GeneratedQuestion{Content: text})
 			continue
 		}
-		question, err := decodeGradedQuestion(element, topics)
+		question, err := decodeGradedQuestion(element, ids)
 		if err != nil {
-			return domain.GenerationCandidate{}, fmt.Errorf("question %d: %w", index+1, err)
+			err = fmt.Errorf("question %d: %w", index+1, err)
+			if ids.topics == nil {
+				return domain.GenerationCandidate{}, err
+			}
+			if firstBad == nil {
+				firstBad = err
+			}
+			candidate.Unusable++
+			continue
 		}
 		candidate.Questions = append(candidate.Questions, question)
+	}
+	if len(candidate.Questions) == 0 && firstBad != nil {
+		return domain.GenerationCandidate{}, firstBad
 	}
 	return candidate, nil
 }
 
-func decodeGradedQuestion(element json.RawMessage, topics bool) (domain.GeneratedQuestion, error) {
+func decodeGradedQuestion(element json.RawMessage, ids promptIDs) (domain.GeneratedQuestion, error) {
 	var raw rawGradedQuestion
 	decoder := json.NewDecoder(bytes.NewReader(element))
 	decoder.DisallowUnknownFields()
@@ -309,8 +322,8 @@ func decodeGradedQuestion(element json.RawMessage, topics bool) (domain.Generate
 		out.Difficulty = domain.DifficultyOrMedium(*raw.Difficulty)
 	}
 	switch {
-	case topics:
-		id, err := decodeTopicID(raw.TopicID)
+	case ids.topics != nil:
+		id, err := decodeTopicID(raw.TopicID, ids.topics)
 		if err != nil {
 			return domain.GeneratedQuestion{}, err
 		}
@@ -325,9 +338,9 @@ func decodeGradedQuestion(element json.RawMessage, topics bool) (domain.Generate
 	if err := json.Unmarshal(raw.RubricID, &text); err != nil {
 		return domain.GeneratedQuestion{}, fmt.Errorf("rubric_id is not a string or null: %w", err)
 	}
-	id, err := uuid.Parse(strings.TrimSpace(text))
-	if err != nil {
-		return domain.GeneratedQuestion{}, errors.New("rubric_id is not a UUID")
+	id, ok := ids.rubrics[strings.TrimSpace(text)]
+	if !ok {
+		return domain.GeneratedQuestion{}, errors.New("rubric_id is not in the catalog")
 	}
 	out.RubricID = &id
 	return out, nil
@@ -337,9 +350,8 @@ func invalidOutput(cause error) error {
 	return apperror.Wrap(apperror.CodeInvalidQuestionGenerationOutput, "Question generation did not produce usable questions.", cause)
 }
 
-// decodeTopicID reads the topic id of a Roadmap question: a UUID string, never null or missing. Whether it is
-// one of the allowed topics is the service's check.
-func decodeTopicID(raw json.RawMessage) (uuid.UUID, error) {
+// decodeTopicID reads the topic id of a Roadmap question: one of the ids the prompt offered, never null or missing.
+func decodeTopicID(raw json.RawMessage, topics map[string]uuid.UUID) (uuid.UUID, error) {
 	if raw == nil {
 		return uuid.Nil, errors.New("topic_id is required")
 	}
@@ -347,9 +359,9 @@ func decodeTopicID(raw json.RawMessage) (uuid.UUID, error) {
 	if err := json.Unmarshal(raw, &text); err != nil {
 		return uuid.Nil, fmt.Errorf("topic_id is not a string: %w", err)
 	}
-	id, err := uuid.Parse(strings.TrimSpace(text))
-	if err != nil {
-		return uuid.Nil, errors.New("topic_id is not a UUID")
+	id, ok := topics[strings.TrimSpace(text)]
+	if !ok {
+		return uuid.Nil, errors.New("topic_id is not one of the topics asked for")
 	}
 	return id, nil
 }
