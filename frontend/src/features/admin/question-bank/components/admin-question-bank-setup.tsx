@@ -22,10 +22,7 @@ import {
 export function AdminQuestionBankSetup() {
   const t = useTranslations("qbank.admin");
   return (
-    <section
-      className="mx-auto w-full max-w-6xl min-w-0 space-y-6"
-      aria-label={t("setupTitle")}
-    >
+    <section className="w-full min-w-0 space-y-6" aria-label={t("setupTitle")}>
       <PageHeader title={t("setupTitle")} description={t("setupDescription")} />
       <MotionStagger className="space-y-6">
         <MotionStaggerItem>

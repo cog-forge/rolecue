@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { LoaderCircle, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { HexColorInput, HexColorPicker } from "react-colorful";
 import { Button } from "@/components/ui/button";
@@ -50,10 +50,13 @@ function GradeColourCard({ userId }: { userId: string }) {
     <section
       id="grade-colours"
       aria-labelledby="grade-colours-title"
-      className="scroll-mt-24 space-y-4 rounded-xl border bg-card p-5 shadow-sm sm:p-6"
+      className="scroll-mt-24 space-y-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5 sm:p-6"
     >
       <div className="space-y-1">
-        <h2 id="grade-colours-title" className="text-lg font-semibold">
+        <h2
+          id="grade-colours-title"
+          className="text-xl leading-tight font-bold"
+        >
           {t("title")}
         </h2>
         <p className="text-sm text-muted-foreground">{t("description")}</p>
@@ -157,7 +160,7 @@ function GradeBandEditor({
           return (
             <li
               key={i}
-              className="flex flex-wrap items-center gap-2 rounded-lg border bg-background p-2"
+              className="flex flex-wrap items-center gap-2 rounded-xl bg-muted p-2"
             >
               <span className="w-24 text-sm text-muted-foreground tabular-nums">
                 {i === 0
@@ -207,7 +210,7 @@ function GradeBandEditor({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-9 cursor-pointer gap-1.5 border-rose-500/40 bg-rose-500/10 font-semibold text-rose-700 hover:bg-rose-600 hover:text-white disabled:cursor-not-allowed dark:text-rose-300"
+                className="h-9 cursor-pointer gap-1.5 border-tone-rose/25 bg-tone-rose-soft font-semibold text-tone-rose hover:bg-tone-rose hover:text-background disabled:cursor-not-allowed"
                 disabled={bands.length === 1 || busy}
                 aria-label={t("removeAria", { n })}
                 onClick={() =>
@@ -238,7 +241,7 @@ function GradeBandEditor({
         <Button
           type="button"
           variant="outline"
-          className="cursor-pointer gap-1.5 border-brand-primary/60 bg-brand-primary/10 font-semibold text-brand-primary-ink"
+          className="cursor-pointer gap-1.5 border-transparent bg-brand-secondary font-semibold text-brand-secondary-foreground"
           disabled={!added || bands.length >= MAX_GRADE_BANDS || busy}
           onClick={() => added && setBands(added)}
         >
@@ -292,7 +295,7 @@ function ColourPicker({
           type="button"
           aria-label={label}
           disabled={disabled}
-          className="flex h-9 w-32 cursor-pointer items-center gap-2 rounded-md border bg-background px-2 shadow-xs hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed"
+          className="flex h-9 w-32 cursor-pointer items-center gap-2 rounded-md border bg-card px-2 shadow-xs hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed"
         >
           <span
             aria-hidden
@@ -313,7 +316,7 @@ function ColourPicker({
           color={value}
           onChange={(color) => onChange(color.toLowerCase())}
           aria-label={label}
-          className="h-8 w-full rounded-md border bg-background px-2 font-mono text-sm uppercase focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="h-8 w-full rounded-md border bg-card px-2 font-mono text-sm uppercase focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         />
       </PopoverContent>
     </Popover>

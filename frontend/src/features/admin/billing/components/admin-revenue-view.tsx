@@ -6,7 +6,6 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { InfoTip } from "@/components/ui/info-tip";
 import {
   Select,
   SelectContent,
@@ -36,6 +35,7 @@ import { RevenueKpis } from "./revenue-kpis";
 import { RevenueMix } from "./revenue-mix";
 import { RevenueTrendChart } from "./revenue-trend-chart";
 import { TimeWindowFilter, useTimeWindow } from "./time-window-filter";
+import { PageHeader } from "@/components/layout/page-header";
 
 const compareOptions: readonly RevenueCompare[] = [
   "previous_year",
@@ -197,74 +197,71 @@ export function AdminRevenueView() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-4 rounded-xl border bg-card p-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="min-w-0 space-y-1.5">
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-              {t("title")}
-            </h1>
-            <InfoTip label={t("title")}>{t("subtitle")}</InfoTip>
-          </div>
-          {report ? (
-            <p className="text-sm text-muted-foreground">
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle")}
+        meta={
+          report ? (
+            <p>
               {finding(report, range, comparisonRange, locale, t, compareT)}
             </p>
           ) : reportQuery.isError ? null : (
             <Skeleton className="h-5 w-80 max-w-full" />
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 items-center gap-2 sm:flex sm:flex-wrap">
-          <TimeWindowFilter
-            value={timeWindow.draft}
-            onChange={timeWindow.change}
-            error={timeWindow.error}
-            presets={revenuePresets}
-          />
-          <Select
-            value={compare}
-            onValueChange={(value) =>
-              setCompare(
-                revenueCompareSchema.catch("previous_year").parse(value),
-              )
-            }
-          >
-            <SelectTrigger
-              className="h-9 w-full text-xs sm:w-[190px]"
-              aria-label={t("compareLabel")}
+          )
+        }
+        actions={
+          <div className="grid grid-cols-1 items-center gap-2 sm:flex sm:flex-wrap">
+            <TimeWindowFilter
+              value={timeWindow.draft}
+              onChange={timeWindow.change}
+              error={timeWindow.error}
+              presets={revenuePresets}
+            />
+            <Select
+              value={compare}
+              onValueChange={(value) =>
+                setCompare(
+                  revenueCompareSchema.catch("previous_year").parse(value),
+                )
+              }
             >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {compareOptions.map((option) => (
-                <SelectItem key={option} value={option}>
-                  {t(`compareOptions.${option}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button
-            type="button"
-            variant="default"
-            className="h-9 gap-1.5 text-xs"
-            disabled={!report}
-            onClick={() =>
-              report &&
-              downloadReport(
-                report,
-                range,
-                comparisonRange,
-                timeWindowFileSuffix(timeWindow.applied.window, new Date()),
-                csvT,
-                datesT,
-              )
-            }
-          >
-            <Download className="size-3.5" aria-hidden />
-            {t("export")}
-          </Button>
-        </div>
-      </div>
+              <SelectTrigger
+                className="h-9 w-full text-xs sm:w-[190px]"
+                aria-label={t("compareLabel")}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {compareOptions.map((option) => (
+                  <SelectItem key={option} value={option}>
+                    {t(`compareOptions.${option}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
+              type="button"
+              variant="default"
+              className="h-9 gap-1.5 text-xs"
+              disabled={!report}
+              onClick={() =>
+                report &&
+                downloadReport(
+                  report,
+                  range,
+                  comparisonRange,
+                  timeWindowFileSuffix(timeWindow.applied.window, new Date()),
+                  csvT,
+                  datesT,
+                )
+              }
+            >
+              <Download className="size-3.5" aria-hidden />
+              {t("export")}
+            </Button>
+          </div>
+        }
+      />
 
       {reportQuery.isError ? (
         <ErrorState

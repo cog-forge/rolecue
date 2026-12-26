@@ -8,7 +8,6 @@
   "history": "Transaction history",
   "search": "Search avatars",
   "searchPlaceholder": "Search by avatar name…",
-  "searchSubmit": "Search",
   "sort": "Sort by",
   "newest": "Newest first",
   "price_asc": "Price: low to high",
@@ -184,5 +183,6 @@
   "reviewListing": "Review {title}",
   "personalityPlaceholder": "e.g. Friendly but probing. Starts with the basics, then asks for concrete examples and follows up on vague answers.",
   "rightsPlaceholder": "e.g. I created this avatar myself and hold every right to sell it. It contains no third-party assets or licensed material.",
-  "pricePlaceholder": "e.g. 25"
+  "pricePlaceholder": "e.g. 25",
+  "results": "{count, plural, one {# avatar} other {# avatars}}"
 }

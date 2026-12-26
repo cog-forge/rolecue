@@ -24,30 +24,24 @@ export type PostingStage =
 const toneClass: Record<PostingStage, string> = {
   draft:
     "bg-slate-100 text-slate-700 ring-slate-500/20 dark:bg-slate-500/15 dark:text-slate-200",
-  withdrawn:
-    "bg-orange-50 text-orange-900 ring-orange-600/25 dark:bg-orange-500/15 dark:text-orange-200",
-  rejected:
-    "bg-rose-50 text-rose-800 ring-rose-600/20 dark:bg-rose-500/15 dark:text-rose-200",
-  pending:
-    "bg-amber-50 text-amber-900 ring-amber-600/20 dark:bg-amber-500/15 dark:text-amber-200",
-  approved:
-    "bg-sky-50 text-sky-900 ring-sky-600/20 dark:bg-sky-500/15 dark:text-sky-200",
-  approved_unknown:
-    "bg-sky-50/70 text-sky-900 ring-sky-600/15 dark:bg-sky-500/10 dark:text-sky-200",
-  open: "bg-emerald-50 text-emerald-900 ring-emerald-600/20 dark:bg-emerald-500/15 dark:text-emerald-200",
-  intake_closed:
-    "bg-violet-50 text-violet-900 ring-violet-600/20 dark:bg-violet-500/15 dark:text-violet-200",
+  withdrawn: "bg-tone-peach-soft text-tone-peach ring-tone-peach/25",
+  rejected: "bg-tone-rose-soft text-tone-rose ring-tone-rose/25",
+  pending: "bg-tone-sun-soft text-tone-sun ring-tone-sun/25",
+  approved: "bg-tone-sky-soft text-tone-sky ring-tone-sky/25",
+  approved_unknown: "bg-tone-sky-soft text-tone-sky ring-tone-sky/25",
+  open: "bg-tone-mint-soft text-tone-mint ring-tone-mint/25",
+  intake_closed: "bg-tone-lilac-soft text-tone-lilac ring-tone-lilac/25",
   closed: "bg-muted text-muted-foreground ring-border",
 };
 export const postingStageDot: Record<PostingStage, string> = {
   draft: "bg-slate-500 dark:bg-slate-400",
-  withdrawn: "bg-orange-500 dark:bg-orange-400",
-  rejected: "bg-rose-600 dark:bg-rose-400",
-  pending: "bg-amber-500",
-  approved: "bg-sky-600 dark:bg-sky-400",
-  approved_unknown: "bg-sky-500/70 dark:bg-sky-400/70",
-  open: "bg-emerald-600 dark:bg-emerald-400",
-  intake_closed: "bg-violet-600 dark:bg-violet-400",
+  withdrawn: "bg-tone-peach",
+  rejected: "bg-chart-5",
+  pending: "bg-chart-3",
+  approved: "bg-chart-1",
+  approved_unknown: "bg-chart-1/70",
+  open: "bg-chart-2",
+  intake_closed: "bg-chart-4",
   closed: "bg-muted-foreground/60",
 };
 

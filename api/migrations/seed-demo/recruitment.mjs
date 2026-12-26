@@ -572,8 +572,8 @@ export function recruitmentFixtures(add, transaction, time, catalog) {
       reject_reason: specification.rejection ?? null,
       location: plan.location,
       employment_type: index % 5 === 3 ? "contract" : "full_time",
-      salary_min: 18000000 + 1500000 * postingIndex,
-      salary_max: 30000000 + 2100000 * postingIndex,
+      salary_min: 800 + 100 * postingIndex, // US dollars
+      salary_max: 1400 + 150 * postingIndex,
       interview_duration: specification.duration ?? 30,
       published_at: fundedAt,
       created_at: at,

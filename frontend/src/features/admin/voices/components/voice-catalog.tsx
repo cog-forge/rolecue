@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, Search } from "lucide-react";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { PageHeader, pillClass } from "@/components/layout/page-header";
 import { RotateButton } from "@/components/ui/rotate-button";
 import { SlidingTabs } from "@/components/ui/sliding-tabs";
@@ -184,7 +184,7 @@ export function VoiceCatalog({ filters }: { filters: VoiceFilters }) {
   );
 
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-6">
+    <section className="w-full space-y-6">
       <PageHeader
         title={t("title")}
         description={t("description")}
@@ -213,7 +213,7 @@ export function VoiceCatalog({ filters }: { filters: VoiceFilters }) {
       {sync.isError && !isAccessDenied(sync.error) && (
         <p
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm"
+          className="flex items-start gap-2 rounded-xl bg-tone-rose-soft p-3 text-sm"
         >
           <CircleAlert
             className="mt-0.5 size-4 shrink-0 text-destructive"
@@ -262,7 +262,7 @@ export function VoiceCatalog({ filters }: { filters: VoiceFilters }) {
       {notice && (
         <p
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm"
+          className="flex items-start gap-2 rounded-xl bg-tone-rose-soft p-3 text-sm"
         >
           <CircleAlert
             className="mt-0.5 size-4 shrink-0 text-destructive"
@@ -392,7 +392,7 @@ export function VoiceCatalog({ filters }: { filters: VoiceFilters }) {
           {desktop && (
             <aside
               aria-label={t("details.title")}
-              className="rounded-xl border bg-card p-5 lg:sticky lg:top-header-6"
+              className="rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5 lg:sticky lg:top-header-6"
             >
               {details}
             </aside>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatDate,
+  formatUsd,
   formatLanguageName,
   formatNumber,
   formatPercent,
@@ -38,8 +39,8 @@ describe("formatDate", () => {
     expect(formatDate(instant, "vi", "monthYear")).toBe("tháng 10 năm 2026");
   });
 
-  it("keeps the English day-first short date", () => {
-    expect(formatDate(instant, "en", "dayMonthYear")).toBe("12 Oct 2026");
+  it("writes a day the same way as a date with its time", () => {
+    expect(formatDate(instant, "en", "dayMonthYear")).toBe("Oct 12, 2026");
     expect(formatDate(instant, "vi", "dayMonthYear")).toBe("12 thg 10, 2026");
   });
 
@@ -60,13 +61,19 @@ describe("formatDate", () => {
     expect(formatDate(instant, "vi", "moment")).toMatch(/GMT|UTC/);
   });
 
-  it("keeps Vietnam finance dates fixed as dd/MM/yyyy HH:mm in both languages", () => {
-    for (const locale of ["en", "vi"] as const) {
-      expect(formatDate(instant, locale, "vietnamDateTime")).toBe(
-        "12/10/2026 19:30",
-      );
-      expect(formatDate(instant, locale, "vietnamDay")).toBe("12/10/2026");
-    }
+  it("counts finance dates in Vietnam time and writes them like every other date", () => {
+    expect(formatDate(instant, "en", "vietnamDateTime")).toBe(
+      "Oct 12, 2026, 7:30 PM",
+    );
+    expect(formatDate(instant, "en", "vietnamDay")).toBe("Oct 12, 2026");
+    expect(formatDate(instant, "vi", "vietnamDateTime")).toMatch(/19:30/);
+    expect(formatDate(instant, "vi", "vietnamDay")).toBe("12 thg 10, 2026");
+  });
+
+  it("writes salaries in US dollars", () => {
+    expect(formatUsd(2000, "en")).toBe("$2,000");
+    expect(formatUsd(2000, "en", 3500)).toBe("$2,000 – $3,500");
+    expect(formatUsd(2000, "vi", 3500)).toBe("2.000 – 3.500 USD");
   });
 
   it("returns an empty string for an unreadable date instead of throwing", () => {

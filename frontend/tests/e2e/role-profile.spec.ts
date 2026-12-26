@@ -263,8 +263,8 @@ test("confirmation saves review edits and opens the roadmap when it is ready", a
 
   // A target saved in the earlier free-text format stays as written.
   await expect(
-    page.getByText("Build concurrent services", { exact: true }),
-  ).toBeVisible();
+    page.getByLabel("Proficiency for requirement 1", { exact: true }),
+  ).toHaveText("Build concurrent services");
   await page
     .getByLabel("Proficiency for requirement 1", { exact: true })
     .click();
@@ -590,7 +590,7 @@ test("the library searches across API pages and combines title and status", asyn
   await expect(
     page.getByRole("heading", { name: "No matching profiles" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Clear filters" }).click();
+  await page.getByRole("button", { name: "Clear filters" }).first().click();
   await expect(search).toBeFocused();
   await expect(
     table.getByRole("link", { name: /^Engineer 1\b/ }),
@@ -703,8 +703,8 @@ test("Role Profile screens speak Vietnamese and keep stored content as written",
     "Go",
   );
   await expect(
-    page.getByText("Build concurrent services", { exact: true }),
-  ).toBeVisible();
+    page.getByLabel("Mức thành thạo cho yêu cầu 1", { exact: true }),
+  ).toHaveText("Build concurrent services");
   await expect(page.getByText("Ngôn ngữ · Bắt buộc")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Xác nhận vị trí" }),

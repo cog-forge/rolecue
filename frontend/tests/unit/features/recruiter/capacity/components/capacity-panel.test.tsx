@@ -320,10 +320,11 @@ describe("CapacityPanel funding", () => {
       name: "Interview slots",
     });
     expect(
-      within(slots).getByText("Open slots").nextElementSibling,
+      within(slots).getByText("Open slots").closest("dt")?.nextElementSibling,
     ).toHaveTextContent("3");
     expect(
-      within(slots).getByText("Interviews started").nextElementSibling,
+      within(slots).getByText("Interviews started").closest("dt")
+        ?.nextElementSibling,
     ).toHaveTextContent("1");
 
     expect(fundingForm()).not.toBeInTheDocument();

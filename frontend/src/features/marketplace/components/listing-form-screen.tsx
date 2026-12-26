@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { LoaderCircle, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -53,6 +53,7 @@ import {
   marketplaceRoutes,
 } from "./marketplace-shared";
 import { useBreadcrumbLabel } from "@/components/layout/breadcrumb-labels";
+import { PageHeader } from "@/components/layout/page-header";
 
 export function ListingFormScreen({ id }: { id?: string }) {
   const t = useTranslations("marketplace");
@@ -72,8 +73,10 @@ export function ListingFormScreen({ id }: { id?: string }) {
     refetchOnMount: "always",
   });
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-10">
-      <MarketplaceBack href={marketplaceRoutes.own} />
+    <div className="w-full space-y-6 pb-10">
+      {!(id ? listing.data : eligible.data?.length) && (
+        <MarketplaceBack href={marketplaceRoutes.own} />
+      )}
       {(id ? listing.isPending : eligible.isPending) ? (
         <MarketplaceLoading variant="detail" />
       ) : (
@@ -240,22 +243,16 @@ function ListingEditor({
       {loadError !== null && (
         <ErrorState variant="compact" description={message(loadError)} />
       )}
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-tight">
-            {t(snapshot ? "editTitle" : "newTitle")}
-          </h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            {t("formHint")}
-          </p>
-        </div>
-        {snapshot && <ListingStatusBadge status={snapshot.status} />}
-      </header>
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <PageHeader
+        back={{ href: marketplaceRoutes.own, label: t("myListings") }}
+        title={t(snapshot ? "editTitle" : "newTitle")}
+        actions={snapshot && <ListingStatusBadge status={snapshot.status} />}
+      />
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-6">
           {snapshot?.review_note && (
-            <section className="space-y-2 rounded-xl border border-destructive/25 bg-destructive/5 p-5">
-              <h2 className="text-base font-semibold">{t("reviewNote")}</h2>
+            <section className="space-y-2 rounded-xl bg-tone-rose-soft p-5">
+              <h2 className="text-base font-bold">{t("reviewNote")}</h2>
               <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
                 {snapshot.review_note}
               </p>
@@ -289,7 +286,7 @@ function ListingEditor({
           {canEdit ? (
             <form
               noValidate
-              className="space-y-6"
+              className="space-y-6 rounded-3xl bg-card p-5 shadow-card ring-1 ring-border/70 sm:p-6"
               onSubmit={form.handleSubmit((values) => {
                 if (!pending && !stale) save.mutate(values);
               })}
@@ -454,8 +451,8 @@ function ListingEditor({
             </form>
           ) : (
             snapshot && (
-              <div className="space-y-6">
-                <h2 className="break-words text-xl font-semibold">
+              <div className="space-y-6 rounded-3xl bg-card p-5 shadow-card ring-1 ring-border/70 sm:p-6">
+                <h2 className="break-words text-2xl font-bold">
                   {snapshot.title}
                 </h2>
                 <ListingCopy
@@ -463,7 +460,7 @@ function ListingEditor({
                   personality={snapshot.default_personality}
                 />
                 <section className="space-y-2 border-t pt-6">
-                  <h2 className="font-semibold">{t("rights")}</h2>
+                  <h2 className="font-bold">{t("rights")}</h2>
                   <p className="whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground">
                     {snapshot.rights_note}
                   </p>
@@ -472,7 +469,7 @@ function ListingEditor({
             )
           )}
         </div>
-        <aside className="space-y-5 rounded-xl border bg-card/50 p-5 lg:sticky lg:top-header-6">
+        <aside className="space-y-5 rounded-3xl bg-card p-5 shadow-card ring-1 ring-border/70 sm:p-6 lg:sticky lg:top-header-6">
           {snapshot && (
             <>
               <ListingPreview

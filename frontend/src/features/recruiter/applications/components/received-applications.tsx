@@ -124,7 +124,7 @@ export function ReceivedApplications({
   }, [panelOpen, items, index, filters]);
 
   return (
-    <section className="mx-auto w-full max-w-7xl space-y-5">
+    <section className="w-full space-y-5">
       <PageHeader
         back={
           filters.posting
@@ -148,7 +148,7 @@ export function ReceivedApplications({
                 type="button"
                 size="sm"
                 variant="outline"
-                className="bg-background"
+                className="bg-card"
                 onClick={() => {
                   setCaughtUp(false);
                   pushUrl(href(filters));
@@ -162,7 +162,7 @@ export function ReceivedApplications({
                 type="button"
                 size="sm"
                 variant="outline"
-                className="bg-background"
+                className="bg-card"
                 onClick={() => {
                   setCaughtUp(false);
                   pushUrl(
@@ -181,7 +181,7 @@ export function ReceivedApplications({
                 type="button"
                 size="sm"
                 variant="outline"
-                className="bg-background"
+                className="bg-card"
                 onClick={() => {
                   setCaughtUp(false);
                   pushUrl(inboxHref(defaultApplicationFilters, requested));

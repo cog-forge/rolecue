@@ -170,20 +170,21 @@ describe("JobPostingList", () => {
     );
   });
 
-  it("submits a trimmed search to the URL", async () => {
+  it("follows the typing with a trimmed search in the URL", async () => {
     mocks.get.mockResolvedValue(page([]));
     mount();
     fireEvent.change(await screen.findByLabelText("Search by title"), {
       target: { value: "  Go dev " },
     });
-    const push = vi.spyOn(window.history, "pushState");
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
-    expect(push).toHaveBeenCalledWith(
-      null,
-      "",
-      "/recruiter/job-postings?q=Go+dev",
+    const replace = vi.spyOn(window.history, "replaceState");
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith(
+        null,
+        "",
+        "/recruiter/job-postings?q=Go+dev",
+      ),
     );
-    push.mockRestore();
+    replace.mockRestore();
   });
 
   it("changes the status filter through the History API instead of a route navigation", async () => {

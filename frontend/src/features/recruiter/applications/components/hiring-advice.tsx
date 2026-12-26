@@ -207,7 +207,7 @@ function PointList({ title, points }: { title: string; points: string[] }) {
   if (points.length === 0) return null;
   return (
     <section>
-      <h3 className="text-lg font-semibold">{title}</h3>
+      <h3 className="text-lg font-bold">{title}</h3>
       <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
         {points.map((point, index) => (
           <li key={index}>{point}</li>

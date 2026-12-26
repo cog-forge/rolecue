@@ -6,15 +6,14 @@ import { cn } from "@/lib/utils";
 type Tone = "info" | "warning" | "danger" | "locked";
 
 const toneClass: Record<Tone, string> = {
-  info: "border-rolecue-brand/15 bg-rolecue-brand/[0.04]",
-  warning:
-    "border-amber-500/30 bg-amber-50 dark:border-amber-400/30 dark:bg-amber-500/10",
-  danger: "border-destructive/30 bg-destructive/5",
-  locked: "border-border bg-muted/60",
+  info: "bg-brand-secondary/60",
+  warning: "bg-tone-sun-soft",
+  danger: "bg-tone-rose-soft",
+  locked: "bg-muted",
 };
 const iconClass: Record<Tone, string> = {
-  info: "text-rolecue-brand dark:text-sky-300",
-  warning: "text-amber-600 dark:text-amber-400",
+  info: "text-rolecue-brand",
+  warning: "text-tone-sun",
   danger: "text-destructive",
   locked: "text-muted-foreground",
 };
@@ -51,7 +50,7 @@ export function Notice({
     <div
       role={role}
       className={cn(
-        "flex gap-3 rounded-lg border px-4 py-3 text-sm leading-relaxed",
+        "flex gap-3 rounded-xl px-4 py-3 text-sm leading-relaxed",
         toneClass[tone],
         className,
       )}
@@ -61,7 +60,7 @@ export function Notice({
         aria-hidden
       />
       <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
-        {title && <h2 className="font-semibold">{title}</h2>}
+        {title && <h2 className="font-bold">{title}</h2>}
         {children}
       </div>
     </div>

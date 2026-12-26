@@ -45,21 +45,23 @@ export function formatCoins(
 
 export function formatDateTime(
   isoOrDate: string | Date | null | undefined,
+  locale: AppLocale = defaultLocale,
 ): string {
   if (!isoOrDate) return "-";
-  return formatDate(isoOrDate, defaultLocale, "vietnamDateTime") || "-";
+  return formatDate(isoOrDate, locale, "vietnamDateTime") || "-";
 }
 
 export function formatDateOnly(
   isoOrDate: string | Date | null | undefined,
+  locale: AppLocale = defaultLocale,
 ): string {
   if (!isoOrDate) return "-";
-  // A plain YYYY-MM-DD is already a calendar day; parsing it would shift it by the time zone.
-  if (typeof isoOrDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(isoOrDate)) {
-    const [year, month, day] = isoOrDate.split("-");
-    return `${day}/${month}/${year}`;
-  }
-  return formatDate(isoOrDate, defaultLocale, "vietnamDay") || "-";
+  // A plain YYYY-MM-DD is already a calendar day, the same one everywhere.
+  const day =
+    typeof isoOrDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(isoOrDate);
+  return (
+    formatDate(isoOrDate, locale, day ? "calendarDay" : "vietnamDay") || "-"
+  );
 }
 
 export function formatPercentChange(

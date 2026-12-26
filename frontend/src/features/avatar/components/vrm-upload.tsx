@@ -8,7 +8,6 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
 import {
-  ArrowLeft,
   Check,
   CircleAlert,
   Eye,
@@ -50,6 +49,7 @@ import {
   type AvatarMetadata,
 } from "../schemas/avatar-schema";
 import { personalities } from "./avatar-details-form";
+import { PageHeader } from "@/components/layout/page-header";
 
 export function VrmUpload() {
   const user = useSessionUser();
@@ -204,28 +204,19 @@ function PersonalVrmUpload({ userId }: { userId: string }) {
 
   const refusalText = refusal ? t(`reasons.${knownVrmReason(refusal)}`) : null;
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-6">
-      <Button asChild variant="ghost" className="-ml-3 h-11 px-3">
-        <Link href={routes.avatarStudio}>
-          <ArrowLeft aria-hidden /> {t("back")}
-        </Link>
-      </Button>
-      <header className="space-y-3">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-tight">
-          {t("title")}
-        </h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          {t("intro")}
-        </p>
-      </header>
+    <section className="w-full space-y-6">
+      <PageHeader
+        back={{ href: routes.avatarStudio, label: t("back") }}
+        title={t("title")}
+      />
       {full && stage !== "success" && stage !== "unknown" && (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm"
+          className="flex items-start gap-3 rounded-xl border border-tone-sun/25 bg-tone-sun-soft p-4 text-sm"
         >
           <CircleAlert
             aria-hidden
-            className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-300"
+            className="mt-0.5 size-4 shrink-0 text-tone-sun"
           />
           <div className="space-y-1">
             <p>{t("inventoryFull")}</p>
@@ -241,7 +232,7 @@ function PersonalVrmUpload({ userId }: { userId: string }) {
       {failure && (
         <div
           role="alert"
-          className="flex flex-col gap-3 rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm leading-relaxed sm:flex-row sm:items-start"
+          className="flex flex-col gap-3 rounded-xl bg-tone-rose-soft p-4 text-sm leading-relaxed sm:flex-row sm:items-start"
         >
           <CircleAlert
             aria-hidden
@@ -253,7 +244,7 @@ function PersonalVrmUpload({ userId }: { userId: string }) {
 
       {stage === "choose" ? (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-          <div className="space-y-3 rounded-2xl border bg-card p-6 sm:p-8">
+          <div className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-6 sm:p-8">
             <FileUpload
               inputId="vrm-file"
               variant="centered"
@@ -284,21 +275,23 @@ function PersonalVrmUpload({ userId }: { userId: string }) {
           </div>
           <aside
             aria-label={t("rules.label")}
-            className="space-y-4 rounded-2xl border bg-card p-6"
+            className="space-y-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-6"
           >
-            <h2 className="text-lg font-semibold">{t("rules.title")}</h2>
+            <h2 className="text-xl leading-tight font-bold">
+              {t("rules.title")}
+            </h2>
             <ul className="space-y-3 text-sm leading-relaxed text-muted-foreground">
               <li className="flex gap-2">
                 <Check
                   aria-hidden
-                  className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                  className="mt-0.5 size-4 shrink-0 text-tone-mint"
                 />
                 {t("rules.format")}
               </li>
               <li className="flex gap-2">
                 <Check
                   aria-hidden
-                  className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                  className="mt-0.5 size-4 shrink-0 text-tone-mint"
                 />
                 {t("rules.lipSync")}
               </li>
@@ -315,13 +308,13 @@ function PersonalVrmUpload({ userId }: { userId: string }) {
       ) : stage === "uploading" || stage === "checking" ? (
         <div
           role="status"
-          className="flex min-h-80 flex-col items-center justify-center gap-4 rounded-2xl border bg-card px-6 py-12 text-center"
+          className="flex min-h-80 flex-col items-center justify-center gap-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 px-6 py-12 text-center"
         >
           <LoaderCircle
             aria-hidden
             className="size-8 animate-spin text-rolecue-brand motion-reduce:animate-none"
           />
-          <h2 className="text-xl font-semibold tracking-tight">
+          <h2 className="text-xl font-bold">
             {stage === "uploading" ? t("uploading.title") : t("checking.title")}
           </h2>
           <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
@@ -355,7 +348,7 @@ function PersonalVrmUpload({ userId }: { userId: string }) {
           )}
         </div>
       ) : stage === "success" && saved ? (
-        <div className="rounded-2xl border bg-card p-6 sm:p-10">
+        <div className="rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-6 sm:p-10">
           <div role="status" className="space-y-4">
             <span
               aria-hidden
@@ -366,7 +359,7 @@ function PersonalVrmUpload({ userId }: { userId: string }) {
             <h2
               ref={heading}
               tabIndex={-1}
-              className="text-2xl font-semibold break-words tracking-tight outline-none"
+              className="text-2xl font-bold break-words outline-none"
             >
               {t("success.title", { name: saved.name })}
             </h2>
@@ -396,11 +389,11 @@ function PersonalVrmUpload({ userId }: { userId: string }) {
           </div>
         </div>
       ) : stage === "unknown" ? (
-        <div className="space-y-3 rounded-2xl border bg-card p-6 sm:p-8">
+        <div className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-6 sm:p-8">
           <h2
             ref={heading}
             tabIndex={-1}
-            className="text-xl font-semibold outline-none"
+            className="text-xl font-bold outline-none"
           >
             {t("unknown.title")}
           </h2>
@@ -490,7 +483,7 @@ function ReadyStep({
       </div>
       <form
         aria-label={t("form.label")}
-        className="space-y-6 rounded-2xl border bg-card p-6 sm:p-8"
+        className="space-y-6 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-6 sm:p-8"
         noValidate
         onSubmit={handleSubmit(onSave)}
       >
@@ -533,14 +526,14 @@ function ReadyStep({
           </dd>
         </dl>
         {info.lipSync ? (
-          <p className="flex items-center gap-2 rounded-lg bg-emerald-500/10 px-3 py-2 text-sm text-emerald-800 dark:text-emerald-300">
+          <p className="flex items-center gap-2 rounded-lg bg-tone-mint-soft px-3 py-2 text-sm text-tone-mint">
             <Mic aria-hidden className="size-4 shrink-0" />
             {t("lipSync.yes")}
           </p>
         ) : (
           <p
             role="note"
-            className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-200"
+            className="flex items-start gap-2 rounded-lg border border-tone-sun/25 bg-tone-sun-soft px-3 py-2 text-sm text-tone-sun"
           >
             <MicOff aria-hidden className="mt-0.5 size-4 shrink-0" />
             {t("lipSync.no")}
@@ -623,7 +616,7 @@ function ReadyStep({
           {info.authorOnly && (
             <p
               id="vrm-rights-note"
-              className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-200"
+              className="flex items-start gap-2 rounded-lg border border-tone-sun/25 bg-tone-sun-soft px-3 py-2 text-sm text-tone-sun"
             >
               <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
               {t("rights.authorOnly")}

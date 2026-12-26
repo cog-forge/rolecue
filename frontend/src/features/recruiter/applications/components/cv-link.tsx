@@ -92,18 +92,14 @@ export function CvPreview({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {heading ? (
-          <h3 className="text-lg font-semibold">{heading}</h3>
-        ) : (
-          <span />
-        )}
+        {heading ? <h3 className="text-lg font-bold">{heading}</h3> : <span />}
         <OpenCv url={props.cv.url} />
       </div>
       <iframe
         src={frameUrl ?? props.cv.url}
         title={t("frameTitle", { name: candidateName })}
         referrerPolicy="no-referrer"
-        className="h-[72dvh] min-h-[28rem] w-full rounded-lg border bg-muted/30"
+        className="h-[72dvh] min-h-[28rem] w-full rounded-xl bg-muted"
       />
       <p className="text-xs text-muted-foreground">{t("frameHelp")}</p>
     </div>

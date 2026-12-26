@@ -187,7 +187,7 @@ export function AdminAccessAudit() {
     {
       id: "time",
       header: t("table.time"),
-      className: "whitespace-nowrap text-xs text-muted-foreground tabular-nums",
+      className: "whitespace-nowrap text-muted-foreground tabular-nums",
       cell: (row) => (
         <time dateTime={row.created_at}>
           {fmt.date(row.created_at, "moment")}

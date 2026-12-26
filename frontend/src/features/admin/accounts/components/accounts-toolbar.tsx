@@ -1,18 +1,9 @@
-import { useId } from "react";
-import { Search } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { FilterBar, FilterSelect } from "@/components/data-table/filter-bar";
+import { FilterChips } from "@/components/data-table/panel-controls";
 import {
   accountRoleFilters,
-  accountStatusFilters,
   type AccountQuery,
   type AccountRoleFilter,
   type AccountStatusFilter,
@@ -21,11 +12,16 @@ import {
 export function AccountsToolbar({
   query,
   search,
+  count,
+  actions,
   onSearchChange,
   disabled,
   onChange,
 }: {
   query: AccountQuery;
+  /** What the filters found, or that it is loading. */
+  count: ReactNode;
+  actions?: ReactNode;
   search: string;
   onSearchChange: (value: string) => void;
   disabled: boolean;
@@ -33,105 +29,63 @@ export function AccountsToolbar({
 }) {
   const t = useTranslations("admin.accounts.toolbar");
   const roles = useTranslations("common.shell.roles");
-  const searchId = useId();
-
-  const roleTabs: { id: AccountRoleFilter; label: string }[] = [
-    { id: "all", label: t("filterAll") },
-    { id: "recruiter", label: roles("recruiter") },
-    { id: "candidate", label: roles("candidate") },
-    { id: "admin", label: roles("admin") },
-  ];
+  const apply = (patch: Partial<AccountQuery>) =>
+    onChange({
+      ...query,
+      offset: 0,
+      searchValue: search.trim(),
+      filter: "all",
+      ...patch,
+    });
+  const filtered =
+    search.trim() !== "" || query.role !== "all" || query.status !== "all";
 
   return (
-    <div role="search" aria-label={t("label")} className="w-full space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* A filter: the tabs drive the account list below and own no panels, so they point at none. */}
-        <Tabs
-          className="w-full sm:w-auto"
+    <FilterBar
+      label={t("label")}
+      segments={
+        <FilterChips<AccountRoleFilter>
+          label={t("roleFilterLabel")}
           value={query.role}
-          onValueChange={(value) =>
-            onChange({
-              ...query,
-              offset: 0,
-              searchValue: search.trim(),
-              filter: "all",
-              role: accountRoleFilters.parse(value),
-            })
-          }
-        >
-          <TabsList
-            aria-label={t("roleFilterLabel")}
-            className="max-sm:grid max-sm:h-auto max-sm:w-full max-sm:grid-cols-2"
-          >
-            {roleTabs.map((tab) => (
-              <TabsTrigger
-                key={tab.id}
-                value={tab.id}
-                disabled={disabled}
-                aria-controls={undefined}
-              >
-                {tab.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-full sm:w-64">
-            <label htmlFor={searchId} className="sr-only">
-              {t("searchLabel")}
-            </label>
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden
-            />
-            <Input
-              id={searchId}
-              type="search"
-              className="h-9 bg-background pl-9 text-sm shadow-none"
-              placeholder={t("searchPlaceholder")}
-              maxLength={500}
-              disabled={disabled}
-              value={search}
-              onChange={(event) => onSearchChange(event.target.value)}
-            />
-          </div>
-
-          <Select
-            value={query.status}
-            disabled={disabled}
-            onValueChange={(value) =>
-              onChange({
-                ...query,
-                offset: 0,
-                searchValue: search.trim(),
-                filter: "all",
-                status: accountStatusFilters.parse(
-                  value,
-                ) as AccountStatusFilter,
-              })
+          disabled={disabled}
+          onChange={(role) => apply({ role })}
+          options={accountRoleFilters.options.map((role) => ({
+            id: role,
+            label: role === "all" ? t("filterAll") : roles(role),
+          }))}
+        />
+      }
+      search={{
+        value: search,
+        onChange: onSearchChange,
+        label: t("searchLabel"),
+        placeholder: t("searchPlaceholder"),
+        maxLength: 500,
+        disabled,
+      }}
+      count={count}
+      actions={actions}
+      onClear={
+        filtered
+          ? () => {
+              onSearchChange("");
+              apply({ role: "all", status: "all", searchValue: "" });
             }
-          >
-            <SelectTrigger
-              aria-label={t("statusFilterLabel")}
-              className="h-9 w-36 bg-background text-xs shadow-none data-[size=default]:h-9"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("statusAll")}</SelectItem>
-              <SelectItem value="active">{t("statusActive")}</SelectItem>
-              <SelectItem value="locked">{t("filterLocked")}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      {query.status === "locked" && (
-        <p id="locked-filter-hint" className="text-xs text-muted-foreground">
-          {t("lockedHint")}
-        </p>
-      )}
-    </div>
+          : undefined
+      }
+    >
+      <FilterSelect<AccountStatusFilter>
+        label={t("statusFilterLabel")}
+        value={query.status}
+        rest="all"
+        disabled={disabled}
+        options={[
+          { value: "all", label: t("statusAll") },
+          { value: "active", label: t("statusActive") },
+          { value: "locked", label: t("filterLocked") },
+        ]}
+        onChange={(status) => apply({ status })}
+      />
+    </FilterBar>
   );
 }

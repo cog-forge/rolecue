@@ -14,9 +14,13 @@ import {
   SignalMedium,
   TriangleAlert,
 } from "lucide-react";
+import { CountUp } from "@/components/motion/count-up";
 import { Badge } from "@/components/ui/badge";
 import { CometCard } from "@/components/ui/comet-card";
+import type { InterviewDelta } from "@/features/analytics/api/analytics";
+import { DeltaBadge } from "@/features/analytics/components/post-session-delta-card";
 import { useFormatters } from "@/lib/i18n/use-formatters";
+import { Cue } from "@/components/cue/cue";
 import { cn } from "@/lib/utils";
 import type {
   GradedQuestion,
@@ -50,9 +54,18 @@ export function ScoringSummary({
   report,
   presentation = "standard",
   interviewFacts,
+  delta,
+  next,
+  countKey,
 }: {
   report: Scored & Partial<Pick<Report, "summary">>;
   interviewFacts?: React.ReactNode;
+  /** This session against the ones before it: how each metric moved, and whether Cue celebrates. */
+  delta?: InterviewDelta;
+  /** What to do after reading the score. */
+  next?: React.ReactNode;
+  /** Names the interview, for the owner's report: its score counts up the first time it is opened. */
+  countKey?: string;
   presentation?: "standard" | "candidate";
 }) {
   const t = useTranslations("candidate.report.scoring");
@@ -70,7 +83,7 @@ export function ScoringSummary({
   );
   const zeroedNote = zeroed.length > 0 && (
     <p
-      className="flex items-center gap-2.5 rounded-lg bg-amber-500/15 px-3.5 py-3 text-sm leading-relaxed text-amber-800 dark:text-amber-300"
+      className="flex items-center gap-2.5 rounded-lg bg-tone-sun-soft px-3.5 py-3 text-sm leading-relaxed text-tone-sun"
       data-testid="unanswered-counted-zero"
     >
       <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
@@ -123,8 +136,7 @@ export function ScoringSummary({
       {t("graded", {
         graded: fmt.number(scoring.graded_questions),
         assigned: fmt.number(scoring.assigned_questions),
-      })}{" "}
-      {t("questionTotalNote")}
+      })}
     </p>
   );
   const calibrationNote = (
@@ -136,17 +148,13 @@ export function ScoringSummary({
     <div
       className={cn(
         "min-w-0 space-y-3",
-        candidate &&
-          "dark rounded-xl border border-border/30 bg-(--rolecue-surface-dark) p-5 text-(--rolecue-on-dark) shadow-sm sm:p-6",
+        candidate && "rounded-2xl bg-hero p-5 text-hero-foreground sm:p-6",
       )}
     >
       <div className="flex flex-wrap items-center gap-3">
         <h2
           id="scoring-title"
-          className={cn(
-            "text-base font-semibold",
-            candidate && "tracking-tight",
-          )}
+          className={cn("text-base font-bold", candidate && "")}
         >
           {t("overall")}
         </h2>
@@ -176,13 +184,23 @@ export function ScoringSummary({
       {overall !== null ? (
         <p
           className={cn(
-            "text-4xl font-semibold tabular-nums",
+            "font-heading text-5xl leading-none font-extrabold tabular-nums",
             recruiter && "text-rolecue-brand",
-            candidate && "wrap-anywhere text-(--rolecue-on-dark)",
+            candidate && "wrap-anywhere text-hero-foreground",
           )}
           data-testid="overall-score"
         >
-          {t("outOf100", { score: formatScore(overall, fmt.number) })}
+          {countKey ? (
+            <CountUp
+              value={overall}
+              once={countKey}
+              format={(value) =>
+                t("outOf100", { score: formatScore(value, fmt.number) })
+              }
+            />
+          ) : (
+            t("outOf100", { score: formatScore(overall, fmt.number) })
+          )}
         </p>
       ) : (
         <div
@@ -229,17 +247,27 @@ export function ScoringSummary({
       ) : candidate && report.summary ? (
         <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-6">
           {score}
-          <div className="min-w-0 space-y-2 md:py-4">
-            <h2 className="text-lg font-semibold tracking-tight">
-              {reportT("summary")}
-            </h2>
-            <p className="max-w-prose text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground">
-              {report.summary}
-            </p>
+          <div className="flex min-w-0 items-start justify-between gap-6">
+            <div className="min-w-0 space-y-2 md:py-4">
+              <h2 className="text-xl leading-tight font-bold">
+                {reportT("summary")}
+              </h2>
+              <p className="max-w-prose text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground">
+                {report.summary}
+              </p>
+              {next && <div className="pt-2">{next}</div>}
+            </div>
+            {(delta?.score_delta ?? 0) > 0 &&
+              scoring.outcome === "complete" && (
+                <Cue mood="cheer" className="hidden w-36 shrink-0 sm:block" />
+              )}
           </div>
         </div>
       ) : (
-        score
+        <>
+          {score}
+          {next}
+        </>
       )}
       {candidate && context}
       {candidate && zeroedNote}
@@ -273,6 +301,11 @@ export function ScoringSummary({
                 total={scoring.weight_total}
                 legacy={legacy}
                 candidate={candidate}
+                change={
+                  delta?.metric_deltas?.find(
+                    (item) => item.metric_name === metric.name,
+                  )?.delta
+                }
               />
             ))}
           </ul>
@@ -280,15 +313,15 @@ export function ScoringSummary({
       )}
 
       {candidate || recruiter ? (
-        <details className="group rounded-xl border">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+        <details className="group rounded-xl bg-muted">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
             {t(formula ? "formulaTitle" : "aboutScores")}
             <ChevronDown
               className="size-4 shrink-0 text-muted-foreground group-open:rotate-180 motion-safe:transition-transform"
               aria-hidden="true"
             />
           </summary>
-          <div className="space-y-3 border-t p-3">
+          <div className="space-y-3 border-t px-4 py-3">
             {calculation}
             {!legacy && (
               <p className="text-sm leading-relaxed text-muted-foreground">
@@ -314,11 +347,14 @@ function MetricRow({
   total,
   legacy,
   candidate,
+  change,
 }: {
   metric: ReportMetric;
   total: number;
   legacy: boolean;
   candidate: boolean;
+  /** Points gained or lost against the Candidate's earlier sessions. */
+  change?: number | null;
 }) {
   const t = useTranslations("candidate.report.scoring");
   const fmt = useFormatters();
@@ -327,14 +363,15 @@ function MetricRow({
     <li
       className={cn(
         "min-w-0 space-y-2",
-        candidate && "rounded-xl border bg-muted/20 p-3 sm:px-4",
+        candidate && "rounded-xl bg-muted p-4",
       )}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
         <span className="font-medium [overflow-wrap:anywhere]">
           {metric.name}
         </span>
-        <span className="tabular-nums">
+        <span className="flex items-center gap-2 tabular-nums">
+          <DeltaBadge value={change ?? null} />
           {metric.score === null ? (
             <span className="text-muted-foreground">{t("noEvidence")}</span>
           ) : (
@@ -352,7 +389,10 @@ function MetricRow({
           aria-valuetext={t("outOf100", {
             score: formatScore(metric.score, fmt.number),
           })}
-          className="h-2 w-full overflow-hidden rounded-full bg-muted"
+          className={cn(
+            "h-2.5 w-full overflow-hidden rounded-full",
+            candidate ? "bg-card" : "bg-secondary dark:bg-muted",
+          )}
         >
           <div
             className="h-full rounded-full bg-primary"
@@ -403,14 +443,14 @@ export function DifficultyBadge({
         : SignalLow;
   const tone =
     level === "hard"
-      ? "border-destructive/30 bg-destructive/10 text-destructive"
+      ? "bg-tone-rose-soft text-tone-rose"
       : level === "medium"
-        ? "border-primary/25 bg-primary/10 text-brand-primary-ink"
-        : "border-border bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)";
+        ? "bg-brand-secondary text-brand-secondary-foreground"
+        : "bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)";
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 align-middle text-xs font-medium",
+        "inline-flex h-6 items-center gap-1 rounded-full px-2.5 align-middle text-xs font-semibold",
         tone,
         className,
       )}
@@ -468,7 +508,7 @@ export function QuestionGrading({
     );
   return (
     <details
-      className="group rounded-lg border bg-background"
+      className="group rounded-xl bg-muted"
       data-testid="question-grading"
     >
       <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
@@ -483,13 +523,6 @@ export function QuestionGrading({
             max: fmt.number(question.max),
           })}
         </GradePoints>
-        {question.total !== null ? (
-          <span className="text-muted-foreground tabular-nums">
-            {t("questionTotal", {
-              total: formatScore(question.total, fmt.number),
-            })}
-          </span>
-        ) : null}
       </summary>
       <div className="space-y-4 border-t px-3 py-3 text-sm">
         {answer}
@@ -582,13 +615,13 @@ export function GradedQuestionList({
   return (
     <section aria-labelledby="graded-questions-title" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="graded-questions-title" className="text-lg font-semibold">
+        <h3 id="graded-questions-title" className="text-lg font-bold">
           {t("byQuestion")}
         </h3>
         {editHref && (
           <Link
             href={editHref}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-brand-primary/50 bg-brand-primary/10 px-3 py-1 text-xs font-semibold text-brand-primary-ink hover:bg-brand-primary hover:text-brand-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-transparent bg-brand-secondary px-3 py-1 text-xs font-semibold text-brand-secondary-foreground hover:bg-brand-primary hover:text-brand-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             <Palette className="size-3.5" aria-hidden />
             {t("editColours")}

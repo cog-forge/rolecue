@@ -60,7 +60,7 @@ export function InterviewerPreview({
     <section
       aria-label={t("region")}
       data-open={revealed ? "true" : "false"}
-      className="t-panel-slide grid items-start gap-5 rounded-xl border p-4 sm:grid-cols-[minmax(0,20rem)_1fr]"
+      className="t-panel-slide grid items-start gap-5 rounded-2xl p-4 sm:grid-cols-[minmax(0,20rem)_1fr] bg-card shadow-card ring-1 ring-border/70"
     >
       {detail.isError ? (
         <ErrorState

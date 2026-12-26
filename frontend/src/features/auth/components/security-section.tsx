@@ -5,12 +5,10 @@ import { cn } from "@/lib/utils";
 export function SecuritySection({
   id,
   title,
-  description,
   children,
 }: {
   id: string;
   title: string;
-  description: string;
   children: ReactNode;
 }) {
   return (
@@ -18,12 +16,9 @@ export function SecuritySection({
       aria-labelledby={id}
       className="grid scroll-mt-24 gap-4 border-t py-8 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] md:gap-10"
     >
-      <header className="space-y-1.5 md:pt-3">
-        <h2 id={id} className="text-lg font-semibold tracking-tight">
-          {title}
-        </h2>
-        <p className="text-sm leading-6 text-muted-foreground">{description}</p>
-      </header>
+      <h2 id={id} className="text-lg font-bold md:pt-5">
+        {title}
+      </h2>
       <div className="min-w-0 space-y-3">{children}</div>
     </section>
   );
@@ -39,7 +34,7 @@ export function SecurityPanel({
   return (
     <div
       className={cn(
-        "divide-y divide-border/70 rounded-xl border border-border bg-card px-4 sm:px-5",
+        "divide-y divide-border/70 rounded-2xl bg-card px-4 shadow-card ring-1 ring-border/70 sm:px-5",
         className,
       )}
     >
@@ -70,14 +65,14 @@ export function SecurityRow({
           {icon && (
             <span
               aria-hidden="true"
-              className="mt-0.5 flex size-5 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-4.5"
+              className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-secondary text-brand-secondary-foreground [&_svg]:size-5"
             >
               {icon}
             </span>
           )}
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-sm font-medium">{title}</p>
+              <p className="text-sm font-semibold">{title}</p>
               {status}
             </div>
             {description && (

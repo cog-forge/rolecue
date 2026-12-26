@@ -294,7 +294,6 @@
   },
   "archive": {
     "title": "{count, plural, one {Archive # question?} other {Archive # questions?}}",
-    "description": "Archived questions leave your active list and free a slot. You can restore them later.",
     "restoredToast": "{key} restored",
     "capacityFull": "Your Question Bank is full. Archive another question first.",
     "stale": "This question changed elsewhere. Reload and try again.",

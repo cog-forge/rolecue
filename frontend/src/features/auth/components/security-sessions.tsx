@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useMutation, type UseQueryResult } from "@tanstack/react-query";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { useTranslations } from "next-intl";
 import {
   CircleCheck,

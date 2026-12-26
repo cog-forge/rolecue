@@ -92,7 +92,7 @@ export function TwoFactorForm({ returnTo }: { returnTo?: string }) {
         >
           <ShieldCheck className="size-6" />
         </div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+        <h1 className="text-3xl leading-tight font-extrabold text-foreground">
           {t("heading")}
         </h1>
         <p className="text-sm leading-6 text-muted-foreground">
@@ -176,7 +176,7 @@ export function TwoFactorForm({ returnTo }: { returnTo?: string }) {
         {verification.error && (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/5 p-3 text-sm text-destructive"
+            className="flex items-start gap-2.5 rounded-xl bg-tone-rose-soft p-3 text-sm text-destructive"
           >
             <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
             <p>{securityErrorMessage(verification.error, te)}</p>
@@ -184,7 +184,7 @@ export function TwoFactorForm({ returnTo }: { returnTo?: string }) {
         )}
         <Button
           type="submit"
-          className="h-11 w-full rounded-xl sm:h-12"
+          className="h-11 w-full sm:h-12"
           disabled={verification.isPending || ended}
           aria-busy={verification.isPending}
         >

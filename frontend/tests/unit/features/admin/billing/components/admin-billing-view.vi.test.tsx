@@ -128,11 +128,12 @@ describe("AdminBillingView in Vietnamese", () => {
       screen.getByRole("heading", { name: "Giao dịch thanh toán" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("tab", { name: "Nạp xu qua PayOS" }),
+      screen.getByRole("radio", { name: "Nạp xu qua PayOS" }),
     ).toBeInTheDocument();
+    // Nothing is filtered yet, so there is nothing to clear.
     expect(
-      screen.getByRole("button", { name: "Đặt lại bộ lọc" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: "Xóa bộ lọc" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByPlaceholderText("Tìm tên, email, đơn hàng hoặc mã"),
     ).toBeInTheDocument();
@@ -171,7 +172,7 @@ describe("AdminBillingView in Vietnamese", () => {
       within(table).getByRole("button", { name: /Ngày/ }),
     ).toBeInTheDocument();
     // Dates stay dd/MM/yyyy HH:mm in Vietnam time.
-    expect(within(table).getAllByText("27/10/2026 13:16").length).toBe(3);
+    expect(within(table).getAllByText("13:16 27 thg 10, 2026").length).toBe(3);
     expect(within(table).getByText("Gói Pro")).toBeInTheDocument();
     expect(within(table).getByText("Đã thanh toán")).toBeInTheDocument();
     expect(within(table).getByText("Đang chờ")).toBeInTheDocument();
@@ -187,7 +188,7 @@ describe("AdminBillingView in Vietnamese", () => {
     ).toBe(1);
     expect(
       within(table).getByRole("button", {
-        name: "Xem chi tiết Starter Pack lúc 27/10/2026 13:16",
+        name: "Xem chi tiết Starter Pack lúc 13:16 27 thg 10, 2026",
       }),
     ).toBeInTheDocument();
   });

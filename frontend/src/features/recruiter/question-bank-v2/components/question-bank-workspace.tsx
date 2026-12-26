@@ -19,7 +19,7 @@ import {
 } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   ArchiveRestore,
   Trash2,
@@ -568,7 +568,7 @@ export function QuestionBankWorkspace({
                     aria-hidden="true"
                     layoutId="qbank-tab-pill"
                     transition={reducedMotion ? { duration: 0 } : MOTION_SPRING}
-                    className="pointer-events-none absolute inset-0 -z-10 rounded-md border border-transparent bg-background shadow-sm dark:border-input dark:bg-input/30"
+                    className="pointer-events-none absolute inset-0 -z-10 rounded-md border border-transparent bg-card shadow-sm dark:border-input dark:bg-input/30"
                   />
                 )}
                 {t("tabs.active", { count: counts?.active ?? 0 })}
@@ -587,7 +587,7 @@ export function QuestionBankWorkspace({
                       transition={
                         reducedMotion ? { duration: 0 } : MOTION_SPRING
                       }
-                      className="pointer-events-none absolute inset-0 -z-10 rounded-md border border-transparent bg-background shadow-sm dark:border-input dark:bg-input/30"
+                      className="pointer-events-none absolute inset-0 -z-10 rounded-md border border-transparent bg-card shadow-sm dark:border-input dark:bg-input/30"
                     />
                   )}
                   {t("tabs.named", {
@@ -720,7 +720,7 @@ export function QuestionBankWorkspace({
         <div
           role="toolbar"
           aria-label={t("bulk.title")}
-          className="flex flex-wrap items-center gap-2 rounded-xl border bg-background p-2 shadow-sm"
+          className="flex flex-wrap items-center gap-2 rounded-xl bg-muted p-2"
         >
           <span className="px-1 text-sm font-medium tabular-nums">
             {t("bulk.selected", { count: selected.size })}
@@ -830,7 +830,7 @@ export function QuestionBankWorkspace({
       ) : (
         <div
           key={`${tab}-${page}`}
-          className="overflow-x-auto rounded-xl border motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200"
+          className="overflow-x-auto rounded-2xl motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-(--duration-fast) bg-card shadow-card ring-1 ring-border/70"
         >
           <Table className="min-w-[46rem] table-fixed [&_td]:px-3 [&_td]:py-3 [&_th]:px-3">
             <TableHeader>
@@ -1022,7 +1022,7 @@ export function QuestionBankWorkspace({
                 onValueChange={(v) => setPageSize(Number(v))}
               >
                 <SelectTrigger
-                  className="h-8 w-20 cursor-pointer border-brand-primary/60 bg-brand-primary/10 font-semibold text-brand-primary-ink "
+                  className="h-8 w-20 cursor-pointer border-transparent bg-brand-secondary font-semibold text-brand-secondary-foreground "
                   aria-label={t("pageSize")}
                 >
                   <SelectValue />

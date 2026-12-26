@@ -378,6 +378,8 @@ func TestListFiltersOrderAndPagination(t *testing.T) {
 		"type is whole":   {domain.BoardFilter{EmploymentType: ptr("full")}, nil},
 		"combined":        {domain.BoardFilter{Location: ptr("minh"), EmploymentType: ptr("part-time")}, []uuid.UUID{saigonPart}},
 		"no match":        {domain.BoardFilter{Location: ptr("Da Nang")}, nil},
+		// tieA and tieB have no location: they are on the board, but any location filter leaves them out.
+		"posting without a location is left out": {domain.BoardFilter{Location: ptr("o")}, []uuid.UUID{hanoiFull, saigonPart, hanoiFull2}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := tc.filter

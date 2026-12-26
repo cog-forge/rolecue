@@ -277,7 +277,7 @@ export function RoadmapOverviewRow({
               <Button
                 asChild
                 variant="outline"
-                className="h-auto min-h-11 rounded-xl border-brand-primary/30 bg-brand-secondary/50 px-3 py-2 whitespace-normal text-brand-secondary-foreground hover:border-brand-primary/50 hover:bg-brand-secondary"
+                className="h-auto min-h-11 border-brand-primary/30 bg-brand-secondary/50 px-3 py-2 whitespace-normal text-brand-secondary-foreground hover:border-brand-primary/50 hover:bg-brand-secondary"
               >
                 <Link
                   href={

@@ -133,7 +133,7 @@ export function AccountDetailsSheet({
 
           {user && (
             <div className="space-y-5">
-              <div className="space-y-3 rounded-xl border bg-muted/25 p-4">
+              <div className="space-y-3 rounded-xl bg-muted p-4">
                 <div className="flex items-center gap-3">
                   <UserAvatar
                     id={user.id}
@@ -142,7 +142,7 @@ export function AccountDetailsSheet({
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="truncate text-lg font-bold text-foreground">
+                      <h2 className="truncate text-xl leading-tight font-bold text-foreground">
                         {accountName(user)}
                       </h2>
                       <AccountRoleBadge role={user.role} />
@@ -156,18 +156,15 @@ export function AccountDetailsSheet({
 
                 {user.role !== "admin" && (
                   <div className="flex flex-wrap items-center gap-2 border-t pt-3 text-xs">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border bg-background px-2.5 py-1 font-semibold text-foreground tabular-nums">
-                      <Coins
-                        className="size-3.5 text-amber-600 dark:text-amber-400"
-                        aria-hidden
-                      />{" "}
+                    <span className="inline-flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-1 font-semibold text-foreground tabular-nums">
+                      <Coins className="size-3.5 text-tone-sun" aria-hidden />{" "}
                       {/* gate-ignore: semantic coin icon */}
                       {t("details.kpi.coinsUnit", {
                         count: fmt.number(user.coinBalance),
                       })}
                     </span>
                     {user.role === "recruiter" && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border bg-background px-2.5 py-1 font-semibold text-foreground tabular-nums">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-1 font-semibold text-foreground tabular-nums">
                         <BookOpen
                           className="size-3.5 text-brand-primary-ink"
                           aria-hidden
@@ -189,7 +186,7 @@ export function AccountDetailsSheet({
                     {user.hasCustomConfig && (
                       <Badge
                         variant="outline"
-                        className="border-primary/35 bg-primary/10 text-xs font-medium text-brand-primary-ink"
+                        className="border-transparent bg-brand-secondary text-xs font-medium text-brand-secondary-foreground"
                       >
                         <SlidersHorizontal
                           className="mr-1 size-3"
@@ -235,7 +232,7 @@ export function AccountDetailsSheet({
                 </TabsList>
 
                 <TabsContent value="overview" className="space-y-4">
-                  <dl className="divide-y rounded-xl border bg-card px-4 text-sm">
+                  <dl className="divide-y rounded-2xl bg-card shadow-card ring-1 ring-border/70 px-4 text-sm">
                     {[
                       [t("details.accountId"), user.id],
                       [
@@ -281,8 +278,8 @@ export function AccountDetailsSheet({
                     </p>
                   )}
                   {user.banned && (
-                    <div className="space-y-1.5 rounded-lg border border-destructive/30 bg-destructive/5 p-3.5 text-xs">
-                      <h3 className="font-semibold text-foreground">
+                    <div className="space-y-1.5 rounded-lg bg-tone-rose-soft p-3.5 text-xs">
+                      <h3 className="font-bold text-foreground">
                         {expired
                           ? t("details.previousReason")
                           : t("details.recordedReason")}

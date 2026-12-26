@@ -94,7 +94,7 @@ export function AccountLockDialog({
               : t("dialog.lockDescription")}
           </DialogDescription>
         </DialogHeader>
-        <div className="min-w-0 rounded-lg border bg-muted/40 p-3">
+        <div className="min-w-0 rounded-xl bg-muted p-3">
           <p className="break-words text-sm font-medium">{accountName(user)}</p>
           <p className="mt-1 break-all text-xs text-muted-foreground">
             {user.email}
@@ -125,7 +125,7 @@ export function AccountLockDialog({
           {error && (
             <p
               role="alert"
-              className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive"
+              className="rounded-lg bg-tone-rose-soft p-3 text-sm text-destructive"
             >
               {error}
             </p>

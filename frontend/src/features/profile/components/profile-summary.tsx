@@ -24,7 +24,7 @@ export function ProfileSummary({ profile }: { profile: Profile }) {
             className="size-20 rounded-2xl"
           />
           <div className="min-w-0 space-y-1">
-            <h2 className="wrap-anywhere text-xl font-semibold tracking-tight">
+            <h2 className="wrap-anywhere text-xl font-bold">
               {profile.full_name}
             </h2>
             <p className="text-sm text-muted-foreground">
@@ -64,9 +64,6 @@ export function ProfileSummary({ profile }: { profile: Profile }) {
           </div>
         </dl>
         <div className="border-t pt-5">
-          <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
-            {t("securityHint")}
-          </p>
           <Button variant="outline" asChild className="w-full">
             <Link href={routes.settings}>
               <ShieldCheck aria-hidden />

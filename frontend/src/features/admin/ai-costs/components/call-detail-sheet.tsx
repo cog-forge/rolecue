@@ -65,7 +65,7 @@ export function CallStatusBadge({ call }: { call: CallItem }) {
     : isFailed
       ? "bg-destructive/10 text-destructive"
       : isPending || isWarning
-        ? "bg-amber-500/15 text-amber-800 dark:text-amber-200"
+        ? "bg-tone-sun-soft text-tone-sun"
         : "bg-muted text-muted-foreground";
 
   return (
@@ -181,7 +181,7 @@ export function CallDetailSheet({
                   ],
                 ].map(([label, value]) => (
                   <div
-                    className="min-w-0 rounded-lg border bg-muted/20 p-3"
+                    className="min-w-0 rounded-xl bg-muted p-3"
                     key={String(label)}
                   >
                     <dt className="text-xs text-muted-foreground">{label}</dt>
@@ -192,7 +192,7 @@ export function CallDetailSheet({
                 ))}
               </dl>
               <section className="space-y-2">
-                <h3 className="font-semibold">Billed meters</h3>
+                <h3 className="font-bold">Billed meters</h3>
                 <CostTable
                   label="Billed meters"
                   headers={["Meter", "Quantity", "Rate (USD)", "Cost (USD)"]}

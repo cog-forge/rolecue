@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ArrowRight, Search } from "lucide-react";
+import { Cue } from "@/components/cue/cue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { routes } from "@/config/routes";
@@ -49,7 +50,8 @@ export function NotFoundView({
       }
     >
       <div className="flex flex-col items-center gap-2">
-        <span className="text-6xl font-bold tracking-tight tabular-nums sm:text-7xl">
+        <Cue mood="think" className="mb-2 w-44" />
+        <span className="text-sm font-bold text-muted-foreground tabular-nums">
           404
         </span>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">

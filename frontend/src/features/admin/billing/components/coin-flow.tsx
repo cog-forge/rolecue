@@ -104,7 +104,7 @@ export function OutstandingCoins({ report }: { report: RevenueReport }) {
           <SectionHeading icon={Wallet} title={t("title")} />
         </CardHeader>
         <CardContent className="space-y-2">
-          <p className="text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+          <p className="text-2xl font-heading font-extrabold text-foreground tabular-nums">
             {formatCoins(report.outstanding_coins, fmt)}
           </p>
           <p className="text-sm text-muted-foreground">

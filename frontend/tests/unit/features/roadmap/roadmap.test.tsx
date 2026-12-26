@@ -69,11 +69,6 @@ describe("Roadmap preparation and evidence", () => {
           locale === "en" ? "1 of 3 topics achieved" : "1/3 chủ đề đạt yêu cầu",
         ),
       ).toBeVisible();
-      expect(screen.getByRole("note")).toHaveTextContent(
-        locale === "en"
-          ? "Practice sessions flagged for possible interference with grading are excluded from roadmap progress."
-          : "Các phiên luyện tập bị gắn cờ vì nghi có tác động đến việc chấm điểm sẽ bị loại khỏi tiến độ lộ trình.",
-      );
       expect(
         screen.getByRole("link", {
           name: locale === "en" ? "Practice generally" : "Luyện tổng quát",
@@ -272,7 +267,7 @@ describe("Roadmap preparation and evidence", () => {
         threshold={80}
       />,
     );
-    expect(screen.getByText(/Provisional score/)).toBeVisible();
+    expect(screen.getByText("Provisional")).toBeVisible();
   });
   it("explains rounded 80 when the authoritative status is below threshold", () => {
     renderWithIntl(

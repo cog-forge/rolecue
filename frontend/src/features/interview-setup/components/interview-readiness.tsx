@@ -122,17 +122,14 @@ export function InterviewReadiness(params: SetupParams) {
   return (
     <section className="space-y-8">
       <SetupHeader
-        context={t("context")}
         title={t("readiness.generic.title")}
         description={t("readiness.generic.description")}
       />
       <Layout
         microphone={microphone}
         side={
-          <div className="space-y-3 rounded-xl border bg-card p-5 text-sm">
-            <h2 className="font-semibold">
-              {t("readiness.generic.sideTitle")}
-            </h2>
+          <div className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5 text-sm">
+            <h2 className="font-bold">{t("readiness.generic.sideTitle")}</h2>
             <p className="text-muted-foreground">
               {t("readiness.generic.sideText")}
             </p>
@@ -164,7 +161,7 @@ function Layout({
     <div className="space-y-4 sm:space-y-5">
       {summary}
       <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_clamp(18rem,36%,24rem)]">
-        <div className="min-w-0 space-y-6 rounded-2xl border bg-card p-4 sm:p-6">
+        <div className="min-w-0 space-y-6 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4 sm:p-6">
           {microphone}
         </div>
         <div className="contents lg:block lg:min-w-0 lg:space-y-4">{side}</div>
@@ -250,7 +247,6 @@ function PracticeReadiness({
   });
   const header = (
     <SetupHeader
-      description={t("readiness.practice.description")}
       title={
         resume
           ? t("readiness.practice.resumeTitle")
@@ -267,7 +263,7 @@ function PracticeReadiness({
     (profile.data !== undefined && profile.data.status !== "confirmed")
   )
     return (
-      <section className="mx-auto w-full max-w-240 space-y-5">
+      <section className="w-full space-y-5">
         {header}
         <ErrorState
           description={
@@ -292,7 +288,7 @@ function PracticeReadiness({
           <Button
             asChild
             variant="outline"
-            className="h-auto min-h-11 whitespace-normal py-2 bg-background"
+            className="h-auto min-h-11 whitespace-normal py-2 bg-card"
           >
             <Link
               href={
@@ -440,7 +436,7 @@ function PracticeReadiness({
           </Button>
         </ErrorState>
       ) : (
-        <div className="space-y-3 rounded-xl border bg-card p-5">
+        <div className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
           <p role="status" className="text-sm">
             {roadmapT(roadmap.isPending ? "loadingFocus" : "unknownFocus")}
           </p>
@@ -452,7 +448,10 @@ function PracticeReadiness({
         </div>
       )
     ) : unfinished.isPending || (!resume && setup.isPending) ? (
-      <div role="status" className="space-y-3 rounded-xl border bg-card p-5">
+      <div
+        role="status"
+        className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5"
+      >
         <Skeleton className="h-5 w-40" />
         <Skeleton className="h-11 w-full" />
         <span className="sr-only">{t("readiness.checking")}</span>
@@ -509,7 +508,7 @@ function PracticeReadiness({
     );
 
   return (
-    <section className="mx-auto w-full max-w-240 space-y-5">
+    <section className="w-full space-y-5">
       {header}
       <Suspense fallback={null}>
         <PaymentStatusBanner
@@ -520,7 +519,7 @@ function PracticeReadiness({
       <DeviceNotice />
       <div className="grid gap-4 md:grid-cols-2">
         {summary}
-        <div className="grid min-w-0 rounded-2xl border bg-card p-4 sm:p-5">
+        <div className="grid min-w-0 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4 sm:p-5">
           {microphone}
         </div>
       </div>
@@ -575,7 +574,6 @@ function RecruitmentReadiness({
           ? t("readiness.recruitment.resumeTitle")
           : t("readiness.recruitment.startTitle")
       }
-      description={t("readiness.recruitment.description")}
     />
   );
 
@@ -642,8 +640,8 @@ function RecruitmentReadiness({
     !data.can_start_interview ||
     (deadline !== null && now >= Date.parse(deadline));
   const side = blocked ? (
-    <div className="space-y-3 rounded-xl border bg-card p-5 text-sm">
-      <h2 className="font-semibold">
+    <div className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5 text-sm">
+      <h2 className="font-bold">
         {t(`readiness.recruitment.status.${data.status}`)}
       </h2>
       <p role="status" className="text-muted-foreground">

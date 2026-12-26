@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { authClient } from "@/lib/auth/client";
 import { routes } from "@/config/routes";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 
 // Discards cached account data and leaves the workspace once the session has ended.
 export function useEndLocalSession() {

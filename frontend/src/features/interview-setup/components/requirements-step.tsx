@@ -82,7 +82,7 @@ export function RequirementsStep({
     <section className="space-y-8">
       {header}
       <div className="space-y-4">
-        <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold [overflow-wrap:anywhere]">
+        <h2 className="flex flex-wrap items-center gap-2 text-xl leading-tight font-bold [overflow-wrap:anywhere]">
           {title}
           <span className="min-w-6 rounded-full bg-brand-secondary px-2 py-0.5 text-center text-xs font-semibold text-brand-secondary-foreground tabular-nums">
             {requirements.length}
@@ -103,7 +103,7 @@ export function RequirementsStep({
             className="min-h-44 p-6"
           />
         ) : (
-          <ul className="divide-y rounded-xl border bg-card">
+          <ul className="divide-y rounded-2xl bg-card shadow-card ring-1 ring-border/70">
             {requirements.map((item) => (
               <li
                 key={`${item.kind}-${item.name}`}

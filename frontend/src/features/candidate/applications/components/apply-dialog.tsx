@@ -39,9 +39,6 @@ export function ApplyDialog({
   const t = useTranslations("candidate.applications.apply");
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<CreatedApplication | null>(null);
-  const where = [posting.company_name, posting.location]
-    .filter(Boolean)
-    .join(" · ");
 
   return (
     <Dialog
@@ -62,7 +59,10 @@ export function ApplyDialog({
                 {t("sentBody", { title: posting.title })}
               </DialogDescription>
             </DialogHeader>
-            <HiringSteps current={0} className="rounded-xl border p-4" />
+            <HiringSteps
+              current={0}
+              className="rounded-2xl p-4 bg-card shadow-card ring-1 ring-border/70"
+            />
             <DialogFooter className="gap-2 sm:justify-between">
               <Button
                 type="button"
@@ -81,11 +81,8 @@ export function ApplyDialog({
           <>
             <DialogHeader>
               <DialogTitle>{t("title", { title: posting.title })}</DialogTitle>
-              <DialogDescription>
-                {where ? t("descriptionWhere", { where }) : t("description")}
-              </DialogDescription>
+              <DialogDescription>{t("terms")}</DialogDescription>
             </DialogHeader>
-            <p className="text-sm text-muted-foreground">{t("terms")}</p>
             <CvApplyForm
               postingId={posting.id}
               onApplied={setCreated}

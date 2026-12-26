@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { Coins, LoaderCircle, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -253,7 +253,7 @@ function PurchaseFields({
           </p>
         )}
       </div>
-      <dl className="space-y-3 rounded-xl border bg-muted/40 p-4 text-sm">
+      <dl className="space-y-3 rounded-xl bg-muted p-4 text-sm">
         <div className="flex justify-between gap-4">
           <dt className="text-muted-foreground">{t("total")}</dt>
           <dd className="flex items-center gap-1.5 font-semibold tabular-nums">

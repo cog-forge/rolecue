@@ -7,10 +7,10 @@ const labels = ["applied", "review", "interview", "decision"] as const;
 type StepState = "done" | "current" | "ended" | "upcoming";
 
 const barClass: Record<StepState, string> = {
-  done: "bg-emerald-500",
+  done: "bg-chart-2",
   current: "bg-brand-primary",
   ended: "bg-destructive",
-  upcoming: "bg-muted",
+  upcoming: "bg-secondary dark:bg-muted",
 };
 
 const stepIcon: Record<StepState, LucideIcon> = {
@@ -21,10 +21,10 @@ const stepIcon: Record<StepState, LucideIcon> = {
 };
 
 const stepIconClass: Record<StepState, string> = {
-  done: "text-emerald-500",
+  done: "text-tone-mint",
   current: "text-brand-primary-ink",
   ended: "text-destructive",
-  upcoming: "text-muted-foreground/60",
+  upcoming: "opacity-60",
 };
 
 // Where the Application stands. A rejection ends at the step it happened: the final decision after
@@ -62,12 +62,15 @@ export function progressSteps(
 // Four short bars with labels; each step's state is also spelled out for screen readers.
 export function ApplicationProgress({
   application,
+  onHero = false,
   className,
 }: {
   application: Pick<
     CandidateApplication,
     "status" | "interview" | "interview_deadline"
   >;
+  /** On the pastel hero card, where a tinted track would disappear. */
+  onHero?: boolean;
   className?: string;
 }) {
   const t = useTranslations("candidate.applications.progress");
@@ -75,7 +78,7 @@ export function ApplicationProgress({
   return (
     <ol
       aria-label={t("label")}
-      className={cn("grid grid-cols-4 items-start gap-2.5", className)}
+      className={cn("grid grid-cols-4 items-start gap-2", className)}
     >
       {labels.map((label, i) => {
         const state = states[i];
@@ -88,14 +91,19 @@ export function ApplicationProgress({
           >
             <span
               aria-hidden
-              className={cn("block h-1 rounded-full", barClass[state])}
+              className={cn(
+                "block h-2 rounded-full",
+                state === "upcoming" && onHero ? "bg-card" : barClass[state],
+              )}
             />
             <span
               className={cn(
-                "flex items-center gap-1 text-[11px] whitespace-nowrap",
+                "flex items-center gap-1 text-[11px] whitespace-nowrap sm:text-xs",
                 state === "upcoming"
-                  ? "text-muted-foreground"
-                  : "font-medium text-foreground",
+                  ? onHero
+                    ? "text-hero-muted"
+                    : "text-muted-foreground"
+                  : "font-semibold",
               )}
             >
               <Icon

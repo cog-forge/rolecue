@@ -13,7 +13,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { Skeleton } from "@/components/ui/skeleton";
+import { getActiveNavigation } from "@/config/navigation";
 import { useWorkspacePreferences } from "@/providers/workspace-provider";
 import {
   WorkspaceSidebar,
@@ -28,6 +28,9 @@ import { cn } from "@/lib/utils";
 import { PageTransition } from "@/components/motion";
 import type { NavigationBadges } from "./workspace-sidebar-navigation";
 import { BackToTop } from "./back-to-top";
+import { ActiveSectionProvider } from "./page-header-tile";
+import { isRoomPath, ShellSkeleton } from "./shell-skeleton";
+import { rememberTitles } from "./title-glide";
 
 export function ApplicationShell({
   children,
@@ -95,20 +98,15 @@ export function ApplicationShell({
     setDrawerOpen(false);
     setSearchOpen(false);
   };
-  if (!preferences.ready)
-    return (
-      <div role="status" className="p-6">
-        <span className="sr-only">{t("preparing")}</span>
-        <Skeleton className="h-24 w-full" />
-      </div>
-    );
+  if (!preferences.ready) return <ShellSkeleton label={t("preparing")} />;
   // Runtime keeps session protection, but leaves workspace chrome behind.
-  if (/^\/interviews\/[^/]+\/room$/.test(pathname))
+  if (isRoomPath(pathname))
     return (
       <main id="main-content" className="min-h-dvh p-6">
         {children}
       </main>
     );
+  const activeItem = getActiveNavigation(user.role, pathname);
   return (
     <BreadcrumbLabelsProvider>
       <TooltipProvider delayDuration={150}>
@@ -120,13 +118,14 @@ export function ApplicationShell({
         </a>
         <div
           data-slot="workspace-shell"
-          className="flex min-h-dvh bg-white dark:bg-background"
+          className="flex min-h-dvh bg-background"
         >
           {!preferences.mobile && (
             <aside
               aria-label={t("sidebarLabel")}
+              data-slot="workspace-sidebar"
               className={cn(
-                "sticky top-3 m-3 mr-0 h-[calc(100dvh-24px)] shrink-0 rounded-3xl border bg-sidebar text-sidebar-foreground shadow-sm transition-[width] duration-550 ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none",
+                "sticky top-3 m-3 mr-0 h-[calc(100dvh-24px)] shrink-0 rounded-3xl bg-sidebar text-sidebar-foreground transition-[width] duration-(--duration-slow) ease-(--ease-smooth-out) motion-reduce:transition-none",
                 preferences.collapsed ? "w-[72px]" : "w-[264px]",
               )}
             >
@@ -147,7 +146,7 @@ export function ApplicationShell({
               overlays (z-50 and up); globals.css offsets other sticky parts by its height. */}
             <header
               data-slot="workspace-header"
-              className="sticky top-0 z-30 flex h-[var(--workspace-header-height,3.5rem)] items-center gap-3 border-b border-border/60 bg-white px-5 md:px-8 dark:bg-background"
+              className="sticky top-0 z-30 flex h-[var(--workspace-header-height,3.5rem)] items-center gap-3 border-b border-border/60 bg-background px-5 md:px-8"
             >
               {preferences.mobile && (
                 <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
@@ -171,14 +170,19 @@ export function ApplicationShell({
                     <SheetDescription className="sr-only">
                       {t("navigationDescription", { role: user.role })}
                     </SheetDescription>
-                    <WorkspaceSidebar
-                      user={user}
-                      navigationBadges={navigationBadges}
-                      collapsed={false}
-                      onSearch={openSearch}
-                      onNavigate={closeNavigation}
-                      {...actions}
-                    />
+                    <div
+                      data-slot="workspace-sidebar"
+                      className="min-h-0 flex-1 bg-sidebar text-sidebar-foreground"
+                    >
+                      <WorkspaceSidebar
+                        user={user}
+                        navigationBadges={navigationBadges}
+                        collapsed={false}
+                        onSearch={openSearch}
+                        onNavigate={closeNavigation}
+                        {...actions}
+                      />
+                    </div>
                   </SheetContent>
                 </Sheet>
               )}
@@ -193,10 +197,13 @@ export function ApplicationShell({
             <main
               id="main-content"
               tabIndex={-1}
+              onClickCapture={rememberTitles}
               className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-5 py-8 outline-none md:px-8 md:py-10 lg:px-10"
             >
               <PageTransition routeKey={pathname} className="space-y-6">
-                {children}
+                <ActiveSectionProvider item={activeItem}>
+                  {children}
+                </ActiveSectionProvider>
               </PageTransition>
             </main>
           </div>

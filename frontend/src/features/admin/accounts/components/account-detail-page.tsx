@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   ArrowLeft,
   BookOpen,
@@ -134,15 +134,17 @@ export function AccountDetailPage({
         : initialTab;
 
   return (
-    <section className="mx-auto w-full min-w-0 max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button asChild variant="ghost" size="sm" className="-ml-2 gap-1.5">
-          <Link href={routes.admin.users}>
-            <ArrowLeft className="size-4" aria-hidden />
-            {t("details.backToUsers")}
-          </Link>
-        </Button>
-      </div>
+    <section className="w-full min-w-0 space-y-6">
+      <Link
+        href={routes.admin.users}
+        className="group -mt-3 -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm font-medium text-muted-foreground transition-colors duration-(--duration-quick) outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <ArrowLeft
+          className="size-4 transition-transform duration-(--duration-quick) group-hover:-translate-x-0.5 motion-reduce:transition-none"
+          aria-hidden
+        />
+        {t("details.backToUsers")}
+      </Link>
 
       {detail.isPending && (
         <div role="status" className="space-y-4">
@@ -163,7 +165,7 @@ export function AccountDetailPage({
 
       {user && (
         <>
-          <div className="rounded-xl border bg-card p-5 shadow-xs">
+          <div className="rounded-3xl bg-card p-5 shadow-card ring-1 ring-border/70 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex min-w-0 items-center gap-4">
                 <UserAvatar
@@ -173,7 +175,7 @@ export function AccountDetailPage({
                 />
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="truncate text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                    <h1 className="truncate text-3xl leading-tight font-extrabold text-foreground sm:text-4xl sm:leading-tight">
                       {accountName(user)}
                     </h1>
                     <AccountRoleBadge role={user.role} />
@@ -181,7 +183,7 @@ export function AccountDetailPage({
                     {user.planTier && (
                       <Badge
                         variant="outline"
-                        className="border-primary/35 bg-primary/10 text-xs capitalize text-brand-primary-ink"
+                        className="border-transparent bg-brand-secondary text-xs capitalize text-brand-secondary-foreground"
                       >
                         <Sparkles className="mr-1 size-3" aria-hidden />
                         {user.planTier}
@@ -218,15 +220,12 @@ export function AccountDetailPage({
 
             {user.role !== "admin" && (
               <div className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-lg border bg-muted/25 px-3.5 py-2.5">
+                <div className="rounded-xl bg-muted px-3.5 py-2.5">
                   <p className="text-xs font-medium text-muted-foreground">
                     {t("details.kpi.coinBalance")}
                   </p>
                   <p className="mt-1 flex items-center gap-1.5 text-lg font-bold text-foreground tabular-nums">
-                    <Coins
-                      className="size-4 text-amber-600 dark:text-amber-400"
-                      aria-hidden
-                    />{" "}
+                    <Coins className="size-4 text-tone-sun" aria-hidden />{" "}
                     {/* gate-ignore: semantic coin icon */}
                     {t("details.kpi.coinsUnit", {
                       count: fmt.number(user.coinBalance),
@@ -236,7 +235,7 @@ export function AccountDetailPage({
 
                 {user.role === "recruiter" ? (
                   <>
-                    <div className="rounded-lg border bg-muted/25 px-3.5 py-2.5">
+                    <div className="rounded-xl bg-muted px-3.5 py-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-xs font-medium text-muted-foreground">
                           {t("details.kpi.questionBank")}
@@ -244,7 +243,7 @@ export function AccountDetailPage({
                         {user.questionBankCustomLimit !== null && (
                           <Badge
                             variant="outline"
-                            className="h-5 border-primary/35 bg-primary/10 px-1.5 text-xs text-brand-primary-ink"
+                            className="h-5 border-transparent bg-brand-secondary px-1.5 text-xs text-brand-secondary-foreground"
                           >
                             {t("table.custom")}
                           </Badge>
@@ -259,7 +258,7 @@ export function AccountDetailPage({
                         {fmt.number(user.questionBankLimit)}
                       </p>
                     </div>
-                    <div className="rounded-lg border bg-muted/25 px-3.5 py-2.5">
+                    <div className="rounded-xl bg-muted px-3.5 py-2.5">
                       <p className="text-xs font-medium text-muted-foreground">
                         {t("details.kpi.activePostings")}
                       </p>
@@ -271,7 +270,7 @@ export function AccountDetailPage({
                         {fmt.number(user.activeJobPostingsCount)}
                       </p>
                     </div>
-                    <div className="rounded-lg border bg-muted/25 px-3.5 py-2.5">
+                    <div className="rounded-xl bg-muted px-3.5 py-2.5">
                       <p className="text-xs font-medium text-muted-foreground">
                         {t("details.kpi.slotAndAi")}
                       </p>
@@ -285,7 +284,7 @@ export function AccountDetailPage({
                   </>
                 ) : (
                   <>
-                    <div className="rounded-lg border bg-muted/25 px-3.5 py-2.5">
+                    <div className="rounded-xl bg-muted px-3.5 py-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-xs font-medium text-muted-foreground">
                           {t("details.kpi.practicePrice")}
@@ -293,7 +292,7 @@ export function AccountDetailPage({
                         {user.practicePriceCustom !== null && (
                           <Badge
                             variant="outline"
-                            className="h-5 border-primary/35 bg-primary/10 px-1.5 text-xs text-brand-primary-ink"
+                            className="h-5 border-transparent bg-brand-secondary px-1.5 text-xs text-brand-secondary-foreground"
                           >
                             {t("table.custom")}
                           </Badge>
@@ -307,7 +306,7 @@ export function AccountDetailPage({
                             })}
                       </p>
                     </div>
-                    <div className="rounded-lg border bg-muted/25 px-3.5 py-2.5">
+                    <div className="rounded-xl bg-muted px-3.5 py-2.5">
                       <p className="text-xs font-medium text-muted-foreground">
                         {t("details.kpi.dailyAiLimit")}
                       </p>
@@ -317,7 +316,7 @@ export function AccountDetailPage({
                         })}
                       </p>
                     </div>
-                    <div className="rounded-lg border bg-muted/25 px-3.5 py-2.5">
+                    <div className="rounded-xl bg-muted px-3.5 py-2.5">
                       <p className="text-xs font-medium text-muted-foreground">
                         {t("details.kpi.configMode")}
                       </p>
@@ -363,8 +362,8 @@ export function AccountDetailPage({
             </TabsList>
 
             <TabsContent value="overview" className="space-y-4">
-              <div className="rounded-xl border bg-card p-5">
-                <h2 className="text-lg font-semibold text-foreground">
+              <div className="rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
+                <h2 className="text-xl leading-tight font-bold text-foreground">
                   {t("details.metadataTitle")}
                 </h2>
                 <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
@@ -408,8 +407,8 @@ export function AccountDetailPage({
               </div>
 
               {(locked || expired) && (
-                <div className="space-y-2 rounded-xl border border-destructive/30 bg-destructive/5 p-5 text-sm">
-                  <h3 className="font-semibold">
+                <div className="space-y-2 rounded-xl bg-tone-rose-soft p-5 text-sm">
+                  <h3 className="font-bold">
                     {expired
                       ? t("details.previousReason")
                       : t("details.recordedReason")}

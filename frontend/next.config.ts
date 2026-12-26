@@ -9,6 +9,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   turbopack: { root: process.cwd() },
   transpilePackages: ["@doan-labs/peek"],
+  // 90 keeps the small text in the landing's app pictures readable.
+  images: { qualities: [75, 90] },
   headers: buildNextHeaders,
 };
 export default withNextIntl(config);

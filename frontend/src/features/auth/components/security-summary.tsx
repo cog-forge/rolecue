@@ -8,7 +8,8 @@ type Item = {
   // Protected states carry the brand hue; open items stay in ink with a dashed mark,
   // and a count with no good or bad state takes a neutral mark.
   ok: boolean | "neutral";
-  detail: string;
+  /** Only when there is something to do about it. */
+  detail?: string;
   href: string;
 };
 
@@ -30,9 +31,7 @@ export function SecuritySummary({
       label: t("summary.email"),
       value: emailVerified ? t("status.verified") : t("status.notVerified"),
       ok: emailVerified,
-      detail: emailVerified
-        ? t("summary.emailVerifiedDetail")
-        : t("summary.emailUnverifiedDetail"),
+      detail: emailVerified ? undefined : t("summary.emailUnverifiedDetail"),
       href: "#sign-in-methods",
     },
     {
@@ -45,18 +44,14 @@ export function SecuritySummary({
             : t("status.notSet"),
       ok: Boolean(hasPassword),
       detail:
-        hasPassword === false
-          ? t("summary.passwordSocialOnly")
-          : t("summary.passwordEmail"),
+        hasPassword === false ? t("summary.passwordSocialOnly") : undefined,
       href: "#password-settings",
     },
     {
       label: t("summary.twoFactor"),
       value: twoFactorEnabled ? t("status.on") : t("status.off"),
       ok: twoFactorEnabled,
-      detail: twoFactorEnabled
-        ? t("summary.twoFactorOnDetail")
-        : t("summary.twoFactorOffDetail"),
+      detail: twoFactorEnabled ? undefined : t("summary.twoFactorOffDetail"),
       href: "#two-factor-settings",
     },
     {
@@ -69,19 +64,13 @@ export function SecuritySummary({
               countText: String(sessionCount),
             }),
       ok: "neutral",
-      detail:
-        sessionCount === undefined || sessionCount < 2
-          ? t("summary.thisBrowserOnly")
-          : t("summary.thisBrowserAndMore", {
-              countText: String(sessionCount - 1),
-            }),
       href: "#active-sessions",
     },
   ];
   return (
     <nav
       aria-label={t("summary.label")}
-      className="grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-card lg:grid-cols-4"
+      className="grid grid-cols-2 overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70 lg:grid-cols-4"
     >
       {items.map((item, index) => (
         <SummaryCell key={item.label} index={index} item={item} />
@@ -111,13 +100,15 @@ function SummaryCell({ item, index }: { item: Item; index: number }) {
     >
       <span className="text-sm text-muted-foreground">{item.label}</span>
       <span className="space-y-1">
-        <span className="flex items-center gap-2 text-base font-medium tabular-nums sm:text-lg">
+        <span className="flex items-center gap-2 font-heading text-xl leading-tight font-bold tabular-nums">
           {mark}
           <span className="truncate">{item.value}</span>
         </span>
-        <span className="block text-xs text-muted-foreground group-hover:text-foreground">
-          {item.detail}
-        </span>
+        {item.detail && (
+          <span className="block text-xs text-muted-foreground group-hover:text-foreground">
+            {item.detail}
+          </span>
+        )}
       </span>
     </a>
   );

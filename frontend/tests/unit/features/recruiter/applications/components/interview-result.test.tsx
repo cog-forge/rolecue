@@ -305,12 +305,8 @@ describe("InterviewResult", () => {
     const metrics = screen.getByTestId("metric-list");
     expect(within(metrics).getByText("Go depth")).toBeInTheDocument();
     expect(metrics).toHaveTextContent("Weight 60.0%");
-    expect(
-      screen.getByText(/Question totals are for reference only/),
-    ).toBeInTheDocument();
     const grading = screen.getByTestId("question-grading");
     expect(grading).toHaveTextContent("7 / 10 points");
-    expect(grading).toHaveTextContent("Question total 70.00 (reference)");
     expect(
       within(grading).getByText("Explains the core mechanism"),
     ).toBeInTheDocument();

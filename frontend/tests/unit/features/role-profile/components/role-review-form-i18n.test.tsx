@@ -51,7 +51,9 @@ describe("RoleReviewForm in Vietnamese", () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Yêu cầu 01")).toHaveValue("Go concurrency");
     // The stored legacy target is shown as written; the classification is a chrome label.
-    expect(screen.getByText("Build concurrent services")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Mức thành thạo cho yêu cầu 1"),
+    ).toHaveTextContent("Build concurrent services");
     expect(screen.getByText("Ngôn ngữ · Bắt buộc")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Chi tiết của yêu cầu 1" }),

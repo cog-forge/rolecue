@@ -53,21 +53,13 @@ beforeEach(() => {
 });
 
 describe("ApplyDialog", () => {
-  it("summarises the posting and says no interview starts yet", () => {
+  it("names the posting, who sees the CV, that applying is final and the 24-hour window", () => {
     renderDialog();
     expect(
       screen.getByRole("dialog", { name: "Apply for Backend Engineer" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Acme · Ha Noi/)).toBeInTheDocument();
-    expect(screen.getByText(/no interview starts/i)).toBeInTheDocument();
-  });
-
-  it("states that the application is final, who sees the CV and the 24-hour window", () => {
-    renderDialog();
-    expect(screen.getByText(/cannot withdraw afterwards/i)).toBeInTheDocument();
-    expect(
-      screen.getByText(/owns this job posting sees your CV/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/The recruiter sees your CV/)).toBeInTheDocument();
+    expect(screen.getByText(/can't withdraw/)).toBeInTheDocument();
     expect(screen.getByText(/you have 24 hours/i)).toBeInTheDocument();
   });
 

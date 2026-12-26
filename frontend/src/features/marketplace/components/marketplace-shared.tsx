@@ -20,7 +20,6 @@ import {
   ImageOff,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
@@ -28,6 +27,7 @@ import { useFormatters } from "@/lib/i18n/use-formatters";
 import { cn } from "@/lib/utils";
 import { previewSrc } from "../api/marketplace";
 import type { ListingStatus } from "../schemas/marketplace-schema";
+import { PageHeader } from "@/components/layout/page-header";
 
 export const marketplaceRoutes = {
   catalog: "/marketplace",
@@ -49,19 +49,18 @@ export function MarketplaceShell({
   const t = useTranslations("marketplace");
   const router = useRouter();
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-8 pb-10">
-      <header className="space-y-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-2xl space-y-2">
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-tight">
-              {own ? t("myListings") : t("title")}
-            </h1>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              {own ? t("listingsSubtitle") : t("subtitle")}
-            </p>
-          </div>
-          <CreateButton href={marketplaceRoutes.new} label={t("sell")} />
-        </div>
+    <div className="w-full space-y-8 pb-10">
+      <div className="space-y-6">
+        <PageHeader
+          title={own ? t("myListings") : t("title")}
+          actions={
+            <CreateButton
+              href={marketplaceRoutes.new}
+              label={t("sell")}
+              className="h-11"
+            />
+          }
+        />
         <div className="flex items-center gap-2 border-b">
           <SlidingTabs
             aria-label={t("title")}
@@ -89,7 +88,7 @@ export function MarketplaceShell({
             <ArrowUpRight aria-hidden className="size-4" />
           </Link>
         </div>
-      </header>
+      </div>
       {children}
     </div>
   );
@@ -125,7 +124,7 @@ export function MarketplaceLoading({
           {Array.from({ length: 6 }, (_, index) => (
             <div
               key={index}
-              className="overflow-hidden rounded-xl border bg-card"
+              className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70"
             >
               <Skeleton className="aspect-[5/4] w-full rounded-none" />
               <div className="space-y-2.5 p-4">
@@ -166,16 +165,20 @@ export function MarketplaceBack({
 }) {
   const t = useTranslations("marketplace");
   return (
-    <Button asChild variant="ghost" className="-ml-3 min-h-11">
-      <Link href={href}>
-        <ArrowLeft aria-hidden />
-        {href === marketplaceRoutes.admin
-          ? t("reviewQueue")
-          : href === marketplaceRoutes.own
-            ? t("myListings")
-            : t("back")}
-      </Link>
-    </Button>
+    <Link
+      href={href}
+      className="group -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm font-medium text-muted-foreground transition-colors duration-(--duration-quick) outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      <ArrowLeft
+        className="size-4 transition-transform duration-(--duration-quick) group-hover:-translate-x-0.5 motion-reduce:transition-none"
+        aria-hidden
+      />
+      {href === marketplaceRoutes.admin
+        ? t("reviewQueue")
+        : href === marketplaceRoutes.own
+          ? t("myListings")
+          : t("back")}
+    </Link>
   );
 }
 /**
@@ -283,7 +286,7 @@ export function ListingStatusBadge({ status }: { status: ListingStatus }) {
       className={cn(
         "gap-1.5 rounded-full px-2.5 py-1",
         status === "pending" &&
-          "border-amber-600/25 bg-amber-500/10 text-amber-800 dark:text-amber-300",
+          "border-tone-sun/25 bg-tone-sun-soft text-tone-sun",
       )}
     >
       <Icon className="size-3.5" aria-hidden />
@@ -302,13 +305,13 @@ export function ListingCopy({
   return (
     <div className="space-y-7">
       <section className="space-y-2">
-        <h2 className="font-semibold">{t("description")}</h2>
+        <h2 className="font-bold">{t("description")}</h2>
         <p className="whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground">
           {description || t("noDescription")}
         </p>
       </section>
       <section className="space-y-2 border-t pt-6">
-        <h2 className="font-semibold">{t("personality")}</h2>
+        <h2 className="font-bold">{t("personality")}</h2>
         <p className="whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground">
           {personality}
         </p>

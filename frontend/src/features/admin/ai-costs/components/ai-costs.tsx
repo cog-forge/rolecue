@@ -32,6 +32,12 @@ export function AiCosts() {
   const [entered, setEntered] = useState(false);
   const summary = useQuery(aiCosts.summary(month));
   const environment = summary.data?.environment;
+  // No exchange rate recorded: every VND figure would read "not available",
+  // so the VND switch is off until an admin sets a rate in Settings.
+  const vndUnavailable =
+    summary.data !== undefined &&
+    (summary.data.fx === null || summary.data.total_vnd === null);
+  const shownCurrency: Currency = vndUnavailable ? "usd" : currency;
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => setEntered(true));
@@ -58,7 +64,7 @@ export function AiCosts() {
   const reportTask = params.get("task") ?? undefined;
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-7xl space-y-5">
+    <div className="w-full min-w-0 space-y-5">
       <div
         className="t-panel-slide motion-reduce:!transform-none motion-reduce:!opacity-100 motion-reduce:!filter-none motion-reduce:!pointer-events-auto"
         data-open={entered}
@@ -105,9 +111,15 @@ export function AiCosts() {
               {(["usd", "vnd"] as const).map((value) => (
                 <Button
                   key={value}
-                  variant={currency === value ? "outline" : "ghost"}
+                  variant={shownCurrency === value ? "outline" : "ghost"}
                   className="h-8 motion-reduce:transition-none"
-                  aria-pressed={currency === value}
+                  aria-pressed={shownCurrency === value}
+                  disabled={value === "vnd" && vndUnavailable}
+                  title={
+                    value === "vnd" && vndUnavailable
+                      ? "VND is not available: some of this month has no recorded exchange rate. Add one in Settings."
+                      : undefined
+                  }
                   onClick={() => setCurrency(value)}
                 >
                   {value.toUpperCase()}
@@ -126,14 +138,14 @@ export function AiCosts() {
             <Overview
               summary={summary.data}
               filter={month}
-              currency={currency}
+              currency={shownCurrency}
             />
           )}
         </TabsContent>
         <TabsContent value="analysis" className="min-w-0">
           <Analysis
             key={JSON.stringify([reportFrom, reportTo, reportTask])}
-            currency={currency}
+            currency={shownCurrency}
             from={reportFrom}
             to={reportTo}
             task={reportTask}

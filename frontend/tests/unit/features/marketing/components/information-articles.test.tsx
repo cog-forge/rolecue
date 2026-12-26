@@ -82,7 +82,7 @@ describe("pricing copy", () => {
       ).toBeGreaterThan(0),
     );
     expect(
-      screen.getByText(/Starting a practice session costs 9 coins/),
+      screen.getByText(/Each practice session costs 9 coins/),
     ).toBeInTheDocument();
   });
 

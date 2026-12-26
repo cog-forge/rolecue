@@ -20,6 +20,10 @@ if (typeof window !== "undefined")
     }),
   });
 
+// jsdom has no canvas either, and says so on every call. Drawing is checked in a real browser.
+if (typeof HTMLCanvasElement !== "undefined")
+  HTMLCanvasElement.prototype.getContext = () => null;
+
 class TestIntersectionObserver {
   readonly root = null;
   readonly rootMargin = "0px";

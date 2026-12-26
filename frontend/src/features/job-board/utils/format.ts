@@ -31,19 +31,16 @@ export function targetLabel(target: string, t: JobBoardTranslator) {
   return words ? words[0].toUpperCase() + words.slice(1) : t("target.skill");
 }
 
-// The API stores salary as plain integers with no currency, so numbers are shown as stored.
+// The API stores salary as plain integers; they are US dollars (owner decision, 2026-12-25).
 export function salaryText(
   posting: Pick<BoardPosting, "salary_min" | "salary_max">,
   fmt: Formatters,
   t: JobBoardTranslator,
 ) {
   const { salary_min: min, salary_max: max } = posting;
-  if (min !== null && max !== null)
-    return min === max
-      ? fmt.number(min)
-      : `${fmt.number(min)} – ${fmt.number(max)}`;
-  if (min !== null) return t("salary.from", { amount: fmt.number(min) });
-  if (max !== null) return t("salary.upTo", { amount: fmt.number(max) });
+  if (min !== null && max !== null) return fmt.usd(min, max);
+  if (min !== null) return t("salary.from", { amount: fmt.usd(min) });
+  if (max !== null) return t("salary.upTo", { amount: fmt.usd(max) });
   return null;
 }
 

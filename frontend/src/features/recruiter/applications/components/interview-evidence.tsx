@@ -71,10 +71,10 @@ export function InterviewEvidence({
   }, []);
 
   const transcript = (
-    <section className="min-w-0 overflow-hidden rounded-2xl border bg-card">
+    <section className="min-w-0 overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70">
       <h2
         id="interview-transcript"
-        className="flex items-center gap-2.5 border-b bg-rolecue-brand/5 px-4 py-3 text-base font-semibold"
+        className="flex items-center gap-2.5 border-b bg-rolecue-brand/5 px-4 py-3 text-base font-bold"
       >
         <FileText aria-hidden className="size-4 text-rolecue-brand" />
         {t("transcript")}
@@ -105,11 +105,11 @@ export function InterviewEvidence({
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
         <section
           aria-labelledby="interview-recording"
-          className="min-w-0 overflow-hidden rounded-2xl border bg-card"
+          className="min-w-0 overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70"
         >
           <h2
             id="interview-recording"
-            className="flex items-center gap-2.5 px-4 py-3 text-base font-semibold"
+            className="flex items-center gap-2.5 px-4 py-3 text-base font-bold"
           >
             <Video aria-hidden className="size-4 text-rolecue-brand" />
             {t("recording")}
@@ -141,7 +141,7 @@ export function InterviewEvidence({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-9 bg-background"
+                    className="h-9 bg-card"
                     disabled={isRefreshing}
                     aria-busy={isRefreshing}
                     onClick={onRefresh}
@@ -157,11 +157,11 @@ export function InterviewEvidence({
         {analysisOn ? (
           <section
             aria-labelledby="interview-analysis"
-            className="min-w-0 overflow-hidden rounded-2xl border bg-card"
+            className="min-w-0 overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70"
           >
             <h2
               id="interview-analysis"
-              className="flex items-center gap-2.5 border-b bg-rolecue-brand/5 px-4 py-3 text-base font-semibold"
+              className="flex items-center gap-2.5 border-b bg-rolecue-brand/5 px-4 py-3 text-base font-bold"
             >
               <ScanSearch aria-hidden className="size-4 text-rolecue-brand" />
               {ta("heading")}
@@ -348,10 +348,7 @@ function TranscriptBody({
   return (
     <ol className="space-y-5 text-sm">
       {groupByQuestion(turns).map(({ core, followUps }) => (
-        <li
-          key={core.position}
-          className="space-y-2 border-l-2 border-rolecue-brand/25 pl-3"
-        >
+        <li key={core.position} className="space-y-2 rounded-xl bg-muted p-4">
           <p className="text-xs font-semibold text-rolecue-brand">
             {t("question", { position: core.question_number })}
           </p>

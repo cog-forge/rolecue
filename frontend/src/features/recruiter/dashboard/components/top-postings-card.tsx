@@ -1,5 +1,6 @@
 "use client";
 
+import { Trophy } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { motion, useReducedMotion } from "motion/react";
@@ -8,6 +9,7 @@ import { useFormatters } from "@/lib/i18n/use-formatters";
 import { percentChange } from "../utils/compare";
 import type { RecruiterOverview } from "../schemas/overview-schema";
 import { Delta } from "./delta";
+import { subjectTone } from "@/lib/tone";
 import { OverviewCard } from "./overview-card";
 
 // The postings that drew the most applications this period, each against the period before.
@@ -27,6 +29,8 @@ export function TopPostingsCard({
     <OverviewCard
       id="recruiter-top-postings"
       title={t("title")}
+      icon={Trophy}
+      iconTone={subjectTone.score}
       description={t("description", { days: overview.window.days })}
       className={className}
     >

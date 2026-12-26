@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   BookOpen,
   ChevronRight,
@@ -228,9 +228,9 @@ export function AdminClassificationFrameworks() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4">
         <div className="min-w-0 flex-1 space-y-0.5">
-          <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground">
+          <h2 className="flex items-center gap-2 text-xl leading-tight font-bold text-foreground">
             <Sparkles
               className="size-4 shrink-0 text-rolecue-brand"
               aria-hidden="true"
@@ -277,12 +277,12 @@ export function AdminClassificationFrameworks() {
             return (
               <div
                 key={fw.id}
-                className="overflow-hidden rounded-xl border bg-card"
+                className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3 p-4">
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-lg font-semibold text-foreground">
+                      <h3 className="text-lg font-bold text-foreground">
                         {fw.name}
                       </h3>
                       {fw.is_default && (
@@ -404,7 +404,7 @@ export function AdminClassificationFrameworks() {
                         {fw.chunks.map((ch) => (
                           <div
                             key={ch.id}
-                            className="space-y-1.5 rounded-lg border bg-card p-3 text-xs"
+                            className="space-y-1.5 rounded-xl bg-muted p-3 text-xs"
                           >
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="font-semibold text-foreground">
@@ -413,7 +413,7 @@ export function AdminClassificationFrameworks() {
                               {ch.difficulty_hint && (
                                 <Badge
                                   variant="outline"
-                                  className={`h-5 px-2 text-[10px] capitalize ${DIFFICULTY_BADGE_CLASS[ch.difficulty_hint]}`}
+                                  className={`h-5 px-2 text-xs capitalize ${DIFFICULTY_BADGE_CLASS[ch.difficulty_hint]}`}
                                 >
                                   {ch.difficulty_hint}
                                 </Badge>
@@ -427,7 +427,7 @@ export function AdminClassificationFrameworks() {
                                 {ch.keywords.map((kw) => (
                                   <span
                                     key={kw}
-                                    className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground"
+                                    className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground"
                                   >
                                     {kw}
                                   </span>

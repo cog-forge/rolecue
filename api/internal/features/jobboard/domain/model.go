@@ -41,7 +41,9 @@ type BoardRequirement struct {
 // names that Application so the board can link to it.
 type BoardPostingDetail struct {
 	BoardPosting
-	CompanyWebsite    *string            `json:"company_website"`
+	CompanyWebsite *string `json:"company_website"`
+	// PostedBy is the display name of the Recruiter who posted it, so a Candidate can see who is hiring.
+	PostedBy          *string            `json:"posted_by"`
 	InterviewDuration *int32             `json:"interview_duration"`
 	RawText           string             `json:"raw_text"`
 	Requirements      []BoardRequirement `json:"requirements"`

@@ -13,19 +13,14 @@ test("public navigation and protected routes enforce login", async ({
     page.getByRole("link", { name: "Start now" }).first(),
   ).toBeVisible();
   await expect(
-    page.getByText("Practice the role before the room."),
+    page.getByText("Do one round before the real one."),
   ).toBeVisible();
-  await expect(page.getByText("Real interview practice").first()).toBeVisible();
-  await expect(page.getByText("ROLE-BASED").first()).toBeVisible();
+  await expect(page.getByText("Built on your role")).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(page.locator(":focus")).toHaveAttribute("href", "#main-content");
-  await page.getByRole("button", { name: "Show Set up your session" }).click();
-  await expect(
-    page.getByRole("button", { name: "Show Set up your session" }),
-  ).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Can I start for free?" }).click();
   await expect(
-    page.getByText(/starting a practice session costs 5 coins/i),
+    page.getByText(/each practice session costs 5 coins/i),
   ).toBeVisible();
   await page.route("**/auth/me", (route) =>
     route.fulfill({
@@ -55,8 +50,8 @@ test("mobile navigation exposes the landing anchors", async ({ page }) => {
   await page.goto("/");
 
   await page.getByRole("button", { name: "Open navigation" }).click();
-  await expect(page.getByRole("link", { name: "Questions" })).toBeVisible();
-  await page.getByRole("link", { name: "Questions" }).click();
+  await expect(page.getByRole("link", { name: "FAQ" })).toBeVisible();
+  await page.getByRole("link", { name: "FAQ" }).click();
   await expect(page.locator("#questions")).toBeVisible();
 });
 
@@ -67,7 +62,7 @@ test("FAQ honors reduced-motion preferences", async ({ page }) => {
   await page.getByRole("button", { name: "Can I start for free?" }).click();
 
   const content = page.locator('[data-slot="accordion-content"]').filter({
-    hasText: /starting a practice session costs 5 coins/i,
+    hasText: /each practice session costs 5 coins/i,
   });
 
   await expect(content).toBeVisible();

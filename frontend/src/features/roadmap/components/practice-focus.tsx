@@ -38,7 +38,7 @@ export function PracticeFocus({
       className={
         inline
           ? "space-y-1 text-sm text-muted-foreground"
-          : "space-y-2 rounded-lg border bg-muted/20 p-4 text-sm"
+          : "space-y-2 rounded-xl bg-muted p-4 text-sm"
       }
       role="status"
     >

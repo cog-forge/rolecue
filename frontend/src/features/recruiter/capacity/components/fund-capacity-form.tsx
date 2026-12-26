@@ -138,11 +138,11 @@ export function FundCapacityForm({
         <div
           id={shortfallId}
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-sm text-amber-950 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-100"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-tone-sun/25 bg-tone-sun-soft px-3.5 py-2.5 text-sm text-tone-sun"
         >
           <p className="flex min-w-0 flex-1 items-start gap-2">
             <AlertTriangle
-              className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-300"
+              className="mt-0.5 size-4 shrink-0 text-tone-sun"
               aria-hidden
             />
             <span className="tabular-nums">

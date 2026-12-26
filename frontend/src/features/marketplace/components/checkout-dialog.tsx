@@ -183,7 +183,7 @@ function PersonalCheckout({
           </DialogHeader>
           {receipt ? (
             <>
-              <dl className="space-y-4 rounded-xl border bg-muted/30 p-4 text-sm">
+              <dl className="space-y-4 rounded-xl bg-muted p-4 text-sm">
                 <SummaryRow label={t("paid")}>
                   <CoinPrice amount={receipt.transaction.amount} />
                 </SummaryRow>
@@ -250,7 +250,7 @@ function PersonalCheckout({
               {purchase.isError && (
                 <div
                   role="alert"
-                  className="space-y-2 rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm leading-relaxed"
+                  className="space-y-2 rounded-xl bg-tone-rose-soft p-4 text-sm leading-relaxed"
                 >
                   <p>
                     {unknown
@@ -267,7 +267,7 @@ function PersonalCheckout({
                 </div>
               )}
               {!unknown && !blocked && (insufficient || full) && (
-                <div className="space-y-3 rounded-xl border bg-muted/30 p-4 text-sm">
+                <div className="space-y-3 rounded-xl bg-muted p-4 text-sm">
                   {insufficient && (
                     <div className="space-y-2">
                       <p>{t("insufficient")}</p>

@@ -126,7 +126,7 @@ describe("JobPostingDetail in Vietnamese", () => {
     ])
       expect(screen.getByText(label)).toBeInTheDocument();
     expect(screen.getByText("Middle")).toBeInTheDocument();
-    expect(screen.getByText("10.000.000 – 20.000.000")).toBeInTheDocument();
+    expect(screen.getByText("10.000.000 – 20.000.000 USD")).toBeInTheDocument();
     expect(screen.getByText("30 phút")).toBeInTheDocument();
     expect(screen.getByText(/mở trong tab mới/)).toBeInTheDocument();
     for (const heading of [

@@ -105,9 +105,6 @@ describe("JobBoard in Vietnamese", () => {
       expect(
         within(search).getByRole("combobox", { name }),
       ).toBeInTheDocument();
-    expect(
-      within(search).getByRole("button", { name: "Tìm kiếm" }),
-    ).toBeInTheDocument();
 
     // Posting data renders exactly as the API sent it.
     const [card] = within(list)
@@ -121,7 +118,7 @@ describe("JobBoard in Vietnamese", () => {
     expect(card).toHaveTextContent("Toàn thời gian");
     // Labels and numbers follow the language.
     expect(card).toHaveTextContent("Senior");
-    expect(card).toHaveTextContent("10.000.000 – 20.000.000");
+    expect(card).toHaveTextContent("10.000.000 – 20.000.000 USD");
     expect(card).toHaveTextContent("Tạo ngày 12 thg 10, 2026");
     expect(
       within(card).queryByRole("list", { name: "Kỹ năng chính" }),
@@ -183,7 +180,7 @@ describe("JobBoard in Vietnamese", () => {
       "/jobs",
     );
     expect(
-      screen.getByRole("link", { name: "Xóa bộ lọc" }),
+      screen.getByRole("button", { name: "Xóa bộ lọc" }),
     ).toBeInTheDocument();
   });
 

@@ -109,7 +109,7 @@ export function AvaturnCreator({
   }, [url, onExport, attempt]);
 
   return (
-    <div className="overflow-hidden rounded-2xl border bg-card">
+    <div className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
         <p
           role={status === "error" ? "alert" : "status"}

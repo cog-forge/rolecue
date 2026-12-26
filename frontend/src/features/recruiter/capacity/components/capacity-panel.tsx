@@ -3,7 +3,7 @@ import { ErrorState } from "@/components/ui/error-state";
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   BadgeCheck,
   Coins,
@@ -193,9 +193,6 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
   const open = posting.posting_status === "open";
   const closed = posting.posting_status === "closed";
   const needsFunding = open && !posting.funded;
-  const preApproval =
-    posting.posting_status === "pending" ||
-    posting.posting_status === "rejected";
   const utilizationPct =
     posting.funded && posting.interview_slot && posting.interview_slot > 0
       ? Math.min(
@@ -208,16 +205,14 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
     <Card
       id="interview-capacity"
       className={cn(
-        needsFunding &&
-          "border-amber-500/45 bg-amber-500/[0.04] ring-1 ring-amber-500/20 dark:border-amber-400/40 dark:bg-amber-500/[0.07]",
-        preApproval && "border-border/70 bg-muted/20 shadow-none",
+        needsFunding && "bg-hero text-hero-foreground shadow-none ring-0",
       )}
     >
       <CardHeader className="pb-3">
         <CardTitle className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xl font-semibold">{t("title")}</h2>
+          <h2 className="text-xl font-bold">{t("title")}</h2>
           {posting.funded && posting.interview_slot !== null && (
-            <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
+            <span className="inline-flex items-center rounded-full border border-tone-mint/25 bg-tone-mint-soft px-2.5 py-0.5 text-xs font-semibold tabular-nums text-tone-mint">
               {fmt.number(posting.cv_approvals)} /{" "}
               {fmt.number(posting.interview_slot)}
             </span>
@@ -225,34 +220,6 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
-        {open && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-background p-4">
-            <div className="min-w-0 flex-1 space-y-1">
-              <h3
-                id="capacity-close-heading"
-                className="text-lg font-semibold text-foreground"
-              >
-                {posting.funded ? t("intake.title") : t("intake.unfundedTitle")}
-              </h3>
-              <p className="text-muted-foreground">
-                {posting.funded
-                  ? t("intake.description")
-                  : t("intake.unfundedDescription")}
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="destructive"
-              className="h-11 shrink-0 border-destructive/40 px-5 font-semibold"
-              onClick={() => {
-                close.reset();
-                setCloseOpen(true);
-              }}
-            >
-              {posting.funded ? t("intake.close") : t("intake.closeUnfunded")}
-            </Button>
-          </div>
-        )}
         {posting.funded && posting.interview_slot !== null && (
           <section
             className="space-y-3"
@@ -260,7 +227,7 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
           >
             <h3
               id="capacity-slots-heading"
-              className="text-lg font-semibold text-foreground"
+              className="text-lg font-bold text-foreground"
             >
               {t("slots.title")}
             </h3>
@@ -296,22 +263,21 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
                 className="h-2 w-full overflow-hidden rounded-full bg-muted"
               >
                 <div
-                  className="h-full rounded-full bg-rolecue-brand transition-all duration-300"
+                  className="h-full rounded-full bg-rolecue-brand transition-all duration-(--duration-fast)"
                   style={{ width: `${utilizationPct}%` }}
                 />
               </div>
             </div>
           </section>
         )}
-
         {!posting.funded && open && (
           <section
-            className="space-y-3 rounded-xl border border-amber-500/35 bg-background p-4 shadow-xs"
+            className="space-y-3 rounded-2xl bg-card p-5 text-card-foreground"
             aria-labelledby="capacity-fund-heading"
           >
             <h3
               id="capacity-fund-heading"
-              className="text-lg font-semibold text-foreground"
+              className="text-lg font-bold text-foreground"
             >
               {t("fund.title")}
             </h3>
@@ -340,6 +306,34 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
               }}
             />
           </section>
+        )}
+        {open && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted p-4 text-card-foreground">
+            <div className="min-w-0 flex-1 space-y-1">
+              <h3
+                id="capacity-close-heading"
+                className="text-lg font-bold text-foreground"
+              >
+                {posting.funded ? t("intake.title") : t("intake.unfundedTitle")}
+              </h3>
+              <p className="text-muted-foreground">
+                {posting.funded
+                  ? t("intake.description")
+                  : t("intake.unfundedDescription")}
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="destructive"
+              className="h-11 shrink-0 px-5"
+              onClick={() => {
+                close.reset();
+                setCloseOpen(true);
+              }}
+            >
+              {posting.funded ? t("intake.close") : t("intake.closeUnfunded")}
+            </Button>
+          </div>
         )}
         {!posting.funded && !open && !closed && (
           <p className="text-muted-foreground">
@@ -392,7 +386,7 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
               </DialogDescription>
             </DialogHeader>
             {pendingFundSlots !== null && (
-              <dl className="space-y-2 rounded-xl border border-border/80 bg-muted/35 p-4 text-sm">
+              <dl className="space-y-2 rounded-xl bg-muted p-4 text-sm">
                 <div className="flex items-center justify-between gap-3">
                   <dt className="text-muted-foreground">
                     {t("fundForm.confirmSlots")}
@@ -489,11 +483,11 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
 
 // Each figure keeps its own hue so the four numbers are told apart at a glance.
 const FIGURE_TONE = {
-  brand: "bg-sky-500/15 text-sky-700 dark:text-sky-300", // gate-ignore: semantic metric hue (UI-RULES §1b)
-  violet: "bg-violet-500/15 text-violet-700 dark:text-violet-300", // gate-ignore: semantic metric hue (UI-RULES §1b)
-  emerald: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300", // gate-ignore: semantic metric hue (UI-RULES §1b)
-  amber: "bg-amber-500/15 text-amber-700 dark:text-amber-300", // gate-ignore: semantic metric hue (UI-RULES §1b)
-  sky: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300", // gate-ignore: semantic metric hue (UI-RULES §1b)
+  brand: "bg-tone-sky-soft text-tone-sky", // gate-ignore: semantic metric hue (UI-RULES §1b)
+  violet: "bg-tone-lilac-soft text-tone-lilac", // gate-ignore: semantic metric hue (UI-RULES §1b)
+  emerald: "bg-tone-mint-soft text-tone-mint", // gate-ignore: semantic metric hue (UI-RULES §1b)
+  amber: "bg-tone-sun-soft text-tone-sun", // gate-ignore: semantic metric hue (UI-RULES §1b)
+  sky: "bg-tone-teal-soft text-tone-teal", // gate-ignore: semantic metric hue (UI-RULES §1b)
 } as const;
 
 function CapacityFigure({
@@ -509,24 +503,22 @@ function CapacityFigure({
 }) {
   const fmt = useFormatters();
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-border/80 bg-card px-3 py-2.5">
-      <span
-        aria-hidden
-        className={cn(
-          "flex size-9 shrink-0 items-center justify-center rounded-lg",
-          FIGURE_TONE[tone],
-        )}
-      >
-        <Icon className="size-4.5" />
-      </span>
-      <div className="min-w-0">
-        <dt className="truncate text-xs font-medium text-muted-foreground">
-          {label}
-        </dt>
-        <dd className="text-xl leading-tight font-bold tabular-nums text-foreground">
-          {fmt.number(value)}
-        </dd>
-      </div>
+    <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 rounded-xl bg-muted px-3 py-2.5">
+      <dt className="contents text-xs font-medium text-muted-foreground">
+        <span
+          aria-hidden
+          className={cn(
+            "row-span-2 flex size-9 items-center justify-center rounded-lg",
+            FIGURE_TONE[tone],
+          )}
+        >
+          <Icon className="size-4.5" />
+        </span>
+        <span className="truncate">{label}</span>
+      </dt>
+      <dd className="font-heading text-xl leading-tight font-bold tabular-nums text-foreground">
+        {fmt.number(value)}
+      </dd>
     </div>
   );
 }

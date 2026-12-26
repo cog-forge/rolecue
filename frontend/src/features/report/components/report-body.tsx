@@ -1,3 +1,4 @@
+import { useInterviewDelta } from "@/features/analytics/hooks/use-interview-delta";
 import { AiLoader } from "@/components/ui/ai-loader";
 import { RotateButton } from "@/components/ui/rotate-button";
 import { ErrorState } from "@/components/ui/error-state";
@@ -32,6 +33,8 @@ import {
 } from "./report-scoring";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { PostSessionDeltaCard } from "@/features/analytics/components/post-session-delta-card";
+import { PageHeader } from "@/components/layout/page-header";
+import { subjectTone } from "@/lib/tone";
 
 // The tag name in the message becomes a <time> element carrying the machine-readable instant.
 function timeTag(iso: string) {
@@ -50,6 +53,7 @@ export function ReportBody({
   onRetryEvaluation,
   retryingEvaluation = false,
   retryEvaluationError = null,
+  next,
 }: {
   report: Report;
   onCheckAgain: () => void;
@@ -59,22 +63,26 @@ export function ReportBody({
   onRetryEvaluation?: () => void;
   retryingEvaluation?: boolean;
   retryEvaluationError?: string | null;
+  /** What to do after reading the score. */
+  next?: ReactNode;
 }) {
   const t = useTranslations("candidate.report");
   const fmt = useFormatters();
   const { type, status } = report;
   const finished = status === "completed";
+  const { data: delta } = useInterviewDelta(
+    report.interview_id,
+    finished && type === "practice" && !report.injection_flagged,
+  );
 
   return (
-    <div className="space-y-5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0 space-y-2">
-          <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.12em] text-brand-primary-ink uppercase">
-            <FileText className="size-4 shrink-0" aria-hidden="true" />
-            {t("eyebrow")}
-          </p>
-          <h1 className="sr-only">{t(`type.${type}`)}</h1>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
+    <div className="space-y-5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-(--duration-fast)">
+      <PageHeader
+        icon={FileText}
+        tone={subjectTone.score}
+        title={t(`type.${type}`)}
+        meta={
+          <>
             <ReportStatusBadge status={status} />
             <span className="tabular-nums">
               {t.rich("startedAt", {
@@ -90,22 +98,18 @@ export function ReportBody({
                 })}
               </span>
             )}
-          </div>
-        </div>
-        <ReportExport report={report} />
-      </header>
+          </>
+        }
+        actions={<ReportExport report={report} />}
+      />
 
       {finished && type === "practice" && report.injection_flagged && (
-        <Alert className="rounded-xl border-destructive/30 bg-destructive/5 text-foreground [&>svg]:text-destructive">
+        <Alert className="rounded-xl bg-tone-rose-soft text-foreground [&>svg]:text-destructive">
           <TriangleAlert aria-hidden="true" />
           <AlertTitle>{t("flagged.title")}</AlertTitle>
           <AlertDescription>{t("flagged.description")}</AlertDescription>
         </Alert>
       )}
-      {finished && type === "practice" && !report.injection_flagged && (
-        <PostSessionDeltaCard interviewId={report.interview_id} />
-      )}
-
       {!(report.graded_questions ?? []).some((q) => q.counted_as_zero) && (
         <EndNotice report={report} />
       )}
@@ -122,13 +126,19 @@ export function ReportBody({
       />
 
       {finished && (report.scoring || report.summary) ? (
-        <Card className="rounded-xl border py-0 shadow-xs ring-0">
+        <Card className="rounded-3xl py-0">
           <CardContent className="p-4 sm:p-6">
             {report.scoring ? (
-              <ScoringSummary report={report} presentation="candidate" />
+              <ScoringSummary
+                report={report}
+                presentation="candidate"
+                delta={delta}
+                next={next}
+                countKey={report.interview_id}
+              />
             ) : report.summary ? (
               <div className="space-y-2">
-                <h2 className="text-lg font-semibold tracking-tight">
+                <h2 className="text-xl leading-tight font-bold">
                   {t("summary")}
                 </h2>
                 <p className="max-w-prose text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground">
@@ -140,10 +150,14 @@ export function ReportBody({
         </Card>
       ) : null}
 
+      {finished && type === "practice" && !report.injection_flagged && (
+        <PostSessionDeltaCard interviewId={report.interview_id} />
+      )}
+
       {finished && (report.questions?.length || report.unanswered_question) ? (
-        <Card className="gap-0 rounded-xl border py-0 shadow-xs ring-0">
+        <Card className="gap-0 rounded-3xl py-0">
           <CardHeader className="border-b px-4 py-4 sm:px-6">
-            <h2 className="text-lg font-semibold tracking-tight">
+            <h2 className="text-xl leading-tight font-bold">
               {t("questions")}
             </h2>
           </CardHeader>
@@ -155,8 +169,8 @@ export function ReportBody({
                     key={core.position}
                     className="space-y-3 px-4 py-4 sm:px-6 sm:py-5"
                   >
-                    <h3 className="flex items-start gap-2.5 text-lg leading-snug font-semibold wrap-anywhere">
-                      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-xs text-muted-foreground tabular-nums">
+                    <h3 className="flex items-start gap-2.5 text-lg leading-snug font-bold wrap-anywhere">
+                      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-secondary font-sans text-sm text-brand-secondary-foreground tabular-nums">
                         {fmt.number(core.question_number)}
                       </span>
                       <span className="min-w-0 self-center">
@@ -174,7 +188,7 @@ export function ReportBody({
                       />
                       <TurnDetails item={core} />
                       {followUps.length > 0 && (
-                        <ol className="space-y-4 rounded-xl border bg-muted/25 p-3 sm:p-4">
+                        <ol className="space-y-4 rounded-xl bg-muted p-4">
                           {followUps.map((item) => (
                             <li key={item.position} className="space-y-2">
                               <h4 className="text-sm font-medium wrap-anywhere">
@@ -205,7 +219,7 @@ export function ReportBody({
       ) : null}
 
       {finished && type === "recruitment" && !report.breakdown ? (
-        <div className="space-y-4 rounded-xl border bg-muted/30 p-4 text-sm sm:p-5">
+        <div className="space-y-4 rounded-xl bg-muted p-4 text-sm sm:p-5">
           <div className="flex items-start gap-3 text-muted-foreground">
             <ShieldCheck
               className="mt-0.5 size-4 shrink-0 text-muted-foreground"
@@ -271,7 +285,7 @@ function ReportStatusBadge({ status }: { status: Report["status"] }) {
       <Badge
         aria-live="polite"
         variant="outline"
-        className="h-6 gap-1.5 border-primary/25 bg-primary/10 px-2.5 text-brand-primary-ink"
+        className="h-6 gap-1.5 border-transparent bg-brand-secondary px-2.5 text-brand-secondary-foreground"
       >
         <LoaderCircle
           className="size-3.5 shrink-0 motion-safe:animate-spin"
@@ -306,8 +320,8 @@ function UnansweredItem({
       className="space-y-3 px-4 py-4 sm:px-6 sm:py-5"
       data-testid="report-unanswered"
     >
-      <h3 className="flex items-start gap-2.5 text-lg leading-snug font-semibold wrap-anywhere">
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-xs text-muted-foreground tabular-nums">
+      <h3 className="flex items-start gap-2.5 text-lg leading-snug font-bold wrap-anywhere">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-secondary font-sans text-sm text-brand-secondary-foreground tabular-nums">
           {fmt.number(question.question_number)}
         </span>
         <span className="min-w-0 self-center">{question.question}</span>
@@ -347,7 +361,7 @@ function TurnDetails({ item }: { item: ReportQuestion }) {
         </div>
       )}
       {item.feedback && (
-        <div className="space-y-1 rounded-xl border border-primary/15 bg-primary/5 px-3 py-2.5">
+        <div className="space-y-1 rounded-xl bg-brand-secondary/60 px-4 py-3">
           <dt className="font-semibold text-brand-primary-ink">
             {t("feedback")}
           </dt>
@@ -390,7 +404,7 @@ function EndNotice({ report }: { report: Report }) {
     <section
       aria-labelledby="report-end-title"
       data-testid="report-end-notice"
-      className="rounded-xl border bg-muted/40 p-4 sm:p-5"
+      className="rounded-xl bg-muted p-4 sm:p-5"
     >
       <div className="flex items-start gap-2.5">
         <Info
@@ -398,7 +412,7 @@ function EndNotice({ report }: { report: Report }) {
           aria-hidden="true"
         />
         <div className="min-w-0 space-y-2">
-          <h2 id="report-end-title" className="font-semibold">
+          <h2 id="report-end-title" className="font-bold">
             {t(`${endKey[reason]}Title`)}
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -460,7 +474,7 @@ function StatusNotice({
   if (status === "pending")
     return (
       <section
-        className="overflow-hidden rounded-xl border bg-card shadow-xs"
+        className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70"
         aria-label={t("notice.pending.title")}
       >
         <AiLoader
@@ -479,7 +493,7 @@ function StatusNotice({
             label={t("checkAgain")}
             busy={checking}
             onClick={onCheckAgain}
-            className="min-h-11 rounded-md text-sm"
+            className="min-h-11 text-sm"
           />
         </div>
       </section>
@@ -488,23 +502,23 @@ function StatusNotice({
   return (
     <section
       aria-labelledby="report-status-title"
-      className="rounded-xl border bg-muted/40 p-4 sm:p-5"
+      className="rounded-xl bg-muted p-4 sm:p-5"
     >
-      <h2 id="report-status-title" className="font-semibold">
+      <h2 id="report-status-title" className="font-bold">
         {t(`notice.${status}.title`)}
       </h2>
       <p className="mt-2 text-sm text-muted-foreground">
         {t(`notice.${status}.text`)}
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <Button asChild className="min-h-11 gap-2 rounded-md text-sm">
+        <Button asChild className="min-h-11 gap-2 text-sm">
           <Link href={routes.interviews.room(interviewId)}>
             <Play className="size-4" aria-hidden="true" />
             {t("continueInterview")}
           </Link>
         </Button>
         <RotateButton
-          className="min-h-11 rounded-md bg-background text-sm"
+          className="min-h-11 bg-background text-sm"
           label={t("checkAgain")}
           busy={checking}
           onClick={onCheckAgain}

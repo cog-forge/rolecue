@@ -1,5 +1,5 @@
-import { LoadingMorph } from "@/components/ui/loading-morph";
+import { PageSkeleton } from "@/components/layout/shell-skeleton";
 
 export default function Loading() {
-  return <LoadingMorph className="min-h-[60vh]" />;
+  return <PageSkeleton />;
 }

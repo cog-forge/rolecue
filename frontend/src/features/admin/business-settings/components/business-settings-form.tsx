@@ -144,7 +144,7 @@ export function BusinessSettingsForm({
       }}
       className="space-y-5"
     >
-      <div className="sticky top-header-0 z-20 grid gap-2 rounded-xl border bg-background px-3 py-2 shadow-sm @2xl:flex @2xl:items-center @2xl:justify-between @2xl:gap-4 @2xl:px-4">
+      <div className="sticky top-header-0 z-20 grid gap-2 rounded-xl border bg-card px-3 py-2 shadow-sm @2xl:flex @2xl:items-center @2xl:justify-between @2xl:gap-4 @2xl:px-4">
         <div
           className="flex min-w-0 items-center gap-2 px-1 text-sm font-medium text-muted-foreground"
           aria-live="polite"
@@ -217,7 +217,7 @@ export function BusinessSettingsForm({
         <div className="space-y-4 @min-[44rem]:sticky @min-[44rem]:top-header-20">
           <nav
             aria-label={t("sectionNavigation")}
-            className="flex gap-1 overflow-x-auto rounded-xl border bg-muted/40 p-2 @min-[44rem]:flex-col @min-[44rem]:overflow-visible"
+            className="flex gap-1 overflow-x-auto rounded-xl bg-muted p-2 @min-[44rem]:flex-col @min-[44rem]:overflow-visible"
           >
             {settingGroups.map((group) => {
               const Icon = groupIcons[group.id];
@@ -229,7 +229,7 @@ export function BusinessSettingsForm({
                   aria-current={active ? "page" : undefined}
                   onClick={() => choose(group.id)}
                   className={cn(
-                    "flex min-h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex min-h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors duration-(--duration-quick) outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     active
                       ? "bg-brand-primary text-brand-primary-foreground shadow-sm"
                       : "text-muted-foreground hover:bg-brand-primary/10 hover:text-foreground",
@@ -243,11 +243,11 @@ export function BusinessSettingsForm({
           </nav>
           <aside
             aria-labelledby="settings-impact"
-            className="hidden rounded-xl border bg-muted/40 p-4 @min-[44rem]:block"
+            className="hidden rounded-xl bg-muted p-4 @min-[44rem]:block"
           >
             <h2
               id="settings-impact"
-              className="flex items-center gap-2 text-base font-semibold"
+              className="flex items-center gap-2 text-base font-bold"
             >
               <Info
                 className="size-4 shrink-0 text-muted-foreground"
@@ -258,7 +258,6 @@ export function BusinessSettingsForm({
             <div className="mt-3 space-y-3 text-sm leading-relaxed text-muted-foreground">
               <p>{t("summary.applies")}</p>
               <p>{t("summary.override")}</p>
-              <p>{t("summary.history")}</p>
             </div>
           </aside>
         </div>
@@ -272,7 +271,7 @@ export function BusinessSettingsForm({
                 aria-labelledby={`${group.id}-heading`}
                 tabIndex={-1}
                 className={cn(
-                  "@container/section scroll-mt-28 rounded-xl border bg-card focus-visible:outline-2 focus-visible:outline-ring",
+                  "@container/section scroll-mt-28 rounded-2xl bg-card shadow-card ring-1 ring-border/70 focus-visible:outline-2 focus-visible:outline-ring",
                   // Every group stays mounted so a value typed in one is kept while another is open.
                   group.id !== section && "hidden",
                 )}
@@ -284,7 +283,7 @@ export function BusinessSettingsForm({
                   <div className="min-w-0">
                     <h2
                       id={`${group.id}-heading`}
-                      className="text-lg leading-snug font-semibold tracking-tight"
+                      className="text-lg leading-snug font-bold"
                     >
                       {t(`groups.${group.id}.title`)}
                     </h2>
@@ -496,7 +495,7 @@ function SaveError({ error }: { error: string }) {
   return (
     <p
       role="alert"
-      className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"
+      className="flex items-start gap-2 rounded-lg bg-tone-rose-soft p-3 text-sm"
     >
       <CircleAlert
         className="mt-0.5 size-4 shrink-0 text-destructive"

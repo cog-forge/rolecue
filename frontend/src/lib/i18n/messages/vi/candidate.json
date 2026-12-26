@@ -1,16 +1,13 @@
 {
   "dashboard": {
     "heading": "Tổng quan",
-    "description": "Theo dõi tiến bộ luyện tập và các bước tiếp theo khi tìm việc.",
     "retry": "Thử lại",
     "applications": {
       "title": "Đơn ứng tuyển",
       "loading": "Đang tải đơn ứng tuyển…",
       "error": "Không thể tải đơn ứng tuyển của bạn.",
-      "empty": "Bạn chưa ứng tuyển tin tuyển dụng nào.",
       "browse": "Xem bảng tin tuyển dụng",
       "count": "{countText} đơn ứng tuyển",
-      "next": "Bước tiếp theo: bắt đầu phỏng vấn cho <name>{title}</name>.",
       "view": "Xem tất cả đơn ứng tuyển",
       "status": {
         "pending": "Đang chờ xét duyệt CV",
@@ -25,9 +22,7 @@
       "title": "Hoạt động luyện tập",
       "loading": "Đang tải hoạt động luyện tập…",
       "error": "Không thể tải hoạt động luyện tập của bạn.",
-      "empty": "Bạn chưa có buổi luyện tập nào. Hãy bắt đầu để xem phản hồi tại đây.",
       "start": "Bắt đầu phỏng vấn luyện tập",
-      "count": "{countText} buổi luyện tập",
       "view": "Xem lịch sử",
       "status": {
         "in_progress": "Đang diễn ra",
@@ -39,18 +34,14 @@
       "scoreWithheld": "Chưa có điểm tổng",
       "emptyTitle": "Chưa có buổi luyện tập nào",
       "startFirst": "Bắt đầu buổi đầu tiên",
-      "recent": "Các buổi gần nhất",
       "partial": "Điểm một phần"
     },
     "profiles": {
       "title": "Hồ sơ vị trí",
       "loading": "Đang tải hồ sơ vị trí…",
       "error": "Không thể tải hồ sơ vị trí của bạn.",
-      "empty": "Bạn chưa thêm hồ sơ vị trí. Hãy thêm một hồ sơ để định hướng các buổi luyện tập.",
       "add": "Thêm hồ sơ vị trí",
       "count": "{countText} hồ sơ vị trí",
-      "next": "Bước tiếp theo: {status} cho <name>{title}</name>.",
-      "ready": "Các hồ sơ vị trí đã sẵn sàng để luyện tập.",
       "manage": "Quản lý hồ sơ vị trí",
       "status": {
         "draft": "Bản nháp",
@@ -67,26 +58,20 @@
       "loading": "Đang tải tiến bộ luyện tập…",
       "error": "Không thể tải tiến bộ luyện tập của bạn.",
       "latest": "Điểm hoàn chỉnh gần nhất",
-      "noScore": "Hoàn thành buổi luyện tập để xem điểm.",
       "sessions": "Buổi luyện tập",
       "best": "Điểm cao nhất đang xem",
       "score": "Điểm",
       "chartLabel": "Điểm hoàn chỉnh qua các buổi luyện tập gần đây",
-      "scope": "{count} buổi gần nhất của bạn",
       "viewValues": "Xem điểm",
       "emptyTitle": "Chưa có điểm hoàn chỉnh",
-      "empty": "Hoàn thành một buổi luyện tập để theo dõi điểm số qua từng lần.",
-      "startPractice": "Bắt đầu luyện tập",
-      "explanation": "Chỉ hiển thị điểm hoàn chỉnh. Khoảng trống là buổi chưa có điểm hoàn chỉnh. Các vai trò và rubric có thể đánh giá những kỹ năng khác nhau."
+      "startPractice": "Bắt đầu luyện tập"
     },
     "focus": {
       "title": "Kỹ năng cần luyện thêm",
       "loading": "Đang tải phản hồi gần nhất…",
       "error": "Không thể tải phản hồi gần nhất của bạn.",
       "emptyTitle": "Phản hồi sau buổi luyện tập đầu tiên",
-      "empty": "Phản hồi gần nhất sẽ giúp bạn biết nên luyện kỹ năng nào tiếp theo.",
       "startPractice": "Bắt đầu luyện tập",
-      "description": "Các tiêu chí có điểm thấp nhất trong báo cáo luyện tập gần nhất.",
       "view": "Đọc phản hồi",
       "unassessedTitle": "Báo cáo chưa có tiêu chí được chấm",
       "unassessed": "Mở báo cáo để xem chi tiết buổi luyện tập. Kỹ năng chưa được chấm không có nghĩa là được 0 điểm."
@@ -100,8 +85,6 @@
       "practiceLabel": "Tiếp tục luyện tập",
       "practiceTitle": "Luyện tập cho vị trí mục tiêu",
       "practiceDescription": "Chọn hồ sơ vị trí và luyện những kỹ năng chuyên môn mà vị trí yêu cầu.",
-      "invitedDescription": "Xem lại đơn ứng tuyển và hoàn thành phỏng vấn trước hạn.",
-      "ongoingDescription": "Mở chi tiết buổi luyện tập để kiểm tra trạng thái hiện tại.",
       "deadline": "Hoàn thành trước {date}",
       "openApplication": "Xem đơn ứng tuyển",
       "openSession": "Kiểm tra buổi luyện tập",
@@ -111,9 +94,7 @@
     "loadingCard": "Đang tải {title}…"
   },
   "history": {
-    "eyebrow": "Luyện tập",
     "heading": "Lịch sử phỏng vấn",
-    "description": "Các buổi phỏng vấn của bạn, mới nhất trước. Mở một buổi để xem báo cáo.",
     "loading": "Đang tải lịch sử phỏng vấn…",
     "denied": "Bạn không có quyền xem lịch sử phỏng vấn",
     "checking": "Đang kiểm tra quyền truy cập tài khoản… Nếu tình trạng này vẫn tiếp diễn, hãy đăng nhập lại bằng tài khoản ứng viên.",
@@ -170,7 +151,6 @@
   },
   "interviewHub": {
     "title": "Phỏng vấn",
-    "description": "Bắt đầu luyện phỏng vấn, tiếp tục phiên đang dở hoặc xem lại các buổi gần đây.",
     "newInterview": "Phỏng vấn mới",
     "retry": "Thử lại",
     "resume": {
@@ -219,7 +199,6 @@
   "jobBoard": {
     "board": {
       "title": "Bảng tin tuyển dụng",
-      "description": "Khám phá các tin tuyển dụng đã được duyệt và đang nhận đơn ứng tuyển.",
       "loading": "Đang tải các tin tuyển dụng đang mở…",
       "deniedTitle": "Bạn không có quyền truy cập bảng tin tuyển dụng",
       "accessChecking": "Đang kiểm tra quyền truy cập tài khoản của bạn… Nếu tình trạng này kéo dài, hãy đăng nhập lại bằng tài khoản ứng viên.",
@@ -285,8 +264,7 @@
         "salary_desc": "Lương cao nhất"
       },
       "tooLong": "Chỉ nhập tối đa {max} ký tự.",
-      "submit": "Tìm kiếm",
-      "clear": "Xóa bộ lọc"
+      "count": "{count} việc làm"
     },
     "detail": {
       "invalidTitle": "Liên kết này không hợp lệ",
@@ -323,7 +301,8 @@
       "description": "Mô tả công việc",
       "noDescription": "Nhà tuyển dụng chưa thêm mô tả công việc.",
       "showFull": "Xem toàn bộ mô tả",
-      "showLess": "Thu gọn"
+      "showLess": "Thu gọn",
+      "postedBy": "Người đăng: {name}"
     },
     "level": {
       "intern": "Thực tập sinh",
@@ -520,6 +499,15 @@
         "color": "Hãy chọn màu cho mọi khoảng.",
         "end": "Khoảng cuối phải kết thúc ở 100%."
       }
+    },
+    "delta": {
+      "title": "So với các buổi trước",
+      "more": "Xem mục tiêu",
+      "score": "Điểm",
+      "thinking": "Thời gian nghĩ",
+      "week": "Buổi luyện tuần này",
+      "points": "{value} điểm",
+      "seconds": "{value} giây"
     }
   },
   "interviewRoom": {
@@ -849,9 +837,7 @@
   },
   "avatars": {
     "inventory": {
-      "eyebrow": "Người phỏng vấn theo cách của bạn",
       "title": "Avatar Studio cá nhân",
-      "intro": "Tạo avatar 3D từ ảnh của bạn, đặt tính cách cho từng avatar và lưu chúng trong kho avatar riêng.",
       "buySlots": "Mua ô avatar",
       "createAvatar": "Tạo avatar",
       "uploadVrm": "Tải lên VRM",
@@ -1026,16 +1012,11 @@
       "ariaLabel": "Tiến trình hồ sơ vị trí",
       "input": "Thêm JD",
       "review": "Xem lại vị trí",
-      "confirmed": "Đã xác nhận",
-      "complete": ", đã hoàn tất",
-      "current": ", bước hiện tại",
-      "upcoming": ", sắp tới"
+      "confirmed": "Đã xác nhận"
     },
     "library": {
       "heading": "Hồ sơ vị trí",
-      "description": "Lưu mô tả công việc, xem lại yêu cầu và chọn vị trí để luyện phỏng vấn. Chỉ bạn xem được hồ sơ của mình.",
       "add": "Thêm hồ sơ vị trí",
-      "saved": "Hồ sơ đã lưu",
       "summary": "{total} hồ sơ vị trí",
       "matches": "{total} hồ sơ phù hợp",
       "loading": "Đang tải hồ sơ vị trí",
@@ -1077,7 +1058,6 @@
     "entry": {
       "back": "Hồ sơ vị trí",
       "heading": "Đưa vị trí vào phòng phỏng vấn.",
-      "description": "Hãy bắt đầu với một bản mô tả công việc. Chúng tôi sẽ trích xuất bối cảnh của vị trí, còn bạn vẫn nắm quyền xem lại.",
       "sourceLabel": "Nguồn mô tả công việc",
       "textTab": "Dán văn bản",
       "pdfTab": "Tải lên PDF",
@@ -1105,10 +1085,7 @@
         }
       },
       "next": {
-        "title": "Điều gì xảy ra tiếp theo",
-        "save": "Chúng tôi lưu riêng tư văn bản JD hoặc bản PDF gốc của bạn.",
-        "extract": "AI trích xuất các yêu cầu và mức thành thạo kỳ vọng.",
-        "review": "Bạn xem lại và xác nhận bối cảnh của vị trí."
+        "title": "Điều gì xảy ra tiếp theo"
       }
     },
     "upload": {
@@ -1134,7 +1111,6 @@
       "retry": "Thử lại",
       "backToLibrary": "Quay lại danh sách hồ sơ vị trí",
       "back": "Hồ sơ vị trí",
-      "refresh": "Làm mới trạng thái",
       "title": {
         "review": "Xác nhận vị trí trước khi luyện tập.",
         "analysis": "Cùng tìm trọng tâm của vị trí.",
@@ -1169,7 +1145,6 @@
       "chooseLevel": "Chọn cấp bậc",
       "seniorityRequired": "Hãy chọn cấp bậc trước khi xác nhận.",
       "requirementsTitle": "Yêu cầu kỹ thuật",
-      "requirementsHelp": "Chọn mức thành thạo cần thiết cho từng yêu cầu.",
       "addRequirement": "Thêm yêu cầu",
       "maxRequirements": "Đã đạt tối đa 200 yêu cầu.",
       "noteLabel": "Biến buổi luyện tập thành của riêng bạn.",
@@ -1206,7 +1181,6 @@
     },
     "summary": {
       "requirementsTitle": "Yêu cầu kỹ thuật",
-      "requirementsHelp": "Các yêu cầu và mức thành thạo đã lưu cho vị trí này.",
       "proficiencyLabel": "Mức thành thạo cho {name}",
       "sourceLabel": "Từ JD — yêu cầu {number}",
       "fromJd": "Từ JD",
@@ -1236,7 +1210,6 @@
       "adminAlertTitle": "Tài khoản quản trị viên không có ví cá nhân",
       "adminAlertBody": "Việc kiểm toán thanh toán và theo dõi doanh thu của nền tảng được thực hiện trong cổng Tài chính dành cho quản trị viên.",
       "title": "Lịch sử giao dịch",
-      "description": "Theo dõi các khoản nạp, chi tiêu, hoàn xu và giao dịch chợ avatar.",
       "balanceGroup": "Số dư xu",
       "balance": "Số dư khả dụng",
       "balanceUnavailable": "Chưa tải được",
@@ -1247,10 +1220,8 @@
       "refreshAria": "Làm mới lịch sử giao dịch",
       "refresh": "Làm mới",
       "refreshing": "Đang làm mới…",
-      "filterScope": "Bộ lọc chỉ áp dụng cho các giao dịch trên trang này.",
-      "filterLabel": "Lọc giao dịch trên trang này",
+      "filterLabel": "Lọc giao dịch",
       "currentPageOnly": "Chỉ trang hiện tại",
-      "pageSummary": "Trang {page}/{pages} (tổng {total})",
       "showAllOnPage": "Hiện tất cả trên trang này",
       "tabs": {
         "all": "Tất cả giao dịch",
@@ -1298,7 +1269,6 @@
       "coinsAriaPending": "{coins} xu đang chờ ghi nhận",
       "whenPaid": "khi đã thanh toán",
       "notPosted": "Chưa ghi nhận",
-      "showing": "Hiển thị {shown} trong {total} giao dịch trên trang này.",
       "pagesLabel": "Các trang giao dịch",
       "csv": {
         "export": "Xuất CSV",
@@ -1313,7 +1283,10 @@
       },
       "trade": "Giao dịch chợ avatar",
       "tradeSpent": "Mua avatar · đã chi",
-      "tradeReceived": "Bán avatar · đã nhận"
+      "tradeReceived": "Bán avatar · đã nhận",
+      "type": "Loại",
+      "transactionId": "Mã giao dịch",
+      "count": "{count} giao dịch"
     },
     "describe": {
       "pack": "Gói {name}",
@@ -1444,9 +1417,7 @@
       "notFoundBody": "Đơn có thể đã bị xóa hoặc không phải của bạn.",
       "errorTitle": "Không thể tải đơn ứng tuyển này",
       "errorBody": "Vui lòng thử lại sau giây lát.",
-      "eyebrow": "Đơn ứng tuyển",
       "facts": {
-        "status": "Trạng thái",
         "submitted": "Đã nộp",
         "deadline": "Hạn phỏng vấn",
         "result": "Kết quả phỏng vấn",
@@ -1469,7 +1440,7 @@
         "inProgress": "Đang diễn ra"
       },
       "resumeNote": "Tiếp tục từ chỗ bạn đã dừng. Việc tiếp tục không tốn thêm lượt phỏng vấn mới.",
-      "startNote": "Miễn phí cho bạn. Hãy hoàn thành trước thời hạn.",
+      "startNote": "Miễn phí cho bạn.",
       "endReason": {
         "completed": "Đã trả lời mọi câu hỏi",
         "left": "Bạn đã rời sớm",
@@ -1484,18 +1455,9 @@
       }
     },
     "hiringSteps": {
-      "review": {
-        "title": "Nhà tuyển dụng xem xét CV của bạn",
-        "detail": "Sẽ không có buổi phỏng vấn nào bắt đầu cho đến khi CV của bạn được duyệt."
-      },
-      "interview": {
-        "title": "Hoàn thành phỏng vấn AI trong vòng 24 giờ",
-        "detail": "Nếu CV của bạn được duyệt, buổi phỏng vấn sẽ mở trong Đơn ứng tuyển của tôi. Bạn không mất phí."
-      },
-      "decision": {
-        "title": "Nhà tuyển dụng đưa ra quyết định cuối cùng",
-        "detail": "Đơn ứng tuyển của bạn sẽ hiển thị kết quả khi họ quyết định."
-      },
+      "review": "Nhà tuyển dụng xem CV của bạn",
+      "interview": "Nếu được duyệt, bạn có 24 giờ để phỏng vấn với AI, miễn phí",
+      "decision": "Nhà tuyển dụng quyết định",
       "current": " (bước hiện tại)"
     },
     "apply": {
@@ -1504,9 +1466,7 @@
       "keepBrowsing": "Tiếp tục xem tin",
       "viewMine": "Xem đơn ứng tuyển của tôi",
       "title": "Ứng tuyển {title}",
-      "description": "Nhà tuyển dụng sẽ xem CV của bạn trước; chưa có buổi phỏng vấn nào bắt đầu từ bước này.",
-      "descriptionWhere": "{where}. Nhà tuyển dụng sẽ xem CV của bạn trước; chưa có buổi phỏng vấn nào bắt đầu từ bước này.",
-      "terms": "Bạn chỉ có thể ứng tuyển mỗi vị trí một lần và không thể rút đơn sau khi gửi. Nhà tuyển dụng sở hữu tin này sẽ xem CV của bạn. Nếu CV được duyệt, bạn có 24 giờ để thực hiện buổi phỏng vấn."
+      "terms": "Nhà tuyển dụng sẽ xem CV của bạn. Bạn chỉ ứng tuyển được một lần và không rút lại được. Nếu CV được duyệt, bạn có 24 giờ để phỏng vấn."
     },
     "cvForm": {
       "errors": {
@@ -1554,22 +1514,22 @@
       }
     },
     "filters": {
-      "button": "Lọc",
       "sortLabel": "Sắp xếp đơn ứng tuyển",
-      "remove": "Bỏ lọc {name}",
-      "clearAll": "Xoá tất cả",
       "sort": {
         "recent": "Mới nộp nhất",
         "oldest": "Cũ nhất",
         "updated_desc": "Mới cập nhật",
         "updated_asc": "Cập nhật lâu nhất"
-      }
+      },
+      "label": "Lọc đơn ứng tuyển",
+      "status": "Trạng thái",
+      "showAll": "Hiện tất cả đơn",
+      "count": "{count} đơn ứng tuyển"
     }
   },
   "avatarUpload": {
     "back": "Quay lại avatar của bạn",
     "title": "Tải lên avatar của riêng bạn",
-    "intro": "Dùng mô hình VRM có sẵn. Xem trước ở dạng 3D, đặt tên, rồi chọn làm người phỏng vấn trong các buổi luyện tập.",
     "dropHere": "Thả tệp VRM vào đây",
     "hint": "Tệp .vrm, định dạng VRM 1.0, tối đa {max} MB.",
     "choose": "Chọn tệp VRM",
@@ -1651,9 +1611,7 @@
   "avatarStudio": {
     "header": {
       "back": "Avatar Studio cá nhân",
-      "eyebrow": "Người phỏng vấn theo cách của bạn",
       "title": "Tạo avatar",
-      "intro": "Một gương mặt quen thuộc cho buổi phỏng vấn sắp tới. Hãy đặt tính cách, tạo diện mạo trong Avaturn và đưa avatar vào quá trình luyện tập của bạn.",
       "slotsChecking": "Đang kiểm tra các ô avatar…",
       "slotsFailed": "Không thể kiểm tra các ô avatar của bạn.",
       "slotsUsed": "Đã dùng {used}/{capacity} ô avatar",
@@ -1743,10 +1701,7 @@
       "save": {
         "title": "Lưu",
         "description": "Avatar cá nhân của bạn"
-      },
-      "complete": ", đã hoàn tất",
-      "current": ", bước hiện tại",
-      "upcoming": ", sắp tới"
+      }
     },
     "photoGuide": {
       "label": "Hướng dẫn chuẩn bị ảnh",
@@ -1820,10 +1775,8 @@
     "roleProfile": {
       "title": "Chọn hồ sơ vị trí",
       "loading": {
-        "description": "Đang kiểm tra các hồ sơ vị trí đã lưu của bạn…",
         "status": "Đang tải các hồ sơ vị trí của bạn…"
       },
-      "intro": "Cuộc phỏng vấn của bạn được xây dựng từ một hồ sơ vị trí đã xác nhận.",
       "loadFailed": "Chúng tôi không thể hoàn tất bước này. Vui lòng thử lại.",
       "confirmFirst": {
         "title": "Hãy xác nhận vị trí này trước.",
@@ -1860,7 +1813,6 @@
     },
     "interviewer": {
       "title": "Chọn người phỏng vấn",
-      "description": "Chọn người phỏng vấn, giọng nói của họ và căn phòng bạn ngồi. Lựa chọn của bạn được lưu ngay khi bạn chọn.",
       "needProfile": {
         "title": "Hãy chọn hồ sơ vị trí trước.",
         "description": "Chọn vị trí đã xác nhận mà bạn muốn luyện tập, rồi chọn người phỏng vấn.",
@@ -1933,7 +1885,6 @@
       "practice": {
         "resumeTitle": "Tiếp tục cuộc phỏng vấn của bạn",
         "startTitle": "Chuẩn bị bắt đầu",
-        "description": "Xem lại thông tin buổi phỏng vấn và kiểm tra micro trước khi vào phòng.",
         "confirm": "Hãy xác nhận hồ sơ vị trí này trước khi bắt đầu.",
         "notFound": "Chúng tôi không tìm thấy hồ sơ vị trí này. Hãy chọn hồ sơ khác.",
         "openProfile": "Mở hồ sơ vị trí",
@@ -1962,7 +1913,6 @@
         "context": "Phỏng vấn tuyển dụng",
         "resumeTitle": "Tiếp tục cuộc phỏng vấn của bạn",
         "startTitle": "Chuẩn bị cho cuộc phỏng vấn",
-        "description": "Hãy kiểm tra micro trước khi bắt đầu. Công ty sẽ xem lại cuộc phỏng vấn này.",
         "back": "Quay lại đơn ứng tuyển",
         "loading": "Đang tải đơn ứng tuyển của bạn…",
         "notFound": "Chúng tôi không tìm thấy đơn ứng tuyển này.",
@@ -2180,18 +2130,15 @@
     "loadFailed": "Chưa tải được lộ trình. Bạn vui lòng thử lại.",
     "progress": "{count}/{total} chủ đề đạt yêu cầu",
     "progressLabel": "Tỷ lệ chủ đề đạt yêu cầu",
-    "progressMeaning": "Tiến độ là tỷ lệ chủ đề đạt yêu cầu. Điểm số phản ánh chất lượng câu trả lời.",
     "mapTitle": "Tiến độ theo từng chủ đề",
-    "mapDescription": "Thanh ngang thể hiện điểm trung bình. Tích lũy đủ câu hỏi để được xét đạt yêu cầu.",
     "target": "Ngưỡng đạt · {threshold}/100",
     "selectTopic": "Xem chủ đề: {title}",
     "notEvaluated": "Chưa được đánh giá",
     "score": "{score}/100",
     "average": "Trung bình {score}/100",
-    "evidence": "{count}/{total} câu hỏi khác nhau",
-    "provisional": "Điểm tạm · cần thêm câu hỏi",
+    "evidence": "{count}/{total} câu hỏi",
+    "provisional": "Điểm tạm",
     "belowThreshold": "Điểm trước khi làm tròn vẫn dưới {threshold}. Chưa đạt yêu cầu.",
-    "unlocked": "Bạn có thể luyện bất kỳ chủ đề nào. Thứ tự chỉ để tham khảo, không khóa chủ đề.",
     "topicDetails": "Chi tiết chủ đề đang chọn",
     "topic": "Chủ đề",
     "lastEvaluated": "Đánh giá gần nhất: {when}",
@@ -2253,7 +2200,6 @@
     "preparingQuestions": "Đang chuẩn bị câu hỏi cho chủ đề. Quá trình có thể mất vài phút. Bạn vui lòng giữ trang này mở.",
     "loadingResult": "Đang kiểm tra các chủ đề có kết quả…",
     "resultTitle": "Lộ trình sau phiên luyện tập",
-    "resultDescription": "Các chủ đề dưới đây có căn cứ đánh giá từ phiên này. Điểm hiển thị là điểm của cửa sổ câu hỏi hiện tại, bao gồm cả những phiên khác.",
     "resultUnavailable": "Hồ sơ này chưa có lộ trình sẵn sàng. Bạn vẫn có thể xem báo cáo luyện tập.",
     "noSessionEvidence": "Chưa có câu trả lời từ phiên này được liên kết vào lịch sử chủ đề. Chủ đề chưa có căn cứ mới giữ nguyên trạng thái.",
     "resultFailed": "Chưa kiểm tra được lịch sử chủ đề. Hệ thống chưa thể xác nhận chủ đề nào được cập nhật.",
@@ -2268,9 +2214,7 @@
     }
   },
   "roadmapOverview": {
-    "eyebrow": "Không gian luyện tập",
     "heading": "Lộ trình luyện tập",
-    "intro": "Theo dõi tiến độ, chọn chủ đề và tiếp tục luyện phỏng vấn cho từng vị trí.",
     "createProfile": "Tạo hồ sơ vị trí",
     "loading": "Đang tải lộ trình…",
     "loadFailed": "Không thể tải các lộ trình. Vui lòng thử lại.",
@@ -2279,19 +2223,16 @@
     "emptyDescription": "Tạo và xác nhận hồ sơ vị trí để chuẩn bị lộ trình phù hợp với mục tiêu phỏng vấn của bạn.",
     "continueTitle": "Luyện tiếp",
     "libraryTitle": "Tất cả lộ trình",
-    "byProfile": "Theo hồ sơ vị trí",
     "loadingSuggestion": "Đang tìm chủ đề để luyện tiếp…",
     "noReadyTitle": "Chuẩn bị cho buổi luyện tập tiếp theo",
     "noReadyDescription": "Hoàn thiện hồ sơ vị trí hoặc mở lộ trình bên dưới để xem trạng thái chuẩn bị.",
     "openProfiles": "Quản lý hồ sơ vị trí",
     "keepPracticing": "Duy trì kỹ năng của bạn",
     "completedHint": "Bạn đã đạt yêu cầu ở mọi chủ đề trong lộ trình. Bạn vẫn có thể tiếp tục luyện với hồ sơ này.",
-    "moreEvidence": "Luyện thêm các câu hỏi khác nhau để có đủ căn cứ đánh giá chủ đề này.",
-    "focusHint": "Tiếp tục luyện chủ đề này hoặc luyện tổng quát theo hồ sơ vị trí.",
     "viewRoadmap": "Xem lộ trình",
     "viewStatus": "Xem trạng thái",
     "reviewProfile": "Hoàn thiện hồ sơ",
-    "needsConfirmation": "Xác nhận hồ sơ vị trí để chuẩn bị lộ trình.",
+    "needsConfirmation": "Chưa xác nhận",
     "progress": "{count}/{total} chủ đề đạt yêu cầu",
     "progressLabel": "Tiến độ của {title}",
     "unavailableProgress": "Chưa có tiến độ",
@@ -2313,9 +2254,66 @@
       "action": "Xem chủ đề",
       "toggle": "Xem chủ đề của {title}",
       "heading": "Các chủ đề trong lộ trình",
-      "hint": "Chọn chủ đề · dấu check là chủ đề đã đạt",
       "rail": "Các chủ đề · cuộn ngang để xem thêm",
       "noDescription": "Luyện chủ đề này để củng cố kỹ năng phỏng vấn."
+    }
+  },
+  "goal": {
+    "title": "Mục tiêu luyện tập",
+    "edit": "Sửa mục tiêu",
+    "set": "Đặt mục tiêu",
+    "status": {
+      "achieved": "Đã đạt",
+      "on_track": "Đúng tiến độ",
+      "at_risk": "Hơi chậm",
+      "behind": "Đang chậm"
+    },
+    "ready": "Mức sẵn sàng",
+    "thisWeek": "Buổi luyện tuần này",
+    "topics": "Chủ đề đã đạt",
+    "average": "Điểm trung bình",
+    "next": "Nên luyện tiếp",
+    "practise": "Luyện",
+    "focus": "{topic}",
+    "form": {
+      "weekly": "Số buổi mỗi tuần",
+      "score": "Điểm mục tiêu",
+      "date": "Ngày mục tiêu (không bắt buộc)",
+      "priorities": "Chủ đề ưu tiên (tối đa {max})",
+      "error": "Chưa lưu được mục tiêu. Hãy kiểm tra các con số rồi thử lại.",
+      "save": "Lưu mục tiêu",
+      "cancel": "Hủy",
+      "remove": "Bỏ mục tiêu"
+    },
+    "details": {
+      "open": "Điểm chi tiết",
+      "byDifficulty": "Theo độ khó",
+      "byType": "Theo loại câu hỏi",
+      "traps": "Hay bị 0 điểm",
+      "answering": "Cách bạn trả lời",
+      "thinking": "Thời gian nghĩ",
+      "speaking": "Thời gian nói",
+      "recovery": "Tốt hơn khi được hỏi thêm",
+      "seconds": "{count} giây",
+      "trend": "Điểm theo thời gian",
+      "scatter": "Điểm và thời gian nghĩ",
+      "score": "Điểm",
+      "types": {
+        "concept_explanation": "Giải thích khái niệm",
+        "comparison_choice": "So sánh và lựa chọn",
+        "scenario_debugging": "Xử lý tình huống lỗi",
+        "technical_experience": "Kinh nghiệm kỹ thuật"
+      }
+    },
+    "steps": {
+      "diagnostic_baseline": "Làm buổi luyện đầu tiên",
+      "set_practice_goal": "Đặt mục tiêu để theo dõi tiến độ",
+      "off_focus_answers": "Trả lời đúng trọng tâm câu hỏi",
+      "weak_signal_pattern": "Ôn lại phần nền tảng",
+      "hard_difficulty_gap": "Luyện thêm câu hỏi khó",
+      "slow_reflex_high_knowledge": "Bắt đầu trả lời sớm hơn",
+      "rushed_answers": "Nghĩ vài giây trước khi trả lời",
+      "pacing_behind": "Luyện bù cho tuần này"
     }
   }
 }

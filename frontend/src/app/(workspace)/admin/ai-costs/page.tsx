@@ -7,7 +7,7 @@ function AiCostsFallback() {
     <div
       role="status"
       aria-label="Loading AI Costs"
-      className="mx-auto w-full min-w-0 max-w-7xl space-y-5"
+      className="w-full min-w-0 space-y-5"
     >
       <div className="space-y-2">
         <Skeleton className="h-8 w-40" />

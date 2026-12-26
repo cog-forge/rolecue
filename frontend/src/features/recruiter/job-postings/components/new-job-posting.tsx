@@ -4,7 +4,7 @@ import { ConfirmDialog as LeaveConfirmDialog } from "@/components/ui/confirm-dia
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { routes } from "@/config/routes";
 import { useUnsavedChangesGuard } from "@/lib/hooks/use-unsaved-changes-guard";
 import { useSessionUser } from "@/features/auth/components/session-gate";
@@ -76,7 +76,7 @@ export function NewJobPosting() {
     : null;
 
   return (
-    <section className="mx-auto w-full max-w-5xl space-y-8">
+    <section className="w-full space-y-8">
       <PageHeader
         back={{ href: routes.recruiter.jobPostings, label: tp("backToList") }}
         title={t("title")}

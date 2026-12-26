@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { gooeyToast } from "goey-toast";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { useTranslations } from "next-intl";
 import {
   AlertCircle,
@@ -124,7 +124,7 @@ export function SignInMethods({
       {linkingFailed && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm text-destructive"
+          className="flex items-start gap-2.5 rounded-xl bg-tone-rose-soft p-4 text-sm text-destructive"
         >
           <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
           <p>{t("methods.linkingFailed")}</p>

@@ -99,7 +99,7 @@ export function WorkspaceBreadcrumb({
                   <Link
                     href={crumb.href}
                     title={crumb.label}
-                    className="block truncate rounded-sm text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="block truncate rounded-sm text-muted-foreground transition-colors duration-(--duration-quick) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     {crumb.label}
                   </Link>

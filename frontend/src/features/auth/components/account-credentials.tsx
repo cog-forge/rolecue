@@ -117,7 +117,7 @@ export function AccountCredentials({
     return (
       <div
         role="alert"
-        className="flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm text-destructive"
+        className="flex items-start gap-2.5 rounded-xl bg-tone-rose-soft p-4 text-sm text-destructive"
       >
         <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
         <p>{securityErrorMessage(deniedError, te)}</p>
@@ -127,6 +127,7 @@ export function AccountCredentials({
     <>
       {current.isPending ? (
         <Skeleton
+          role="status"
           className="h-48 rounded-xl lg:h-24"
           aria-label={t("summary.loading")}
         />
@@ -148,7 +149,6 @@ export function AccountCredentials({
         <SecuritySection
           id="two-factor-settings"
           title={t("credentials.twoFactorTitle")}
-          description={t("credentials.twoFactorDescription")}
         >
           {current.isPending ? (
             <SecurityPanel>
@@ -220,7 +220,6 @@ export function AccountCredentials({
         <SecuritySection
           id="sign-in-methods"
           title={t("credentials.methodsTitle")}
-          description={t("credentials.methodsDescription")}
         >
           {accounts.isPending ? (
             <SecurityPanel>
@@ -256,7 +255,6 @@ export function AccountCredentials({
         <SecuritySection
           id="active-sessions"
           title={t("credentials.sessionsTitle")}
-          description={t("credentials.sessionsDescription")}
         >
           <SecuritySessions
             sessions={sessions}

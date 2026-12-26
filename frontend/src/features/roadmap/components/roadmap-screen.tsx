@@ -9,7 +9,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { readApiError } from "@/lib/i18n/api-errors";
 import {
   AlertTriangle,
-  ArrowLeft,
   ChartGantt,
   Clock,
   LoaderCircle,
@@ -44,8 +43,8 @@ import { useFormatters } from "@/lib/i18n/use-formatters";
 import { prepareRoadmap, roadmapKeys, type Roadmap } from "../api/roadmap";
 import { useRoadmap } from "../lib/use-roadmap";
 import { RoadmapGantt } from "./roadmap-gantt";
-import { RoadmapScoringNotice } from "./roadmap-scoring-notice";
 import { useBreadcrumbLabel } from "@/components/layout/breadcrumb-labels";
+import { PageHeader } from "@/components/layout/page-header";
 
 function errorCode(error: unknown) {
   return readApiError(error).code;
@@ -118,38 +117,25 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
     !denied &&
     !missing;
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-7 pb-8">
-      <header className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-x-4">
-          <Link
-            href={routes.roleProfiles.detail(profileId)}
-            className="group inline-flex min-h-11 items-center gap-2 rounded-lg text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <ArrowLeft
-              className="size-4 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5"
-              aria-hidden="true"
-            />
-            {t("backToProfile")}
-          </Link>
-        </div>
-        <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-          {t("heading")}
-        </h1>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {profile.data?.title && (
-            <p className="flex min-w-0 flex-1 items-start gap-2 text-sm wrap-anywhere text-muted-foreground">
-              <ChartGantt
-                className="mt-0.5 size-4 shrink-0 text-brand-primary-ink"
-                aria-hidden="true"
-              />
-              {profile.data.title}
-            </p>
-          )}
-          {ready && !running && (
+    <section className="w-full space-y-7 pb-8">
+      <PageHeader
+        back={{
+          href: routes.roleProfiles.detail(profileId),
+          label: t("backToProfile"),
+        }}
+        title={t("heading")}
+        meta={
+          profile.data?.title ? (
+            <span className="wrap-anywhere">{profile.data.title}</span>
+          ) : undefined
+        }
+        actions={
+          ready &&
+          !running && (
             <Button
               asChild
               variant="outline"
-              className="ms-auto h-auto min-h-11 rounded-xl px-4 py-2 whitespace-normal"
+              className="h-auto min-h-11 px-4 py-2 whitespace-normal"
             >
               <Link
                 href={setupHref(routes.interviews.new.interviewer, {
@@ -159,9 +145,9 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
                 {t("practiceGeneral")}
               </Link>
             </Button>
-          )}
-        </div>
-      </header>
+          )
+        }
+      />
       {query.isPending && !data ? (
         <div role="status" aria-busy="true" className="space-y-4">
           <Skeleton className="h-28 rounded-xl" />
@@ -187,8 +173,10 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
           retryLabel={t("retry")}
         />
       ) : legacy ? (
-        <div className="space-y-4 rounded-xl border bg-card p-5 sm:p-6">
-          <h2 className="text-lg font-semibold">{t("legacyTitle")}</h2>
+        <div className="space-y-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5 sm:p-6">
+          <h2 className="text-xl leading-tight font-bold">
+            {t("legacyTitle")}
+          </h2>
           <p className="max-w-xl text-sm text-muted-foreground">
             {t("legacyDescription")}
           </p>
@@ -212,17 +200,17 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
             <div
               role="status"
               aria-live="polite"
-              className="flex items-start gap-3 rounded-xl border border-brand-primary/20 bg-brand-secondary/35 p-4 sm:p-5"
+              className="flex items-start gap-3 rounded-3xl bg-hero p-5 text-hero-foreground sm:p-6"
             >
               <span
-                className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-secondary text-brand-primary-ink"
+                className="grid size-10 shrink-0 place-items-center rounded-lg bg-card text-brand-primary-ink"
                 aria-hidden="true"
               >
                 <LoaderCircle className="size-5 motion-safe:animate-spin" />
               </span>
               <div className="space-y-1">
-                <h2 className="font-semibold">{t("preparingTitle")}</h2>
-                <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
+                <h2 className="font-bold">{t("preparingTitle")}</h2>
+                <p className="max-w-xl text-sm leading-relaxed text-hero-muted">
                   {t("preparingDescription")}
                 </p>
               </div>
@@ -274,28 +262,26 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
                 <RoadmapUpdateNotice roadmap={data} />
                 {data.items.length ? (
                   <>
-                    <div className="grid gap-6 border-y py-6 sm:grid-cols-[1fr_auto] sm:items-center">
-                      <div>
-                        <div className="mb-3 flex items-end justify-between gap-3">
-                          <p className="text-sm font-medium">
-                            {t("progress", {
-                              count: data.completed_items,
-                              total: data.total_items,
-                            })}
-                          </p>
-                          <span className="text-2xl font-semibold tracking-tight tabular-nums">
-                            {data.progress_percent === null
-                              ? "—"
-                              : fmt.percent(data.progress_percent)}
-                          </span>
-                        </div>
+                    <div className="grid gap-x-8 gap-y-4 rounded-3xl bg-hero p-5 text-hero-foreground sm:p-7 md:grid-cols-[auto_minmax(0,1fr)] md:items-center">
+                      <p className="font-heading text-5xl leading-none font-extrabold tabular-nums sm:text-6xl">
+                        {data.progress_percent === null
+                          ? "—"
+                          : fmt.percent(data.progress_percent)}
+                      </p>
+                      <div className="min-w-0 space-y-2.5">
+                        <p className="font-semibold">
+                          {t("progress", {
+                            count: data.completed_items,
+                            total: data.total_items,
+                          })}
+                        </p>
                         <div
                           role="progressbar"
                           aria-label={t("progressLabel")}
                           aria-valuenow={data.progress_percent ?? undefined}
                           aria-valuemin={0}
                           aria-valuemax={100}
-                          className="h-1.5 overflow-hidden rounded-full bg-muted"
+                          className="h-3 overflow-hidden rounded-full bg-card"
                         >
                           <div
                             style={{ width: `${data.progress_percent ?? 0}%` }}
@@ -303,9 +289,6 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
                           />
                         </div>
                       </div>
-                      <p className="max-w-64 text-xs leading-relaxed text-muted-foreground">
-                        {t("progressMeaning")}
-                      </p>
                     </div>
                     <RoadmapGantt
                       key={data.items.map((item) => item.id).join()}
@@ -340,7 +323,7 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
                     <Accordion
                       type="single"
                       collapsible
-                      className="rounded-xl border bg-card px-4"
+                      className="rounded-2xl bg-card shadow-card ring-1 ring-border/70 px-4"
                     >
                       <AccordionItem value="rules">
                         <AccordionTrigger className="min-h-12 items-center px-1">
@@ -353,16 +336,16 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
                               threshold: data.achieved_threshold,
                             })}
                           </p>
+                          <p>{t("flaggedPracticePolicy")}</p>
                         </AccordionContent>
                       </AccordionItem>
                     </Accordion>
-                    <RoadmapScoringNotice />
                   </div>
                   {!data.practice_started && !generationBlocked && (
                     <RotateButton
                       variant="ghost"
                       icon={RotateCcw}
-                      className="h-auto min-h-11 justify-self-start rounded-xl py-2 whitespace-normal"
+                      className="h-auto min-h-11 justify-self-start py-2 whitespace-normal"
                       label={t("regenerate")}
                       onClick={() => setConfirming(true)}
                     />
