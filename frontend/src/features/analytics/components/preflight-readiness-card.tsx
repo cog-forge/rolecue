@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -8,7 +9,9 @@ import {
   XCircle,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useSeniorityLevel } from "@/lib/i18n/seniority-level";
 import { getJobPostingPreFlight } from "../api/analytics";
+import { useCodedText } from "../hooks/use-coded-text";
 
 interface PreFlightReadinessCardProps {
   jobPostingId: string;
@@ -17,6 +20,9 @@ interface PreFlightReadinessCardProps {
 export function PreFlightReadinessCard({
   jobPostingId,
 }: PreFlightReadinessCardProps) {
+  const t = useTranslations("recruiter.insights.preflight");
+  const seniorityLevel = useSeniorityLevel();
+  const text = useCodedText("preflight.checks");
   const { data, isLoading, isError } = useQuery({
     queryKey: ["analytics", "preflight", jobPostingId],
     queryFn: () => getJobPostingPreFlight(jobPostingId),
@@ -37,9 +43,9 @@ export function PreFlightReadinessCard({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="size-4 text-primary" aria-hidden />
+            <ShieldCheck className="size-4 shrink-0 text-primary" aria-hidden />
             <h2 className="text-lg font-semibold tracking-tight">
-              Pre-Flight Moderation Readiness
+              {t("title")}
             </h2>
             <Badge
               variant="outline"
@@ -50,14 +56,15 @@ export function PreFlightReadinessCard({
               }
             >
               {data.readiness_score}/100 ·{" "}
-              {data.ready_to_submit ? "Ready to submit" : "Needs attention"}
+              {data.ready_to_submit ? t("ready") : t("needsAttention")}
             </Badge>
           </div>
           <p className="text-xs text-muted-foreground">
-            Deterministic check for grading completeness, Admin comments, and JD
-            requirement inflation ({data.seniority_level}:{" "}
-            {data.required_skill_count} / ≤{data.recommended_max_required}{" "}
-            required skills).
+            {t("description", {
+              level: seniorityLevel(data.seniority_level),
+              count: data.required_skill_count,
+              max: data.recommended_max_required,
+            })}
           </p>
         </div>
       </div>
@@ -85,8 +92,8 @@ export function PreFlightReadinessCard({
               />
             )}
             <div className="space-y-0.5">
-              <p className="font-medium text-foreground">{c.title}</p>
-              <p className="text-muted-foreground">{c.detail}</p>
+              <p className="font-medium text-foreground">{text(c).title}</p>
+              <p className="text-muted-foreground">{text(c).detail}</p>
             </div>
           </div>
         ))}

@@ -955,6 +955,171 @@
     "loadFailed": "Không thể tải số liệu hoạt động. Vui lòng thử lại.",
     "loading": "Đang tải bảng điều khiển…"
   },
+  "insights": {
+    "difficulty": {
+      "easy": "Dễ",
+      "medium": "Trung bình",
+      "hard": "Khó"
+    },
+    "average": "TB: {value}",
+    "skip": "Bỏ qua: {percent}%",
+    "preflight": {
+      "title": "Kiểm tra trước khi gửi duyệt",
+      "ready": "Đủ điều kiện gửi duyệt",
+      "needsAttention": "Cần xem lại",
+      "description": "Hệ thống tự kiểm tra cách chấm điểm câu hỏi, góp ý của quản trị viên, mức lương và số kỹ năng bắt buộc ({level}: {count} kỹ năng, nên từ {max} trở xuống).",
+      "checks": {
+        "question_bank_empty": {
+          "title": "Chưa có câu hỏi nào",
+          "detail": "Hãy tạo hoặc nhập câu hỏi trước khi gửi duyệt."
+        },
+        "incomplete_grading": {
+          "title": "{count} câu hỏi thiếu barem hoặc đáp án kỳ vọng",
+          "detail": "Mỗi câu hỏi cần có barem chấm và đáp án kỳ vọng thì tin mới gửi duyệt được."
+        },
+        "grading_complete": {
+          "title": "Cả {count} câu hỏi đều có barem và đáp án kỳ vọng",
+          "detail": "Phần chấm điểm đã đủ."
+        },
+        "admin_comments_present": {
+          "title": "{count} câu hỏi có góp ý của quản trị viên",
+          "detail": "Hãy xem và sửa theo góp ý trước khi gửi lại, để tránh bị từ chối lần nữa."
+        },
+        "jd_requirement_inflation": {
+          "title": "Có {count} kỹ năng bắt buộc (nên từ {max} trở xuống với cấp bậc {level})",
+          "detail": "Quá nhiều yêu cầu bắt buộc làm giảm số ứng viên phù hợp. Cân nhắc chuyển các kỹ năng không thiết yếu sang mức ưu tiên."
+        },
+        "jd_requirements_balanced": {
+          "title": "{count} kỹ năng bắt buộc, phù hợp với cấp bậc {level}",
+          "detail": "Số yêu cầu bắt buộc hợp lý với cấp bậc này."
+        },
+        "single_difficulty": {
+          "title": "Tất cả câu hỏi có cùng độ khó",
+          "detail": "Kết hợp câu dễ, trung bình và khó giúp phân biệt ứng viên rõ hơn."
+        },
+        "tight_time_budget": {
+          "title": "Thời gian gấp: {minutes, number, ::.0} phút cho mỗi câu hỏi",
+          "detail": "Dưới 2,5 phút mỗi câu dễ khiến ứng viên hết giờ. Cân nhắc tăng thời lượng phỏng vấn."
+        },
+        "missing_salary_range": {
+          "title": "Chưa có đủ mức lương",
+          "detail": "Tin cần có lương tối thiểu và tối đa thì mới gửi duyệt được."
+        }
+      }
+    },
+    "goal": {
+      "title": "Mục tiêu tuyển dụng và tiến độ ứng viên",
+      "description": "Theo dõi ứng viên qua 5 giai đoạn, dự báo số lượt phỏng vấn và thống kê câu hỏi không kèm tên ứng viên.",
+      "pacing": {
+        "achieved": "Đã đạt",
+        "on_track": "Đúng tiến độ",
+        "at_risk": "Có nguy cơ chậm",
+        "behind": "Chậm tiến độ",
+        "too_early": "Còn sớm để đánh giá",
+        "no_goal": "Chưa có mục tiêu"
+      },
+      "edit": "Sửa mục tiêu",
+      "set": "Đặt mục tiêu",
+      "save": "Lưu mục tiêu",
+      "saving": "Đang lưu…",
+      "cancel": "Hủy",
+      "remove": "Xóa mục tiêu",
+      "hires": "Số người cần tuyển",
+      "deadline": "Hạn tuyển",
+      "threshold": "Điểm đạt tối thiểu",
+      "advanced": "Mục tiêu từng giai đoạn (ước tính: {applications} hồ sơ → {interviewed} phỏng vấn → {qualified} đạt điểm)",
+      "applications": "Số hồ sơ ứng tuyển",
+      "interviewed": "Số người được phỏng vấn",
+      "qualified": "Số người đạt điểm",
+      "saveFailed": "Không lưu được mục tiêu tuyển dụng. Hãy kiểm tra lại thông tin rồi thử lại.",
+      "inactive": "Tiến độ ứng viên, dự báo lượt phỏng vấn và thống kê câu hỏi sẽ hiện khi tin được đăng tuyển.",
+      "stage": {
+        "applied": "Đã ứng tuyển",
+        "cvApproved": "Đã duyệt CV",
+        "interviewed": "Đã phỏng vấn",
+        "qualified": "Đạt điểm",
+        "hired": "Đã tuyển"
+      },
+      "rate": "{percent}% đạt",
+      "slots": "Lượt phỏng vấn: đã dùng {used}/{total} (còn {remaining})",
+      "moreSlots": "Nên nạp thêm khoảng {count} lượt",
+      "simulator": {
+        "title": "Thử điểm đạt tối thiểu ({count} buổi phỏng vấn đã chấm)",
+        "minScore": "Điểm tối thiểu: {score}",
+        "label": "Điểm đạt tối thiểu để thử",
+        "result": "Đạt điểm: <strong>{qualified}</strong> ({percent}%) · Ước tính cần thêm lượt phỏng vấn: <strong>{slots}</strong>",
+        "smallSample": "(dùng tỷ lệ mặc định 35% cho đến khi có ít nhất 5 buổi)",
+        "applying": "Đang áp dụng…",
+        "apply": "Dùng {score} cho mục tiêu"
+      },
+      "suggestionsTitle": "Gợi ý từ dữ liệu",
+      "openBank": "Xem câu hỏi",
+      "reviewApplicants": "Xem ứng viên",
+      "suggestions": {
+        "set_hiring_goal": {
+          "title": "Đặt mục tiêu tuyển dụng cho tin này",
+          "detail": "Nhập số người cần tuyển và hạn tuyển để xem tiến độ và dự báo lượt phỏng vấn."
+        },
+        "cv_backlog": {
+          "title": "{count} CV đã chờ hơn 48 giờ",
+          "detail": "Duyệt CV chậm khiến nhiều ứng viên bỏ cuộc. Hãy xem các hồ sơ đang chờ."
+        },
+        "time_limit_pressure": {
+          "title": "{percent}% buổi phỏng vấn bị hết giờ",
+          "detail": "Cân nhắc tăng thời lượng phỏng vấn hoặc giảm số câu hỏi để ứng viên kịp hoàn thành."
+        },
+        "difficulty_mismatch": {
+          "title": "Nhiều buổi dừng sớm hoặc điểm trung bình thấp",
+          "detail": "{stopped}/{completed} buổi phỏng vấn đã dừng sớm. Hãy xem lại tiêu chí duyệt CV hoặc độ khó của câu hỏi."
+        },
+        "high_skip_question": {
+          "title": "Một câu hỏi mức {difficulty} bị bỏ qua {percent}% ({samples} lượt trả lời)",
+          "detail": "Kiểm tra xem câu hỏi có khó hiểu hoặc khó hơn cấp bậc cần tuyển không."
+        },
+        "slot_shortfall": {
+          "title": "Ước tính cần thêm {shortfall} lượt phỏng vấn",
+          "detail": "Với tỷ lệ đạt {percent}%, bạn cần khoảng {needed} buổi phỏng vấn nữa (còn {remaining} lượt) để có {qualified} ứng viên đạt điểm."
+        },
+        "decision_backlog": {
+          "title": "{count} ứng viên đạt điểm đang chờ quyết định",
+          "detail": "Bạn đã có đủ ứng viên đạt điểm. Hãy xem các ứng viên tốt nhất và chốt kết quả tuyển."
+        },
+        "low_applications": {
+          "title": "Số hồ sơ thấp hơn tiến độ ({applied}/{target})",
+          "detail": "{advice, select, salary {Ghi rõ mức lương và bớt các yêu cầu không thiết yếu thường giúp có thêm hồ sơ.} other {Hãy chia sẻ link tin tuyển dụng hoặc nới bớt yêu cầu.}}"
+        }
+      },
+      "questionsTitle": "Thống kê câu hỏi, không kèm tên ứng viên (từ 5 lượt trả lời)",
+      "samples": "{count} lượt trả lời",
+      "repeats": "Nghe lại: {value, number, ::.0}"
+    },
+    "calibration": {
+      "title": "Độ phù hợp của câu hỏi theo dữ liệu thật",
+      "withData": "{count}/{total} câu hỏi có đủ dữ liệu (từ 5 lượt trả lời)",
+      "needsWork": "{count} câu cần xem lại",
+      "hide": "Ẩn chi tiết",
+      "show": "Xem chi tiết",
+      "samples": "{count} lượt trả lời",
+      "tags": {
+        "calibrated": "Phù hợp",
+        "too_hard": "Quá khó",
+        "too_easy": "Quá dễ",
+        "unclear_wording": "Câu chữ khó hiểu",
+        "low_discrimination": "Ít phân biệt được ứng viên"
+      },
+      "deviation": "Độ lệch chuẩn: {value, number, ::.0}",
+      "repeat": "Nghe lại: {percent}%",
+      "followUps": "Câu hỏi thêm: {value, number, ::.0}"
+    },
+    "timeline": {
+      "title": "Video theo từng câu hỏi",
+      "estimated": "Mốc thời gian ước tính",
+      "disclaimer": "Chỉ là quan sát, không phải kết luận",
+      "question": "Câu {number}",
+      "observations": "{count} quan sát",
+      "other": "Quan sát khác ({count})"
+    }
+  },
   "capacity": {
     "title": "Sức chứa phỏng vấn",
     "loading": "Đang tải sức chứa phỏng vấn…",

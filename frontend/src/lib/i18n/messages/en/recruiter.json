@@ -955,6 +955,171 @@
     "loadFailed": "We couldn't load the activity figures. Try again.",
     "loading": "Loading the dashboard…"
   },
+  "insights": {
+    "difficulty": {
+      "easy": "Easy",
+      "medium": "Medium",
+      "hard": "Hard"
+    },
+    "average": "Avg: {value}",
+    "skip": "Skip: {percent}%",
+    "preflight": {
+      "title": "Checks before review",
+      "ready": "Ready to submit",
+      "needsAttention": "Needs attention",
+      "description": "An automatic check of the grading setup, administrator comments, salary and the number of required skills ({level}: {count, plural, one {# skill} other {# skills}}, {max} or fewer recommended).",
+      "checks": {
+        "question_bank_empty": {
+          "title": "There are no questions yet",
+          "detail": "Generate or import questions before you submit the posting."
+        },
+        "incomplete_grading": {
+          "title": "{count, plural, one {# question has} other {# questions have}} no rubric or expected answer",
+          "detail": "Every question needs a scoring rubric and an expected answer before the posting can be submitted."
+        },
+        "grading_complete": {
+          "title": "{count, plural, one {The question has a rubric and an expected answer} other {All # questions have a rubric and an expected answer}}",
+          "detail": "The grading setup is complete."
+        },
+        "admin_comments_present": {
+          "title": "{count, plural, one {# question has} other {# questions have}} administrator comments",
+          "detail": "Address the comments before you submit again, to avoid another rejection."
+        },
+        "jd_requirement_inflation": {
+          "title": "{count} required skills ({max} or fewer recommended for {level})",
+          "detail": "Too many requirements mean fewer suitable applications. Consider marking the less important skills as preferred."
+        },
+        "jd_requirements_balanced": {
+          "title": "{count, plural, one {# required skill suits} other {# required skills suit}} the {level} level",
+          "detail": "The number of required skills is reasonable for this level."
+        },
+        "single_difficulty": {
+          "title": "All questions have the same difficulty",
+          "detail": "A mix of easy, medium and hard questions tells candidates apart better."
+        },
+        "tight_time_budget": {
+          "title": "Little time: {minutes, number, ::.0} minutes per question",
+          "detail": "With less than 2.5 minutes per question, candidates often run out of time. Consider a longer interview."
+        },
+        "missing_salary_range": {
+          "title": "The salary range is incomplete",
+          "detail": "A posting needs a minimum and a maximum salary before it can be submitted."
+        }
+      }
+    },
+    "goal": {
+      "title": "Hiring goal and candidate progress",
+      "description": "Follow candidates through 5 stages, with a forecast of interview slots and question statistics without candidate names.",
+      "pacing": {
+        "achieved": "Achieved",
+        "on_track": "On track",
+        "at_risk": "At risk",
+        "behind": "Behind",
+        "too_early": "Too early to tell",
+        "no_goal": "No goal"
+      },
+      "edit": "Edit hiring goal",
+      "set": "Set hiring goal",
+      "save": "Save goal",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "remove": "Remove goal",
+      "hires": "People to hire",
+      "deadline": "Deadline",
+      "threshold": "Minimum qualifying score",
+      "advanced": "Goals per stage (estimate: {applications} applications → {interviewed} interviewed → {qualified} qualified)",
+      "applications": "Applications",
+      "interviewed": "Interviewed",
+      "qualified": "Qualified",
+      "saveFailed": "Could not save the hiring goal. Check your input and try again.",
+      "inactive": "Candidate progress, the slot forecast and question statistics appear once this posting is open.",
+      "stage": {
+        "applied": "Applied",
+        "cvApproved": "CV approved",
+        "interviewed": "Interviewed",
+        "qualified": "Qualified",
+        "hired": "Hired"
+      },
+      "rate": "{percent}% pass",
+      "slots": "Interview slots: {used} of {total} used ({remaining} left)",
+      "moreSlots": "About {count} more recommended",
+      "simulator": {
+        "title": "Try a minimum score ({count, plural, one {# scored interview} other {# scored interviews}})",
+        "minScore": "Minimum score: {score}",
+        "label": "Minimum score to try",
+        "result": "Qualified: <strong>{qualified}</strong> ({percent}%) · Estimated extra slots: <strong>{slots}</strong>",
+        "smallSample": "(uses a default rate of 35% until there are 5 interviews)",
+        "applying": "Applying…",
+        "apply": "Use {score} for the goal"
+      },
+      "suggestionsTitle": "Suggestions from your data",
+      "openBank": "View questions",
+      "reviewApplicants": "View applicants",
+      "suggestions": {
+        "set_hiring_goal": {
+          "title": "Set a hiring goal for this posting",
+          "detail": "Add the number of hires and a deadline to see progress and a slot forecast."
+        },
+        "cv_backlog": {
+          "title": "{count, plural, one {# CV has} other {# CVs have}} waited over 48 hours",
+          "detail": "Candidates drop out when screening is slow. Review the waiting applications."
+        },
+        "time_limit_pressure": {
+          "title": "{percent}% of interviews ran out of time",
+          "detail": "Consider a longer interview or fewer questions, so candidates can finish."
+        },
+        "difficulty_mismatch": {
+          "title": "Many early stops or a low average score",
+          "detail": "{stopped} of {completed} interviews stopped early. Review your CV criteria or the difficulty of the questions."
+        },
+        "high_skip_question": {
+          "title": "One question ({difficulty}) is skipped {percent}% of the time ({samples, plural, one {# answer} other {# answers}})",
+          "detail": "Check whether it is unclear, or harder than the level you are hiring for."
+        },
+        "slot_shortfall": {
+          "title": "About {shortfall, plural, one {# more interview slot} other {# more interview slots}} needed",
+          "detail": "With {percent}% qualifying, you need about {needed} more interviews ({remaining} slots left) to reach {qualified} qualified candidates."
+        },
+        "decision_backlog": {
+          "title": "{count, plural, one {# qualified candidate is} other {# qualified candidates are}} waiting for a decision",
+          "detail": "You have enough qualified candidates. Review the best ones and make your decision."
+        },
+        "low_applications": {
+          "title": "Applications are behind pace ({applied}/{target})",
+          "detail": "{advice, select, salary {A clear salary range and fewer non-essential requirements usually bring in more applications.} other {Share the link of your posting or relax some requirements.}}"
+        }
+      },
+      "questionsTitle": "Question statistics without candidate names (from 5 answers)",
+      "samples": "{count, plural, one {# answer} other {# answers}}",
+      "repeats": "Replays: {value, number, ::.0}"
+    },
+    "calibration": {
+      "title": "How well questions work, from real answers",
+      "withData": "{count} of {total} questions have enough data (from 5 answers)",
+      "needsWork": "{count} to review",
+      "hide": "Hide details",
+      "show": "View details",
+      "samples": "{count, plural, one {# answer} other {# answers}}",
+      "tags": {
+        "calibrated": "Works well",
+        "too_hard": "Too hard",
+        "too_easy": "Too easy",
+        "unclear_wording": "Unclear wording",
+        "low_discrimination": "Tells few candidates apart"
+      },
+      "deviation": "Std. deviation: {value, number, ::.0}",
+      "repeat": "Replays: {percent}%",
+      "followUps": "Follow-ups: {value, number, ::.0}"
+    },
+    "timeline": {
+      "title": "Video by question",
+      "estimated": "Estimated times",
+      "disclaimer": "Observations only, never a verdict",
+      "question": "Q{number}",
+      "observations": "{count, plural, one {# observation} other {# observations}}",
+      "other": "Other observations ({count})"
+    }
+  },
   "capacity": {
     "title": "Interview capacity",
     "loading": "Loading interview capacity…",

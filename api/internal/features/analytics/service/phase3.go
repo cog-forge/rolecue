@@ -67,6 +67,7 @@ func evaluatePreFlight(raw repository.PreFlightRaw) domain.PreFlightReadiness {
 			Status: "fail",
 			Title:  fmt.Sprintf("%d question(s) missing rubric or expected answer", raw.IncompleteGrading),
 			Detail: "Every core question must have a scoring rubric and expected answer to pass moderation.",
+			Params: map[string]any{"count": raw.IncompleteGrading},
 		})
 	} else {
 		checks = append(checks, domain.PreFlightCheck{
@@ -74,6 +75,7 @@ func evaluatePreFlight(raw repository.PreFlightRaw) domain.PreFlightReadiness {
 			Status: "pass",
 			Title:  fmt.Sprintf("All %d questions have rubrics & expected answers", raw.TotalQuestionCount),
 			Detail: "Grading configuration is complete.",
+			Params: map[string]any{"count": raw.TotalQuestionCount},
 		})
 	}
 
@@ -85,6 +87,7 @@ func evaluatePreFlight(raw repository.PreFlightRaw) domain.PreFlightReadiness {
 			Status: "warn",
 			Title:  fmt.Sprintf("%d question(s) have Admin review comments", raw.UnresolvedComments),
 			Detail: "Review and address Admin feedback before resubmitting to avoid another rejection.",
+			Params: map[string]any{"count": raw.UnresolvedComments},
 		})
 	}
 
@@ -96,6 +99,7 @@ func evaluatePreFlight(raw repository.PreFlightRaw) domain.PreFlightReadiness {
 			Status: "warn",
 			Title:  fmt.Sprintf("JD lists %d required skills (recommended ≤ %d for %s)", raw.RequiredSkillCount, maxReq, raw.SeniorityLevel),
 			Detail: "Too many mandatory requirements reduce qualified applications. Consider moving nice-to-have skills to Preferred.",
+			Params: map[string]any{"count": raw.RequiredSkillCount, "max": maxReq, "level": raw.SeniorityLevel},
 		})
 	} else {
 		checks = append(checks, domain.PreFlightCheck{
@@ -103,6 +107,7 @@ func evaluatePreFlight(raw repository.PreFlightRaw) domain.PreFlightReadiness {
 			Status: "pass",
 			Title:  fmt.Sprintf("Required skills (%d) match %s norms", raw.RequiredSkillCount, raw.SeniorityLevel),
 			Detail: "Mandatory requirements are well-scoped for this seniority level.",
+			Params: map[string]any{"count": raw.RequiredSkillCount, "level": raw.SeniorityLevel},
 		})
 	}
 
@@ -127,6 +132,7 @@ func evaluatePreFlight(raw repository.PreFlightRaw) domain.PreFlightReadiness {
 				Status: "warn",
 				Title:  fmt.Sprintf("Tight pacing: %.1f min per question", minPerQ),
 				Detail: "Allocating under 2.5 minutes per core question increases timeout rates. Consider increasing interview duration.",
+				Params: map[string]any{"minutes": minPerQ},
 			})
 		}
 	}

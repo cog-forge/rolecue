@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { BarChart3, ChevronDown, ChevronUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getReusableBankAnalytics } from "../api/analytics";
+import { useDifficulty } from "../hooks/use-difficulty";
 
 const TAG_STYLES: Record<string, string> = {
   calibrated:
@@ -19,7 +21,19 @@ const TAG_STYLES: Record<string, string> = {
     "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
 };
 
+const TAGS = [
+  "calibrated",
+  "too_hard",
+  "too_easy",
+  "unclear_wording",
+  "low_discrimination",
+] as const;
+type Tag = (typeof TAGS)[number];
+
 export function ReusableBankCalibrationStrip() {
+  const t = useTranslations("recruiter.insights.calibration");
+  const tInsights = useTranslations("recruiter.insights");
+  const difficulty = useDifficulty();
   const [expanded, setExpanded] = useState(false);
   const { data, isLoading, isError } = useQuery({
     queryKey: ["recruiter", "reusable-bank-analytics"],
@@ -37,24 +51,30 @@ export function ReusableBankCalibrationStrip() {
     return null;
   }
 
+  const tagLabel = (tag: string) =>
+    TAGS.includes(tag as Tag)
+      ? t(`tags.${tag as Tag}`)
+      : tag.replaceAll("_", " ");
   const readyItems = data.items.filter((i) => i.status === "ready");
 
   return (
     <section className="space-y-3 rounded-2xl border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <BarChart3 className="size-4 text-primary" aria-hidden />
-          <span className="font-semibold">Empirical Calibration</span>
+          <BarChart3 className="size-4 shrink-0 text-primary" aria-hidden />
+          <span className="font-semibold">{t("title")}</span>
           <span className="text-muted-foreground">
-            {data.summary.with_data_count} / {data.summary.total_active}{" "}
-            questions with data (n ≥ 5)
+            {t("withData", {
+              count: data.summary.with_data_count,
+              total: data.summary.total_active,
+            })}
           </span>
           {data.summary.needs_attention_count > 0 && (
             <Badge
               variant="outline"
               className="border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
             >
-              {data.summary.needs_attention_count} need calibration
+              {t("needsWork", { count: data.summary.needs_attention_count })}
             </Badge>
           )}
         </div>
@@ -64,7 +84,7 @@ export function ReusableBankCalibrationStrip() {
           className="h-7 gap-1 text-xs"
           onClick={() => setExpanded((v) => !v)}
         >
-          {expanded ? "Hide Details" : "View Calibration"}
+          {expanded ? t("hide") : t("show")}
           {expanded ? (
             <ChevronUp className="size-3.5" aria-hidden />
           ) : (
@@ -81,11 +101,9 @@ export function ReusableBankCalibrationStrip() {
               className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 tabular-nums"
             >
               <div className="flex flex-wrap items-center gap-1.5">
-                <Badge variant="outline" className="capitalize">
-                  {item.difficulty}
-                </Badge>
+                <Badge variant="outline">{difficulty(item.difficulty)}</Badge>
                 <span className="text-muted-foreground">
-                  n={item.sample_count}
+                  {t("samples", { count: item.sample_count })}
                 </span>
                 {item.calibration_tags.map((tag) => (
                   <Badge
@@ -93,28 +111,38 @@ export function ReusableBankCalibrationStrip() {
                     variant="outline"
                     className={TAG_STYLES[tag] ?? ""}
                   >
-                    {tag.replaceAll("_", " ")}
+                    {tagLabel(tag)}
                   </Badge>
                 ))}
               </div>
               <div className="flex flex-wrap items-center gap-3 text-muted-foreground">
                 <span>
-                  Avg:{" "}
-                  {item.avg_score !== null
-                    ? `${Math.round(item.avg_score)}`
-                    : "—"}
+                  {tInsights("average", {
+                    value:
+                      item.avg_score !== null
+                        ? String(Math.round(item.avg_score))
+                        : "—",
+                  })}
                 </span>
                 {item.score_stddev !== null && (
-                  <span>σ: {item.score_stddev.toFixed(1)}</span>
+                  <span>{t("deviation", { value: item.score_stddev })}</span>
                 )}
                 {item.skip_rate !== null && (
-                  <span>Skip: {Math.round(item.skip_rate * 100)}%</span>
+                  <span>
+                    {tInsights("skip", {
+                      percent: Math.round(item.skip_rate * 100),
+                    })}
+                  </span>
                 )}
                 {item.repeat_rate !== null && (
-                  <span>Repeat: {Math.round(item.repeat_rate * 100)}%</span>
+                  <span>
+                    {t("repeat", {
+                      percent: Math.round(item.repeat_rate * 100),
+                    })}
+                  </span>
                 )}
                 {item.avg_follow_ups !== null && (
-                  <span>Follow-ups: {item.avg_follow_ups.toFixed(1)}</span>
+                  <span>{t("followUps", { value: item.avg_follow_ups })}</span>
                 )}
               </div>
             </div>

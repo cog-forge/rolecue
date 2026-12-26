@@ -27,6 +27,8 @@ type PreFlightCheck struct {
 	Status string `json:"status"` // pass | warn | fail
 	Title  string `json:"title"`
 	Detail string `json:"detail"`
+	// Params are the values inside Title, for a client that writes the check in its own language by Code.
+	Params map[string]any `json:"params,omitempty"`
 }
 
 // PreFlightReadiness is returned by GET /job-postings/:id/preflight.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -25,6 +26,8 @@ import {
   upsertRecruiterGoal,
   type JobPostingIntelligence,
 } from "../api/analytics";
+import { useCodedText } from "../hooks/use-coded-text";
+import { useDifficulty } from "../hooks/use-difficulty";
 
 interface RecruiterGoalIntelligencePanelProps {
   jobPostingId: string;
@@ -41,6 +44,16 @@ const PACING_STYLES: Record<string, string> = {
   no_goal: "border-border bg-muted text-muted-foreground",
 };
 
+const PACING_STATUSES = [
+  "achieved",
+  "on_track",
+  "at_risk",
+  "behind",
+  "too_early",
+  "no_goal",
+] as const;
+type PacingStatus = (typeof PACING_STATUSES)[number];
+
 function defaultDeadline() {
   const d = new Date();
   d.setDate(d.getDate() + 30);
@@ -50,6 +63,10 @@ function defaultDeadline() {
 export function RecruiterGoalIntelligencePanel({
   jobPostingId,
 }: RecruiterGoalIntelligencePanelProps) {
+  const t = useTranslations("recruiter.insights.goal");
+  const tInsights = useTranslations("recruiter.insights");
+  const text = useCodedText("goal.suggestions");
+  const difficulty = useDifficulty();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -149,6 +166,10 @@ export function RecruiterGoalIntelligencePanel({
     return null;
   }
 
+  const pacingLabel = (status: string) =>
+    PACING_STATUSES.includes(status as PacingStatus)
+      ? t(`pacing.${status as PacingStatus}`)
+      : status.replaceAll("_", " ");
   const autoQual = Math.ceil(targetHires * 2.5);
   const autoInt = Math.ceil(autoQual / 0.35);
   const autoApps = Math.ceil(autoInt / 0.4);
@@ -158,9 +179,9 @@ export function RecruiterGoalIntelligencePanel({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Target className="size-4 text-primary" aria-hidden />
+            <Target className="size-4 shrink-0 text-primary" aria-hidden />
             <h2 className="text-lg font-semibold tracking-tight">
-              Hiring Goal &amp; Funnel Intelligence
+              {t("title")}
             </h2>
             <Badge
               variant="outline"
@@ -168,13 +189,10 @@ export function RecruiterGoalIntelligencePanel({
                 PACING_STYLES[data.pacing.status] ?? PACING_STYLES.no_goal
               }
             >
-              {data.pacing.status.replace("_", " ")}
+              {pacingLabel(data.pacing.status)}
             </Badge>
           </div>
-          <p className="text-xs text-muted-foreground">
-            Live 5-stage funnel pacing, slot forecasting, and anonymized
-            question diagnostics.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("description")}</p>
         </div>
 
         <Button
@@ -182,7 +200,7 @@ export function RecruiterGoalIntelligencePanel({
           variant={data.goal ? "outline" : "default"}
           onClick={() => openEditor(data)}
         >
-          {data.goal ? "Edit Hiring Goal" : "Set Hiring Goal"}
+          {data.goal ? t("edit") : t("set")}
         </Button>
       </div>
 
@@ -191,7 +209,7 @@ export function RecruiterGoalIntelligencePanel({
         <div className="space-y-4 rounded-xl border bg-muted/30 p-4">
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="rec-hires">Target Hires</Label>
+              <Label htmlFor="rec-hires">{t("hires")}</Label>
               <Input
                 id="rec-hires"
                 type="number"
@@ -203,7 +221,7 @@ export function RecruiterGoalIntelligencePanel({
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="rec-deadline">Target Deadline</Label>
+              <Label htmlFor="rec-deadline">{t("deadline")}</Label>
               <Input
                 id="rec-deadline"
                 type="date"
@@ -212,7 +230,7 @@ export function RecruiterGoalIntelligencePanel({
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="rec-min-score">Qualified Score Threshold</Label>
+              <Label htmlFor="rec-min-score">{t("threshold")}</Label>
               <Input
                 id="rec-min-score"
                 type="number"
@@ -234,14 +252,17 @@ export function RecruiterGoalIntelligencePanel({
             ) : (
               <ChevronDown className="size-3.5" />
             )}
-            Advanced funnel targets (auto-projected: {autoApps} apps → {autoInt}{" "}
-            interviewed → {autoQual} qualified)
+            {t("advanced", {
+              applications: autoApps,
+              interviewed: autoInt,
+              qualified: autoQual,
+            })}
           </button>
 
           {showAdvanced && (
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-1.5">
-                <Label htmlFor="rec-apps">Target Applications</Label>
+                <Label htmlFor="rec-apps">{t("applications")}</Label>
                 <Input
                   id="rec-apps"
                   type="number"
@@ -252,7 +273,7 @@ export function RecruiterGoalIntelligencePanel({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="rec-int">Target Interviewed</Label>
+                <Label htmlFor="rec-int">{t("interviewed")}</Label>
                 <Input
                   id="rec-int"
                   type="number"
@@ -263,7 +284,7 @@ export function RecruiterGoalIntelligencePanel({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="rec-qual">Target Qualified</Label>
+                <Label htmlFor="rec-qual">{t("qualified")}</Label>
                 <Input
                   id="rec-qual"
                   type="number"
@@ -277,10 +298,7 @@ export function RecruiterGoalIntelligencePanel({
           )}
 
           {(saveMutation.isError || deleteMutation.isError) && (
-            <p className="text-xs text-destructive">
-              Could not update hiring goal. Please check your inputs and try
-              again.
-            </p>
+            <p className="text-xs text-destructive">{t("saveFailed")}</p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -289,14 +307,14 @@ export function RecruiterGoalIntelligencePanel({
                 disabled={saveMutation.isPending}
                 onClick={() => saveMutation.mutate()}
               >
-                {saveMutation.isPending ? "Saving..." : "Save Goal"}
+                {saveMutation.isPending ? t("saving") : t("save")}
               </Button>
               <Button
                 size="sm"
                 variant="ghost"
                 onClick={() => setEditing(false)}
               >
-                Cancel
+                {t("cancel")}
               </Button>
             </div>
             {data.goal && (
@@ -307,7 +325,7 @@ export function RecruiterGoalIntelligencePanel({
                 disabled={deleteMutation.isPending}
                 onClick={() => deleteMutation.mutate()}
               >
-                Remove Goal
+                {t("remove")}
               </Button>
             )}
           </div>
@@ -316,16 +334,15 @@ export function RecruiterGoalIntelligencePanel({
 
       {/* Hide full Funnel & Question Health on draft/unpublished postings ([H5]) */}
       {data.status === "pending" || data.status === "rejected" ? (
-        <p className="text-xs text-muted-foreground">
-          Funnel pacing, slot forecasts, and anonymized question diagnostics
-          activate automatically once this job posting is open.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("inactive")}</p>
       ) : (
         <>
           {/* 5-Stage Funnel */}
           <div className="grid gap-2.5 sm:grid-cols-5">
             <div className="rounded-xl border bg-muted/20 p-3">
-              <p className="text-[11px] text-muted-foreground">Applied</p>
+              <p className="text-[11px] text-muted-foreground">
+                {t("stage.applied")}
+              </p>
               <p className="mt-1 text-lg font-bold tabular-nums">
                 {data.funnel.applied}
                 {data.goal && (
@@ -337,16 +354,22 @@ export function RecruiterGoalIntelligencePanel({
               </p>
             </div>
             <div className="rounded-xl border bg-muted/20 p-3">
-              <p className="text-[11px] text-muted-foreground">CV Approved</p>
+              <p className="text-[11px] text-muted-foreground">
+                {t("stage.cvApproved")}
+              </p>
               <p className="mt-1 text-lg font-bold tabular-nums">
                 {data.funnel.cv_approved}
               </p>
               <p className="text-[10px] text-muted-foreground">
-                {Math.round(data.funnel.cv_pass_rate * 100)}% pass
+                {t("rate", {
+                  percent: Math.round(data.funnel.cv_pass_rate * 100),
+                })}
               </p>
             </div>
             <div className="rounded-xl border bg-muted/20 p-3">
-              <p className="text-[11px] text-muted-foreground">Interviewed</p>
+              <p className="text-[11px] text-muted-foreground">
+                {t("stage.interviewed")}
+              </p>
               <p className="mt-1 text-lg font-bold tabular-nums">
                 {data.funnel.interviewed}
                 {data.goal && (
@@ -358,7 +381,9 @@ export function RecruiterGoalIntelligencePanel({
               </p>
             </div>
             <div className="rounded-xl border bg-muted/20 p-3">
-              <p className="text-[11px] text-muted-foreground">Qualified</p>
+              <p className="text-[11px] text-muted-foreground">
+                {t("stage.qualified")}
+              </p>
               <p className="mt-1 text-lg font-bold tabular-nums">
                 {data.funnel.qualified}
                 {data.goal && (
@@ -369,11 +394,15 @@ export function RecruiterGoalIntelligencePanel({
                 )}
               </p>
               <p className="text-[10px] text-muted-foreground">
-                {Math.round(data.funnel.qualification_rate * 100)}% qual.
+                {t("rate", {
+                  percent: Math.round(data.funnel.qualification_rate * 100),
+                })}
               </p>
             </div>
             <div className="rounded-xl border bg-muted/20 p-3">
-              <p className="text-[11px] text-muted-foreground">Hired</p>
+              <p className="text-[11px] text-muted-foreground">
+                {t("stage.hired")}
+              </p>
               <p className="mt-1 text-lg font-bold tabular-nums">
                 {data.funnel.hired}
                 {data.goal && (
@@ -389,17 +418,21 @@ export function RecruiterGoalIntelligencePanel({
           {/* Slot Forecast Strip */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-muted/15 px-3.5 py-2.5 text-xs">
             <span className="flex items-center gap-1.5 font-medium">
-              <Users className="size-3.5 text-primary" aria-hidden />
-              Interview Slots: {data.slot_forecast.consumed_slots} used /{" "}
-              {data.slot_forecast.total_slots} total (
-              {data.slot_forecast.remaining_slots} remaining)
+              <Users className="size-3.5 shrink-0 text-primary" aria-hidden />
+              {t("slots", {
+                used: data.slot_forecast.consumed_slots,
+                total: data.slot_forecast.total_slots,
+                remaining: data.slot_forecast.remaining_slots,
+              })}
             </span>
             {data.slot_forecast.shortfall_slots > 0 && (
               <Badge
                 variant="outline"
                 className="border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
               >
-                ~{data.slot_forecast.shortfall_slots} more slots recommended
+                {t("moreSlots", {
+                  count: data.slot_forecast.shortfall_slots,
+                })}
               </Badge>
             )}
           </div>
@@ -435,14 +468,15 @@ export function RecruiterGoalIntelligencePanel({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="flex items-center gap-1.5 font-semibold">
                       <SlidersHorizontal
-                        className="size-3.5 text-primary"
+                        className="size-3.5 shrink-0 text-primary"
                         aria-hidden
                       />
-                      Threshold Simulator (n={data.score_distribution.length}{" "}
-                      scored interviews)
+                      {t("simulator.title", {
+                        count: data.score_distribution.length,
+                      })}
                     </span>
-                    <span className="font-mono font-semibold tabular-nums">
-                      Min Score: {activeThreshold}
+                    <span className="font-semibold tabular-nums">
+                      {t("simulator.minScore", { score: activeThreshold })}
                     </span>
                   </div>
                   <input
@@ -452,20 +486,20 @@ export function RecruiterGoalIntelligencePanel({
                     step={1}
                     value={activeThreshold}
                     onChange={(e) => setSimThreshold(Number(e.target.value))}
-                    aria-label="Simulated qualified score threshold"
+                    aria-label={t("simulator.label")}
                     className="w-full accent-primary"
                   />
                   <div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground">
                     <span className="tabular-nums">
-                      Qualified:{" "}
-                      <strong className="text-foreground">
-                        {simQualified}
-                      </strong>{" "}
-                      ({simRate}%) · Est. additional slots needed:{" "}
-                      <strong className="text-foreground">
-                        {simShortfall}
-                      </strong>
-                      {smallSample && " (35% default rate until n ≥ 5)"}
+                      {t.rich("simulator.result", {
+                        qualified: simQualified,
+                        percent: simRate,
+                        slots: simShortfall,
+                        strong: (chunks) => (
+                          <strong className="text-foreground">{chunks}</strong>
+                        ),
+                      })}
+                      {smallSample && ` ${t("simulator.smallSample")}`}
                     </span>
                     {data.goal &&
                       activeThreshold !==
@@ -480,8 +514,8 @@ export function RecruiterGoalIntelligencePanel({
                           }
                         >
                           {applyThresholdMutation.isPending
-                            ? "Applying..."
-                            : `Apply ${activeThreshold} to Goal`}
+                            ? t("simulator.applying")
+                            : t("simulator.apply", { score: activeThreshold })}
                         </Button>
                       )}
                   </div>
@@ -493,8 +527,8 @@ export function RecruiterGoalIntelligencePanel({
           {data.suggestions.length > 0 && (
             <div className="space-y-2">
               <h3 className="flex items-center gap-1.5 text-lg font-semibold text-foreground">
-                <Sparkles className="size-3.5" aria-hidden />
-                Data-Driven Suggestions
+                <Sparkles className="size-3.5 shrink-0" aria-hidden />
+                {t("suggestionsTitle")}
               </h3>
               <div className="space-y-2">
                 {data.suggestions.map((s) => (
@@ -513,9 +547,9 @@ export function RecruiterGoalIntelligencePanel({
                         }`}
                       />
                       <div className="space-y-0.5">
-                        <p className="text-sm font-medium">{s.title}</p>
+                        <p className="text-sm font-medium">{text(s).title}</p>
                         <p className="text-xs text-muted-foreground">
-                          {s.detail}
+                          {text(s).detail}
                         </p>
                       </div>
                     </div>
@@ -525,7 +559,7 @@ export function RecruiterGoalIntelligencePanel({
                         variant="outline"
                         onClick={() => openEditor(data)}
                       >
-                        Set Goal
+                        {t("set")}
                       </Button>
                     ) : s.action_type === "review_question_bank" ? (
                       <Button
@@ -539,7 +573,7 @@ export function RecruiterGoalIntelligencePanel({
                             jobPostingId,
                           )}
                         >
-                          Question Bank
+                          {t("openBank")}
                           <ArrowRight className="size-3.5" aria-hidden />
                         </Link>
                       </Button>
@@ -552,7 +586,7 @@ export function RecruiterGoalIntelligencePanel({
                         className="gap-1"
                       >
                         <Link href={routes.recruiter.applications}>
-                          Review Applicants
+                          {t("reviewApplicants")}
                           <ArrowRight className="size-3.5" aria-hidden />
                         </Link>
                       </Button>
@@ -567,8 +601,8 @@ export function RecruiterGoalIntelligencePanel({
           {data.question_health.length > 0 && (
             <div className="space-y-2">
               <h3 className="flex items-center gap-1.5 text-lg font-semibold text-foreground">
-                <BarChart3 className="size-3.5" aria-hidden />
-                Anonymized Question Bank Health (n ≥ 5)
+                <BarChart3 className="size-3.5 shrink-0" aria-hidden />
+                {t("questionsTitle")}
               </h3>
               <div className="divide-y rounded-xl border">
                 {data.question_health.slice(0, 5).map((q) => (
@@ -578,19 +612,26 @@ export function RecruiterGoalIntelligencePanel({
                   >
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{q.content}</p>
-                      <p className="text-muted-foreground capitalize">
-                        {q.difficulty} · n={q.sample_count}
+                      <p className="text-muted-foreground">
+                        {difficulty(q.difficulty)} ·{" "}
+                        {t("samples", { count: q.sample_count })}
                       </p>
                     </div>
                     <div className="flex items-center gap-3 tabular-nums">
                       <span>
-                        Avg:{" "}
-                        {q.avg_score !== null
-                          ? `${Math.round(q.avg_score)}`
-                          : "—"}
+                        {tInsights("average", {
+                          value:
+                            q.avg_score !== null
+                              ? String(Math.round(q.avg_score))
+                              : "—",
+                        })}
                       </span>
-                      <span>Skip: {Math.round(q.skip_rate * 100)}%</span>
-                      <span>Repeats: {q.avg_repeats.toFixed(1)}</span>
+                      <span>
+                        {tInsights("skip", {
+                          percent: Math.round(q.skip_rate * 100),
+                        })}
+                      </span>
+                      <span>{t("repeats", { value: q.avg_repeats })}</span>
                     </div>
                   </div>
                 ))}

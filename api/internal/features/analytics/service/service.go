@@ -663,6 +663,7 @@ func buildRecruiterSuggestions(
 			Severity:   "warning",
 			Title:      fmt.Sprintf("%d CVs waiting over 48 hours", funnel.PendingCVOver48h),
 			Detail:     "Slow CV screening increases candidate drop-off. Review pending applications now.",
+			Params:     map[string]any{"count": funnel.PendingCVOver48h},
 			ActionType: "review_cvs",
 		})
 	}
@@ -675,6 +676,7 @@ func buildRecruiterSuggestions(
 			Severity:   "warning",
 			Title:      fmt.Sprintf("%d%% of interviews timed out", pct),
 			Detail:     "Consider increasing interview_duration or reducing core question count so candidates can finish.",
+			Params:     map[string]any{"percent": pct},
 			ActionType: "adjust_duration",
 		})
 	}
@@ -687,6 +689,7 @@ func buildRecruiterSuggestions(
 			Severity:   "critical",
 			Title:      "High early-stop or low average score detected",
 			Detail:     fmt.Sprintf("%d/%d interviews stopped early. Review CV screening criteria or question difficulty in the Question Bank.", funnel.StoppedEarlyCount, funnel.CompletedCount),
+			Params:     map[string]any{"stopped": funnel.StoppedEarlyCount, "completed": funnel.CompletedCount},
 			ActionType: "review_question_bank",
 		})
 	} else {
@@ -697,6 +700,7 @@ func buildRecruiterSuggestions(
 					Severity:   "warning",
 					Title:      fmt.Sprintf("A %s question has %.0f%% skip rate (n=%d)", q.Difficulty, q.SkipRate*100, q.SampleCount),
 					Detail:     "Check whether the question wording is unclear or harder than the target seniority.",
+					Params:     map[string]any{"difficulty": q.Difficulty, "percent": math.Round(q.SkipRate * 100), "samples": q.SampleCount},
 					ActionType: "review_question_bank",
 				})
 				break
@@ -711,6 +715,7 @@ func buildRecruiterSuggestions(
 			Severity:   "warning",
 			Title:      fmt.Sprintf("Estimated %d more interview slots needed", forecast.ShortfallSlots),
 			Detail:     fmt.Sprintf("At %.0f%% qualification rate, you need ~%d more interviews (%d remaining slots) to reach %d qualified candidates.", forecast.UsedQualificationRate*100, forecast.EstimatedSlotsNeeded, forecast.RemainingSlots, goal.EffectiveQualified),
+			Params:     map[string]any{"shortfall": forecast.ShortfallSlots, "percent": math.Round(forecast.UsedQualificationRate * 100), "needed": forecast.EstimatedSlotsNeeded, "remaining": forecast.RemainingSlots, "qualified": goal.EffectiveQualified},
 			ActionType: "fund_slots",
 		})
 	}
@@ -722,6 +727,7 @@ func buildRecruiterSuggestions(
 			Severity:   "info",
 			Title:      fmt.Sprintf("%d qualified candidates ready for decision", funnel.Qualified),
 			Detail:     "You have reached your qualified candidate target. Review top candidates and finalize hiring decisions.",
+			Params:     map[string]any{"count": funnel.Qualified},
 			ActionType: "review_qualified",
 		})
 	}
@@ -730,15 +736,16 @@ func buildRecruiterSuggestions(
 	if goal != nil && pacing.Status != "too_early" && pacing.TimeElapsedPct >= 20 {
 		expectedApps := float64(goal.EffectiveApplications) * (float64(pacing.TimeElapsedPct) / 100.0)
 		if float64(funnel.Applied) < expectedApps*0.5 {
-			hint := "Share your job board link or broaden your requirements."
+			hint, advice := "Share your job board link or broaden your requirements.", "share"
 			if meta.SalaryMin == nil && meta.SalaryMax == nil {
-				hint = "Adding a clear salary range and trimming non-essential requirements typically improves application volume."
+				hint, advice = "Adding a clear salary range and trimming non-essential requirements typically improves application volume.", "salary"
 			}
 			out = append(out, domain.RecruiterSuggestion{
 				Code:       "low_applications",
 				Severity:   "warning",
 				Title:      fmt.Sprintf("Applications behind pace (%d/%d)", funnel.Applied, goal.EffectiveApplications),
 				Detail:     hint,
+				Params:     map[string]any{"applied": funnel.Applied, "target": goal.EffectiveApplications, "advice": advice},
 				ActionType: "improve_jd",
 			})
 		}

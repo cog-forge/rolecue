@@ -159,6 +159,19 @@ func TestPhase3FollowUpRecoveryPreFlightAndVideoTimeline(t *testing.T) {
 	if pf.ReadyToSubmit || pf.RecommendedMaxRequired != 8 {
 		t.Fatalf("expected not ready and maxReq=8 for Junior, got %+v", pf)
 	}
+	// The page writes a check in the reader's language from its code and these values.
+	for _, check := range pf.Checks {
+		switch check.Code {
+		case "incomplete_grading":
+			if check.Params["count"] != int32(1) {
+				t.Errorf("params of %s = %v", check.Code, check.Params)
+			}
+		case "jd_requirement_inflation":
+			if check.Params["count"] != int32(11) || check.Params["max"] != int32(8) || check.Params["level"] != "Junior" {
+				t.Errorf("params of %s = %v", check.Code, check.Params)
+			}
+		}
+	}
 
 	// A complete posting is ready; without either salary amount it cannot be submitted.
 	low, high := int32(1000), int32(2000)
