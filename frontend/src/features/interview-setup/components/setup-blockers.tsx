@@ -22,7 +22,7 @@ export function SetupBlockers({
   return (
     <section
       aria-label={t("title")}
-      className="space-y-3 rounded-xl border border-destructive/30 bg-card p-5 text-sm"
+      className="space-y-3 rounded-xl border border-destructive/30 bg-card p-5 text-sm shadow-card"
     >
       <h2 className="flex items-center gap-2 font-bold">
         <TriangleAlert aria-hidden="true" className="size-4 text-destructive" />
