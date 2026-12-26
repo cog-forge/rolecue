@@ -195,13 +195,13 @@
       "library": {
         "label": "Library sections",
         "questions": "Questions",
-        "scoringGuides": "Scoring guides",
-        "documents": "Interview documents"
+        "scoringGuides": "Scoring Guides",
+        "documents": "Interview Documents"
       },
       "candidates": {
         "label": "Candidate sections",
-        "inbox": "CV inbox",
-        "results": "Interview results"
+        "inbox": "CV Inbox",
+        "results": "Interview Results"
       }
     },
     "nav": {
@@ -244,13 +244,13 @@
         "roadmaps": "Learning Roadmaps",
         "marketplace": "Avatar Marketplace",
         "marketplaceReview": "Marketplace Review",
-        "businessSettings": "Business settings",
-        "questionTaxonomy": "Question taxonomy",
-        "questionBankSetup": "Question Bank setup",
-        "plansLimits": "Plans & limits",
-        "myQuestions": "My questions",
-        "newQuestion": "New question",
-        "questionBankManage": "Question Bank settings",
+        "businessSettings": "Business Settings",
+        "questionTaxonomy": "Question Taxonomy",
+        "questionBankSetup": "Question Bank Setup",
+        "plansLimits": "Plans & Limits",
+        "myQuestions": "My Questions",
+        "newQuestion": "New Question",
+        "questionBankManage": "Question Bank Settings",
         "interviewDocuments": "Interview Documents"
       }
     },

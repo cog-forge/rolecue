@@ -613,7 +613,7 @@
     "plansDescription": "How many questions, labels and filters each plan allows. Account overrides are set on the account's Limits tab.",
     "defaultsTitle": "System defaults",
     "defaultsHint": "Used when a plan has no value for a limit.",
-    "editInBusinessSettings": "Edit in Business settings",
+    "editInBusinessSettings": "Edit in Business Settings",
     "matrixTitle": "Plan matrix",
     "matrixHint": "Leave a cell empty to inherit the system default. Changes apply within a minute.",
     "limit": "Limit",
@@ -635,7 +635,7 @@
     "confirmDefaultAction": "Save default",
     "saving": "Saving…",
     "cancel": "Cancel",
-    "managedElsewhere": "Managed in Business settings",
+    "managedElsewhere": "Managed in Business Settings",
     "rangeError": "Enter a value between {min} and {max}.",
     "minError": "Enter a value of at least {min}.",
     "tiers": {
