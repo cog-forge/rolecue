@@ -323,7 +323,7 @@ test("confirmation saves review edits and opens the roadmap when it is ready", a
   confirmation.open();
   await expect(page).toHaveURL(new RegExp(`/role-profiles/${id}/roadmap$`));
   await expect(
-    page.getByRole("heading", { name: "Interview practice roadmap" }),
+    page.getByRole("heading", { name: "Interview Practice Roadmap" }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "View topic: Go concurrency" }),

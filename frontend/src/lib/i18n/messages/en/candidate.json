@@ -94,7 +94,7 @@
     "loadingCard": "Loading {title}…"
   },
   "history": {
-    "heading": "Interview history",
+    "heading": "Interview History",
     "loading": "Loading your interview history…",
     "denied": "You don't have access to interview history",
     "checking": "Checking your account access… If this stays, sign in again with a candidate account.",
@@ -2117,7 +2117,7 @@
     }
   },
   "roadmap": {
-    "heading": "Interview practice roadmap",
+    "heading": "Interview Practice Roadmap",
     "flaggedPracticePolicy": "Practice sessions flagged for possible interference with grading are excluded from roadmap progress.",
     "backToProfile": "Back to Role Profile",
     "backToLibrary": "Open Role Profiles",
@@ -2214,7 +2214,7 @@
     }
   },
   "roadmapOverview": {
-    "heading": "Learning roadmaps",
+    "heading": "Learning Roadmaps",
     "createProfile": "Create a role profile",
     "loading": "Loading roadmaps…",
     "loadFailed": "Your roadmaps could not be loaded. Please try again.",

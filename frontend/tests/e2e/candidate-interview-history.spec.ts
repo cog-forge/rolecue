@@ -98,7 +98,7 @@ test("history lists practice and recruitment interviews with their scores", asyn
   await page.goto("/history");
 
   await expect(
-    page.getByRole("heading", { level: 1, name: "Interview history" }),
+    page.getByRole("heading", { level: 1, name: "Interview History" }),
   ).toBeVisible();
   const table = page.getByRole("table", { name: "Your interviews" });
   const practice = table
