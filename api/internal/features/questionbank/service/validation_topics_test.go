@@ -97,7 +97,7 @@ func TestFitBatchToTopicsKeepsExactlyTheQuotaOfEachTopic(t *testing.T) {
 	in := topicInput(2)
 	quotas := []domain.RoadmapTopic{{ID: in.Topics[0].ID, Quota: 3}, {ID: in.Topics[1].ID, Quota: 2}}
 	// The model wrote 5 for the first topic and 2 for the second: the first is cut to its quota.
-	got, err := FitBatchToTopics(mapped(in, 5, 2), quotas)
+	got, err := FitBatchToTopics(mapped(in, 5, 2), quotas, 5)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +114,7 @@ func TestFitBatchToTopicsRejectsABatchThatLeavesATopicShort(t *testing.T) {
 	in := topicInput(2)
 	quotas := []domain.RoadmapTopic{{ID: in.Topics[0].ID, Quota: 3}, {ID: in.Topics[1].ID, Quota: 2}}
 	for name, counts := range map[string][]int{"short": {3, 1}, "missing": {5, 0}} {
-		if _, err := FitBatchToTopics(mapped(in, counts...), quotas); !apperror.IsCode(err, apperror.CodeInvalidQuestionGenerationOutput) {
+		if _, err := FitBatchToTopics(mapped(in, counts...), quotas, 5); !apperror.IsCode(err, apperror.CodeInvalidQuestionGenerationOutput) {
 			t.Errorf("%s: %v, want invalid output", name, err)
 		}
 	}
@@ -123,7 +123,7 @@ func TestFitBatchToTopicsRejectsABatchThatLeavesATopicShort(t *testing.T) {
 func TestFitBatchToTopicsDropsQuestionsOfTopicsNotAskedForInThisBatch(t *testing.T) {
 	in := topicInput(3)
 	quotas := []domain.RoadmapTopic{{ID: in.Topics[0].ID, Quota: 2}}
-	got, err := FitBatchToTopics(mapped(in, 2, 4, 1), quotas)
+	got, err := FitBatchToTopics(mapped(in, 2, 4, 1), quotas, 2)
 	if err != nil || len(got) != 2 {
 		t.Fatalf("len=%d err=%v, want only the two questions asked for", len(got), err)
 	}

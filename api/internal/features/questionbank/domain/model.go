@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
@@ -437,31 +438,25 @@ func BalancedQuotas(topics []RoadmapTopic, size int) []RoadmapTopic {
 }
 
 // BatchQuotas picks the topics and counts of the next batch of at most size questions: topics still short of
-// their Quota (have counts the questions already written per topic), most missing first, one question at a
-// time. It returns only topics with a positive allotment, the allotment in Quota; the sum is at most size.
+// their Quota (have counts the questions already written per topic), most missing first. A topic is asked for
+// whole when it fits, so the model writes its questions side by side instead of starting from the same basics in
+// every batch; only a topic missing more than size is split. It returns the allotment of each topic in Quota.
 func BatchQuotas(topics []RoadmapTopic, have map[uuid.UUID]int, size int) []RoadmapTopic {
-	out := make([]RoadmapTopic, 0, len(topics))
-	allot := make([]int, len(topics))
-	missing := make([]int, len(topics))
-	for i, topic := range topics {
-		missing[i] = topic.Quota - have[topic.ID]
-	}
-	for given := 0; given < size; {
-		best := -1
-		for i := range topics {
-			if missing[i]-allot[i] > 0 && (best < 0 || missing[i]-allot[i] > missing[best]-allot[best]) {
-				best = i
-			}
+	short := make([]RoadmapTopic, 0, len(topics))
+	for _, topic := range topics {
+		if topic.Quota -= have[topic.ID]; topic.Quota > 0 {
+			short = append(short, topic)
 		}
-		if best < 0 {
-			break
-		}
-		allot[best]++
-		given++
 	}
-	for i, topic := range topics {
-		if allot[i] > 0 {
-			topic.Quota = allot[i]
+	slices.SortStableFunc(short, func(a, b RoadmapTopic) int { return b.Quota - a.Quota })
+	out := make([]RoadmapTopic, 0, len(short))
+	room := size
+	for _, topic := range short {
+		if len(out) == 0 {
+			topic.Quota = min(topic.Quota, size)
+		}
+		if topic.Quota <= room {
+			room -= topic.Quota
 			out = append(out, topic)
 		}
 	}
@@ -497,6 +492,8 @@ type GeneratedQuestion struct {
 // into stored questions.
 type GenerationCandidate struct {
 	Questions []GeneratedQuestion
+	// Unusable counts the malformed questions a Roadmap batch left out; the other questions are still used.
+	Unusable int
 }
 
 // Contents lists the question texts, in order.
