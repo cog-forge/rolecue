@@ -54,3 +54,5 @@ What changed for people who use RoleCue. The newest entry is first. The format f
 
 - The progress chart on the dashboard broke into loose dots when a session had no complete score.
 - Red buttons were hard to read in dark mode.
+- White cards look like cards: their shadow can be seen, in dark mode too, and avatar cards, error messages, loading screens and
+  the option you picked have one as well.
