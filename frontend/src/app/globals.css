@@ -641,7 +641,7 @@ html:not(.dark):not(:has([data-rolecue-theme])) {
 
   --button-weight: 700;
   --card-shadow:
-    0 1px 2px rgb(34 86 173 / 5%), 0 10px 24px -14px rgb(34 86 173 / 22%);
+    0 1px 2px rgb(34 86 173 / 7%), 0 12px 28px -10px rgb(34 86 173 / 26%);
   --pop-shadow: 0 3px 0 0 var(--brand-deep);
   --pop-shadow-sm: 0 2px 0 0 var(--brand-deep);
 }
@@ -759,6 +759,11 @@ html:not(.dark):not(:has([data-rolecue-theme])) {
   --button-weight: 500;
   --pop-shadow: 0 0 #0000;
   --pop-shadow-sm: 0 0 #0000;
+}
+
+/* Cards float in the dark too. The interview room is a stage of its own and stays flat. */
+.dark:not(:has([data-rolecue-theme])) {
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 28%), 0 12px 28px -10px rgb(0 0 0 / 60%);
 }
 
 /* Landing: sky at the top, sea below, night in the interview room. The page marks itself with data-landing. */
