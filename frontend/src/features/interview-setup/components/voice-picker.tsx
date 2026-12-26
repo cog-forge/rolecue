@@ -95,7 +95,7 @@ function searchable(text: string) {
 }
 
 const cardClass =
-  "group relative flex min-w-0 items-center gap-3 rounded-2xl border bg-card py-2 pr-2 pl-3 transition-[border-color,box-shadow] duration-(--duration-fast) hover:border-foreground/30 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-[state=checked]:border-workspace-accent has-data-[state=checked]:bg-workspace-accent/10 has-data-[state=checked]:shadow-[inset_0_0_0_1px_var(--color-workspace-accent)] motion-reduce:transition-none shadow-card";
+  "group relative flex min-w-0 items-center gap-3 rounded-2xl border bg-card py-2 pr-2 pl-3 transition-[border-color,box-shadow] duration-(--duration-fast) hover:border-foreground/30 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-[state=checked]:border-workspace-accent has-data-[state=checked]:bg-workspace-accent/10 has-data-[state=checked]:shadow-[inset_0_0_0_1px_var(--color-workspace-accent),var(--card-shadow)] motion-reduce:transition-none shadow-card";
 
 // Chooses a voice: search by name, narrow by language and gender, and hear a sample before choosing.
 // Language and gender only appear when the catalog carries them; a voice synced before they were

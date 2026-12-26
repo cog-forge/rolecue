@@ -75,7 +75,7 @@ function subscribeToHash(notify: () => void) {
 }
 
 const cardClass =
-  "group relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border bg-card transition-[border-color,background-color,box-shadow,translate] duration-(--duration-fast) ease-(--ease-smooth-out) hover:-translate-y-0.5 hover:border-foreground/30 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-[state=checked]:border-brand-primary has-data-[state=checked]:bg-brand-primary/5 has-data-[state=checked]:shadow-[inset_0_0_0_1px_var(--brand-primary)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 shadow-card";
+  "group relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border bg-card transition-[border-color,background-color,box-shadow,translate] duration-(--duration-fast) ease-(--ease-smooth-out) hover:-translate-y-0.5 hover:border-foreground/30 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-[state=checked]:border-brand-primary has-data-[state=checked]:bg-brand-primary/5 has-data-[state=checked]:shadow-[inset_0_0_0_1px_var(--brand-primary),var(--card-shadow)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 shadow-card";
 
 // Step 2: who interviews the Candidate, how they sound and the room they sit in. Every choice is
 // saved to the setup API as it is made (a full replace of the three values), so leaving and coming
