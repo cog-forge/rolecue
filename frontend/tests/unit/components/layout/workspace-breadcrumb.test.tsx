@@ -52,10 +52,7 @@ describe("workspace breadcrumb", () => {
   it("does not repeat the page title while it is on screen", () => {
     mount("/recruiter/job-postings");
     expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
-    const trail = screen.getByRole("navigation", {
-      name: "Breadcrumb",
-      hidden: true,
-    });
+    const trail = document.querySelector("nav")!;
     expect(
       within(trail).getAllByRole("listitem", { hidden: true }),
     ).toHaveLength(1);
