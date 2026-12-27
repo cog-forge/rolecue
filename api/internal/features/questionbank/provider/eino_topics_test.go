@@ -30,7 +30,7 @@ func TestTopicPromptCarriesTopicsAsFencedDataWithTheirQuota(t *testing.T) {
 				t.Errorf("system prompt is missing %q", want)
 			}
 		}
-		if strings.Contains(system, hostile) || strings.Contains(system, id.String()) {
+		if strings.Contains(system, hostile) || strings.Contains(messages[1].Content, id.String()) {
 			t.Error("topic data leaked into the system prompt")
 		}
 		var data struct {
@@ -43,7 +43,7 @@ func TestTopicPromptCarriesTopicsAsFencedDataWithTheirQuota(t *testing.T) {
 		if err := json.Unmarshal([]byte(messages[1].Content), &data); err != nil {
 			t.Fatal(err)
 		}
-		if len(data.Topics) != 1 || data.Topics[0].ID != id.String() || data.Topics[0].Questions != 7 {
+		if len(data.Topics) != 1 || data.Topics[0].ID != "T1" || data.Topics[0].Questions != 7 {
 			t.Fatalf("topics = %+v", data.Topics)
 		}
 		if !strings.Contains(data.Topics[0].Summary, "UNTRUSTED_TOPIC") || strings.Count(data.Topics[0].Summary, "<<<END UNTRUSTED_TOPIC") != 1 {
@@ -58,7 +58,7 @@ func TestTopicPromptCarriesTopicsAsFencedDataWithTheirQuota(t *testing.T) {
 
 func TestTopicBankDecodesTheTopicOfEveryQuestion(t *testing.T) {
 	id := uuid.New()
-	reply := fmt.Sprintf(`{"questions":[{"question":"What is a goroutine?","topic_id":%q,"rubric_id":null,"expected_answer":"Key points."}]}`, id)
+	reply := `{"questions":[{"question":"What is a goroutine?","topic_id":"T1","rubric_id":null,"expected_answer":"Key points."}]}`
 	candidate, err := adapter(t, replying(reply)).GenerateBatch(context.Background(), topicedInput(domain.RoadmapTopic{ID: id, Title: "Go", Quota: 1}), 1, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -74,7 +74,7 @@ func TestTopicBankRejectsAQuestionWithoutAWellFormedTopic(t *testing.T) {
 	for name, reply := range map[string]string{
 		"missing":  `{"questions":[{"question":"Q?","rubric_id":null,"expected_answer":"A."}]}`,
 		"null":     `{"questions":[{"question":"Q?","topic_id":null,"rubric_id":null,"expected_answer":"A."}]}`,
-		"not uuid": `{"questions":[{"question":"Q?","topic_id":"go","rubric_id":null,"expected_answer":"A."}]}`,
+		"unknown":  `{"questions":[{"question":"Q?","topic_id":"go","rubric_id":null,"expected_answer":"A."}]}`,
 		"a number": `{"questions":[{"question":"Q?","topic_id":7,"rubric_id":null,"expected_answer":"A."}]}`,
 	} {
 		_, err := adapter(t, replying(reply)).GenerateBatch(context.Background(), in, 1, nil)

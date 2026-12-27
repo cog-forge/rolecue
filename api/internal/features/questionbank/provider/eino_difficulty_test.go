@@ -47,7 +47,7 @@ func TestDecodeReadsTheDifficultyAndDefaultsToMedium(t *testing.T) {
 		{"question":"Q2?","difficulty":" Easy ","rubric_id":null,"expected_answer":"a"},
 		{"question":"Q3?","rubric_id":null,"expected_answer":"a"},
 		{"question":"Q4?","difficulty":"expert","rubric_id":null,"expected_answer":"a"}]}`
-	candidate, err := decodeCandidate(content, true, false)
+	candidate, err := decodeCandidate(content, true, promptIDs{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func TestDecodeReadsTheDifficultyAndDefaultsToMedium(t *testing.T) {
 			t.Errorf("question %d difficulty = %q, want %q", i+1, q.Difficulty, want[i])
 		}
 	}
-	if _, err := decodeCandidate(`{"questions":[{"question":"Q?","difficulty":3,"rubric_id":null,"expected_answer":"a"}]}`, true, false); err == nil {
+	if _, err := decodeCandidate(`{"questions":[{"question":"Q?","difficulty":3,"rubric_id":null,"expected_answer":"a"}]}`, true, promptIDs{}); err == nil {
 		t.Fatal("a non-string difficulty was accepted")
 	}
 }

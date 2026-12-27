@@ -298,9 +298,9 @@ func (a *TaskAdapter) generate(ctx context.Context, in qd.GenerationInput, count
 	// does not write them again. drops counts the batches that lost questions; it bounds the refills.
 	var rejected []string
 	drops := 0
-	// The bank is filled until it holds count questions: a batch that lost off-topic questions leaves the topics
-	// short, and the next batch owes them the difference (BatchQuotas). The loop ends because every batch either
-	// adds size questions or uses one of the maxTopicRefills drops.
+	// The bank is filled until it holds count questions: a batch that lost off-topic or unusable questions
+	// leaves the topics short, and the next batch owes them the difference (BatchQuotas). The loop ends because
+	// every batch either adds at least half of what it asked for or uses one of the maxTopicRefills drops.
 	for len(merged.Questions) < count {
 		size := min(batchSize, count-len(merged.Questions))
 		// A failed batch is repeated on its own: the batches already accepted stay in merged and are not asked
@@ -311,19 +311,33 @@ func (a *TaskAdapter) generate(ctx context.Context, in qd.GenerationInput, count
 				if err != nil {
 					return qd.GenerationCandidate{}, err
 				}
-				batchIn := in
+				batchIn, asked := in, size
 				if len(in.Topics) > 0 {
 					// A Roadmap bank is written in batches that each owe the topics still short of their quota,
 					// so the distribution does not depend on one reply covering everything (KAN-344).
 					batchIn.Topics = qd.BatchQuotas(in.Topics, qd.CountByTopic(merged.Questions), size)
+					// Whole topics rarely add up to a full batch.
+					asked = 0
+					for _, topic := range batchIn.Topics {
+						asked += topic.Quota
+					}
 				}
-				c, err := g.GenerateBatch(ctx, batchIn, size, append(append(append([]string{}, in.Existing...), merged.Contents()...), rejected...))
+				c, err := g.GenerateBatch(ctx, batchIn, asked, append(append(append([]string{}, in.Existing...), merged.Contents()...), rejected...))
+				proposed := len(c.Questions)
 				if err == nil && len(in.Topics) > 0 {
-					// Each batch must write the questions it owes every topic; one that does not is invalid
-					// output of this attempt, so it is retried or falls back without redoing earlier batches.
-					c.Questions, err = qs.FitBatchToTopics(c.Questions, batchIn.Topics)
-				}
-				if err == nil {
+					// One missing or broken question does not cost the batch: what is usable is kept and the next
+					// batch owes the rest. Keeping at least half bounds how many batches a bank can take. A
+					// legacy route has no fallback behind it and keeps the full count.
+					minimum := (asked + 1) / 2
+					if a.route.legacy {
+						minimum = asked
+					}
+					c.Questions, err = qs.AcceptTopicBatch(in, merged.Questions, c.Questions, batchIn.Topics, minimum)
+					if err == nil && len(c.Questions) < asked {
+						logger.FromContext(ctx).Info("question bank batch kept in part", logger.Op("ai.question_bank.validate"),
+							logger.Int("requested", asked), logger.Int("proposed", proposed), logger.Int("malformed", c.Unusable), logger.Int("kept", len(c.Questions)))
+					}
+				} else if err == nil {
 					combined := qd.GenerationCandidate{Questions: append(append([]qd.GeneratedQuestion{}, merged.Questions...), c.Questions...)}
 					var valid []qd.GeneratedQuestion
 					valid, err = qs.ValidateGenerated(in, combined, len(merged.Questions)+size)
@@ -331,7 +345,7 @@ func (a *TaskAdapter) generate(ctx context.Context, in qd.GenerationInput, count
 						c.Questions = valid[len(merged.Questions):]
 					}
 				}
-				logRejectedBankOutput(ctx, err, len(merged.Questions), size, len(c.Questions))
+				logRejectedBankOutput(ctx, err, len(merged.Questions), asked, proposed)
 				if a.route.legacy {
 					return c, err
 				}

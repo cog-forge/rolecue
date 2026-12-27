@@ -2,10 +2,12 @@ package provider
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/cog-forge/rolecue/api/internal/features/questionbank/domain"
 	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
+	"github.com/google/uuid"
 )
 
 const (
@@ -30,6 +32,30 @@ func fencedRequirements(in []domain.ConfirmedRequirement) []domain.ConfirmedRequ
 	return out
 }
 
+// The model sees short ids (R1, T1) instead of UUIDs: a small model miscopies a UUID now and then, which used to
+// cost a whole batch. promptIDs maps them back.
+func rubricKey(index int) string { return "R" + strconv.Itoa(index+1) }
+func topicKey(index int) string  { return "T" + strconv.Itoa(index+1) }
+
+// promptIDs holds the ids one prompt offered. A nil topics map means the prompt asked for no topics.
+type promptIDs struct {
+	rubrics, topics map[string]uuid.UUID
+}
+
+func idsOf(in domain.GenerationInput) promptIDs {
+	ids := promptIDs{rubrics: make(map[string]uuid.UUID, len(in.Rubrics))}
+	for i, rubric := range in.Rubrics[:min(len(in.Rubrics), domain.MaxPromptRubrics)] {
+		ids.rubrics[rubricKey(i)] = rubric.ID
+	}
+	if len(in.Topics) > 0 {
+		ids.topics = make(map[string]uuid.UUID, len(in.Topics))
+		for i, topic := range in.Topics {
+			ids.topics[topicKey(i)] = topic.ID
+		}
+	}
+	return ids
+}
+
 // promptRubric is one catalog entry as the model sees it. The id and the question type (a slug the database
 // restricts) are plain; every other word, all written by Admins or Recruiters, sits in Summary, which is
 // cleaned, capped and fenced as untrusted data.
@@ -43,21 +69,21 @@ type promptRubric struct {
 // even if the caller passed more. It never returns nil, so an empty catalog serializes as [].
 func promptCatalog(rubrics []domain.RubricOption) []promptRubric {
 	out := make([]promptRubric, 0, min(len(rubrics), domain.MaxPromptRubrics))
-	for _, rubric := range rubrics {
+	for i, rubric := range rubrics {
 		if len(out) == domain.MaxPromptRubrics {
 			break
 		}
 		var summary strings.Builder
 		fmt.Fprintf(&summary, "Name: %s\nDescription: %s\nCriteria:", oneLine(rubric.Name), oneLine(rubric.Description))
-		for i, criterion := range rubric.Criteria {
-			if i == domain.MaxPromptRubricCriteria {
-				fmt.Fprintf(&summary, "\n- (%d more criteria)", len(rubric.Criteria)-i)
+		for j, criterion := range rubric.Criteria {
+			if j == domain.MaxPromptRubricCriteria {
+				fmt.Fprintf(&summary, "\n- (%d more criteria)", len(rubric.Criteria)-j)
 				break
 			}
 			fmt.Fprintf(&summary, "\n- %s [%s, %d points]", oneLine(criterion.Name), oneLine(criterion.Metric), criterion.MaxPoints)
 		}
 		out = append(out, promptRubric{
-			ID:           rubric.ID.String(),
+			ID:           rubricKey(i),
 			QuestionType: oneLine(rubric.QuestionType),
 			Summary:      textsafe.Fence("UNTRUSTED_RUBRIC", summary.String(), domain.MaxPromptRubricTextRunes),
 		})
@@ -81,9 +107,9 @@ type promptTopic struct {
 // promptTopics turns the allowed topics into prompt entries, bounded in text size. It never returns nil.
 func promptTopics(topics []domain.RoadmapTopic) []promptTopic {
 	out := make([]promptTopic, 0, len(topics))
-	for _, topic := range topics {
+	for i, topic := range topics {
 		summary := fmt.Sprintf("Title: %s\nDescription: %s", oneLine(topic.Title), oneLine(topic.Description))
-		out = append(out, promptTopic{ID: topic.ID.String(), Questions: topic.Quota,
+		out = append(out, promptTopic{ID: topicKey(i), Questions: topic.Quota,
 			Summary: textsafe.Fence("UNTRUSTED_TOPIC", summary, maxTopicRunes)})
 	}
 	return out

@@ -101,12 +101,38 @@ func normalizeQuestionPatch(p domain.QuestionPatch) (domain.QuestionPatch, error
 // rubric id taken from the allowed set (or none) and an expected answer within bounds. Every failure is an
 // invalid-output error, which the retry loop is allowed to retry.
 func validateCandidate(in domain.GenerationInput, c domain.GenerationCandidate, size int) ([]domain.GeneratedQuestion, error) {
-	// The cause names the rule and counts only; question text is never placed in an error.
-	badOutput := func(msg string, cause error) error {
-		return apperror.Wrap(apperror.CodeInvalidQuestionGenerationOutput, msg, cause)
-	}
 	if c.Questions == nil {
-		return nil, badOutput("question generation returned no questions", errors.New("questions array is missing"))
+		return nil, badBankOutput("question generation returned no questions", errors.New("questions array is missing"))
+	}
+	out, err := usableQuestions(in, c.Questions)
+	if err != nil {
+		return nil, err
+	}
+	if len(out) < size {
+		return nil, badBankOutput("question generation returned too few distinct questions",
+			fmt.Errorf("%d distinct questions, %d required", len(out), size))
+	}
+	// Extra distinct questions are harmless; keep exactly size so the bank matches the config.
+	if len(in.Topics) > 0 {
+		return trimKeepingTopics(out, size, in.MinPerTopicOrDefault()), nil
+	}
+	return out[:size], nil
+}
+
+// badBankOutput is an invalid-output error. The cause names the rule and counts only; question text is never
+// placed in an error.
+func badBankOutput(msg string, cause error) error {
+	return apperror.Wrap(apperror.CodeInvalidQuestionGenerationOutput, msg, cause)
+}
+
+// usableQuestions returns the distinct valid questions of a proposal, in order, and the first rule another
+// question of it broke (nil when none did). The caller decides whether a broken question fails the proposal.
+func usableQuestions(in domain.GenerationInput, proposed []domain.GeneratedQuestion) ([]domain.GeneratedQuestion, error) {
+	var firstBad error
+	skip := func(msg string, cause error) {
+		if firstBad == nil {
+			firstBad = badBankOutput(msg, cause)
+		}
 	}
 	allowed := make(map[uuid.UUID]struct{}, len(in.Rubrics))
 	for _, rubric := range in.Rubrics {
@@ -119,8 +145,8 @@ func validateCandidate(in domain.GenerationInput, c domain.GenerationCandidate, 
 	// Exact duplicates (canonicalized) and near duplicates (shared questiontext package) of an
 	// existing question or of an earlier kept one are dropped; the first one wins.
 	threshold := duplicateThreshold(in)
-	seen := make(map[string]struct{}, len(c.Questions)+len(in.Existing))
-	kept := make([]map[string]struct{}, 0, len(c.Questions)+len(in.Existing))
+	seen := make(map[string]struct{}, len(proposed)+len(in.Existing))
+	kept := make([]map[string]struct{}, 0, len(proposed)+len(in.Existing))
 	for _, existing := range in.Existing {
 		seen[questiontext.NormalizedHash(existing)] = struct{}{}
 		kept = append(kept, questiontext.Tokens(existing))
@@ -133,11 +159,12 @@ func validateCandidate(in domain.GenerationInput, c domain.GenerationCandidate, 
 		}
 		return false
 	}
-	out := make([]domain.GeneratedQuestion, 0, len(c.Questions))
-	for index, raw := range c.Questions {
+	out := make([]domain.GeneratedQuestion, 0, len(proposed))
+	for index, raw := range proposed {
 		q, err := normalizeContent(raw.Content)
 		if err != nil {
-			return nil, badOutput("question generation returned an unusable question", fmt.Errorf("question %d: %w", index+1, err))
+			skip("question generation returned an unusable question", fmt.Errorf("question %d: %w", index+1, err))
+			continue
 		}
 		key := questiontext.NormalizedHash(q)
 		if _, dup := seen[key]; dup {
@@ -147,16 +174,16 @@ func validateCandidate(in domain.GenerationInput, c domain.GenerationCandidate, 
 		if isNear(tokens) {
 			continue
 		}
-		seen[key] = struct{}{}
-		kept = append(kept, tokens)
 		item := domain.GeneratedQuestion{Content: q, Difficulty: domain.DifficultyOrMedium(raw.Difficulty)}
 		if len(topics) > 0 {
 			// Every question of a Roadmap bank names exactly one of the topics the backend allowed.
 			if raw.TopicID == nil {
-				return nil, badOutput("question generation did not map a question to a topic", fmt.Errorf("question %d: topic id is missing", index+1))
+				skip("question generation did not map a question to a topic", fmt.Errorf("question %d: topic id is missing", index+1))
+				continue
 			}
 			if _, ok := topics[*raw.TopicID]; !ok {
-				return nil, badOutput("question generation chose a topic that is not allowed", fmt.Errorf("question %d: topic id not in the allowed set", index+1))
+				skip("question generation chose a topic that is not allowed", fmt.Errorf("question %d: topic id not in the allowed set", index+1))
+				continue
 			}
 			id := *raw.TopicID
 			item.TopicID = &id
@@ -164,7 +191,8 @@ func validateCandidate(in domain.GenerationInput, c domain.GenerationCandidate, 
 		if in.Grading {
 			if raw.RubricID != nil {
 				if _, ok := allowed[*raw.RubricID]; !ok {
-					return nil, badOutput("question generation chose a rubric that is not allowed", fmt.Errorf("question %d: rubric id not in the allowed set", index+1))
+					skip("question generation chose a rubric that is not allowed", fmt.Errorf("question %d: rubric id not in the allowed set", index+1))
+					continue
 				}
 				id := *raw.RubricID
 				item.RubricID = &id
@@ -172,21 +200,16 @@ func validateCandidate(in domain.GenerationInput, c domain.GenerationCandidate, 
 			if raw.ExpectedAnswer != nil {
 				item.ExpectedAnswer, err = normalizeExpectedAnswer(*raw.ExpectedAnswer)
 				if err != nil {
-					return nil, badOutput("question generation returned an unusable expected answer", fmt.Errorf("question %d: %w", index+1, err))
+					skip("question generation returned an unusable expected answer", fmt.Errorf("question %d: %w", index+1, err))
+					continue
 				}
 			}
 		}
+		seen[key] = struct{}{}
+		kept = append(kept, tokens)
 		out = append(out, item)
 	}
-	if len(out) < size {
-		return nil, badOutput("question generation returned too few distinct questions",
-			fmt.Errorf("%d distinct questions, %d required", len(out), size))
-	}
-	// Extra distinct questions are harmless; keep exactly size so the bank matches the config.
-	if len(topics) > 0 {
-		return trimKeepingTopics(out, size, in.MinPerTopicOrDefault()), nil
-	}
-	return out[:size], nil
+	return out, firstBad
 }
 
 // trimKeepingTopics keeps size of the questions without starving a topic: the first MinQuestionsPerTopic
@@ -241,12 +264,24 @@ func ValidateBank(in domain.GenerationInput, questions []domain.GeneratedQuestio
 	return nil
 }
 
-// FitBatchToTopics checks one batch of a Roadmap bank against the quotas the batch was asked for and keeps
-// exactly each topic's quota of its questions, in the order the model wrote them. A batch that leaves a topic
-// short is invalid output, so the routed call retries it or falls back to the next provider while only that
-// batch is lost; extra questions of a topic are dropped. A question of a topic that was not asked for in this
-// batch is dropped too (it only counts against the final size).
-func FitBatchToTopics(questions []domain.GeneratedQuestion, quotas []domain.RoadmapTopic) ([]domain.GeneratedQuestion, error) {
+// AcceptTopicBatch returns the questions of one Roadmap batch that can join the ones already accepted: valid,
+// distinct from them, and within each topic's quota. A batch with at least minimum of them is kept even when a
+// topic is short, because the next batch owes the difference; below that it is invalid output, so the routed call
+// falls back to the next provider.
+func AcceptTopicBatch(in domain.GenerationInput, accepted, proposed []domain.GeneratedQuestion, quotas []domain.RoadmapTopic, minimum int) ([]domain.GeneratedQuestion, error) {
+	// accepted passed the same checks before, so it comes back whole and first.
+	usable, firstBad := usableQuestions(in, append(append([]domain.GeneratedQuestion{}, accepted...), proposed...))
+	out, err := FitBatchToTopics(usable[len(accepted):], quotas, minimum)
+	if err != nil && firstBad != nil {
+		return nil, firstBad
+	}
+	return out, err
+}
+
+// FitBatchToTopics keeps at most each topic's quota of the questions, in the order the model wrote them, and
+// refuses a batch that leaves fewer than minimum. Extra questions of a topic, and questions of a topic that was
+// not asked for in this batch, are dropped.
+func FitBatchToTopics(questions []domain.GeneratedQuestion, quotas []domain.RoadmapTopic, minimum int) ([]domain.GeneratedQuestion, error) {
 	want := make(map[uuid.UUID]int, len(quotas))
 	for _, topic := range quotas {
 		want[topic.ID] = topic.Quota
@@ -260,10 +295,14 @@ func FitBatchToTopics(questions []domain.GeneratedQuestion, quotas []domain.Road
 		taken[*question.TopicID]++
 		out = append(out, question)
 	}
+	if len(out) >= minimum {
+		return out, nil
+	}
 	for index, topic := range quotas {
 		if taken[topic.ID] < topic.Quota {
-			return nil, apperror.Wrap(apperror.CodeInvalidQuestionGenerationOutput, "question generation did not write the questions asked for a topic",
-				fmt.Errorf("topic %d of the batch has %d questions, %d asked for", index+1, taken[topic.ID], topic.Quota))
+			return nil, badBankOutput("question generation did not write the questions asked for a topic",
+				fmt.Errorf("%d usable questions, at least %d required; topic %d of the batch has %d, %d asked for",
+					len(out), minimum, index+1, taken[topic.ID], topic.Quota))
 		}
 	}
 	return out, nil
