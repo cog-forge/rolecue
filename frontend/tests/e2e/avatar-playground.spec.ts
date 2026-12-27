@@ -129,147 +129,74 @@ test("compare two private VRMs with the shipped motions and local audio", async 
   for (const side of ["A", "B"]) {
     const panel = page.getByRole("group", { name: side, exact: true });
     await expect(panel.getByRole("slider", { name: /Relaxed/ })).toHaveValue(
-      "0.2",
+      "0.1",
     );
-    await expect(panel.getByRole("slider", { name: /Happy/ })).toHaveValue("0");
+    await expect(panel.getByRole("slider", { name: /Happy/ })).toHaveValue(
+      "0.15",
+    );
   }
   const zoom = page.getByRole("slider", { name: /Camera zoom/ });
   await zoom.last().press("Home");
   await page.getByRole("button", { name: "Đặt lại" }).click();
   await expect(zoom.first()).toHaveValue("1.8");
   await expect(zoom.last()).toHaveValue("1.8");
-  await page.getByRole("button", { name: "Toàn thân" }).click();
-  const timeline = page.getByRole("slider", { name: "Thời gian toàn thân" });
-  await expect(timeline).toBeVisible({ timeout: 15000 });
-  await page.getByRole("button", { name: "Ngồi phỏng vấn" }).click();
-  await expect
-    .poll(async () => Number(await timeline.inputValue()))
-    .toBeCloseTo(433 / 30, 2);
-  await page.getByRole("button", { name: "Bước đi" }).click();
-  await expect(timeline).toHaveValue("4");
   await page.getByRole("button", { name: "thinking", exact: true }).click();
-  await expect(timeline).toHaveCount(0);
   await page.getByRole("button", { name: "Hạ tay", exact: true }).click();
   await expect(page.getByRole("button", { name: "Đưa tay lên" })).toBeVisible();
   expect(unexpected).toEqual([]);
 });
 
-test("review the standalone office, swap local avatars and clear the chair", async ({
+test("both rooms open, a local avatar walks through every state and leaves the chair", async ({
   page,
 }) => {
   test.skip(
     !origin || files.some((file) => !file),
     "Requires dev server and two local VRMs",
   );
-  test.setTimeout(120000);
-  await page.setViewportSize({ width: 810, height: 660 });
+  test.setTimeout(180000);
+  page.setDefaultTimeout(30000);
+  await page.setViewportSize({ width: 720, height: 600 });
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => {
     if (/Shader Error|VALIDATE_STATUS false/.test(m.text()))
       errors.push(m.text());
   });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const time = page.getByRole("slider", { name: "Thời gian" });
   const assets = page.waitForResponse((r) =>
-    r.url().endsWith("/rooms/executive/room.glb"),
+    r.url().endsWith("/rooms/executive/light.webp"),
   );
   await page.goto(origin + "/dev/room");
   expect((await assets).ok()).toBeTruthy();
-  const angle = page.getByRole("button", { name: "Toàn cảnh" });
-  await angle.click();
-  await expect(angle).toHaveAttribute("aria-pressed", "true");
   const input = page.locator("input[type=file]");
-  for (const file of files) {
-    await input.setInputFiles(file!);
-    await page
-      .getByRole("button", { name: "Phát từ đầu" })
-      .click({ timeout: 30000 });
-    await expect
-      .poll(async () => Number(await page.getByRole("slider").inputValue()), {
-        timeout: 30000,
-      })
-      .toBeGreaterThan(0);
-    await page.getByRole("button", { name: "Ngồi phỏng vấn" }).click();
-    await expect(
-      page.getByRole("button", { name: "Ứng viên" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    for (const [name, start] of [
-      ["Qua cửa", 1],
-      ["Suy nghĩ", 15],
-      ["Ghi chú", 21],
-    ] as const) {
-      await page.getByRole("button", { name, exact: true }).click();
-      await expect
-        .poll(async () => Number(await page.getByRole("slider").inputValue()))
-        .toBeGreaterThan(start);
-    }
-    await page.getByRole("button", { name: "Mặt bàn" }).click();
-    await page.getByRole("button", { name: "Tay nắm" }).click();
-    await expect
-      .poll(async () => Number(await page.getByRole("slider").inputValue()))
-      .toBeCloseTo(0.68, 1);
-    await page.getByRole("button", { name: "Phòng trống" }).click();
-    await expect(page.getByRole("slider")).toHaveCount(0);
-  }
-  await expect(page.locator("canvas")).toHaveCount(1);
-  expect(errors).toEqual([]);
-});
-
-test("first-person intro supports storyboard, skip, replay and reduced motion", async ({
-  page,
-}) => {
-  test.skip(!origin || !files[0], "Requires dev server and a local VRM");
-  test.setTimeout(180000);
-  page.setDefaultTimeout(30000);
-  await page.setViewportSize({ width: 720, height: 600 });
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  const button = (name: string) =>
-    page.getByRole("button", { name, exact: true });
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto(origin + "/dev/room");
-  const input = page.locator("input[type=file]");
-  const start = button("Bắt đầu phỏng vấn");
-  await expect(start).toBeDisabled();
   await input.setInputFiles({
     name: "invalid.vrm",
     mimeType: "application/octet-stream",
     buffer: Buffer.from("bad asset"),
   });
-  await expect(
-    page.getByText("Không tải được avatar hoặc chuyển động."),
-  ).toBeVisible({ timeout: 30000 });
-  await input.setInputFiles(files[0]!);
-  await page.getByRole("combobox", { name: "Chất lượng" }).selectOption("low");
-  const voice = page.waitForResponse((r) =>
-    r.url().endsWith("/intro/hello.mp3"),
-  );
-  await start.click();
-  expect((await voice).ok()).toBeTruthy();
-  await button("Storyboard").click();
-  await button("Chào hỏi").click();
-  await expect(page.getByRole("slider")).toHaveValue("10.1");
-  await button("Tiếp tục").click();
-  await expect
-    .poll(async () => Number(await page.getByRole("slider").inputValue()), {
-      timeout: 30000,
-    })
-    .toBeGreaterThan(10.1);
-  await button("Tạm dừng").click();
-  await expect(button("Tiếp tục")).toBeVisible();
-  await button("Tắt âm thanh").click();
-  await button("Bật âm thanh").click();
-  await button("Phát lại").click();
-  await button("Bỏ qua").click();
-  await expect(page.getByRole("slider")).toHaveValue("16");
-  await button("Ghi chú").click();
-  await button("Phòng mẫu").click();
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.route("**/intro/*.mp3", (route) => route.abort());
-  await start.click();
-  await expect(button("Ghi chú")).toBeVisible({ timeout: 30000 });
-  await expect(button("Bỏ qua")).toHaveCount(0);
-  await expect(button("Storyboard")).toHaveCount(0);
-  await button("Phòng mẫu").click();
-  await expect(start).toBeEnabled({ timeout: 30000 });
+  await expect(page.getByText("Không đọc được avatar.")).toBeVisible();
+  for (const [index, file] of files.entries()) {
+    await input.setInputFiles(file!);
+    await expect(button("Nói")).toBeVisible();
+    if (index)
+      await page
+        .getByRole("combobox", { name: "Phòng phỏng vấn" })
+        .selectOption({ label: "Silicon Valley" });
+    await button("Mở cửa").click();
+    await expect(time).toHaveValue("2.5");
+    await button("Phát từ đầu").click();
+    await expect
+      .poll(async () => Number(await time.inputValue()), { timeout: 60000 })
+      .toBe(8.4);
+    for (const mood of ["Nói", "Nghe", "Ghi chú", "Tạm biệt", "Chờ"]) {
+      await button(mood).click();
+      await expect(button(mood)).toHaveAttribute("aria-pressed", "true");
+    }
+    await button("Phòng trống").click();
+    await expect(button("Nói")).toHaveCount(0);
+  }
+  await expect(page.locator("canvas")).toHaveCount(1);
   expect(errors).toEqual([]);
 });

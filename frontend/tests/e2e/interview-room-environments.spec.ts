@@ -100,8 +100,8 @@ test.describe("with a real interviewer", () => {
     await expect(stage(page)).toHaveAttribute("data-scene-status", "ready", {
       timeout: 30_000,
     });
-    for (const view of ["Closer", "Conversation"]) {
-      await page.getByRole("button", { name: "Audio settings" }).click();
+    for (const view of ["Closer", "Normal"]) {
+      await page.getByRole("button", { name: "More", exact: true }).click();
       await page.getByRole("radio", { name: view }).click();
       await page.keyboard.press("Escape");
       await expect(stage(page)).toHaveAttribute("data-scene-status", "ready");

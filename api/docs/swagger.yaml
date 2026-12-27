@@ -2523,6 +2523,10 @@ definitions:
         type: string
       feedback:
         type: string
+      heard:
+        description: Heard is what speech-to-text heard, only when the Candidate edited
+          the answer before sending it.
+        type: string
       kind:
         enum:
         - core
@@ -5012,6 +5016,10 @@ definitions:
   domain.TranscriptTurn:
     properties:
       answer:
+        type: string
+      heard:
+        description: Heard is what speech-to-text heard, only when the Candidate edited
+          the answer before sending it.
         type: string
       kind:
         allOf:

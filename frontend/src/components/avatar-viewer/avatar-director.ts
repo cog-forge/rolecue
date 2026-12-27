@@ -510,41 +510,27 @@ export class AvatarDirector {
     this.listening = listening;
     return listening;
   }
-  // The entrance player owns the seated skeleton and prop contacts. Only
-  // layer the live turn's expression, gaze and speech over that pose.
+  /**
+   * Only the face: SeatedBody owns the skeleton in the room and says where the eyes rest.
+   */
   updateSeated(
     dt: number,
     input: AvatarPerformance,
     reducedMotion: boolean,
-    eye: Vector3,
+    look: Vector3,
   ) {
     if (this.disposed) return;
     this.time += dt;
-    const listening = this.trackListening(input);
+    this.trackListening(input);
     const speaking = input.state === "speaking";
     const cues = speaking ? this.cues(input.speech) : this.clearCues();
     const speech = speaking
       ? this.speechMotion(input.speech, reducedMotion)
       : null;
-    this.gaze.position.copy(eye);
-    let nod = 0;
-    if (!reducedMotion) {
-      this.trackGaze(dt, input);
-      // The seated interviewer faces +X, so screen horizontal is now Z.
-      this.gaze.position.z -= this.gazeX + (speech?.gazeX ?? 0);
-      this.gaze.position.y += this.gazeY + (speech?.gazeY ?? 0);
-      if (listening && this.nodDue(dt)) this.proceduralNod = this.time;
-      const phase = clamp(
-        (this.time - this.proceduralNod) / PROCEDURAL_NOD_SECONDS,
-      );
-      nod = PROCEDURAL_NOD_PITCH * Math.sin(Math.PI * phase) ** 2;
-    }
-    const head = this.vrm.humanoid.getNormalizedBoneNode("head");
-    head?.rotateX(nod + (speech?.pitch ?? 0));
-    head?.rotateY((speech?.yaw ?? 0) + (reducedMotion ? 0 : this.gazeX * 0.12));
-    head?.rotateZ(speech?.roll ?? 0);
-    this.updateFace(dt, input, reducedMotion, cues.emotion, speech);
+    if (!reducedMotion) this.trackGaze(dt, input);
+    this.gaze.position.copy(look);
     this.gaze.updateMatrixWorld();
+    this.updateFace(dt, input, reducedMotion, cues.emotion, speech);
   }
   private nodDue(dt: number) {
     this.listenClock += dt;

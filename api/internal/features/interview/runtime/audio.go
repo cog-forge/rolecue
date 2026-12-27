@@ -46,9 +46,10 @@ type answerBuffer struct {
 	mediaType string
 	next      int
 	data      []byte
-	// appends and base are the recording's mode and base take (AnswerAudio).
+	// appends, base and baseText are the recording's mode, base take and base text (AnswerAudio).
 	appends          bool
 	base             int32
+	baseText         string
 	clientThinkingMs *int32
 	wasHeld          bool
 }

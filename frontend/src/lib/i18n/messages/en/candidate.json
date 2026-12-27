@@ -541,9 +541,11 @@
     "progress": "Question {position} of {count}",
     "speech": {
       "repeat": "Repeat question",
-      "clarify": "Clarify the question",
+      "clarify": "Explain the question",
       "stop": "Stop",
-      "voiceInterrupt": "Interrupt by voice. Use headphones so the interviewer's voice is not picked up."
+      "voiceInterrupt": "Interrupt by voice",
+      "help": "Help with this question",
+      "voiceInterruptHint": "Use headphones, so the interviewer's voice is not picked up."
     },
     "closing": {
       "skip": "Skip"
@@ -607,14 +609,11 @@
     },
     "answer": {
       "yourTurn": "Your turn to answer",
-      "clarification": "Clarification",
       "startVoice": "Answer by voice",
-      "done": "Done answering",
+      "done": "Done",
       "recording": "Recording your answer",
-      "timeLeft": "{time} left",
       "timerLabel": "Time left to answer",
       "typeInstead": "Type instead",
-      "closeEditor": "Close answer editor",
       "textLabel": "Your answer",
       "textPlaceholder": "Type your answer…",
       "textHint": "{count} / {max} characters",
@@ -630,12 +629,12 @@
       "resume": "I'm ready",
       "paused": "Timer paused. Take your time.",
       "micOff": "Your microphone is off. The timer is paused.",
-      "micHint": "Check that the right microphone is selected in Audio settings and not muted, or type your answer."
+      "micHint": "Check that the right microphone is selected under More and not muted, or type your answer.",
+      "speak": "Speak"
     },
     "draft": {
-      "title": "What we heard",
-      "checkOrRetake": "We may have missed some words. Check the transcript and record again if needed.",
-      "confirm": "Confirm answer",
+      "unsure": "Some words may be wrong. Check them before you send.",
+      "confirm": "Send",
       "replace": "Record again",
       "append": "Add more"
     },
@@ -651,20 +650,15 @@
     },
     "transcript": {
       "title": "Live transcript",
-      "subtitle": "Questions and your answers",
-      "expand": "Expand transcript",
-      "reduce": "Reduce transcript",
       "you": "You",
       "interviewer": "Interviewer",
       "transcribing": "Transcribing…",
       "empty": "Questions and your answers appear here as the interview goes on.",
-      "footer": "Answers appear as they were transcribed or typed.",
-      "footerRecruitment": "Your answers are shared with the recruiter only."
+      "footerRecruitment": "Your answers are shared with the recruiter only.",
+      "close": "Close conversation"
     },
     "controls": {
       "toolbar": "Interview controls",
-      "showTranscript": "Show transcript",
-      "hideTranscript": "Hide transcript",
       "micRequesting": "Requesting microphone access",
       "micUnmute": "Unmute microphone",
       "micMute": "Mute microphone",
@@ -675,7 +669,7 @@
       "cameraWaiting": "Waiting for camera permission",
       "cameraRetry": "Retry camera",
       "cameraOn": "Turn camera on",
-      "micInterrupted": "Your microphone input was interrupted. Check Audio settings.",
+      "micInterrupted": "Your microphone input was interrupted. Check it under More.",
       "micStatus": {
         "allow": "Allow mic",
         "error": "Mic error",
@@ -810,28 +804,23 @@
       "done": "No more questions"
     },
     "audioSettings": {
-      "title": "Audio settings",
       "microphoneInput": "Microphone input",
       "systemDefault": "System default",
       "unavailableDevice": "Selected microphone (unavailable)",
-      "localPreviewNote": "Your microphone stays on this device during this preview.",
-      "currentInput": "Current input: {label}",
       "retryMeter": "Retry input meter",
       "refreshInputs": "Refresh inputs",
       "retryMicrophone": "Retry microphone",
       "stopMicrophone": "Stop microphone",
       "interviewerView": "Interviewer view",
-      "viewConversation": "Conversation",
-      "viewCloser": "Closer",
-      "resetView": "Reset view"
+      "viewConversation": "Normal",
+      "viewCloser": "Closer"
     },
     "selfView": {
       "regionLabel": "Your camera",
       "previewLabel": "Your camera preview",
       "requesting": "Waiting for camera…",
       "unavailable": "Camera unavailable",
-      "off": "Camera off",
-      "you": "You"
+      "off": "Camera off"
     },
     "avatar": {
       "notSelected": "No interviewer avatar was selected for this room.",
@@ -840,8 +829,11 @@
       "default": "Your interviewer"
     },
     "liveCaption": {
-      "label": "Live caption",
-      "note": "From your browser's speech service. The text to confirm comes when you finish."
+      "label": "Live caption"
+    },
+    "more": {
+      "title": "More",
+      "conversation": "Conversation"
     }
   },
   "avatars": {

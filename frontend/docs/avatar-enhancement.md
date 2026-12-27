@@ -1,5 +1,7 @@
 # KAN-425 · Tiến độ avatar và phòng phỏng vấn
 
+Từ 2026-12-27, ứng viên là người đi vào phòng và người phỏng vấn ngồi sẵn. Xem [spec](../../spec/SPEC-interview-room-refresh.md), [cảnh vào phòng](interview-intro.md) và [cách dựng phòng](executive-room.md). Bảng dưới đây ghi lại các giai đoạn trước đó.
+
 Bảng này ghi nhận phần đã triển khai trong mã nguồn. Trạng thái phát hành và phê duyệt theo dõi riêng trên [Jira](https://sp26-sep490.atlassian.net/browse/KAN-425).
 
 | Phase                                                           | Hạng mục                                               | Kết quả                                                                                                        |
@@ -15,8 +17,7 @@ Bảng này ghi nhận phần đã triển khai trong mã nguồn. Trạng thái
 ## Thay avatar hoặc thêm phòng
 
 - Với avatar Avaturn mới, triển khai lại converter trước khi lưu. Bản VRM cũ trong kho giữ nguyên. Kiểm tra khớp humanoid, ngón tay, biểu cảm và khẩu hình trước khi đưa một nguồn VRM khác vào sử dụng.
-- Dùng ảnh ý tưởng làm tham chiếu để dựng GLB theo [quy ước phòng](executive-room.md). Giữ đúng đơn vị mét, Y hướng lên, lối vào theo +Z và người ngồi nhìn theo +X. Đặt các mốc cửa, tay nắm, ghế, tay vịn, mắt ứng viên và hướng nhìn. Kiểm tra cả hai tư thế đứng và ngồi trên nhiều tỷ lệ cơ thể.
-- Tạo RoomPack, chọn gói đó cho EntranceScene, thêm hình thu nhỏ, ảnh tĩnh, bản dịch và mã phòng trong danh sách ở frontend và API. Hiện chỉ Executive Prestige dùng intro. Lối đi rẽ, cửa trượt hay ghế khác cấu trúc cần điều chỉnh chuyển động và kiểm tra tiếp xúc.
+- Với phòng mới, làm theo [quy ước phòng](executive-room.md).
 
 ## Kiểm tra Phase 5
 

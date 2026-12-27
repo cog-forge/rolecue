@@ -223,6 +223,8 @@ export type ClientMessage =
         mime_type?: string;
         mode?: AnswerMode;
         base_take?: number;
+        /** The draft as the Candidate edited it, which an appended recording builds on. */
+        base_text?: string;
         client_thinking_ms?: number;
         was_held?: boolean;
         audio: string;
@@ -232,7 +234,7 @@ export type ClientMessage =
   | {
       id: string;
       type: "answer.confirm";
-      data: { position: number; take: number };
+      data: { position: number; take: number; text?: string };
     }
   | { id: string; type: "ready"; data: Record<string, never> }
   | { id: string; type: "repeat"; data: { position: number } }

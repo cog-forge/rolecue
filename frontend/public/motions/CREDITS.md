@@ -2,7 +2,7 @@
 
 Every clip in this folder is a VRM Animation (`.vrma`, `VRMC_vrm_animation` 1.0) played through
 `@pixiv/three-vrm-animation`. The runtime never loads FBX. Clip names are the performance vocabulary
-(KAN-250) plus `idle`, `thinking` and the separate entrance sequence. Built with
+(KAN-250) plus `idle` and `thinking`. Built with
 `bun scripts/motions/build-motion-set.ts <folder with the FBX downloads>`.
 
 | Clip                | Source                                             | Part used                          | Duration | Size  | Budget |
@@ -18,27 +18,7 @@ Every clip in this folder is a VRM Animation (`.vrma`, `VRMC_vrm_animation` 1.0)
 The seven interview clips total 187 KiB. A clip over its budget (`src/components/avatar-viewer/motions/vocabulary.ts`) is
 refused at load time.
 
-## Full-body entrance (KAN-428)
-
-Build `entrance.vrma` (16.57 s, 193 KiB, budget 256 KiB) with
-`bun scripts/motions/build-entrance.ts <entrance-folder> <gesture-folder>`.
-The gesture folder supplies Standing Greeting. The other six files come from the entrance folder.
-In playback order the Mixamo sources are Open Door Outwards, Walking, Stop Walking (0–2.2 s),
-Left Turn, Standing Greeting (1.05–4.35 s), Sitting-Talk-1 (0.7–4.4 s) and Seated-Idle-3
-(0–2.8 s). This sequence retains hip translation and leg rotations at 30 FPS.
-See `docs/avatar-playground.md` for contact and seated loop checks.
-
-## End-of-session farewell (KAN-433)
-
-The rise references the converted Sitting-Talk-1 poses in `entrance.vrma` from
-frame 433 back to 320 with a new weight-transfer curve. Standing Greeting runs
-forward from frame 236, blended before foot IK. The dossier, gaze and speech
-remain live. Both sources use the Mixamo terms below. No extra motion download
-or standalone FBX is distributed.
-
-Regenerate the timing table from the frontend directory with
-`blender --background --python scripts/motions/build-farewell.py` (Blender 5),
-then `bunx prettier --write src/components/avatar-viewer/motions/rise.json`.
+The body of the interviewer in a 3D room uses no clips: see `docs/avatar-performance.md`.
 
 ## Mixamo
 

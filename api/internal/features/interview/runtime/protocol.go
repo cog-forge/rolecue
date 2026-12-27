@@ -340,21 +340,25 @@ type TurnPlayed struct {
 // BaseTake are read on chunk 0: how the recording applies to the open draft, and the draft's take it builds
 // on (0 without one), which makes a resent recording harmless.
 type AnswerAudio struct {
-	Position         int32  `json:"position"`
-	Chunk            int    `json:"chunk"`
-	Final            bool   `json:"final"`
-	MimeType         string `json:"mime_type,omitempty"`
-	Audio            []byte `json:"audio"`
-	Mode             string `json:"mode,omitempty"`
-	BaseTake         int32  `json:"base_take,omitempty"`
+	Position int32  `json:"position"`
+	Chunk    int    `json:"chunk"`
+	Final    bool   `json:"final"`
+	MimeType string `json:"mime_type,omitempty"`
+	Audio    []byte `json:"audio"`
+	Mode     string `json:"mode,omitempty"`
+	BaseTake int32  `json:"base_take,omitempty"`
+	// BaseText is the draft as the Candidate edited it, which an appended recording builds on.
+	BaseText         string `json:"base_text,omitempty"`
 	ClientThinkingMs *int32 `json:"client_thinking_ms,omitempty"`
 	WasHeld          bool   `json:"was_held,omitempty"`
 }
 
-// AnswerConfirm stores the draft the Candidate reviewed: the one of this position at this take.
+// AnswerConfirm stores the draft the Candidate reviewed: the one of this position at this take. Text is the
+// transcript as they edited it; without it the transcript is stored as it was heard.
 type AnswerConfirm struct {
-	Position int32 `json:"position"`
-	Take     int32 `json:"take"`
+	Position int32  `json:"position"`
+	Take     int32  `json:"take"`
+	Text     string `json:"text,omitempty"`
 }
 
 // AnswerDraft is a spoken answer as transcribed, not stored as an answer yet. Take numbers its recordings

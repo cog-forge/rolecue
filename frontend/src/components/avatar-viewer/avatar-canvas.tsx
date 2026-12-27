@@ -20,10 +20,11 @@ import { interviewFraming, restingEyeY } from "./interview-framing";
 import { useReducedMotion } from "motion/react";
 import { AvatarDirector, type AvatarPerformance } from "./avatar-director";
 import { poseIdle } from "./pose";
+import { roomCanvas } from "./rooms/room-canvas";
 import type { AvatarModelSource, ExecutiveScene } from "./avatar-viewer";
 import type { EnvironmentStatus } from "./environment/environment-state";
 
-const LiveExecutive = lazy(() => import("./intro/live-executive"));
+const LiveRoom = lazy(() => import("./intro/live-room"));
 export type CanvasStatus =
   | { state: "loading" }
   | { state: "ready" }
@@ -85,16 +86,11 @@ export default function AvatarCanvas({
 
   if (executive)
     return (
-      <Canvas
-        shadows="percentage"
-        dpr={[1, 1.5]}
-        camera={{ fov: 36, near: 0.035, far: 50 }}
-        gl={{ antialias: true }}
-      >
+      <Canvas {...roomCanvas} dpr={[1, 1.75]}>
         <ContextLifecycle onStatus={onStatus} />
         <Suspense fallback={null}>
           {vrm && (
-            <LiveExecutive
+            <LiveRoom
               model={vrm}
               entrance={executive}
               onStatus={onEnvironmentStatus}

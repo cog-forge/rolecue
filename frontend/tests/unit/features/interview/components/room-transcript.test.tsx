@@ -1,9 +1,9 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { RoomTranscript } from "@/features/interview/components/room-transcript";
 import { renderWithIntl } from "@tests/helpers/intl";
 it("renders only supplied questions and STT answers and updates a partial turn in place", () => {
-  const expand = vi.fn();
+  const close = vi.fn();
   const entries = [
     {
       id: "q1",
@@ -18,15 +18,14 @@ it("renders only supplied questions and STT answers and updates a partial turn i
     },
   ];
   const view = renderWithIntl(
-    <RoomTranscript expanded={false} onExpand={expand} entries={entries} />,
+    <RoomTranscript onClose={close} entries={entries} />,
   );
   expect(screen.getByText("How did you diagnose the latency?")).toBeVisible();
   expect(screen.getByText("Transcribing…")).toBeVisible();
   expect(screen.getByRole("log")).toHaveAttribute("aria-relevant", "additions");
   view.rerender(
     <RoomTranscript
-      expanded={false}
-      onExpand={expand}
+      onClose={close}
       entries={[
         entries[0],
         {
@@ -43,12 +42,11 @@ it("renders only supplied questions and STT answers and updates a partial turn i
     view.container.querySelectorAll('[data-message-id="a1"]'),
   ).toHaveLength(1);
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Close conversation" }));
+  expect(close).toHaveBeenCalledTimes(1);
 });
-it("keeps the answers and notes they are shared with the recruiter only", () => {
-  renderWithIntl(
-    <RoomTranscript expanded={false} onExpand={vi.fn()} recruitment />,
-  );
-  expect(screen.getByText("Questions and your answers")).toBeVisible();
+it("notes in recruitment that the answers are shared with the recruiter only", () => {
+  renderWithIntl(<RoomTranscript onClose={vi.fn()} recruitment />);
   expect(
     screen.getByText("Your answers are shared with the recruiter only."),
   ).toBeVisible();

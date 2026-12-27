@@ -1,4 +1,4 @@
-"""Author, build and register interview rooms. Run with system Python."""
+"""Author, build and register interview rooms. Only `build` needs Blender: see build.py."""
 
 import argparse
 import json
@@ -7,6 +7,7 @@ import re
 import shutil
 import struct
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -97,7 +98,7 @@ def validate(data):
 
 def check_assets(folder):
     validate(read_glb(folder / "room.glb"))
-    for file in ("lighting.hdr", "thumb.webp", "still.webp"):
+    for file in ("lighting.hdr", "light.webp", "thumb.webp", "still.webp"):
         with (folder / file).open("rb") as f:
             header = f.read(12)
         if not (
@@ -129,6 +130,7 @@ def catalog(rooms):
     pack: {{
       ...style{i},
       asset: "/rooms/{slug}/room.glb",
+      light: "/rooms/{slug}/light.webp",
       environment: "/rooms/{slug}/lighting.hdr",
     }} satisfies RoomPack,
   }},''')
@@ -206,7 +208,10 @@ def main():
     build = actions.add_parser("build")
     build.add_argument("slug", type=slug_of)
     build.add_argument(
-        "--publish", action="store_true", help="Replace public GLB after validation"
+        "--publish", action="store_true", help="Full quality, into the public folder"
+    )
+    build.add_argument(
+        "--look", action="store_true", help="Only a few quick pictures of the design"
     )
     args = parser.parse_args()
     if args.action in ("check", "sync"):
@@ -226,17 +231,9 @@ def main():
             "{ " + json.dumps(meta, ensure_ascii=False)[1:-1] + " }\n"
         )
         return
-    cmd = [
-        "blender",
-        "-b",
-        "--factory-startup",
-        "--python-exit-code",
-        "1",
-        "-P",
-        str(ROOT / "build.py"),
-        "--",
-        slug,
-    ]
+    cmd = [sys.executable, str(ROOT / "build.py"), slug]
+    if args.look:
+        cmd.append("--look")
     if args.publish:
         cmd.append("--publish")
     subprocess.run(cmd, check=True)

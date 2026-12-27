@@ -329,7 +329,7 @@ test("runtime hides sidebar and public login does not inherit workspace dark mod
     page.getByRole("complementary", { name: "Workspace sidebar" }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("complementary", { name: "Your camera" }),
+    page.getByRole("toolbar", { name: "Interview controls" }),
   ).toBeVisible();
   await page.goto("/login");
   await expect(page.locator("html")).not.toHaveClass(/dark/);

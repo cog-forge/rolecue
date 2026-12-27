@@ -1,4 +1,5 @@
 import { mockLiveServer } from "./fixtures/live-interview";
+import { answerInWriting } from "./fixtures/room-actions";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import {
   createSetupMock,
@@ -883,9 +884,10 @@ test.describe("Executive Prestige entrance", () => {
     });
     await expect(loading).toBeVisible();
     await expect(page.locator("#room-transcript")).toHaveAttribute("inert", "");
+    // Nothing can be pressed during the entrance but Skip.
     await expect(
-      page.getByRole("complementary", { name: "Your camera" }),
-    ).toHaveCSS("opacity", "0");
+      page.locator("[inert]").getByRole("toolbar", { includeHidden: true }),
+    ).toHaveCount(1);
     expect(server.connections).toBe(0);
     await expect(
       page.getByRole("timer", { name: "Time left to answer" }),
@@ -895,9 +897,7 @@ test.describe("Executive Prestige entrance", () => {
     await expect(page.getByText("Welcome, Cam.").first()).toBeVisible();
     await page.getByRole("button", { name: "I'm ready" }).click();
     await expect(page.getByText("Your turn to answer")).toBeVisible();
-    await page.getByRole("button", { name: "Type instead" }).click();
-    await page.getByLabel("Your answer").fill("I built a dashboard.");
-    await page.getByRole("button", { name: "Send answer" }).click();
+    await answerInWriting(page, "I built a dashboard.");
     await expect.poll(() => server.completed).toBe(true);
     expect(server.connections).toBe(1);
     expect(server.frames.flat().filter((f) => f.type === "ready")).toHaveLength(

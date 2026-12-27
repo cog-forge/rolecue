@@ -79,13 +79,13 @@
     },
     "door": {
       "title": "Rồi cánh cửa mở",
-      "alt": "Một cảnh trong app, nhìn từ ghế của ứng viên: người phỏng vấn mở cửa, bước vào, chào bạn rồi ngồi xuống phía bên kia bàn",
+      "alt": "Một cảnh trong app, nhìn bằng mắt của ứng viên: bạn mở cửa, người phỏng vấn chào bạn từ bàn làm việc, rồi bạn ngồi xuống đối diện",
       "soundOn": "Bật tiếng",
       "soundOff": "Tắt tiếng",
       "captions": {
-        "hands": "Bạn đặt tay lên bàn.",
+        "corridor": "Hít một hơi.",
         "opens": "Cửa mở.",
-        "walks": "Người phỏng vấn bước vào.",
+        "walks": "Bạn bước vào.",
         "hello": "“Hello!”",
         "begin": "Bắt đầu thôi."
       }
@@ -93,7 +93,7 @@
     "rooms": {
       "title": "Đổi phòng, đổi cả không khí",
       "text": "Chọn phòng, chọn giọng, chọn người ngồi đối diện. Bạn cũng tạo được một người phỏng vấn từ ảnh của mình.",
-      "executiveAlt": "Cùng người phỏng vấn đó trong phòng Executive, lúc chạng vạng",
+      "executiveAlt": "Cùng người phỏng vấn đó trong phòng Executive, buổi sáng nhiều nắng",
       "siliconValleyAlt": "Người phỏng vấn trong phòng Silicon Valley, trời sáng",
       "drag": "Kéo để đổi phòng",
       "shareOfExecutive": "{share}% phòng Executive"

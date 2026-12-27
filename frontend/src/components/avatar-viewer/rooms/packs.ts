@@ -1,27 +1,19 @@
 export type Point = [number, number, number];
-type CameraMarker = { position: Point; target: Point };
 type Light = { position: Point; intensity: number; color: string };
 
+/** The files of a room, and the live light on whoever sits in it. The room has its own light. */
 export type RoomPack = {
   asset: string;
+  light: string;
   environment: string;
-  sky: string;
-  unshadowed: string[];
-  reflection: number;
-  sun: Point;
-  sunColor: string;
-  sunPower: number;
-  cloudAttenuation?: number;
-  target: Point;
-  ambient: [string, string, number];
-  fill: Light;
-  lamps: (Light & { distance: number })[];
-  entry: CameraMarker;
-  desk: CameraMarker;
-  latch: Point;
-  wide: CameraMarker;
-  start: Point;
-  walk: Point;
+  /** How much of the light all around falls on the interviewer. */
+  around: number;
+  /** The window. It casts the shadow of the hands on the desk. */
+  key: Light;
+  /** From behind: it parts dark hair and a dark suit from the chair. */
+  back: Light;
+  /** The colour of the shadow on the desk. */
+  shadow: string;
 };
 
-export type RoomStyle = Omit<RoomPack, "asset" | "environment">;
+export type RoomStyle = Omit<RoomPack, "asset" | "light" | "environment">;

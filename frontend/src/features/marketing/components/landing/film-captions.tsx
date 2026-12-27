@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
-const lines = ["hands", "opens", "walks", "hello", "begin"] as const;
+const lines = ["corridor", "opens", "walks", "hello", "begin"] as const;
 
 /** What happens in the scene, one line at a time. */
 export function FilmCaptions({ current }: { current: number }) {

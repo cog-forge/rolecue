@@ -666,7 +666,7 @@ func (q *Queries) ExportScores(ctx context.Context, interviewID uuid.UUID) ([]Ex
 }
 
 const exportTurns = `-- name: ExportTurns :many
-SELECT ct.position, ct.kind, ct.question, ct.answer, ct.feedback, ct.asked_at, ct.answered_at,
+SELECT ct.position, ct.kind, ct.question, ct.answer, ct.heard, ct.feedback, ct.asked_at, ct.answered_at,
        tt.input_mode AS telemetry_input_mode,
        tt.speaking_duration_ms AS telemetry_speaking_duration_ms,
        tt.client_thinking_ms AS telemetry_client_thinking_ms,
@@ -690,6 +690,7 @@ type ExportTurnsRow struct {
 	Kind                        string
 	Question                    string
 	Answer                      *string
+	Heard                       *string
 	Feedback                    *string
 	AskedAt                     pgtype.Timestamptz
 	AnsweredAt                  pgtype.Timestamptz
@@ -721,6 +722,7 @@ func (q *Queries) ExportTurns(ctx context.Context, interviewID uuid.UUID) ([]Exp
 			&i.Kind,
 			&i.Question,
 			&i.Answer,
+			&i.Heard,
 			&i.Feedback,
 			&i.AskedAt,
 			&i.AnsweredAt,

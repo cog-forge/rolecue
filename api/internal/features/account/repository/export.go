@@ -218,7 +218,7 @@ func (r *Repository) loadTurns(ctx context.Context, item *domain.ExportInterview
 	}
 	for _, row := range rows {
 		t := domain.ExportTurn{
-			Position: row.Position, Kind: row.Kind, Question: row.Question, Answer: row.Answer,
+			Position: row.Position, Kind: row.Kind, Question: row.Question, Answer: row.Answer, Heard: row.Heard,
 			Feedback: row.Feedback, AskedAt: timePtr(row.AskedAt), AnsweredAt: timePtr(row.AnsweredAt),
 		}
 		if item.Type != "practice" {

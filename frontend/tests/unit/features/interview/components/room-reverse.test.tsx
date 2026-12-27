@@ -1,40 +1,20 @@
 import { fireEvent, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
 import { Toolbar } from "radix-ui";
+import { expect, it, vi } from "vitest";
 import { RoomReverseDone } from "@/features/interview/components/room-reverse";
-import { renderWithProviders } from "../../recruiter/question-bank-v2/fixtures";
+import { renderWithIntl } from "@tests/helpers/intl";
 
-describe("RoomReverseDone", () => {
-  it("tells a recruitment Candidate the questions are shared and not scored", () => {
-    renderWithProviders(
-      <Toolbar.Root>
-        <RoomReverseDone
-          sessionType="recruitment"
-          disabled={false}
-          onDone={() => {}}
-        />
-      </Toolbar.Root>,
-    );
-    expect(
-      screen.getByText(
-        "Not scored. Your questions are shared with the recruiter.",
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("only says not scored in practice and sends done on click", () => {
-    const onDone = vi.fn();
-    renderWithProviders(
-      <Toolbar.Root>
-        <RoomReverseDone
-          sessionType="practice"
-          disabled={false}
-          onDone={onDone}
-        />
-      </Toolbar.Root>,
-    );
-    expect(screen.getByText("Not scored.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "No more questions" }));
-    expect(onDone).toHaveBeenCalledTimes(1);
-  });
+it("ends the phase on a click, but not while the connection is down", () => {
+  const onDone = vi.fn();
+  const bar = (disabled: boolean) => (
+    <Toolbar.Root>
+      <RoomReverseDone disabled={disabled} onDone={onDone} />
+    </Toolbar.Root>
+  );
+  const { rerender } = renderWithIntl(bar(true));
+  const button = screen.getByRole("button", { name: "No more questions" });
+  expect(button).toBeDisabled();
+  rerender(bar(false));
+  fireEvent.click(button);
+  expect(onDone).toHaveBeenCalledTimes(1);
 });

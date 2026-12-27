@@ -4,7 +4,7 @@ import type { CueEmotion } from "./vocabulary";
 export type PresetEmotion = "happy" | "relaxed" | "sad" | "angry" | "surprised";
 
 // Shared by the live room and its static preview.
-export const INTERVIEW_REST = { relaxed: 0.2 } as const;
+export const INTERVIEW_REST = { happy: 0.15, relaxed: 0.1 } as const;
 
 export type EmotionPreset = {
   /** VRM preset expression weights. */

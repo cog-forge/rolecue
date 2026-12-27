@@ -9,22 +9,7 @@ Mở `/dev/avatar-playground` trên origin đăng nhập của môi trường de
 3. Thay một thông số ở B. Khi phát mẫu đếm, hai bên dùng chung kết quả phân tích wLipSync hoặc amplitude. Trạng thái nói tạm thay listen và thinking. Happy theo quy tắc phối khẩu hình của director. Nhướng mày và nâng má cộng vào các morph tương ứng nếu VRM hỗ trợ.
 4. Đọc FPS và thời gian trung bình mỗi khung hình trong cửa sổ ít nhất 750 ms. Hai canvas chia sẻ tài nguyên máy. Triangles và draw calls lấy từ frame đã render, có thể khác tổng hình học trong file. Giữ nguyên kích thước cửa sổ, thiết bị và mức zoom khi so sánh.
 
-## Chuyển động toàn thân · KAN-428
-
-Xem [Executive Prestige](executive-room.md) để duyệt phòng độc lập hoặc thay avatar từ máy.
-
-Chọn **Toàn thân** để tải `entrance.vrma`. Hai khung dùng chung đồng hồ. Chọn mốc để tạm dừng,
-kéo thanh thời gian để kiểm tra tiếp xúc rồi phát tiếp. Thử với hai avatar khác tỷ lệ.
-
-- **Mở cửa** — kiểm tra bàn tay theo tay nắm ở frame 17–37.
-- **Bước đi**, **Dừng lại**, **Xoay người** — dùng lưới sàn kiểm tra chân trụ.
-- **Vẫy chào**, **Ngồi xuống**, **Ngồi phỏng vấn** — xem tay trái đỡ hồ sơ, tay phải đặt trên tay vịn, đầu giữ thẳng và đoạn
-  ngồi lặp từ frame 433 đến 497 ở 30 FPS.
-
-Cửa và ghế là hình đơn giản dùng để thử tương tác. Bản này chỉ phát intro trong Playground.
-Phòng phỏng vấn dùng director với Thinking mới. Xem [nguồn chuyển động](../public/motions/CREDITS.md)
-để tạo lại clip. Khi đổi thời lượng hoặc thứ tự clip, cập nhật mốc thời gian và khoảng khóa chân
-trong `motions/entrance.ts`, rồi chạy lại `bun run test tests/unit/components/avatar-viewer`.
+Để xem avatar trong phòng, mở [phòng mẫu](interview-intro.md).
 
 ## Quyền đọc và kiểm thử
 
@@ -40,4 +25,4 @@ Trong môi trường dev, đặt hai file `before.vrm` và `after.vrm` vào `fro
 
 ### So sánh biểu cảm nghỉ
 
-Nhấn **Biểu cảm lúc nghỉ** để tạm dừng âm thanh và chuyển động, đặt cả hai khung về idle với Relaxed 0,2 như trong phòng phỏng vấn. Mức zoom và đèn giữ nguyên. Nút **Đặt lại** đưa các thanh trượt về mặc định, gồm Happy 0,45 và Relaxed 0. Để đối chiếu với Cycles, xem [hướng dẫn render](../../api/docs/KAN-427-avaturn-vrm.md#vòng-tinh-chỉnh-sau-khi-đối-chiếu-cycles).
+Nhấn **Biểu cảm lúc nghỉ** để tạm dừng âm thanh và chuyển động, đặt cả hai khung về idle với Happy 0,15 và Relaxed 0,1 như trong phòng phỏng vấn. Mức zoom và đèn giữ nguyên. Nút **Đặt lại** đưa các thanh trượt về mặc định, gồm Happy 0,45 và Relaxed 0. Để đối chiếu với Cycles, xem [hướng dẫn render](../../api/docs/KAN-427-avaturn-vrm.md#vòng-tinh-chỉnh-sau-khi-đối-chiếu-cycles).

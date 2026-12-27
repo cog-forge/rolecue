@@ -2,10 +2,16 @@
 import { LoadingMorph } from "@/components/ui/loading-morph";
 import { ErrorState } from "@/components/ui/error-state";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { FileText, LoaderCircle, ScanSearch, Video } from "lucide-react";
+import {
+  FileText,
+  LoaderCircle,
+  PencilLine,
+  ScanSearch,
+  Video,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSessionUser } from "@/features/auth/components/session-gate";
@@ -15,6 +21,7 @@ import {
   getApplicationTranscript,
 } from "../api/applications";
 import type { ApplicationInterview } from "../schemas/application-detail-schema";
+import type { Transcript } from "../schemas/interview-evidence-schema";
 import { groupByQuestion } from "@/features/report/utils/question-groups";
 import { useApplicationErrorMessage } from "../utils/application-errors";
 import { VideoAnalysis } from "./video-analysis";
@@ -355,9 +362,7 @@ function TranscriptBody({
           <p className="font-medium [overflow-wrap:anywhere]">
             {core.question}
           </p>
-          <p className="leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
-            {core.skipped ? t("skipped") : (core.answer ?? t("noAnswer"))}
-          </p>
+          <AnswerText turn={core} />
           {followUps.length > 0 && (
             <ol className="mt-3 space-y-3 pl-4">
               {followUps.map((turn) => (
@@ -368,11 +373,7 @@ function TranscriptBody({
                   <p className="font-medium [overflow-wrap:anywhere]">
                     {turn.question}
                   </p>
-                  <p className="leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
-                    {turn.skipped
-                      ? t("skipped")
-                      : (turn.answer ?? t("noAnswer"))}
-                  </p>
+                  <AnswerText turn={turn} />
                 </li>
               ))}
             </ol>
@@ -380,5 +381,41 @@ function TranscriptBody({
         </li>
       ))}
     </ol>
+  );
+}
+
+/** The answer that was scored. A Candidate may correct what speech-to-text heard; then both can be read. */
+function AnswerText({ turn }: { turn: Transcript["turns"][number] }) {
+  const t = useTranslations("recruiter.applications.evidence");
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <>
+      <p className="leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
+        {turn.skipped ? t("skipped") : (turn.answer ?? t("noAnswer"))}
+      </p>
+      {turn.heard && (
+        <div className="space-y-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-expanded={open}
+            aria-controls={id}
+            onClick={() => setOpen(!open)}
+          >
+            <PencilLine aria-hidden />
+            {t(open ? "hideHeard" : "edited")}
+          </Button>
+          <p
+            id={id}
+            hidden={!open}
+            className="rounded-xl bg-background p-3 leading-relaxed text-muted-foreground [overflow-wrap:anywhere]"
+          >
+            {turn.heard}
+          </p>
+        </div>
+      )}
+    </>
   );
 }

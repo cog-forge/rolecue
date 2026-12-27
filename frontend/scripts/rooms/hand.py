@@ -1,12 +1,13 @@
-"""Resting hand for the optional first-person preview. Run with Blender -b -P."""
+"""The left hand of the Candidate, at rest on the desk. The shape key "Grip" closes it around a handle.
+
+Needs Blender as a module, like build.py: python hand.py
+"""
 from pathlib import Path
-from math import cos, sin, tau, exp
+from math import cos, exp, sin, tau
 
 import bpy
 from mathutils import Vector
 
-if not bpy.app.background:
-    raise RuntimeError("Use a separate Blender process")
 bpy.ops.wm.read_factory_settings(use_empty=True)
 output = Path(__file__).resolve().parents[2] / "public/intro/hand.glb"
 
@@ -115,7 +116,93 @@ for vertex in palm.data.vertices:
         if u>0:
             vertex.co.z -= sum(0.58*exp(-((u-j)*length/1.2)**2-(side/6)**2)
                               for j in (0.43,0.48,0.72))
-palm.modifiers.new("Simplify","DECIMATE").ratio=0.2
-bpy.ops.object.shade_smooth()
-merge(nails, "Nails", (0.65,0.34,0.27))
-bpy.ops.export_scene.gltf(filepath=str(output), export_apply=True, export_animations=False)
+with bpy.context.temp_override(object=palm, active_object=palm):
+    simplify = palm.modifiers.new("Simplify", "DECIMATE")
+    simplify.ratio = 0.2
+    bpy.ops.object.modifier_apply(modifier=simplify.name)
+    bpy.ops.object.shade_smooth()
+nail = merge(nails, "Nails", (0.65, 0.34, 0.27))
+
+
+def closed(x, y, z):
+    """Where a point of the open hand goes when the fingers bend around a bar."""
+    best = min(creases, key=lambda f: abs(z - f[2] - f[3] * (f[0] - x)))
+    base, length, lateral, spread = best
+    s = base - x
+    side = z - lateral - spread * s
+    reach = max(0, min(1, (17 - abs(side)) / 4))
+    if s < -10 or reach == 0:
+        return x, y, z
+    # Walk along the bent finger in small steps, then put the point back at its height above the bone.
+    slope = 0.1
+    px, py, angle, at = base + 10, -12, 0.0, -10.0
+    while at < s:
+        step = min(1.0, s - at)
+        angle = slope
+        for joint, turn in ((-2, 1.02), (0.45 * length, 1.32), (0.75 * length, 0.72)):
+            u = max(0, min(1, (at - joint + 7) / 14))
+            angle += turn * u * u * (3 - 2 * u)
+        px -= cos(angle) * step
+        py -= sin(angle) * step
+        at += step
+    above = y - (-12 - slope * max(0, s))
+    nx, ny = px - sin(angle) * above, py + cos(angle) * above
+    # The fingers close up against each other.
+    nz = z - spread * max(0, s) * 0.9
+    return x + (nx - x) * reach, y + (ny - y) * reach, z + (nz - z) * reach
+
+
+for obj in (palm, nail):
+    obj.shape_key_add(name="Open")
+    key = obj.shape_key_add(name="Grip")
+    for point in key.data:
+        x, back, y = point.co
+        nx, ny, nz = closed(x, y, -back)
+        point.co = (nx, -nz, ny)
+
+
+def sleeve(rows, name, color, rough):
+    count = 40
+    verts, faces = [], []
+    for row, (x, y, z, height, width, fold) in enumerate(rows):
+        for i in range(count):
+            a = tau * i / count
+            wave = 1 + fold * sin(3 * a + row * 1.7) + fold * 0.6 * sin(5 * a - row)
+            verts.append((x, -z - width * wave * sin(a), y + height * wave * cos(a)))
+            if row:
+                k, j = row * count + i, row * count + (i + 1) % count
+                faces.append((k - count, k, j, j - count))
+    data = bpy.data.meshes.new(name)
+    data.from_pydata(verts, [], faces)
+    obj = bpy.data.objects.new(name, data)
+    bpy.context.scene.collection.objects.link(obj)
+    mat = bpy.data.materials.new(name)
+    shader = mat.node_tree.nodes.get("Principled BSDF").inputs
+    shader["Base Color"].default_value = (*color, 1)
+    shader["Roughness"].default_value = rough
+    obj.data.materials.append(mat)
+    for poly in data.polygons:
+        poly.use_smooth = True
+    obj.scale = (0.001,) * 3
+
+
+# A shirt cuff that shows a little, and the arm of a dark blue jacket.
+sleeve(
+    [(62, -7, 0, 24, 36, 0), (61, -7, 0, 25.5, 37.5, 0), (64, -7, 0, 26.5, 38.5, 0),
+     (84, -6, 0, 27, 39, 0), (110, -5, 0, 27, 39, 0)],
+    "Cuff", (0.86, 0.87, 0.88), 0.8,
+)
+sleeve(
+    [(82, -6, 0, 28, 40.5, 0), (79, -6, 0, 30, 42.5, 0), (80, -6, 0, 32, 44.5, 0),
+     (90, -5, 0, 33, 45, 0.004), (120, -4, 0, 35, 46, 0.014), (160, -3, 1, 38, 48, 0.02),
+     (205, -2, 2, 41, 50, 0.026), (250, -1, 3, 44, 52, 0.022), (300, 0, 4, 48, 55, 0.03),
+     (350, 0, 5, 52, 58, 0.026), (400, 0, 6, 55, 60, 0.02)],
+    "Sleeve", (0.022, 0.042, 0.092), 0.86,
+)
+bpy.ops.export_scene.gltf(
+    filepath=str(output),
+    export_apply=False,
+    export_animations=False,
+    export_morph=True,
+    export_morph_normal=True,
+)

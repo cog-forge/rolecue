@@ -6,10 +6,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import {
-  EntranceScene,
-  type Preview,
-} from "@/components/avatar-viewer/intro/entrance-scene";
 import { useQuery } from "@tanstack/react-query";
 import { PortraitLights } from "@/components/avatar-viewer/portrait-lights";
 import { hasAvatarSurfaces } from "@/components/avatar-viewer/avatar-surfaces";
@@ -39,7 +35,6 @@ export const baseline = {
 };
 export type Settings = typeof baseline;
 type Props = {
-  preview?: Preview;
   settings: Settings;
   onModel: (model: VRM | null) => void;
 };
@@ -145,12 +140,8 @@ function Model({
         ) : model ? (
           <Boundary>
             <Canvas
-              shadows={
-                props.preview || hasAvatarSurfaces(model.scene)
-                  ? "percentage"
-                  : false
-              }
-              camera={{ fov: props.preview ? 36 : 30, near: 0.05, far: 50 }}
+              shadows={hasAvatarSurfaces(model.scene) ? "percentage" : false}
+              camera={{ fov: 30, near: 0.05, far: 50 }}
               dpr={[1, 2]}
               gl={{
                 antialias: true,
@@ -159,7 +150,6 @@ function Model({
               fallback={<p>Cần WebGL để xem VRM.</p>}
             >
               <Scene
-                preview={props.preview}
                 model={model}
                 settings={props.settings}
                 onModel={onModel}
@@ -179,7 +169,6 @@ function Model({
 }
 
 function Scene({
-  preview,
   model,
   settings,
   onModel,
@@ -202,14 +191,13 @@ function Scene({
     };
   }, [model]);
   useEffect(() => {
-    if (preview) return;
     const { center, eyeY, distance, targetY } = frame;
     camera.position.set(center.x, eyeY, center.z + distance / settings.zoom);
     // Keep the face in view when moving in for a lip-sync check.
     const focusY =
       targetY + (eyeY - targetY) * Math.max(0, settings.zoom - 1) * 0.8;
     camera.lookAt(center.x, focusY, center.z);
-  }, [camera, frame, settings.zoom, preview]);
+  }, [camera, frame, settings.zoom]);
   useEffect(() => {
     onModel(model);
     return () => onModel(null);
@@ -229,8 +217,7 @@ function Scene({
   });
   return (
     <>
-      {preview && <EntranceScene model={model} preview={preview} />}
-      {preview ? null : hasAvatarSurfaces(model.scene) ? (
+      {hasAvatarSurfaces(model.scene) ? (
         <PortraitLights focusY={1.45} studio={settings} />
       ) : (
         <>

@@ -133,10 +133,11 @@ type PendingAnswer = {
       audio: RecordedAnswer;
       mode: AnswerMode;
       baseTake: number;
+      baseText?: string;
       clientThinkingMs?: number;
       wasHeld?: boolean;
     }
-  | { kind: "confirm"; take: number; transcript: string }
+  | { kind: "confirm"; take: number; transcript: string; text?: string }
   | { kind: "skip" }
 );
 /** The room never holds the report back longer than this for the closing line (spec KAN-415). */
@@ -214,12 +215,21 @@ function pendingMessages(pending: PendingAnswer): ClientMessage[] {
       return [{ id, type: "answer.skip", data: { position } }];
     case "confirm":
       return [
-        { id, type: "answer.confirm", data: { position, take: pending.take } },
+        {
+          id,
+          type: "answer.confirm",
+          data: {
+            position,
+            take: pending.take,
+            ...(pending.text ? { text: pending.text } : {}),
+          },
+        },
       ];
     case "audio":
       return answerAudioMessages(id, position, pending.audio, {
         mode: pending.mode,
         base_take: pending.baseTake,
+        ...(pending.baseText ? { base_text: pending.baseText } : {}),
         ...(typeof pending.clientThinkingMs === "number"
           ? { client_thinking_ms: pending.clientThinkingMs }
           : {}),
@@ -373,6 +383,11 @@ export function createInterviewSession({
       view.turn.position === view.position
     )
       reportPlayed(view.turn);
+  }
+  /** The text of the open draft after an edit, undefined when it says the same or nothing. */
+  function changed(edited: string | undefined) {
+    const text = edited?.trim();
+    return text && text !== openDraft()?.transcript ? text : undefined;
   }
   function sendPending() {
     if (!pending) return;
@@ -746,11 +761,15 @@ export function createInterviewSession({
       sendPending();
       return true;
     },
-    /** Sends one recording: it becomes the draft, replaces it or is appended to it. */
+    /**
+     * Sends one recording: it becomes the draft, replaces it or is appended to it. `edited` is the draft
+     * as the Candidate changed it, which an appended recording builds on.
+     */
     submitAudio(
       audio: RecordedAnswer,
       mode: AnswerMode = "replace",
       telemetry?: TurnTelemetryInput,
+      edited?: string,
     ) {
       if (!answerable() || view.position === null || audio.chunks.length === 0)
         return false;
@@ -762,14 +781,15 @@ export function createInterviewSession({
         audio,
         mode,
         baseTake: openDraft()?.take ?? 0,
+        baseText: mode === "append" ? changed(edited) : undefined,
         clientThinkingMs: telemetry?.clientThinkingMs,
         wasHeld: telemetry?.wasHeld,
       };
       sendPending();
       return true;
     },
-    /** Confirms the draft shown now as the answer. */
-    confirmDraft() {
+    /** Confirms the draft shown now as the answer, with the text the Candidate made of it. */
+    confirmDraft(edited?: string) {
       const draft = openDraft();
       if (!answerable() || view.position === null || !draft) return false;
       pending = {
@@ -778,7 +798,8 @@ export function createInterviewSession({
         turn: view.turn && turnKey(view.turn),
         kind: "confirm",
         take: draft.take,
-        transcript: draft.transcript,
+        transcript: changed(edited) ?? draft.transcript,
+        text: changed(edited),
       };
       sendPending();
       return true;

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { cors } from "./fixtures/avatar-api";
+import { answerInWriting, openConversation } from "./fixtures/room-actions";
 import {
   mockLiveServer,
   nudgeLine,
@@ -101,54 +102,46 @@ test("a practice interview runs over the live socket, survives a reconnect and o
   });
   await expect(page.getByText("Question 1 of 3")).toBeVisible();
   await expect(
-    page.getByLabel("Live transcript").getByText(questions[0].text),
+    page.getByText(questions[0].text).filter({ visible: true }),
   ).toBeVisible();
 
   // Q1: audio turn, autoplay refused, one tap plays it; then a typed answer.
   await page.getByRole("button", { name: "Play question" }).click();
   await expect(page.getByText("Your turn to answer")).toBeVisible();
   await expect(stage).toHaveAttribute("data-performance-state", "listening");
-  await page.getByRole("button", { name: "Type instead" }).click();
-  await page.getByLabel("Your answer").fill("I designed a rate limiter.");
-  await page.getByRole("button", { name: "Send answer" }).click();
-  await expect(page.getByText("I designed a rate limiter.")).toBeVisible();
+  await answerInWriting(page, "I designed a rate limiter.");
 
   // Q2: text-only turn, recorded answer from the fake microphone.
   await expect(page.getByText("Question 2 of 3")).toBeVisible();
   await page.getByRole("button", { name: "Answer by voice" }).first().click();
   await expect(
     page.getByRole("timer", { name: "Time left to answer" }),
-  ).toContainText(/[23]:\d\d left/);
+  ).toContainText(/[23]:\d\d/);
   await page.waitForTimeout(1200);
-  await page.getByRole("button", { name: "Done answering" }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
   // What was heard is a draft: the Candidate records it again, then confirms it.
-  const heard = page.getByRole("region", { name: "What we heard" });
-  await expect(heard).toContainText("Spoken answer from the e2e server.");
-  const hint = heard.getByText("We may have missed some words.", {
-    exact: false,
-  });
-  await expect(hint).toBeVisible();
-  await expect(
-    heard.getByRole("button", { name: "Confirm answer" }),
-  ).toBeEnabled();
-  await heard.getByRole("button", { name: "Record again" }).click();
+  const heard = page.getByLabel("Your answer");
+  const send = page.getByRole("button", { name: "Send", exact: true });
+  await expect(heard).toHaveValue("Spoken answer from the e2e server.");
+  await expect(heard).toHaveAccessibleDescription(/Some words may be wrong/);
+  await expect(send).toBeEnabled();
+  await page.getByRole("button", { name: "Record again" }).click();
   await page.waitForTimeout(1200);
-  await page.getByRole("button", { name: "Done answering" }).click();
-  // The panel is hidden while recording: wait for it before looking for the hint.
-  await expect(
-    heard.getByRole("button", { name: "Confirm answer" }),
-  ).toBeEnabled();
-  await expect(hint).toBeHidden();
-  await heard.getByRole("button", { name: "Confirm answer" }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  // The editor is hidden while recording: wait for it before looking for the hint.
+  await expect(send).toBeEnabled();
+  await expect(heard).toHaveAccessibleDescription("");
+  // One wrong word is corrected right there.
+  await heard.fill("Spoken answer from the edited server.");
+  await send.click();
   await expect(heard).toBeHidden();
-  await expect(
-    page.getByText("Spoken answer from the e2e server."),
-  ).toBeVisible();
   expect(
     server.frames[0]
       .filter((frame) => frame.type === "answer.confirm")
       .map((frame) => frame.data),
-  ).toEqual([{ position: 2, take: 2 }]);
+  ).toEqual([
+    { position: 2, take: 2, text: "Spoken answer from the edited server." },
+  ]);
   const chunks = server.frames[0].filter(
     (frame) => frame.type === "answer.audio",
   );
@@ -177,9 +170,7 @@ test("a practice interview runs over the live socket, survives a reconnect and o
   );
   expect(playedAfter).toHaveLength(1);
   expect(playedAfter[0].id).not.toBe(playedBefore[0].id);
-  await page.getByRole("button", { name: "Type instead" }).click();
-  await page.getByLabel("Your answer").fill("Shard the counters.");
-  await page.getByRole("button", { name: "Send answer" }).click();
+  await answerInWriting(page, "Shard the counters.");
 
   await expect(page.getByText("Interview complete")).toBeVisible();
   await expect(page).toHaveURL(`/reports/${roomId}`);
@@ -204,10 +195,9 @@ test("a recruitment room shows the Candidate's own answers in the transcript", a
   });
   await page.goto(room);
   await expect(page.getByText("Recruitment room")).toBeVisible();
-  await page.getByRole("button", { name: "Type instead" }).click();
-  await page.getByLabel("Your answer").fill("Because of the product.");
-  await page.getByRole("button", { name: "Send answer" }).click();
+  await answerInWriting(page, "Because of the product.");
   await expect(page.getByText("Question 2 of 2")).toBeVisible();
+  await openConversation(page);
   await expect(
     page.getByLabel("Live transcript").getByText("Because of the product."),
   ).toBeVisible();
@@ -234,26 +224,22 @@ test("a follow-up keeps the core question's progress and is labelled", async ({
   const followUpLabel = page.getByTestId("follow-up-label");
   await expect(page.getByText("Question 1 of 2")).toBeVisible();
   await expect(followUpLabel).toHaveCount(0);
-  await page.getByRole("button", { name: "Type instead" }).click();
-  await page.getByLabel("Your answer").fill("A token bucket per client.");
-  await page.getByRole("button", { name: "Send answer" }).click();
+  await answerInWriting(page, "A token bucket per client.");
 
   // The follow-up is turn 2 of the conversation but still question 1 of 2.
   await expect(followUpLabel).toHaveText("Follow-up");
   await expect(page.getByText("Question 1 of 2")).toBeVisible();
   await expect(
     page
-      .getByLabel("Live transcript")
-      .getByText("Which algorithm would you pick for bursty traffic?"),
+      .getByText("Which algorithm would you pick for bursty traffic?")
+      .filter({ visible: true }),
   ).toBeVisible();
-  await page.getByLabel("Your answer").fill("Token bucket, it allows bursts.");
-  await page.getByRole("button", { name: "Send answer" }).click();
+  await answerInWriting(page, "Token bucket, it allows bursts.");
 
   // The typed composer stays open between turns.
   await expect(page.getByText("Question 2 of 2")).toBeVisible();
   await expect(followUpLabel).toHaveCount(0);
-  await page.getByLabel("Your answer").fill("Table-driven tests.");
-  await page.getByRole("button", { name: "Send answer" }).click();
+  await answerInWriting(page, "Table-driven tests.");
   await expect(page.getByText("Interview complete")).toBeVisible();
   const answers = server.frames[0].filter(
     (frame) => frame.type === "answer.text",
@@ -277,9 +263,7 @@ test("a reconnect restores the open follow-up before the next core question", as
     dropWhenListeningAt: 2,
   });
   await page.goto(room);
-  await page.getByRole("button", { name: "Type instead" }).click();
-  await page.getByLabel("Your answer").fill("A token bucket per client.");
-  await page.getByRole("button", { name: "Send answer" }).click();
+  await answerInWriting(page, "A token bucket per client.");
   await expect(page.getByTestId("follow-up-label")).toHaveText("Follow-up");
 
   await expect.poll(() => server.connections).toBe(2);
@@ -288,18 +272,11 @@ test("a reconnect restores the open follow-up before the next core question", as
   await expect(
     page.getByText(/This question is still unanswered/),
   ).toBeVisible();
-  const typeInstead = page.getByRole("button", { name: "Type instead" });
-  if (await typeInstead.isVisible()) await typeInstead.click();
-  await page
-    .getByLabel("Your answer")
-    .fill("Use a token bucket for short bursts.");
-  await page.getByRole("button", { name: "Send answer" }).click();
+  await answerInWriting(page, "Use a token bucket for short bursts.");
 
   await expect(page.getByText("Question 2 of 2")).toBeVisible();
   await expect(page.getByTestId("follow-up-label")).toHaveCount(0);
-  if (await typeInstead.isVisible()) await typeInstead.click();
-  await page.getByLabel("Your answer").fill("Table-driven tests.");
-  await page.getByRole("button", { name: "Send answer" }).click();
+  await answerInWriting(page, "Table-driven tests.");
   await expect(page.getByText("Interview complete")).toBeVisible();
   const answers = server.frames
     .flat()
@@ -331,15 +308,11 @@ test("an open follow-up keeps its recording across a connection drop", async ({
     ],
   });
   await page.goto(room);
-  await page.getByRole("button", { name: "Type instead" }).click();
-  await page.getByLabel("Your answer").fill("A token bucket per client.");
-  await page.getByRole("button", { name: "Send answer" }).click();
+  await answerInWriting(page, "A token bucket per client.");
   await expect(page.getByTestId("follow-up-label")).toHaveText("Follow-up");
 
-  const typeInstead = page.getByRole("button", { name: "Close answer editor" });
-  if (await typeInstead.isVisible()) await typeInstead.click();
   await page.getByRole("button", { name: "Answer by voice" }).first().click();
-  const done = page.getByRole("button", { name: "Done answering" });
+  const done = page.getByRole("button", { name: "Done", exact: true });
   await expect(done).toBeVisible();
   await server.dropConnection();
   await expect(
@@ -348,9 +321,7 @@ test("an open follow-up keeps its recording across a connection drop", async ({
   await expect(done).toBeEnabled();
   await done.click();
 
-  await expect(
-    page.getByRole("region", { name: "What we heard" }),
-  ).toBeVisible();
+  await expect(page.getByLabel("Your answer")).toHaveValue(/Spoken answer/);
   expect(server.connections).toBe(2);
   expect(
     server.frames[0].filter((frame) => frame.type === "answer.audio"),
@@ -387,8 +358,8 @@ test("the Candidate holds the timer to think and is reassured after a long silen
   const held = await timer.textContent();
   await page.waitForTimeout(2_000);
   await expect(timer).toHaveText(held ?? "");
-  await expect(page.getByText("Timer paused. Take your time.")).toBeVisible();
-  await page.getByRole("button", { name: "I'm ready" }).click();
+  await expect(page.getByText("Timer paused. Take your time.")).toBeAttached();
+  await page.getByRole("button", { name: "I'm ready" }).last().click();
   await expect(timer).not.toHaveText(held ?? "");
 
   await page.getByRole("button", { name: "Mute microphone" }).click();
@@ -398,7 +369,7 @@ test("the Candidate holds the timer to think and is reassured after a long silen
   await page.getByRole("button", { name: "Unmute microphone" }).click();
 
   await expect(page.getByText(nudgeLine)).toBeVisible({ timeout: 25_000 });
-  await expect(page.getByLabel("Live transcript")).not.toContainText(nudgeLine);
+  await expect(page.locator("#room-transcript")).not.toContainText(nudgeLine);
   await expect(timer).toBeVisible();
   expect(
     server.frames[0].filter((frame) => frame.type === "nudge"),
@@ -435,3 +406,33 @@ for (const width of [1280, 390]) {
     ).toHaveLength(1);
   });
 }
+
+// Reviewing has the most buttons. None may leave the bar, or the screen.
+for (const width of [360, 390])
+  test(`reviewing an answer fits a ${width}px phone`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await mockRoomPreview(page, { live: false });
+    await mockLiveServer(page, {
+      sessionId: roomId,
+      questions: [{ text: questions[1].text }],
+    });
+    await page.goto(room);
+    await page.getByRole("button", { name: "Answer by voice" }).first().click();
+    await page.waitForTimeout(1200);
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Send", exact: true }),
+    ).toBeEnabled();
+    const bar = page.getByRole("toolbar", { name: "Interview controls" });
+    const outer = (await bar.boundingBox())!;
+    const buttons = await bar.getByRole("button").all();
+    expect(buttons).toHaveLength(7);
+    for (const button of buttons) {
+      const box = (await button.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(outer.x);
+      expect(box.x + box.width).toBeLessThanOrEqual(outer.x + outer.width);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+    }
+    expect(outer.x).toBeGreaterThanOrEqual(0);
+    expect(outer.x + outer.width).toBeLessThanOrEqual(width);
+  });

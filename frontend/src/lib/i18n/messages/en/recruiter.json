@@ -832,7 +832,9 @@
       "question": "Question {position}",
       "followUp": "Follow-up",
       "noAnswer": "No answer was recorded.",
-      "skipped": "Skipped by the candidate."
+      "skipped": "Skipped by the candidate.",
+      "edited": "Edited by the candidate. See what was heard",
+      "hideHeard": "Hide what was heard"
     }
   },
   "dashboard": {

@@ -55,10 +55,8 @@ test("real team VRM survives performance changes and remount through mock model 
     timeout: 20000,
   });
   await expect(page.locator("canvas")).toHaveCount(1);
-  await page.getByRole("button", { name: "Audio settings" }).click();
-  await expect(
-    page.getByRole("button", { name: "Reset view", exact: true }),
-  ).toBeEnabled();
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await expect(page.getByRole("radio", { name: "Closer" })).toBeEnabled();
   await page.keyboard.press("Escape");
   const stage = page.getByRole("region", {
     name: "Interview room",
@@ -74,10 +72,8 @@ test("real team VRM survives performance changes and remount through mock model 
   await expect(page.getByText("Preparing your interviewer…")).toHaveCount(0, {
     timeout: 20000,
   });
-  await page.getByRole("button", { name: "Audio settings" }).click();
-  await expect(
-    page.getByRole("button", { name: "Reset view", exact: true }),
-  ).toBeEnabled();
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await expect(page.getByRole("radio", { name: "Closer" })).toBeEnabled();
   await page.keyboard.press("Escape");
   await expect(page.locator("canvas")).toHaveCount(1);
   expect(downloads).toBe(2);

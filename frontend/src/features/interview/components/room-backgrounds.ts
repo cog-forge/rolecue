@@ -13,6 +13,7 @@ export const roomBackgrounds = [
     pack: {
       ...style0,
       asset: "/rooms/executive/room.glb",
+      light: "/rooms/executive/light.webp",
       environment: "/rooms/executive/lighting.hdr",
     } satisfies RoomPack,
   },
@@ -25,6 +26,7 @@ export const roomBackgrounds = [
     pack: {
       ...style1,
       asset: "/rooms/silicon-valley/room.glb",
+      light: "/rooms/silicon-valley/light.webp",
       environment: "/rooms/silicon-valley/lighting.hdr",
     } satisfies RoomPack,
   },

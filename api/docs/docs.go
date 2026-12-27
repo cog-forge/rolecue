@@ -20519,6 +20519,10 @@ const docTemplate = `{
                 "feedback": {
                     "type": "string"
                 },
+                "heard": {
+                    "description": "Heard is what speech-to-text heard, only when the Candidate edited the answer before sending it.",
+                    "type": "string"
+                },
                 "kind": {
                     "type": "string",
                     "enum": [
@@ -23977,6 +23981,10 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "answer": {
+                    "type": "string"
+                },
+                "heard": {
+                    "description": "Heard is what speech-to-text heard, only when the Candidate edited the answer before sending it.",
                     "type": "string"
                 },
                 "kind": {

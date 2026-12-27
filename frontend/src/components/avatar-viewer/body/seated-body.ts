@@ -1,0 +1,516 @@
+import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
+import { MathUtils, Quaternion, Vector3 } from "three";
+import type { AvatarPerformance } from "../avatar-director";
+import {
+  planSpeechMotion,
+  sampleSpeechMotion,
+  type SpeechMotionPlan,
+} from "../lipsync/speech-motion";
+import { createArm, type Arm } from "./arm";
+import { createFigure } from "./figure";
+import {
+  bodyAt,
+  gestures,
+  handsAt,
+  rests,
+  type GestureName,
+  type HandPose,
+  type RestName,
+} from "./gestures";
+import { approach, clamp, drift, ease, plateau, pulse, Spring } from "./maths";
+import { beatAt, planGestures, type GesturePlan } from "./speech-gestures";
+
+const { degToRad, radToDeg } = MathUtils;
+
+/** What the interviewer does now. */
+export type Mood =
+  | "waiting"
+  | "speaking"
+  | "listening"
+  /** Takes a note, eyes on the paper. */
+  | "writing";
+
+/** Places of the room, in its own metres. The interviewer sits facing +X. */
+export type Seat = {
+  /** The top of the cushion. */
+  cushion: Vector3;
+  /** The middle of the edge of the desk, on its top. */
+  desk: Vector3;
+  /** The line of the notebook where the next note goes. */
+  paper: Vector3;
+};
+
+/** Seconds. */
+const NOTE = 4.2;
+const NOTE_GAP = [9, 16] as const;
+/** Degrees that the neck turns at most. The body and the eyes do the rest. */
+const NECK = 58;
+
+type Springs<T> = { [Key in keyof T]: Spring };
+const springs = <T extends Record<string, number>>(values: T) =>
+  Object.fromEntries(
+    Object.entries(values).map(([key, value]) => [key, new Spring(value)]),
+  ) as Springs<T>;
+
+/**
+ * Brings the body of a seated interviewer to life. Every frame builds the whole pose again from a few
+ * numbers that move softly, so gestures begin, end and cross at any moment without a jump. The face
+ * belongs to the AvatarDirector.
+ */
+export class SeatedBody {
+  /** The point the eyes rest on, for the AvatarDirector. */
+  readonly look = new Vector3();
+  /** The pen: its tip, and where its other end points. */
+  readonly pen = { tip: new Vector3(), along: new Quaternion() };
+
+  private time = 0;
+  private readonly figure: ReturnType<typeof createFigure>;
+  private readonly arms: Record<"left" | "right", Arm | null>;
+  private readonly desk: Vector3;
+  private readonly paper: Vector3;
+  private readonly hips: Vector3;
+
+  private readonly hands = {
+    left: springs(rests.folded.left),
+    right: springs(rests.folded.right),
+  };
+  private rest: RestName = "folded";
+  private restSince = 0;
+  private gesture: { name: GestureName; since: number } | null = null;
+
+  /** Degrees, and degrees for the shoulders. */
+  private readonly body = springs({ lean: 3, turn: 0, tilt: 0, shoulders: 0 });
+  private readonly head = springs({ pitch: 0, yaw: 0, roll: 0 });
+  private readonly grip = new Spring(0);
+  private lookAt: "eyes" | "paper" | "aside" = "eyes";
+  private lookUntil = 0;
+  private flick = new Vector3();
+  private flickUntil = 0;
+
+  private nodAt = Number.NEGATIVE_INFINITY;
+  private nodMuch = 1;
+  /** Seconds that the Candidate has spoken, and has been quiet since. */
+  private heard = 0;
+  private quiet = 0;
+  /** Seconds of speech until the next note, and when the current one ends. */
+  private untilNote: number;
+  private noteUntil = 0;
+
+  private line:
+    | {
+        speech: NonNullable<AvatarPerformance["speech"]>;
+        motion: SpeechMotionPlan;
+        plan: GesturePlan;
+        told: Set<number>;
+      }
+    | undefined;
+  /** For a voice without word times. */
+  private nextFree = 0;
+
+  constructor(
+    private readonly vrm: VRM,
+    seat: Seat,
+    private readonly still: boolean,
+    private readonly random: () => number = Math.random,
+  ) {
+    vrm.humanoid.resetNormalizedPose();
+    const figure = createFigure(vrm, Math.PI / 2);
+    this.figure = figure;
+    vrm.scene.position.set(0, 0, 0);
+    vrm.scene.updateWorldMatrix(true, true);
+    this.arms = {
+      left: createArm(vrm, figure, "left"),
+      right: createArm(vrm, figure, "right"),
+    };
+    const hips = this.bone("hips")!.getWorldPosition(new Vector3());
+    const shoulders = this.bone("leftUpperArm")!.getWorldPosition(
+      new Vector3(),
+    );
+    // The hip joint is a little above the cushion. Somebody small sits higher, as with a chair that
+    // is set for them, so that everybody has the desk at the elbows.
+    const tall = shoulders.y - hips.y;
+    this.hips = seat.cushion.clone();
+    this.hips.y = clamp(
+      seat.desk.y + 0.255 - tall,
+      seat.cushion.y + 0.05,
+      seat.cushion.y + 0.17,
+    );
+    vrm.scene.position.copy(this.hips).sub(hips);
+    figure.origin.copy(this.hips);
+    this.desk = figure.toFigure(seat.desk.clone());
+    this.paper = figure.toFigure(seat.paper.clone());
+    this.untilNote = this.between(NOTE_GAP);
+    this.sit();
+  }
+
+  /** Lets some time pass at once, so nobody unfolds in front of the Candidate. */
+  settle(input: AvatarPerformance, eye: Vector3) {
+    for (let step = 0; step < 40; step++) this.update(0.05, input, eye);
+  }
+
+  /** Plays a gesture now, for example the hand that says hello. */
+  play(name: GestureName) {
+    if (!this.still) this.gesture = { name, since: this.time };
+  }
+
+  /** One friendly nod. */
+  nod(much = 1) {
+    if (this.time - this.nodAt < 1.1) return;
+    this.nodAt = this.time;
+    this.nodMuch = much;
+  }
+
+  /** `eye` is where the Candidate looks from. `mood` overrides what the performance says. */
+  update(seconds: number, input: AvatarPerformance, eye: Vector3, mood?: Mood) {
+    const dt = clamp(Number.isFinite(seconds) ? seconds : 0, 0, 0.1);
+    this.time += dt;
+    const ms = this.follow(input, dt);
+    const now = mood ?? this.moodOf(input, dt);
+    if (!this.still) this.settleHands(now);
+    const speech =
+      this.line && ms !== null
+        ? sampleSpeechMotion(this.line.motion, ms, this.still ? 0.3 : 1)
+        : null;
+    const beat = this.line && ms !== null ? beatAt(this.line.plan, ms) : 0;
+    const looking = this.watch(now, dt, eye, speech?.gazeX ?? 0);
+    this.pose(now, dt, looking, speech, beat);
+  }
+
+  dispose() {
+    this.vrm.humanoid.resetNormalizedPose();
+    this.vrm.scene.position.set(0, 0, 0);
+    this.vrm.scene.rotation.set(0, this.figure.flip < 0 ? Math.PI : 0, 0);
+  }
+
+  private bone(name: VRMHumanBoneName) {
+    return this.vrm.humanoid.getNormalizedBoneNode(name);
+  }
+  private between([low, high]: readonly [number, number]) {
+    return low + this.random() * (high - low);
+  }
+  private turnBone(name: VRMHumanBoneName, x: number, y: number, z: number) {
+    const { flip } = this.figure;
+    this.bone(name)?.rotation.set(
+      degToRad(x) * flip,
+      degToRad(y),
+      degToRad(z) * flip,
+      "YXZ",
+    );
+  }
+
+  /** The legs do not move: the desk hides them. */
+  private sit() {
+    for (const side of ["left", "right"] as const) {
+      const out = side === "left" ? 1 : -1;
+      this.turnBone(`${side}UpperLeg`, -84, 0, 6 * out);
+      this.turnBone(`${side}LowerLeg`, 82, 0, 0);
+    }
+  }
+
+  /** Starts the gestures of a line at their words. Returns the time in the line. */
+  private follow({ state, speech }: AvatarPerformance, dt: number) {
+    if (state !== "speaking" || !speech) {
+      this.line = undefined;
+      if (state === "speaking") this.ramble();
+      return null;
+    }
+    if (this.line?.speech !== speech)
+      this.line = {
+        speech,
+        motion: planSpeechMotion(speech.words, speech.text),
+        plan: planGestures(speech.words, speech.text, speech.cues, this.random),
+        told: new Set(),
+      };
+    const { audio } = speech;
+    if (audio.paused || audio.ended) return null;
+    const ms = audio.currentTime * 1000;
+    if (this.still) return ms;
+    const { plan, told } = this.line;
+    if (!speech.words.length && !plan.gestures.length) this.ramble();
+    const late = 500 + dt * 1000;
+    plan.gestures.forEach(({ at, name }, index) => {
+      if (ms < at || ms > at + late || told.has(index)) return;
+      told.add(index);
+      this.play(name);
+    });
+    for (const at of plan.nods) if (ms >= at && ms < at + 200) this.nod(0.8);
+    return ms;
+  }
+
+  /** Hands of somebody whose words we do not know. */
+  private ramble() {
+    if (this.still || this.time < this.nextFree) return;
+    const free: GestureName[] = ["explain", "open", "offer", "explainLeft"];
+    this.play(free[Math.floor(this.random() * free.length)]);
+    this.nextFree = this.time + this.between([3.6, 6]);
+  }
+
+  /** Also decides when to nod and when to take a note: when the Candidate pauses. */
+  private moodOf(
+    { state, candidateSpeaking }: AvatarPerformance,
+    dt: number,
+  ): Mood {
+    if (state === "processing") return this.still ? "waiting" : "writing";
+    if (state !== "listening") {
+      this.heard = this.quiet = this.noteUntil = 0;
+      return state === "speaking" ? "speaking" : "waiting";
+    }
+    if (this.still) return "listening";
+    if (candidateSpeaking) {
+      this.heard += dt;
+      this.quiet = 0;
+      this.untilNote -= dt;
+    } else {
+      this.quiet += dt;
+      // People nod when the other one pauses, not in the middle of a word.
+      if (this.heard > 1.6 && this.quiet > 0.3) {
+        this.nod(0.6 + this.random() * 0.5);
+        this.heard = this.quiet = 0;
+      }
+    }
+    // Somebody who talks without a pause still gets an answer.
+    if (this.heard > 6) {
+      this.nod(0.5 + this.random() * 0.4);
+      this.heard = 1.7;
+    }
+    if (this.untilNote <= 0) {
+      this.untilNote = this.between(NOTE_GAP);
+      this.noteUntil = this.time + NOTE;
+    }
+    return this.time < this.noteUntil ? "writing" : "listening";
+  }
+
+  private settleHands(mood: Mood) {
+    if (
+      this.gesture &&
+      this.time - this.gesture.since > gestures[this.gesture.name].length
+    )
+      this.gesture = null;
+    const writing = mood === "writing";
+    if (writing !== (this.rest === "writing")) {
+      this.rest = writing ? "writing" : "folded";
+      this.restSince = this.time;
+    }
+    // Nobody keeps their hands in one place for minutes.
+    if (!writing && !this.gesture && this.time - this.restSince > 13) {
+      this.restSince = this.time - this.random() * 6;
+      this.rest = this.rest === "folded" ? "apart" : "folded";
+    }
+  }
+
+  /** Where the eyes rest. They jump, as eyes do, and the head follows more slowly. */
+  private watch(mood: Mood, dt: number, eye: Vector3, glance: number) {
+    if (this.time > this.lookUntil) {
+      const chance = this.random();
+      if (mood === "writing") this.lookAt = chance < 0.82 ? "paper" : "eyes";
+      else if (mood === "listening")
+        this.lookAt = chance < 0.92 ? "eyes" : "aside";
+      else this.lookAt = chance < 0.93 ? "eyes" : "aside";
+      const away = this.lookAt === "aside";
+      this.lookUntil = this.time + this.between(away ? [0.6, 1.3] : [2.2, 5]);
+    }
+    // A change of mood is a reason to look up, or down, at once.
+    if (mood !== "writing" && this.lookAt === "paper") this.lookUntil = 0;
+    if (mood === "writing" && this.lookAt === "aside") this.lookUntil = 0;
+    if (this.time > this.flickUntil) {
+      this.flickUntil = this.time + this.between([0.5, 2.1]);
+      this.flick.set(0, this.random() - 0.5, this.random() - 0.5);
+    }
+    const goal = eye.clone();
+    if (!this.still) {
+      // From one eye of the Candidate to the other.
+      goal.addScaledVector(this.flick, 0.06);
+      if (this.lookAt === "paper")
+        goal.copy(this.figure.toWorld(this.paper.clone()));
+      if (this.lookAt === "aside") goal.add(new Vector3(0, 0.26, 0.7));
+      goal.z -= glance * 0.7;
+    }
+    for (const axis of ["x", "y", "z"] as const)
+      this.look[axis] =
+        this.time > dt
+          ? approach(this.look[axis], goal[axis], 0.022, dt)
+          : goal[axis];
+    return this.figure.toFigure(goal);
+  }
+
+  private pose(
+    mood: Mood,
+    dt: number,
+    looking: Vector3,
+    speech: ReturnType<typeof sampleSpeechMotion> | null,
+    beat: number,
+  ) {
+    const { time: t, body, head, still } = this;
+    const lively = still ? 0 : 1;
+    const active = this.gesture;
+    const moving = active
+      ? bodyAt(active.name, t - active.since)
+      : { turn: 0, lean: 0 };
+    const attentive = { waiting: 2, speaking: 4, listening: 7, writing: 11 }[
+      mood
+    ];
+    // Somebody at the door is far to the side: the shoulders turn as well.
+    const chest = new Vector3(0, 0.42, 0);
+    const aside = radToDeg(Math.atan2(looking.x, looking.z));
+    const lean = body.lean.follow(
+      attentive + moving.lean + drift(t * 0.35, 1) * 1.1 * lively,
+      2.6,
+      dt,
+    );
+    const turn = body.turn.follow(
+      moving.turn +
+        Math.sign(aside) * clamp(Math.abs(aside) - 28, 0, 90) * 0.42 +
+        drift(t * 0.3, 2) * 1.6 * lively,
+      3,
+      dt,
+    );
+    const tilt = body.tilt.follow(drift(t * 0.26, 3) * 1.2 * lively, 2.4, dt);
+
+    // Breathing in takes less time than breathing out.
+    const phase = (t / 4.1) % 1;
+    const breath =
+      lively *
+      (phase < 0.42
+        ? Math.sin((phase / 0.42) * Math.PI - Math.PI / 2)
+        : Math.cos(((phase - 0.42) / 0.58) * Math.PI));
+    const upper = this.bone("upperChest") ? 1 : 0;
+    this.turnBone("hips", -3 + lean * 0.3, turn * 0.2, tilt * 0.3);
+    this.turnBone("spine", 3 + lean * 0.34, turn * 0.25, tilt * 0.3);
+    this.turnBone(
+      "chest",
+      lean * (0.36 - 0.1 * upper) - breath * (0.9 - 0.55 * upper),
+      turn * (0.55 - 0.2 * upper),
+      tilt * (0.4 - 0.15 * upper),
+    );
+    this.turnBone(
+      "upperChest",
+      lean * 0.1 - breath * 0.55,
+      turn * 0.2,
+      tilt * 0.15,
+    );
+    // These figures are made with raised arms. Arms on a desk let the shoulders down.
+    const lift = breath * 0.55 + body.shoulders.value - 7;
+    this.turnBone("leftShoulder", 0, 0, lift);
+    this.turnBone("rightShoulder", 0, 0, -lift);
+
+    // The head goes part of the way to what the eyes look at, and stays level above the body.
+    const neck = this.bone("neck") ?? this.bone("head");
+    const from = neck
+      ? this.figure.at(neck).add(new Vector3(0, 0.13, 0))
+      : chest;
+    const to = looking.sub(from);
+    const yaw = radToDeg(Math.atan2(to.x, to.z));
+    const pitch = -radToDeg(Math.atan2(to.y, Math.hypot(to.x, to.z)));
+    const nodding =
+      (pulse(t, this.nodAt, this.nodAt + 0.46) +
+        0.55 * pulse(t, this.nodAt + 0.4, this.nodAt + 0.8)) *
+      7.5 *
+      this.nodMuch *
+      (still ? 0.3 : 1);
+    const across = head.yaw.follow(
+      clamp((yaw - turn) * 0.7, -NECK, NECK) + turn,
+      9,
+      dt,
+    );
+    const down = head.pitch.follow(clamp(pitch * 0.66, -18, 30), 9, dt);
+    const askew = head.roll.follow(
+      (mood === "listening" ? 2.8 : 0.6) * drift(t * 0.21, 5) * lively,
+      2.6,
+      dt,
+    );
+    const x =
+      down +
+      nodding +
+      radToDeg(speech?.pitch ?? 0) * 1.3 +
+      drift(t * 0.8, 6) * 0.7 * lively -
+      lean;
+    const y =
+      across +
+      radToDeg(speech?.yaw ?? 0) +
+      drift(t * 0.7, 7) * 0.9 * lively -
+      turn;
+    const z = askew + radToDeg(speech?.roll ?? 0) * 1.4 - tilt;
+    this.turnBone("neck", x * 0.42, y * 0.42, z * 0.4);
+    this.turnBone("head", x * 0.58, y * 0.58, z * 0.6);
+
+    this.moveHands(dt, beat * lively, lively);
+  }
+
+  private moveHands(dt: number, beat: number, lively: number) {
+    const { time: t, gesture, desk } = this;
+    const rest = rests[this.rest];
+    const goal = gesture
+      ? handsAt(gesture.name, rest, t - gesture.since)
+      : rest;
+    this.bone("hips")!.updateWorldMatrix(true, true);
+    let raised = 0;
+    const writes = this.rest === "writing" && !gesture && lively > 0;
+    const held = this.grip.follow(writes ? 1 : 0, writes ? 7 : 11, dt);
+    for (const side of ["left", "right"] as const) {
+      const arm = this.arms[side];
+      if (!arm) continue;
+      // From one rest to another at the pace of a person, along a gesture right behind it.
+      const pose = { ...goal[side] };
+      for (const key of Object.keys(pose) as (keyof HandPose)[])
+        pose[key] = this.hands[side][key].follow(
+          pose[key],
+          gesture ? 13 : 6.5,
+          dt,
+        );
+      const out = side === "left" ? 1 : -1;
+      const free = clamp((pose.up - 0.05) / 0.05, 0, 1);
+      const wrist = new Vector3(
+        desk.x + pose.out * out * arm.reach,
+        desk.y +
+          pose.up -
+          beat * 0.022 * free +
+          drift(t * 0.9, side === "left" ? 8 : 9) * 0.0035 * free * lively,
+        desk.z + pose.ahead,
+      );
+      const stroke = new Vector3();
+      if (side === "right" && held > 0.5) wrist.add(this.write(stroke));
+      arm.solve(wrist, {
+        ...pose,
+        tilt: pose.tilt - beat * 9 * free,
+        curl: pose.curl + drift(t * 0.5, out + 11) * 0.03 * lively,
+      });
+      if (side === "right") this.hold(arm, held, stroke);
+      raised += free * 0.9;
+    }
+    this.body.shoulders.follow(raised, 6, dt);
+  }
+
+  /** Small strokes along a line, then back to the start of the next one. */
+  private write(stroke: Vector3) {
+    const t = this.time;
+    const line = (t * 0.36) % 1;
+    const busy = plateau(line, 0.04, 0.74, 0.08, 0.08);
+    const along = line < 0.76 ? line / 0.76 : 1 - ease((line - 0.76) / 0.24);
+    // From the left to the right of the interviewer.
+    return stroke.set(
+      0.03 - 0.06 * along,
+      Math.sin(t * 17 + 1) * 0.0012 * busy + (1 - busy) * 0.004,
+      Math.sin(t * 13) * 0.0028 * busy,
+    );
+  }
+
+  /** The pen lies next to the notebook until the hand takes it. */
+  private hold(arm: Arm, held: number, stroke: Vector3) {
+    const up = new Vector3(0, 1, 0);
+    const lying = this.paper.clone().add(new Vector3(-0.1, 0.004, -0.05));
+    const flat = new Quaternion().setFromUnitVectors(
+      up,
+      new Vector3(0.12, 0.02, 1).normalize(),
+    );
+    const tip = this.paper.clone().add(stroke);
+    const between = arm.knuckle().add(new Vector3(0.012, 0.022, 0.004));
+    const grip = new Quaternion().setFromUnitVectors(
+      up,
+      between.sub(tip).normalize(),
+    );
+    const share = ease((held - 0.35) / 0.6);
+    this.figure.toWorld(this.pen.tip.copy(lying.lerp(tip, share)));
+    this.pen.tip.y += Math.sin(Math.PI * share) * 0.03;
+    this.pen.along.copy(this.figure.front).multiply(flat.slerp(grip, share));
+  }
+}

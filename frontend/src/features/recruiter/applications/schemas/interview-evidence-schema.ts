@@ -36,6 +36,8 @@ export const transcriptSchema = z.object({
       kind: z.enum(["core", "follow_up"]),
       question: z.string(),
       answer: z.string().nullable(),
+      /** What speech-to-text heard, only when the Candidate edited the answer. */
+      heard: z.string().nullish(),
       skipped: z.boolean().optional(),
     }),
   ),

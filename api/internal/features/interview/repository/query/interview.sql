@@ -237,8 +237,8 @@ ORDER BY t.position;
 -- question (NULL for an answer to a core question that was never delivered live); answered_at is the
 -- statement time.
 -- name: InsertInterviewTurn :exec
-INSERT INTO public.conversation_turns (interview_id, position, kind, question, answer, skipped, asked_at, answered_at)
-VALUES (@interview_id, @position, @kind, @question, @answer, @skipped, sqlc.narg(asked_at), statement_timestamp());
+INSERT INTO public.conversation_turns (interview_id, position, kind, question, answer, heard, skipped, asked_at, answered_at)
+VALUES (@interview_id, @position, @kind, @question, @answer, @heard, @skipped, sqlc.narg(asked_at), statement_timestamp());
 
 -- The requirements of the Job Description a session was started from: the role profile's JD for practice,
 -- the posting's JD for recruitment. A follow-up decider reads them; the Candidate never does.

@@ -1,4 +1,5 @@
 import { cors } from "./fixtures/avatar-api";
+import { answerInWriting } from "./fixtures/room-actions";
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { mockRoomPreview, roomId } from "./fixtures/room-preview-api";
@@ -26,9 +27,7 @@ test.use({
 const stage = (page: Page) =>
   page.getByRole("region", { name: "Interview room", exact: true });
 async function answer(page: Page) {
-  await page.getByRole("button", { name: "Type instead" }).click();
-  await page.getByLabel("Your answer").fill("I designed a rate limiter.");
-  await page.getByRole("button", { name: "Send answer" }).click();
+  await answerInWriting(page, "I designed a rate limiter.");
 }
 
 test("a missing avatar never holds up the report after the mocked completion", async ({

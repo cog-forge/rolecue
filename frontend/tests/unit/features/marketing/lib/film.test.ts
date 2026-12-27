@@ -69,7 +69,7 @@ describe("the timing of the scene", () => {
   });
 
   it("changes the line in the order of the scene", () => {
-    expect([0, 0.05, 0.15, 0.4, 0.6, 1].map(captionAt)).toEqual([
+    expect([0, 0.05, 0.25, 0.4, 0.6, 1].map(captionAt)).toEqual([
       -1, 0, 1, 2, 3, 4,
     ]);
   });

@@ -228,7 +228,7 @@ func (f *fakeSessions) ConfirmDraft(ctx context.Context, candidateID uuid.UUID, 
 	if draft == nil || !draft.Reviewed(reviewed) {
 		return domain.Session{}, domain.ErrDraftOutOfDate
 	}
-	return f.AppendTurn(ctx, candidateID, role, id, reviewed.Position, draft.Transcript)
+	return f.AppendTurn(ctx, candidateID, role, id, reviewed.Position, draft.Edit(reviewed.Transcript).Transcript)
 }
 
 // FollowUp never asks one: these sessions have follow-ups off (followup_test.go covers them).

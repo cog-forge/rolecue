@@ -165,6 +165,7 @@ const transcript = {
         kind: "follow_up",
         question: "How does it retry a failed job?",
         answer: "With backoff.",
+        heard: "With back off.",
       },
       {
         position: 3,
@@ -530,6 +531,23 @@ describe("InterviewResult", () => {
       .getByText("How do you test it?")
       .closest("li") as HTMLElement;
     expect(within(second).getByText("Question 2")).toBeInTheDocument();
+  });
+
+  it("marks an answer the Candidate edited and shows what was heard on request", async () => {
+    mount(completed, true);
+    const region = within(screen.getByRole("region", { name: "Transcript" }));
+    const toggles = await region.findAllByRole("button", {
+      name: /Edited by the candidate/,
+    });
+    // Only the edited one.
+    expect(toggles).toHaveLength(1);
+    expect(region.getByText("With back off.")).not.toBeVisible();
+    fireEvent.click(toggles[0]);
+    expect(region.getByText("With back off.")).toBeVisible();
+    fireEvent.click(
+      region.getByRole("button", { name: /Hide what was heard/ }),
+    );
+    expect(region.getByText("With back off.")).not.toBeVisible();
   });
 
   it("offers no transcript until the interview is completed", () => {

@@ -30,6 +30,9 @@ If a rule cannot be followed, say so in the hand-off. Do not skip it silently.
   comes in both languages (`public/landing/en`, `public/landing/vi`): take both again when a screen in them changes. The film in
   `public/landing/film` is the room's own opening scene, `wide` for screens and `tall` for phones. With reduced motion no film
   is loaded. The ticket's price is `STARTER_PACK` in `lib/ticket.ts`; keep it equal to the smallest coin pack.
+- **Interview room (2026-12-27)**: the scene fills the window and one bar floats on it, with one main button. What is rarely
+  needed goes into `?` (help with the question) or `...` (More). Words sit in one card over the bar. Never label what is
+  already visible. See `spec/SPEC-interview-room-refresh.md`.
 - **Text sizes**: the main text of a row or a table cell is 14px (`text-sm`). `text-xs` is 13px in the workspace and is for
   secondary facts only. Nothing goes below it.
 - **Rows open from anywhere**: in `PanelTable`, mark the row's link with `data-row-link`. In a hand-made table, add

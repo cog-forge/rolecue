@@ -1,7 +1,7 @@
 "use client";
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronDown, ChevronUp, MessageSquare } from "lucide-react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   MessageScroller,
@@ -19,13 +19,11 @@ export type { TranscriptEntry };
  * A recruitment room shows them too, with a note that the answers are shared with the Recruiter only.
  */
 export function RoomTranscript({
-  expanded,
-  onExpand,
+  onClose,
   entries = [],
   recruitment = false,
 }: {
-  expanded: boolean;
-  onExpand: () => void;
+  onClose: () => void;
   entries?: readonly TranscriptEntry[];
   recruitment?: boolean;
 }) {
@@ -70,35 +68,22 @@ export function RoomTranscript({
   };
   return (
     <>
-      <header className="flex shrink-0 items-center gap-3 border-b border-white/10 px-4 py-1 lg:px-5 lg:py-4">
-        <span className="flex size-9 items-center justify-center rounded-full border border-white/10 bg-white/5">
-          <MessageSquare
-            aria-hidden
-            className="size-4 text-white/75"
-            strokeWidth={1.5}
-          />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-medium">{t("title")}</h2>
-          <p className="mt-1 text-xs text-(--rolecue-on-dark-muted)">
-            {t("subtitle")}
-          </p>
-        </div>
+      <header className="flex shrink-0 items-center justify-between gap-3 py-2 pr-2 pl-5">
+        <h2 className="text-base font-semibold">{t("title")}</h2>
         <Button
           variant="ghost"
           size="icon"
-          aria-label={expanded ? t("reduce") : t("expand")}
-          title={expanded ? t("reduce") : t("expand")}
-          aria-expanded={expanded}
-          onClick={onExpand}
-          className="size-11 cursor-pointer rounded-full text-(--rolecue-on-dark-muted) hover:bg-white/10 hover:text-(--rolecue-on-dark) lg:hidden"
+          aria-label={t("close")}
+          title={t("close")}
+          onClick={onClose}
+          className="size-11 cursor-pointer rounded-full text-(--rolecue-on-dark) hover:bg-white/12 hover:text-(--rolecue-on-dark)"
         >
-          {expanded ? <ChevronDown aria-hidden /> : <ChevronUp aria-hidden />}
+          <X aria-hidden />
         </Button>
       </header>
       <MessageScroller
         aria-label={t("title")}
-        className={`h-auto min-h-0 flex-1 [--foreground:var(--rolecue-on-dark)] [--muted-foreground:var(--rolecue-on-dark-muted)] ${expanded ? "" : "max-lg:[&_[data-slot=message-scroller-viewport]]:py-2"}`}
+        className="h-auto min-h-0 flex-1 [--foreground:var(--rolecue-on-dark)] [--muted-foreground:var(--rolecue-on-dark-muted)]"
         messages={messages}
         renderMessage={renderMessage}
         emptyState={
@@ -107,11 +92,11 @@ export function RoomTranscript({
           </p>
         }
       />
-      <footer
-        className={`shrink-0 border-t border-white/10 px-5 py-3 text-xs leading-relaxed text-(--rolecue-on-dark-muted) ${expanded ? "" : "max-lg:hidden"}`}
-      >
-        {recruitment ? t("footerRecruitment") : t("footer")}
-      </footer>
+      {recruitment && (
+        <footer className="shrink-0 border-t border-white/10 px-5 py-3 text-xs leading-relaxed text-(--rolecue-on-dark-muted)">
+          {t("footerRecruitment")}
+        </footer>
+      )}
     </>
   );
 }

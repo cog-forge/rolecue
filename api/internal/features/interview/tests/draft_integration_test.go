@@ -88,6 +88,28 @@ func TestDraftIsSavedReplacedAndConfirmed(t *testing.T) {
 	}
 }
 
+// Migration 000104: the edited text is the answer, and what was heard is kept next to it until retention.
+func TestEditedDraftKeepsWhatWasHeard(t *testing.T) {
+	ctx, f := newDraftFixture(t)
+	f.save(t, ctx, "cough car", 0)
+	draft, err := f.repo.SaveDraft(ctx, f.candidate, f.interview, f.question, domain.Take{Text: "and go", Append: true, Base: 1, BaseText: "Kafka"})
+	if err != nil || draft.Transcript != "Kafka and go" {
+		t.Fatalf("draft = %+v, err = %v", draft, err)
+	}
+	delivery, err := f.repo.Deliver(ctx, f.candidate, f.interview, "")
+	if err != nil || delivery.Draft == nil || delivery.Draft.Heard == nil || *delivery.Draft.Heard != "cough car and go" {
+		t.Fatalf("delivered draft = %+v, err = %v", delivery.Draft, err)
+	}
+	if _, err := f.repo.ConfirmDraft(ctx, f.candidate, f.interview, reviewed(f.question, 2).Edit("Kafka and Go")); err != nil {
+		t.Fatal(err)
+	}
+	turns, err := f.repo.ListTranscript(ctx, f.interview)
+	if err != nil || len(turns) != 1 || turns[0].Answer == nil || *turns[0].Answer != "Kafka and Go" ||
+		turns[0].Heard == nil || *turns[0].Heard != "cough car and go" {
+		t.Fatalf("turns = %+v, err = %v", turns, err)
+	}
+}
+
 func TestDraftConfidencePersistsThroughRepository(t *testing.T) {
 	ctx, f := newDraftFixture(t)
 	f.save(t, ctx, "first", 0)

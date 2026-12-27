@@ -74,6 +74,22 @@ function mount(locale: AppLocale = "en", fresh = false) {
     </QueryClientProvider>,
   );
 }
+/** Opens the menu for a hard question, and picks one of its actions. */
+function ask(action: string) {
+  openHelp();
+  fireEvent.click(screen.getByRole("menuitem", { name: action }));
+}
+function openHelp() {
+  fireEvent.keyDown(
+    screen.getByRole("button", { name: "Help with this question" }),
+    { key: "Enter" },
+  );
+}
+/** Typing is behind "More". */
+function typeInstead() {
+  fireEvent.click(screen.getByRole("button", { name: "More" }));
+  fireEvent.click(screen.getByRole("button", { name: "Type instead" }));
+}
 let seq = 0;
 function serve(
   socket: FakeSocket,
@@ -133,18 +149,21 @@ it("connects the live socket and never uses the REST turn flow or the preview", 
 it("shows the transcript panel with real captions only", async () => {
   mount();
   await screen.findByText("Practice room");
+  expect(
+    screen.queryByRole("region", { name: "Live transcript" }),
+  ).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "More" }));
+  fireEvent.click(screen.getByRole("switch", { name: "Conversation" }));
   expect(screen.getByRole("region", { name: "Live transcript" })).toBeVisible();
   expect(
     screen.getByText(
       "Questions and your answers appear here as the interview goes on.",
     ),
   ).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Hide transcript" }));
+  fireEvent.click(screen.getByRole("button", { name: "Close conversation" }));
   expect(
     screen.queryByRole("region", { name: "Live transcript" }),
   ).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Show transcript" }));
-  expect(screen.getByRole("region", { name: "Live transcript" })).toBeVisible();
   expect(mocks.post).not.toHaveBeenCalled();
 });
 it("only acquires audio on demand, toggles the real track, and releases it on unmount", async () => {
@@ -182,7 +201,7 @@ it("shows permission refusal, supports retry, and can stop microphone capture", 
   ).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Retry microphone" }));
   await screen.findByRole("button", { name: "Mute microphone" });
-  fireEvent.click(screen.getByRole("button", { name: "Audio settings" }));
+  fireEvent.click(screen.getByRole("button", { name: "More" }));
   fireEvent.click(screen.getByRole("button", { name: "Stop microphone" }));
   expect(tracks[0].stop).toHaveBeenCalledTimes(1);
   expect(
@@ -216,17 +235,16 @@ it("refetches metadata only when Retry interviewer is requested", async () => {
   await waitFor(() => expect(screen.getByText("Practice room")).toBeVisible());
   expect(mocks.post).not.toHaveBeenCalled();
 });
-it("shows the question once in the transcript and sends an answer from the toolbar editor", async () => {
+it("shows the question over the bar and sends a typed answer", async () => {
   mount();
   const socket = await connected();
   serve(socket, "session.sync", syncData());
   serve(socket, "interviewer.turn", textTurn(1, { text: "Why Go?" }));
-  expect(screen.getAllByText("Why Go?")).toHaveLength(1);
+  const log = document.getElementById("room-transcript")!;
+  expect(within(log).getByText("Why Go?")).toBeInTheDocument();
   expect(
-    within(screen.getByRole("region", { name: "Live transcript" })).getByText(
-      "Why Go?",
-    ),
-  ).toBeVisible();
+    screen.getAllByText("Why Go?").filter((node) => !log.contains(node)),
+  ).toHaveLength(1);
   expect(screen.getByText("Question 1 of 3")).toBeVisible();
   expect(sent(socket, "turn.played")).toEqual([
     expect.objectContaining({ data: { position: 1 } }),
@@ -234,11 +252,8 @@ it("shows the question once in the transcript and sends an answer from the toolb
   serve(socket, "state", { state: "listening", position: 1 });
   const room = screen.getByRole("region", { name: "Interview room" });
   expect(room).toHaveAttribute("data-performance-state", "listening");
-  const toolbar = screen.getByRole("toolbar", { name: "Interview controls" });
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-  fireEvent.click(
-    within(toolbar).getByRole("button", { name: "Type instead" }),
-  );
+  typeInstead();
   const send = screen.getByRole("button", { name: "Send answer" });
   expect(send).toBeDisabled();
   fireEvent.change(screen.getByLabelText("Your answer"), {
@@ -282,7 +297,7 @@ it("does not tell the Candidate to continue an answer that was lost with the pag
   mount();
   const socket = await connected();
   await listening(socket, { restored_question: true });
-  fireEvent.click(screen.getByRole("button", { name: "Type instead" }));
+  typeInstead();
   type("Only the second half.");
   expect(screen.getByText(stillUnanswered)).toBeVisible();
   expect(screen.queryByText(canContinue)).not.toBeInTheDocument();
@@ -291,7 +306,7 @@ it("says to continue only when what was typed survived the dropped socket", asyn
   mount();
   const first = await connected();
   await listening(first);
-  fireEvent.click(screen.getByRole("button", { name: "Type instead" }));
+  typeInstead();
   type("The first half");
   act(() => first.drop(1011));
   await waitFor(() => expect(FakeSocket.instances).toHaveLength(2));
@@ -307,7 +322,7 @@ it("shows localized retry copy for a failed spoken answer", async () => {
   mount();
   const socket = await connected();
   await listening(socket);
-  fireEvent.click(screen.getByRole("button", { name: "Type instead" }));
+  typeInstead();
   fireEvent.change(screen.getByLabelText("Your answer"), {
     target: { value: "Hello" },
   });
@@ -352,7 +367,8 @@ it("reconnects after a dropped socket without replaying a played turn", async ()
   expect(
     screen.queryByText("Connection lost. Reconnecting…"),
   ).not.toBeInTheDocument();
-  expect(screen.getAllByText("Question 1?")).toHaveLength(1);
+  // Once over the bar and once in the conversation.
+  expect(screen.getAllByText("Question 1?")).toHaveLength(2);
 });
 it("stops for a superseded socket and reconnects only on request", async () => {
   mount();
@@ -451,7 +467,9 @@ it("shows the Candidate's own answer in a recruitment transcript", async () => {
   mount();
   const socket = await connected();
   await listening(socket, { session_type: "recruitment" });
-  expect(screen.getByText("Questions and your answers")).toBeVisible();
+  expect(
+    screen.getByText("Your answers are shared with the recruiter only."),
+  ).toBeInTheDocument();
   serve(socket, "answer.accepted", {
     position: 1,
     answered_count: 1,
@@ -636,6 +654,7 @@ it("greets first and starts the first question only when the candidate is ready,
     expect(
       screen.getByText(locale === "en" ? "Question 1 of 3" : "Câu 1/3"),
     ).toBeVisible();
+    serve(socket, "state", { state: "listening", position: 1 });
     expect(screen.getByRole("button", { name: voice })).toBeVisible();
     unmount();
   }
@@ -755,15 +774,15 @@ it("pauses the recording while the question is repeated, and Stop resumes it", a
   await listening(socket);
   await waitFor(() => expect(calls).toEqual(["start"]));
 
-  fireEvent.click(screen.getByRole("button", { name: "Repeat question" }));
+  ask("Repeat question");
   expect(sent(socket, "repeat")).toHaveLength(1);
   await waitFor(() => expect(calls).toEqual(["start", "pause"]));
+  openHelp();
   expect(
-    screen.getByRole("button", { name: "Repeat question" }),
-  ).toBeDisabled();
-  expect(
-    screen.getByRole("button", { name: "Done answering" }),
-  ).toBeInTheDocument();
+    screen.getByRole("menuitem", { name: "Repeat question" }),
+  ).toHaveAttribute("aria-disabled", "true");
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+  expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
 
   // A word, not only an icon: a crossed-out speaker reads as "sound is off".
   const stop = screen.getByRole("button", { name: "Stop" });
@@ -830,7 +849,7 @@ async function reviewing(sync: Parameters<typeof syncData>[0] = {}) {
 /** Presses Done and answers the recording with a draft. */
 async function recordAndReview(socket: FakeSocket, draft: object) {
   const before = sent(socket, "answer.audio").length;
-  fireEvent.click(screen.getByRole("button", { name: "Done answering" }));
+  fireEvent.click(screen.getByRole("button", { name: "Done" }));
   await waitFor(() =>
     expect(sent(socket, "answer.audio")).toHaveLength(before + 1),
   );
@@ -846,7 +865,7 @@ it.each([false, true])(
     const { socket, calls } = await reviewing();
     if (muted)
       fireEvent.click(screen.getByRole("button", { name: "Mute microphone" }));
-    fireEvent.click(screen.getByRole("button", { name: "Confirm answer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
     serve(socket, "state", { state: "processing", position: 1 });
     serve(socket, "answer.accepted", {
       position: 1,
@@ -869,14 +888,14 @@ it.each([false, true])(
 
 it("reviews a spoken answer: record again, add more and confirm", async () => {
   const { socket, calls } = await reviewing();
-  expect(screen.getByText("I build APIs.")).toBeVisible();
+  expect(screen.getByLabelText("Your answer")).toHaveValue("I build APIs.");
   expect(screen.queryByText(/recordings? left/i)).not.toBeInTheDocument();
   // The microphone never starts over the draft by itself.
   expect(calls).toEqual(["start", "stop"]);
 
   fireEvent.click(screen.getByRole("button", { name: "Record again" }));
   expect(calls).toEqual(["start", "stop", "start"]);
-  fireEvent.click(screen.getByRole("button", { name: "Done answering" }));
+  fireEvent.click(screen.getByRole("button", { name: "Done" }));
   await waitFor(() => expect(sent(socket, "answer.audio")).toHaveLength(2));
   const again = sent(socket, "answer.audio")[1];
   expect(again.data).toMatchObject({ mode: "replace", base_take: 1 });
@@ -889,11 +908,11 @@ it("reviews a spoken answer: record again, add more and confirm", async () => {
   );
   serve(socket, "state", { state: "listening", position: 1 });
   // A failed retake keeps the draft, and the microphone stays off.
-  expect(screen.getByText("I build APIs.")).toBeVisible();
+  expect(screen.getByLabelText("Your answer")).toHaveValue("I build APIs.");
   expect(calls).toEqual(["start", "stop", "start", "stop"]);
 
   fireEvent.click(screen.getByRole("button", { name: "Add more" }));
-  expect(screen.getByRole("timer")).toHaveTextContent("2:00 left");
+  expect(screen.getByRole("timer")).toHaveTextContent("2:00");
   await recordAndReview(
     socket,
     draftData({ take: 2, transcript: "I build APIs. In Go." }),
@@ -902,7 +921,7 @@ it("reviews a spoken answer: record again, add more and confirm", async () => {
     mode: "append",
     base_take: 1,
   });
-  fireEvent.click(screen.getByRole("button", { name: "Confirm answer" }));
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
   expect(sent(socket, "answer.confirm")).toEqual([
     expect.objectContaining({ data: { position: 1, take: 2 } }),
   ]);
@@ -917,11 +936,55 @@ it("offers record again and add more however late the take", async () => {
   expect(screen.getByRole("button", { name: "Add more" })).toBeEnabled();
 });
 
-it("keeps what was heard in view while the Candidate types instead", async () => {
-  await reviewing();
-  fireEvent.click(screen.getByRole("button", { name: "Type instead" }));
-  expect(screen.getByLabelText("Your answer")).toBeInTheDocument();
-  expect(screen.getByText("I build APIs.")).toBeInTheDocument();
+it("sends the transcript as the Candidate corrected it", async () => {
+  const { socket } = await reviewing();
+  type("I build payment APIs.");
+  // Speaking on builds on the correction, not on what was heard.
+  fireEvent.click(screen.getByRole("button", { name: "Add more" }));
+  await recordAndReview(
+    socket,
+    draftData({ take: 2, transcript: "I build payment APIs. In Go." }),
+  );
+  expect(sent(socket, "answer.audio")[1].data).toMatchObject({
+    mode: "append",
+    base_take: 1,
+    base_text: "I build payment APIs.",
+  });
+  expect(screen.getByLabelText("Your answer")).toHaveValue(
+    "I build payment APIs. In Go.",
+  );
+  type("I build payment APIs in Go.");
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  expect(sent(socket, "answer.confirm")).toEqual([
+    expect.objectContaining({
+      data: { position: 1, take: 2, text: "I build payment APIs in Go." },
+    }),
+  ]);
+});
+
+it("does not carry a correction into a new recording, and never sends an empty one", async () => {
+  const { socket } = await reviewing();
+  type("Something else");
+  fireEvent.click(screen.getByRole("button", { name: "Record again" }));
+  await recordAndReview(socket, draftData({ take: 2, transcript: "New." }));
+  expect(sent(socket, "answer.audio")[1].data).not.toHaveProperty("base_text");
+  expect(screen.getByLabelText("Your answer")).toHaveValue("New.");
+  type("  ");
+  expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+});
+
+it("stores the corrected text when the interview time is up", async () => {
+  const { socket } = await reviewing(deadlineSoon());
+  type("I build payment APIs.");
+  await waitFor(
+    () =>
+      expect(sent(socket, "answer.confirm")).toEqual([
+        expect.objectContaining({
+          data: { position: 1, take: 1, text: "I build payment APIs." },
+        }),
+      ]),
+    { timeout: 3000 },
+  );
 });
 
 it("confirms the draft by itself once the interview time is up", async () => {
@@ -976,10 +1039,10 @@ it("does not confirm the old draft while the new recording is being prepared", a
   const { socket } = await reviewing(deadlineSoon());
   fireEvent.click(screen.getByRole("button", { name: "Record again" }));
   const audio = holdAudioReading();
-  fireEvent.click(screen.getByRole("button", { name: "Done answering" }));
+  fireEvent.click(screen.getByRole("button", { name: "Done" }));
   await pass(1800);
   expect(sent(socket, "answer.confirm")).toHaveLength(0);
-  expect(screen.getByRole("button", { name: "Confirm answer" })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
 
   await act(async () => audio.release());
   await waitFor(() => expect(sent(socket, "answer.audio")).toHaveLength(2));
@@ -991,10 +1054,10 @@ it("says so and unlocks the draft when a recording cannot be read", async () => 
   await reviewing();
   fireEvent.click(screen.getByRole("button", { name: "Record again" }));
   const audio = holdAudioReading();
-  fireEvent.click(screen.getByRole("button", { name: "Done answering" }));
+  fireEvent.click(screen.getByRole("button", { name: "Done" }));
   await act(async () => audio.release(new Error("unreadable")));
   expect(await screen.findByRole("alert")).toBeVisible();
-  expect(screen.getByRole("button", { name: "Confirm answer" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
   audio.spy.mockRestore();
 });
 
@@ -1011,7 +1074,7 @@ it("keeps the draft locked while leaving and stores it if leaving fails after th
     await screen.findByRole("button", { name: "Leave and submit" }),
   );
   expect(
-    screen.getByRole("button", { name: "Confirm answer", hidden: true }),
+    screen.getByRole("button", { name: "Send", hidden: true }),
   ).toBeDisabled();
   await pass(1800);
   expect(sent(socket, "answer.confirm")).toHaveLength(0);
@@ -1030,7 +1093,7 @@ it("skips only after confirming, and drops the recording", async () => {
   await listening(socket);
   await waitFor(() => expect(calls).toEqual(["start"]));
 
-  fireEvent.click(screen.getByRole("button", { name: "I don't know" }));
+  ask("I don't know");
   const dialog = await screen.findByRole("dialog", {
     name: "Skip this question?",
   });
@@ -1038,11 +1101,9 @@ it("skips only after confirming, and drops the recording", async () => {
   expect(dialog).toHaveTextContent("What you recorded");
   fireEvent.click(screen.getByRole("button", { name: "Keep answering" }));
   expect(sent(socket, "answer.skip")).toHaveLength(0);
-  expect(
-    screen.getByRole("button", { name: "Done answering" }),
-  ).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole("button", { name: "I don't know" }));
+  ask("I don't know");
   fireEvent.click(await screen.findByRole("button", { name: "Skip question" }));
   await waitFor(() => expect(sent(socket, "answer.skip")).toHaveLength(1));
   expect(sent(socket, "answer.audio")).toHaveLength(0);
@@ -1055,7 +1116,7 @@ it("records nothing behind the skip dialog", async () => {
   mount();
   const socket = await connected();
   await listening(socket);
-  fireEvent.click(screen.getByRole("button", { name: "I don't know" }));
+  ask("I don't know");
   await screen.findByRole("dialog", { name: "Skip this question?" });
   // The microphone becomes ready while the dialog is open.
   fireEvent.click(
@@ -1169,24 +1230,28 @@ describe("thinking time and silence", { timeout: 20_000 }, () => {
       serve(socket, "pong", {});
     }
     expect(countdown()).toBe(held);
-    expect(screen.getByText("Timer paused. Take your time.")).toBeVisible();
-    click("I'm ready");
+    expect(
+      screen.getByText("Timer paused. Take your time."),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "I'm ready" })[0]);
     await wait(5_000);
     expect(countdown()).toMatch(/2:45/);
     // Done also works from a pause.
     click("Pause timer");
-    click("Done answering");
+    click("Done");
     await waitFor(() => expect(sent(socket, "answer.audio")).toHaveLength(1));
   });
 
   it("stays paused after the question is repeated", async () => {
     const { calls } = await recording();
     click("Pause timer");
-    click("Repeat question");
+    ask("Repeat question");
     click("Stop");
     await wait(1_000);
     expect(calls).toEqual(["start", "pause"]);
-    expect(screen.getByRole("button", { name: "I'm ready" })).toBeVisible();
+    expect(
+      screen.getAllByRole("button", { name: "I'm ready" })[0],
+    ).toBeVisible();
   });
 
   it("reminds once per microphone outage and removes the caption on recovery", async () => {
@@ -1243,7 +1308,7 @@ describe("thinking time and silence", { timeout: 20_000 }, () => {
     answerNudge(socket, 1);
     expect(screen.getByText(line)).toBeVisible();
     // The question stays; a line without speech never held the recording.
-    expect(screen.getByText("Question 1?")).toBeVisible();
+    expect(screen.getAllByText("Question 1?")[0]).toBeVisible();
     expect(calls).toEqual(["start"]);
 
     await wait(15_500);
@@ -1260,7 +1325,7 @@ describe("thinking time and silence", { timeout: 20_000 }, () => {
   it.each([
     ["the timer is paused", () => click("Pause timer")],
     ["the microphone is off", () => click("Mute microphone")],
-    ["the Candidate is typing", () => click("Type instead")],
+    ["the Candidate is typing", () => typeInstead()],
   ])("sends no nudge while %s", async (_, act_) => {
     const { socket } = await recording();
     act_();
@@ -1298,17 +1363,19 @@ describe("thinking time and silence", { timeout: 20_000 }, () => {
   it("stays paused after the skip dialog is closed", async () => {
     const { calls } = await recording();
     click("Pause timer");
-    click("I don't know");
+    ask("I don't know");
     await screen.findByRole("dialog", { name: "Skip this question?" });
     click("Keep answering");
     await wait(1_000);
     expect(calls).toEqual(["start", "pause"]);
-    expect(screen.getByRole("button", { name: "I'm ready" })).toBeVisible();
+    expect(
+      screen.getAllByRole("button", { name: "I'm ready" })[0],
+    ).toBeVisible();
   });
 
   it("sends no nudge while the skip dialog is open", async () => {
     const { socket } = await recording();
-    click("I don't know");
+    ask("I don't know");
     await screen.findByRole("dialog", { name: "Skip this question?" });
     await wait(40_000);
     expect(sent(socket, "nudge")).toHaveLength(0);
@@ -1354,7 +1421,7 @@ describe("thinking time and silence", { timeout: 20_000 }, () => {
   it("keeps recording when the browser refuses to play a repeat, and can ask again", async () => {
     const { socket, calls } = await recording();
     const repeat = () => {
-      click("Repeat question");
+      ask("Repeat question");
       serve(
         socket,
         "interviewer.repeat",
@@ -1392,7 +1459,7 @@ describe("thinking time and silence", { timeout: 20_000 }, () => {
   it.each([
     ["the Candidate paused", () => click("Pause timer")],
     ["the microphone was muted", () => click("Mute microphone")],
-    ["the Candidate started typing", () => click("Type instead")],
+    ["the Candidate started typing", () => typeInstead()],
     ["the interview time ran out", () => wait(5_000)],
   ])("drops a nudge that arrives after %s", async (name, act_) => {
     const { socket } = await recording(
@@ -1461,7 +1528,7 @@ it.each(["seated", "skip", "escape"])(
     expect(screen.queryByText("Preparing your interview room…")).toBeNull();
     if (mode === "seated") {
       act(() => scene.onSeated());
-      expect(transcript).not.toHaveAttribute("inert");
+      expect(screen.getByRole("toolbar")).toBeVisible();
       expect(FakeSocket.instances).toHaveLength(0);
       act(() => scene.finish());
     } else if (mode === "skip") fireEvent.click(skip);
@@ -1495,19 +1562,11 @@ it("localizes audio settings, self-view, and avatar fallback copy in Vietnamese"
   expect(
     screen.getByText("Chưa chọn người phỏng vấn ảo cho phòng này."),
   ).toBeVisible();
-  const selfView = screen.getByRole("complementary", {
-    name: "Camera của bạn",
-  });
-  expect(within(selfView).getByText("Camera đang tắt")).toBeVisible();
-  expect(within(selfView).getByText("Bạn")).toBeInTheDocument();
-
-  fireEvent.click(screen.getByRole("button", { name: "Cài đặt âm thanh" }));
+  // No picture and no reason for one: the room stays free of an empty frame.
+  expect(screen.queryByRole("complementary")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Thêm" }));
   expect(await screen.findByText("Đầu vào micro")).toBeVisible();
   expect(screen.getByText("Góc nhìn người phỏng vấn")).toBeVisible();
-  expect(
-    screen.getByRole("button", { name: "Đặt lại góc nhìn" }),
-  ).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Dừng micro" })).toBeDisabled();
 });
 
 it("offers a history link when the room link is invalid", () => {
@@ -1529,8 +1588,6 @@ it("offers a history link when the room link is invalid", () => {
 });
 
 describe("live caption", () => {
-  const note =
-    "From your browser's speech service. The text to confirm comes when you finish.";
   /** Records question 1 with the browser recognizer available. */
   async function recordingWithCaption() {
     FakeRecognition.instances = [];
@@ -1552,13 +1609,12 @@ describe("live caption", () => {
     expect(FakeRecognition.last()).toMatchObject({ lang: "en-US" });
     act(() => FakeRecognition.last()!.emit(["I build", false]));
     expect(screen.getByText("I build")).toBeVisible();
-    expect(screen.getByText(note)).toBeVisible();
 
     await recordAndReview(socket, draftData());
     await waitFor(() =>
       expect(screen.queryByText("I build")).not.toBeInTheDocument(),
     );
-    expect(screen.getByText("I build APIs.")).toBeVisible();
+    expect(screen.getByLabelText("Your answer")).toHaveValue("I build APIs.");
     // The caption never crosses the socket.
     expect(JSON.stringify(socket.sentMessages())).not.toContain('I build"');
   });
@@ -1578,7 +1634,7 @@ describe("live caption", () => {
   it("stops listening while the question is repeated", async () => {
     const { socket } = await recordingWithCaption();
     const recognition = FakeRecognition.last()!;
-    fireEvent.click(screen.getByRole("button", { name: "Repeat question" }));
+    ask("Repeat question");
     expect(sent(socket, "repeat")).toHaveLength(1);
     await waitFor(() => expect(recognition.stopped).toBe(1));
   });
@@ -1592,8 +1648,7 @@ describe("live caption", () => {
     await screen.findByRole("button", { name: "Mute microphone" });
     await listening(socket);
     await waitFor(() => expect(calls).toEqual(["start"]));
-    expect(screen.queryByText(note)).not.toBeInTheDocument();
-    expect(screen.queryByText("Live caption")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Live caption")).not.toBeInTheDocument();
   });
 });
 

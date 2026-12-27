@@ -1,23 +1,23 @@
 -- The answer draft of an interview (KAN-389): the transcribed answer to the open question that the
 -- Candidate has not confirmed yet.
 -- name: GetAnswerDraft :one
-SELECT position, kind, question, asked_at, transcript, audio_ms, take, low_confidence,
+SELECT position, kind, question, asked_at, transcript, heard, audio_ms, take, low_confidence,
        replace_count, append_count, client_thinking_ms, was_held
 FROM public.answer_drafts
 WHERE interview_id = @interview_id;
 
 -- name: UpsertAnswerDraft :exec
 INSERT INTO public.answer_drafts (
-    interview_id, position, kind, question, asked_at, transcript, audio_ms, take, low_confidence,
+    interview_id, position, kind, question, asked_at, transcript, heard, audio_ms, take, low_confidence,
     replace_count, append_count, client_thinking_ms, was_held
 )
 VALUES (
-    @interview_id, @position, @kind, @question, @asked_at, @transcript, @audio_ms, @take, @low_confidence,
+    @interview_id, @position, @kind, @question, @asked_at, @transcript, @heard, @audio_ms, @take, @low_confidence,
     @replace_count, @append_count, @client_thinking_ms, @was_held
 )
 ON CONFLICT (interview_id) DO UPDATE
 SET position = EXCLUDED.position, kind = EXCLUDED.kind, question = EXCLUDED.question, asked_at = EXCLUDED.asked_at,
-    transcript = EXCLUDED.transcript, audio_ms = EXCLUDED.audio_ms, take = EXCLUDED.take,
+    transcript = EXCLUDED.transcript, heard = EXCLUDED.heard, audio_ms = EXCLUDED.audio_ms, take = EXCLUDED.take,
     low_confidence = EXCLUDED.low_confidence,
     replace_count = EXCLUDED.replace_count, append_count = EXCLUDED.append_count,
     client_thinking_ms = EXCLUDED.client_thinking_ms, was_held = EXCLUDED.was_held,

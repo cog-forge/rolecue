@@ -46,7 +46,7 @@ test.describe("landing", () => {
     await page.goto("/");
     expect(frames).toEqual([]);
 
-    await scrollInto(page, "room", 0.2);
+    await scrollInto(page, "room", 0.3);
     await expect(page.getByText("The door opens.")).toHaveCSS("opacity", "1");
     const picture = () =>
       page.locator("#room canvas").evaluate((element) => {
@@ -90,7 +90,7 @@ test.describe("landing", () => {
     await page.goto("/");
     await scrollInto(page, "room", 0);
     await expect(
-      page.locator("#room").getByRole("img", { name: /from the candidate/ }),
+      page.locator("#room").getByRole("img", { name: /through the candidate/ }),
     ).toBeVisible();
     await expect(page.locator("#room canvas")).toBeHidden();
     expect(film).toBe(0);

@@ -832,7 +832,9 @@
       "question": "Câu hỏi {position}",
       "followUp": "Câu hỏi thêm",
       "noAnswer": "Chưa có câu trả lời nào được ghi lại.",
-      "skipped": "Ứng viên đã bỏ qua."
+      "skipped": "Ứng viên đã bỏ qua.",
+      "edited": "Ứng viên đã chỉnh sửa. Xem bản nghe được",
+      "hideHeard": "Ẩn bản nghe được"
     }
   },
   "dashboard": {

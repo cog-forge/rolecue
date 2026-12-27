@@ -87,7 +87,24 @@ from Adobe Mixamo; sources, trims and licensing are in `public/motions/CREDITS.m
   - Toned down for an interviewer: `explain_hand` 75 %, `lean_in` 60 % (torso and head only), the head
     of `greet` 30 % and of `thinking` 48 %.
 
-The full-body entrance runs in a separate player. See [Avatar Playground](avatar-playground.md).
+### In the interview room
+
+The clips above drive previews and rooms without 3D. In a 3D room the interviewer sits at the desk, and
+`body/seated-body.ts` owns the skeleton. Every frame it builds the whole pose from a few springs and an
+arm solver, so gestures start, end and cross without a jump:
+
+- **Speaking**: `body/speech-gestures.ts` plans gestures on sentences and small beats on stressed words,
+  from the word times of the turn. A gesture cue of the server wins over a planned one nearby.
+  `explain_hand`, `lean_in`, `greet` and `nod` have a seated version. Without word times the hands
+  still move, on their own rhythm.
+- **Listening**: leans in, nods when the Candidate pauses, and takes a short note now and then.
+- **Processing**: takes the pen and writes in the notebook.
+- Always: breath, small shifts of weight, eyes that jump and a head that follows. Reduced motion keeps
+  the pose and the eye contact, and drops the rest.
+
+`body/gestures.ts` describes a hand in metres and degrees relative to the desk, for an arm of average
+length. The solver scales it, so one gesture fits every rig, VRM 0 files included.
+`AvatarDirector.updateSeated` adds the face only.
 
 ### Rig check
 

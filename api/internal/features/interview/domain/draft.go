@@ -18,11 +18,13 @@ var ErrDraftOutOfDate = errors.New("the answer draft changed")
 // AnswerDraft is a transcribed spoken answer the Candidate has not confirmed yet (KAN-389). It is not an
 // answer: nothing scores it and it never counts towards progress.
 type AnswerDraft struct {
-	Position      int32
-	Kind          TurnKind
-	Question      string
-	AskedAt       time.Time
-	Transcript    string
+	Position   int32
+	Kind       TurnKind
+	Question   string
+	AskedAt    time.Time
+	Transcript string
+	// Heard is what speech-to-text heard, nil while the Transcript is exactly that.
+	Heard         *string
 	LowConfidence bool
 	// Audio is the length of the speech the draft was transcribed from, 0 when unknown.
 	Audio time.Duration
@@ -46,14 +48,31 @@ func (d AnswerDraft) Reviewed(seen AnswerDraft) bool {
 	return d.Position == seen.Position && d.Take == seen.Take && d.Kind == seen.Kind && d.Question == seen.Question
 }
 
+// Edit returns the draft with the text the Candidate made of it. What was heard stays next to it, also over
+// several edits, and an edit that ends where it began is none.
+func (d AnswerDraft) Edit(text string) AnswerDraft {
+	heard := d.Transcript
+	if d.Heard != nil {
+		heard = *d.Heard
+	}
+	d.Transcript, d.Heard = text, &heard
+	if text == heard {
+		d.Heard = nil
+	}
+	return d
+}
+
 // Take is one transcribed recording. Append adds it to the draft instead of replacing it, and Base is the
 // draft's Take it builds on, 0 without a draft: it makes a resent recording harmless.
 type Take struct {
-	Text             string
-	Audio            time.Duration
-	LowConfidence    bool
-	Append           bool
-	Base             int32
+	Text          string
+	Audio         time.Duration
+	LowConfidence bool
+	Append        bool
+	Base          int32
+	// BaseText is the text of the draft as the Candidate edited it, which an appended recording builds on. Empty
+	// means that they changed nothing.
+	BaseText         string
 	ClientThinkingMs *int32
 	WasHeld          bool
 }
@@ -85,7 +104,15 @@ func NextDraft(stored *AnswerDraft, question AskedQuestion, take Take) (AnswerDr
 		next.ClientThinkingMs = stored.ClientThinkingMs
 	}
 	if take.Append {
-		next.Transcript = stored.Transcript + " " + take.Text
+		base := *stored
+		if take.BaseText != "" {
+			base = stored.Edit(take.BaseText)
+		}
+		next.Transcript = base.Transcript + " " + take.Text
+		if base.Heard != nil {
+			heard := *base.Heard + " " + take.Text
+			next.Heard = &heard
+		}
 		next.Audio = stored.Audio + take.Audio
 		next.LowConfidence = stored.LowConfidence || take.LowConfidence
 		next.ReplaceCount = stored.ReplaceCount

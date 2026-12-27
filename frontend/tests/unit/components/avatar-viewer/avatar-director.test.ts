@@ -154,29 +154,25 @@ describe("AvatarDirector", () => {
     expect(vrm.expressionManager?.getValue("jawOpen")).toBe(0);
     director.dispose();
   });
-  it("nods during sustained seated listening while respecting reduced motion", () => {
+  it("leaves the skeleton of a seated interviewer alone and looks where it is told", () => {
     const vrm = model();
     const director = new AvatarDirector(vrm, () => 0.5, null);
     const head = vrm.humanoid.getNormalizedBoneNode("head")!;
-    const eye = new Vector3(1.71, 1.3, 4.48);
-    function peak(candidateSpeaking: boolean, reduced: boolean) {
-      let pitch = 0;
-      for (let i = 0; i < 300; i++) {
-        // The room player restores the sampled pose before each live update.
-        head.quaternion.identity();
-        director.updateSeated(
-          1 / 60,
-          { state: "listening", candidateSpeaking },
-          reduced,
-          eye,
-        );
-        pitch = Math.max(pitch, head.rotation.x);
-      }
-      return pitch;
-    }
-    expect(peak(false, false)).toBe(0);
-    expect(peak(true, false)).toBeCloseTo(0.045, 3);
-    expect(peak(true, true)).toBe(0);
+    head.rotation.set(0.1, 0.2, 0.3);
+    const look = new Vector3(1.71, 1.3, 4.48);
+    for (let i = 0; i < 300; i++)
+      director.updateSeated(
+        1 / 60,
+        {
+          state: "listening",
+          candidateSpeaking: true,
+          emotion: { happy: 0.4 },
+        },
+        false,
+        look,
+      );
+    expect(head.rotation.toArray().slice(0, 3)).toEqual([0.1, 0.2, 0.3]);
+    expect(vrm.expressionManager?.getValue("happy")).toBeCloseTo(0.4, 2);
     director.dispose();
   });
   it("keeps pose bounded across a simulated 30 minute interview and restores it on disposal", () => {

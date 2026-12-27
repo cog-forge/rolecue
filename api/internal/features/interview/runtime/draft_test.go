@@ -146,6 +146,32 @@ func TestRecordAgainAndAddMore(t *testing.T) {
 	})
 }
 
+func TestEditedDraftIsWhatIsStored(t *testing.T) {
+	_, c, transcriber, sessions := reviewing(t)
+	transcriber.SetText("I use cough car")
+	c.send(TypeAnswerAudio, "a1", recorded(1, "", 0))
+	c.draft("a1")
+	transcriber.SetText("with Go")
+	more := recorded(1, "append", 1)
+	more.BaseText = "I use Kafka"
+	c.send(TypeAnswerAudio, "a2", more)
+	if draft := c.draft("a2"); draft.Transcript != "I use Kafka with Go" {
+		t.Fatalf("draft = %+v", draft)
+	}
+	c.send(TypeAnswerConfirm, "c1", AnswerConfirm{Position: 1, Take: 2, Text: "  I use Kafka and Go.  "})
+	c.expectState(StateProcessing)
+	var accepted AnswerAccepted
+	c.expect(TypeAnswerAccepted, &accepted)
+	if accepted.Transcript == nil || *accepted.Transcript != "I use Kafka and Go." {
+		t.Fatalf("accepted = %+v", accepted)
+	}
+	sessions.set(func(f *fakeSessions) {
+		if len(f.answers) != 1 || f.answers[0] != "I use Kafka and Go." {
+			t.Errorf("stored = %q", f.answers)
+		}
+	})
+}
+
 func TestResentRecordingIsAppliedOnce(t *testing.T) {
 	_, c, transcriber, _ := reviewing(t)
 	transcriber.SetText("one")

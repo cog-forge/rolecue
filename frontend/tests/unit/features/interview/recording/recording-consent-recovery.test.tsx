@@ -166,7 +166,6 @@ describe("localized room media warnings (UXN-03)", () => {
           cameraView="conversation"
           onCameraViewChange={vi.fn()}
           sceneReady
-          onReset={vi.fn()}
         />
       </TooltipProvider>,
       { locale: "vi" },

@@ -35,7 +35,7 @@ func (q *Queries) DeleteStaleAnswerDrafts(ctx context.Context, updatedBefore pgt
 }
 
 const getAnswerDraft = `-- name: GetAnswerDraft :one
-SELECT position, kind, question, asked_at, transcript, audio_ms, take, low_confidence,
+SELECT position, kind, question, asked_at, transcript, heard, audio_ms, take, low_confidence,
        replace_count, append_count, client_thinking_ms, was_held
 FROM public.answer_drafts
 WHERE interview_id = $1
@@ -47,6 +47,7 @@ type GetAnswerDraftRow struct {
 	Question         string
 	AskedAt          pgtype.Timestamptz
 	Transcript       string
+	Heard            *string
 	AudioMs          int64
 	Take             int32
 	LowConfidence    bool
@@ -67,6 +68,7 @@ func (q *Queries) GetAnswerDraft(ctx context.Context, interviewID uuid.UUID) (Ge
 		&i.Question,
 		&i.AskedAt,
 		&i.Transcript,
+		&i.Heard,
 		&i.AudioMs,
 		&i.Take,
 		&i.LowConfidence,
@@ -80,16 +82,16 @@ func (q *Queries) GetAnswerDraft(ctx context.Context, interviewID uuid.UUID) (Ge
 
 const upsertAnswerDraft = `-- name: UpsertAnswerDraft :exec
 INSERT INTO public.answer_drafts (
-    interview_id, position, kind, question, asked_at, transcript, audio_ms, take, low_confidence,
+    interview_id, position, kind, question, asked_at, transcript, heard, audio_ms, take, low_confidence,
     replace_count, append_count, client_thinking_ms, was_held
 )
 VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9,
-    $10, $11, $12, $13
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+    $11, $12, $13, $14
 )
 ON CONFLICT (interview_id) DO UPDATE
 SET position = EXCLUDED.position, kind = EXCLUDED.kind, question = EXCLUDED.question, asked_at = EXCLUDED.asked_at,
-    transcript = EXCLUDED.transcript, audio_ms = EXCLUDED.audio_ms, take = EXCLUDED.take,
+    transcript = EXCLUDED.transcript, heard = EXCLUDED.heard, audio_ms = EXCLUDED.audio_ms, take = EXCLUDED.take,
     low_confidence = EXCLUDED.low_confidence,
     replace_count = EXCLUDED.replace_count, append_count = EXCLUDED.append_count,
     client_thinking_ms = EXCLUDED.client_thinking_ms, was_held = EXCLUDED.was_held,
@@ -103,6 +105,7 @@ type UpsertAnswerDraftParams struct {
 	Question         string
 	AskedAt          pgtype.Timestamptz
 	Transcript       string
+	Heard            *string
 	AudioMs          int64
 	Take             int32
 	LowConfidence    bool
@@ -120,6 +123,7 @@ func (q *Queries) UpsertAnswerDraft(ctx context.Context, arg UpsertAnswerDraftPa
 		arg.Question,
 		arg.AskedAt,
 		arg.Transcript,
+		arg.Heard,
 		arg.AudioMs,
 		arg.Take,
 		arg.LowConfidence,

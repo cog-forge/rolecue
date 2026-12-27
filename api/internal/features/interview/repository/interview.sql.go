@@ -593,8 +593,8 @@ func (q *Queries) InsertInterviewQuestion(ctx context.Context, arg InsertIntervi
 }
 
 const insertInterviewTurn = `-- name: InsertInterviewTurn :exec
-INSERT INTO public.conversation_turns (interview_id, position, kind, question, answer, skipped, asked_at, answered_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, statement_timestamp())
+INSERT INTO public.conversation_turns (interview_id, position, kind, question, answer, heard, skipped, asked_at, answered_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, statement_timestamp())
 `
 
 type InsertInterviewTurnParams struct {
@@ -603,6 +603,7 @@ type InsertInterviewTurnParams struct {
 	Kind        string
 	Question    string
 	Answer      *string
+	Heard       *string
 	Skipped     bool
 	AskedAt     pgtype.Timestamptz
 }
@@ -617,6 +618,7 @@ func (q *Queries) InsertInterviewTurn(ctx context.Context, arg InsertInterviewTu
 		arg.Kind,
 		arg.Question,
 		arg.Answer,
+		arg.Heard,
 		arg.Skipped,
 		arg.AskedAt,
 	)
