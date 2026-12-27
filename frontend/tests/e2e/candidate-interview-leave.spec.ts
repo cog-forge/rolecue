@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { cors } from "./fixtures/avatar-api";
+import { answerInWriting } from "./fixtures/room-actions";
 import { mockLiveServer } from "./fixtures/live-interview";
 import { mockRoomPreview, roomId } from "./fixtures/room-preview-api";
 
@@ -83,9 +84,7 @@ test("Leave asks first, then submits at once and opens the report of a left inte
 
   await page.goto(room);
   await expect(page.getByText("Question 1 of 3")).toBeVisible();
-  await page.getByRole("button", { name: "Type instead" }).click();
-  await page.getByLabel("Your answer").fill("I designed a rate limiter.");
-  await page.getByRole("button", { name: "Send answer" }).click();
+  await answerInWriting(page, "I designed a rate limiter.");
   await expect(page.getByText("Question 2 of 3")).toBeVisible();
 
   // The confirmation explains what leaving does; keeping on changes nothing.

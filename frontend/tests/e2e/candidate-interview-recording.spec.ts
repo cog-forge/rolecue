@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { cors } from "./fixtures/avatar-api";
+import { answerInWriting } from "./fixtures/room-actions";
 import { mockLiveServer } from "./fixtures/live-interview";
 import { mockRoomPreview, roomId } from "./fixtures/room-preview-api";
 import { webmSummary } from "./fixtures/webm-summary";
@@ -108,9 +109,7 @@ async function mockRecording(page: Page, { failPuts = 0 } = {}) {
 }
 
 async function answer(page: Page, text: string) {
-  await page.getByRole("button", { name: "Type instead" }).click();
-  await page.getByLabel("Your answer").fill(text);
-  await page.getByRole("button", { name: "Send answer" }).click();
+  await answerInWriting(page, text);
 }
 
 function bufferedSlices(page: Page) {
