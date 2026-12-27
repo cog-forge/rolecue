@@ -445,8 +445,6 @@
   },
   "usage": {
     "title": "Mức sử dụng",
-    "from": "Từ",
-    "today": "đến hôm nay",
     "sessions": "Buổi luyện tập",
     "questions": "Câu đã trả lời",
     "spoken": "Thời gian nói",
@@ -461,7 +459,8 @@
       "daily_ai_actions": "Lượt dùng AI hôm nay",
       "active_job_postings": "Tin đang mở",
       "reusable_question_bank": "Ngân hàng câu hỏi"
-    }
+    },
+    "period": "Khoảng thời gian"
   },
   "steps": {
     "done": "(đã xong)",
@@ -471,5 +470,20 @@
   "filters": {
     "clear": "Xóa bộ lọc",
     "remove": "Bỏ lọc: {name}"
+  },
+  "dateRange": {
+    "presets": "Khoảng thời gian thường dùng",
+    "preset": {
+      "7d": "7 ngày qua",
+      "30d": "30 ngày qua",
+      "90d": "90 ngày qua",
+      "month": "Tháng này",
+      "all": "Toàn bộ thời gian"
+    },
+    "between": "{from} – {to}",
+    "since": "Từ {from}",
+    "until": "Đến {to}",
+    "pickStart": "Hoặc chọn ngày đầu và ngày cuối",
+    "pickEnd": "Từ {from}. Chọn tiếp ngày cuối"
   }
 }

@@ -445,8 +445,6 @@
   },
   "usage": {
     "title": "Usage",
-    "from": "From",
-    "today": "to today",
     "sessions": "Practice sessions",
     "questions": "Questions answered",
     "spoken": "Speaking time",
@@ -461,7 +459,8 @@
       "daily_ai_actions": "AI actions today",
       "active_job_postings": "Active postings",
       "reusable_question_bank": "Question Bank"
-    }
+    },
+    "period": "Period"
   },
   "steps": {
     "done": "(done)",
@@ -471,5 +470,20 @@
   "filters": {
     "clear": "Clear filters",
     "remove": "Remove filter: {name}"
+  },
+  "dateRange": {
+    "presets": "Common periods",
+    "preset": {
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "90d": "Last 90 days",
+      "month": "This month",
+      "all": "All time"
+    },
+    "between": "{from} – {to}",
+    "since": "Since {from}",
+    "until": "Until {to}",
+    "pickStart": "Or pick a first and a last day",
+    "pickEnd": "From {from}. Now pick the last day"
   }
 }
