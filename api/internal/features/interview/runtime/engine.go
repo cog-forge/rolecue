@@ -790,7 +790,7 @@ func (c *conn) answerChunk(ctx context.Context, id string, chunk AnswerAudio) bo
 		}
 		c.buffer = &answerBuffer{
 			id: id, position: chunk.Position, mediaType: mediaType,
-			appends: chunk.Mode == ModeAppend, base: chunk.BaseTake,
+			appends: chunk.Mode == ModeAppend, base: chunk.BaseTake, baseText: chunk.BaseText,
 			clientThinkingMs: chunk.ClientThinkingMs, wasHeld: chunk.WasHeld,
 		}
 	}
@@ -805,7 +805,7 @@ func (c *conn) answerChunk(ctx context.Context, id string, chunk AnswerAudio) bo
 	}
 	spoken := recording{
 		audio:   Audio{Data: c.buffer.data, MimeType: c.buffer.mediaType},
-		appends: c.buffer.appends, base: c.buffer.base,
+		appends: c.buffer.appends, base: c.buffer.base, baseText: c.buffer.baseText,
 		clientThinkingMs: c.buffer.clientThinkingMs, wasHeld: c.buffer.wasHeld,
 	}
 	c.buffer = nil
@@ -817,6 +817,7 @@ type recording struct {
 	audio            Audio
 	appends          bool
 	base             int32
+	baseText         string
 	clientThinkingMs *int32
 	wasHeld          bool
 }
@@ -875,6 +876,9 @@ func (c *conn) confirm(ctx context.Context, id string, asked AnswerConfirm) bool
 	work, cancel := context.WithTimeout(context.WithoutCancel(ctx), c.engine.turnTimeout())
 	defer cancel()
 	draft := *c.draft
+	if text := strings.TrimSpace(asked.Text); text != "" {
+		draft = draft.Edit(text)
+	}
 	if c.inReverse() {
 		return c.reverseAnswer(work, id, draft.Position, draft.Transcript)
 	}
@@ -1001,7 +1005,7 @@ func (c *conn) draftAnswer(ctx context.Context, id string, spoken recording) boo
 		return false
 	}
 	draft, err := c.engine.sessions.SaveDraft(ctx, c.p.CandidateID, c.p.Role, c.p.SessionID, *c.current, domain.Take{
-		Text: transcript.Text, Audio: transcript.Duration, Append: spoken.appends, Base: spoken.base,
+		Text: transcript.Text, Audio: transcript.Duration, Append: spoken.appends, Base: spoken.base, BaseText: spoken.baseText,
 		LowConfidence:    stt.BelowConfidence(transcript.Confidence, c.engine.sttConfidenceThreshold),
 		ClientThinkingMs: spoken.clientThinkingMs, WasHeld: spoken.wasHeld,
 	})
