@@ -82,7 +82,7 @@ export function MarketplaceShell({
           />
           <Link
             href="/avatar-studio"
-            className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm text-muted-foreground max-sm:hidden outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             {t("studio")}
             <ArrowUpRight aria-hidden className="size-4" />
