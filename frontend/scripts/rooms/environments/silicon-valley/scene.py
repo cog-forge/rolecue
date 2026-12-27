@@ -5,7 +5,22 @@ from math import cos, sin, tau
 
 import bpy
 import builder
-from builder import anchor, box, column, empty, lamp, material, mesh, source, tube
+from builder import (
+    SEAT,
+    anchor,
+    box,
+    column,
+    cushion,
+    empty,
+    lamp,
+    material,
+    mesh,
+    panorama,
+    picture,
+    pipe,
+    source,
+    tube,
+)
 from mathutils import Vector
 
 
@@ -36,11 +51,11 @@ def veneer():
 random.seed(729)
 oak = desk = veneer()
 bronze = material("Brushed alloy", "bfc7cd", 0.32, 0.79)
-trim = material("Powder graphite", "252d36", 0.38, 0.28)
-wall = material("Baltic felt", "20405a", 0.91, fabric=0.36)
-plaster = material("Porcelain", "efede8", 0.63)
-carpet = material("Heather", "99a9b3", 0.94, fabric=0.5)
-hide = material("Ocean", "203853", 0.55, leather=True)
+trim = material("Powder graphite", "47525d", 0.42, 0.25)
+wall = material("Baltic felt", "5b8db3", 0.93, fabric=0.36)
+plaster = material("Porcelain", "f7f5f0", 0.7)
+carpet = material("Heather", "a9b6bf", 0.95, fabric=0.5)
+hide = material("Ocean", "2c5f92", 0.5, leather=True)
 black = material("Ink", "121a20", 0.45)
 pages = material("Paper", "ede9dc", 0.84)
 silver = material("Satin alloy", "acb2bc", 0.32, 0.7)
@@ -57,17 +72,31 @@ leaves = [
     for i, c in enumerate(["235142", "48814e", "89ad51", "144138"])
 ]
 stem = material("Stem", "64472e", 0.82)
+painting = material("Painting", "ffffff", 0.8)
+painting_nodes = painting.node_tree
+image = painting_nodes.nodes.new("ShaderNodeTexImage")
+image.image = bpy.data.images.load(str(source / "painting.webp"))
+painting_nodes.links.new(
+    image.outputs[0], painting_nodes.nodes.get("Principled BSDF").inputs["Base Color"]
+)
 
 # A wraparound facade, with a small setback for the solar fins.
-box(trim, 1.12, -0.054, 2.34, 6.04, 0.08, 7.08)
-for i in range(10):
-    box(oak, 1.12, -0.01, -0.75 + i * 0.702, 6.04, 0.02, 0.701)
-box(carpet, 0.59, 0.005, 4.34, 3.8, 0.01, 2.67)
-box(plaster, 1, 3.05, 2.5, 6.8, 0.1, 7.6)
-box(plaster, 4.16, 1.5, 3.35, 0.08, 3, 5.22)
-box(plaster, 0, 1.5, -1.1, 8, 3, 0.08)
-box(light, 0.3, 2.99, -0.1, 2, 0.01, 0.05)
-box(city, -6, 0.84, 11.5, 32, 12.8, 0.025, angle=0.7854)
+box(trim, 1.12, -0.054, 1.6, 6.04, 0.08, 8.6)
+builder.weight = 0.6
+for i in range(12):
+    box(oak, 1.12, -0.01, -2.35 + i * 0.702, 6.04, 0.02, 0.701)
+builder.weight = 1
+box(carpet, 0.75, 0.005, 4.34, 4.1, 0.01, 2.9, 0.004)
+builder.weight = 0.4
+box(plaster, 1, 3.05, 1.7, 6.8, 0.1, 9.2)
+box(plaster, 4.16, 1.5, 1.6, 0.08, 3, 8.7)
+box(plaster, 1, 1.5, -2.72, 6.8, 3, 0.08)
+box(plaster, -1.94, 1.5, -0.95, 0.08, 3, 3.6)
+builder.weight = 1
+for x in (-0.05, 1.6):
+    column(light, x, 2.992, -0.55, 0.06, 0.006, n=24)
+# Mirrored, so that the palms and not the building stand behind the desk.
+panorama(city, (0.6, 3.2), 17, 176, 32, 0.5)
 for x in [-1.89, -0.64, 0.61, 1.86, 3.11, 4.12]:
     box(trim, x, 1.5, 5.89, 0.043, 3, 0.11, 0.003)
     box(bronze, x, 1.5, 5.83, 0.013, 3, 0.01)
@@ -176,16 +205,6 @@ for cx, cz, r, h in ((0.72, 4.48, 0.77, 2.48), (1.99, 2.44, 0.46, 2.61)):
         if i % 16 == 0:
             column(trim, cx + r * cos(a), h, cz + r * sin(a), 0.003, 3 - h, n=6)
 
-# Vestibule behind the glass door with a coved light, painted relief and low bench.
-box(wall, 0, 1.5, -1.042, 3.82, 2.98, 0.03)
-for i in range(38):
-    x = -1.75 + i * 0.093
-    h = 1.34 + 0.22 * sin(4 * x) + 0.1 * cos(8 * x)
-    box(oak, x, h / 2, -0.976, 0.072, h, 0.08, 0.006)
-    box(light, x, h, -0.976, 0.068, 0.008, 0.07, 0.003)
-box(trim, 0, 0.214, -0.783, 2.85, 0.421, 0.385, 0.034)
-box(wall, 0, 0.457, -0.777, 2.92, 0.096, 0.449, 0.04)
-box(light, 0, 2.77, -0.94, 3.38, 0.041, 0.071, 0.013)
 # Door and adjacent glazed brainstorming bay.
 anchor("Spawn")
 anchor("Seat")
@@ -194,76 +213,28 @@ anchor("ArmRight")
 anchor("Candidate")
 anchor("Focus")
 
-box(plaster, -1.21, 1.5, 0.81, 1.43, 3, 0.102)
+builder.weight = 0.8
+for x, w in [(-1.21, 1.43), (2.27, 3.71)]:
+    box(plaster, x, 1.5, 0.81, w, 3, 0.102)
+    for z in (0.75, 0.87):
+        box(trim, x, 0.05, z, w, 0.1, 0.02, 0.003)
 box(plaster, -0.055, 2.62, 0.81, 0.888, 0.76, 0.102)
-box(trim, 2.25, 1.5, 0.81, 3.73, 3, 0.08)
-box(plaster, 2.25, 1.5, 0.86, 3.68, 2.86, 0.025)
-box(glass, 2.25, 1.5, 0.91, 3.66, 2.88, 0.012)
-for x in (0.46, 1.68, 2.9, 4.10):
-    box(trim, x, 1.5, 0.91, 0.028, 3, 0.07)
-for i in range(8):
-    box(oak, -1.78 + i * 0.093, 1.5, 0.89, 0.036, 2.99, 0.062, 0.005)
-
-
-# Inlaid, extruded wayfinding on the corridor and the interview side of the door.
-def sign_text(label, location, size, mat, reverse=False):
-    data = bpy.data.curves.new(label, "FONT")
-    data.body = label
-    data.align_x = "CENTER"
-    data.align_y = "CENTER"
-    data.size = size
-    data.extrude = 0.001 if size > 0.06 else 0
-    data.resolution_u = 4
-    data.materials.append(mat)
-    obj = bpy.data.objects.new(label, data)
-    builder.scene.collection.objects.link(obj)
-    obj.location = builder.xyz(location)
-    obj.rotation_euler = (math.pi / 2, 0, math.pi if reverse else 0)
-    with bpy.context.temp_override(
-        object=obj, active_object=obj, selected_editable_objects=[obj]
-    ):
-        bpy.ops.object.convert(target="MESH")
-    # Keep the BVH in world coordinates.
-    obj.data.transform(obj.matrix_world)
-    obj.location = (0, 0, 0)
-    obj.rotation_euler = (0, 0, 0)
-
-
-for flip in (False, True):
-    depth = 0.867 if not flip else 0.753
-    sign_text("04", (-0.861, 1.586, depth), 0.236, wall, flip)
-    sign_text("FOCUS ROOM", (-0.861, 1.449, depth), 0.044, trim, flip)
-    box(teal, -0.861, 1.386, depth, 0.293, 0.009, 0.004)
-sign_text("DESIGN   /   LAB", (-0.65, 1.831, -1.017), 0.117, plaster)
-box(trim, 0.63, 1.35, 0.94, 0.211, 0.294, 0.035, 0.013)
-box(black, 0.63, 1.35, 0.961, 0.187, 0.268, 0.009, 0.003)
-box(glow, 0.63, 1.443, 0.967, 0.142, 0.009, 0.002)
-sign_text("RESERVED", (0.63, 1.396, 0.969), 0.025, glow)
-sign_text("10:00", (0.63, 1.33, 0.969), 0.044, plaster)
-sign_text("INTERVIEW", (0.63, 1.26, 0.969), 0.019, plaster)
-# Diagram etched in the writable wall, with connected tracks and sticky notes.
-for i, labels in enumerate(
-    [
-        ("PLAN", "Scope", "Goals", "Risks"),
-        ("DESIGN", "Flow", "Wire", "Visual"),
-        ("BUILD", "API", "Web", "Data"),
-        ("TEST", "Unit", "E2E", "Load"),
-        ("SHIP", "Beta", "Pilot", "Live"),
-        ("LEARN", "Usage", "Survey", "Review"),
-    ]
-):
-    x = 0.997 + i * 0.49
-    sign_text(labels[0], (x, 1.97, 0.941), 0.048, wall)
-    box(trim, x, 1.89, 0.937, 0.437, 0.004, 0.002)
-    for j, label in enumerate(labels[1:]):
-        h = 1.744 - 0.211 * j + 0.018 * cos(i + j)
-        m = (wall, teal, accent)[(i + j) % 3]
-        box(m, x, h, 0.937, 0.216, 0.146, 0.004, 0.001)
-        sign_text(label, (x, h, 0.941), 0.036, plaster)
-        box(orange, x - 0.076, h + 0.062, 0.941, 0.024, 0.005, 0.002)
-box(bronze, 2.1, 0.924, 0.992, 2.51, 0.024, 0.123, 0.004)
-for j, m in enumerate((trim, accent, orange)):
-    tube(m, (1.3 + j * 0.18, 0.95, 1.01), (1.445 + j * 0.18, 0.95, 1.01), 0.012)
+builder.weight = 1
+# The outside of the wall, where the Candidate starts: oak fins, a painting and a low bench.
+for i in range(13):
+    box(oak, -0.62 - i * 0.05, 1.5, 0.738, 0.032, 2.98, 0.03, 0.004)
+box(teal, -0.92, 1.62, 0.7, 0.05, 0.34, 0.03, 0.008)
+column(light, -0.92, 1.5, 0.668, 0.018, 0.24)
+builder.weight = 1.6
+picture(painting, (1.73, 1.2, 0.735), (-1.05, 0, 0), (0, 0.7, 0))
+builder.weight = 1
+for y in (1.193, 1.907):
+    box(oak, 1.205, y, 0.74, 1.078, 0.014, 0.036, 0.002)
+for x in (0.673, 1.737):
+    box(oak, x, 1.55, 0.74, 0.014, 0.728, 0.036, 0.002)
+cushion(hide, (1.25, 0.42, 0.5), (1.1, 0.09, 0.36))
+for x in (0.8, 1.7):
+    box(oak, x, 0.19, 0.5, 0.03, 0.38, 0.3, 0.004)
 for x in [-0.519, 0.413]:
     box(trim, x, 1.12, 0.81, 0.054, 2.24, 0.15)
     box(bronze, x, 1.12, 0.887, 0.014, 2.24, 0.01)
@@ -292,8 +263,9 @@ for sign in (-1, 1):
     box(trim, -0.081, 0, sign * 0.078, 0.14, 0.009, 0.002, 0.0008)
 builder.parent = None
 # Swivel chair.
-builder.parent = anchor("Chair")
-x, z = -0.342, 4.483
+anchor("Chair")
+builder.weight = 1.9
+x, z = SEAT, 4.483
 column(trim, x, 0.055, z, 0.053, 0.36)
 for i in range(5):
     a = i * tau / 5
@@ -303,7 +275,7 @@ for i in range(5):
 box(hide, x + 0.045, 0.413, z, 0.49, 0.12, 0.532, 0.047)
 
 # Thin, curved lumbar shell with a woven insert and perimeter bead.
-mesh_felt = material("Graphite weave", "32404a", 0.88, fabric=0.63)
+mesh_felt = material("Cloud weave", "aebbc4", 0.88, fabric=0.63)
 
 
 # A flexible mesh sling tensioned between rounded rails.
@@ -328,13 +300,15 @@ for row in range(32):
             mesh_felt,
             [sling(a, v), sling(a, w), sling(b, w), sling(b, v)],
             [(0, 1, 2, 3)],
+            smooth=True,
         )
-    for side in (-1, 1):
-        tube(trim, sling(side, v), sling(side, w), 0.015, n=12)
-        tube(bronze, sling(side * 0.95, v), sling(side * 0.95, w), 0.002, n=6)
-for v in (0, 1):
-    for i in range(24):
-        tube(trim, sling(i / 12 - 1, v), sling((i + 1) / 12 - 1, v), 0.017, n=12)
+for side in (-1, 1):
+    pipe(bronze, [sling(side * 0.95, row / 32) for row in range(33)], 0.002, n=6)
+rail = [sling(1, row / 32) for row in range(33)]
+rail += [sling(1 - i / 12, 1) for i in range(1, 24)]
+rail += [sling(-1, 1 - row / 32) for row in range(33)]
+rail += [sling(i / 12 - 1, 0) for i in range(1, 24)]
+pipe(trim, rail, 0.016, closed=True)
 box(trim, x - 0.294, 0.77, z, 0.054, 0.585, 0.083, 0.022, tilt=0.15)
 for side in (-1, 1):
     tube(trim, (x - 0.267, 0.646, z), sling(side, 0.326) - Vector((0.038, 0, 0)), 0.018)
@@ -345,7 +319,17 @@ for sign in (-1, 1):
     box(bronze, x + 0.055, 0.562, z + sign * 0.272, 0.047, 0.238, 0.028, 0.009)
     box(hide, x + 0.1, 0.674, z + sign * 0.285, 0.348, 0.054, 0.09, 0.021)
     box(bronze, x + 0.1, 0.646, z + sign * 0.285, 0.316, 0.006, 0.081, 0.002)
-builder.parent = None
+# The Candidate's chair, seen on the way in.
+cx = 1.83
+builder.weight = 0.9
+cushion(hide, (cx, 0.43, z), (0.52, 0.1, 0.54))
+cushion(
+    hide, (cx + 0.25, 0.7, z), (0.08, 0.44, 0.54), curve=-0.05, tilt=-0.14, around=(cx + 0.22, 0.5)
+)
+for a in (-1, 1):
+    for b in (-1, 1):
+        tube(oak, (cx + 0.2 * a, 0.39, z + 0.2 * b), (cx + 0.245 * a, 0, z + 0.24 * b), 0.017, 0.012)
+builder.weight = 1
 anchor("DeskFocus")
 anchor("Window")
 
@@ -357,14 +341,20 @@ for side in (-1, 1):
     box(silver, 0.662, 0.57, d, 0.117, 0.286, 0.081, 0.011)
     box(plaster, 0.662, 0.706, d, 0.69, 0.042, 0.107, 0.014)
 box(trim, 0.69, 0.688, z, 0.151, 0.078, 1.75, 0.014)
+builder.weight = 1.6
 box(desk, 0.666, 0.746, z, 0.917, 0.044, 2.117, 0.018)
 box(plaster, 0.666, 0.722, z, 0.881, 0.008, 2.09, 0.004)
 box(hide, 0.47, 0.772, z, 0.37, 0.008, 0.72, 0.003)
-box(hide, 0.493, 0.780, z, 0.207, 0.006, 0.309, 0.002, angle=0.04)
-box(pages, 0.494, 0.7915, z, 0.204, 0.017, 0.303, 0.003, angle=0.04)
-box(accent, 0.492, 0.803, z, 0.21, 0.006, 0.31, 0.002, angle=0.04)
-tube(black, (0.412, 0.783, z + 0.228), (0.544, 0.783, z + 0.251), 0.007)
-tube(bronze, (0.544, 0.783, z + 0.251), (0.568, 0.783, z + 0.255), 0.007, 0.001)
+# An open notebook on the interviewer's right. The pen that writes in it moves, so the browser draws it.
+page = z + 0.2
+box(accent, 0.405, 0.7785, page, 0.225, 0.005, 0.315, 0.002)
+for side in (-1, 1):
+    box(pages, 0.405, 0.784, page + side * 0.076, 0.212, 0.008, 0.148, 0.003)
+    for i in range(11 if side < 0 else 6):
+        short = 0.016 * (i % 3)
+        at = page + side * 0.074 - short / 2
+        box(trim, 0.49 - i * 0.0165, 0.7883, at, 0.0012, 0.0003, 0.112 - short)
+box(bronze, 0.405, 0.7885, page, 0.212, 0.0005, 0.003)
 # Desk accessories. Keep all parts of the laptop in the same local frame.
 thread = material("Stitch", "6192ae", 0.8)
 for i in range(55):
@@ -373,12 +363,6 @@ for i in range(55):
 for i in range(27):
     for edge in [-0.349, 0.349]:
         box(thread, 0.307 + i * 0.0126, 0.777, z + edge, 0.007, 0.0006, 0.0012)
-for i in range(4):
-    box(stem, 0.5963, 0.786 + i * 0.0027, z + 0.004, 0.0008, 0.0005, 0.293, angle=0.04)
-box(hide, 0.5, 0.808, z - 0.094, 0.214, 0.004, 0.024, 0.001, angle=0.04)
-box(bronze, 0.54, 0.812, z - 0.092, 0.016, 0.004, 0.025, 0.001, angle=0.04)
-tube(bronze, (0.41, 0.782, z + 0.228), (0.423, 0.782, z + 0.23), 0.008)
-tube(bronze, (0.408, 0.791, z + 0.228), (0.456, 0.791, z + 0.236), 0.002)
 angle = 0.39
 
 
@@ -387,7 +371,7 @@ def laptop(mat, a, h, b, w, height, d, bevel=0, tilt=0):
         mat,
         0.451 + a * cos(angle) - b * sin(angle),
         h,
-        z + 0.556 + a * sin(angle) + b * cos(angle),
+        z + 0.665 + a * sin(angle) + b * cos(angle),
         w,
         height,
         d,
@@ -436,6 +420,7 @@ laptop(trim, 0.150, 0.974, 0, 0.002, 0.004, 0.005, 0, -0.30)
 
 # Glazed espresso cup with hollow rim, handle, crema and cork saucer.
 cx, cz = 0.464, z - 0.511
+builder.weight = 2.2
 column(oak, cx, 0.769, cz, 0.077, 0.009, n=56)
 
 ceramic = material("Celadon", "257989", 0.19)
@@ -486,8 +471,8 @@ def arc(a):
     return cx, 0.823 + 0.029 * sin(a), cz - 0.05 - 0.039 * cos(a)
 
 
-for i in range(24):
-    tube(ceramic, arc(-1.8 + i * 0.15), arc(-1.8 + (i + 1) * 0.15), 0.007, n=10)
+pipe(ceramic, [arc(-1.8 + i * 0.15) for i in range(25)], 0.007, n=10)
+builder.weight = 0.5
 # Split leaf planting at the bright corner. Individual bent blades have rib veins.
 x, z = -1.114, 5.56
 column(plaster, x, 0.009, z, 0.177, 0.461, 0.221, 64)
@@ -530,17 +515,23 @@ for i in range(26):
         old = strip
 builder.parent = None
 uv_scales = {oak: 1, city: 1, hide: 4, carpet: 4, wall: 5, mesh_felt: 8}
-builder.finish_geometry(uv_scales, backdrop=city, world_pivots=(olive,))
-contact_surface = builder.bake_contacts((city, light), uv_scales)
-contact_surface(carpet, 0.59, 0.0106, 4.34, 3.8, 2.67, 68, 50, 0.54)
-contact_surface(desk, 0.666, 0.7685, 4.483, 0.886, 2.084, 39, 91, 0.15)
-contact_surface(hide, 0.47, 0.7765, 4.483, 0.363, 0.71, 24, 57, 0.065)
+builder.finish_geometry(uv_scales, world_pivots=(olive,))
+builder.somebody()
 
-contact_surface(oak, -1.60, 0.7045, 2.89, 0.492, 2.14, 18, 72, 0.15)
+# Midday in a courtyard: a higher, whiter sun than in the Executive room.
+builder.sky("cfe4fb", 1.1)
+builder.sun((-0.5, -0.72, -0.6), 6.5, "fff1dc")
+lamp("Window", (1.1, 1.5, 5.8), (0.9, 0.9, 2.5), (5.9, 2.8), 230, "eef5ff")
+lamp("Corner", (-1.86, 1.5, 5.6), (0, 1, 4.2), (0.5, 2.8), 14, "eef5ff")
+for x, z in ((0.72, 4.48), (1.99, 2.44)):
+    lamp("Ring", (x, 2.44, z), (x, 0, z), (1.2, 1.2), 26, "fff1dc")
+for x in (-0.05, 1.6):
+    lamp("Corridor", (x, 2.97, -0.55), (x, 0, -0.3), (0.3, 0.3), 36, "fff1dc")
 
-
-def preview():
-    lamp("Courtyard", (1.6, 2.61, 5.78), (-0.6, 0.65, 4.26), 295, 1.6, (1, 0.93, 0.81))
-    lamp("Sky", (-1.7, 2, 5.4), (0.2, 0.6, 4.2), 90, 1.3, (0.76, 0.89, 1))
-    lamp("Bounce", (2.4, 2.42, 3.1), (-0.32, 1.15, 4.48), 145, 2, (0.84, 0.9, 1))
-    lamp("Entry", (0.83, 2.65, 2), (0.1, 1, 0.86), 72, 1.4, (1, 0.89, 0.71))
+PROBE = (SEAT + 0.14, 1.25, 4.483)
+VIEWS = {
+    "candidate": ((1.79, 1.294, 4.483), (-0.088, 0.965, 4.483), 36),
+    "outside": ((0.02, 1.6, -1.25), (0.0, 1.35, 0.81), 50),
+    "inside": ((-0.05, 1.6, 0.95), (0.1, 1.15, 4.4), 50),
+    "aside": ((1.7, 1.55, 2.5), (-0.1, 1.05, 4.48), 42),
+}
