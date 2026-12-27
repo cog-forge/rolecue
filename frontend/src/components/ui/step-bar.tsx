@@ -87,7 +87,9 @@ export function StepBar({
                 className={cn(
                   "mt-2 flex min-w-0 items-center gap-1.5 text-sm",
                   words[step.state],
-                  wide && "sr-only @4xl:not-sr-only @4xl:mt-2 @4xl:flex",
+                  wide
+                    ? "sr-only @4xl:not-sr-only @4xl:mt-2 @4xl:flex"
+                    : "sr-only @md:not-sr-only @md:mt-2 @md:flex",
                 )}
               >
                 {step.state === "done" ? (
@@ -134,10 +136,13 @@ export function StepBar({
           );
         })}
       </ol>
-      {wide && position >= 0 && (
+      {position >= 0 && (
         <p
           aria-hidden
-          className="flex items-baseline gap-2 text-sm @4xl:hidden"
+          className={cn(
+            "flex items-baseline gap-2 text-sm",
+            wide ? "@4xl:hidden" : "@md:hidden",
+          )}
         >
           <span className="text-muted-foreground tabular-nums">
             {position + 1}/{steps.length}

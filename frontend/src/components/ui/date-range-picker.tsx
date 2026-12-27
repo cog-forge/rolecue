@@ -137,7 +137,7 @@ export function DateRangePicker({
               </button>
             ))}
         </div>
-        <div className="space-y-2">
+        <div className="flex flex-col items-center gap-2">
           <Calendar
             mode="range"
             autoFocus
