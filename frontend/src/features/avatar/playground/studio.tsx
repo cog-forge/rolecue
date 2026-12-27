@@ -1,13 +1,8 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { VRM } from "@pixiv/three-vrm";
 import { useReducedMotion } from "motion/react";
 import { Button } from "@/components/ui/button";
-import {
-  loadEntrance,
-  phases,
-  seatedAt,
-} from "@/components/avatar-viewer/motions/entrance";
 import { INTERVIEW_REST } from "@/components/avatar-viewer/motions/presets";
 import { AvatarDirector } from "@/components/avatar-viewer/avatar-director";
 import {
@@ -57,19 +52,6 @@ export default function Studio({
   const initial = compare ? { ...baseline, zoom: 1.8 } : baseline;
   const [settings, setSettings] = useState([initial, initial]);
   const [release, setRelease] = useState(false);
-  const [body, setBody] = useState(false);
-  const clock = useRef(0);
-  const [seconds, setSeconds] = useState(0);
-  const entrance = useQuery({
-    queryKey: ["playground", "entrance"],
-    queryFn: ({ signal }) => loadEntrance(signal),
-    enabled: body,
-    staleTime: Infinity,
-  });
-  function seek(t: number) {
-    clock.current = t;
-    setSeconds(t);
-  }
   const [name, setName] = useState<MotionName>("idle");
   const [run, replay] = useState(0);
   const reduced = useReducedMotion();
@@ -144,31 +126,8 @@ export default function Studio({
     });
   });
   const clips = motions.data;
-  const entranceClip = entrance.data;
-  const preview = useMemo(
-    () =>
-      body && entranceClip ? { clip: entranceClip, time: clock } : undefined,
-    [body, entranceClip],
-  );
   useEffect(() => {
-    if (!a || !b || !body || !playing || !entranceClip) return;
-    const duration = entranceClip.duration;
-    let last = performance.now(),
-      frame = 0;
-    function advance(now: number) {
-      const t = clock.current + Math.min(0.12, (now - last) / 1000);
-      const previous = clock.current;
-      last = now;
-      clock.current = t >= duration ? seatedAt + (t - duration) : t;
-      if (Math.floor(t * 10) !== Math.floor(previous * 10))
-        setSeconds(clock.current);
-      frame = requestAnimationFrame(advance);
-    }
-    frame = requestAnimationFrame(advance);
-    return () => cancelAnimationFrame(frame);
-  }, [a, b, body, playing, entranceClip]);
-  useEffect(() => {
-    if (body || !a || !b || !clips) return;
+    if (!a || !b || !clips) return;
     // Match blink timing and advance both mixers from the same frame and mouth sample.
     const directors = [a, b].map((model) => {
       // Restart the same random sequence for paired blink and gaze targets.
@@ -204,7 +163,7 @@ export default function Studio({
       cancelAnimationFrame(frame);
       directors.forEach((d) => d.dispose());
     };
-  }, [a, b, clips, name, run, body]);
+  }, [a, b, clips, name, run]);
   function change(index: number, key: keyof Settings, value: number) {
     setSettings((prev) =>
       prev.map((s, i) => (i === index ? { ...s, [key]: value } : s)),
@@ -213,26 +172,13 @@ export default function Studio({
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <Button
-          aria-pressed={body}
-          variant={body ? "default" : "outline"}
-          onClick={() => {
-            audio.current?.pause();
-            setBody(true);
-            setAnimate(true);
-            seek(0);
-          }}
-        >
-          Toàn thân
-        </Button>
         {MOTION_NAMES.map((clip) => (
           <Button
             key={clip}
-            variant={!body && name === clip ? "default" : "outline"}
-            aria-pressed={!body && name === clip}
+            variant={name === clip ? "default" : "outline"}
+            aria-pressed={name === clip}
             onClick={() => {
               setRelease(false);
-              setBody(false);
               setName(clip);
               setAnimate(true);
               replay(run + 1);
@@ -241,7 +187,7 @@ export default function Studio({
             {clip}
           </Button>
         ))}
-        {!body && name === "thinking" && (
+        {name === "thinking" && (
           <Button
             variant="outline"
             onClick={() => {
@@ -256,13 +202,11 @@ export default function Studio({
           variant="outline"
           onClick={() => {
             audio.current?.pause();
-            setBody(false);
             setName("idle");
             setAnimate(false);
             setSettings((prev) =>
               prev.map((s) => ({
                 ...s,
-                happy: 0,
                 brow: 0,
                 cheek: 0,
                 ...INTERVIEW_REST,
@@ -285,48 +229,7 @@ export default function Studio({
           Đặt lại
         </Button>
       </div>
-      {body ? (
-        entrance.isError ? (
-          <p role="alert">
-            Lỗi tải chuyển động{" "}
-            <Button onClick={() => void entrance.refetch()}>Thử lại</Button>
-          </p>
-        ) : !entranceClip ? (
-          <p role="status">Đang tải chuyển động…</p>
-        ) : (
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              {phases.map(([frame, label]) => (
-                <Button
-                  key={frame}
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setAnimate(false);
-                    seek(frame / 30);
-                  }}
-                >
-                  {label}
-                </Button>
-              ))}
-              <span className="font-mono text-sm">{seconds.toFixed(2)} s</span>
-            </div>
-            <input
-              className="w-full"
-              type="range"
-              aria-label="Thời gian toàn thân"
-              min={0}
-              max={entranceClip.duration}
-              step={1 / 30}
-              value={seconds}
-              onChange={(e) => {
-                setAnimate(false);
-                seek(e.target.valueAsNumber);
-              }}
-            />
-          </div>
-        )
-      ) : motions.isError ? (
+      {motions.isError ? (
         <p role="alert">
           Lỗi tải clip{" "}
           <Button onClick={() => void motions.refetch()}>Thử lại</Button>
@@ -342,17 +245,13 @@ export default function Studio({
         {ids.map((id, i) => (
           <div key={i} className="min-w-0 space-y-3">
             <Stage
-              preview={preview}
               key={id}
               id={id}
               userId={userId}
               settings={settings[i]}
               onModel={i ? setB : setA}
             />
-            <fieldset
-              disabled={body}
-              className="grid gap-x-6 gap-y-2 lg:grid-cols-2"
-            >
+            <fieldset className="grid gap-x-6 gap-y-2 lg:grid-cols-2">
               <legend className="sr-only">{i ? "B" : "A"}</legend>
               {controls.map(([key, label, min, max]) => (
                 <label key={key} className="text-sm">
@@ -375,10 +274,7 @@ export default function Studio({
           </div>
         ))}
       </div>
-      <div
-        hidden={body}
-        className="flex flex-wrap items-center gap-4 border-t pt-3 text-sm"
-      >
+      <div className="flex flex-wrap items-center gap-4 border-t pt-3 text-sm">
         <strong>Lip-sync</strong>
         <audio
           ref={audio}
@@ -407,7 +303,7 @@ export default function Studio({
           </a>
         </span>
       </div>
-      <p hidden={body} className="text-xs text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Khi nói, director ưu tiên khẩu hình. Thinking dùng biểu cảm riêng. Phát
         audio tạm thay tư thế nghe và suy nghĩ. FPS và thời gian khung hình là
         trung bình khi cả hai khung cùng chạy.
