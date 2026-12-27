@@ -262,6 +262,16 @@ export function CoinPrice({
     </span>
   );
 }
+/** The price of an avatar where people compare several: the figure first, in the colour of money. */
+export function PriceTag({ amount }: { amount: number }) {
+  const fmt = useFormatters();
+  return (
+    <span className="inline-flex items-center gap-2 rounded-full bg-tone-sun-soft py-1.5 pr-4 pl-3 font-heading text-lg leading-tight font-extrabold text-tone-sun tabular-nums">
+      <Coins aria-hidden className="size-5" />
+      {fmt.coins(amount)}
+    </span>
+  );
+}
 const statusIconMap: Record<ListingStatus, typeof CheckCircle2> = {
   active: CheckCircle2,
   pending: Clock,
