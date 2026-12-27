@@ -1,97 +1,53 @@
 import { MathUtils } from "three";
-import { seatedAt } from "../motions/entrance";
 
-export const duration = 16;
-export const seatedTime = 15.1;
-export const helloTime = 9.85;
-export const welcomeTime = duration + 0.25;
+const smooth = MathUtils.smoothstep;
+
+/** Seconds. The Candidate walks in, and from `seatedTime` on they only settle. */
+export const duration = 8.4;
+export const seatedTime = 7.5;
+/** The interviewer looks up from the notebook when the door opens. */
+export const noticedTime = 2.05;
 export const storyboard = [
-  [1.4, "Mặt bàn"],
-  [3.2, "Mở cửa"],
-  [6.4, "Bước vào"],
-  [10.1, "Chào hỏi"],
-  [12.3, "Kéo ghế"],
-  [13.3, "Hạ người"],
-  [16, "Đối diện"],
+  [0.4, "Trước cửa"],
+  [1.45, "Tay nắm"],
+  [2.5, "Mở cửa"],
+  [3.7, "Bước vào"],
+  [5.2, "Đến bàn"],
+  [6.6, "Ngồi xuống"],
+  [duration, "Đối diện"],
 ] as const;
 
-// Keep the latch and the gait at their captured speed. Recover the lead-in
-// gradually through the wave and sit, with unit slope at both endpoints.
-export function motionTime(time: number) {
-  const lead = 1.55;
-  // Play the actual descent at native speed to avoid a sudden camera drop.
-  const wave = 0.72;
-  return (
-    Math.max(0, time - lead) +
-    wave * MathUtils.smoothstep(time, 9.6, 12.5) +
-    (seatedAt + lead - seatedTime - wave) *
-      MathUtils.smoothstep(time, 13.7, seatedTime)
-  );
-}
+/** The leaf swings into the room, away from the Candidate, and a closer pulls it shut behind them. */
+export const doorAngle = (time: number) =>
+  -1.5 * smooth(time, 1.55, 2.75) * (1 - smooth(time, 4.1, 5.7));
+export const leverAngle = (time: number) =>
+  0.52 * smooth(time, 1.22, 1.5) * (1 - smooth(time, 1.9, 2.2));
 
-export function chairOffset(motion: number) {
-  return 0.085 * (1 - MathUtils.smoothstep(motion, 11.15, 11.95));
-}
+/** How far the left hand has gone to the handle, 0 to 1. */
+export const reachAt = (time: number) =>
+  smooth(time, 0.55, 1.2) * (1 - smooth(time, 2.0, 2.55));
 
 export type Sound =
-  | "lever"
-  | "swing"
-  | "shut"
-  | "left"
-  | "right"
-  | "fabric"
-  | "chair"
-  | "paper"
-  | "pen"
-  | "hello"
-  | "welcome";
+  "lever" | "swing" | "shut" | "step" | "carpet" | "chair" | "fabric" | "paper";
 type Cue = readonly [number, Sound];
-// Foot contacts in the 30 Hz take, including the planted feet during the turn.
-const contacts: Cue[] = [
-  [13, "left"],
-  [40, "right"],
-  [52, "left"],
-  [70, "right"],
-  [87, "left"],
-  [104, "right"],
-  [121, "left"],
-  [138, "right"],
-  [155, "left"],
-  [174, "right"],
-  [201, "left"],
-  [233, "left"],
-  [236, "right"],
-];
-const motionCues: Cue[] = [
-  [0.48, "lever"],
-  [0.64, "swing"],
-  [3.7, "swing"],
-  [5.91, "shut"],
-  ...contacts.map(([f, s]): Cue => [f / 30, s]),
-  [6.93, "fabric"],
-  [10.7, "fabric"],
-  [11.15, "chair"],
-  [12.45, "fabric"],
-  [13.2, "paper"],
-];
-const speech: Cue[] = [
-  [helloTime, "hello"],
-  [welcomeTime, "welcome"],
-];
-const notes: Cue[] = [
-  [7.1, "paper"],
-  [7.97, "paper"],
-  [8.8, "pen"],
-  [10.8, "pen"],
-  [12.98, "paper"],
+const cues: Cue[] = [
+  [0.12, "step"],
+  [0.68, "step"],
+  [1.24, "lever"],
+  [1.6, "swing"],
+  [2.45, "step"],
+  [2.98, "step"],
+  [3.48, "carpet"],
+  [3.97, "carpet"],
+  [4.4, "swing"],
+  [4.47, "carpet"],
+  [4.99, "carpet"],
+  [5.62, "shut"],
+  [5.6, "carpet"],
+  [6.25, "fabric"],
+  [6.72, "chair"],
+  [7.35, "paper"],
 ];
 
-export function cuesBetween(before: number, now: number, writing = false) {
-  const crossed = (list: Cue[], a: number, b: number) =>
-    list.filter(([t]) => a < t && t <= b).map(([, s]) => s);
-  if (writing) return crossed(notes, before, now);
-  return [
-    ...crossed(motionCues, motionTime(before), motionTime(now)),
-    ...crossed(speech, before, now),
-  ];
-}
+export const cuesBetween = (before: number, now: number) =>
+  cues.filter(([at]) => before < at && at <= now).map(([, sound]) => sound);
