@@ -9,7 +9,7 @@ import { SoundToggle } from "./sound-toggle";
 import { useScrollFilm } from "./use-scroll-film";
 import { Wave } from "./wave";
 
-/** The start of a real session, from the candidate's chair: the door opens and the interviewer walks in. */
+/** The start of a real session, through the candidate's eyes: open the door, walk in, sit down. */
 export function DoorSection() {
   const t = useTranslations("public.landing.door");
   const voice = useRef<HTMLAudioElement>(null);

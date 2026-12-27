@@ -22,14 +22,14 @@ const PLAY_FOR = 0.84;
 export const filmProgress = (progress: number) =>
   clamp((progress - PLAY_FROM) / PLAY_FOR, 0, 1);
 
-/** The share of the scene at which each line appears: the desk, the door, the walk, the greeting, the seat. */
-const CAPTIONS_AT = [0.02, 0.106, 0.211, 0.577, 0.845];
+/** The share of the scene at which each line appears: the corridor, the door, the walk, the greeting, the seat. */
+const CAPTIONS_AT = [0.02, 0.2, 0.32, 0.43, 0.76];
 
 export const captionAt = (played: number) =>
   CAPTIONS_AT.findLastIndex((from) => played >= from);
 
 /** The share of the scene at which the interviewer says hello. */
-export const HELLO_AT = 0.585;
+export const HELLO_AT = 0.44;
 
 /**
  * A few frames spread over the whole scene first, then the ones between them, so the scene can be scrolled through
