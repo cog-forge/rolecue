@@ -112,9 +112,9 @@ export function StartPanel({
   useEffect(() => {
     if (!newRoom || !canRenderEnvironments()) return;
     void import("@/components/avatar-viewer/preload-room")
-      .then(({ preloadRoom }) => preloadRoom(cache, newRoom.pack))
+      .then(({ preloadRoom }) => preloadRoom(newRoom.pack))
       .catch(() => {});
-  }, [cache, newRoom]);
+  }, [newRoom]);
   const ids = useId();
   const [addingCoins, setAddingCoins] = useState(false);
   const [differentSession, setDifferentSession] =
