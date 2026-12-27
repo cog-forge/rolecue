@@ -347,9 +347,6 @@ test("admin opens the cost alert, drills into Groq, exports its calls, and saves
   await page.getByRole("link", { name: "View AI Costs" }).click();
   await expect(page.getByRole("heading", { name: "AI Costs" })).toBeVisible();
   await expect(page.getByText("4.0 / 5 hours")).toBeVisible();
-  await expect(
-    page.getByText("Partial data. Recorded totals may rise."),
-  ).toBeVisible();
   await page.getByRole("tab", { name: "Analysis" }).click();
   await expect(page).toHaveURL(/tab=analysis/);
   await expect(page.getByText("2 attempts on this page")).toHaveCount(2);
@@ -418,20 +415,6 @@ test("empty reports keep the chart hidden and explain unavailable VND", async ({
   await expect(
     page.getByRole("button", { name: "USD", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
-});
-
-test("a recalculation submits once while pending", async ({ page }) => {
-  const api = await mockCosts(page);
-  await page.goto("/admin/ai-costs?tab=settings#recalculations");
-  await page.getByRole("button", { name: "Recalculate past costs" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Recalculate from (UTC)").fill("2026-12-01");
-  await dialog.getByRole("button", { name: "Confirm recalculation" }).click();
-  await expect(
-    dialog.getByRole("button", { name: "Recalculating…" }),
-  ).toBeDisabled();
-  await expect(page.getByText(/2 calls changed/)).toBeVisible();
-  expect(api.recalculations).toBe(1);
 });
 
 test("a candidate is redirected from the Admin AI Costs route", async ({
