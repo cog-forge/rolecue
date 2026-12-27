@@ -18343,11 +18343,18 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "listing": {
+                    "$ref": "#/definitions/domain.AvatarListing"
+                },
                 "name": {
                     "type": "string"
                 },
                 "personality": {
                     "type": "string"
+                },
+                "purchased": {
+                    "description": "Purchased and Listing say why an avatar can or cannot be sold. They are set only in the list of the inventory.",
+                    "type": "boolean"
                 },
                 "source": {
                     "description": "Source is \"converted\" or \"uploaded\"; VRM is set only for uploaded models.",
@@ -18370,6 +18377,9 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "listing": {
+                    "$ref": "#/definitions/domain.AvatarListing"
+                },
                 "model_access": {
                     "$ref": "#/definitions/domain.ModelAccess"
                 },
@@ -18378,6 +18388,10 @@ const docTemplate = `{
                 },
                 "personality": {
                     "type": "string"
+                },
+                "purchased": {
+                    "description": "Purchased and Listing say why an avatar can or cannot be sold. They are set only in the list of the inventory.",
+                    "type": "boolean"
                 },
                 "source": {
                     "description": "Source is \"converted\" or \"uploaded\"; VRM is set only for uploaded models.",
@@ -18388,6 +18402,25 @@ const docTemplate = `{
                 },
                 "vrm": {
                     "$ref": "#/definitions/domain.VRMMeta"
+                }
+            }
+        },
+        "domain.AvatarListing": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "draft",
+                        "pending",
+                        "active",
+                        "rejected",
+                        "delisted",
+                        "suspended"
+                    ]
                 }
             }
         },
