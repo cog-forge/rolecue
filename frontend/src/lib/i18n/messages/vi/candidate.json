@@ -1011,9 +1011,9 @@
     },
     "steps": {
       "ariaLabel": "Tiến trình hồ sơ vị trí",
-      "input": "Thêm JD",
-      "review": "Xem lại vị trí",
-      "confirmed": "Đã xác nhận"
+      "input": "Thêm mô tả công việc",
+      "review": "Xem lại yêu cầu",
+      "confirmed": "Sẵn sàng luyện tập"
     },
     "library": {
       "heading": "Hồ sơ vị trí",
@@ -1064,19 +1064,17 @@
     },
     "entry": {
       "back": "Hồ sơ vị trí",
-      "heading": "Đưa vị trí vào phòng phỏng vấn.",
+      "heading": "Thêm mô tả công việc",
       "sourceLabel": "Nguồn mô tả công việc",
       "textTab": "Dán văn bản",
       "pdfTab": "Tải lên PDF",
       "textLabel": "Nội dung mô tả công việc",
       "placeholder": "Dán vị trí, trách nhiệm, yêu cầu, công nghệ và bối cảnh lĩnh vực vào đây.",
-      "help": "100–20.000 ký tự sau khi làm sạch khoảng trắng.",
       "counter": "{count} / 20.000",
       "draftLink": "Mở bản nháp đã lưu",
-      "submit": "Phân tích vị trí",
+      "submit": "Tìm yêu cầu",
       "selectPdfHint": "Hãy chọn một tệp PDF ở trên để phân tích.",
       "cancel": "Hủy",
-      "private": "Hồ sơ vị trí của bạn được giữ riêng tư.",
       "phase": {
         "upload": {
           "action": "Đang tải PDF lên…",
@@ -1087,13 +1085,14 @@
           "status": "Đang đọc PDF của bạn và lưu bản gốc."
         },
         "analysis": {
-          "action": "Đang phân tích vị trí…",
-          "status": "Đang lưu hồ sơ vị trí và trích xuất các yêu cầu kỹ thuật."
+          "action": "Đang tìm yêu cầu…",
+          "status": "Đang đọc mô tả công việc và tìm các yêu cầu kỹ thuật."
         }
       },
       "next": {
         "title": "Điều gì xảy ra tiếp theo"
-      }
+      },
+      "tooShort": "Cần thêm {count} ký tự"
     },
     "upload": {
       "dropHere": "Thả tệp PDF của bạn vào đây",
@@ -2143,7 +2142,7 @@
     "selectTopic": "Xem chủ đề: {title}",
     "notEvaluated": "Chưa được đánh giá",
     "score": "{score}/100",
-    "average": "Trung bình {score}/100",
+    "average": "Điểm trung bình {score}/100",
     "evidence": "{count}/{total} câu hỏi",
     "provisional": "Điểm tạm",
     "belowThreshold": "Điểm trước khi làm tròn vẫn dưới {threshold}. Chưa đạt yêu cầu.",

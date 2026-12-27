@@ -8,13 +8,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import {
-  ArrowRight,
-  FileText,
-  LoaderCircle,
-  LockKeyhole,
-  Upload,
-} from "lucide-react";
+import { ArrowRight, FileText, LoaderCircle, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SlidingTabs } from "@/components/ui/sliding-tabs";
 import { Textarea } from "@/components/ui/textarea";
@@ -32,6 +26,7 @@ import {
 import { normalizeRoleText } from "../lib/role-text";
 import {
   createEntrySchema,
+  ENTRY_MIN,
   type EntryValues,
 } from "../schemas/role-entry-schema";
 import type { RoleProfile } from "../schemas/role-profile-schema";
@@ -82,6 +77,7 @@ export function RoleProfileEntry({
     defaultValues: { rawText: "" },
   });
   const rawText = useWatch({ control: form.control, name: "rawText" });
+  const length = [...normalizeRoleText(rawText ?? "")].length;
   const mutation = useMutation({
     mutationFn: async (values: EntryValues | File) => {
       const controller = new AbortController();
@@ -236,23 +232,24 @@ export function RoleProfileEntry({
                     <Textarea
                       id="role-text"
                       {...form.register("rawText")}
-                      rows={8}
+                      rows={14}
                       aria-invalid={Boolean(form.formState.errors.rawText)}
                       aria-describedby="role-text-help role-text-error"
                       placeholder={t("entry.placeholder")}
-                      className="mt-2 min-h-52 resize-y rounded-2xl bg-muted/30 px-4 py-3 leading-relaxed"
+                      className="mt-2 min-h-80 resize-y rounded-2xl bg-muted/30 px-4 py-3 leading-relaxed"
                     />
                     <div
                       id="role-text-help"
                       className="mt-3 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground"
                     >
-                      <span>{t("entry.help")}</span>
+                      {/* The limit speaks up only while the text is too short; the counter shows the other end. */}
+                      <span>
+                        {length > 0 &&
+                          length < ENTRY_MIN &&
+                          t("entry.tooShort", { count: ENTRY_MIN - length })}
+                      </span>
                       <span className="tabular-nums">
-                        {t("entry.counter", {
-                          count: fmt.number(
-                            [...normalizeRoleText(rawText ?? "")].length,
-                          ),
-                        })}
+                        {t("entry.counter", { count: fmt.number(length) })}
                       </span>
                     </div>
                     <p
@@ -310,10 +307,6 @@ export function RoleProfileEntry({
             </ErrorState>
           )}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="flex items-center gap-2 text-xs text-muted-foreground">
-              <LockKeyhole className="size-3.5 shrink-0" aria-hidden="true" />
-              {t("entry.private")}
-            </p>
             <div className="flex flex-wrap items-center gap-2 sm:ms-auto">
               {busy && mode === "pdf" && (
                 <Button

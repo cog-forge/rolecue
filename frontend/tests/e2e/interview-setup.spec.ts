@@ -467,7 +467,7 @@ test("practice: a speech service that is down is explained and does not block St
     timeout: 10_000,
   });
   await expect(
-    page.getByRole("button", { name: "Test again again" }),
+    page.getByRole("button", { name: "Test again" }),
   ).toBeEnabled();
   await expect(
     page.getByRole("button", { name: "Start interview" }),
