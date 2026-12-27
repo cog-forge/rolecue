@@ -118,10 +118,6 @@
     "dashboard": "Go to the dashboard",
     "list": "Your interviews",
     "pagination": "Interview history pagination",
-    "reportType": {
-      "practice": "Practice interview",
-      "recruitment": "Recruitment interview"
-    },
     "status": {
       "in_progress": "In progress",
       "pending": "Evaluating",
@@ -133,21 +129,17 @@
     "scoreValue": "{score} / 100",
     "scoreWithheld": "No overall score",
     "summary": "{total, plural, one {# interview} other {# interviews}}",
-    "columns": {
-      "interview": "Interview",
-      "started": "Started",
-      "status": "Status",
-      "score": "Score",
-      "next": "Next step",
-      "open": "Open report"
-    },
     "openReport": "Open the report of {title}",
     "endReason": {
       "left": "You left early",
       "abandoned": "Ended after inactivity",
       "timed_out": "Time ran out",
       "stopped_early": "Ended early"
-    }
+    },
+    "period": "Period",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "emptyPeriod": "No interviews in this period."
   },
   "interviewHub": {
     "title": "Interviews",

@@ -23,6 +23,8 @@ export const dateStyles = {
   monthYear: { month: "long", year: "numeric", timeZone: "UTC" },
   // An instant in the viewer's time zone, without naming the zone.
   localDateTime: { dateStyle: "medium", timeStyle: "short" },
+  // The time of day alone, under a heading that names the day.
+  localTime: { timeStyle: "short" },
   // The same day in the viewer's time zone.
   dayMonthYear: { day: "numeric", month: "short", year: "numeric" },
   // A moment such as an interview deadline: viewer's time zone, named to avoid misreading.

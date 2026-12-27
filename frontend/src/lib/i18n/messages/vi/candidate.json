@@ -118,10 +118,6 @@
     "dashboard": "Về trang tổng quan",
     "list": "Các buổi phỏng vấn của bạn",
     "pagination": "Phân trang lịch sử phỏng vấn",
-    "reportType": {
-      "practice": "Phỏng vấn luyện tập",
-      "recruitment": "Phỏng vấn tuyển dụng"
-    },
     "status": {
       "in_progress": "Đang diễn ra",
       "pending": "Đang đánh giá",
@@ -133,21 +129,17 @@
     "scoreValue": "{score} / 100",
     "scoreWithheld": "Chưa có điểm tổng",
     "summary": "{total} phiên phỏng vấn",
-    "columns": {
-      "interview": "Phỏng vấn",
-      "started": "Bắt đầu",
-      "status": "Trạng thái",
-      "score": "Điểm",
-      "next": "Bước tiếp theo",
-      "open": "Mở báo cáo"
-    },
     "openReport": "Mở báo cáo của {title}",
     "endReason": {
       "left": "Bạn đã rời sớm",
       "abandoned": "Kết thúc do không hoạt động",
       "timed_out": "Hết giờ",
       "stopped_early": "Kết thúc sớm"
-    }
+    },
+    "period": "Khoảng thời gian",
+    "today": "Hôm nay",
+    "yesterday": "Hôm qua",
+    "emptyPeriod": "Không có buổi phỏng vấn nào trong khoảng thời gian này."
   },
   "interviewHub": {
     "title": "Phỏng vấn",

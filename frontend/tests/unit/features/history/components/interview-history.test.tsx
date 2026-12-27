@@ -86,14 +86,14 @@ describe("InterviewHistory", () => {
     expect(
       screen.getByRole("heading", { name: "Lịch sử phỏng vấn" }),
     ).toBeInTheDocument();
-    const table = await screen.findByRole("table", {
+    const table = await screen.findByRole("group", {
       name: "Các buổi phỏng vấn của bạn",
     });
     expect(table).toHaveTextContent("Practice role 1");
-    expect(table).toHaveTextContent("Đã hoàn thành");
     expect(table).toHaveTextContent("72,00 / 100");
+    expect(within(table).getByText("Luyện tập")).toBeInTheDocument();
     expect(
-      within(table).getByRole("columnheader", { name: "Bước tiếp theo" }),
+      within(table).getByRole("heading", { name: "tháng 10 năm 2026" }),
     ).toBeInTheDocument();
   });
   it("shows a loading state, then each interview with its status and score", async () => {
@@ -115,19 +115,14 @@ describe("InterviewHistory", () => {
       /loading your interview history/i,
     );
 
-    const table = await screen.findByRole("table", { name: "Your interviews" });
-    const rows = within(table).getAllByRole("row").slice(1);
+    const table = await screen.findByRole("group", { name: "Your interviews" });
+    const rows = within(table).getAllByRole("listitem");
     expect(rows).toHaveLength(4);
     // Two decimals (KAN-335), and a withheld overall says so instead of "no score yet".
     expect(rows[2]).toHaveTextContent("62.50 / 100");
     expect(rows[3]).toHaveTextContent("No overall score");
-    expect(rows[0]).toHaveTextContent("Completed");
     expect(rows[0]).toHaveTextContent("72.00 / 100");
     expect(rows[1]).toHaveTextContent("In progress");
-    expect(rows[1]).toHaveTextContent("No score yet");
-    expect(
-      screen.getByRole("link", { name: "Practice role 1" }),
-    ).toHaveAttribute("href", `/reports/${practice(1).id}`);
     expect(
       screen.getByRole("link", { name: "Open the report of Practice role 1" }),
     ).toHaveAttribute("href", `/reports/${practice(1).id}`);
@@ -160,7 +155,7 @@ describe("InterviewHistory", () => {
     mocks.search = new URLSearchParams("type=practice&page=3");
     mocks.get.mockResolvedValue(envelope([practice(1)], 45, 3));
     renderHistory();
-    await screen.findByRole("table");
+    await screen.findByRole("group", { name: "Your interviews" });
     fireEvent.click(screen.getByRole("radio", { name: "Recruitment" }));
     expect(mocks.push).toHaveBeenLastCalledWith(
       null,
@@ -184,12 +179,14 @@ describe("InterviewHistory", () => {
     );
     renderHistory();
     expect(
-      await screen.findByRole("link", { name: "Backend Engineer, Hanoi" }),
+      await screen.findByRole("link", { name: /Backend Engineer, Hanoi/ }),
     ).toHaveAttribute("href", `/reports/${practice(1).id}`);
     expect(
       screen.getByRole("link", { name: "View application" }),
     ).toHaveAttribute("href", `/applications/${APPLICATION}`);
-    expect(screen.getByText("Recruitment interview")).toBeInTheDocument();
+    expect(
+      screen.getByText("Recruitment", { selector: "[data-slot=badge]" }),
+    ).toBeInTheDocument();
     // practice(1) carries score 72: a recruitment score must not reach the screen.
     expect(screen.queryByText("72.00 / 100")).not.toBeInTheDocument();
     expect(screen.queryByText("No score yet")).not.toBeInTheDocument();
@@ -211,6 +208,39 @@ describe("InterviewHistory", () => {
     const notes = await screen.findAllByTestId("history-end-reason");
     expect(notes).toHaveLength(1);
     expect(notes[0]).toHaveTextContent("Time ran out");
+  });
+
+  it("names a role once when it was practised several times in a row", async () => {
+    const again = { role_profile_title: "Go Engineer" };
+    mocks.get.mockResolvedValue(
+      envelope([practice(1, again), practice(2, again), practice(3)]),
+    );
+    renderHistory();
+    const titles = await screen.findAllByText("Go Engineer");
+    expect(titles).toHaveLength(2);
+    expect(titles[0]).not.toHaveClass("sr-only");
+    expect(titles[1]).toHaveClass("sr-only");
+    expect(screen.getByText("Practice role 3")).not.toHaveClass("sr-only");
+  });
+
+  it("asks the API for the period in the URL", async () => {
+    mocks.search = new URLSearchParams("from=2026-10-01&to=2026-10-31");
+    mocks.get.mockResolvedValue(envelope([]));
+    renderHistory();
+    expect(
+      await screen.findByRole("heading", {
+        name: "No interviews in this period.",
+      }),
+    ).toBeInTheDocument();
+    expect(mocks.get).toHaveBeenCalledWith("/interviews", {
+      params: {
+        started_from: new Date(2026, 9, 1).toISOString(),
+        started_to: new Date(2026, 10, 1).toISOString(),
+        page: 1,
+        page_size: 20,
+      },
+      signal: expect.any(AbortSignal),
+    });
   });
 
   it("pages through the history, keeping the type filter, and can jump to a page", async () => {
@@ -288,7 +318,7 @@ describe("InterviewHistory", () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(
-      await screen.findByRole("link", { name: "Practice role 1" }),
+      await screen.findByRole("link", { name: /Practice role 1/ }),
     ).toBeInTheDocument();
   });
 
