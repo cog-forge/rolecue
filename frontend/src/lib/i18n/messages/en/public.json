@@ -79,13 +79,13 @@
     },
     "door": {
       "title": "Then the door opens",
-      "alt": "A scene from the app, seen from the candidate’s chair: the interviewer opens the door, walks in, says hello and sits down across the desk",
+      "alt": "A scene from the app, seen through the candidate’s eyes: you open the door, the interviewer greets you from the desk, and you sit down across from them",
       "soundOn": "Turn sound on",
       "soundOff": "Turn sound off",
       "captions": {
-        "hands": "Hands on the table.",
+        "corridor": "Deep breath.",
         "opens": "The door opens.",
-        "walks": "Your interviewer walks in.",
+        "walks": "You walk in.",
         "hello": "“Hello!”",
         "begin": "Here we go."
       }
@@ -93,7 +93,7 @@
     "rooms": {
       "title": "Change the room, change the mood",
       "text": "Pick the room, the voice and the person across the desk. You can even make an interviewer from your own photos.",
-      "executiveAlt": "The same interviewer in the Executive room, at dusk",
+      "executiveAlt": "The same interviewer in the Executive room, on a bright morning",
       "siliconValleyAlt": "The interviewer in the Silicon Valley room, in daylight",
       "drag": "Drag to change the room",
       "shareOfExecutive": "{share}% Executive room"
