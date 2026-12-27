@@ -543,7 +543,9 @@
       "repeat": "Nhắc lại câu hỏi",
       "clarify": "Giải thích câu hỏi",
       "stop": "Dừng phát",
-      "voiceInterrupt": "Ngắt lời bằng giọng nói. Hãy đeo tai nghe để micro không thu giọng người phỏng vấn."
+      "voiceInterrupt": "Ngắt lời bằng giọng nói",
+      "help": "Trợ giúp cho câu này",
+      "voiceInterruptHint": "Hãy đeo tai nghe để micro không thu giọng người phỏng vấn."
     },
     "closing": {
       "skip": "Bỏ qua"
@@ -607,14 +609,11 @@
     },
     "answer": {
       "yourTurn": "Đến lượt bạn trả lời",
-      "clarification": "Giải thích",
       "startVoice": "Trả lời bằng giọng nói",
-      "done": "Trả lời xong",
+      "done": "Xong",
       "recording": "Đang ghi âm câu trả lời",
-      "timeLeft": "Còn {time}",
       "timerLabel": "Thời gian trả lời còn lại",
       "typeInstead": "Nhập câu trả lời",
-      "closeEditor": "Đóng ô nhập câu trả lời",
       "textLabel": "Câu trả lời của bạn",
       "textPlaceholder": "Nhập câu trả lời…",
       "textHint": "{count}/{max} ký tự",
@@ -630,14 +629,14 @@
       "resume": "Tôi đã sẵn sàng",
       "paused": "Đã tạm dừng đồng hồ. Cứ từ từ suy nghĩ.",
       "micOff": "Micro đang tắt. Đồng hồ đã tạm dừng.",
-      "micHint": "Kiểm tra đã chọn đúng micro trong Cài đặt âm thanh và micro không bị tắt tiếng, hoặc nhập câu trả lời."
+      "micHint": "Kiểm tra đã chọn đúng micro trong mục Thêm và micro không bị tắt tiếng, hoặc nhập câu trả lời.",
+      "speak": "Nói"
     },
     "draft": {
-      "title": "Hệ thống nghe được",
-      "checkOrRetake": "Hệ thống có thể đã nghe sót vài từ. Hãy kiểm tra bản chép và thu lại nếu cần.",
-      "confirm": "Xác nhận câu trả lời",
-      "replace": "Thu lại",
-      "append": "Bổ sung"
+      "unsure": "Có thể có từ chưa đúng. Hãy xem lại trước khi gửi.",
+      "confirm": "Gửi",
+      "replace": "Nói lại",
+      "append": "Nói thêm"
     },
     "issue": {
       "STT_NO_SPEECH": "Chưa nghe được giọng nói của bạn. Hãy trả lời lại.",
@@ -651,20 +650,15 @@
     },
     "transcript": {
       "title": "Bản ghi trực tiếp",
-      "subtitle": "Câu hỏi và câu trả lời của bạn",
-      "expand": "Mở rộng bản ghi",
-      "reduce": "Thu gọn bản ghi",
       "you": "Bạn",
       "interviewer": "Người phỏng vấn",
       "transcribing": "Đang chuyển thành văn bản…",
       "empty": "Câu hỏi và câu trả lời của bạn sẽ hiện ở đây trong suốt buổi phỏng vấn.",
-      "footer": "Câu trả lời hiển thị đúng như bản chuyển văn bản hoặc nội dung bạn đã nhập.",
-      "footerRecruitment": "Câu trả lời của bạn chỉ được chia sẻ với nhà tuyển dụng."
+      "footerRecruitment": "Câu trả lời của bạn chỉ được chia sẻ với nhà tuyển dụng.",
+      "close": "Đóng hội thoại"
     },
     "controls": {
       "toolbar": "Điều khiển phỏng vấn",
-      "showTranscript": "Hiện bản ghi",
-      "hideTranscript": "Ẩn bản ghi",
       "micRequesting": "Đang xin quyền dùng micro",
       "micUnmute": "Bật tiếng micro",
       "micMute": "Tắt tiếng micro",
@@ -675,7 +669,7 @@
       "cameraWaiting": "Đang chờ quyền dùng camera",
       "cameraRetry": "Thử lại camera",
       "cameraOn": "Bật camera",
-      "micInterrupted": "Tín hiệu micro bị gián đoạn. Hãy kiểm tra phần Cài đặt âm thanh.",
+      "micInterrupted": "Tín hiệu micro bị gián đoạn. Hãy kiểm tra trong mục Thêm.",
       "micStatus": {
         "allow": "Cho phép micro",
         "error": "Lỗi micro",
@@ -795,7 +789,7 @@
       "finishingAnswer": "Đã hết giờ · kết thúc sau câu trả lời này"
     },
     "skip": {
-      "action": "Em chưa biết",
+      "action": "Tôi không biết",
       "title": "Bỏ qua câu này?",
       "description": "Câu này được ghi là bỏ qua và tính 0 điểm. Bạn không thể quay lại.",
       "followUp": "Câu này được ghi là bỏ qua. Câu trả lời cho câu hỏi chính vẫn được giữ. Bạn không thể quay lại.",
@@ -810,28 +804,23 @@
       "done": "Không còn câu hỏi"
     },
     "audioSettings": {
-      "title": "Cài đặt âm thanh",
       "microphoneInput": "Đầu vào micro",
       "systemDefault": "Mặc định hệ thống",
       "unavailableDevice": "Micro đã chọn (không khả dụng)",
-      "localPreviewNote": "Micro của bạn chỉ hoạt động trên thiết bị này trong bản xem trước.",
-      "currentInput": "Đầu vào hiện tại: {label}",
       "retryMeter": "Thử lại mức âm lượng",
       "refreshInputs": "Làm mới danh sách micro",
       "retryMicrophone": "Thử lại micro",
       "stopMicrophone": "Dừng micro",
       "interviewerView": "Góc nhìn người phỏng vấn",
-      "viewConversation": "Đối thoại",
-      "viewCloser": "Cận cảnh",
-      "resetView": "Đặt lại góc nhìn"
+      "viewConversation": "Bình thường",
+      "viewCloser": "Gần hơn"
     },
     "selfView": {
       "regionLabel": "Camera của bạn",
       "previewLabel": "Xem trước camera của bạn",
       "requesting": "Đang chờ camera…",
       "unavailable": "Camera không khả dụng",
-      "off": "Camera đang tắt",
-      "you": "Bạn"
+      "off": "Camera đang tắt"
     },
     "avatar": {
       "notSelected": "Chưa chọn người phỏng vấn ảo cho phòng này.",
@@ -840,8 +829,11 @@
       "default": "Người phỏng vấn của bạn"
     },
     "liveCaption": {
-      "label": "Chữ tạm",
-      "note": "Từ dịch vụ nhận giọng của trình duyệt. Bản để xác nhận sẽ hiện khi bạn trả lời xong."
+      "label": "Chữ tạm"
+    },
+    "more": {
+      "title": "Thêm",
+      "conversation": "Hội thoại"
     }
   },
   "avatars": {
