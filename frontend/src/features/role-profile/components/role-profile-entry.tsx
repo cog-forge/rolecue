@@ -6,13 +6,18 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
 import { useTranslations } from "next-intl";
 import { ArrowRight, FileText, LoaderCircle, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SlidingTabs } from "@/components/ui/sliding-tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { routes } from "@/config/routes";
+import {
+  getJobBoardPosting,
+  jobBoardKeys,
+} from "@/features/job-board/api/job-board";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import {
   analyzeRoleProfile,
@@ -42,9 +47,12 @@ import { PageHeader } from "@/components/layout/page-header";
 
 export function RoleProfileEntry({
   forPractice = false,
+  jobId,
 }: {
   /** Opened from the practice wizard, which the new Role Profile leads back into. */
   forPractice?: boolean;
+  /** A posting on the Job Board whose description fills the text box. */
+  jobId?: string;
 }) {
   const t = useTranslations("candidate.roleProfiles");
   const roleError = useRoleError();
@@ -78,6 +86,20 @@ export function RoleProfileEntry({
   });
   const rawText = useWatch({ control: form.control, name: "rawText" });
   const length = [...normalizeRoleText(rawText ?? "")].length;
+  const job = useQuery({
+    queryKey: jobBoardKeys.detail(user.id, jobId ?? ""),
+    queryFn: ({ signal }) => getJobBoardPosting(jobId ?? "", signal),
+    enabled: z.uuid().safeParse(jobId).success,
+    retry: false,
+  });
+  const jobText = job.data
+    ? `${job.data.title}\n\n${job.data.raw_text}`
+    : undefined;
+  const { setValue, getValues } = form;
+  useEffect(() => {
+    // Only an empty box is filled: what somebody has typed is theirs.
+    if (jobText && !getValues("rawText")) setValue("rawText", jobText);
+  }, [jobText, getValues, setValue]);
   const mutation = useMutation({
     mutationFn: async (values: EntryValues | File) => {
       const controller = new AbortController();
@@ -235,7 +257,11 @@ export function RoleProfileEntry({
                       rows={14}
                       aria-invalid={Boolean(form.formState.errors.rawText)}
                       aria-describedby="role-text-help role-text-error"
-                      placeholder={t("entry.placeholder")}
+                      placeholder={
+                        job.isLoading
+                          ? t("entry.loadingJob")
+                          : t("entry.placeholder")
+                      }
                       className="mt-2 min-h-80 resize-y rounded-2xl bg-muted/30 px-4 py-3 leading-relaxed"
                     />
                     <div
