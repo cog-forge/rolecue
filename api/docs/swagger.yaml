@@ -5070,16 +5070,16 @@ definitions:
     type: object
   domain.TurnKind:
     enum:
+    - reverse
     - core
     - follow_up
     - greeting
-    - reverse
     type: string
     x-enum-varnames:
+    - TurnReverse
     - TurnCore
     - TurnFollowUp
     - TurnGreeting
-    - TurnReverse
   domain.Type:
     enum:
     - practice
