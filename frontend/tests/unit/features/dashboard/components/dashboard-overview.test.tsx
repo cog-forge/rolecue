@@ -305,13 +305,16 @@ describe("DashboardOverview", () => {
     });
     expect(profile.closest("li")).toHaveTextContent("Waiting for your review");
   });
-  it("loads one bounded practice window and reuses it across the dashboard", async () => {
+  it("loads one bounded practice window for the cards, and the progress of its own period beside it", async () => {
     serve();
     renderOverview();
     await screen.findByText("Technical Accuracy");
     expect(
-      mocks.get.mock.calls.filter(([path]) => path === "/interviews"),
-    ).toHaveLength(1);
+      mocks.get.mock.calls
+        .filter(([path]) => path === "/interviews")
+        .map(([, options]) => options.params.page_size)
+        .sort(),
+    ).toEqual([100, 20]);
     expect(mocks.get).toHaveBeenCalledWith(
       `/interviews/${INTERVIEW_ID}/report`,
       { signal: expect.any(AbortSignal) },
@@ -470,7 +473,7 @@ describe("DashboardOverview", () => {
     ).not.toBeNull();
 
     const chart = screen.getByRole("img", {
-      name: "Complete practice scores over recent sessions",
+      name: "Complete practice scores in this period",
     });
     expect(chart.querySelector("[tabindex]")).toBeNull();
   });

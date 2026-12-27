@@ -52,9 +52,10 @@ it("offers to sell an avatar that can be sold", () => {
 
 it("opens the listing of an avatar that is on the Marketplace", () => {
   mount({ listing: { id: listing, status: "active" } });
-  expect(
-    screen.getByRole("link", { name: "Listing: Live" }),
-  ).toHaveAttribute("href", `/marketplace/my-listings/${listing}`);
+  expect(screen.getByRole("link", { name: "Listing: Live" })).toHaveAttribute(
+    "href",
+    `/marketplace/my-listings/${listing}`,
+  );
 });
 
 it("says why a bought avatar cannot be sold", () => {
