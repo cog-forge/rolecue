@@ -13,13 +13,12 @@ beforeEach(() => {
 it("describes the scene and has its five lines", () => {
   renderWithIntl(<DoorSection />);
   expect(
-    screen.getAllByRole("img", { name: /the interviewer opens the door/ })
-      .length,
+    screen.getAllByRole("img", { name: /you open the door/ }).length,
   ).toBeGreaterThan(0);
   for (const line of [
-    "Hands on the table.",
+    "Deep breath.",
     "The door opens.",
-    "Your interviewer walks in.",
+    "You walk in.",
     "“Hello!”",
     "Here we go.",
   ])
