@@ -405,10 +405,10 @@ describe("AIReviewPanel comparison", () => {
     );
     expect(row("Cấp bậc").getAllByText("Middle")).toHaveLength(2);
     expect(
-      row("Hình thức làm việc").getByText("Toàn thời gian"),
+      row("Loại hình công việc").getByText("Toàn thời gian"),
     ).toBeInTheDocument();
     expect(
-      row("Hình thức làm việc").getByText("Theo ca, 6 tháng"),
+      row("Loại hình công việc").getByText("Theo ca, 6 tháng"),
     ).toBeInTheDocument();
   });
 });

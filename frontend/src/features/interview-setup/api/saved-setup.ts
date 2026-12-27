@@ -93,8 +93,13 @@ export async function putSavedSetup(target: SetupTarget, draft: SetupDraft) {
   return envelopeSchema.parse(response.data).data;
 }
 
-export function useSavedSetup(userId: string, target: SetupTarget) {
+export function useSavedSetup(
+  userId: string,
+  target: SetupTarget,
+  enabled = true,
+) {
   return useQuery({
+    enabled,
     queryKey: savedSetupKeys.detail(userId, target),
     queryFn: ({ signal }) => getSavedSetup(target, signal),
     // Readiness is recomputed from live data on every read, so never serve a stale answer.

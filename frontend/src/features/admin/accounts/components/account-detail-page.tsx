@@ -143,7 +143,7 @@ export function AccountDetailPage({
           className="size-4 transition-transform duration-(--duration-quick) group-hover:-translate-x-0.5 motion-reduce:transition-none"
           aria-hidden
         />
-        {t("details.backToUsers")}
+        {t("details.backToAccounts")}
       </Link>
 
       {detail.isPending && (

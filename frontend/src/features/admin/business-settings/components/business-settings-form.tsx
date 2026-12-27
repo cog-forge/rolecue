@@ -43,6 +43,7 @@ import {
   type SettingsForm,
   type SettingValues,
 } from "../schemas/business-settings-schema";
+import { DEFAULT_EARLY_STOP_RUN } from "@/features/recruiter/job-postings/schemas/job-posting-schema";
 import { SettingField } from "./setting-field";
 import { cn } from "@/lib/utils";
 
@@ -468,7 +469,7 @@ function SwitchField({
           id={`setting-${name}-help`}
           className="max-w-[62ch] text-sm leading-relaxed text-muted-foreground"
         >
-          {t(`fields.${name}.help`)}
+          {t(`fields.${name}.help`, { count: DEFAULT_EARLY_STOP_RUN })}
         </p>
       </div>
       <div className="flex min-h-11 items-center gap-3">

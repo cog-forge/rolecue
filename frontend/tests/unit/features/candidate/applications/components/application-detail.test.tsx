@@ -129,6 +129,30 @@ describe("CandidateApplicationDetail", () => {
     );
   });
 
+  it.each([
+    ["completed", "Your interview is complete."],
+    ["left", "Your interview has ended."],
+    ["stopped_early", "Your interview has ended."],
+    // An interview from before the reason was recorded: "ended" is all that is known.
+    [null, "Your interview has ended."],
+  ])("says how an interview with end reason %s went", async (reason, text) => {
+    mocks.get.mockResolvedValue(
+      application({
+        status: "interviewed",
+        interview: {
+          id: "55555555-5555-4555-8555-555555555555",
+          completed_at: "2026-10-24T09:00:00Z",
+          status: "pending",
+          end_reason: reason,
+        },
+      }),
+    );
+    renderDetail();
+    expect(
+      await screen.findByText(`${text} The recruiter will review it next.`),
+    ).toBeInTheDocument();
+  });
+
   it("shows the deadline, a countdown and a start link to the preflight while eligible", async () => {
     mocks.get.mockResolvedValue(
       application({

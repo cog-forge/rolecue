@@ -98,8 +98,9 @@ export async function listUnfinishedPractice(signal?: AbortSignal) {
   return byProfile;
 }
 
-export function useUnfinishedPractice(userId: string) {
+export function useUnfinishedPractice(userId: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: interviewSetupKeys.unfinished(userId),
     queryFn: ({ signal }) => listUnfinishedPractice(signal),
     // A session can finish in another tab; setup must not offer a stale resume.

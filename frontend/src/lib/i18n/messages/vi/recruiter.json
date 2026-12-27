@@ -42,7 +42,7 @@
         "refinement_note": "Ghi chú tinh chỉnh",
         "salary": "Mức lương",
         "location": "Địa điểm",
-        "employment_type": "Hình thức làm việc"
+        "employment_type": "Loại hình công việc"
       },
       "differs": "JD ghi “{value}”.",
       "differsNoQuote": "Khác với nội dung trong JD.",
@@ -115,7 +115,7 @@
       "junior": "Junior",
       "mid": "Middle",
       "senior": "Senior",
-      "lead": "Trưởng nhóm"
+      "lead": "Lead"
     },
     "target": {
       "programming_language": "Ngôn ngữ lập trình",
@@ -146,7 +146,7 @@
       "requirementsMax": "Tối đa {max} yêu cầu.",
       "refinementMax": "Ghi chú tinh chỉnh tối đa {max} ký tự.",
       "locationMax": "Địa điểm tối đa {max} ký tự.",
-      "employmentTypeMax": "Hình thức làm việc tối đa {max} ký tự.",
+      "employmentTypeMax": "Loại hình công việc tối đa {max} ký tự.",
       "salaryMin": "Hãy nhập mức lương tối thiểu là số nguyên từ 0 trở lên.",
       "salaryMax": "Hãy nhập mức lương tối đa là số nguyên từ 0 trở lên.",
       "interviewDuration": "Hãy nhập giới hạn thời gian phỏng vấn là số phút nguyên từ 1 trở lên.",
@@ -373,7 +373,7 @@
         "seniority": "Cấp bậc",
         "refinementNote": "Ghi chú tinh chỉnh",
         "location": "Địa điểm",
-        "employmentType": "Hình thức làm việc",
+        "employmentType": "Loại hình công việc",
         "salary": "Mức lương",
         "salaryFrom": "Từ {amount}",
         "salaryUpTo": "Tối đa {amount}",
@@ -468,7 +468,7 @@
       "details": {
         "title": "Chi tiết tin tuyển dụng",
         "location": "Địa điểm",
-        "employmentType": "Hình thức làm việc",
+        "employmentType": "Loại hình công việc",
         "employmentTypeUnset": "Chưa xác định",
         "employmentTypes": {
           "fullTime": "Toàn thời gian",
@@ -750,7 +750,7 @@
         "left": "Ứng viên đã rời phòng sớm",
         "abandoned": "Kết thúc do không có hoạt động trong thời gian dài",
         "timed_out": "Kết thúc do hết thời gian phỏng vấn",
-        "stopped_early": "Dừng sớm: nhiều câu hỏi chính liên tiếp trả lời yếu hoặc lạc đề"
+        "stopped_early": "Dừng sớm: quá nhiều câu trả lời liên tiếp yếu hoặc lạc đề"
       },
       "questionCount": "{count} câu hỏi",
       "duration": "{minutes} phút",
@@ -1159,7 +1159,7 @@
       "closedToast": "Đã đóng nhận đơn",
       "closedToastDescription": "Tin tuyển dụng này sẽ không nhận thêm đơn ứng tuyển mới.",
       "unfundedTitle": "Chưa muốn nạp lượt?",
-      "unfundedDescription": "Đóng tin tuyển dụng này mà không nạp. Tin sẽ không bao giờ lên Job Board và không thể hoàn tác.",
+      "unfundedDescription": "Đóng tin tuyển dụng này mà không nạp. Tin sẽ không bao giờ lên Bảng tin tuyển dụng và không thể hoàn tác.",
       "closeUnfunded": "Đóng mà không nạp"
     },
     "closeDialog": {
