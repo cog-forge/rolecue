@@ -40,7 +40,7 @@ WHERE a.candidate_id = @id OR rp.candidate_id = @id
 ORDER BY i.started_at, i.id;
 
 -- name: ExportTurns :many
-SELECT ct.position, ct.kind, ct.question, ct.answer, ct.feedback, ct.asked_at, ct.answered_at,
+SELECT ct.position, ct.kind, ct.question, ct.answer, ct.heard, ct.feedback, ct.asked_at, ct.answered_at,
        tt.input_mode AS telemetry_input_mode,
        tt.speaking_duration_ms AS telemetry_speaking_duration_ms,
        tt.client_thinking_ms AS telemetry_client_thinking_ms,

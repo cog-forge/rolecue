@@ -199,10 +199,12 @@ type ExportInterview struct {
 
 // ExportTurn is one question and the Candidate's answer.
 type ExportTurn struct {
-	Position   int32                `json:"position"`
-	Kind       string               `json:"kind" enums:"core,follow_up"`
-	Question   string               `json:"question"`
-	Answer     *string              `json:"answer"`
+	Position int32   `json:"position"`
+	Kind     string  `json:"kind" enums:"core,follow_up"`
+	Question string  `json:"question"`
+	Answer   *string `json:"answer"`
+	// Heard is what speech-to-text heard, only when the Candidate edited the answer before sending it.
+	Heard      *string              `json:"heard,omitempty"`
 	Feedback   *string              `json:"feedback,omitempty"`
 	AskedAt    *time.Time           `json:"asked_at"`
 	AnsweredAt *time.Time           `json:"answered_at"`
