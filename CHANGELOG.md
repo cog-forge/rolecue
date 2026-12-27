@@ -7,6 +7,10 @@ What changed for people who use RoleCue. The newest entry is first. The format f
 
 ### Added
 
+- **You walk into the interview.** You open the door, the interviewer looks up and greets you, and you take your seat. Skip it at any
+  time.
+- **Fix what was misheard.** Correct your answer in place and send it, without recording it again. In recruitment the recruiter
+  sees that an answer was edited, and what was heard.
 - **A new landing page, in English and Vietnamese.** Dive with Cue through one practice session, scroll the interview room's door
   open, change the room by dragging, hear three candidates answer one question, and tear a stub off the ticket. On a phone it
   loads a lighter film, and with less motion on your device it shows a still picture instead.
@@ -22,6 +26,9 @@ What changed for people who use RoleCue. The newest entry is first. The format f
 
 ### Changed
 
+- **The interview room** fills the window, with one bar and one main button. Asking again, an explanation and "I don't know" are
+  under `?`, everything else under `...`.
+- **Both rooms are brighter**, and the interviewer moves like a person: gestures while speaking, leans in to listen, takes notes.
 - **New look for the workspace:** a white page, pastel blue accents, rounder shapes and friendlier headings, in light and dark.
 - **A calmer sidebar.** Page names are easy to read, group names step back, and colour marks only the page you are on.
 - **Fewer words.** Sentences that repeated a title or described what was already on screen are gone. Prices, deadlines, limits
