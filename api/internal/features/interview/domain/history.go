@@ -32,11 +32,14 @@ func DeriveSessionStatus(completedAt *time.Time, evaluation EvaluationStatus) Se
 	return SessionStatus(evaluation)
 }
 
-// HistoryFilter selects a page of the Candidate's sessions. An empty Type matches every session type.
+// HistoryFilter selects a page of the Candidate's sessions. An empty Type matches every session type. StartedFrom
+// (inclusive) and StartedTo (exclusive) bound the start time; nil leaves that side open.
 type HistoryFilter struct {
-	Type     Type
-	Page     int32
-	PageSize int32
+	Type        Type
+	StartedFrom *time.Time
+	StartedTo   *time.Time
+	Page        int32
+	PageSize    int32
 }
 
 // HistoryItem is one row of the Candidate's session history. It is an allow-list: the questions, the

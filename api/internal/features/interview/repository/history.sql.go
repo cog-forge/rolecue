@@ -19,15 +19,24 @@ LEFT JOIN public.role_profiles rp ON rp.id = i.role_profile_id
 LEFT JOIN public.applications a ON a.id = i.application_id
 WHERE COALESCE(rp.candidate_id, a.candidate_id) = $1
   AND ($2::text IS NULL OR i.type::text = $2::text)
+  AND ($3::timestamptz IS NULL OR i.started_at >= $3::timestamptz)
+  AND ($4::timestamptz IS NULL OR i.started_at < $4::timestamptz)
 `
 
 type CountCandidateInterviewsParams struct {
 	CandidateID   uuid.UUID
 	InterviewType *string
+	StartedFrom   pgtype.Timestamptz
+	StartedTo     pgtype.Timestamptz
 }
 
 func (q *Queries) CountCandidateInterviews(ctx context.Context, arg CountCandidateInterviewsParams) (int64, error) {
-	row := q.db.QueryRow(ctx, countCandidateInterviews, arg.CandidateID, arg.InterviewType)
+	row := q.db.QueryRow(ctx, countCandidateInterviews,
+		arg.CandidateID,
+		arg.InterviewType,
+		arg.StartedFrom,
+		arg.StartedTo,
+	)
 	var total int64
 	err := row.Scan(&total)
 	return total, err
@@ -52,13 +61,17 @@ LEFT JOIN public.applications a ON a.id = i.application_id
 LEFT JOIN public.job_postings jp ON jp.id = a.job_posting_id
 WHERE COALESCE(rp.candidate_id, a.candidate_id) = $1
   AND ($2::text IS NULL OR i.type::text = $2::text)
+  AND ($3::timestamptz IS NULL OR i.started_at >= $3::timestamptz)
+  AND ($4::timestamptz IS NULL OR i.started_at < $4::timestamptz)
 ORDER BY i.started_at DESC, i.id DESC
-LIMIT $4 OFFSET $3
+LIMIT $6 OFFSET $5
 `
 
 type ListCandidateInterviewsParams struct {
 	CandidateID   uuid.UUID
 	InterviewType *string
+	StartedFrom   pgtype.Timestamptz
+	StartedTo     pgtype.Timestamptz
 	PageOffset    int32
 	PageLimit     int32
 }
@@ -79,14 +92,16 @@ type ListCandidateInterviewsRow struct {
 }
 
 // The Candidate's own session history, newest first. The Candidate is taken through the role profile of
-// a practice session or the Application of a recruitment session, so another Candidate's sessions never match. The interview_type filter is optional: a
-// NULL argument disables it. The order ends on the id so a page boundary never splits or repeats rows.
+// a practice session or the Application of a recruitment session, so another Candidate's sessions never match. The interview_type
+// filter and the start range (from inclusive, to exclusive) are optional: a NULL argument disables each of them. The order ends on the id so a page boundary never splits or repeats rows.
 // The repository blanks the score of recruitment rows: a Candidate never sees a recruitment score.
 // Only list columns are selected; questions, turns, feedback and the recording path are never read here.
 func (q *Queries) ListCandidateInterviews(ctx context.Context, arg ListCandidateInterviewsParams) ([]ListCandidateInterviewsRow, error) {
 	rows, err := q.db.Query(ctx, listCandidateInterviews,
 		arg.CandidateID,
 		arg.InterviewType,
+		arg.StartedFrom,
+		arg.StartedTo,
 		arg.PageOffset,
 		arg.PageLimit,
 	)

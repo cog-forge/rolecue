@@ -49,13 +49,16 @@ func (s *Service) ListHistory(ctx context.Context, candidateID uuid.UUID, role s
 	return domain.HistoryPage{Items: items, Total: total, Page: filter.Page, PageSize: filter.PageSize}, nil
 }
 
-// validateHistoryFilter checks the type, the page and the page size. The offset is passed to SQL as a
+// validateHistoryFilter checks the type, the start range, the page and the page size. The offset is passed to SQL as a
 // 32-bit integer, so a page beyond that range is refused here.
 func validateHistoryFilter(filter domain.HistoryFilter) error {
 	switch filter.Type {
 	case "", domain.TypePractice, domain.TypeRecruitment:
 	default:
 		return apperror.New(apperror.CodeValidation, "type must be practice or recruitment")
+	}
+	if filter.StartedFrom != nil && filter.StartedTo != nil && !filter.StartedFrom.Before(*filter.StartedTo) {
+		return apperror.New(apperror.CodeValidation, "started_from must be before started_to")
 	}
 	if filter.Page < 1 {
 		return apperror.New(apperror.CodeValidation, "page must be at least 1")

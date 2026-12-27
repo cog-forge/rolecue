@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"strconv"
+	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/interview/domain"
 	"github.com/cog-forge/rolecue/api/internal/middleware"
@@ -33,7 +34,7 @@ func interviewHistoryQueryValue(c *gin.Context, name string) (value string, pres
 	return raw[0], true, len(raw) == 1
 }
 
-// interviewHistoryFilter reads the type filter and the pagination. Each parameter may appear at most once;
+// interviewHistoryFilter reads the type filter, the start range and the pagination. Each parameter may appear at most once;
 // malformed values are validation errors. Ranges are checked by the service.
 func interviewHistoryFilter(c *gin.Context) (domain.HistoryFilter, bool) {
 	filter := domain.HistoryFilter{Page: 1, PageSize: domain.DefaultHistoryPageSize}
@@ -46,6 +47,20 @@ func interviewHistoryFilter(c *gin.Context) (domain.HistoryFilter, bool) {
 			return fail("invalid interview type filter")
 		}
 		filter.Type = domain.Type(raw)
+	}
+	for _, param := range []struct {
+		name  string
+		value **time.Time
+	}{{"started_from", &filter.StartedFrom}, {"started_to", &filter.StartedTo}} {
+		raw, present, once := interviewHistoryQueryValue(c, param.name)
+		if !present {
+			continue
+		}
+		value, err := time.Parse(time.RFC3339, raw)
+		if !once || err != nil {
+			return fail("invalid " + param.name)
+		}
+		*param.value = &value
 	}
 	for _, param := range []struct {
 		name  string
@@ -71,6 +86,8 @@ func interviewHistoryFilter(c *gin.Context) (domain.HistoryFilter, bool) {
 // @Produce json
 // @Security SessionCookie
 // @Param type query string false "practice or recruitment"
+// @Param started_from query string false "Only sessions started at or after this time (RFC3339)"
+// @Param started_to query string false "Only sessions started before this time (RFC3339)"
 // @Param page query int false "Page number" default(1) minimum(1)
 // @Param page_size query int false "Page size" default(20) minimum(1) maximum(100)
 // @Success 200 {object} response.Envelope{data=domain.HistoryPage}
