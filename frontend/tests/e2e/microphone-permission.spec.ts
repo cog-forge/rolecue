@@ -59,7 +59,7 @@ test("native browser denial, simulated permission recovery and mobile keyboard c
   await expect(
     page.getByText("Microphone ready", { exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Stop microphone check" }).click();
+  await page.getByRole("button", { name: "Stop" }).click();
   expect(
     await page.evaluate(() =>
       window.microphoneProbe.streams.every((s) =>

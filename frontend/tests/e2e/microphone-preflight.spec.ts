@@ -66,7 +66,7 @@ test("explicit capture, mute, stop and navigation cleanup never start an intervi
     fullPage: true,
   });
   await page
-    .getByRole("button", { name: "Mute microphone", exact: true })
+    .getByRole("button", { name: "Mute", exact: true })
     .click();
   await expect(
     page.getByText("Microphone muted", { exact: true }),
@@ -77,7 +77,7 @@ test("explicit capture, mute, stop and navigation cleanup never start an intervi
     ),
   ).toBe(false);
   await page
-    .getByRole("button", { name: "Unmute microphone", exact: true })
+    .getByRole("button", { name: "Unmute", exact: true })
     .click();
   await expect(
     page.getByText("Microphone ready", { exact: true }),
@@ -85,7 +85,7 @@ test("explicit capture, mute, stop and navigation cleanup never start an intervi
   expect(await page.evaluate(() => window.microphoneProbe.calls.length)).toBe(
     1,
   );
-  await page.getByRole("button", { name: "Stop microphone check" }).click();
+  await page.getByRole("button", { name: "Stop" }).click();
   await expect
     .poll(() => page.evaluate(() => window.microphoneProbe.contexts[0].state))
     .toBe("closed");

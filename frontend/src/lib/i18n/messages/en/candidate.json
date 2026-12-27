@@ -2011,7 +2011,7 @@
         "muted": "Microphone muted",
         "interrupted": "Microphone interrupted",
         "error": "Microphone needs attention",
-        "stopped": "Microphone check stopped",
+        "stopped": "Microphone off",
         "idle": "Microphone not tested"
       },
       "title": "Check your microphone",
@@ -2019,7 +2019,7 @@
       "systemDefault": "System default",
       "selectedMissing": "Selected microphone (unavailable)",
       "currentInput": "Current input: {label}",
-      "inputsHint": "Available inputs appear after you allow microphone access.",
+      "inputsHint": "Press Test microphone and say a short sentence.",
       "meterLabel": "Microphone input level",
       "interrupted": "Your microphone has temporarily stopped providing audio. Check your device or retry the microphone check.",
       "cancelled": "Check cancelled. Close or dismiss the browser permission prompt before trying again. Any input it opens will be released.",
@@ -2029,9 +2029,9 @@
         "checking": "Checking microphone…",
         "retry": "Retry microphone",
         "test": "Test microphone",
-        "unmute": "Unmute microphone",
-        "mute": "Mute microphone",
-        "stop": "Stop microphone check",
+        "unmute": "Unmute",
+        "mute": "Mute",
+        "stop": "Stop",
         "cancel": "Cancel microphone check"
       },
       "capabilities": {
@@ -2057,8 +2057,8 @@
         "analysisUnavailable": "Input level and voice activity are unavailable. Retry the audio check to enable them."
       },
       "speech": {
-        "button": "Test speech",
-        "retry": "Test speech again",
+        "button": "Test again",
+        "retry": "Test again",
         "hint": "Say a sentence to see what the interview will hear. Nothing is saved.",
         "listening": "Listening… say a short sentence.",
         "listeningLabel": "Listening…",

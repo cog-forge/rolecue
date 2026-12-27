@@ -2011,7 +2011,7 @@
         "muted": "Micro đang tắt tiếng",
         "interrupted": "Micro bị gián đoạn",
         "error": "Micro cần được kiểm tra",
-        "stopped": "Đã dừng kiểm tra micro",
+        "stopped": "Micro đã tắt",
         "idle": "Chưa kiểm tra micro"
       },
       "title": "Kiểm tra micro của bạn",
@@ -2019,7 +2019,7 @@
       "systemDefault": "Mặc định của hệ thống",
       "selectedMissing": "Micro đã chọn (không khả dụng)",
       "currentInput": "Đầu vào hiện tại: {label}",
-      "inputsHint": "Danh sách thiết bị sẽ xuất hiện sau khi bạn cho phép truy cập micro.",
+      "inputsHint": "Bấm Kiểm tra micro rồi nói một câu ngắn.",
       "meterLabel": "Mức âm đầu vào của micro",
       "interrupted": "Micro của bạn tạm thời ngừng cung cấp âm thanh. Hãy kiểm tra thiết bị hoặc thử lại bước kiểm tra micro.",
       "cancelled": "Đã hủy kiểm tra. Hãy đóng hoặc bỏ qua hộp thoại cấp quyền của trình duyệt trước khi thử lại. Mọi thiết bị đầu vào mà hộp thoại mở sẽ được giải phóng.",
@@ -2029,9 +2029,9 @@
         "checking": "Đang kiểm tra micro…",
         "retry": "Thử lại micro",
         "test": "Kiểm tra micro",
-        "unmute": "Bật tiếng micro",
-        "mute": "Tắt tiếng micro",
-        "stop": "Dừng kiểm tra micro",
+        "unmute": "Bật tiếng",
+        "mute": "Tắt tiếng",
+        "stop": "Dừng",
         "cancel": "Hủy kiểm tra micro"
       },
       "capabilities": {
@@ -2057,8 +2057,8 @@
         "analysisUnavailable": "Mức âm đầu vào và phát hiện giọng nói không khả dụng. Hãy thử lại bước kiểm tra âm thanh để bật chúng."
       },
       "speech": {
-        "button": "Nói thử",
-        "retry": "Nói thử lại",
+        "button": "Thử lại",
+        "retry": "Thử lại",
         "hint": "Nói một câu để xem buổi phỏng vấn nghe được gì. Không có gì được lưu lại.",
         "listening": "Đang nghe… hãy nói một câu ngắn.",
         "listeningLabel": "Đang nghe…",

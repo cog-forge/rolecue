@@ -382,11 +382,11 @@ test("practice: choose a Role Profile, an avatar and a voice, check the micropho
   await expect(start).toBeEnabled();
   // The microphone is allowed, so muting or stopping the check does not take Start away: the room
   // opens its own capture.
-  await page.getByRole("button", { name: "Mute microphone" }).click();
+  await page.getByRole("button", { name: "Mute" }).click();
   await expect(start).toBeEnabled();
-  await page.getByRole("button", { name: "Unmute microphone" }).click();
+  await page.getByRole("button", { name: "Unmute" }).click();
   await expect(start).toBeEnabled();
-  await page.getByRole("button", { name: "Stop microphone check" }).click();
+  await page.getByRole("button", { name: "Stop" }).click();
   await expect(start).toBeEnabled();
   await start.click();
 
@@ -436,11 +436,11 @@ test("practice: the speech test records a few seconds, sends them to the speech 
   await page.goto(
     `/interviews/new/preflight?roleProfileId=${profileId}&avatarId=${miaId}&voiceId=${avaId}`,
   );
-  await expect(page.getByRole("button", { name: "Test speech" })).toHaveCount(
+  await expect(page.getByRole("button", { name: "Test again" })).toHaveCount(
     0,
   );
   await testMicrophone(page);
-  await page.getByRole("button", { name: "Test speech", exact: true }).click();
+  await page.getByRole("button", { name: "Test again", exact: true }).click();
   await expect(page.getByRole("button", { name: "Listening…" })).toBeVisible();
   await expect(
     page.getByText("We heard: “hello from the speech test”"),
@@ -462,12 +462,12 @@ test("practice: a speech service that is down is explained and does not block St
     `/interviews/new/preflight?roleProfileId=${profileId}&avatarId=${miaId}&voiceId=${avaId}`,
   );
   await testMicrophone(page);
-  await page.getByRole("button", { name: "Test speech", exact: true }).click();
+  await page.getByRole("button", { name: "Test again", exact: true }).click();
   await expect(page.getByText(/You can still start/)).toBeVisible({
     timeout: 10_000,
   });
   await expect(
-    page.getByRole("button", { name: "Test speech again" }),
+    page.getByRole("button", { name: "Test again again" }),
   ).toBeEnabled();
   await expect(
     page.getByRole("button", { name: "Start interview" }),

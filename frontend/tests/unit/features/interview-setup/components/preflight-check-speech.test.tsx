@@ -52,16 +52,26 @@ async function readyMicrophone() {
   await screen.findByText("Microphone ready");
 }
 
-it("offers the speech test only once the microphone is live, and starts it on click", async () => {
+it("runs the speech test by itself once the microphone is live, from one click", async () => {
   renderWithIntl(<PreflightCheck />);
   expect(
-    screen.queryByRole("button", { name: "Test speech" }),
+    screen.queryByRole("button", { name: "Test again" }),
   ).not.toBeInTheDocument();
+  expect(mocks.speech.start).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Test microphone" }));
   await screen.findByText("Microphone ready");
-  fireEvent.click(screen.getByRole("button", { name: "Test speech" }));
   expect(mocks.speech.start).toHaveBeenCalledTimes(1);
   expect(screen.getByText(/Nothing is saved/)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Test again" }));
+  expect(mocks.speech.start).toHaveBeenCalledTimes(2);
+});
+
+it("does not record again when the microphone is only unmuted", async () => {
+  await readyMicrophone();
+  fireEvent.click(screen.getByRole("button", { name: "Mute" }));
+  fireEvent.click(screen.getByRole("button", { name: "Unmute" }));
+  await screen.findByText("Microphone ready");
+  expect(mocks.speech.start).toHaveBeenCalledTimes(1);
 });
 
 it("shows the words heard", async () => {
@@ -77,7 +87,7 @@ it("says what happened and offers another try when nothing was heard or the serv
   await readyMicrophone();
   expect(screen.getByText(/didn't hear anything/)).toBeVisible();
   expect(
-    screen.getByRole("button", { name: "Test speech again" }),
+    screen.getByRole("button", { name: "Test again" }),
   ).toBeEnabled();
 });
 
@@ -96,18 +106,18 @@ it("shows progress while recording and checking", async () => {
 
 it("asks to unmute first when the microphone is muted", async () => {
   await readyMicrophone();
-  fireEvent.click(screen.getByRole("button", { name: "Mute microphone" }));
+  fireEvent.click(screen.getByRole("button", { name: "Mute" }));
   expect(
     screen.getByText(/Unmute your microphone before testing/),
   ).toBeVisible();
-  expect(screen.getByRole("button", { name: "Test speech" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Test again" })).toBeDisabled();
 });
 
 it("hides the speech test when the browser cannot record", async () => {
   mocks.speech.supported = false;
   await readyMicrophone();
   expect(
-    screen.queryByRole("button", { name: "Test speech" }),
+    screen.queryByRole("button", { name: "Test again" }),
   ).not.toBeInTheDocument();
 });
 
