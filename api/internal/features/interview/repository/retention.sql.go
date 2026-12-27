@@ -44,7 +44,7 @@ WITH batch AS (
     LIMIT $2
 )
 UPDATE public.conversation_turns t
-SET answer = NULL, feedback = NULL
+SET answer = NULL, heard = NULL, feedback = NULL
 FROM batch
 WHERE t.interview_id = batch.id AND (t.answer IS NOT NULL OR t.feedback IS NOT NULL)
 `
