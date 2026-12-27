@@ -273,8 +273,10 @@ test("My Applications lists each application with its company, status, progress 
   await expect(
     page.getByRole("link", { name: "React Developer", exact: true }),
   ).toBeVisible();
-  await expect(page.getByText("Awaiting CV review")).toBeVisible();
-  await expect(page.getByText("Interview eligible")).toBeVisible();
+  // The words are on the filter chips too, so look at the rows.
+  const rows = page.locator("li");
+  await expect(rows.getByText("Awaiting CV review")).toBeVisible();
+  await expect(rows.getByText("Interview eligible")).toBeVisible();
   await expect(page.getByText("Acme · Hanoi").first()).toBeVisible();
   await expect(
     page.getByRole("list", { name: "Application progress" }),
@@ -310,7 +312,9 @@ test("My Applications speaks Vietnamese when NEXT_LOCALE is vi and keeps posting
   await expect(
     page.getByRole("link", { name: "Go Backend Engineer", exact: true }),
   ).toBeVisible();
-  await expect(page.getByText("Đang chờ xét duyệt CV")).toBeVisible();
+  await expect(
+    page.locator("li").getByText("Đang chờ xét duyệt CV"),
+  ).toBeVisible();
   await expect(page.getByText("Acme · Hanoi").first()).toBeVisible();
   await expect(
     page.getByRole("list", { name: "Tiến trình đơn ứng tuyển" }),

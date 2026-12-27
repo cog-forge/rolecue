@@ -216,7 +216,7 @@ for (const { locale, message } of [
     await page.goto(`/role-profiles/${profileId}`);
     await page
       .getByRole("button", {
-        name: locale === "en" ? "Save review" : "Lưu bản xem lại",
+        name: locale === "en" ? "Save for later" : "Lưu lại",
       })
       .click();
 

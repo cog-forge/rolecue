@@ -436,11 +436,9 @@ test("practice: the speech test records a few seconds, sends them to the speech 
   await page.goto(
     `/interviews/new/preflight?roleProfileId=${profileId}&avatarId=${miaId}&voiceId=${avaId}`,
   );
-  await expect(page.getByRole("button", { name: "Test again" })).toHaveCount(
-    0,
-  );
+  await expect(page.getByRole("button", { name: "Test again" })).toHaveCount(0);
   await testMicrophone(page);
-  await page.getByRole("button", { name: "Test again", exact: true }).click();
+  // One click is enough: the speech test follows by itself.
   await expect(page.getByRole("button", { name: "Listening…" })).toBeVisible();
   await expect(
     page.getByText("We heard: “hello from the speech test”"),
@@ -462,13 +460,10 @@ test("practice: a speech service that is down is explained and does not block St
     `/interviews/new/preflight?roleProfileId=${profileId}&avatarId=${miaId}&voiceId=${avaId}`,
   );
   await testMicrophone(page);
-  await page.getByRole("button", { name: "Test again", exact: true }).click();
   await expect(page.getByText(/You can still start/)).toBeVisible({
     timeout: 10_000,
   });
-  await expect(
-    page.getByRole("button", { name: "Test again" }),
-  ).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Test again" })).toBeEnabled();
   await expect(
     page.getByRole("button", { name: "Start interview" }),
   ).toBeEnabled();

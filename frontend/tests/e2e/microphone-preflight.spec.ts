@@ -65,9 +65,7 @@ test("explicit capture, mute, stop and navigation cleanup never start an intervi
     path: testInfo.outputPath("preflight-ready-desktop.png"),
     fullPage: true,
   });
-  await page
-    .getByRole("button", { name: "Mute", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Mute", exact: true }).click();
   await expect(
     page.getByText("Microphone muted", { exact: true }),
   ).toBeVisible();
@@ -76,9 +74,7 @@ test("explicit capture, mute, stop and navigation cleanup never start an intervi
       () => window.microphoneProbe.streams[0].getAudioTracks()[0].enabled,
     ),
   ).toBe(false);
-  await page
-    .getByRole("button", { name: "Unmute", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Unmute", exact: true }).click();
   await expect(
     page.getByText("Microphone ready", { exact: true }),
   ).toBeVisible();
