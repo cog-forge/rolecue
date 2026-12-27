@@ -26,16 +26,16 @@ export type SpeechMotionFrame = {
 };
 
 // Function words carry no stress in a question; nodding on them looks mechanical.
-const unstressed = new Set(
+export const unstressed = new Set(
   "a an and are as at be but by can could did do does for from had has have how i if in into is it its me my of on or our so than that the their them then there these they this to us was we were what when where which while who why will with would you your".split(
     " ",
   ),
 );
-const normalize = (text: string) =>
+export const normalize = (text: string) =>
   text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 
 /** Index into `words` of each sentence's first and last word, matched by text in order. */
-function sentenceSpans(words: Words, text: string) {
+export function sentenceSpans(words: Words, text: string) {
   const sentences = text
     .split(/(?<=[.!?])\s+/)
     .map((sentence) => ({
