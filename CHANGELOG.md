@@ -7,6 +7,13 @@ What changed for people who use RoleCue. The newest entry is first. The format f
 
 ### Added
 
+- **Save, share and practise a job.** Keep jobs in "Saved jobs" (in this browser), see which ones you opened, share a link, find
+  more jobs with the same skill or company, and turn a job description into a mock interview with one click.
+- **The job description beside its requirements.** Role Profile marks what was found in the text, or shows the original PDF, and
+  pointing at a requirement lights up its proof.
+- **Choose what to focus on.** Pick skills such as Java or Go when you review a Role Profile, and the roadmap gives them more room.
+- **Any period you like** for practice progress, usage and interview history.
+- **More ways to find an avatar:** search by creator, filter by price or by what you do not have yet, and sort by popularity or name.
 - **You walk into the interview.** You open the door, the interviewer looks up and greets you, and you take your seat. Skip it at any
   time.
 - **Fix what was misheard.** Correct your answer in place and send it, without recording it again. In recruitment the recruiter
@@ -26,6 +33,14 @@ What changed for people who use RoleCue. The newest entry is first. The format f
 
 ### Changed
 
+- **Interview History** is grouped by time, names a role once, colours practice and recruitment, and shows when time ran out or
+  someone left early.
+- **Testing the microphone takes one click.** The speech test starts by itself after you allow the microphone.
+- **Job Board** cards show the salary, the skills and how new a job is. Currency and salary are one choice.
+- **Role Profiles** are cards with the next step on each.
+- **Every avatar says where it stands on the Marketplace:** for sale, listed or bought.
+- **My Applications** filters by status with one row of chips.
+- **The landing page** keeps its headline clear of the picture.
 - **The interview room** fills the window, with one bar and one main button. Asking again, an explanation and "I don't know" are
   under `?`, everything else under `...`.
 - **Both rooms are brighter**, and the interviewer moves like a person: gestures while speaking, leans in to listen, takes notes.
