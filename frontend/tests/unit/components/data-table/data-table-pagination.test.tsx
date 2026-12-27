@@ -35,6 +35,21 @@ describe("data table pagination", () => {
     expect(screen.queryByRole("button", { name: "Go" })).toBeNull();
   });
 
+  it("shows nothing while there is a single page", () => {
+    renderWithIntl(
+      <DataTablePagination
+        offset={0}
+        pageSize={12}
+        total={3}
+        disabled={false}
+        onPageChange={vi.fn()}
+        label="Avatars"
+      />,
+    );
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("jumps when a page number is typed and Enter is pressed", () => {
     const onPageChange = mount("en");
     const input = screen.getByLabelText("Jump to page");

@@ -61,18 +61,14 @@ describe("RoleReviewForm in Vietnamese", () => {
     expect(
       screen.getByRole("button", { name: "Xóa yêu cầu 1" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByLabelText("Biến buổi luyện tập thành của riêng bạn."),
-    ).toHaveValue("Focus on caching");
+    expect(screen.getByLabelText("Bạn muốn tập trung vào gì?")).toHaveValue(
+      "Focus on caching",
+    );
     expect(screen.getByText("16 / 2.000")).toBeInTheDocument();
+    expect(screen.getByText("Đã lưu mọi thay đổi")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Lưu lại" })).toBeInTheDocument();
     expect(
-      screen.getByText("Bản xem lại mới nhất của bạn đã được lưu."),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Lưu bản xem lại" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Xác nhận vị trí" }),
+      screen.getByRole("button", { name: "Tạo lộ trình" }),
     ).toBeInTheDocument();
   });
 
@@ -92,7 +88,7 @@ describe("RoleReviewForm in Vietnamese", () => {
     fireEvent.change(screen.getByLabelText("Tên vị trí"), {
       target: { value: "" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Lưu bản xem lại" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lưu lại" }));
     expect(
       await screen.findByText("Hãy nhập từ 1 đến 200 ký tự."),
     ).toBeInTheDocument();
@@ -101,16 +97,16 @@ describe("RoleReviewForm in Vietnamese", () => {
 
   it("asks for a seniority before confirming, in Vietnamese", async () => {
     const { onConfirm } = renderForm(profile({ seniorityLevel: null }));
-    fireEvent.click(screen.getByRole("button", { name: "Xác nhận vị trí" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tạo lộ trình" }));
     expect(
-      await screen.findByText("Hãy chọn cấp bậc trước khi xác nhận."),
+      await screen.findByText("Hãy chọn cấp bậc trước."),
     ).toBeInTheDocument();
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
   it("requires a skill category in the active language", async () => {
     renderForm(profile({ requirements: [] }));
-    fireEvent.click(screen.getByRole("button", { name: "Lưu bản xem lại" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lưu lại" }));
     await waitFor(() =>
       expect(
         screen.getByText("Hãy giữ lại ít nhất một yêu cầu kỹ thuật."),
@@ -124,9 +120,46 @@ describe("RoleReviewForm in Vietnamese", () => {
     expect(screen.getByText("Language · Required")).toBeInTheDocument();
     expect(screen.getByText("16 / 2,000")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Confirm role" }),
+      screen.getByRole("button", { name: "Build my roadmap" }),
     ).toBeInTheDocument();
   });
+});
+
+describe("the job description beside the requirements", () => {
+  it("marks what was found, and points at the requirement being looked at", () => {
+    renderForm(profile({ rawText: "About us.\nWe use Go every day.\nBye." }));
+    const quote = screen.getByText("We use Go every day.");
+    expect(quote.tagName).toBe("MARK");
+    expect(quote).not.toHaveAttribute("data-active");
+    fireEvent.focus(screen.getByLabelText("Yêu cầu 01"));
+    expect(quote).toHaveAttribute("data-active", "true");
+  });
+
+  it("goes from the marked text to its requirement", () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    renderForm(profile({ rawText: "We use Go every day." }));
+    fireEvent.click(screen.getByText("We use Go every day."));
+    expect(screen.getByLabelText("Yêu cầu 01")).toHaveFocus();
+  });
+
+  it("offers the PDF only when there is one", () => {
+    renderForm(profile(), "en");
+    expect(screen.queryByRole("tab", { name: "PDF" })).toBeNull();
+  });
+});
+
+it("writes the skills to focus on into the note that is saved", async () => {
+  const { onConfirm } = renderForm(profile({ refinementNote: "" }), "en");
+  const skill = screen.getByRole("button", { name: "Go concurrency" });
+  expect(skill).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(skill);
+  expect(skill).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(screen.getByRole("button", { name: "Build my roadmap" }));
+  await waitFor(() =>
+    expect(onConfirm).toHaveBeenCalledWith(
+      expect.objectContaining({ refinementNote: "Focus on: Go concurrency" }),
+    ),
+  );
 });
 
 it.each(["en", "vi"] as const)(
@@ -150,10 +183,10 @@ it.each(["en", "vi"] as const)(
       { locale },
     );
     const confirm = screen.getByRole("button", {
-      name: locale === "en" ? "Confirm role" : "Xác nhận vị trí",
+      name: locale === "en" ? "Build my roadmap" : "Tạo lộ trình",
     });
     const save = screen.getByRole("button", {
-      name: locale === "en" ? "Save review" : "Lưu bản xem lại",
+      name: locale === "en" ? "Save for later" : "Lưu lại",
     });
     fireEvent.click(confirm);
     await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(1));

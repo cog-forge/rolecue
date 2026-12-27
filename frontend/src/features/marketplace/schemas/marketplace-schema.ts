@@ -9,7 +9,13 @@ export const listingStatusSchema = z.enum([
   "suspended",
 ]);
 export type ListingStatus = z.infer<typeof listingStatusSchema>;
-export const catalogSortSchema = z.enum(["newest", "price_asc", "price_desc"]);
+export const catalogSortSchema = z.enum([
+  "newest",
+  "popular",
+  "price_asc",
+  "price_desc",
+  "title_asc",
+]);
 export type CatalogSort = z.infer<typeof catalogSortSchema>;
 const timestamp = z.string().datetime({ offset: true });
 const publicFields = {

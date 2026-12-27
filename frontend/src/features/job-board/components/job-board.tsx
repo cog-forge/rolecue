@@ -18,15 +18,11 @@ import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import {
   keepPreviousData,
+  useQueries,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import {
-  BriefcaseBusiness,
-  Building2,
-  ChevronRight,
-  MapPin,
-} from "lucide-react";
+import { Bookmark, BriefcaseBusiness, Eye, MapPin } from "lucide-react";
 import {
   ClearFilter,
   FilterBar,
@@ -40,15 +36,20 @@ import { useSessionUser } from "@/features/auth/components/session-gate";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
 import { MotionPresenceSwap } from "@/components/motion";
-import { getJobBoard, jobBoardKeys } from "../api/job-board";
+import { FilterChips } from "@/components/data-table/panel-controls";
+import { Badge } from "@/components/ui/badge";
+import {
+  getJobBoard,
+  getJobBoardPosting,
+  jobBoardKeys,
+} from "../api/job-board";
 import type { BoardPosting } from "../schemas/job-board-schema";
-import { isAccessDenied } from "../utils/api-error";
+import { apiStatus, isAccessDenied } from "../utils/api-error";
 import {
   BOARD_EMPLOYMENT_TYPES,
   BOARD_LEVELS,
   BOARD_PAGE_SIZE,
   BOARD_POSTED_WINDOWS,
-  BOARD_SALARY_STEPS,
   BOARD_SORTS,
   FILTER_MAX,
   boardSearch,
@@ -57,7 +58,7 @@ import {
   isFilterTooLong,
   parseBoardFilters,
   parseSelectedJob,
-  withSalaryCurrency,
+  savedJobsHref,
   type BoardFilters,
   type BoardLevel,
   type BoardPostedWindow,
@@ -65,19 +66,23 @@ import {
 } from "../utils/board-filters";
 import {
   fullDate,
+  isFresh,
   levelText,
   publicationText,
   salaryText,
 } from "../utils/format";
+import { useJobMemory } from "../lib/job-memory";
+import { CompanyMark } from "./company-mark";
 import { JobPostingDetail } from "./job-posting-detail";
+import { SalaryFilter } from "./salary-filter";
+import { SaveJobButton } from "./save-job-button";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useEmploymentType } from "@/lib/i18n/employment-type";
-import { salaryCurrencies, type SalaryCurrency } from "@/lib/salary/currency";
-import { salaryAmount } from "@/lib/salary/salary-range";
 
 // The list and the selected posting sit side by side from Tailwind's lg breakpoint.
 const DESKTOP = "(min-width: 1024px)";
 // How many skills a card previews before "+N".
+const SKILLS_ON_CARD = 3;
 
 function subscribeDesktop(onChange: () => void) {
   const media = window.matchMedia(DESKTOP);
@@ -148,7 +153,11 @@ function useBoardParams() {
     const values = params.getAll(key);
     record[key] = values.length === 1 ? values[0] : values;
   }
-  return { filters: parseBoardFilters(record), job: parseSelectedJob(record) };
+  return {
+    filters: parseBoardFilters(record),
+    job: parseSelectedJob(record),
+    savedView: params.get("view") === "saved",
+  };
 }
 
 export function JobBoard() {
@@ -156,11 +165,13 @@ export function JobBoard() {
   const fmt = useFormatters();
   const user = useSessionUser();
   const cache = useQueryClient();
-  const { filters, job } = useBoardParams();
+  const { filters, job, savedView } = useBoardParams();
   const desktop = useDesktop();
+  const { memory, toggleSaved } = useJobMemory(user.id);
   const query = useQuery({
     queryKey: jobBoardKeys.list(user.id, filters),
     queryFn: ({ signal }) => getJobBoard(filters, signal),
+    enabled: !savedView,
     refetchOnMount: "always",
     retry: false,
     // Keep showing the previous results while another search or page loads.
@@ -195,9 +206,44 @@ export function JobBoard() {
     <section className="w-full space-y-6">
       <PageHeader title={t("title")} />
 
-      <FilterForm filters={filters} total={loading || !page ? null : total} />
+      <div className="space-y-3">
+        <FilterChips<"all" | "saved">
+          label={t("view")}
+          value={savedView ? "saved" : "all"}
+          options={[
+            { id: "all", label: t("allJobs") },
+            {
+              id: "saved",
+              label: memory.saved.length
+                ? t("savedCount", { count: memory.saved.length })
+                : t("saved"),
+            },
+          ]}
+          onChange={(view) =>
+            window.history.pushState(
+              null,
+              "",
+              view === "saved" ? savedJobsHref() : boardHref(filters),
+            )
+          }
+        />
+        {!savedView && (
+          <FilterForm
+            filters={filters}
+            total={loading || !page ? null : total}
+          />
+        )}
+      </div>
 
-      {loading ? (
+      {savedView ? (
+        <SavedJobs
+          ids={memory.saved}
+          viewed={memory.viewed}
+          job={job}
+          desktop={desktop}
+          onToggle={toggleSaved}
+        />
+      ) : loading ? (
         <div
           role="status"
           className="lg:grid lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:items-start lg:gap-6"
@@ -291,8 +337,12 @@ export function JobBoard() {
                   <PostingCard
                     key={posting.id}
                     posting={posting}
-                    filters={filters}
+                    href={postingHref(posting.id, filters)}
+                    boardHref={`${routes.jobs}${boardSearch(filters, posting.id)}`}
                     selected={posting.id === selected}
+                    viewed={memory.viewed.includes(posting.id)}
+                    saved={memory.saved.includes(posting.id)}
+                    onToggleSaved={() => toggleSaved(posting.id)}
                   />
                 ))}
               </ul>
@@ -317,16 +367,7 @@ export function JobBoard() {
                 </div>
               </nav>
             </div>
-            {selected && (
-              <aside
-                aria-label={t("selected")}
-                className="hidden rounded-3xl p-6 lg:sticky lg:top-header-6 lg:block lg:max-h-[calc(100dvh-var(--workspace-header-height,0px)-3rem)] lg:overflow-y-auto bg-card shadow-card ring-1 ring-border/70"
-              >
-                <MotionPresenceSwap swapKey={selected} y={6}>
-                  <JobPostingDetail id={selected} variant="panel" />
-                </MotionPresenceSwap>
-              </aside>
-            )}
+            {selected && <PostingPanel id={selected} />}
           </div>
         </>
       ) : null}
@@ -334,106 +375,268 @@ export function JobBoard() {
   );
 }
 
+function PostingPanel({ id }: { id: string }) {
+  const t = useTranslations("candidate.jobBoard.board");
+  return (
+    <aside
+      key={id}
+      aria-label={t("selected")}
+      className="hidden rounded-3xl bg-card px-6 pb-6 shadow-card ring-1 ring-border/70 lg:sticky lg:top-header-6 lg:block lg:max-h-[calc(100dvh-var(--workspace-header-height,0px)-3rem)] lg:overflow-y-auto"
+    >
+      <MotionPresenceSwap swapKey={id} y={6}>
+        <JobPostingDetail id={id} variant="panel" />
+      </MotionPresenceSwap>
+    </aside>
+  );
+}
+
 function PostingCard({
   posting,
-  filters,
+  href,
+  boardHref: selectHref,
   selected,
+  viewed,
+  saved,
+  onToggleSaved,
 }: {
   posting: BoardPosting;
-  filters: BoardFilters;
+  /** The posting's own page, for a phone and for a new tab. */
+  href: string;
+  /** The board with this posting open beside the list. */
+  boardHref: string;
   selected: boolean;
+  viewed: boolean;
+  saved: boolean;
+  onToggleSaved: () => void;
 }) {
   const t = useTranslations("candidate.jobBoard");
   const fmt = useFormatters();
   const salary = salaryText(posting, fmt, t);
   const employmentType = useEmploymentType();
   const placeName = usePlaceName();
+  const skills = posting.top_skills?.slice(0, SKILLS_ON_CARD) ?? [];
+  const more = (posting.required_skill_count ?? skills.length) - skills.length;
   const facts = [
-    posting.employment_type && employmentType(posting.employment_type),
     levelText(posting.seniority_level, t),
-    salary,
+    posting.employment_type && employmentType(posting.employment_type),
+    posting.location && placeName(posting.location),
   ].filter(Boolean);
   return (
     <li
       aria-current={selected || undefined}
       className={cn(
-        "group relative cursor-pointer p-4 transition-colors duration-(--duration-quick) first:rounded-t-2xl last:rounded-b-2xl hover:bg-muted has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50 motion-reduce:transition-none",
+        "group relative flex cursor-pointer gap-3.5 p-4 transition-colors duration-(--duration-quick) first:rounded-t-2xl last:rounded-b-2xl hover:bg-muted has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50 motion-reduce:transition-none",
         selected && "bg-accent hover:bg-accent",
       )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <h2 className="text-xl leading-tight font-bold [overflow-wrap:anywhere]">
-            {/* The stretched link makes the whole card clickable with one tab stop. On wide screens a
-                plain click opens the posting beside the list; below that it opens the posting page. */}
-            <Link
-              href={postingHref(posting.id, filters)}
-              scroll={false}
-              onClick={(event: MouseEvent<HTMLAnchorElement>) => {
-                if (
-                  event.button !== 0 ||
-                  event.metaKey ||
-                  event.ctrlKey ||
-                  event.shiftKey ||
-                  event.altKey ||
-                  !window.matchMedia(DESKTOP).matches
-                )
-                  return;
-                event.preventDefault();
-                window.history.pushState(
-                  null,
-                  "",
-                  `${routes.jobs}${boardSearch(filters, posting.id)}`,
-                );
-              }}
-              className="cursor-pointer rounded-sm outline-none after:absolute after:inset-0 after:rounded-xl group-hover:underline underline-offset-4 focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {posting.title}
-            </Link>
-          </h2>
-          <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+      <CompanyMark name={posting.company_name ?? posting.title} />
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="flex items-start gap-1">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-lg leading-snug font-bold [overflow-wrap:anywhere]">
+              {/* The stretched link makes the whole card clickable with one tab stop. On wide screens a
+                  plain click opens the posting beside the list; below that it opens the posting page. */}
+              <Link
+                href={href}
+                scroll={false}
+                onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+                  if (
+                    event.button !== 0 ||
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey ||
+                    !window.matchMedia(DESKTOP).matches
+                  )
+                    return;
+                  event.preventDefault();
+                  window.history.pushState(null, "", selectHref);
+                }}
+                className="cursor-pointer rounded-sm underline-offset-4 outline-none group-hover:underline after:absolute after:inset-0 after:rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                {posting.title}
+              </Link>
+            </h2>
             {posting.company_name && (
-              <span className="inline-flex items-center gap-1.5 [overflow-wrap:anywhere]">
-                <Building2 className="size-3.5 shrink-0" aria-hidden />
+              <p className="text-sm font-medium [overflow-wrap:anywhere]">
                 {posting.company_name}
-              </span>
+              </p>
             )}
-            {posting.location && (
-              <span className="inline-flex items-center gap-1.5 [overflow-wrap:anywhere]">
-                <MapPin className="size-3.5 shrink-0" aria-hidden />
-                {placeName(posting.location)}
-              </span>
-            )}
-          </p>
+          </div>
+          <SaveJobButton
+            title={posting.title}
+            saved={saved}
+            onToggle={onToggleSaved}
+            className="relative z-10 -mt-2 -mr-2"
+          />
         </div>
-        <ChevronRight
-          className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none lg:hidden"
-          aria-hidden
-        />
-      </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        {salary && (
+          <p className="text-sm font-bold text-(--rolecue-status-on-ink) tabular-nums">
+            {salary}
+          </p>
+        )}
         <ul
           aria-label={t("board.details")}
-          className="flex flex-wrap gap-x-4 gap-y-1"
+          className="flex flex-wrap text-sm text-muted-foreground"
         >
           {facts.map((fact, i) => (
             <li
               key={i}
-              className="text-muted-foreground tabular-nums [overflow-wrap:anywhere]"
+              className="[overflow-wrap:anywhere] not-first:before:mx-1.5 not-first:before:content-['·']"
             >
               {fact}
             </li>
           ))}
         </ul>
-        <time
-          dateTime={posting.published_at ?? posting.created_at}
-          title={fullDate(posting.published_at ?? posting.created_at, fmt)}
-          className="text-muted-foreground tabular-nums"
-        >
-          {publicationText(posting, fmt, t)}
-        </time>
+        {skills.length > 0 && (
+          <ul
+            aria-label={t("detail.skillsHeading")}
+            className="flex flex-wrap gap-1.5 pt-0.5"
+          >
+            {skills.map((skill) => (
+              <li
+                key={skill}
+                className="max-w-full truncate rounded-full bg-brand-secondary px-2.5 py-0.5 text-xs font-medium text-brand-secondary-foreground"
+              >
+                {skill}
+              </li>
+            ))}
+            {more > 0 && (
+              <li className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                {t("board.moreSkills", { count: more })}
+              </li>
+            )}
+          </ul>
+        )}
+        <p className="flex items-center gap-2 pt-0.5 text-xs text-muted-foreground tabular-nums">
+          <time
+            dateTime={posting.published_at ?? posting.created_at}
+            title={fullDate(posting.published_at ?? posting.created_at, fmt)}
+          >
+            {publicationText(posting, fmt, t)}
+          </time>
+          {viewed ? (
+            <span className="inline-flex items-center gap-1">
+              <Eye aria-hidden className="size-3.5" />
+              {t("board.viewed")}
+            </span>
+          ) : (
+            isFresh(posting) && (
+              <Badge className="bg-tone-mint-soft text-tone-mint">
+                {t("board.fresh")}
+              </Badge>
+            )
+          )}
+        </p>
       </div>
     </li>
+  );
+}
+
+// The saved jobs are read one by one, because the board has no list of ids. A job that has closed since stays in the list and
+// says so, so it does not vanish without a word.
+function SavedJobs({
+  ids,
+  viewed,
+  job,
+  desktop,
+  onToggle,
+}: {
+  ids: readonly string[];
+  viewed: readonly string[];
+  job: string | null;
+  desktop: boolean;
+  onToggle: (id: string) => void;
+}) {
+  const t = useTranslations("candidate.jobBoard.board");
+  const user = useSessionUser();
+  const jobs = useQueries({
+    queries: ids.map((id) => ({
+      queryKey: jobBoardKeys.detail(user.id, id),
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        getJobBoardPosting(id, signal),
+      retry: false,
+    })),
+  });
+  if (!ids.length)
+    return (
+      <EmptyState
+        icons={[Bookmark]}
+        cue="hello"
+        title={t("savedEmptyTitle")}
+        description={t("savedEmptyText")}
+      >
+        <Button asChild variant="outline" className="h-11">
+          <FilterLink filters={defaultBoardFilters}>{t("browse")}</FilterLink>
+        </Button>
+      </EmptyState>
+    );
+  const firstOpen = ids.find((_, index) => jobs[index].data);
+  const selected = desktop
+    ? job && ids.includes(job)
+      ? job
+      : (firstOpen ?? null)
+    : null;
+  return (
+    <div className="lg:grid lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
+      <div className="space-y-3">
+        <ul
+          aria-label={t("saved")}
+          className="divide-y rounded-2xl bg-card shadow-card ring-1 ring-border/70"
+        >
+          {ids.map((id, index) => {
+            const { data, isPending, isFetching, refetch, error } = jobs[index];
+            if (data)
+              return (
+                <PostingCard
+                  key={id}
+                  posting={{
+                    ...data,
+                    top_skills: data.requirements
+                      .filter((item) => item.type === "required")
+                      .map((item) => item.name),
+                    required_skill_count: data.requirements.filter(
+                      (item) => item.type === "required",
+                    ).length,
+                  }}
+                  href={routes.job(id)}
+                  boardHref={savedJobsHref(id)}
+                  selected={id === selected}
+                  viewed={viewed.includes(id)}
+                  saved
+                  onToggleSaved={() => onToggle(id)}
+                />
+              );
+            if (isPending)
+              return (
+                <li key={id} role="status" aria-label={t("loading")}>
+                  <Skeleton className="m-4 h-24 rounded-xl" />
+                </li>
+              );
+            const closed = apiStatus(error) === 404;
+            return (
+              <li
+                key={id}
+                className="flex items-center justify-between gap-3 p-4 text-sm text-muted-foreground"
+              >
+                {t(closed ? "savedClosed" : "errorTitle")}
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-10 shrink-0"
+                  disabled={isFetching}
+                  onClick={() => (closed ? onToggle(id) : void refetch())}
+                >
+                  {t(closed ? "savedRemove" : "retry")}
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="px-1 text-xs text-muted-foreground">{t("savedWhere")}</p>
+      </div>
+      {selected && <PostingPanel id={selected} />}
+    </div>
   );
 }
 
@@ -477,7 +680,6 @@ function FilterForm({
 }) {
   const employmentType = useEmploymentType();
   const t = useTranslations("candidate.jobBoard.filters");
-  const fmt = useFormatters();
   const tPlaces = useTranslations("common.places");
   const places = usePlaceOptions();
   const locations = [
@@ -612,50 +814,7 @@ function FilterForm({
             updateImmediate({ type: value === ALL_FILTER ? "" : value })
           }
         />
-        <FilterSelect
-          label={t("currency.label")}
-          value={currency || ALL_FILTER}
-          rest={ALL_FILTER}
-          options={[
-            { value: ALL_FILTER, label: t("currency.all") },
-            ...salaryCurrencies.map((option) => ({
-              value: option as string,
-              label: option as string,
-            })),
-          ]}
-          onChange={(value) =>
-            updateImmediate(
-              withSalaryCurrency(
-                filters,
-                value === ALL_FILTER ? "" : (value as SalaryCurrency),
-              ),
-            )
-          }
-        />
-        {/* Amounts are compared in one currency only. Until it is chosen the control stays in its place, off, and says
-            what it needs; its width is fixed so choosing a currency moves nothing. */}
-        <FilterSelect
-          label={t("salary.label")}
-          value={filters.minSalary || ALL_FILTER}
-          rest={ALL_FILTER}
-          disabled={!currency}
-          className="sm:w-56 sm:*:data-[slot=select-trigger]:w-full *:data-[slot=select-trigger]:disabled:border-dashed *:data-[slot=select-trigger]:disabled:bg-transparent *:data-[slot=select-trigger]:disabled:text-muted-foreground *:data-[slot=select-trigger]:disabled:opacity-100"
-          options={[
-            {
-              value: ALL_FILTER,
-              label: currency ? t("salary.all") : t("salary.needsCurrency"),
-            },
-            ...(currency ? BOARD_SALARY_STEPS[currency] : []).map((step) => ({
-              value: String(step),
-              label: t("salary.from", {
-                amount: salaryAmount(step, currency as SalaryCurrency, fmt),
-              }),
-            })),
-          ]}
-          onChange={(value) =>
-            updateImmediate({ minSalary: value === ALL_FILTER ? "" : value })
-          }
-        />
+        <SalaryFilter filters={filters} onChange={updateImmediate} />
         <FilterSelect
           label={t("posted.label")}
           value={filters.posted || ALL_FILTER}

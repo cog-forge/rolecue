@@ -123,7 +123,10 @@ Every state change is a single guarded `UPDATE` whose `WHERE` holds the expected
 
 Only `status = 'active'` listings whose asset is `ready`; every other status is hidden from list **and** detail (404), whoever asks.
 `q` is a case-insensitive "title contains" search, trimmed, at most 100 characters, LIKE wildcards are literal.
-`sort` is `newest` (default, `created_at DESC, id DESC`), `price_asc` or `price_desc`, served by the partial catalog indexes.
+`sort` is `newest` (default, `created_at DESC, id DESC`), `price_asc`, `price_desc`, `title_asc` or `popular` (how many people other than the
+seller hold the avatar). `min_price` and `max_price` are coins, both inclusive. `available_only=true` leaves out what the caller owns or sells.
+One query serves every order, so the sort happens after the filter and not through an index; revisit this if the catalog grows to many
+thousands of active listings.
 Pagination is offset based: `limit` 1..50 (default 20), `offset` 0..10000, otherwise 400; `total` is the filtered count.
 `already_owned` is true when the caller has an avatar of the listing's asset in their own inventory (never read from
 transaction descriptions); a deleted bought copy makes it false again. `is_own_listing` is true for the seller, who also gets

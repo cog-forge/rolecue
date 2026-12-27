@@ -106,14 +106,16 @@ describe("JobBoard in Vietnamese", () => {
     for (const name of [
       "Cấp bậc",
       "Loại hình công việc",
-      "Loại tiền",
-      "Mức lương",
       "Thời gian đăng",
       "Sắp xếp",
     ])
       expect(
         within(search).getByRole("combobox", { name }),
       ).toBeInTheDocument();
+
+    expect(
+      within(search).getByRole("button", { name: "Mức lương: Mọi mức lương" }),
+    ).toBeInTheDocument();
 
     // Posting data renders exactly as the API sent it.
     const [card] = within(list)
@@ -166,12 +168,10 @@ describe("JobBoard in Vietnamese", () => {
     expect(card).toHaveTextContent(/Đăng /);
   });
 
-  it("says that a salary needs a currency first", async () => {
+  it("says that the salary order needs a currency first", async () => {
     mocks.get.mockResolvedValue(page([posting()]));
     mount();
-    const salary = await screen.findByRole("combobox", { name: "Mức lương" });
-    expect(salary).toBeDisabled();
-    expect(salary).toHaveTextContent("Chọn loại tiền trước");
+    await screen.findByRole("link", { name: "Senior Go Engineer" });
     fireEvent.keyDown(screen.getByRole("combobox", { name: "Sắp xếp" }), {
       key: "ArrowDown",
     });
@@ -201,7 +201,7 @@ describe("JobBoard in Vietnamese", () => {
         "Không có tin tuyển dụng nào đang mở khớp với tìm kiếm của bạn.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Xóa tìm kiếm" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Xóa bộ lọc" })).toHaveAttribute(
       "href",
       "/jobs",
     );

@@ -270,7 +270,9 @@ describe("CandidateApplicationList", () => {
       `/interviews/new/preflight?applicationId=${item(2).id}`,
     );
 
-    const badges = screen.getAllByText("Interview eligible");
+    const badges = screen.getAllByText("Interview eligible", {
+      selector: "li span",
+    });
     expect(badges[0].querySelector("svg[aria-hidden='true']")).not.toBeNull();
   });
 

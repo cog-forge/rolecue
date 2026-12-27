@@ -102,7 +102,7 @@ describe("JobPostingDetail in Vietnamese", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Hanoi")).toBeInTheDocument();
     expect(screen.getByText("Toàn thời gian")).toBeInTheDocument();
-    expect(screen.getByText(/Acme/)).toBeInTheDocument();
+    expect(screen.getByText(/^Acme/)).toBeInTheDocument();
     const required = screen.getByRole("list", { name: "Bắt buộc" });
     expect(within(required).getByText("Go")).toHaveAttribute(
       "title",

@@ -37,8 +37,9 @@ Write exactly %d distinct questions. Each question is one self-contained technic
 that an interviewer can ask aloud, grounded in the listed requirements, with no numbering.
 Match the depth of the questions to the seniority level: fundamentals for junior levels,
 design trade-offs and ownership for senior levels. Prefer required requirements over
-preferred ones. Respect a refinement note that removes topics. Do not invent requirements
-that are not listed.
+preferred ones. Respect a refinement note that removes topics. When it names listed requirements to
+focus on, give them the most questions and the most depth, and still cover the other requirements. Do not
+invent requirements that are not listed.
 Do not include answers, rubrics, scoring criteria, weights, difficulty labels or follow-up
 questions.` + languageRule
 
@@ -77,8 +78,9 @@ Write exactly %d distinct questions. Each question is one self-contained technic
 that an interviewer can ask aloud, grounded in the listed requirements, with no numbering.
 Match the depth of the questions to the seniority level: fundamentals for junior levels,
 design trade-offs and ownership for senior levels. Prefer required requirements over
-preferred ones. Respect a refinement note that removes topics. Do not invent requirements
-that are not listed.
+preferred ones. Respect a refinement note that removes topics. When it names listed requirements to
+focus on, give them the most questions and the most depth, and still cover the other requirements. Do not
+invent requirements that are not listed.
 For each question set rubric_id to the id of the one rubric in untrusted_rubric_catalog whose criteria
 the question lets a candidate demonstrate, and write the question so it asks for what that rubric
 assesses. Copy the id exactly from the catalog; never invent, alter or combine ids, and never create a
@@ -121,8 +123,9 @@ topics. Test a different mechanism, trade-off, or failure scenario in each quest
 version of an earlier question as a repeat, even when it belongs to another topic.
 Match the depth of the questions to the seniority level: fundamentals for junior levels,
 design trade-offs and ownership for senior levels. Prefer required requirements over
-preferred ones. Respect a refinement note that removes topics. Do not invent requirements
-that are not listed.
+preferred ones. Respect a refinement note that removes topics. When it names listed requirements to
+focus on, prefer them inside each topic they belong to, without changing the number of questions per topic. Do
+not invent requirements that are not listed.
 For each question set rubric_id to the id of the one rubric in untrusted_rubric_catalog whose criteria
 the question lets a candidate demonstrate, and write the question so it asks for what that rubric
 assesses. Copy the id exactly from the catalog; never invent, alter or combine ids, and never create a

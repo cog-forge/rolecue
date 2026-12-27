@@ -3,14 +3,23 @@
 import { Suspense, useCallback, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ArrowUpRight, Check, Store } from "lucide-react";
+import { ArrowRight, Check, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
-import { FilterBar, useTypedFilter } from "@/components/data-table/filter-bar";
+import {
+  FilterBar,
+  FilterSelect,
+  useTypedFilter,
+} from "@/components/data-table/filter-bar";
 import { MotionStagger, MotionStaggerItem } from "@/components/motion";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { syncDepositStatus, walletKeys } from "@/features/billing/api/wallet";
@@ -24,6 +33,8 @@ import {
   getCatalogItem,
   marketplaceKeys,
   marketplacePageSize,
+  priceBands,
+  type PriceBand,
 } from "../api/marketplace";
 import {
   catalogSortSchema,
@@ -31,6 +42,7 @@ import {
 } from "../schemas/marketplace-schema";
 import {
   CoinPrice,
+  PriceTag,
   ListingCopy,
   ListingPreview,
   MarketplaceBack,
@@ -80,9 +92,19 @@ export function CatalogScreen() {
   );
   const parsedSort = catalogSortSchema.safeParse(params.get("sort"));
   const sort = parsedSort.success ? parsedSort.data : "newest";
+  const rawPrice = params.get("price") ?? "";
+  const price = Object.hasOwn(priceBands, rawPrice)
+    ? (rawPrice as PriceBand)
+    : null;
+  const available = params.get("available") === "1";
+  const filtered = Boolean(q || price || available);
+  const clear = () => update({ q: "", price: "", available: "", offset: "0" });
+  const filters = { q, sort, offset, price, available };
   const catalog = useQuery({
-    queryKey: [...marketplaceKeys.catalog(user.id), { q, sort, offset }],
-    queryFn: ({ signal }) => getCatalog({ q, sort, offset }, signal),
+    queryKey: [...marketplaceKeys.catalog(user.id), filters],
+    queryFn: ({ signal }) => getCatalog(filters, signal),
+    // The avatars stay while the next ones load, so a filter does not empty the page.
+    placeholderData: keepPreviousData,
     retry: false,
   });
   return (
@@ -101,7 +123,7 @@ export function CatalogScreen() {
             ? t("results", { count: catalog.data.pagination.total })
             : null
         }
-        onClear={q ? () => update({ q: "", offset: "0" }) : undefined}
+        onClear={filtered ? clear : undefined}
         sort={{
           label: t("sort"),
           value: sort,
@@ -111,7 +133,35 @@ export function CatalogScreen() {
           })),
           onChange: (value) => update({ sort: value, offset: "0" }),
         }}
-      />
+      >
+        <FilterSelect
+          label={t("price")}
+          value={price ?? "all"}
+          rest="all"
+          options={[
+            { value: "all", label: t("priceBand.all") },
+            ...(Object.keys(priceBands) as PriceBand[]).map((band) => ({
+              value: band,
+              label: t(`priceBand.${band}`),
+            })),
+          ]}
+          onChange={(value) =>
+            update({ price: value === "all" ? "" : value, offset: "0" })
+          }
+        />
+        <FilterSelect
+          label={t("availability")}
+          value={available ? "1" : "all"}
+          rest="all"
+          options={[
+            { value: "all", label: t("availableAll") },
+            { value: "1", label: t("availableOnly") },
+          ]}
+          onChange={(value) =>
+            update({ available: value === "1" ? "1" : "", offset: "0" })
+          }
+        />
+      </FilterBar>
       {catalog.isPending ? (
         <MarketplaceLoading />
       ) : catalog.isError ? (
@@ -125,26 +175,23 @@ export function CatalogScreen() {
           {!catalog.data.items.length ? (
             <EmptyState
               icons={[Store]}
-              title={q ? t("searchEmpty") : t("emptyTitle")}
-              description={q ? undefined : t("emptyDescription")}
-              isSearch={!!q}
+              title={filtered ? t("searchEmpty") : t("emptyTitle")}
+              description={filtered ? undefined : t("emptyDescription")}
+              isSearch={filtered}
               searchQuery={q}
               action={
-                q
-                  ? {
-                      label: t("clearSearch"),
-                      onClick: () => update({ q: "", offset: "0" }),
-                    }
+                filtered
+                  ? { label: t("clearSearch"), onClick: clear }
                   : { label: t("sell"), href: marketplaceRoutes.new }
               }
             />
           ) : (
             <MotionStagger
-              key={`${q}-${sort}-${offset}`}
+              key={`${q}-${sort}-${price}-${available}-${offset}`}
               className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3"
             >
               {catalog.data.items.map((item) => (
-                <MotionStaggerItem key={item.id}>
+                <MotionStaggerItem key={item.id} className="h-full">
                   <CatalogCard item={item} />
                 </MotionStaggerItem>
               ))}
@@ -171,16 +218,16 @@ export function CatalogScreen() {
 function CatalogCard({ item }: { item: CatalogItem }) {
   const t = useTranslations("marketplace");
   return (
-    <article className="group min-w-0 rounded-2xl border bg-card transition-[transform,box-shadow,border-color] duration-(--duration-fast) hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 shadow-card">
+    <article className="group h-full min-w-0 overflow-hidden rounded-2xl border bg-card transition-[transform,box-shadow,border-color] duration-(--duration-fast) hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 shadow-card">
       <Link
         href={marketplaceRoutes.detail(item.id)}
-        className="block rounded-xl outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+        className="flex h-full flex-col rounded-2xl outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
       >
         <div className="relative">
           <ListingPreview
             path={item.preview_url}
             title={item.title}
-            className="aspect-[5/4] rounded-b-none transition-colors duration-(--duration-fast) group-hover:bg-muted motion-reduce:transition-none"
+            className="aspect-[4/5] rounded-none [&_img]:object-cover [&_img]:object-top sm:aspect-square transition-colors duration-(--duration-fast) group-hover:bg-muted motion-reduce:transition-none"
           />
           {(item.already_owned || item.is_own_listing) && (
             <Badge className="absolute left-3 top-3 gap-1.5 bg-card text-foreground shadow-xs">
@@ -189,25 +236,28 @@ function CatalogCard({ item }: { item: CatalogItem }) {
             </Badge>
           )}
         </div>
-        <div className="space-y-3 border-t p-4">
+        <div className="flex flex-1 flex-col gap-3 border-t p-4">
           <div>
-            <div className="flex items-start justify-between gap-3">
-              <h2 className="min-w-0 break-words text-xl leading-tight font-bold">
-                {item.title}
-              </h2>
-              <ArrowUpRight
-                aria-hidden
-                className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform duration-(--duration-fast) group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none"
-              />
-            </div>
+            <h2 className="line-clamp-2 text-xl leading-tight font-bold [overflow-wrap:anywhere]">
+              {item.title}
+            </h2>
             <p className="mt-1 truncate text-xs text-muted-foreground">
               {t("by", { name: item.seller.display_name })}
             </p>
           </div>
-          <p className="line-clamp-2 min-h-10 break-words text-sm leading-5 text-muted-foreground">
+          <p className="line-clamp-2 text-sm leading-5 text-muted-foreground [overflow-wrap:anywhere]">
             {item.description || item.default_personality}
           </p>
-          <CoinPrice amount={item.price_coins} className="text-sm" />
+          <div className="mt-auto flex items-center justify-between gap-3 pt-1">
+            <PriceTag amount={item.price_coins} />
+            <span
+              aria-hidden
+              className="flex items-center gap-1 text-sm font-semibold text-brand-primary-ink"
+            >
+              {t("view")}
+              <ArrowRight className="size-4 transition-transform duration-(--duration-fast) group-hover:translate-x-0.5 motion-reduce:transition-none" />
+            </span>
+          </div>
         </div>
       </Link>
     </article>

@@ -44,8 +44,9 @@ least. Each topic is one area of knowledge a candidate must be able to discuss i
 for example "SQL" or "Go concurrency": a short noun phrase of at most %d characters in the title, and a
 description of at most %d characters that says what to practice for the seniority level. Group related
 requirements into one topic instead of listing every requirement; each topic must be broad enough for at
-least five different interview questions. Respect a refinement note that removes topics. Do not invent
-requirements that are not listed. Do not include ids, scores, difficulty labels, questions, answers or
+least five different interview questions. Respect a refinement note that removes topics. When it names
+listed requirements to focus on, put their topics first and split them into finer topics before the others;
+still cover the other required requirements. Do not invent requirements that are not listed. Do not include ids, scores, difficulty labels, questions, answers or
 links.`
 
 // EinoGenerator asks one chat model for the topics of a Roadmap.

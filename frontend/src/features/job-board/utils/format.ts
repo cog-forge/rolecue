@@ -76,6 +76,17 @@ export function fullDate(createdAt: string, fmt: Formatters) {
   return fmt.date(createdAt, "calendarDay");
 }
 
+/** Published in the last three days. */
+export function isFresh(
+  posting: Pick<BoardPosting, "published_at">,
+  now = Date.now(),
+) {
+  return (
+    Boolean(posting.published_at) &&
+    now - Date.parse(posting.published_at ?? "") < 3 * DAY
+  );
+}
+
 // UTC is explicit in the badge; historical rows without a publication timestamp are not new.
 export function publicationDay(now = new Date()) {
   const from = new Date(now);

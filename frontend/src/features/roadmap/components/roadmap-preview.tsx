@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
 import { setupHref } from "@/features/interview-setup/lib/setup-params";
+import { useFormatters } from "@/lib/i18n/use-formatters";
 import { cn } from "@/lib/utils";
 import type { Roadmap } from "../api/roadmap";
 import { nextPracticeTopic } from "../lib/next-practice";
@@ -21,6 +22,7 @@ export function RoadmapPreview({
 }) {
   const t = useTranslations("candidate.roadmapOverview.preview");
   const topicT = useTranslations("candidate.roadmap");
+  const fmt = useFormatters();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const items = [...roadmap.items].sort(
     (a, b) => a.position - b.position || a.id.localeCompare(b.id),
@@ -122,7 +124,15 @@ export function RoadmapPreview({
                         : "text-muted-foreground",
                     )}
                   >
-                    {topicT(`status.${item.learning_status}`)}
+                    {/* The tick already says "achieved", so the line under it gives the score. */}
+                    <span className={achieved ? "sr-only" : undefined}>
+                      {topicT(`status.${item.learning_status}`)}
+                    </span>
+                    {achieved && item.score !== null && (
+                      <span className="tabular-nums">
+                        {topicT("score", { score: fmt.number(item.score) })}
+                      </span>
+                    )}
                   </span>
                 </button>
               </li>
@@ -136,7 +146,9 @@ export function RoadmapPreview({
             <h5 className="text-sm font-medium [overflow-wrap:anywhere]">
               {selected.title}
             </h5>
-            <TopicStatus item={selected} />
+            {selected.learning_status !== "achieved" && (
+              <TopicStatus item={selected} />
+            )}
           </div>
           <p className="line-clamp-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
             {selected.description || t("noDescription")}

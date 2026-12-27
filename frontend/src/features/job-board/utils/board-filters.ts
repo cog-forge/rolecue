@@ -1,3 +1,4 @@
+import { routes } from "@/config/routes";
 import { findPlace } from "@/features/locations/places";
 import { salaryCurrencies, type SalaryCurrency } from "@/lib/salary/currency";
 
@@ -137,6 +138,10 @@ export function parseSelectedJob(params: SearchParams) {
   const job = single(params.job);
   return job && UUID.test(job) ? job.toLowerCase() : null;
 }
+
+/** The jobs saved on this device, in place of the search. */
+export const savedJobsHref = (job: string | null = null) =>
+  `${routes.jobs}?${new URLSearchParams({ view: "saved", ...(job ? { job } : {}) })}`;
 
 // URL query for the board; defaults are left out to keep links short.
 export function boardSearch(filters: BoardFilters, job: string | null = null) {

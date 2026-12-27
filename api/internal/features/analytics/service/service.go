@@ -34,8 +34,8 @@ type Store interface {
 
 	AccountMeta(ctx context.Context, userID uuid.UUID) (repository.AccountMeta, error)
 	QuotaState(ctx context.Context, userID uuid.UUID) (repository.QuotaState, error)
-	CandidateUsageStats(ctx context.Context, userID uuid.UUID, windowDays int) (domain.CandidateUsage, error)
-	RecruiterUsageStats(ctx context.Context, userID uuid.UUID, windowDays int) (domain.RecruiterUsage, error)
+	CandidateUsageStats(ctx context.Context, userID uuid.UUID, window domain.UsageWindow) (domain.CandidateUsage, error)
+	RecruiterUsageStats(ctx context.Context, userID uuid.UUID, window domain.UsageWindow) (domain.RecruiterUsage, error)
 	AdminAICostStats(ctx context.Context, userID uuid.UUID, windowDays int) (repository.AdminAICostSnapshot, error)
 
 	ReusableBankCalibrationRaw(ctx context.Context, recruiterID uuid.UUID) ([]repository.ReusableQuestionRaw, error)
@@ -756,27 +756,37 @@ func buildRecruiterSuggestions(
 
 // --- Per-Account Usage ---
 
-func (s *Service) AccountUsage(ctx context.Context, userID uuid.UUID, role string, windowDays int) (domain.AccountUsage, error) {
-	windowDays = clampWindowDays(windowDays)
+// MaxUsageDays is the longest period the usage figures cover.
+const MaxUsageDays = 366
+
+// AccountUsage reads the usage of the period from (inclusive) to (exclusive). Without a period it is the last windowDays.
+func (s *Service) AccountUsage(ctx context.Context, userID uuid.UUID, role string, windowDays int, period *domain.UsageWindow) (domain.AccountUsage, error) {
+	window := domain.LastDays(clampWindowDays(windowDays))
+	if period != nil {
+		window = *period
+		if !window.From.Before(window.To) || window.Days() > MaxUsageDays {
+			return domain.AccountUsage{}, apperror.New(apperror.CodeValidation, fmt.Sprintf("from must be before to, at most %d days apart", MaxUsageDays))
+		}
+	}
 	quotas, err := s.store.QuotaState(ctx, userID)
 	if err != nil {
 		return domain.AccountUsage{}, err
 	}
 
 	out := domain.AccountUsage{
-		WindowDays: windowDays,
+		WindowDays: window.Days(),
 		Role:       role,
 		Quotas:     buildQuotaItems(role, quotas),
 	}
 	switch role {
 	case "recruiter":
-		rec, err := s.store.RecruiterUsageStats(ctx, userID, windowDays)
+		rec, err := s.store.RecruiterUsageStats(ctx, userID, window)
 		if err != nil {
 			return domain.AccountUsage{}, err
 		}
 		out.Recruiter = &rec
 	default:
-		cand, err := s.store.CandidateUsageStats(ctx, userID, windowDays)
+		cand, err := s.store.CandidateUsageStats(ctx, userID, window)
 		if err != nil {
 			return domain.AccountUsage{}, err
 		}
@@ -818,13 +828,13 @@ func (s *Service) AdminAccountUsage(ctx context.Context, targetUserID uuid.UUID,
 	}
 	switch meta.Role {
 	case "recruiter":
-		rec, err := s.store.RecruiterUsageStats(ctx, targetUserID, windowDays)
+		rec, err := s.store.RecruiterUsageStats(ctx, targetUserID, domain.LastDays(windowDays))
 		if err != nil {
 			return domain.AdminAccountUsage{}, err
 		}
 		out.Recruiter = &rec
 	case "candidate":
-		cand, err := s.store.CandidateUsageStats(ctx, targetUserID, windowDays)
+		cand, err := s.store.CandidateUsageStats(ctx, targetUserID, domain.LastDays(windowDays))
 		if err != nil {
 			return domain.AdminAccountUsage{}, err
 		}

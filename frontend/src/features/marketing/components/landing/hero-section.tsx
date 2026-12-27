@@ -10,14 +10,9 @@ import { NearSea } from "./near-sea";
 import { Ripples } from "./ripples";
 import { Wave } from "./wave";
 
+// The two words stand on either side of the picture and never under it: their size and the picture's width are both in vw.
 const headline = cn(
-  "absolute z-20 text-[clamp(3.6rem,9vw,10.4rem)] [&:lang(vi)]:text-[clamp(3.6rem,7.7vw,8.2rem)] max-[860px]:inset-x-0 max-[860px]:text-center max-[860px]:text-[clamp(3rem,14vw,5rem)]! max-[430px]:[&:lang(vi)]:text-[2.8rem]!",
-  hugeText,
-);
-
-// The same words again, very large and nearly the colour of the sky and the sea behind them.
-const ghost = cn(
-  "absolute text-[clamp(9rem,17vw,19rem)] whitespace-nowrap max-[860px]:hidden",
+  "absolute z-20 text-[7.6vw] [&:lang(vi)]:text-[5.6vw] max-[860px]:inset-x-0 max-[860px]:text-center max-[860px]:text-[clamp(3rem,14vw,5rem)]! max-[430px]:[&:lang(vi)]:text-[2.8rem]!",
   hugeText,
 );
 
@@ -33,11 +28,6 @@ export function HeroSection() {
         aria-hidden="true"
         className="absolute inset-0 -z-10 overflow-hidden select-none"
       >
-        <span
-          className={cn(ghost, "top-[12%] left-[1%] text-[rgb(28_72_150/7%)]")}
-        >
-          {t("headlineLeft")}
-        </span>
         <div className="absolute inset-x-0 top-[57%] bottom-0 bg-[linear-gradient(var(--landing-sea-crest),var(--landing-sea-light)_45%,var(--landing-sea))]">
           <Wave
             shape="swell"
@@ -45,15 +35,12 @@ export function HeroSection() {
           />
           <Wave className="text-(--landing-sea-crest)" />
         </div>
-        <span className={cn(ghost, "top-1/2 right-[-3%] text-white/24")}>
-          {t("headlineRight")}
-        </span>
         <Cue
           mood="hello"
           className="absolute top-[47%] left-[15%] w-[clamp(120px,12.5vw,190px)] motion-safe:animate-sea-float max-[860px]:hidden"
         />
         <NearSea className="top-[65%] bg-[linear-gradient(var(--landing-sea-near),#7db8f5_34%,var(--landing-sea))]" />
-        <Ripples className="top-[66%] left-[46.5%] w-[clamp(300px,40vw,620px)]" />
+        <Ripples className="top-[66%] left-1/2 w-[40vw] max-[860px]:w-[300px]" />
       </div>
 
       <h1 className="sr-only">{t("headline")}</h1>
@@ -66,8 +53,8 @@ export function HeroSection() {
       >
         {t("headlineLeft")}
       </span>
-      <div className="pointer-events-none absolute top-[43%] left-[46.5%] z-30 -translate-x-1/2 -translate-y-1/2 max-[860px]:top-[39%] max-[860px]:left-1/2">
-        <HeroLottieSequence className="w-[clamp(360px,42vw,640px)] motion-safe:animate-sea-float max-[860px]:w-[108vw]" />
+      <div className="pointer-events-none absolute top-[43%] left-1/2 z-30 -translate-x-1/2 -translate-y-1/2 max-[860px]:top-[39%]">
+        <HeroLottieSequence className="w-[37vw] motion-safe:animate-sea-float max-[860px]:w-[108vw]" />
       </div>
       <span
         aria-hidden="true"

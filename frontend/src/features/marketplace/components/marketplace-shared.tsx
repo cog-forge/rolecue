@@ -82,7 +82,7 @@ export function MarketplaceShell({
           />
           <Link
             href="/avatar-studio"
-            className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm text-muted-foreground max-sm:hidden outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             {t("studio")}
             <ArrowUpRight aria-hidden className="size-4" />
@@ -258,6 +258,16 @@ export function CoinPrice({
       )}
     >
       <Coins aria-hidden className="size-4 text-muted-foreground" />
+      {fmt.coins(amount)}
+    </span>
+  );
+}
+/** The price of an avatar where people compare several: the figure first, in the colour of money. */
+export function PriceTag({ amount }: { amount: number }) {
+  const fmt = useFormatters();
+  return (
+    <span className="inline-flex items-center gap-2 rounded-full bg-tone-sun-soft py-1.5 pr-4 pl-3 font-heading text-lg leading-tight font-extrabold text-tone-sun tabular-nums">
+      <Coins aria-hidden className="size-5" />
       {fmt.coins(amount)}
     </span>
   );

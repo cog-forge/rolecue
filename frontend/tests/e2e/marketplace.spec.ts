@@ -182,7 +182,7 @@ test("seller saves, submits and sees the frozen payload; unsaved changes are gua
   await page.getByLabel("Listing title").fill("Refund Bot");
   await page
     .getByRole("main")
-    .getByRole("link", { name: "My Listings", exact: true })
+    .getByRole("link", { name: "Avatars I Sell", exact: true })
     .click();
   await expect(
     page.getByRole("dialog", { name: "Discard unsaved changes?" }),

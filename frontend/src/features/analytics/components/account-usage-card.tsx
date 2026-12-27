@@ -1,15 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Coins, Gauge } from "lucide-react";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { StatTile } from "@/components/ui/stat-tile";
-import { Input } from "@/components/ui/input";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
+import { lastDays, rangeInstants } from "@/lib/date-range";
+import { cn } from "@/lib/utils";
 import { getAccountUsage } from "../api/analytics";
 
-const DAY_MS = 86_400_000;
+// The API reads at most a year at a time.
 const MAX_DAYS = 365;
 // The quotas that have a name in the catalog; another one shows the name the API sent.
 const quotas = [
@@ -17,31 +19,19 @@ const quotas = [
   "active_job_postings",
   "reusable_question_bank",
 ] as const;
-const startOfToday = () => {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d.getTime();
-};
-const daysAgo = (n: number) => new Date(startOfToday() - n * DAY_MS);
-const dayKey = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 export function AccountUsageCard() {
   const t = useTranslations("common.usage");
-  const [from, setFrom] = useState(() => dayKey(daysAgo(29)));
-  // The API counts back from now, so the range always ends today; the start day sets the length.
-  const windowDays = Math.min(
-    MAX_DAYS,
-    Math.max(
-      1,
-      Math.round(
-        (startOfToday() - new Date(`${from}T00:00:00`).getTime()) / DAY_MS,
-      ) + 1,
-    ),
-  );
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["analytics", "account-usage", windowDays],
-    queryFn: () => getAccountUsage(windowDays),
+  const [range, setRange] = useState(() => lastDays(30));
+  const { data, isLoading, isError, isPlaceholderData } = useQuery({
+    queryKey: ["analytics", "account-usage", range],
+    queryFn: ({ signal }) => {
+      const { from, to } = rangeInstants(range);
+      if (!from || !to) throw new Error("Usage needs both ends of a period");
+      return getAccountUsage({ from, to }, signal);
+    },
+    // The figures of the last period stay until the next ones are here, so the card keeps its size.
+    placeholderData: keepPreviousData,
   });
 
   if (isLoading) {
@@ -69,24 +59,25 @@ export function AccountUsageCard() {
           seconds: speakingSeconds % 60,
         });
 
+  const figures = cn(
+    "grid grid-cols-2 gap-3 transition-opacity duration-(--duration-fast) sm:grid-cols-4",
+    isPlaceholderData && "opacity-60",
+  );
+
   return (
-    <section className="space-y-5 rounded-3xl bg-card p-6 shadow-card ring-1 ring-border/70">
+    <section
+      aria-busy={isPlaceholderData}
+      className="space-y-5 rounded-3xl bg-card p-6 shadow-card ring-1 ring-border/70"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SectionHeading icon={Gauge} title={t("title")} />
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <label className="flex items-center gap-1.5">
-            {t("from")}
-            <Input
-              type="date"
-              value={from}
-              min={dayKey(daysAgo(MAX_DAYS - 1))}
-              max={dayKey(daysAgo(0))}
-              onChange={(e) => e.target.value && setFrom(e.target.value)}
-              className="h-8 w-36 text-xs"
-            />
-          </label>
-          <span>{t("today")}</span>
-        </div>
+        <DateRangePicker
+          label={t("period")}
+          value={range}
+          onChange={setRange}
+          allowAll={false}
+          maxDays={MAX_DAYS}
+        />
       </div>
 
       {/* Quota Utilization Bars */}
@@ -128,7 +119,7 @@ export function AccountUsageCard() {
 
       {/* Role-specific Activity Summary */}
       {data.candidate && (
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <dl className={figures}>
           <StatTile
             label={t("sessions")}
             value={
@@ -151,7 +142,7 @@ export function AccountUsageCard() {
       )}
 
       {data.recruiter && (
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <dl className={figures}>
           <StatTile
             label={t("applications")}
             value={data.recruiter.applications_in_window}

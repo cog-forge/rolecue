@@ -53,6 +53,8 @@ export function DataTablePagination({
   const numbers = [...new Set([1, pages, page - 1, page, page + 1])]
     .filter((n) => n >= 1 && n <= pages)
     .sort((a, b) => a - b);
+  // One page has nowhere to go, and the list above already says how many there are.
+  if (pages <= 1 && page === 1) return null;
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-4">

@@ -5090,6 +5090,18 @@
                         "in": "query"
                     },
                     {
+                        "type": "string",
+                        "description": "Only sessions started at or after this time (RFC3339)",
+                        "name": "started_from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Only sessions started before this time (RFC3339)",
+                        "name": "started_to",
+                        "in": "query"
+                    },
+                    {
                         "minimum": 1,
                         "type": "integer",
                         "default": 1,
@@ -12181,7 +12193,7 @@
                         "SessionCookie": []
                     }
                 ],
-                "description": "Candidate and Recruiter. Active listings whose model is ready, nothing else. q searches the title (at most 100 characters, case-insensitive contains); sort is newest (default), price_asc or price_desc; limit 1..50 (default 20), offset 0..10000. already_owned is true when the caller has an avatar of the same model in their inventory; is_own_listing when the caller is the seller. preview_key is previews/\u003casset_id\u003e.webp by convention and never a model URL.",
+                "description": "Candidate and Recruiter. Active listings whose model is ready, nothing else. q searches the title and the seller's name (at most 100 characters, case-insensitive contains); min_price and max_price bound the price in coins, both inclusive; available_only=true leaves out what the caller already owns or sells; sort is newest (default), price_asc, price_desc, title_asc or popular (held by the most people); limit 1..50 (default 20), offset 0..10000. already_owned is true when the caller has an avatar of the same model in their inventory; is_own_listing when the caller is the seller. preview_key is previews/\u003casset_id\u003e.webp by convention and never a model URL.",
                 "produces": [
                     "application/json"
                 ],
@@ -12193,14 +12205,42 @@
                     {
                         "maxLength": 100,
                         "type": "string",
-                        "description": "Title search",
+                        "description": "Title or seller name",
                         "name": "q",
                         "in": "query"
                     },
                     {
+                        "minimum": 0,
+                        "type": "integer",
+                        "description": "Lowest price in coins, inclusive",
+                        "name": "min_price",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 0,
+                        "type": "integer",
+                        "description": "Highest price in coins, inclusive",
+                        "name": "max_price",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Leave out what the caller already owns or sells",
+                        "name": "available_only",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "newest",
+                            "price_asc",
+                            "price_desc",
+                            "title_asc",
+                            "popular"
+                        ],
                         "type": "string",
                         "default": "newest",
-                        "description": "newest, price_asc or price_desc",
+                        "description": "Order of the results",
                         "name": "sort",
                         "in": "query"
                     },
@@ -18296,11 +18336,18 @@
                 "id": {
                     "type": "string"
                 },
+                "listing": {
+                    "$ref": "#/definitions/domain.AvatarListing"
+                },
                 "name": {
                     "type": "string"
                 },
                 "personality": {
                     "type": "string"
+                },
+                "purchased": {
+                    "description": "Purchased and Listing say why an avatar can or cannot be sold. They are set only in the list of the inventory.",
+                    "type": "boolean"
                 },
                 "source": {
                     "description": "Source is \"converted\" or \"uploaded\"; VRM is set only for uploaded models.",
@@ -18323,6 +18370,9 @@
                 "id": {
                     "type": "string"
                 },
+                "listing": {
+                    "$ref": "#/definitions/domain.AvatarListing"
+                },
                 "model_access": {
                     "$ref": "#/definitions/domain.ModelAccess"
                 },
@@ -18331,6 +18381,10 @@
                 },
                 "personality": {
                     "type": "string"
+                },
+                "purchased": {
+                    "description": "Purchased and Listing say why an avatar can or cannot be sold. They are set only in the list of the inventory.",
+                    "type": "boolean"
                 },
                 "source": {
                     "description": "Source is \"converted\" or \"uploaded\"; VRM is set only for uploaded models.",
@@ -18341,6 +18395,25 @@
                 },
                 "vrm": {
                     "$ref": "#/definitions/domain.VRMMeta"
+                }
+            }
+        },
+        "domain.AvatarListing": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "draft",
+                        "pending",
+                        "active",
+                        "rejected",
+                        "delisted",
+                        "suspended"
+                    ]
                 }
             }
         },
@@ -24055,16 +24128,16 @@
         "domain.TurnKind": {
             "type": "string",
             "enum": [
-                "reverse",
                 "core",
                 "follow_up",
-                "greeting"
+                "greeting",
+                "reverse"
             ],
             "x-enum-varnames": [
-                "TurnReverse",
                 "TurnCore",
                 "TurnFollowUp",
-                "TurnGreeting"
+                "TurnGreeting",
+                "TurnReverse"
             ]
         },
         "domain.Type": {

@@ -32,10 +32,10 @@ it("does not access media on mount, including Strict Mode; checks real readiness
   expect(
     screen.getByRole("combobox", { name: "Microphone input" }),
   ).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Mute microphone" }));
+  fireEvent.click(screen.getByRole("button", { name: "Mute" }));
   expect(screen.getByText("Microphone muted")).toBeVisible();
   expect(browser.tracks[0].enabled).toBe(false);
-  fireEvent.click(screen.getByRole("button", { name: "Unmute microphone" }));
+  fireEvent.click(screen.getByRole("button", { name: "Unmute" }));
   expect(screen.getByText("Microphone ready")).toBeVisible();
   view.unmount();
   expect(browser.tracks[0].readyState).toBe("ended");
@@ -101,13 +101,11 @@ it("keeps Start available once the microphone is allowed, even after muting or s
   fireEvent.click(screen.getByRole("button", { name: "Test microphone" }));
   await screen.findByText("Microphone ready");
   expect(onReadinessChange).toHaveBeenLastCalledWith("ready");
-  fireEvent.click(screen.getByRole("button", { name: "Mute microphone" }));
+  fireEvent.click(screen.getByRole("button", { name: "Mute" }));
   expect(screen.getByText("Microphone muted")).toBeVisible();
   expect(onReadinessChange).toHaveBeenLastCalledWith("ready");
-  fireEvent.click(
-    screen.getByRole("button", { name: "Stop microphone check" }),
-  );
-  expect(screen.getByText("Microphone check stopped")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+  expect(screen.getByText("Microphone off")).toBeVisible();
   expect(onReadinessChange).toHaveBeenLastCalledWith("ready");
 });
 
@@ -159,9 +157,7 @@ it("blocks Start when the browser reports the microphone as denied, even after a
   renderWithIntl(<PreflightCheck onReadinessChange={onReadinessChange} />);
   fireEvent.click(screen.getByRole("button", { name: "Test microphone" }));
   await screen.findByText("Microphone ready");
-  fireEvent.click(
-    screen.getByRole("button", { name: "Stop microphone check" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Stop" }));
   await waitFor(() =>
     expect(onReadinessChange).toHaveBeenLastCalledWith("not-ready"),
   );

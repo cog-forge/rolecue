@@ -54,11 +54,13 @@ func TestListHistoryRequiresCandidate(t *testing.T) {
 }
 
 func TestListHistoryValidatesFilter(t *testing.T) {
+	day := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	tests := []struct {
 		name   string
 		filter domain.HistoryFilter
 	}{
 		{name: "unknown type", filter: domain.HistoryFilter{Type: "coaching", Page: 1, PageSize: 20}},
+		{name: "empty start range", filter: domain.HistoryFilter{Page: 1, PageSize: 20, StartedFrom: &day, StartedTo: &day}},
 		{name: "page zero", filter: domain.HistoryFilter{Page: 0, PageSize: 20}},
 		{name: "page size zero", filter: domain.HistoryFilter{Page: 1, PageSize: 0}},
 		{name: "page size over the cap", filter: domain.HistoryFilter{Page: 1, PageSize: 101}},

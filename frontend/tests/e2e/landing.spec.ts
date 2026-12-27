@@ -3,7 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 // Scrolls to a share of a tall section: 0 is its start, 1 its end.
 async function scrollInto(page: Page, id: string, share: number) {
   // The page arrives in a hidden part first and has no height until it is shown.
-  await expect(page.locator(`#${id}`)).toBeVisible();
+  // For a moment both copies are there, so wait for the one that shows.
+  await expect(page.locator(`#${id}`).filter({ visible: true })).toHaveCount(1);
   await page.evaluate(
     ([target, part]) => {
       const box = document.getElementById(target)!.getBoundingClientRect();

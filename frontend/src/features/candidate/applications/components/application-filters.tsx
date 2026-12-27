@@ -1,14 +1,26 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { FilterBar, FilterMenu } from "@/components/data-table/filter-bar";
+import { FilterBar } from "@/components/data-table/filter-bar";
+import { FilterChips } from "@/components/data-table/panel-controls";
 import {
   APPLICATION_SORTS,
   APPLICATION_STATUSES,
   type ApplicationListFilters,
   type ApplicationSort,
 } from "../utils/list-filters";
-import { CandidateApplicationStatusBadge } from "./application-status";
+import type { CandidateApplicationStatus } from "../schemas/candidate-application-schema";
+
+type ApplicationStatusFilter = CandidateApplicationStatus | "all";
+
+// The colours of the status badges on the rows.
+const statusDot: Record<CandidateApplicationStatus, string> = {
+  pending: "bg-brand-primary",
+  interview_eligible: "bg-tone-sun",
+  interviewed: "bg-tone-lilac",
+  approved: "bg-tone-mint",
+  rejected: "bg-tone-rose",
+};
 
 export function ApplicationFilters({
   filters,
@@ -26,11 +38,6 @@ export function ApplicationFilters({
     <FilterBar
       label={t("label")}
       count={total === null ? null : t("count", { count: total })}
-      onClear={
-        filters.statuses.length
-          ? () => onChange({ ...filters, statuses: [] })
-          : undefined
-      }
       sort={{
         label: t("sortLabel"),
         value: filters.sort,
@@ -41,17 +48,26 @@ export function ApplicationFilters({
         onChange: (sort) =>
           onChange({ ...filters, sort: sort as ApplicationSort }),
       }}
-    >
-      <FilterMenu
-        label={t("status")}
-        values={filters.statuses}
-        options={APPLICATION_STATUSES.map((status) => ({
-          value: status,
-          label: tStatus(status),
-          content: <CandidateApplicationStatusBadge status={status} />,
-        }))}
-        onChange={(statuses) => onChange({ ...filters, statuses })}
-      />
-    </FilterBar>
+      segments={
+        <FilterChips<ApplicationStatusFilter>
+          label={t("status")}
+          value={filters.statuses.length === 1 ? filters.statuses[0] : "all"}
+          onChange={(status) =>
+            onChange({
+              ...filters,
+              statuses: status === "all" ? [] : [status],
+            })
+          }
+          options={[
+            { id: "all", label: t("all") },
+            ...APPLICATION_STATUSES.map((status) => ({
+              id: status,
+              label: tStatus(status),
+              dot: statusDot[status],
+            })),
+          ]}
+        />
+      }
+    />
   );
 }

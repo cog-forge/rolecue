@@ -25,8 +25,12 @@ export function filtersFrom(params: {
 }): ApplicationListFilters {
   const wanted = params.getAll("status");
   const sort = params.get("sort");
+  const statuses = APPLICATION_STATUSES.filter((status) =>
+    wanted.includes(status),
+  );
   return {
-    statuses: APPLICATION_STATUSES.filter((status) => wanted.includes(status)),
+    // The screen shows one status or all of them; an older link with several falls back to all.
+    statuses: statuses.length === 1 ? statuses : [],
     sort: APPLICATION_SORTS.find((value) => value === sort) ?? "recent",
   };
 }

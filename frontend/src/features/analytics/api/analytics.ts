@@ -368,9 +368,14 @@ export async function deleteRecruiterGoal(jobPostingId: string): Promise<void> {
   await apiClient.delete(`/job-postings/${jobPostingId}/goal`);
 }
 
-export async function getAccountUsage(windowDays = 30): Promise<AccountUsage> {
+/** Usage from the start of the period to its end, as instants. */
+export async function getAccountUsage(
+  period: { from: string; to: string },
+  signal?: AbortSignal,
+): Promise<AccountUsage> {
   const res = await apiClient.get<ApiEnvelope<AccountUsage>>("/account/usage", {
-    params: { window: `${windowDays}d` },
+    params: period,
+    signal,
   });
   return res.data.data;
 }

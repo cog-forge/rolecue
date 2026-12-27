@@ -216,11 +216,13 @@ test("pasted job description is saved, analyzed and opened for review", async ({
   ).toBeVisible();
   await page.getByRole("link", { name: "Add Role Profile" }).click();
   await expect(
-    page.getByRole("heading", { name: "Bring the role into the room." }),
+    page.getByRole("heading", { name: "Add a Job Description" }),
   ).toBeVisible();
 
   await page.getByLabel("Job description text").fill("Too short");
-  await page.getByRole("button", { name: "Analyze role", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Find requirements", exact: true })
+    .click();
   await expect(
     page.getByText("Paste 100–20,000 characters of job description text."),
   ).toBeVisible();
@@ -229,13 +231,15 @@ test("pasted job description is saved, analyzed and opened for review", async ({
   await page
     .getByLabel("Job description text")
     .fill(roleProfile().rawText.trim());
-  await page.getByRole("button", { name: "Analyze role", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Find requirements", exact: true })
+    .click();
   await expect(
-    page.getByRole("button", { name: "Analyzing role…" }),
+    page.getByRole("button", { name: "Finding requirements…" }),
   ).toBeDisabled();
   await expect(
     page.getByText(
-      "Saving your Role Profile and extracting technical requirements.",
+      "Reading the job description and finding its technical requirements.",
     ),
   ).toBeVisible();
   analysis.open();
@@ -243,7 +247,7 @@ test("pasted job description is saved, analyzed and opened for review", async ({
   await expect(page).toHaveURL(new RegExp(`/role-profiles/${id}$`));
   await expect(
     page.getByRole("heading", {
-      name: "Confirm the role before you practice.",
+      name: "Review the Job Requirements",
     }),
   ).toBeVisible();
   expect(api.calls).toEqual([
@@ -310,15 +314,17 @@ test("confirmation saves review edits and opens the roadmap when it is ready", a
     0,
   );
   await page
-    .getByLabel("Make the practice your own.")
+    .getByLabel("What should we focus on?")
     .fill("Focus on caching and concurrency");
 
-  await page.getByRole("button", { name: "Confirm role" }).click();
+  await page.getByRole("button", { name: "Build my roadmap" }).click();
   const waitingHeading = page.getByRole("heading", {
     name: "Preparing your roadmap",
   });
   await expect(waitingHeading).toBeFocused();
-  await expect(page.getByRole("button", { name: "Confirm role" })).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Build my roadmap" }),
+  ).toBeHidden();
   await expect(page).toHaveURL(new RegExp(`/role-profiles/${id}$`));
   confirmation.open();
   await expect(page).toHaveURL(new RegExp(`/role-profiles/${id}/roadmap$`));
@@ -513,7 +519,7 @@ test("PDF retries reuse the uploaded file, and the original opens privately", as
   api.completionFailures = 1;
   api.analysisFailures = 1;
   const analyze = page.getByRole("button", {
-    name: "Analyze role",
+    name: "Find requirements",
     exact: true,
   });
   await analyze.click();
@@ -535,17 +541,14 @@ test("PDF retries reuse the uploaded file, and the original opens privately", as
     `POST /role-profiles/${id}/analyze`,
   ]);
 
-  const [, pdfRequest] = await Promise.all([
-    page.waitForEvent("popup"),
-    page
-      .context()
-      .waitForEvent(
-        "request",
-        (request) =>
-          request.url() === "https://storage.example.test/original.pdf",
-      ),
-    page.getByRole("button", { name: "Open original PDF" }).click(),
+  // The original opens beside the requirements, straight from its private link.
+  const [pdfRequest] = await Promise.all([
+    page.waitForRequest("https://storage.example.test/original.pdf"),
+    page.getByRole("tab", { name: "PDF" }).click(),
   ]);
+  await expect(
+    page.getByRole("link", { name: "Open the PDF in a new tab" }),
+  ).toHaveAttribute("href", "https://storage.example.test/original.pdf");
   expect(pdfRequest.method()).toBe("GET");
   expect(api.errors).toEqual([]);
 });
@@ -563,8 +566,8 @@ test("the library searches across API pages and combines title and status", asyn
   );
   const api = await mockRoleProfileApi(page, null, library);
   await page.goto("/role-profiles");
-  const table = page.getByRole("table", { name: "Role Profiles" });
-  await expect(table.getByRole("row")).toHaveCount(21);
+  const table = page.getByRole("list", { name: "Role Profiles" });
+  await expect(table.getByRole("listitem")).toHaveCount(20);
   const pagination = page.getByRole("navigation", {
     name: "Role Profile pages",
   });
@@ -577,7 +580,7 @@ test("the library searches across API pages and combines title and status", asyn
     name: "Search Role Profiles by title",
   });
   await search.fill("KY SU DU LIEU");
-  await expect(table.getByRole("row")).toHaveCount(3);
+  await expect(table.getByRole("listitem")).toHaveCount(2);
   await expect(table.getByText("Analyzing", { exact: true })).toHaveCount(2);
   const filters = await table
     .locator("filter")
@@ -627,29 +630,17 @@ test("a very long title stays inside the library, the delete dialog and the deta
     const remove = page.getByRole("button", { name: `Delete ${title}` });
     await expect(remove).toBeVisible();
     await expect(page.locator("body")).toHaveJSProperty("scrollWidth", width);
-    const table = page.locator('[data-slot="table-container"]');
-    const scrolls = await table.evaluate(
-      (el) => el.scrollWidth > el.clientWidth,
-    );
-    // Desktop shows every column without sideways scrolling; a phone may scroll the table only.
-    if (width >= 1024) {
-      expect(scrolls).toBe(false);
-      const box = await remove.boundingBox();
-      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
-    }
+    const box = await remove.boundingBox();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width);
     // Two lines at most, and the full title stays readable from the link.
     const link = page.getByRole("link", { name: new RegExp(`^${title}`) });
     await expect(link).toHaveAttribute("title", title);
-    const lines = await link
-      .locator("span")
-      .first()
-      .evaluate((el) => {
-        const target = el.firstElementChild ?? el;
-        return Math.round(
-          target.getBoundingClientRect().height /
-            parseFloat(getComputedStyle(target).lineHeight),
-        );
-      });
+    const lines = await link.evaluate((el) =>
+      Math.round(
+        el.getBoundingClientRect().height /
+          parseFloat(getComputedStyle(el).lineHeight),
+      ),
+    );
     expect(lines).toBeLessThanOrEqual(2);
 
     await remove.click();
@@ -686,16 +677,13 @@ test("Role Profile screens speak Vietnamese and keep stored content as written",
   await expect(
     page.getByRole("heading", { level: 1, name: "Hồ sơ vị trí" }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("columnheader", { name: "Trạng thái" }),
-  ).toBeVisible();
   await expect(page.getByText("Cần xem lại", { exact: true })).toBeVisible();
   // The title is user data and is not translated.
-  await page.getByRole("link", { name: /Backend Engineer/ }).click();
+  await page.getByRole("link", { name: /^Backend Engineer/ }).click();
 
   await expect(
     page.getByRole("heading", {
-      name: "Xác nhận vị trí trước khi luyện tập.",
+      name: "Xem lại yêu cầu công việc",
     }),
   ).toBeVisible();
   await expect(page.getByLabel("Tên vị trí")).toHaveValue("Backend Engineer");
@@ -707,15 +695,15 @@ test("Role Profile screens speak Vietnamese and keep stored content as written",
   ).toHaveText("Build concurrent services");
   await expect(page.getByText("Ngôn ngữ · Bắt buộc")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Xác nhận vị trí" }),
+    page.getByRole("button", { name: "Tạo lộ trình" }),
   ).toBeVisible();
 
   await page.goto("/role-profiles/new");
   await expect(
-    page.getByRole("heading", { name: "Đưa vị trí vào phòng phỏng vấn." }),
+    page.getByRole("heading", { name: "Thêm mô tả công việc" }),
   ).toBeVisible();
   await page.getByLabel("Nội dung mô tả công việc").fill("Quá ngắn");
-  await page.getByRole("button", { name: "Phân tích vị trí" }).click();
+  await page.getByRole("button", { name: "Tìm yêu cầu" }).click();
   await expect(
     page.getByText("Hãy dán từ 100 đến 20.000 ký tự văn bản mô tả công việc."),
   ).toBeVisible();
