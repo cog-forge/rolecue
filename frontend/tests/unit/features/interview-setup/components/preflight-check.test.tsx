@@ -104,9 +104,7 @@ it("keeps Start available once the microphone is allowed, even after muting or s
   fireEvent.click(screen.getByRole("button", { name: "Mute" }));
   expect(screen.getByText("Microphone muted")).toBeVisible();
   expect(onReadinessChange).toHaveBeenLastCalledWith("ready");
-  fireEvent.click(
-    screen.getByRole("button", { name: "Stop" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Stop" }));
   expect(screen.getByText("Microphone off")).toBeVisible();
   expect(onReadinessChange).toHaveBeenLastCalledWith("ready");
 });
@@ -159,9 +157,7 @@ it("blocks Start when the browser reports the microphone as denied, even after a
   renderWithIntl(<PreflightCheck onReadinessChange={onReadinessChange} />);
   fireEvent.click(screen.getByRole("button", { name: "Test microphone" }));
   await screen.findByText("Microphone ready");
-  fireEvent.click(
-    screen.getByRole("button", { name: "Stop" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Stop" }));
   await waitFor(() =>
     expect(onReadinessChange).toHaveBeenLastCalledWith("not-ready"),
   );

@@ -86,9 +86,7 @@ it("says what happened and offers another try when nothing was heard or the serv
   mocks.speech.state = "no_speech";
   await readyMicrophone();
   expect(screen.getByText(/didn't hear anything/)).toBeVisible();
-  expect(
-    screen.getByRole("button", { name: "Test again" }),
-  ).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Test again" })).toBeEnabled();
 });
 
 it("tells the Candidate they can still start when the speech service is unavailable", async () => {
