@@ -4,6 +4,7 @@ import {
   mockRoomPreview,
   roomId,
 } from "./fixtures/room-preview-api";
+import { openConversation } from "./fixtures/room-actions";
 const room = `/interviews/${roomId}/room`;
 
 declare global {
@@ -42,12 +43,13 @@ test("voice room reads the selected avatar context and runs over the live socket
   await expect(
     page.getByRole("button", { name: "Enable microphone" }),
   ).toBeVisible();
+  await openConversation(page);
   await expect(
     page
       .getByLabel("Live transcript")
       .getByText("Walk me through a recent project."),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Hide transcript" }).click();
+  await page.getByRole("button", { name: "Close conversation" }).click();
   // A session that already ended has nothing to end: Leave is a plain link back to the history.
   await page.getByRole("link", { name: "Leave", exact: true }).click();
   await expect(page).toHaveURL("/history");
@@ -91,7 +93,7 @@ test("mic is opt-in, supports mute, input settings and stop, and releases its tr
   expect(
     await page.evaluate(() => window.kan53MicrophoneTracks?.[0].enabled),
   ).toBe(true);
-  await page.getByRole("button", { name: "Audio settings" }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await expect(
     page.getByRole("combobox", { name: "Microphone input" }),
   ).toBeVisible();
@@ -249,49 +251,39 @@ for (const viewport of [
       .boundingBox();
     expect(dock!.x).toBeGreaterThanOrEqual(0);
     expect(dock!.x + dock!.width).toBeLessThanOrEqual(viewport.width);
-    const audioSettings = page.getByRole("button", { name: "Audio settings" });
-    await audioSettings.press("Enter");
-    const settings = page.getByRole("dialog", { name: "Audio settings" });
+    // One row of controls, whatever the width.
+    expect(dock!.height).toBeLessThan(64);
+    const more = page.getByRole("button", { name: "More", exact: true });
+    await more.press("Enter");
+    const settings = page.getByRole("dialog", { name: "More" });
     await expect(settings).toBeVisible();
     const bounds = await settings.boundingBox();
     expect(bounds!.x).toBeGreaterThanOrEqual(0);
     expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewport.width);
     await page.keyboard.press("Escape");
     await expect(settings).toBeHidden();
-    await expect(audioSettings).toBeFocused();
+    await expect(more).toBeFocused();
     await page.screenshot({
       path: `test-results/voice-room-${viewport.width}-${viewport.height}.png`,
       animations: "disabled",
       fullPage: true,
     });
-    if (viewport.width < 1024) {
-      await page
-        .getByRole("button", { name: "Expand transcript" })
-        .press("Enter");
-      await page
-        .getByRole("button", { name: "Reduce transcript" })
-        .press("Enter");
-      await expect(
-        page.getByRole("button", { name: "Expand transcript" }),
-      ).toBeVisible();
-    }
+    await openConversation(page);
     const transcript = page.getByRole("region", { name: "Live transcript" });
     await expect(transcript).toBeVisible();
-    if (viewport.width >= 1024) {
-      const panel = (await transcript.boundingBox())!;
-      const camera = (await page
-        .getByRole("complementary", { name: "Your camera" })
-        .boundingBox())!;
-      expect(panel.x).toBeGreaterThan(dock!.x + dock!.width);
-      expect(panel.y + panel.height).toBeLessThan(camera.y);
-      expect(Math.abs(panel.width - camera.width)).toBeLessThanOrEqual(2);
-    } else {
-      const panel = (await transcript.boundingBox())!;
-      const answer = (await page
-        .getByRole("button", { name: "Type instead" })
-        .boundingBox())!;
-      expect(panel.y + panel.height).toBeLessThan(answer.y);
-    }
+    const panel = (await transcript.boundingBox())!;
+    const leave = (await page
+      .getByRole("button", { name: "Leave", exact: true })
+      .boundingBox())!;
+    expect(panel.x).toBeGreaterThanOrEqual(0);
+    expect(panel.x + panel.width).toBeLessThanOrEqual(viewport.width);
+    // Clear of the way out and of the controls.
+    expect(panel.y).toBeGreaterThan(leave.y + leave.height);
+    const moved = (await page
+      .getByRole("toolbar", { name: "Interview controls" })
+      .boundingBox())!;
+    if (panel.x < moved.x + moved.width)
+      expect(panel.y + panel.height).toBeLessThanOrEqual(moved.y);
   });
 }
 
@@ -317,7 +309,7 @@ test("camera is opt-in, shows a real local video preview, and stops on off or Le
   expect(await page.evaluate(() => window.kan53MediaRequests)).toEqual([]);
   await expect(
     page.getByRole("complementary", { name: "Your camera" }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await page.getByRole("button", { name: "Turn camera on" }).click();
   await expect(
     page.getByRole("button", { name: "Turn camera off" }),
@@ -332,13 +324,12 @@ test("camera is opt-in, shows a real local video preview, and stops on off or Le
   ]);
   const preview = page.getByLabel("Your camera preview");
   const video = await preview.elementHandle();
-  await page.getByRole("button", { name: "Hide transcript" }).click();
+  await openConversation(page);
   await expect(
     page.getByRole("region", { name: "Live transcript" }),
-  ).toBeHidden();
+  ).toBeVisible();
   await expect(preview).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "Show transcript" }).press("Enter");
   await expect(preview).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 720 });
   expect(
@@ -360,7 +351,7 @@ test("camera is opt-in, shows a real local video preview, and stops on off or Le
   expect(
     await page.evaluate(() => window.kan53CameraTracks?.[0].readyState),
   ).toBe("ended");
-  await expect(page.getByText("Camera off", { exact: true })).toBeVisible();
+  await expect(preview).toHaveCount(0);
   await page.getByRole("button", { name: "Turn camera on" }).click();
   await expect(
     page.getByRole("button", { name: "Turn camera off" }),
