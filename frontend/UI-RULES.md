@@ -30,6 +30,9 @@ If a rule cannot be followed, say so in the hand-off. Do not skip it silently.
   comes in both languages (`public/landing/en`, `public/landing/vi`): take both again when a screen in them changes. The film in
   `public/landing/film` is the room's own opening scene, `wide` for screens and `tall` for phones. With reduced motion no film
   is loaded. The ticket's price is `STARTER_PACK` in `lib/ticket.ts`; keep it equal to the smallest coin pack.
+- **A record and its source side by side (2026-12-27)**: where the AI read something out of a document, the document stands beside
+  the result with the words it used marked in it (`role-source-pane`). Pointing at one side lights up the other.
+- **Say a thing once**: a state shown by a figure or a tick gets no badge saying the same, and a list with one page has no pagination.
 - **Interview room (2026-12-27)**: the scene fills the window and one bar floats on it, with one main button. What is rarely
   needed goes into `?` (help with the question) or `...` (More). Words sit in one card over the bar. Never label what is
   already visible. See `spec/SPEC-interview-room-refresh.md`.
@@ -43,7 +46,10 @@ If a rule cannot be followed, say so in the hand-off. Do not skip it silently.
   `FilterChips` in `segments` when the list has one main split of up to about six parts. Search follows the typing through
   `useTypedFilter`. A filter in force is its own chip, so never add a second row of chips. The question bank keeps its own
   builder.
-- **One step bar**: every flow with steps uses `StepBar` (`components/ui/step-bar`). Give a finished step an `href` when it has a
+- **One period picker**: a period is chosen with `DateRangePicker` (`components/ui/date-range-picker`) and sent as the instants of
+  `rangeInstants` (`lib/date-range`). Never two loose date fields or a list of "last N".
+- **One step bar**: every flow with steps uses `StepBar` (`components/ui/step-bar`): one line that fills, with the names under it and
+  no card around it. Give a finished step an `href` when it has a
   page to go back to; leave it out when going back would lose work.
 - **Motion**: `duration-(--duration-quick|fast|slow)` with `ease-(--ease-smooth-out)` in classes, `MOTION_FAST`, `MOTION_NORMAL` or
   `MOTION_SECONDS` in code. No other length or curve in the workspace, except springs and looping loaders.
@@ -60,7 +66,8 @@ If a rule cannot be followed, say so in the hand-off. Do not skip it silently.
   button inside the hero is the white `outline` one.
 - **Page anatomy**: every workspace page starts with `PageHeader`. A section page gets its sidebar icon in a tile
   automatically (`ActiveSectionProvider`); a page outside the sidebar passes `icon` and `tone`; a detail page passes `back`.
-  No small label above a title and no rule under it. Pages fill the shell's column (`w-full`, never a page-level `max-w-*`),
+  No small label above a title and no rule under it. The header does not repeat the title of a section page: its name shows there
+  only after the title has scrolled away. Pages fill the shell's column (`w-full`, never a page-level `max-w-*`),
   and a detail page is a main column plus a 20-21rem side rail for facts, status and the decision.
 - **Inside a card**: figures use `StatTile` (or a `rounded-xl bg-muted` tile), never a second outlined box. A selected row
   is `bg-accent`, a table header row `bg-muted`. A card nested in a card loses its shadow on its own (`globals.css`).
