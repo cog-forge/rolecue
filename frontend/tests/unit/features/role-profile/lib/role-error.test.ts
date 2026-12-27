@@ -46,7 +46,7 @@ describe("roleErrorMessage", () => {
     );
     expect(vi(new AxiosError("c", "ERR_CANCELED"))).toContain("Đã hủy");
     expect(vi(new PreparationUnfinishedError())).toContain(
-      "xác nhận vị trí lần nữa",
+      "tạo lại để thử lần nữa",
     );
   });
 

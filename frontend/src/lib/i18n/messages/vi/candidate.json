@@ -1007,7 +1007,7 @@
       "generic": "Chúng tôi không thể hoàn tất bước đó. Vui lòng thử lại.",
       "pdfUnavailable": "Hiện không thể đọc PDF. Hãy dán văn bản JD của bạn để tiếp tục.",
       "extractionFailed": "Phân tích không thành công. Hãy thử lại với bản nháp đã lưu.",
-      "preparationUnfinished": "Lộ trình chưa được chuẩn bị xong. Hãy xác nhận vị trí lần nữa để thử lại."
+      "preparationUnfinished": "Lộ trình chưa được chuẩn bị xong. Hãy tạo lại để thử lần nữa."
     },
     "steps": {
       "ariaLabel": "Tiến trình hồ sơ vị trí",
@@ -1118,21 +1118,20 @@
       "backToLibrary": "Quay lại danh sách hồ sơ vị trí",
       "back": "Hồ sơ vị trí",
       "title": {
-        "review": "Xác nhận vị trí trước khi luyện tập.",
-        "analysis": "Cùng tìm trọng tâm của vị trí.",
+        "review": "Xem lại yêu cầu công việc",
+        "analysis": "Tìm yêu cầu công việc",
         "confirmed": "Hồ sơ vị trí của bạn đã được xác nhận."
       },
       "description": {
-        "review": "Kiểm tra vị trí và các yêu cầu được trích xuất từ mô tả công việc.",
-        "analysis": "Bản mô tả công việc gốc của bạn đã được lưu. Hãy trích xuất các yêu cầu kỹ thuật để bắt đầu xem lại.",
+        "analysis": "Mô tả công việc đã được lưu. Hãy tìm các yêu cầu kỹ thuật để tiếp tục.",
         "confirmed": "Các yêu cầu, cấp bậc và ghi chú bạn đã xác nhận. Luyện tập theo hồ sơ này hoặc theo lộ trình luyện tập của bạn."
       },
       "refreshFailed": "Không thể làm mới. Bản xem lại hiện tại của bạn vẫn còn đây; hãy thử làm mới lại.",
       "analyzing": "Đang phân tích các yêu cầu kỹ thuật. Bạn có thể làm mới để kiểm tra trạng thái đã lưu.",
       "analysisFailed": "Phân tích chưa hoàn tất. Văn bản của bạn vẫn an toàn; hãy thử lại.",
-      "ready": "Sẵn sàng phân tích bản mô tả công việc đã lưu của bạn.",
-      "analyze": "Phân tích vị trí",
-      "retryAnalysis": "Thử phân tích lại",
+      "ready": "Mô tả công việc đã sẵn sàng.",
+      "analyze": "Tìm yêu cầu",
+      "retryAnalysis": "Thử lại",
       "retryHint": "Nếu lần thử trước vẫn đang chạy, việc thử lại sẽ giữ nguyên lần đó và không bắt đầu thêm lần mới.",
       "originalTitle": "Bản mô tả công việc gốc",
       "originalMissing": "Không có văn bản gốc cho hồ sơ vị trí cũ này."
@@ -1149,23 +1148,24 @@
       "roleTitle": "Tên vị trí",
       "seniority": "Cấp bậc",
       "chooseLevel": "Chọn cấp bậc",
-      "seniorityRequired": "Hãy chọn cấp bậc trước khi xác nhận.",
+      "seniorityRequired": "Hãy chọn cấp bậc trước.",
       "requirementsTitle": "Yêu cầu kỹ thuật",
       "addRequirement": "Thêm yêu cầu",
       "maxRequirements": "Đã đạt tối đa 200 yêu cầu.",
-      "noteLabel": "Biến buổi luyện tập thành của riêng bạn.",
-      "noteHelp": "Ghi các chủ đề muốn bỏ qua, ví dụ “Bỏ qua C#”. Muốn tập trung vào một chủ đề, hãy chọn “Luyện chủ đề này” trong lộ trình luyện tập sau khi xác nhận.",
-      "notePlaceholder": "Bạn muốn bỏ qua chủ đề nào?",
+      "noteLabel": "Bạn muốn tập trung vào gì?",
+      "noteHelp": "Chọn các kỹ năng cần luyện nhiều nhất. Muốn bỏ một kỹ năng, hãy xóa nó khỏi danh sách ở trên.",
+      "notePlaceholder": "Tập trung vào: Java, Go…",
       "noteCounter": "{count} / 2.000",
-      "confirmNote": "Xác nhận để chuẩn bị lộ trình luyện tập.",
       "status": {
-        "saving": "Đang lưu bản xem lại của bạn…",
-        "unsaved": "Bạn có thay đổi chưa lưu.",
-        "saved": "Bản xem lại mới nhất của bạn đã được lưu."
+        "saving": "Đang lưu…",
+        "unsaved": "Có thay đổi chưa lưu",
+        "saved": "Đã lưu mọi thay đổi"
       },
-      "save": "Lưu bản xem lại",
-      "saveBusy": "Đang lưu…",
-      "confirm": "Xác nhận vị trí"
+      "save": "Lưu lại",
+      "confirm": "Tạo lộ trình",
+      "focusPrefix": "Tập trung vào:",
+      "focusLabel": "Kỹ năng cần tập trung",
+      "focusMore": "Thêm {count}"
     },
     "requirement": {
       "legend": "Yêu cầu kỹ thuật {number}",
@@ -1195,6 +1195,17 @@
       "savedStatus": "Các yêu cầu và nội dung phỏng vấn của bạn đã được lưu. Hãy chọn người phỏng vấn để luyện tập ngay, hoặc quay lại hồ sơ vị trí này bất cứ lúc nào.",
       "continue": "Tiếp tục chọn người phỏng vấn",
       "later": "Để sau"
+    },
+    "source": {
+      "label": "Mô tả công việc",
+      "title": "Mô tả công việc",
+      "view": "Cách hiển thị mô tả công việc",
+      "text": "Văn bản",
+      "pdf": "PDF",
+      "pdfTitle": "PDF gốc của {title}",
+      "loadingPdf": "Đang mở PDF…",
+      "openPdf": "Mở PDF trong tab mới",
+      "missing": "Hồ sơ vị trí cũ này không có văn bản gốc."
     }
   },
   "billing": {

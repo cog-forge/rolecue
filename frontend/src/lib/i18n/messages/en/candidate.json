@@ -1007,7 +1007,7 @@
       "generic": "We couldn't complete that step. Please try again.",
       "pdfUnavailable": "PDF reading is unavailable. Paste your JD text to continue.",
       "extractionFailed": "Analysis failed. Retry your saved draft.",
-      "preparationUnfinished": "The roadmap was not prepared in time. Confirm the role again to retry."
+      "preparationUnfinished": "The roadmap was not prepared in time. Build it again to retry."
     },
     "steps": {
       "ariaLabel": "Role Profile progress",
@@ -1118,21 +1118,20 @@
       "backToLibrary": "Back to Role Profiles",
       "back": "Role Profiles",
       "title": {
-        "review": "Confirm the role before you practice.",
-        "analysis": "Let’s find the role’s focus.",
+        "review": "Review the Job Requirements",
+        "analysis": "Find the Job Requirements",
         "confirmed": "Your Role Profile is confirmed."
       },
       "description": {
-        "review": "Check the role and the requirements extracted from your job description.",
-        "analysis": "Your original job description is saved. Extract its technical requirements to begin your review.",
+        "analysis": "Your job description is saved. Find its technical requirements to continue.",
         "confirmed": "The requirements, seniority and note you confirmed. Practise against them, or follow your learning roadmap."
       },
       "refreshFailed": "Unable to refresh. Your current review is still here; try refreshing again.",
       "analyzing": "Analyzing technical requirements. You can refresh to check the saved status.",
       "analysisFailed": "Analysis didn’t finish. Your text is safe; try again.",
-      "ready": "Ready to analyze your saved job description.",
-      "analyze": "Analyze role",
-      "retryAnalysis": "Retry analysis",
+      "ready": "The job description is ready.",
+      "analyze": "Find requirements",
+      "retryAnalysis": "Try again",
       "retryHint": "If an earlier attempt is still running, retry will keep that attempt and won’t start another.",
       "originalTitle": "Original job description",
       "originalMissing": "Original text is not available for this legacy Role Profile."
@@ -1149,23 +1148,24 @@
       "roleTitle": "Role title",
       "seniority": "Seniority",
       "chooseLevel": "Choose a level",
-      "seniorityRequired": "Select a seniority level before confirming.",
+      "seniorityRequired": "Choose a seniority level first.",
       "requirementsTitle": "Technical requirements",
       "addRequirement": "Add requirement",
       "maxRequirements": "Maximum of 200 requirements reached.",
-      "noteLabel": "Make the practice your own.",
-      "noteHelp": "Name topics to leave out, such as “Skip C#”. To focus on one topic, choose “Practice this topic” in your learning roadmap after you confirm.",
-      "notePlaceholder": "Which topics should we skip?",
+      "noteLabel": "What should we focus on?",
+      "noteHelp": "Pick the skills to practice most. To leave a skill out, delete it from the list above.",
+      "notePlaceholder": "Focus on: Java, Go…",
       "noteCounter": "{count} / 2,000",
-      "confirmNote": "Confirm to prepare your practice roadmap.",
       "status": {
-        "saving": "Saving your review…",
-        "unsaved": "You have unsaved changes.",
-        "saved": "Your latest review is saved."
+        "saving": "Saving…",
+        "unsaved": "Unsaved changes",
+        "saved": "All changes saved"
       },
-      "save": "Save review",
-      "saveBusy": "Saving…",
-      "confirm": "Confirm role"
+      "save": "Save for later",
+      "confirm": "Build my roadmap",
+      "focusPrefix": "Focus on:",
+      "focusLabel": "Skills to focus on",
+      "focusMore": "{count} more"
     },
     "requirement": {
       "legend": "Technical requirement {number}",
@@ -1195,6 +1195,17 @@
       "savedStatus": "Your requirements and interview content are saved. Pick an interviewer to start practicing now, or come back to this Role Profile any time.",
       "continue": "Continue to interviewer",
       "later": "Practice later"
+    },
+    "source": {
+      "label": "Job description",
+      "title": "Job description",
+      "view": "How to show the job description",
+      "text": "Text",
+      "pdf": "PDF",
+      "pdfTitle": "Original PDF of {title}",
+      "loadingPdf": "Opening the PDF…",
+      "openPdf": "Open the PDF in a new tab",
+      "missing": "The original text is not available for this older Role Profile."
     }
   },
   "billing": {

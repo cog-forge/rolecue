@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Ref,
+} from "react";
 import { useTranslations } from "next-intl";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -37,7 +44,9 @@ import {
   defaultFieldName,
   type ServerFieldIssue,
 } from "@/lib/forms/server-field-errors";
+import { FocusChoices } from "./focus-choices";
 import { RequirementRow } from "./requirement-row";
+import { RoleSourcePane } from "./role-source-pane";
 
 // Fields of the review the form shows: the API names them like the form, a requirement row by its index.
 const reviewFields = new Set(["title", "seniorityLevel", "refinementNote"]);
@@ -55,13 +64,14 @@ function reviewFieldName(issue: ServerFieldIssue) {
 export function RoleReviewForm({
   profile,
   busy,
-  source,
+  sourceRef,
   onSave,
   onConfirm,
 }: {
   profile: RoleProfile;
   busy: boolean;
-  source?: ReactNode;
+  /** Lets the first step of the bar bring the job description back into view. */
+  sourceRef?: Ref<HTMLDivElement>;
   onSave: (review: RoleReview) => Promise<RoleProfile>;
   onConfirm: (review: RoleReview) => Promise<RoleProfile>;
 }) {
@@ -84,6 +94,25 @@ export function RoleReviewForm({
   });
   const rows = useFieldArray({ control: form.control, name: "requirements" });
   const note = useWatch({ control: form.control, name: "refinementNote" });
+  const requirements = useWatch({
+    control: form.control,
+    name: "requirements",
+  });
+  const [active, setActive] = useState<number | null>(null);
+  const { remove } = rows;
+  const removeRow = useCallback(
+    (index: number) => {
+      remove(index);
+      setActive(null);
+    },
+    [remove],
+  );
+  const pick = useCallback((index: number) => {
+    setActive(index);
+    const name = document.getElementById(`requirement-${index}-name`);
+    name?.scrollIntoView({ block: "center" });
+    name?.focus({ preventScroll: true });
+  }, []);
   const lock = useRef(false);
   const [saving, setSaving] = useState(false);
   const submit = async (values: RoleReview, confirming: boolean) => {
@@ -129,12 +158,24 @@ export function RoleReviewForm({
       onSubmit={(event) =>
         void form.handleSubmit((values) => submit(values, false))(event)
       }
-      className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_17rem]"
+      className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,9fr)_minmax(0,11fr)]"
     >
+      <div
+        ref={sourceRef}
+        className="min-w-0 scroll-mt-20 lg:sticky lg:top-header-6"
+      >
+        <RoleSourcePane
+          profile={profile}
+          requirements={requirements}
+          active={active}
+          onPick={pick}
+          className="h-80 lg:h-[calc(100dvh-var(--workspace-header-height,0px)-3rem)] lg:max-h-[60rem]"
+        />
+      </div>
       <div className="min-w-0 space-y-5">
         <fieldset disabled={disabled} className="min-w-0 space-y-5">
           <legend className="sr-only">{t("review.legend")}</legend>
-          <div className="grid gap-4 rounded-3xl bg-card shadow-card ring-1 ring-border/70 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(9rem,1fr)] sm:p-5 md:grid-cols-[minmax(0,2fr)_minmax(9rem,1fr)]">
+          <div className="grid gap-4 rounded-3xl bg-card shadow-card ring-1 ring-border/70 p-4 sm:grid-cols-[minmax(0,2fr)_minmax(9rem,1fr)] sm:p-5">
             <div className="space-y-2">
               <label htmlFor="role-title" className="text-sm font-semibold">
                 {t("review.roleTitle")}
@@ -258,7 +299,9 @@ export function RoleReviewForm({
                 form={form}
                 index={index}
                 disabled={disabled}
-                onRemove={() => rows.remove(index)}
+                active={active === index}
+                onRemove={removeRow}
+                onActivate={setActive}
               />
             ))}
             {form.formState.errors.requirements?.root?.message && (
@@ -291,11 +334,21 @@ export function RoleReviewForm({
             >
               {t("review.noteHelp")}
             </p>
+            <FocusChoices
+              names={requirements.map((item) => item.name.trim())}
+              note={note}
+              onChange={(next) =>
+                form.setValue("refinementNote", next, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+            />
             <Textarea
               id="refinement-note"
               {...form.register("refinementNote")}
-              rows={4}
-              className="min-h-24 rounded-xl bg-muted/30 px-3 py-2.5"
+              rows={3}
+              className="min-h-20 rounded-xl bg-muted/30 px-3 py-2.5"
               placeholder={t("review.notePlaceholder")}
               aria-invalid={Boolean(form.formState.errors.refinementNote)}
               aria-describedby="refinement-help refinement-error"
@@ -330,45 +383,47 @@ export function RoleReviewForm({
             <span>{submitError}</span>
           </p>
         )}
-      </div>
-      <div className="min-w-0 space-y-3 xl:sticky xl:top-header-6">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4 xl:flex-col xl:items-stretch">
-          <div className="space-y-1">
-            <p
-              role="status"
-              className="flex items-center gap-2 text-sm font-medium"
+        <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-card p-3 pl-5 shadow-lg shadow-brand-deep/10 ring-1 ring-border">
+          <p
+            role="status"
+            className="flex items-center gap-2 text-sm font-medium"
+          >
+            {saving ? (
+              <LoaderCircle
+                aria-hidden="true"
+                className="size-4 shrink-0 text-rolecue-brand motion-safe:animate-spin"
+              />
+            ) : form.formState.isDirty ? (
+              <CircleDot
+                aria-hidden="true"
+                className="size-4 shrink-0 text-tone-sun"
+              />
+            ) : (
+              <Check
+                aria-hidden="true"
+                className="size-4 shrink-0 text-(--rolecue-cue-green)"
+              />
+            )}
+            {saving
+              ? t("review.status.saving")
+              : form.formState.isDirty
+                ? t("review.status.unsaved")
+                : t("review.status.saved")}
+          </p>
+          <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:*:flex-1">
+            <Button
+              type="submit"
+              variant="ghost"
+              disabled={disabled}
+              className="h-11 px-4"
             >
-              {saving ? (
-                <LoaderCircle
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-rolecue-brand motion-safe:animate-spin"
-                />
-              ) : form.formState.isDirty ? (
-                <CircleDot
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-rolecue-brand"
-                />
-              ) : (
-                <Check
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-(--rolecue-cue-green)"
-                />
-              )}
-              {saving
-                ? t("review.status.saving")
-                : form.formState.isDirty
-                  ? t("review.status.unsaved")
-                  : t("review.status.saved")}
-            </p>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              {t("review.confirmNote")}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2 xl:flex-col">
+              <Save className="size-4" aria-hidden="true" />
+              {t("review.save")}
+            </Button>
             <Button
               type="button"
               disabled={disabled}
-              className="h-auto min-h-11 gap-2 px-4 py-2 font-semibold whitespace-normal shadow-sm"
+              className="h-11 gap-2 px-5"
               onClick={() =>
                 void form.handleSubmit((values) => submit(values, true))()
               }
@@ -379,25 +434,8 @@ export function RoleReviewForm({
                 aria-hidden="true"
               />
             </Button>
-            <Button
-              type="submit"
-              variant="outline"
-              disabled={disabled}
-              className="h-auto min-h-11 px-3 py-2 whitespace-normal"
-            >
-              {saving ? (
-                <LoaderCircle
-                  className="size-4 motion-safe:animate-spin"
-                  aria-hidden="true"
-                />
-              ) : (
-                <Save className="size-4" aria-hidden="true" />
-              )}
-              {saving ? t("review.saveBusy") : t("review.save")}
-            </Button>
           </div>
         </div>
-        {source}
       </div>
     </form>
   );
