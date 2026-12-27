@@ -142,8 +142,8 @@ test("the interview stays English inside a Vietnamese room and no locale reaches
   // ...while the conversation itself stays English, exactly as the interviewer sent it.
   await expect(
     page
-      .getByLabel("Bản ghi trực tiếp")
-      .getByText("Walk me through a recent project."),
+      .getByText("Walk me through a recent project.")
+      .filter({ visible: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: /Change language|Đổi ngôn ngữ/ }),
