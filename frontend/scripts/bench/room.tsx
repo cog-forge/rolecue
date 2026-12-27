@@ -5,8 +5,11 @@ import { Light, Mesh, SkinnedMesh, Texture, type Scene } from "three";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { loadVrm } from "@/components/avatar-viewer/load-vrm";
 import { poseIdle } from "@/components/avatar-viewer/pose";
-import LiveExecutive from "@/components/avatar-viewer/intro/live-executive";
-import { EntranceScene } from "@/components/avatar-viewer/intro/entrance-scene";
+import { IntroDirector } from "@/components/avatar-viewer/intro/director";
+import LiveRoom from "@/components/avatar-viewer/intro/live-room";
+import { RoomScene } from "@/components/avatar-viewer/intro/room-scene";
+import { duration } from "@/components/avatar-viewer/intro/timeline";
+import { roomCanvas } from "@/components/avatar-viewer/rooms/room-canvas";
 import { defaultRoom } from "@/features/interview/components/room-backgrounds";
 import { summarize } from "./stats";
 
@@ -75,7 +78,7 @@ function Meter({ talk }: { talk: boolean }) {
       phase === "intro"
         ? model
           ? talk
-          : now - start >= 16000
+          : now - start >= duration * 1000
         : now - start >= 30000
     ) {
       const heap = (
@@ -108,18 +111,14 @@ const model = location.search.includes("empty")
       new AbortController().signal,
     );
 if (model) poseIdle(model);
+const still = new IntroDirector(true, () => {});
 function Room() {
   const [talk, setTalk] = useState(false);
   return (
-    <Canvas
-      shadows="percentage"
-      dpr={[1, 1.5]}
-      camera={{ fov: 36, near: 0.035, far: 50 }}
-      gl={{ antialias: true }}
-    >
+    <Canvas {...roomCanvas} dpr={[1, 1.75]}>
       <Suspense fallback={null}>
         {model ? (
-          <LiveExecutive
+          <LiveRoom
             model={model}
             entrance={{
               pack: defaultRoom.pack,
@@ -139,7 +138,7 @@ function Room() {
             }}
           />
         ) : (
-          <EntranceScene model={null} view="candidate" />
+          <RoomScene model={null} pack={defaultRoom.pack} director={still} />
         )}
         <Meter talk={talk} />
       </Suspense>
