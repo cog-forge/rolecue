@@ -19,6 +19,7 @@ beforeEach(() => {
     "IntersectionObserver",
     class {
       observe() {}
+      unobserve() {}
       disconnect() {}
     },
   );
@@ -52,7 +53,7 @@ it("offers to sell an avatar that can be sold", () => {
 it("opens the listing of an avatar that is on the Marketplace", () => {
   mount({ listing: { id: listing, status: "active" } });
   expect(
-    screen.getByRole("link", { name: "On the Marketplace: Live" }),
+    screen.getByRole("link", { name: "Listing: Live" }),
   ).toHaveAttribute("href", `/marketplace/my-listings/${listing}`);
 });
 

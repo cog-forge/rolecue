@@ -887,7 +887,7 @@
       "price": "{price} mỗi ô",
       "sell": "Bán avatar này",
       "sellLabel": "Bán {name}",
-      "listed": "Trên chợ: {status}",
+      "listed": "Tin bán: {status}",
       "bought": "Đã mua nên không thể bán lại"
     },
     "preview": {
