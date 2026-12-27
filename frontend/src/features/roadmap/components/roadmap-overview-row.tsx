@@ -7,10 +7,8 @@ import {
   AlertTriangle,
   ArrowUpRight,
   ChevronDown,
-  Circle,
   CircleAlert,
   CircleCheck,
-  CircleDashed,
   Clock,
   LoaderCircle,
 } from "lucide-react";
@@ -25,9 +23,9 @@ import { LoadingMorph } from "@/components/ui/loading-morph";
 import { ErrorState } from "@/components/ui/error-state";
 import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
+import { cn } from "@/lib/utils";
 import type { RoleSummary } from "@/features/role-profile/schemas/role-profile-schema";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
-import { useFormatters } from "@/lib/i18n/use-formatters";
 import type { Roadmap } from "../api/roadmap";
 import { RoadmapUpdateNotice } from "./roadmap-screen";
 import { RoadmapPreview } from "./roadmap-preview";
@@ -49,7 +47,6 @@ export function RoadmapOverviewRow({
 }) {
   const t = useTranslations("candidate.roadmapOverview");
   const errorMessage = useApiErrorMessage();
-  const fmt = useFormatters();
   const timers = useRef<{
     enter?: ReturnType<typeof setTimeout>;
     leave?: ReturnType<typeof setTimeout>;
@@ -86,61 +83,40 @@ export function RoadmapOverviewRow({
             tone: "bg-destructive/10 text-destructive",
             spin: false,
           }
-        : state === "completed"
+        : state === "generating"
           ? {
-              Icon: CircleCheck,
-              label: t("status.completed"),
-              tone: "bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)",
-              spin: false,
+              Icon: LoaderCircle,
+              label: t("status.generating"),
+              tone: "bg-brand-secondary text-brand-secondary-foreground",
+              spin: true,
             }
-          : state === "in_progress"
+          : state === "failed"
             ? {
-                Icon: CircleDashed,
-                label: t("status.in_progress"),
-                tone: "bg-brand-secondary text-brand-secondary-foreground",
+                Icon: CircleAlert,
+                label: t("status.failed"),
+                tone: "bg-destructive/10 text-destructive",
                 spin: false,
               }
-            : state === "generating"
+            : state === "stalled"
               ? {
-                  Icon: LoaderCircle,
-                  label: t("status.generating"),
-                  tone: "bg-brand-secondary text-brand-secondary-foreground",
-                  spin: true,
+                  Icon: AlertTriangle,
+                  label: t("status.stalled"),
+                  tone: "bg-destructive/10 text-destructive",
+                  spin: false,
                 }
-              : state === "failed"
+              : state === "pending"
                 ? {
-                    Icon: CircleAlert,
-                    label: t("status.failed"),
-                    tone: "bg-destructive/10 text-destructive",
+                    Icon: Clock,
+                    label: t("status.pending"),
+                    tone: "bg-muted text-muted-foreground",
                     spin: false,
                   }
-                : state === "stalled"
-                  ? {
-                      Icon: AlertTriangle,
-                      label: t("status.stalled"),
-                      tone: "bg-destructive/10 text-destructive",
-                      spin: false,
-                    }
-                  : state === "pending"
-                    ? {
-                        Icon: Clock,
-                        label: t("status.pending"),
-                        tone: "bg-muted text-muted-foreground",
-                        spin: false,
-                      }
-                    : state === "not_started"
-                      ? {
-                          Icon: Circle,
-                          label: t("status.not_started"),
-                          tone: "bg-muted text-muted-foreground",
-                          spin: false,
-                        }
-                      : {
-                          Icon: LoaderCircle,
-                          label: t("loading"),
-                          tone: "bg-muted text-muted-foreground",
-                          spin: true,
-                        };
+                : {
+                    Icon: LoaderCircle,
+                    label: t("loading"),
+                    tone: "bg-muted text-muted-foreground",
+                    spin: true,
+                  };
   const StatusIcon = statusBadge.Icon;
   return (
     <Accordion
@@ -201,19 +177,22 @@ export function RoadmapOverviewRow({
               <h3 className="text-lg font-medium [overflow-wrap:anywhere]">
                 {profile.title}
               </h3>
-              <p className="min-w-0">
-                <span
-                  className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium leading-snug ${statusBadge.tone}`}
-                >
-                  <StatusIcon
-                    className={`size-3.5 shrink-0 ${statusBadge.spin ? "motion-safe:animate-spin" : ""}`}
-                    aria-hidden="true"
-                  />
-                  <span className="[overflow-wrap:anywhere]">
-                    {statusBadge.label}
+              {/* A roadmap in use shows its progress beside the title, which already says how far it is. */}
+              {!ready && (
+                <p className="min-w-0">
+                  <span
+                    className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium leading-snug ${statusBadge.tone}`}
+                  >
+                    <StatusIcon
+                      className={`size-3.5 shrink-0 ${statusBadge.spin ? "motion-safe:animate-spin" : ""}`}
+                      aria-hidden="true"
+                    />
+                    <span className="[overflow-wrap:anywhere]">
+                      {statusBadge.label}
+                    </span>
                   </span>
-                </span>
-              </p>
+                </p>
+              )}
             </div>
             <div className="min-w-0">
               {query?.isPending ? (
@@ -227,18 +206,19 @@ export function RoadmapOverviewRow({
                 />
               ) : ready ? (
                 <div className="space-y-2">
-                  <p className="flex flex-wrap justify-between gap-2 text-sm tabular-nums">
-                    <span>
-                      {t("progress", {
-                        count: data.completed_items,
-                        total: data.total_items,
-                      })}
-                    </span>
-                    <span>
-                      {data.progress_percent === null
-                        ? t("unavailableProgress")
-                        : fmt.percent(data.progress_percent, 0)}
-                    </span>
+                  <p className="flex items-center gap-1.5 text-sm tabular-nums">
+                    {state === "completed" && (
+                      <CircleCheck
+                        className="size-4 shrink-0 text-(--rolecue-status-on-ink)"
+                        aria-hidden="true"
+                      />
+                    )}
+                    {data.progress_percent === null
+                      ? t("unavailableProgress")
+                      : t("progress", {
+                          count: data.completed_items,
+                          total: data.total_items,
+                        })}
                   </p>
                   {data.progress_percent !== null && (
                     <div
@@ -250,7 +230,12 @@ export function RoadmapOverviewRow({
                       className="h-1.5 overflow-hidden rounded-full bg-muted"
                     >
                       <div
-                        className="h-full rounded-full bg-brand-primary transition-[width] duration-(--duration-slow) motion-reduce:transition-none"
+                        className={cn(
+                          "h-full rounded-full transition-[width] duration-(--duration-slow) motion-reduce:transition-none",
+                          state === "completed"
+                            ? "bg-(--rolecue-cue-green)"
+                            : "bg-brand-primary",
+                        )}
                         style={{ width: `${data.progress_percent}%` }}
                       />
                     </div>
