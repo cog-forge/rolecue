@@ -204,7 +204,6 @@
       "emptyTitle": "Hiện chưa có tin tuyển dụng nào đang mở.",
       "emptyText": "Hãy quay lại sau: tin tuyển dụng mới sẽ xuất hiện sau khi được duyệt và nạp quỹ.",
       "practiceAction": "Luyện tập phỏng vấn",
-      "clearSearch": "Xóa tìm kiếm",
       "switching": "Đang tải các tin tuyển dụng…",
       "list": "Tin tuyển dụng đang mở, {first}–{last} trên {total}",
       "pagination": "Phân trang",
@@ -212,7 +211,21 @@
       "previous": "Trước",
       "next": "Sau",
       "selected": "Tin tuyển dụng đang chọn",
-      "details": "Chi tiết"
+      "details": "Chi tiết",
+      "view": "Hiển thị việc làm nào",
+      "allJobs": "Tất cả việc làm",
+      "saved": "Việc đã lưu",
+      "savedCount": "Việc đã lưu ({count})",
+      "savedEmptyTitle": "Chưa có việc làm nào được lưu",
+      "savedEmptyText": "Bấm biểu tượng đánh dấu ở một việc làm để giữ lại tại đây.",
+      "savedWhere": "Chỉ lưu trên trình duyệt này.",
+      "savedClosed": "Việc làm này không còn mở.",
+      "savedRemove": "Xóa",
+      "browse": "Xem việc làm",
+      "viewed": "Đã xem",
+      "fresh": "Mới",
+      "moreSkills": "+{count}",
+      "clearSearch": "Xóa bộ lọc"
     },
     "filters": {
       "form": "Tìm tin tuyển dụng đang mở",
@@ -237,15 +250,12 @@
         "senior": "Senior",
         "lead": "Lead"
       },
-      "currency": {
-        "label": "Loại tiền",
-        "all": "Mọi loại tiền"
-      },
       "salary": {
         "label": "Mức lương",
         "all": "Mọi mức lương",
         "from": "Từ {amount}",
-        "needsCurrency": "Chọn loại tiền trước"
+        "paidIn": "Trả bằng {currency}",
+        "any": "Mọi mức"
       },
       "posted": {
         "label": "Thời gian đăng",
@@ -299,7 +309,9 @@
       "noDescription": "Nhà tuyển dụng chưa thêm mô tả công việc.",
       "showFull": "Xem toàn bộ mô tả",
       "showLess": "Thu gọn",
-      "postedBy": "Người đăng: {name}"
+      "postedBy": "Người đăng: {name}",
+      "practice": "Luyện tập cho việc làm này",
+      "practiceText": "Biến mô tả công việc này thành buổi phỏng vấn thử."
     },
     "level": {
       "intern": "Thực tập sinh",
@@ -327,6 +339,23 @@
     "salary": {
       "from": "Từ {amount}",
       "upTo": "Tối đa {amount}"
+    },
+    "save": {
+      "action": "Lưu",
+      "done": "Đã lưu",
+      "label": "Lưu {title}",
+      "removeLabel": "Bỏ lưu {title}"
+    },
+    "share": {
+      "action": "Chia sẻ",
+      "label": "Chia sẻ {title}",
+      "copied": "Đã sao chép liên kết",
+      "failed": "Không sao chép được liên kết"
+    },
+    "related": {
+      "title": "Việc làm khác cần {skill}",
+      "more": "Mọi việc làm {skill}",
+      "company": "Việc làm tại {company}"
     }
   },
   "report": {
@@ -1088,7 +1117,8 @@
       "next": {
         "title": "Điều gì xảy ra tiếp theo"
       },
-      "tooShort": "Cần thêm {count} ký tự"
+      "tooShort": "Cần thêm {count} ký tự",
+      "loadingJob": "Đang lấy mô tả công việc…"
     },
     "upload": {
       "dropHere": "Thả tệp PDF của bạn vào đây",

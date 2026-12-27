@@ -204,7 +204,6 @@
       "emptyTitle": "There are no open job postings yet.",
       "emptyText": "Check back soon: new postings appear after approval and funding.",
       "practiceAction": "Practice interviews",
-      "clearSearch": "Clear search",
       "switching": "Loading job postings…",
       "list": "Open job postings, {first}–{last} of {total}",
       "pagination": "Pagination",
@@ -212,7 +211,21 @@
       "previous": "Previous",
       "next": "Next",
       "selected": "Selected job posting",
-      "details": "Details"
+      "details": "Details",
+      "view": "Which jobs to show",
+      "allJobs": "All jobs",
+      "saved": "Saved jobs",
+      "savedCount": "Saved jobs ({count})",
+      "savedEmptyTitle": "No saved jobs yet",
+      "savedEmptyText": "Press the bookmark on a job to keep it here.",
+      "savedWhere": "Saved in this browser only.",
+      "savedClosed": "This job is no longer open.",
+      "savedRemove": "Remove",
+      "browse": "Browse jobs",
+      "viewed": "Viewed",
+      "fresh": "New",
+      "moreSkills": "+{count}",
+      "clearSearch": "Clear filters"
     },
     "filters": {
       "form": "Search open job postings",
@@ -237,15 +250,12 @@
         "senior": "Senior",
         "lead": "Lead"
       },
-      "currency": {
-        "label": "Currency",
-        "all": "Any currency"
-      },
       "salary": {
         "label": "Salary",
         "all": "Any salary",
         "from": "From {amount}",
-        "needsCurrency": "Choose a currency first"
+        "paidIn": "Paid in {currency}",
+        "any": "Any amount"
       },
       "posted": {
         "label": "Posted date",
@@ -299,7 +309,9 @@
       "noDescription": "The recruiter hasn't added a job description.",
       "showFull": "Show the full description",
       "showLess": "Show less",
-      "postedBy": "Posted by {name}"
+      "postedBy": "Posted by {name}",
+      "practice": "Practice for this job",
+      "practiceText": "Turn this job description into a mock interview."
     },
     "level": {
       "intern": "Intern",
@@ -327,6 +339,23 @@
     "salary": {
       "from": "From {amount}",
       "upTo": "Up to {amount}"
+    },
+    "save": {
+      "action": "Save",
+      "done": "Saved",
+      "label": "Save {title}",
+      "removeLabel": "Remove {title} from saved jobs"
+    },
+    "share": {
+      "action": "Share",
+      "label": "Share {title}",
+      "copied": "Link copied",
+      "failed": "The link could not be copied"
+    },
+    "related": {
+      "title": "More jobs with {skill}",
+      "more": "All {skill} jobs",
+      "company": "Jobs at {company}"
     }
   },
   "report": {
@@ -1088,7 +1117,8 @@
       "next": {
         "title": "What happens next"
       },
-      "tooShort": "{count, plural, one {# more character needed} other {# more characters needed}}"
+      "tooShort": "{count, plural, one {# more character needed} other {# more characters needed}}",
+      "loadingJob": "Getting the job description…"
     },
     "upload": {
       "dropHere": "Drop your PDF here",
