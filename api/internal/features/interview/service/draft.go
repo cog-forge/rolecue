@@ -25,6 +25,11 @@ func (s *Service) SaveDraft(ctx context.Context, candidateID uuid.UUID, role str
 		return domain.AnswerDraft{}, err
 	}
 	take.Text = text
+	if take.BaseText != "" {
+		if take.BaseText, err = normalizeAnswer(take.BaseText); err != nil {
+			return domain.AnswerDraft{}, err
+		}
+	}
 	draft, err := s.repository.SaveDraft(ctx, candidateID, id, question, take)
 	if err != nil {
 		return domain.AnswerDraft{}, err
@@ -45,6 +50,14 @@ func (s *Service) SaveDraft(ctx context.Context, candidateID uuid.UUID, role str
 func (s *Service) ConfirmDraft(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID, reviewed domain.AnswerDraft) (domain.Session, error) {
 	if role != candidateRole {
 		return domain.Session{}, apperror.New(apperror.CodeForbidden, "only candidates can answer interviews")
+	}
+	// The Candidate may have edited the text, so it is cleaned like any answer.
+	if reviewed.Transcript != "" {
+		text, err := normalizeAnswer(reviewed.Transcript)
+		if err != nil {
+			return domain.Session{}, err
+		}
+		reviewed.Transcript = text
 	}
 	session, err := s.repository.ConfirmDraft(ctx, candidateID, id, reviewed)
 	if err != nil {
