@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { memo, useId } from "react";
 import { useTranslations } from "next-intl";
 import {
   Area,
@@ -24,7 +24,12 @@ type ScorePoint = {
   score: number | null;
 };
 
-export function PracticeScoreChart({ data }: { data: ScorePoint[] }) {
+// Memoised: drawing the chart again before its line is complete would stop the line half way.
+export const PracticeScoreChart = memo(function PracticeScoreChart({
+  data,
+}: {
+  data: ScorePoint[];
+}) {
   const t = useTranslations("candidate.dashboard.progress");
   const fmt = useFormatters();
   const gradient = `practice-${useId().replace(/:/g, "")}`;
@@ -123,4 +128,4 @@ export function PracticeScoreChart({ data }: { data: ScorePoint[] }) {
       </AreaChart>
     </ChartContainer>
   );
-}
+});

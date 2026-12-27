@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
@@ -33,18 +33,24 @@ export function PracticeProgressCard({ className }: { className?: string }) {
     retry: false,
     placeholderData: keepPreviousData,
   });
-  const recent = recentPractice(query.data?.items ?? []);
-  const scored = recent.filter(hasCompleteScore);
+  const items = query.data?.items;
+  // The same points for the same data: a new array would cut the drawing of the line short when the page draws again.
+  const { scored, data } = useMemo(() => {
+    const recent = recentPractice(items ?? []);
+    return {
+      scored: recent.filter(hasCompleteScore),
+      data: [...recent].reverse().map((item, index) => ({
+        session: String(index + 1),
+        date: fmt.date(item.started_at, "calendarDay"),
+        title: item.role_profile_title,
+        score: hasCompleteScore(item) ? item.score : null,
+      })),
+    };
+  }, [items, fmt]);
   const latest = scored[0];
   const best = scored.length
     ? Math.max(...scored.map((item) => item.score))
     : null;
-  const data = [...recent].reverse().map((item, index) => ({
-    session: String(index + 1),
-    date: fmt.date(item.started_at, "calendarDay"),
-    title: item.role_profile_title,
-    score: hasCompleteScore(item) ? item.score : null,
-  }));
   return (
     <DashboardCard
       icon={ChartNoAxesCombined}
