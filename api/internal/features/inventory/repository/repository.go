@@ -177,7 +177,12 @@ func (r *Repository) List(ctx context.Context, owner uuid.UUID, limit, offset in
 	}
 	items := make([]domain.Avatar, 0, len(rows))
 	for _, row := range rows {
-		items = append(items, avatarOf(row.ID, row.Name, row.Personality, row.CreatedAt, row.UpdatedAt, row.Source, row.VrmMeta))
+		avatar := avatarOf(row.ID, row.Name, row.Personality, row.CreatedAt, row.UpdatedAt, row.Source, row.VrmMeta)
+		avatar.Purchased = row.Purchased
+		if row.ListingID.Valid {
+			avatar.Listing = &domain.AvatarListing{ID: row.ListingID.Bytes, Status: row.ListingStatus}
+		}
+		items = append(items, avatar)
 	}
 	if err := readTx.Commit(ctx); err != nil {
 		return nil, 0, persistenceError(err)

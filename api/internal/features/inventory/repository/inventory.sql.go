@@ -250,9 +250,11 @@ func (q *Queries) InsertInventoryAvatar(ctx context.Context, arg InsertInventory
 }
 
 const listInventoryAvatars = `-- name: ListInventoryAvatars :many
-SELECT a.id, a.name, a.personality, a.created_at, a.updated_at, s.source, s.vrm_meta
+SELECT a.id, a.name, a.personality, a.created_at, a.updated_at, s.source, s.vrm_meta,
+       (s.created_by IS DISTINCT FROM i.user_id)::boolean AS purchased, l.id AS listing_id, COALESCE(l.status, '')::text AS listing_status
 FROM public.avatars a JOIN public.inventories i ON i.id = a.inventory_id
 JOIN public.avatar_assets s ON s.id = a.asset_id
+LEFT JOIN public.avatar_listings l ON l.asset_id = s.id AND l.seller_id = i.user_id
 WHERE i.user_id = $1
 ORDER BY a.created_at DESC, a.id DESC
 LIMIT $3 OFFSET $2
@@ -265,15 +267,19 @@ type ListInventoryAvatarsParams struct {
 }
 
 type ListInventoryAvatarsRow struct {
-	ID          uuid.UUID
-	Name        string
-	Personality string
-	CreatedAt   pgtype.Timestamptz
-	UpdatedAt   pgtype.Timestamptz
-	Source      string
-	VrmMeta     []byte
+	ID            uuid.UUID
+	Name          string
+	Personality   string
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
+	Source        string
+	VrmMeta       []byte
+	Purchased     bool
+	ListingID     pgtype.UUID
+	ListingStatus string
 }
 
+// purchased is a model somebody else made; the listing is the owner's own, of which a model has at most one.
 func (q *Queries) ListInventoryAvatars(ctx context.Context, arg ListInventoryAvatarsParams) ([]ListInventoryAvatarsRow, error) {
 	rows, err := q.db.Query(ctx, listInventoryAvatars, arg.UserID, arg.PageOffset, arg.PageLimit)
 	if err != nil {
@@ -291,6 +297,9 @@ func (q *Queries) ListInventoryAvatars(ctx context.Context, arg ListInventoryAva
 			&i.UpdatedAt,
 			&i.Source,
 			&i.VrmMeta,
+			&i.Purchased,
+			&i.ListingID,
+			&i.ListingStatus,
 		); err != nil {
 			return nil, err
 		}

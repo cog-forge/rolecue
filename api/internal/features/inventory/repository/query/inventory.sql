@@ -46,10 +46,13 @@ WHERE i.user_id = $1;
 SELECT count(*)::bigint FROM public.avatar_assets s
 WHERE s.created_by = sqlc.arg(owner_id)::uuid AND s.source = 'converted' AND s.created_at >= sqlc.arg(since)::timestamptz;
 
+-- purchased is a model somebody else made; the listing is the owner's own, of which a model has at most one.
 -- name: ListInventoryAvatars :many
-SELECT a.id, a.name, a.personality, a.created_at, a.updated_at, s.source, s.vrm_meta
+SELECT a.id, a.name, a.personality, a.created_at, a.updated_at, s.source, s.vrm_meta,
+       (s.created_by IS DISTINCT FROM i.user_id)::boolean AS purchased, l.id AS listing_id, COALESCE(l.status, '')::text AS listing_status
 FROM public.avatars a JOIN public.inventories i ON i.id = a.inventory_id
 JOIN public.avatar_assets s ON s.id = a.asset_id
+LEFT JOIN public.avatar_listings l ON l.asset_id = s.id AND l.seller_id = i.user_id
 WHERE i.user_id = $1
 ORDER BY a.created_at DESC, a.id DESC
 LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
