@@ -28,9 +28,9 @@ it("checks the microphone in Vietnamese from idle to ready and muted", async () 
   expect(screen.getByRole("combobox", { name: "Đầu vào micro" })).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Kiểm tra micro" }));
   await screen.findByText("Micro đã sẵn sàng");
-  fireEvent.click(screen.getByRole("button", { name: "Tắt tiếng micro" }));
+  fireEvent.click(screen.getByRole("button", { name: "Tắt tiếng" }));
   expect(screen.getByText("Micro đang tắt tiếng")).toBeVisible();
-  expect(screen.getByRole("button", { name: "Bật tiếng micro" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Bật tiếng" })).toBeVisible();
   expect(
     screen.getByRole("progressbar", { name: "Mức âm đầu vào của micro" }),
   ).toBeVisible();

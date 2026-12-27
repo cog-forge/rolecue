@@ -106,7 +106,7 @@ describe("JobPostingDetail", () => {
     expect(mocks.get).toHaveBeenCalledWith(`/job-board/${id}`, {
       signal: expect.any(AbortSignal),
     });
-    const company = screen.getByRole("link", { name: /Acme/ });
+    const company = screen.getByRole("link", { name: /^Acme/ });
     expect(company).toHaveAttribute("href", "https://acme.example.com/");
     expect(company).toHaveAttribute("target", "_blank");
     expect(company).toHaveAttribute("rel", "noopener noreferrer");
@@ -269,7 +269,9 @@ describe("JobPostingDetail", () => {
     expect(
       await screen.findByRole("link", { name: "Applied · View application" }),
     ).toBeInTheDocument();
-    expect(mocks.get).toHaveBeenCalledTimes(1);
+    expect(
+      mocks.get.mock.calls.filter(([path]) => path === `/job-board/${id}`),
+    ).toHaveLength(1);
   });
 
   it("never shows recruiter-only data even if the API sent it", async () => {
@@ -322,7 +324,7 @@ describe("JobPostingDetail", () => {
     mount();
     await screen.findByRole("heading", { level: 1 });
     expect(
-      screen.queryByRole("link", { name: /Acme/ }),
+      screen.queryByRole("link", { name: /^Acme/ }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText("Salary")).not.toBeInTheDocument();
     expect(
@@ -353,7 +355,7 @@ describe("JobPostingDetail", () => {
     await screen.findByRole("heading", { level: 1 });
     expect(screen.getByText("Acme")).toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: /Acme/ }),
+      screen.queryByRole("link", { name: /^Acme/ }),
     ).not.toBeInTheDocument();
   });
 

@@ -53,18 +53,18 @@
     },
     "progress": {
       "title": "Practice progress",
-      "windowLabel": "Practice history window",
-      "window": "Last {count} sessions",
+      "windowLabel": "Period",
       "loading": "Loading your practice progress…",
       "error": "We couldn't load your practice progress.",
       "latest": "Latest complete score",
       "sessions": "Practice sessions",
-      "best": "Best score shown",
+      "best": "Best score",
       "score": "Score",
-      "chartLabel": "Complete practice scores over recent sessions",
+      "chartLabel": "Complete practice scores in this period",
       "viewValues": "View scores",
       "emptyTitle": "No complete scores yet",
-      "startPractice": "Start practice"
+      "startPractice": "Start practice",
+      "emptyPeriod": "No complete scores in this period"
     },
     "focus": {
       "title": "What to work on",
@@ -118,10 +118,6 @@
     "dashboard": "Go to the dashboard",
     "list": "Your interviews",
     "pagination": "Interview history pagination",
-    "reportType": {
-      "practice": "Practice interview",
-      "recruitment": "Recruitment interview"
-    },
     "status": {
       "in_progress": "In progress",
       "pending": "Evaluating",
@@ -133,21 +129,17 @@
     "scoreValue": "{score} / 100",
     "scoreWithheld": "No overall score",
     "summary": "{total, plural, one {# interview} other {# interviews}}",
-    "columns": {
-      "interview": "Interview",
-      "started": "Started",
-      "status": "Status",
-      "score": "Score",
-      "next": "Next step",
-      "open": "Open report"
-    },
     "openReport": "Open the report of {title}",
     "endReason": {
       "left": "You left early",
       "abandoned": "Ended after inactivity",
       "timed_out": "Time ran out",
       "stopped_early": "Ended early"
-    }
+    },
+    "period": "Period",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "emptyPeriod": "No interviews in this period."
   },
   "interviewHub": {
     "title": "Interviews",
@@ -212,7 +204,6 @@
       "emptyTitle": "There are no open job postings yet.",
       "emptyText": "Check back soon: new postings appear after approval and funding.",
       "practiceAction": "Practice interviews",
-      "clearSearch": "Clear search",
       "switching": "Loading job postings…",
       "list": "Open job postings, {first}–{last} of {total}",
       "pagination": "Pagination",
@@ -220,7 +211,21 @@
       "previous": "Previous",
       "next": "Next",
       "selected": "Selected job posting",
-      "details": "Details"
+      "details": "Details",
+      "view": "Which jobs to show",
+      "allJobs": "All jobs",
+      "saved": "Saved jobs",
+      "savedCount": "Saved jobs ({count})",
+      "savedEmptyTitle": "No saved jobs yet",
+      "savedEmptyText": "Press the bookmark on a job to keep it here.",
+      "savedWhere": "Saved in this browser only.",
+      "savedClosed": "This job is no longer open.",
+      "savedRemove": "Remove",
+      "browse": "Browse jobs",
+      "viewed": "Viewed",
+      "fresh": "New",
+      "moreSkills": "+{count}",
+      "clearSearch": "Clear filters"
     },
     "filters": {
       "form": "Search open job postings",
@@ -245,15 +250,12 @@
         "senior": "Senior",
         "lead": "Lead"
       },
-      "currency": {
-        "label": "Currency",
-        "all": "Any currency"
-      },
       "salary": {
         "label": "Salary",
         "all": "Any salary",
         "from": "From {amount}",
-        "needsCurrency": "Choose a currency first"
+        "paidIn": "Paid in {currency}",
+        "any": "Any amount"
       },
       "posted": {
         "label": "Posted date",
@@ -307,7 +309,9 @@
       "noDescription": "The recruiter hasn't added a job description.",
       "showFull": "Show the full description",
       "showLess": "Show less",
-      "postedBy": "Posted by {name}"
+      "postedBy": "Posted by {name}",
+      "practice": "Practice for this job",
+      "practiceText": "Turn this job description into a mock interview."
     },
     "level": {
       "intern": "Intern",
@@ -335,6 +339,23 @@
     "salary": {
       "from": "From {amount}",
       "upTo": "Up to {amount}"
+    },
+    "save": {
+      "action": "Save",
+      "done": "Saved",
+      "label": "Save {title}",
+      "removeLabel": "Remove {title} from saved jobs"
+    },
+    "share": {
+      "action": "Share",
+      "label": "Share {title}",
+      "copied": "Link copied",
+      "failed": "The link could not be copied"
+    },
+    "related": {
+      "title": "More jobs with {skill}",
+      "more": "All {skill} jobs",
+      "company": "Jobs at {company}"
     }
   },
   "report": {
@@ -892,7 +913,11 @@
       "empty": "Empty slot",
       "slotOf": "Slot {slot} of {capacity}",
       "addMore": "Add more slots",
-      "price": "{price} per slot"
+      "price": "{price} per slot",
+      "sell": "Sell this avatar",
+      "sellLabel": "Sell {name}",
+      "listed": "Listing: {status}",
+      "bought": "Bought, so it can't be sold again"
     },
     "preview": {
       "license": "Uploaded model",
@@ -1007,13 +1032,13 @@
       "generic": "We couldn't complete that step. Please try again.",
       "pdfUnavailable": "PDF reading is unavailable. Paste your JD text to continue.",
       "extractionFailed": "Analysis failed. Retry your saved draft.",
-      "preparationUnfinished": "The roadmap was not prepared in time. Confirm the role again to retry."
+      "preparationUnfinished": "The roadmap was not prepared in time. Build it again to retry."
     },
     "steps": {
       "ariaLabel": "Role Profile progress",
-      "input": "Add JD",
-      "review": "Review role",
-      "confirmed": "Confirmed"
+      "input": "Add job description",
+      "review": "Review requirements",
+      "confirmed": "Ready to practice"
     },
     "library": {
       "heading": "Role Profiles",
@@ -1033,12 +1058,6 @@
       "pagesLabel": "Role Profile pages",
       "seniorityToReview": "Seniority to review",
       "deleteLabel": "Delete {title}",
-      "columns": {
-        "role": "Role",
-        "status": "Status",
-        "created": "Created",
-        "actions": "Actions"
-      },
       "empty": {
         "title": "No Role Profiles yet",
         "description": "Paste a job description or upload a PDF to create your first profile.",
@@ -1054,23 +1073,33 @@
         "keep": "Keep profile",
         "confirm": "Delete Role Profile",
         "pending": "Deleting…"
-      }
+      },
+      "next": {
+        "draft": "The job description is saved. Find its requirements next.",
+        "analyzing": "Finding the requirements in the job description…",
+        "review": "Check the requirements we found, then practice."
+      },
+      "action": {
+        "draft": "Find requirements",
+        "analyzing": "View status",
+        "review": "Review",
+        "confirmed": "Practice"
+      },
+      "actionLabel": "{action}: {title}"
     },
     "entry": {
       "back": "Role Profiles",
-      "heading": "Bring the role into the room.",
+      "heading": "Add a Job Description",
       "sourceLabel": "Job description source",
       "textTab": "Paste text",
       "pdfTab": "Upload PDF",
       "textLabel": "Job description text",
       "placeholder": "Paste the role, responsibilities, requirements, technologies, and domain context here.",
-      "help": "100–20,000 characters after whitespace cleanup.",
       "counter": "{count} / 20,000",
       "draftLink": "Open your saved draft",
-      "submit": "Analyze role",
+      "submit": "Find requirements",
       "selectPdfHint": "Choose a PDF file above to analyze.",
       "cancel": "Cancel",
-      "private": "Your Role Profile stays private.",
       "phase": {
         "upload": {
           "action": "Uploading PDF…",
@@ -1081,13 +1110,15 @@
           "status": "Reading your PDF and saving its original."
         },
         "analysis": {
-          "action": "Analyzing role…",
-          "status": "Saving your Role Profile and extracting technical requirements."
+          "action": "Finding requirements…",
+          "status": "Reading the job description and finding its technical requirements."
         }
       },
       "next": {
         "title": "What happens next"
-      }
+      },
+      "tooShort": "{count, plural, one {# more character needed} other {# more characters needed}}",
+      "loadingJob": "Getting the job description…"
     },
     "upload": {
       "dropHere": "Drop your PDF here",
@@ -1113,21 +1144,19 @@
       "backToLibrary": "Back to Role Profiles",
       "back": "Role Profiles",
       "title": {
-        "review": "Confirm the role before you practice.",
-        "analysis": "Let’s find the role’s focus.",
+        "review": "Review the Job Requirements",
+        "analysis": "Find the Job Requirements",
         "confirmed": "Your Role Profile is confirmed."
       },
       "description": {
-        "review": "Check the role and the requirements extracted from your job description.",
-        "analysis": "Your original job description is saved. Extract its technical requirements to begin your review.",
-        "confirmed": "The requirements, seniority and note you confirmed. Practise against them, or follow your learning roadmap."
+        "analysis": "Your job description is saved. Find its technical requirements to continue."
       },
       "refreshFailed": "Unable to refresh. Your current review is still here; try refreshing again.",
       "analyzing": "Analyzing technical requirements. You can refresh to check the saved status.",
       "analysisFailed": "Analysis didn’t finish. Your text is safe; try again.",
-      "ready": "Ready to analyze your saved job description.",
-      "analyze": "Analyze role",
-      "retryAnalysis": "Retry analysis",
+      "ready": "The job description is ready.",
+      "analyze": "Find requirements",
+      "retryAnalysis": "Try again",
       "retryHint": "If an earlier attempt is still running, retry will keep that attempt and won’t start another.",
       "originalTitle": "Original job description",
       "originalMissing": "Original text is not available for this legacy Role Profile."
@@ -1144,23 +1173,24 @@
       "roleTitle": "Role title",
       "seniority": "Seniority",
       "chooseLevel": "Choose a level",
-      "seniorityRequired": "Select a seniority level before confirming.",
+      "seniorityRequired": "Choose a seniority level first.",
       "requirementsTitle": "Technical requirements",
       "addRequirement": "Add requirement",
       "maxRequirements": "Maximum of 200 requirements reached.",
-      "noteLabel": "Make the practice your own.",
-      "noteHelp": "Name topics to leave out, such as “Skip C#”. To focus on one topic, choose “Practice this topic” in your learning roadmap after you confirm.",
-      "notePlaceholder": "Which topics should we skip?",
+      "noteLabel": "What should we focus on?",
+      "noteHelp": "Pick the skills to practice most. To leave a skill out, delete it from the list above.",
+      "notePlaceholder": "Focus on: Java, Go…",
       "noteCounter": "{count} / 2,000",
-      "confirmNote": "Confirm to prepare your practice roadmap.",
       "status": {
-        "saving": "Saving your review…",
-        "unsaved": "You have unsaved changes.",
-        "saved": "Your latest review is saved."
+        "saving": "Saving…",
+        "unsaved": "Unsaved changes",
+        "saved": "All changes saved"
       },
-      "save": "Save review",
-      "saveBusy": "Saving…",
-      "confirm": "Confirm role"
+      "save": "Save for later",
+      "confirm": "Build my roadmap",
+      "focusPrefix": "Focus on:",
+      "focusLabel": "Skills to focus on",
+      "focusMore": "{count} more"
     },
     "requirement": {
       "legend": "Technical requirement {number}",
@@ -1190,6 +1220,17 @@
       "savedStatus": "Your requirements and interview content are saved. Pick an interviewer to start practicing now, or come back to this Role Profile any time.",
       "continue": "Continue to interviewer",
       "later": "Practice later"
+    },
+    "source": {
+      "label": "Job description",
+      "title": "Job description",
+      "view": "How to show the job description",
+      "text": "Text",
+      "pdf": "PDF",
+      "pdfTitle": "Original PDF of {title}",
+      "loadingPdf": "Opening the PDF…",
+      "openPdf": "Open the PDF in a new tab",
+      "missing": "The original text is not available for this older Role Profile."
     }
   },
   "billing": {
@@ -1526,7 +1567,8 @@
       "label": "Filter applications",
       "status": "Status",
       "showAll": "Show all applications",
-      "count": "{count, plural, one {# application} other {# applications}}"
+      "count": "{count, plural, one {# application} other {# applications}}",
+      "all": "All"
     }
   },
   "avatarUpload": {
@@ -2012,7 +2054,7 @@
         "muted": "Microphone muted",
         "interrupted": "Microphone interrupted",
         "error": "Microphone needs attention",
-        "stopped": "Microphone check stopped",
+        "stopped": "Microphone off",
         "idle": "Microphone not tested"
       },
       "title": "Check your microphone",
@@ -2020,7 +2062,7 @@
       "systemDefault": "System default",
       "selectedMissing": "Selected microphone (unavailable)",
       "currentInput": "Current input: {label}",
-      "inputsHint": "Available inputs appear after you allow microphone access.",
+      "inputsHint": "Press Test microphone and say a short sentence.",
       "meterLabel": "Microphone input level",
       "interrupted": "Your microphone has temporarily stopped providing audio. Check your device or retry the microphone check.",
       "cancelled": "Check cancelled. Close or dismiss the browser permission prompt before trying again. Any input it opens will be released.",
@@ -2030,9 +2072,9 @@
         "checking": "Checking microphone…",
         "retry": "Retry microphone",
         "test": "Test microphone",
-        "unmute": "Unmute microphone",
-        "mute": "Mute microphone",
-        "stop": "Stop microphone check",
+        "unmute": "Unmute",
+        "mute": "Mute",
+        "stop": "Stop",
         "cancel": "Cancel microphone check"
       },
       "capabilities": {
@@ -2058,8 +2100,8 @@
         "analysisUnavailable": "Input level and voice activity are unavailable. Retry the audio check to enable them."
       },
       "speech": {
-        "button": "Test speech",
-        "retry": "Test speech again",
+        "button": "Test again",
+        "retry": "Test again",
         "hint": "Say a sentence to see what the interview will hear. Nothing is saved.",
         "listening": "Listening… say a short sentence.",
         "listeningLabel": "Listening…",
@@ -2138,7 +2180,7 @@
     "selectTopic": "View topic: {title}",
     "notEvaluated": "Not evaluated yet",
     "score": "{score}/100",
-    "average": "Average {score}/100",
+    "average": "Average score {score}/100",
     "evidence": "{count}/{total} questions",
     "provisional": "Provisional",
     "belowThreshold": "Just below {threshold} before rounding. Not yet achieved.",
@@ -2218,7 +2260,7 @@
   },
   "roadmapOverview": {
     "heading": "Learning Roadmaps",
-    "createProfile": "Create a role profile",
+    "createProfile": "Create a Role Profile",
     "loading": "Loading roadmaps…",
     "loadFailed": "Your roadmaps could not be loaded. Please try again.",
     "refreshFailed": "This roadmap could not be refreshed. The last available progress is shown.",

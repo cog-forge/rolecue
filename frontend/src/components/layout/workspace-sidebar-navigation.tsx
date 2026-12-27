@@ -121,7 +121,7 @@ export function WorkspaceSidebarNavigation({
         {transactions && (
           <ul
             className={
-              collapsed ? "mt-1 border-t border-sidebar-border pt-1" : "mt-3"
+              collapsed ? "mt-1 border-t border-sidebar-border pt-1" : undefined
             }
           >
             {renderItem(transactions)}

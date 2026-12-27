@@ -234,8 +234,10 @@ describe("Roadmap overview", () => {
         `/interviews/new/interviewer?roleProfileId=${profileId}`,
       );
       expect(
-        screen.getByText(locale === "en" ? "33%" : "33%", { exact: true }),
-      ).toBeInTheDocument();
+        screen
+          .getAllByRole("progressbar")
+          .map((bar) => bar.getAttribute("aria-valuenow")),
+      ).toContain("33.33");
     },
   );
   it("shows a create action for an empty library without requesting roadmap data", async () => {
@@ -444,15 +446,14 @@ describe("Roadmap overview", () => {
     ).toHaveAttribute("href", "/role-profiles");
   });
 
-  it("renders status badge with icon and text and clickable cursor on preview trigger", async () => {
+  it("shows the progress of a roadmap in use without repeating it in a badge", async () => {
     mount();
     const toggle = await screen.findByRole("button", {
       name: "Preview topics for Backend Engineer",
     });
     expect(toggle).toHaveClass("cursor-pointer");
-    const statusText = screen.getByText("Practicing");
-    const chip = statusText.closest("span")?.parentElement;
-    expect(chip?.querySelector("svg")).toBeTruthy();
+    expect(screen.getByText(/of 3 topics achieved/)).toBeInTheDocument();
+    expect(screen.queryByText("Practicing")).not.toBeInTheDocument();
   });
 });
 

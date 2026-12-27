@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { choosePlace } from "@tests/helpers/choose-place";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -176,7 +182,7 @@ describe("JobBoard", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("keeps the skill chips off the cards; skills live on the detail", async () => {
+  it("previews the first skills on a card and counts the rest", async () => {
     mocks.get.mockResolvedValue(
       page([
         posting(0, {
@@ -188,8 +194,89 @@ describe("JobBoard", () => {
     );
     mount();
     await screen.findByRole("link", { name: "Posting 1" });
-    expect(screen.queryByRole("list", { name: "Key skills" })).toBeNull();
-    expect(screen.queryByText("Docker")).toBeNull();
+    const skills = screen.getByRole("list", { name: "Skills" });
+    expect(
+      within(skills)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["AWS", "Docker", "Go", "+4"]);
+  });
+
+  describe("saved jobs", () => {
+    beforeEach(() => window.localStorage.clear());
+    afterEach(() => {
+      window.localStorage.clear();
+      mocks.detail = null;
+    });
+
+    it("saves a job from its card and takes it out again", async () => {
+      mocks.get.mockResolvedValue(page(postings(0, 2)));
+      mount();
+      const save = await screen.findByRole("button", {
+        name: "Save Posting 1",
+      });
+      expect(save).toHaveAttribute("aria-pressed", "false");
+      fireEvent.click(save);
+      expect(
+        screen.getByRole("radio", { name: "Saved jobs (1)" }),
+      ).toBeInTheDocument();
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Remove Posting 1 from saved jobs",
+        }),
+      );
+      expect(
+        screen.getByRole("radio", { name: "Saved jobs" }),
+      ).toBeInTheDocument();
+    });
+
+    it("lists the saved jobs without searching, and says when one has closed", async () => {
+      const [open, closed] = [posting(1), posting(2)];
+      window.localStorage.setItem(
+        `rolecue:jobs:${mocks.user.id}`,
+        JSON.stringify({ saved: [open.id, closed.id], viewed: [open.id] }),
+      );
+      mocks.detail = vi.fn((id: string) =>
+        id === open.id
+          ? Promise.resolve({
+              data: {
+                success: true,
+                data: {
+                  ...open,
+                  company_website: null,
+                  interview_duration: 30,
+                  raw_text: "JD",
+                  requirements: [
+                    { name: "Go", target: "tool", type: "required" },
+                  ],
+                  already_applied: false,
+                },
+              },
+            })
+          : Promise.reject(failure(404)),
+      );
+      mocks.search = new URLSearchParams("view=saved");
+      mountWithSearch();
+      expect(
+        await screen.findByRole("link", { name: "Posting 2" }),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Viewed")).toBeInTheDocument();
+      expect(
+        await screen.findByText("This job is no longer open."),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("search")).toBeNull();
+      expect(mocks.get).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+      expect(screen.queryByText("This job is no longer open.")).toBeNull();
+    });
+
+    it("explains how to save when nothing is saved", async () => {
+      mocks.search = new URLSearchParams("view=saved");
+      mountWithSearch();
+      expect(
+        await screen.findByRole("heading", { name: "No saved jobs yet" }),
+      ).toBeInTheDocument();
+    });
   });
 
   describe("on a wide screen", () => {
@@ -425,23 +512,25 @@ describe("JobBoard", () => {
         (option) => option.textContent,
       );
     }
-    async function pick(name: string, option: string) {
-      await open(name);
+    // The salary has a panel of its own: a currency, and under it the amounts in that currency.
+    async function choose(group: string, amount: string) {
+      fireEvent.click(screen.getByRole("button", { name: /^Salary:/ }));
       const push = vi.spyOn(window.history, "pushState");
-      fireEvent.keyDown(await screen.findByRole("option", { name: option }), {
-        key: "Enter",
-      });
+      fireEvent.click(
+        within(await screen.findByRole("group", { name: group })).getByRole(
+          "button",
+          { name: amount },
+        ),
+      );
       const url = push.mock.calls.at(-1)?.[2];
       push.mockRestore();
       return url;
     }
 
-    it("offers no amount and no salary sort until a currency is chosen, and says so", async () => {
+    it("offers no salary order until a currency is chosen, and says so", async () => {
       mocks.get.mockResolvedValue(page([posting(0)]));
       mount();
       await screen.findByRole("link", { name: "Posting 1" });
-      expect(combobox("Salary")).toBeDisabled();
-      expect(combobox("Salary")).toHaveTextContent("Choose a currency first");
       await open("Sort by");
       expect(
         screen.getByRole("option", {
@@ -450,29 +539,19 @@ describe("JobBoard", () => {
       ).toHaveAttribute("aria-disabled", "true");
     });
 
-    it("filters by currency first, then offers that currency's amounts", async () => {
+    it("takes the currency with the amount, in one choice", async () => {
       mocks.get.mockResolvedValue(page([posting(0)]));
-      const board = mount({ ...defaultBoardFilters, page: 3 });
+      mount({ ...defaultBoardFilters, page: 3 });
       await screen.findByRole("link", { name: "Posting 1" });
-      expect(await pick("Currency", "VND")).toBe("/jobs?salaryCurrency=VND");
-
-      board.navigate({ ...defaultBoardFilters, salaryCurrency: "VND" });
-      await waitFor(() =>
-        expect(mocks.get).toHaveBeenLastCalledWith("/job-board", {
-          params: { limit: 20, offset: 0, salary_currency: "VND" },
-          signal: expect.any(AbortSignal),
-        }),
+      expect(await choose("Paid in USD", "From $2,000")).toBe(
+        "/jobs?salaryCurrency=USD&minSalary=2000",
       );
-      expect(combobox("Salary")).toBeEnabled();
-      expect(
-        (await open("Salary")).map((text) => text?.replaceAll("\u00a0", " ")),
-      ).toEqual([
-        "Any salary",
-        "From 10,000,000 VND",
-        "From 20,000,000 VND",
-        "From 30,000,000 VND",
-        "From 50,000,000 VND",
-      ]);
+      cleanup();
+      mount();
+      await screen.findByRole("link", { name: "Posting 1" });
+      expect(await choose("Paid in VND", "Any amount")).toBe(
+        "/jobs?salaryCurrency=VND",
+      );
     });
 
     it("sends the currency, the amount and the salary sort", async () => {
@@ -489,25 +568,29 @@ describe("JobBoard", () => {
         },
         signal: expect.any(AbortSignal),
       });
-      expect(combobox("Salary")).toHaveTextContent("From $2,000");
+      expect(
+        screen.getByRole("button", { name: "Salary: From $2,000" }),
+      ).toHaveClass("border-brand-primary/40");
       expect(combobox("Sort by")).toHaveTextContent("Highest salary");
-      for (const name of ["Currency", "Salary"])
-        expect(combobox(name)).toHaveClass("border-brand-primary/40");
       const push = vi.spyOn(window.history, "pushState");
       fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
       expect(push).toHaveBeenCalledWith(null, "", "/jobs");
       push.mockRestore();
     });
 
-    it("clears the amount with the currency, and the salary sort when none is left", async () => {
+    it("keeps the salary order with another currency, and drops it with none", async () => {
       mocks.get.mockResolvedValue(page([posting(0)]));
-      const board = mount(usd);
+      mount(usd);
       await screen.findByRole("link", { name: "Posting 1" });
-      expect(await pick("Currency", "VND")).toBe(
+      const push = vi.spyOn(window.history, "pushState");
+      fireEvent.click(
+        screen.getByRole("button", { name: /^Remove.*From \$2,000/ }),
+      );
+      expect(push).toHaveBeenCalledWith(null, "", "/jobs");
+      push.mockRestore();
+      expect(await choose("Paid in VND", "Any amount")).toBe(
         "/jobs?salaryCurrency=VND&sort=salary_desc",
       );
-      board.navigate({ ...usd, page: 1 });
-      expect(await pick("Currency", "Any currency")).toBe("/jobs");
     });
 
     it("opens an old link with an amount and no currency on all postings", async () => {
@@ -581,7 +664,7 @@ describe("JobBoard", () => {
     expect(
       await screen.findByText("No open postings match your search."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Clear search" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Clear filters" })).toHaveAttribute(
       "href",
       "/jobs",
     );

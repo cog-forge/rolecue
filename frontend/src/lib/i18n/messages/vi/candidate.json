@@ -53,18 +53,18 @@
     },
     "progress": {
       "title": "Tiến bộ luyện tập",
-      "windowLabel": "Phạm vi lịch sử luyện tập",
-      "window": "{count} buổi gần nhất",
+      "windowLabel": "Khoảng thời gian",
       "loading": "Đang tải tiến bộ luyện tập…",
       "error": "Không thể tải tiến bộ luyện tập của bạn.",
       "latest": "Điểm hoàn chỉnh gần nhất",
       "sessions": "Buổi luyện tập",
-      "best": "Điểm cao nhất đang xem",
+      "best": "Điểm cao nhất",
       "score": "Điểm",
-      "chartLabel": "Điểm hoàn chỉnh qua các buổi luyện tập gần đây",
+      "chartLabel": "Điểm hoàn chỉnh trong khoảng thời gian này",
       "viewValues": "Xem điểm",
       "emptyTitle": "Chưa có điểm hoàn chỉnh",
-      "startPractice": "Bắt đầu luyện tập"
+      "startPractice": "Bắt đầu luyện tập",
+      "emptyPeriod": "Không có điểm hoàn chỉnh trong khoảng thời gian này"
     },
     "focus": {
       "title": "Kỹ năng cần luyện thêm",
@@ -118,10 +118,6 @@
     "dashboard": "Về trang tổng quan",
     "list": "Các buổi phỏng vấn của bạn",
     "pagination": "Phân trang lịch sử phỏng vấn",
-    "reportType": {
-      "practice": "Phỏng vấn luyện tập",
-      "recruitment": "Phỏng vấn tuyển dụng"
-    },
     "status": {
       "in_progress": "Đang diễn ra",
       "pending": "Đang đánh giá",
@@ -133,21 +129,17 @@
     "scoreValue": "{score} / 100",
     "scoreWithheld": "Chưa có điểm tổng",
     "summary": "{total} phiên phỏng vấn",
-    "columns": {
-      "interview": "Phỏng vấn",
-      "started": "Bắt đầu",
-      "status": "Trạng thái",
-      "score": "Điểm",
-      "next": "Bước tiếp theo",
-      "open": "Mở báo cáo"
-    },
     "openReport": "Mở báo cáo của {title}",
     "endReason": {
       "left": "Bạn đã rời sớm",
       "abandoned": "Kết thúc do không hoạt động",
       "timed_out": "Hết giờ",
       "stopped_early": "Kết thúc sớm"
-    }
+    },
+    "period": "Khoảng thời gian",
+    "today": "Hôm nay",
+    "yesterday": "Hôm qua",
+    "emptyPeriod": "Không có buổi phỏng vấn nào trong khoảng thời gian này."
   },
   "interviewHub": {
     "title": "Phỏng vấn",
@@ -212,7 +204,6 @@
       "emptyTitle": "Hiện chưa có tin tuyển dụng nào đang mở.",
       "emptyText": "Hãy quay lại sau: tin tuyển dụng mới sẽ xuất hiện sau khi được duyệt và nạp quỹ.",
       "practiceAction": "Luyện tập phỏng vấn",
-      "clearSearch": "Xóa tìm kiếm",
       "switching": "Đang tải các tin tuyển dụng…",
       "list": "Tin tuyển dụng đang mở, {first}–{last} trên {total}",
       "pagination": "Phân trang",
@@ -220,7 +211,21 @@
       "previous": "Trước",
       "next": "Sau",
       "selected": "Tin tuyển dụng đang chọn",
-      "details": "Chi tiết"
+      "details": "Chi tiết",
+      "view": "Hiển thị việc làm nào",
+      "allJobs": "Tất cả việc làm",
+      "saved": "Việc đã lưu",
+      "savedCount": "Việc đã lưu ({count})",
+      "savedEmptyTitle": "Chưa có việc làm nào được lưu",
+      "savedEmptyText": "Bấm biểu tượng đánh dấu ở một việc làm để giữ lại tại đây.",
+      "savedWhere": "Chỉ lưu trên trình duyệt này.",
+      "savedClosed": "Việc làm này không còn mở.",
+      "savedRemove": "Xóa",
+      "browse": "Xem việc làm",
+      "viewed": "Đã xem",
+      "fresh": "Mới",
+      "moreSkills": "+{count}",
+      "clearSearch": "Xóa bộ lọc"
     },
     "filters": {
       "form": "Tìm tin tuyển dụng đang mở",
@@ -245,15 +250,12 @@
         "senior": "Senior",
         "lead": "Lead"
       },
-      "currency": {
-        "label": "Loại tiền",
-        "all": "Mọi loại tiền"
-      },
       "salary": {
         "label": "Mức lương",
         "all": "Mọi mức lương",
         "from": "Từ {amount}",
-        "needsCurrency": "Chọn loại tiền trước"
+        "paidIn": "Trả bằng {currency}",
+        "any": "Mọi mức"
       },
       "posted": {
         "label": "Thời gian đăng",
@@ -307,7 +309,9 @@
       "noDescription": "Nhà tuyển dụng chưa thêm mô tả công việc.",
       "showFull": "Xem toàn bộ mô tả",
       "showLess": "Thu gọn",
-      "postedBy": "Người đăng: {name}"
+      "postedBy": "Người đăng: {name}",
+      "practice": "Luyện tập cho việc làm này",
+      "practiceText": "Biến mô tả công việc này thành buổi phỏng vấn thử."
     },
     "level": {
       "intern": "Thực tập sinh",
@@ -335,6 +339,23 @@
     "salary": {
       "from": "Từ {amount}",
       "upTo": "Tối đa {amount}"
+    },
+    "save": {
+      "action": "Lưu",
+      "done": "Đã lưu",
+      "label": "Lưu {title}",
+      "removeLabel": "Bỏ lưu {title}"
+    },
+    "share": {
+      "action": "Chia sẻ",
+      "label": "Chia sẻ {title}",
+      "copied": "Đã sao chép liên kết",
+      "failed": "Không sao chép được liên kết"
+    },
+    "related": {
+      "title": "Việc làm khác cần {skill}",
+      "more": "Mọi việc làm {skill}",
+      "company": "Việc làm tại {company}"
     }
   },
   "report": {
@@ -892,7 +913,11 @@
       "empty": "Ô trống",
       "slotOf": "Ô {slot}/{capacity}",
       "addMore": "Thêm ô avatar",
-      "price": "{price} mỗi ô"
+      "price": "{price} mỗi ô",
+      "sell": "Bán avatar này",
+      "sellLabel": "Bán {name}",
+      "listed": "Tin bán: {status}",
+      "bought": "Đã mua nên không thể bán lại"
     },
     "preview": {
       "license": "Mô hình tải lên",
@@ -1007,13 +1032,13 @@
       "generic": "Chúng tôi không thể hoàn tất bước đó. Vui lòng thử lại.",
       "pdfUnavailable": "Hiện không thể đọc PDF. Hãy dán văn bản JD của bạn để tiếp tục.",
       "extractionFailed": "Phân tích không thành công. Hãy thử lại với bản nháp đã lưu.",
-      "preparationUnfinished": "Lộ trình chưa được chuẩn bị xong. Hãy xác nhận vị trí lần nữa để thử lại."
+      "preparationUnfinished": "Lộ trình chưa được chuẩn bị xong. Hãy tạo lại để thử lần nữa."
     },
     "steps": {
       "ariaLabel": "Tiến trình hồ sơ vị trí",
-      "input": "Thêm JD",
-      "review": "Xem lại vị trí",
-      "confirmed": "Đã xác nhận"
+      "input": "Thêm mô tả công việc",
+      "review": "Xem lại yêu cầu",
+      "confirmed": "Sẵn sàng luyện tập"
     },
     "library": {
       "heading": "Hồ sơ vị trí",
@@ -1033,12 +1058,6 @@
       "pagesLabel": "Các trang hồ sơ vị trí",
       "seniorityToReview": "Cần xem lại cấp bậc",
       "deleteLabel": "Xóa {title}",
-      "columns": {
-        "role": "Vị trí",
-        "status": "Trạng thái",
-        "created": "Ngày tạo",
-        "actions": "Thao tác"
-      },
       "empty": {
         "title": "Chưa có hồ sơ vị trí",
         "description": "Dán mô tả công việc hoặc tải tệp PDF lên để tạo hồ sơ đầu tiên.",
@@ -1054,23 +1073,33 @@
         "keep": "Giữ hồ sơ",
         "confirm": "Xóa hồ sơ vị trí",
         "pending": "Đang xóa…"
-      }
+      },
+      "next": {
+        "draft": "Mô tả công việc đã được lưu. Bước tiếp theo là tìm các yêu cầu.",
+        "analyzing": "Đang tìm các yêu cầu trong mô tả công việc…",
+        "review": "Kiểm tra các yêu cầu tìm được rồi luyện tập."
+      },
+      "action": {
+        "draft": "Tìm yêu cầu",
+        "analyzing": "Xem trạng thái",
+        "review": "Xem lại",
+        "confirmed": "Luyện tập"
+      },
+      "actionLabel": "{action}: {title}"
     },
     "entry": {
       "back": "Hồ sơ vị trí",
-      "heading": "Đưa vị trí vào phòng phỏng vấn.",
+      "heading": "Thêm mô tả công việc",
       "sourceLabel": "Nguồn mô tả công việc",
       "textTab": "Dán văn bản",
       "pdfTab": "Tải lên PDF",
       "textLabel": "Nội dung mô tả công việc",
       "placeholder": "Dán vị trí, trách nhiệm, yêu cầu, công nghệ và bối cảnh lĩnh vực vào đây.",
-      "help": "100–20.000 ký tự sau khi làm sạch khoảng trắng.",
       "counter": "{count} / 20.000",
       "draftLink": "Mở bản nháp đã lưu",
-      "submit": "Phân tích vị trí",
+      "submit": "Tìm yêu cầu",
       "selectPdfHint": "Hãy chọn một tệp PDF ở trên để phân tích.",
       "cancel": "Hủy",
-      "private": "Hồ sơ vị trí của bạn được giữ riêng tư.",
       "phase": {
         "upload": {
           "action": "Đang tải PDF lên…",
@@ -1081,13 +1110,15 @@
           "status": "Đang đọc PDF của bạn và lưu bản gốc."
         },
         "analysis": {
-          "action": "Đang phân tích vị trí…",
-          "status": "Đang lưu hồ sơ vị trí và trích xuất các yêu cầu kỹ thuật."
+          "action": "Đang tìm yêu cầu…",
+          "status": "Đang đọc mô tả công việc và tìm các yêu cầu kỹ thuật."
         }
       },
       "next": {
         "title": "Điều gì xảy ra tiếp theo"
-      }
+      },
+      "tooShort": "Cần thêm {count} ký tự",
+      "loadingJob": "Đang lấy mô tả công việc…"
     },
     "upload": {
       "dropHere": "Thả tệp PDF của bạn vào đây",
@@ -1113,21 +1144,19 @@
       "backToLibrary": "Quay lại danh sách hồ sơ vị trí",
       "back": "Hồ sơ vị trí",
       "title": {
-        "review": "Xác nhận vị trí trước khi luyện tập.",
-        "analysis": "Cùng tìm trọng tâm của vị trí.",
+        "review": "Xem lại yêu cầu công việc",
+        "analysis": "Tìm yêu cầu công việc",
         "confirmed": "Hồ sơ vị trí của bạn đã được xác nhận."
       },
       "description": {
-        "review": "Kiểm tra vị trí và các yêu cầu được trích xuất từ mô tả công việc.",
-        "analysis": "Bản mô tả công việc gốc của bạn đã được lưu. Hãy trích xuất các yêu cầu kỹ thuật để bắt đầu xem lại.",
-        "confirmed": "Các yêu cầu, cấp bậc và ghi chú bạn đã xác nhận. Luyện tập theo hồ sơ này hoặc theo lộ trình luyện tập của bạn."
+        "analysis": "Mô tả công việc đã được lưu. Hãy tìm các yêu cầu kỹ thuật để tiếp tục."
       },
       "refreshFailed": "Không thể làm mới. Bản xem lại hiện tại của bạn vẫn còn đây; hãy thử làm mới lại.",
       "analyzing": "Đang phân tích các yêu cầu kỹ thuật. Bạn có thể làm mới để kiểm tra trạng thái đã lưu.",
       "analysisFailed": "Phân tích chưa hoàn tất. Văn bản của bạn vẫn an toàn; hãy thử lại.",
-      "ready": "Sẵn sàng phân tích bản mô tả công việc đã lưu của bạn.",
-      "analyze": "Phân tích vị trí",
-      "retryAnalysis": "Thử phân tích lại",
+      "ready": "Mô tả công việc đã sẵn sàng.",
+      "analyze": "Tìm yêu cầu",
+      "retryAnalysis": "Thử lại",
       "retryHint": "Nếu lần thử trước vẫn đang chạy, việc thử lại sẽ giữ nguyên lần đó và không bắt đầu thêm lần mới.",
       "originalTitle": "Bản mô tả công việc gốc",
       "originalMissing": "Không có văn bản gốc cho hồ sơ vị trí cũ này."
@@ -1144,23 +1173,24 @@
       "roleTitle": "Tên vị trí",
       "seniority": "Cấp bậc",
       "chooseLevel": "Chọn cấp bậc",
-      "seniorityRequired": "Hãy chọn cấp bậc trước khi xác nhận.",
+      "seniorityRequired": "Hãy chọn cấp bậc trước.",
       "requirementsTitle": "Yêu cầu kỹ thuật",
       "addRequirement": "Thêm yêu cầu",
       "maxRequirements": "Đã đạt tối đa 200 yêu cầu.",
-      "noteLabel": "Biến buổi luyện tập thành của riêng bạn.",
-      "noteHelp": "Ghi các chủ đề muốn bỏ qua, ví dụ “Bỏ qua C#”. Muốn tập trung vào một chủ đề, hãy chọn “Luyện chủ đề này” trong lộ trình luyện tập sau khi xác nhận.",
-      "notePlaceholder": "Bạn muốn bỏ qua chủ đề nào?",
+      "noteLabel": "Bạn muốn tập trung vào gì?",
+      "noteHelp": "Chọn các kỹ năng cần luyện nhiều nhất. Muốn bỏ một kỹ năng, hãy xóa nó khỏi danh sách ở trên.",
+      "notePlaceholder": "Tập trung vào: Java, Go…",
       "noteCounter": "{count} / 2.000",
-      "confirmNote": "Xác nhận để chuẩn bị lộ trình luyện tập.",
       "status": {
-        "saving": "Đang lưu bản xem lại của bạn…",
-        "unsaved": "Bạn có thay đổi chưa lưu.",
-        "saved": "Bản xem lại mới nhất của bạn đã được lưu."
+        "saving": "Đang lưu…",
+        "unsaved": "Có thay đổi chưa lưu",
+        "saved": "Đã lưu mọi thay đổi"
       },
-      "save": "Lưu bản xem lại",
-      "saveBusy": "Đang lưu…",
-      "confirm": "Xác nhận vị trí"
+      "save": "Lưu lại",
+      "confirm": "Tạo lộ trình",
+      "focusPrefix": "Tập trung vào:",
+      "focusLabel": "Kỹ năng cần tập trung",
+      "focusMore": "Thêm {count}"
     },
     "requirement": {
       "legend": "Yêu cầu kỹ thuật {number}",
@@ -1190,6 +1220,17 @@
       "savedStatus": "Các yêu cầu và nội dung phỏng vấn của bạn đã được lưu. Hãy chọn người phỏng vấn để luyện tập ngay, hoặc quay lại hồ sơ vị trí này bất cứ lúc nào.",
       "continue": "Tiếp tục chọn người phỏng vấn",
       "later": "Để sau"
+    },
+    "source": {
+      "label": "Mô tả công việc",
+      "title": "Mô tả công việc",
+      "view": "Cách hiển thị mô tả công việc",
+      "text": "Văn bản",
+      "pdf": "PDF",
+      "pdfTitle": "PDF gốc của {title}",
+      "loadingPdf": "Đang mở PDF…",
+      "openPdf": "Mở PDF trong tab mới",
+      "missing": "Hồ sơ vị trí cũ này không có văn bản gốc."
     }
   },
   "billing": {
@@ -1526,7 +1567,8 @@
       "label": "Lọc đơn ứng tuyển",
       "status": "Trạng thái",
       "showAll": "Hiện tất cả đơn",
-      "count": "{count} đơn ứng tuyển"
+      "count": "{count} đơn ứng tuyển",
+      "all": "Tất cả"
     }
   },
   "avatarUpload": {
@@ -2012,7 +2054,7 @@
         "muted": "Micro đang tắt tiếng",
         "interrupted": "Micro bị gián đoạn",
         "error": "Micro cần được kiểm tra",
-        "stopped": "Đã dừng kiểm tra micro",
+        "stopped": "Micro đã tắt",
         "idle": "Chưa kiểm tra micro"
       },
       "title": "Kiểm tra micro của bạn",
@@ -2020,7 +2062,7 @@
       "systemDefault": "Mặc định của hệ thống",
       "selectedMissing": "Micro đã chọn (không khả dụng)",
       "currentInput": "Đầu vào hiện tại: {label}",
-      "inputsHint": "Danh sách thiết bị sẽ xuất hiện sau khi bạn cho phép truy cập micro.",
+      "inputsHint": "Bấm Kiểm tra micro rồi nói một câu ngắn.",
       "meterLabel": "Mức âm đầu vào của micro",
       "interrupted": "Micro của bạn tạm thời ngừng cung cấp âm thanh. Hãy kiểm tra thiết bị hoặc thử lại bước kiểm tra micro.",
       "cancelled": "Đã hủy kiểm tra. Hãy đóng hoặc bỏ qua hộp thoại cấp quyền của trình duyệt trước khi thử lại. Mọi thiết bị đầu vào mà hộp thoại mở sẽ được giải phóng.",
@@ -2030,9 +2072,9 @@
         "checking": "Đang kiểm tra micro…",
         "retry": "Thử lại micro",
         "test": "Kiểm tra micro",
-        "unmute": "Bật tiếng micro",
-        "mute": "Tắt tiếng micro",
-        "stop": "Dừng kiểm tra micro",
+        "unmute": "Bật tiếng",
+        "mute": "Tắt tiếng",
+        "stop": "Dừng",
         "cancel": "Hủy kiểm tra micro"
       },
       "capabilities": {
@@ -2058,8 +2100,8 @@
         "analysisUnavailable": "Mức âm đầu vào và phát hiện giọng nói không khả dụng. Hãy thử lại bước kiểm tra âm thanh để bật chúng."
       },
       "speech": {
-        "button": "Nói thử",
-        "retry": "Nói thử lại",
+        "button": "Thử lại",
+        "retry": "Thử lại",
         "hint": "Nói một câu để xem buổi phỏng vấn nghe được gì. Không có gì được lưu lại.",
         "listening": "Đang nghe… hãy nói một câu ngắn.",
         "listeningLabel": "Đang nghe…",
@@ -2138,7 +2180,7 @@
     "selectTopic": "Xem chủ đề: {title}",
     "notEvaluated": "Chưa được đánh giá",
     "score": "{score}/100",
-    "average": "Trung bình {score}/100",
+    "average": "Điểm trung bình {score}/100",
     "evidence": "{count}/{total} câu hỏi",
     "provisional": "Điểm tạm",
     "belowThreshold": "Điểm trước khi làm tròn vẫn dưới {threshold}. Chưa đạt yêu cầu.",

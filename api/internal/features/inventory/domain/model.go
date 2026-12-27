@@ -72,6 +72,15 @@ type Avatar struct {
 	// Source is "converted" or "uploaded"; VRM is set only for uploaded models.
 	Source string   `json:"source,omitempty"`
 	VRM    *VRMMeta `json:"vrm,omitempty"`
+	// Purchased and Listing say why an avatar can or cannot be sold. They are set only in the list of the inventory.
+	Purchased bool           `json:"purchased,omitempty"`
+	Listing   *AvatarListing `json:"listing,omitempty"`
+}
+
+// AvatarListing is the owner's own Marketplace listing of an avatar's model.
+type AvatarListing struct {
+	ID     uuid.UUID `json:"id"`
+	Status string    `json:"status" enums:"draft,pending,active,rejected,delisted,suspended"`
 }
 
 type CreateAvatarInput struct {

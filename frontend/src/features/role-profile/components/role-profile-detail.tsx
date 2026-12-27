@@ -234,7 +234,10 @@ export function RoleProfileDetail({
   const running = profile.status === "analyzing";
   const confirmed = !reviewing && !analysis;
   const original = (
-    <div ref={sourceRef} className="min-w-0 scroll-mt-6 space-y-3">
+    <div
+      ref={reviewing ? undefined : sourceRef}
+      className="min-w-0 scroll-mt-6 space-y-3"
+    >
       <Accordion
         type="single"
         collapsible
@@ -272,7 +275,8 @@ export function RoleProfileDetail({
         }
         meta={
           <>
-            <RoleProfileStatus status={profile.status} />
+            {/* The step bar already says that the review is next. */}
+            {!reviewing && <RoleProfileStatus status={profile.status} />}
             {confirmed && profile.seniorityLevel && (
               <Badge variant="secondary">
                 {seniorityLabel(labels, profile.seniorityLevel)}
@@ -280,11 +284,7 @@ export function RoleProfileDetail({
             )}
           </>
         }
-        description={
-          confirmed
-            ? undefined
-            : t(`description.${reviewing ? "review" : "analysis"}`)
-        }
+        description={analysis ? t("description.analysis") : undefined}
         actions={
           confirmed && (
             <>
@@ -349,7 +349,7 @@ export function RoleProfileDetail({
           key={profile.id}
           profile={profile}
           busy={busy}
-          source={original}
+          sourceRef={sourceRef}
           onSave={(values) =>
             review.mutateAsync({
               kind: "save",

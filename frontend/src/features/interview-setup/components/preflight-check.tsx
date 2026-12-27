@@ -62,6 +62,26 @@ export function PreflightCheck({
   const microphone = useMicrophone();
   const state = microphone.snapshot;
   const speech = useSpeechTest(state.stream);
+  // One click is the whole test: the browser asks for permission, and the speech test starts by itself as soon as the
+  // microphone is live. Only a click arms it, so choosing another input or unmuting never records on its own.
+  const speechWanted = useRef(false);
+  const live = state.stream !== null && state.readiness === "ready";
+  const startSpeech = speech.start;
+  useEffect(() => {
+    if (!live || !speechWanted.current) return;
+    speechWanted.current = false;
+    startSpeech();
+  }, [live, startSpeech]);
+  const test = () => {
+    speechWanted.current = true;
+    void (state.error || state.stream
+      ? microphone.retry()
+      : microphone.start());
+  };
+  const stop = () => {
+    speechWanted.current = false;
+    microphone.stop();
+  };
   // Start needs the browser's permission, not a live check: once the microphone is allowed, stopping or
   // muting the check leaves Start available, because the interview room opens its own capture. A real
   // fault (error, interrupted) still blocks, and so does a denied permission.
@@ -234,7 +254,7 @@ export function PreflightCheck({
             )}
             {status}
           </p>
-          {state.stream && activity && (
+          {state.stream && activity && speechPhase !== "busy" && (
             <span className="text-xs text-muted-foreground">{activity}</span>
           )}
         </div>
@@ -313,25 +333,15 @@ export function PreflightCheck({
             busyLabel={t("button.checking")}
             phase={state.status === "requesting" ? "busy" : "idle"}
             disabled={state.requestPending && state.status !== "requesting"}
-            onClick={() => {
-              void (state.error || state.stream
-                ? microphone.retry()
-                : microphone.start());
-            }}
+            onClick={test}
           />
         )}
         {state.stream && (
           <>
-            <MorphButton
-              variant="outline"
-              icon={state.muted ? Mic : MicOff}
-              label={state.muted ? t("button.unmute") : t("button.mute")}
-              aria-pressed={state.muted}
-              onClick={() => microphone.setMuted(!state.muted)}
-            />
             {speech.supported && (
               <MorphButton
                 variant="outline"
+                className="min-w-0 basis-full"
                 icon={AudioLines}
                 label={failedSpeech ? t("speech.retry") : t("speech.button")}
                 busyLabel={
@@ -345,10 +355,17 @@ export function PreflightCheck({
                 onClick={speech.start}
               />
             )}
+            <MorphButton
+              variant="ghost"
+              icon={state.muted ? Mic : MicOff}
+              label={state.muted ? t("button.unmute") : t("button.mute")}
+              aria-pressed={state.muted}
+              onClick={() => microphone.setMuted(!state.muted)}
+            />
             <Button
               className="h-auto min-h-11 whitespace-normal py-2"
               variant="ghost"
-              onClick={microphone.stop}
+              onClick={stop}
             >
               {t("button.stop")}
             </Button>
@@ -358,7 +375,7 @@ export function PreflightCheck({
           <Button
             className="h-auto min-h-11 whitespace-normal py-2"
             variant="outline"
-            onClick={microphone.stop}
+            onClick={stop}
           >
             {t("button.cancel")}
           </Button>

@@ -39,12 +39,37 @@ export const marketplaceKeys = {
 };
 export const marketplacePageSize = 12;
 const segment = (id: string) => encodeURIComponent(z.string().uuid().parse(id));
+// Price bands in coins, both ends included. Null leaves an end open.
+export const priceBands = {
+  low: { min: null, max: 10 },
+  mid: { min: 11, max: 25 },
+  high: { min: 26, max: 100 },
+  top: { min: 101, max: null },
+} as const;
+export type PriceBand = keyof typeof priceBands;
+export type CatalogFilters = {
+  q: string;
+  sort: CatalogSort;
+  offset: number;
+  price: PriceBand | null;
+  /** Leaves out what this person already has or sells. */
+  available: boolean;
+};
 export async function getCatalog(
-  params: { q: string; sort: CatalogSort; offset: number },
+  { q, sort, offset, price, available }: CatalogFilters,
   signal?: AbortSignal,
 ) {
+  const band = price && priceBands[price];
   const result = await apiClient.get<unknown>("/marketplace/listings", {
-    params: { ...params, limit: marketplacePageSize },
+    params: {
+      q,
+      sort,
+      offset,
+      ...(band?.min && { min_price: band.min }),
+      ...(band?.max && { max_price: band.max }),
+      ...(available && { available_only: true }),
+      limit: marketplacePageSize,
+    },
     signal,
   });
   return envelope(pageSchema(catalogItemSchema)).parse(result.data).data;

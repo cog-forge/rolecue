@@ -2,10 +2,12 @@ package repository
 
 import (
 	"context"
-	"github.com/cog-forge/rolecue/api/internal/pkg/dbnum"
+	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/interview/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/dbnum"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // ListHistory returns one page of the Candidate's sessions, newest first, with the total of the filter.
@@ -20,6 +22,8 @@ func (r *Repository) ListHistory(ctx context.Context, candidateID uuid.UUID, fil
 	rows, err := r.queries.ListCandidateInterviews(ctx, ListCandidateInterviewsParams{
 		CandidateID:   candidateID,
 		InterviewType: interviewType,
+		StartedFrom:   timestamptz(filter.StartedFrom),
+		StartedTo:     timestamptz(filter.StartedTo),
 		PageOffset:    (filter.Page - 1) * filter.PageSize,
 		PageLimit:     filter.PageSize,
 	})
@@ -29,6 +33,8 @@ func (r *Repository) ListHistory(ctx context.Context, candidateID uuid.UUID, fil
 	total, err := r.queries.CountCandidateInterviews(ctx, CountCandidateInterviewsParams{
 		CandidateID:   candidateID,
 		InterviewType: interviewType,
+		StartedFrom:   timestamptz(filter.StartedFrom),
+		StartedTo:     timestamptz(filter.StartedTo),
 	})
 	if err != nil {
 		return nil, 0, internal(err)
@@ -59,4 +65,12 @@ func (r *Repository) ListHistory(ctx context.Context, candidateID uuid.UUID, fil
 		})
 	}
 	return items, total, nil
+}
+
+// timestamptz turns an optional time into a query argument; nil becomes NULL.
+func timestamptz(value *time.Time) pgtype.Timestamptz {
+	if value == nil {
+		return pgtype.Timestamptz{}
+	}
+	return pgtype.Timestamptz{Time: *value, Valid: true}
 }

@@ -84,9 +84,9 @@ func TestLegacyAppliesTheSameDomainValidators(t *testing.T) {
 	}
 }
 func TestBankGradedBatchesKeepAllowedRubricsAndRefuseOthers(t *testing.T) {
-	allowed, foreign := uuid.New(), uuid.New()
+	allowed := uuid.New()
 	in := qd.GenerationInput{Grading: true, Rubrics: []qd.RubricOption{{ID: allowed, Name: "r"}}}
-	build := func(rubric uuid.UUID, calls *int) *TaskAdapter {
+	build := func(rubric string, calls *int) *TaskAdapter {
 		m := replyModel{generate: func(msgs []*schema.Message) (*schema.Message, error) {
 			var data struct {
 				Existing []string `json:"untrusted_existing_questions"`
@@ -101,7 +101,7 @@ func TestBankGradedBatchesKeepAllowedRubricsAndRefuseOthers(t *testing.T) {
 			}
 			items := []item{}
 			for i := 0; i < 10; i++ {
-				items = append(items, item{fmt.Sprintf("Question %d?", *calls*10+i), rubric.String(), "Key points."})
+				items = append(items, item{fmt.Sprintf("Question %d?", *calls*10+i), rubric, "Key points."})
 			}
 			*calls++
 			body, _ := json.Marshal(struct {
@@ -113,7 +113,7 @@ func TestBankGradedBatchesKeepAllowedRubricsAndRefuseOthers(t *testing.T) {
 	}
 
 	calls := 0
-	bank, err := build(allowed, &calls).Generate(context.Background(), in, 20)
+	bank, err := build("R1", &calls).Generate(context.Background(), in, 20)
 	if err != nil || calls != 2 || len(bank.Questions) != 20 {
 		t.Fatal(calls, len(bank.Questions), err)
 	}
@@ -124,7 +124,7 @@ func TestBankGradedBatchesKeepAllowedRubricsAndRefuseOthers(t *testing.T) {
 	}
 
 	calls = 0
-	if _, err := build(foreign, &calls).Generate(context.Background(), in, 10); err == nil {
+	if _, err := build("R2", &calls).Generate(context.Background(), in, 10); err == nil {
 		t.Fatal("a rubric id outside the allowed set was accepted by the routed path")
 	}
 }
@@ -147,7 +147,7 @@ func TestRejectedBankBatchLogsTheRuleWithoutText(t *testing.T) {
 		t.Fatal("the rejected batch was not logged")
 	}
 	rendered := fmt.Sprintf("%v", rejected[0].ContextMap())
-	if !strings.Contains(rendered, "not in the allowed set") {
+	if !strings.Contains(rendered, "rubric_id is not in the catalog") {
 		t.Fatalf("the failed rule is missing: %s", rendered)
 	}
 	for _, leaked := range []string{"SECRET-QUESTION", "SECRET-ANSWER", foreign.String()} {

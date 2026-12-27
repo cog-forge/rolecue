@@ -126,8 +126,9 @@ WHERE id = sqlc.arg(id) AND status = 'active'
 RETURNING id;
 
 -- Catalog: active listings of a ready asset. already_owned reads the caller's inventory rows, never a
--- transaction description.
--- name: ListCatalogNewest :many
+-- transaction description. The pattern matches the title or the seller's display name; every filter is off when its
+-- argument is NULL (or false). popular orders by how many people other than the seller hold the avatar.
+-- name: ListCatalog :many
 SELECT l.id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.created_at, u.name AS seller_name,
        (l.seller_id = sqlc.arg(caller_id)::uuid) AS is_own_listing,
        EXISTS (SELECT 1 FROM public.avatars av JOIN public.inventories inv ON inv.id = av.inventory_id
@@ -135,39 +136,34 @@ SELECT l.id, l.asset_id, l.title, l.description, l.default_personality, l.price_
 FROM public.avatar_listings l
 JOIN public.avatar_assets a ON a.id = l.asset_id AND a.status = 'ready'
 JOIN public.users u ON u.id = l.seller_id
-WHERE l.status = 'active' AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now())) AND (sqlc.narg(pattern)::text IS NULL OR l.title ILIKE sqlc.narg(pattern)::text ESCAPE '\')
-ORDER BY l.created_at DESC, l.id DESC
-LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
-
--- name: ListCatalogPriceAsc :many
-SELECT l.id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.created_at, u.name AS seller_name,
-       (l.seller_id = sqlc.arg(caller_id)::uuid) AS is_own_listing,
-       EXISTS (SELECT 1 FROM public.avatars av JOIN public.inventories inv ON inv.id = av.inventory_id
-               WHERE av.asset_id = l.asset_id AND inv.user_id = sqlc.arg(caller_id)::uuid) AS already_owned
-FROM public.avatar_listings l
-JOIN public.avatar_assets a ON a.id = l.asset_id AND a.status = 'ready'
-JOIN public.users u ON u.id = l.seller_id
-WHERE l.status = 'active' AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now())) AND (sqlc.narg(pattern)::text IS NULL OR l.title ILIKE sqlc.narg(pattern)::text ESCAPE '\')
-ORDER BY l.price_coins, l.id
-LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
-
--- name: ListCatalogPriceDesc :many
-SELECT l.id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.created_at, u.name AS seller_name,
-       (l.seller_id = sqlc.arg(caller_id)::uuid) AS is_own_listing,
-       EXISTS (SELECT 1 FROM public.avatars av JOIN public.inventories inv ON inv.id = av.inventory_id
-               WHERE av.asset_id = l.asset_id AND inv.user_id = sqlc.arg(caller_id)::uuid) AS already_owned
-FROM public.avatar_listings l
-JOIN public.avatar_assets a ON a.id = l.asset_id AND a.status = 'ready'
-JOIN public.users u ON u.id = l.seller_id
-WHERE l.status = 'active' AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now())) AND (sqlc.narg(pattern)::text IS NULL OR l.title ILIKE sqlc.narg(pattern)::text ESCAPE '\')
-ORDER BY l.price_coins DESC, l.id DESC
+WHERE l.status = 'active' AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now()))
+  AND (sqlc.narg(pattern)::text IS NULL OR l.title ILIKE sqlc.narg(pattern)::text ESCAPE '\' OR u.name ILIKE sqlc.narg(pattern)::text ESCAPE '\')
+  AND (sqlc.narg(min_price)::integer IS NULL OR l.price_coins >= sqlc.narg(min_price)::integer)
+  AND (sqlc.narg(max_price)::integer IS NULL OR l.price_coins <= sqlc.narg(max_price)::integer)
+  AND (NOT sqlc.arg(available_only)::boolean OR (l.seller_id <> sqlc.arg(caller_id)::uuid AND NOT EXISTS (
+        SELECT 1 FROM public.avatars av JOIN public.inventories inv ON inv.id = av.inventory_id
+        WHERE av.asset_id = l.asset_id AND inv.user_id = sqlc.arg(caller_id)::uuid)))
+ORDER BY
+  CASE WHEN sqlc.arg(sort)::text = 'price_asc' THEN l.price_coins END,
+  CASE WHEN sqlc.arg(sort)::text = 'price_desc' THEN l.price_coins END DESC,
+  CASE WHEN sqlc.arg(sort)::text = 'title_asc' THEN lower(l.title) END,
+  CASE WHEN sqlc.arg(sort)::text = 'popular' THEN (
+    SELECT count(DISTINCT inv.user_id) FROM public.avatars av JOIN public.inventories inv ON inv.id = av.inventory_id
+    WHERE av.asset_id = l.asset_id AND inv.user_id <> l.seller_id) END DESC,
+  l.created_at DESC, l.id DESC
 LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
 
 -- name: CountCatalog :one
 SELECT count(*) FROM public.avatar_listings l
 JOIN public.avatar_assets a ON a.id = l.asset_id AND a.status = 'ready'
 JOIN public.users u ON u.id = l.seller_id
-WHERE l.status = 'active' AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now())) AND (sqlc.narg(pattern)::text IS NULL OR l.title ILIKE sqlc.narg(pattern)::text ESCAPE '\');
+WHERE l.status = 'active' AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now()))
+  AND (sqlc.narg(pattern)::text IS NULL OR l.title ILIKE sqlc.narg(pattern)::text ESCAPE '\' OR u.name ILIKE sqlc.narg(pattern)::text ESCAPE '\')
+  AND (sqlc.narg(min_price)::integer IS NULL OR l.price_coins >= sqlc.narg(min_price)::integer)
+  AND (sqlc.narg(max_price)::integer IS NULL OR l.price_coins <= sqlc.narg(max_price)::integer)
+  AND (NOT sqlc.arg(available_only)::boolean OR (l.seller_id <> sqlc.arg(caller_id)::uuid AND NOT EXISTS (
+        SELECT 1 FROM public.avatars av JOIN public.inventories inv ON inv.id = av.inventory_id
+        WHERE av.asset_id = l.asset_id AND inv.user_id = sqlc.arg(caller_id)::uuid)));
 
 -- name: GetCatalogListing :one
 SELECT l.id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.created_at, u.name AS seller_name, a.model_path,

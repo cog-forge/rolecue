@@ -12,6 +12,8 @@ export const routes = {
   roleProfiles: {
     root: "/role-profiles",
     new: "/role-profiles/new",
+    // Starts with the job description of a posting on the Job Board.
+    newFromJob: (jobId: string) => `/role-profiles/new?job=${segment(jobId)}`,
     detail: (id: string) => `/role-profiles/${segment(id)}`,
     // Opened from the practice wizard: confirming returns to its interviewer step.
     detailForPractice: (id: string) =>

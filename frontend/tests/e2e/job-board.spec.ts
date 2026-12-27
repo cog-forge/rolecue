@@ -203,20 +203,20 @@ test("a candidate filters by salary in one currency", async ({ page }) => {
   await page.goto("/jobs");
   await expect(page.getByText("10,000,000 – 20,000,000 VND")).toBeVisible();
 
-  const filter = (name: string) =>
-    page.getByRole("combobox", { name, exact: true });
-  await expect(filter("Salary")).toBeDisabled();
-  await expect(filter("Salary")).toHaveText("Choose a currency first");
-  await filter("Currency").click();
-  await page.getByRole("option", { name: "VND" }).click();
+  const sort = page.getByRole("combobox", { name: "Sort by", exact: true });
+  const salary = page.getByRole("button", { name: /^Salary:/ });
+  await salary.click();
+  const dong = page.getByRole("group", { name: "Paid in VND" });
+  await dong.getByRole("button", { name: "Any amount" }).click();
   await expect(page).toHaveURL(/\/jobs\?salaryCurrency=VND$/);
   await expect(page.getByRole("link", { name: "React Developer" })).toHaveCount(
     0,
   );
 
-  await filter("Salary").click();
-  await page.getByRole("option", { name: "From 10,000,000 VND" }).click();
-  await filter("Sort by").click();
+  // The panel stays open, so the amount can follow at once.
+  await dong.getByRole("button", { name: "From 10,000,000 VND" }).click();
+  await page.keyboard.press("Escape");
+  await sort.click();
   await page.getByRole("option", { name: "Highest salary" }).click();
   await expect(page).toHaveURL(
     /\?salaryCurrency=VND&minSalary=10000000&sort=salary_desc$/,
@@ -231,10 +231,34 @@ test("a candidate filters by salary in one currency", async ({ page }) => {
     .toEqual(["VND", "10000000", "salary_desc"]);
 
   // Amounts are never compared across currencies, so leaving the currency leaves both.
-  await filter("Currency").click();
-  await page.getByRole("option", { name: "Any currency" }).click();
+  await page
+    .getByRole("button", { name: "Remove filter: From 10,000,000 VND" })
+    .click();
   await expect(page).toHaveURL(/\/jobs$/);
-  await expect(filter("Sort by")).toHaveText("Newest first");
+  await expect(sort).toHaveText("Newest first");
+});
+
+test("a saved job stays in its own list after a reload", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await mockBoard(page);
+  await page.goto("/jobs");
+  await page
+    .getByRole("list", { name: /Open job postings/ })
+    .getByRole("button", { name: "Save Go Backend Engineer" })
+    .click();
+  await page.getByRole("radio", { name: "Saved jobs (1)" }).click();
+  await expect(page).toHaveURL(/\/jobs\?view=saved$/);
+  await page.reload();
+  const saved = page.getByRole("list", { name: "Saved jobs" });
+  await expect(
+    saved.getByRole("link", { name: "Go Backend Engineer" }),
+  ).toBeVisible();
+  await saved
+    .getByRole("button", { name: "Remove Go Backend Engineer from saved jobs" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "No saved jobs yet" }),
+  ).toBeVisible();
 });
 
 test("browser Back and Forward move between searches", async ({ page }) => {

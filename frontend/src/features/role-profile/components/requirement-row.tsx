@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { Controller, useWatch, type UseFormReturn } from "react-hook-form";
 import { ChevronDown, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -22,18 +23,25 @@ import { isCustomTarget, isKnownTarget } from "../lib/targets";
 import { proficiencyLevels } from "../schemas/role-profile-schema";
 import type { RoleReview } from "../schemas/role-review-schema";
 import { proficiencyLabel, requirementLabel } from "../lib/labels";
+import { cn } from "@/lib/utils";
 import { RequirementDetails } from "./requirement-details";
 
-export function RequirementRow({
+// Memoised: looking at one row must not draw the other two hundred again.
+export const RequirementRow = memo(function RequirementRow({
   form,
   index,
   disabled,
+  active,
   onRemove,
+  onActivate,
 }: {
   form: UseFormReturn<RoleReview>;
   index: number;
   disabled: boolean;
-  onRemove: () => void;
+  /** The row being looked at; its place in the job description is marked. */
+  active: boolean;
+  onRemove: (index: number) => void;
+  onActivate: (index: number) => void;
 }) {
   const t = useTranslations("candidate.roleProfiles.requirement");
   const labels = useTranslations("candidate.roleProfiles.labels");
@@ -46,14 +54,22 @@ export function RequirementRow({
   const knownTarget = isKnownTarget(item.target);
   const customTarget = isCustomTarget(item);
   return (
-    <fieldset className="min-w-0 border-t px-3 py-1 sm:px-4">
+    <fieldset
+      onPointerEnter={() => onActivate(index)}
+      onFocusCapture={() => onActivate(index)}
+      data-active={active || undefined}
+      className={cn(
+        "min-w-0 border-t px-3 py-1 transition-colors duration-(--duration-quick) motion-reduce:transition-none sm:px-4",
+        active && "bg-accent",
+      )}
+    >
       <legend className="sr-only">{t("legend", { number: index + 1 })}</legend>
       <Accordion type="single" collapsible>
         <AccordionItem
           value="details"
           className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_2.75rem] items-center gap-x-2 @lg/requirements:grid-cols-[minmax(0,1fr)_minmax(8rem,11rem)_auto_2.75rem] [&>[data-slot=accordion-content]]:col-span-full"
         >
-          <div className="col-span-full flex min-w-0 items-center gap-2 @lg/requirements:col-span-1">
+          <div className="col-span-full min-w-0 py-1 @lg/requirements:col-span-1">
             <label htmlFor={`${prefix}-name`} className="sr-only">
               {t("nameLabel", { number: String(index + 1).padStart(2, "0") })}
             </label>
@@ -61,13 +77,13 @@ export function RequirementRow({
               id={`${prefix}-name`}
               {...form.register(`requirements.${index}.name`)}
               placeholder={t("namePlaceholder")}
-              className="h-11 min-w-0 flex-1 rounded-xl border-transparent px-2 text-base font-semibold shadow-none hover:border-input hover:bg-muted/40 focus-visible:border-ring aria-invalid:border-destructive dark:bg-transparent"
+              className="h-9 w-full min-w-0 rounded-lg border-transparent px-2 text-base font-semibold shadow-none hover:border-input hover:bg-muted/40 focus-visible:border-ring aria-invalid:border-destructive dark:bg-transparent"
               aria-invalid={Boolean(errors?.name)}
               aria-describedby={`${prefix}-error`}
             />
             <p
               title={requirementLabel(labels, item)}
-              className="max-w-[55%] shrink-0 truncate text-xs text-muted-foreground"
+              className="truncate px-2 text-xs text-muted-foreground"
             >
               {requirementLabel(labels, item)}
             </p>
@@ -134,7 +150,7 @@ export function RequirementRow({
             aria-label={t("remove", { number: index + 1 })}
             title={t("remove", { number: index + 1 })}
             disabled={disabled}
-            onClick={onRemove}
+            onClick={() => onRemove(index)}
           >
             <Trash2 className="size-4" aria-hidden="true" />
           </Button>
@@ -169,4 +185,4 @@ export function RequirementRow({
       )}
     </fieldset>
   );
-}
+});

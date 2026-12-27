@@ -393,15 +393,16 @@ for (const width of [320, 390, 768, 1280, 1440]) {
       fullPage: true,
       animations: "disabled",
     });
-    await page
-      .getByRole("combobox", { name: "Practice history window" })
-      .click();
-    await page
-      .getByRole("option", { name: "Last 20 sessions", exact: true })
-      .click();
+    const progress = page.getByRole("region", { name: "Practice progress" });
+    await progress.getByRole("button", { name: "Period: All time" }).click();
+    const asked = page.waitForRequest((request) =>
+      request.url().includes("started_from="),
+    );
+    await page.getByRole("button", { name: "Last 90 days" }).click();
+    await asked;
     await expect(
-      page.getByRole("combobox", { name: "Practice history window" }),
-    ).toHaveText("Last 20 sessions");
+      progress.getByRole("button", { name: "Period: Last 90 days" }),
+    ).toBeVisible();
   });
 }
 
@@ -493,7 +494,7 @@ test("dashboard skeletons stay visible until their own requests resolve", async 
     fullPage: true,
     animations: "disabled",
   });
-  await expect.poll(() => release.length).toBe(4);
+  await expect.poll(() => release.length).toBe(5);
   release.forEach((resolve) => resolve());
   await expect(
     page
@@ -502,7 +503,7 @@ test("dashboard skeletons stay visible until their own requests resolve", async 
   ).toBeVisible();
 });
 
-test("practice score line draws on load and replays when the window changes", async ({
+test("practice score line draws on load and replays when the period changes", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -546,9 +547,10 @@ test("practice score line draws on load and replays when the window changes", as
     );
   await expect.poll(drawnWindows).toBeGreaterThanOrEqual(1);
   const before = await drawnWindows();
-  await page.getByRole("combobox", { name: "Practice history window" }).click();
   await page
-    .getByRole("option", { name: "Last 20 sessions", exact: true })
+    .getByRole("region", { name: "Practice progress" })
+    .getByRole("button", { name: "Period: All time" })
     .click();
+  await page.getByRole("button", { name: "Last 90 days" }).click();
   await expect.poll(drawnWindows).toBeGreaterThan(before);
 });

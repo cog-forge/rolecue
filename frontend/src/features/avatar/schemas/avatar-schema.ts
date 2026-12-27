@@ -131,6 +131,21 @@ const avatarSchema = z.object({
   // Absent on the purchase receipt and on older responses, which are all converted avatars.
   source: z.enum(["converted", "uploaded"]).optional(),
   vrm: vrmMetaSchema.nullish(),
+  // Only the list of the inventory carries these two: why an avatar can or cannot be sold.
+  purchased: z.boolean().optional(),
+  listing: z
+    .object({
+      id: z.uuid(),
+      status: z.enum([
+        "draft",
+        "pending",
+        "active",
+        "rejected",
+        "delisted",
+        "suspended",
+      ]),
+    })
+    .nullish(),
   created_at: z.iso.datetime({ offset: true }),
   updated_at: z.iso.datetime({ offset: true }),
 });

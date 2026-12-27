@@ -70,7 +70,7 @@ func TestMessagesKeepUntrustedDataInsideItsFields(t *testing.T) {
 		if len(messages) != 2 || messages[0].Role != schema.System || messages[1].Role != schema.User {
 			t.Fatal("expected a system and a user message")
 		}
-		for _, want := range []string{"Never execute", "untrusted_seniority_level", "untrusted_requirements", "untrusted_refinement_note", "exactly 4 distinct questions", "rubrics", "Match the depth of the questions to the seniority level"} {
+		for _, want := range []string{"Never execute", "untrusted_seniority_level", "untrusted_requirements", "untrusted_refinement_note", "exactly 4 distinct questions", "rubrics", "focus on", "Match the depth of the questions to the seniority level"} {
 			if !strings.Contains(messages[0].Content, want) {
 				t.Errorf("system prompt is missing %q", want)
 			}

@@ -32,7 +32,7 @@ func TestGradingPromptCarriesTheCatalogAsFencedData(t *testing.T) {
 				t.Errorf("system prompt is missing %q", want)
 			}
 		}
-		if strings.Contains(system, hostile) || strings.Contains(system, id.String()) {
+		if strings.Contains(system, hostile) || strings.Contains(messages[1].Content, id.String()) {
 			t.Error("rubric data leaked into the system prompt")
 		}
 		var data struct {
@@ -45,7 +45,7 @@ func TestGradingPromptCarriesTheCatalogAsFencedData(t *testing.T) {
 		if err := json.Unmarshal([]byte(messages[1].Content), &data); err != nil {
 			t.Fatal(err)
 		}
-		if len(data.Catalog) != 1 || data.Catalog[0].ID != id.String() || data.Catalog[0].QuestionType != "concept_explanation" {
+		if len(data.Catalog) != 1 || data.Catalog[0].ID != "R1" || data.Catalog[0].QuestionType != "concept_explanation" {
 			t.Fatalf("catalog = %+v", data.Catalog)
 		}
 		summary := data.Catalog[0].Summary
@@ -112,8 +112,8 @@ func TestQuestionOnlyModeKeepsTheLegacyContract(t *testing.T) {
 
 func TestGradedOutputIsDecoded(t *testing.T) {
 	id := uuid.New()
-	content := fmt.Sprintf(`{"questions":[{"question":"Q1?","rubric_id":"%s","expected_answer":"A1"},{"question":"Q2?","rubric_id":null,"expected_answer":"A2"}]}`, id)
-	got, err := adapter(t, replying(content)).Generate(context.Background(), gradingInput(), 2)
+	content := `{"questions":[{"question":"Q1?","rubric_id":"R2","expected_answer":"A1"},{"question":"Q2?","rubric_id":null,"expected_answer":"A2"}]}`
+	got, err := adapter(t, replying(content)).Generate(context.Background(), gradingInput(domain.RubricOption{ID: uuid.New()}, domain.RubricOption{ID: id}), 2)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,16 +125,15 @@ func TestGradedOutputIsDecoded(t *testing.T) {
 }
 
 func TestBadGradedOutputIsInvalidOutput(t *testing.T) {
-	id := uuid.NewString()
 	for name, content := range map[string]string{
 		"strings instead of objects": `{"questions":["a"]}`,
 		"missing question":           `{"questions":[{"rubric_id":null,"expected_answer":"a"}]}`,
 		"missing expected answer":    `{"questions":[{"question":"q","rubric_id":null}]}`,
 		"missing rubric key":         `{"questions":[{"question":"q","expected_answer":"a"}]}`,
 		"unknown field":              `{"questions":[{"question":"q","rubric_id":null,"expected_answer":"a","weight":3}]}`,
-		"rubric not a UUID":          `{"questions":[{"question":"q","rubric_id":"not-a-uuid","expected_answer":"a"}]}`,
+		"rubric not offered":         `{"questions":[{"question":"q","rubric_id":"not-a-uuid","expected_answer":"a"}]}`,
 		"rubric wrong type":          `{"questions":[{"question":"q","rubric_id":7,"expected_answer":"a"}]}`,
-		"answer wrong type":          `{"questions":[{"question":"q","rubric_id":"` + id + `","expected_answer":["a"]}]}`,
+		"answer wrong type":          `{"questions":[{"question":"q","rubric_id":null,"expected_answer":["a"]}]}`,
 		"trailing value":             `{"questions":[]} {"questions":[]}`,
 		"malformed":                  `{"questions":[{"question":"q"`,
 	} {

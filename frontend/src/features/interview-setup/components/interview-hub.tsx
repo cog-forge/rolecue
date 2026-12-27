@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ArrowRight, FileText, History, Mic, Plus } from "lucide-react";
+import { ArrowRight, FileText, History, Plus, Zap } from "lucide-react";
 import { ArrowButton } from "@/components/ui/arrow-button";
 import { CreateButton } from "@/components/ui/create-button";
 import { CometCard } from "@/components/ui/comet-card";
@@ -165,7 +165,7 @@ function QuickStart({
     >
       <SectionHeading
         id="practice-shortcuts"
-        icon={Mic}
+        icon={Zap}
         title={t("profiles.title")}
         className="min-h-11"
       />

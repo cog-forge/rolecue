@@ -10,12 +10,15 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import {
   ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
   Building2,
   CircleCheck,
   Clock,
   ExternalLink,
   MapPin,
+  Mic,
+  Share2,
   UserRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,7 +30,11 @@ import { HiringSteps } from "@/features/candidate/applications/components/hiring
 import { applicationHref } from "@/features/candidate/applications/utils/application-links";
 import { isHttpsProfileUrl } from "@/features/profile/schemas/profile-schema";
 import { cn } from "@/lib/utils";
-import { getJobBoardPosting, jobBoardKeys } from "../api/job-board";
+import {
+  getJobBoard,
+  getJobBoardPosting,
+  jobBoardKeys,
+} from "../api/job-board";
 import type {
   BoardPostingDetail,
   BoardRequirement,
@@ -44,7 +51,17 @@ import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useEmploymentType } from "@/lib/i18n/employment-type";
 import { useBreadcrumbLabel } from "@/components/layout/breadcrumb-labels";
 import { PageHeader } from "@/components/layout/page-header";
-import { StatTile } from "@/components/ui/stat-tile";
+import { IconTile } from "@/components/ui/icon-tile";
+import { gooeyToast } from "@/components/ui/goey-toaster";
+import { describeJob } from "../lib/description";
+import { useJobMemory } from "../lib/job-memory";
+import {
+  boardSearch,
+  defaultBoardFilters,
+  isFilterTooLong,
+} from "../utils/board-filters";
+import { CompanyMark } from "./company-mark";
+import { SaveJobButton } from "./save-job-button";
 
 // Only a website the profile rules accept (https, a host, no credentials) becomes a link.
 function safeWebsite(value: string | null) {
@@ -83,6 +100,11 @@ export function JobPostingDetail({
     retry: false,
   });
   useBreadcrumbLabel(id, query.data?.title);
+  const { memory, toggleSaved, markViewed } = useJobMemory(user.id);
+  const opened = query.data?.id;
+  useEffect(() => {
+    if (opened) markViewed(opened);
+  }, [opened, markViewed]);
   const denied = isAccessDenied(query.error);
   useEffect(() => {
     if (denied) void cache.invalidateQueries({ queryKey: ["auth", "me"] });
@@ -156,6 +178,8 @@ export function JobPostingDetail({
       posting={query.data}
       canApply={user.role === "candidate"}
       backHref={page ? backHref : undefined}
+      saved={memory.saved.includes(query.data.id)}
+      onToggleSaved={() => toggleSaved(query.data.id)}
     />
   );
 
@@ -185,11 +209,15 @@ function PostingContent({
   posting,
   canApply,
   backHref,
+  saved,
+  onToggleSaved,
 }: {
   posting: BoardPostingDetail;
   canApply: boolean;
   /** Set on the posting's own page; without it this is the panel beside the board list. */
   backHref?: string;
+  saved: boolean;
+  onToggleSaved: () => void;
 }) {
   const employmentType = useEmploymentType();
   const placeName = usePlaceName();
@@ -322,6 +350,35 @@ function PostingContent({
     </p>
   );
 
+  const tools = (
+    <>
+      <SaveJobButton
+        labelled
+        title={posting.title}
+        saved={saved}
+        onToggle={onToggleSaved}
+      />
+      <ShareJobButton id={posting.id} title={posting.title} />
+    </>
+  );
+  // The posting's text becomes the job description of a new Role Profile, so a job found here can be practised first.
+  const practice = canApply && posting.raw_text.trim() && (
+    <Link
+      href={routes.roleProfiles.newFromJob(posting.id)}
+      className="group/practice flex items-center gap-4 rounded-2xl bg-brand-secondary/60 p-4 text-brand-secondary-foreground outline-none transition-colors duration-(--duration-quick) hover:bg-brand-secondary focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      <IconTile icon={Mic} tone="hero" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{t("detail.practice")}</span>
+        <span className="block text-sm">{t("detail.practiceText")}</span>
+      </span>
+      <ArrowRight
+        aria-hidden
+        className="size-5 shrink-0 transition-transform duration-(--duration-quick) group-hover/practice:translate-x-0.5 motion-reduce:transition-none"
+      />
+    </Link>
+  );
+  const related = canApply && <RelatedJobs posting={posting} />;
   const skills = (
     <section className="space-y-3">
       <Section className="text-xl leading-tight font-bold">
@@ -367,6 +424,9 @@ function PostingContent({
           <div className="min-w-0 space-y-4 max-lg:order-last">
             <div className={panel}>{skills}</div>
             <div className={panel}>{description}</div>
+            {related && (
+              <div className={cn(panel, "empty:hidden")}>{related}</div>
+            )}
           </div>
           <aside className="min-w-0 space-y-4 lg:sticky lg:top-header-6">
             <div className="space-y-5 rounded-3xl bg-hero p-5 text-hero-foreground sm:p-6">
@@ -385,7 +445,9 @@ function PostingContent({
               </dl>
               {action}
               {appliedNote}
+              <div className="flex flex-wrap gap-2 *:flex-1">{tools}</div>
             </div>
+            {practice}
             <div className={panel}>{hiring}</div>
           </aside>
         </div>
@@ -395,46 +457,167 @@ function PostingContent({
 
   return (
     <article className="space-y-7 duration-(--duration-fast) animate-in fade-in motion-reduce:animate-none">
-      <header className="space-y-4">
-        <div className="space-y-2">
-          <h2 className="text-2xl leading-tight font-extrabold text-balance [overflow-wrap:anywhere] sm:text-3xl sm:leading-tight">
+      <header className="flex gap-4 pt-6">
+        <CompanyMark
+          name={posting.company_name ?? posting.title}
+          className="size-14 rounded-2xl text-xl"
+        />
+        <div className="min-w-0 space-y-2">
+          <h2 className="text-2xl leading-tight font-extrabold text-balance [overflow-wrap:anywhere]">
             {posting.title}
           </h2>
-          <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
             {meta}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          {action}
-          <Link
-            href={routes.job(posting.id)}
-            className="inline-flex min-h-11 items-center gap-1 rounded-sm text-sm font-medium text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            {t("detail.openPage")}
-            <ArrowUpRight className="size-4" aria-hidden />
-          </Link>
-        </div>
-        {appliedNote}
       </header>
 
-      {/* Sized by the panel, not the screen: four narrow tiles would break a salary in the middle of a number. */}
-      <div className="@container">
-        <dl className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
-          {facts.map((fact) => (
-            <StatTile
-              key={fact.label}
-              label={fact.label}
-              value={<span className="text-lg">{fact.value}</span>}
-            />
-          ))}
-        </dl>
+      {/* Stays in reach while the posting scrolls. */}
+      <div className="sticky top-0 z-10 -mx-6 -mt-3 space-y-2 border-b bg-card px-6 py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {action}
+          {tools}
+          <Button
+            asChild
+            variant="ghost"
+            size="icon-lg"
+            className="ml-auto text-muted-foreground"
+          >
+            <Link
+              href={routes.job(posting.id)}
+              aria-label={t("detail.openPage")}
+              title={t("detail.openPage")}
+            >
+              <ArrowUpRight aria-hidden className="size-5" />
+            </Link>
+          </Button>
+        </div>
+        {appliedNote}
       </div>
 
+      <dl className="flex flex-wrap gap-2">
+        {facts.map((fact) => (
+          <div
+            key={fact.label}
+            className="flex flex-wrap items-baseline gap-x-2 rounded-xl bg-muted px-3.5 py-2 text-sm"
+          >
+            <dt className="text-muted-foreground">{fact.label}</dt>
+            <dd className="font-bold tabular-nums">{fact.value}</dd>
+          </div>
+        ))}
+      </dl>
+
       {skills}
-      {hiring}
+      {practice}
       {description}
+      {hiring}
+      {related}
       {dialog}
     </article>
+  );
+}
+
+function ShareJobButton({ id, title }: { id: string; title: string }) {
+  const t = useTranslations("candidate.jobBoard.share");
+  const share = async () => {
+    const url = new URL(routes.job(id), window.location.origin).href;
+    // A phone has its own sheet for this; elsewhere the link goes to the clipboard.
+    if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
+      await navigator.share({ title, url }).catch(() => {});
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      gooeyToast.success(t("copied"));
+    } catch {
+      gooeyToast.error(t("failed"));
+    }
+  };
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="lg"
+      aria-label={t("label", { title })}
+      onClick={() => void share()}
+    >
+      <Share2 aria-hidden />
+      {t("action")}
+    </Button>
+  );
+}
+
+const RELATED_SHOWN = 3;
+
+// Other open jobs that ask for the first skill of this one, and the way to everything its company offers.
+function RelatedJobs({ posting }: { posting: BoardPostingDetail }) {
+  const t = useTranslations("candidate.jobBoard");
+  const fmt = useFormatters();
+  const user = useSessionUser();
+  const skill =
+    posting.requirements.find((item) => item.type === "required")?.name ?? "";
+  const filters = { ...defaultBoardFilters, search: skill };
+  const query = useQuery({
+    queryKey: jobBoardKeys.list(user.id, filters),
+    queryFn: ({ signal }) => getJobBoard(filters, signal),
+    enabled: skill !== "" && !isFilterTooLong(skill),
+    retry: false,
+  });
+  const jobs = (query.data?.items ?? [])
+    .filter((item) => item.id !== posting.id)
+    .slice(0, RELATED_SHOWN);
+  const more = (search: string) =>
+    `${routes.jobs}${boardSearch({ ...defaultBoardFilters, search })}`;
+  if (!jobs.length && !posting.company_name) return null;
+  return (
+    <section className="space-y-3">
+      {jobs.length > 0 && (
+        <>
+          <h3 className="text-xl leading-tight font-bold">
+            {t("related.title", { skill })}
+          </h3>
+          <ul className="divide-y">
+            {jobs.map((item) => (
+              <li key={item.id}>
+                <Link
+                  href={routes.job(item.id)}
+                  className="group/job flex items-center gap-3 rounded-lg py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <CompanyMark
+                    name={item.company_name ?? item.title}
+                    className="size-10 rounded-lg text-base"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold underline-offset-4 group-hover/job:underline">
+                      {item.title}
+                    </span>
+                    <span className="block truncate text-sm text-muted-foreground tabular-nums">
+                      {[item.company_name, salaryText(item, fmt, t)]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {jobs.length > 0 && (
+          <Button asChild variant="outline" className="h-10">
+            <Link href={more(skill)}>{t("related.more", { skill })}</Link>
+          </Button>
+        )}
+        {posting.company_name && (
+          <Button asChild variant="outline" className="h-10">
+            <Link href={more(posting.company_name)}>
+              {t("related.company", { company: posting.company_name })}
+            </Link>
+          </Button>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -518,17 +701,33 @@ export function JobDescription({ text }: { text: string }) {
   const clamped = long && !expanded;
   return (
     <div className="space-y-2">
-      {/* Recruiter text is untrusted: render it as text, never as HTML. */}
-      <p
+      {/* Recruiter text is untrusted: it is cut into headings and lists here, and rendered as text, never as HTML. */}
+      <div
         id={id}
         className={cn(
-          "max-w-[68ch] text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]",
+          "max-w-[68ch] space-y-3 text-sm leading-relaxed [overflow-wrap:anywhere]",
           clamped &&
             "max-h-72 overflow-hidden [mask-image:linear-gradient(to_bottom,black_70%,transparent)]",
         )}
       >
-        {text}
-      </p>
+        {describeJob(text).map((block, index) =>
+          block.kind === "heading" ? (
+            <p key={index} className="pt-2 text-base font-bold first:pt-0">
+              {block.text}
+            </p>
+          ) : block.kind === "list" ? (
+            <ul key={index} className="list-disc space-y-1 pl-5">
+              {block.items.map((item, position) => (
+                <li key={position}>{item}</li>
+              ))}
+            </ul>
+          ) : (
+            <p key={index} className="whitespace-pre-line">
+              {block.text}
+            </p>
+          ),
+        )}
+      </div>
       {long && (
         <Button
           type="button"

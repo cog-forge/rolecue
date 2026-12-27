@@ -54,9 +54,9 @@ function answer(view: ReturnType<typeof practiceView>) {
 it("has three steps and locks the later ones until a Role Profile is chosen", () => {
   mount();
   expect(steps().map((step) => step.textContent)).toEqual([
-    "1Role & topic (current step)",
-    "2Interviewer & room Choose a Role Profile first.",
-    "3Check & start Choose a Role Profile first.",
+    "Role & topic (current step)",
+    "Interviewer & room Choose a Role Profile first.",
+    "Check & start Choose a Role Profile first.",
   ]);
   expect(screen.getAllByRole("link")).toHaveLength(1);
 });
@@ -65,8 +65,8 @@ it("marks a step done only when the choice behind it was made", () => {
   mocks.pathname = "/interviews/new/preflight";
   mount();
   // A deep link to the last step without a Role Profile completes nothing.
-  expect(steps()[0]).toHaveTextContent("1Role & topic");
-  expect(steps()[1]).toHaveTextContent("2Interviewer & room");
+  expect(steps()[0]).toHaveTextContent(/^Role & topic$/);
+  expect(steps()[1]).toHaveTextContent(/^Interviewer & room/);
   expect(mocks.get).not.toHaveBeenCalled();
 });
 
@@ -82,7 +82,7 @@ it("leaves the interviewer step open while the saved setup has no interviewer", 
     ),
   );
   expect(steps()[0]).toHaveTextContent(/^Role & topic \(done\)$/);
-  expect(steps()[1]).toHaveTextContent(/^2Interviewer & room$/);
+  expect(steps()[1]).toHaveTextContent(/^Interviewer & room$/);
 });
 
 it("completes the interviewer step once the interviewer, voice and room are saved", async () => {

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/interview/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/interview/service"
@@ -276,5 +277,28 @@ func TestHistoryEmptyListIsAnEmptyArray(t *testing.T) {
 	}
 	if !strings.Contains(string(body), `"items":[]`) {
 		t.Fatalf("empty history JSON = %s, want items []", body)
+	}
+}
+
+// TestHistoryStartRange proves the start range includes its beginning, excludes its end, and bounds the total.
+func TestHistoryStartRange(t *testing.T) {
+	ctx, pool := openPool(t)
+	s := newSeed(t, ctx, pool)
+	svc := newService(t, pool, 3)
+	candidate := s.user("candidate")
+	s.wallet(candidate, 100)
+	got, _ := practiceSession(t, ctx, s, svc, candidate, 4)
+	started := historyPage(t, ctx, svc, candidate, allPages(1, 20)).Items[0].StartedAt
+	later := started.Add(time.Hour)
+
+	from := allPages(1, 20)
+	from.StartedFrom, from.StartedTo = &started, &later
+	if page := historyPage(t, ctx, svc, candidate, from); page.Total != 1 || len(page.Items) != 1 || page.Items[0].ID != got.ID {
+		t.Fatalf("history from its start = %+v, want the session", page)
+	}
+	until := allPages(1, 20)
+	until.StartedTo = &started
+	if page := historyPage(t, ctx, svc, candidate, until); page.Total != 0 || len(page.Items) != 0 {
+		t.Fatalf("history before its start = %+v, want nothing", page)
 	}
 }

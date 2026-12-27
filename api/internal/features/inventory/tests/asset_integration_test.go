@@ -11,6 +11,7 @@ import (
 	"time"
 
 	authdomain "github.com/cog-forge/rolecue/api/internal/features/auth/domain"
+	"github.com/cog-forge/rolecue/api/internal/features/inventory/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/inventory/repository"
 	"github.com/cog-forge/rolecue/api/internal/features/inventory/service"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
@@ -315,5 +316,41 @@ func TestDeletingAnAvatarKeepsAnObjectAnotherAssetStillStores(t *testing.T) {
 	}
 	if len(store.deleted) != 0 || s.countAssets(key) != 1 {
 		t.Fatalf("the shared key was deleted: deleted %v, assets %d", store.deleted, s.countAssets(key))
+	}
+}
+
+// The list says why an avatar can or cannot be sold: it is the owner's own, already listed, or bought.
+func TestListSaysWhatCanBeSold(t *testing.T) {
+	ctx, pool := openPool(t)
+	s := newSeed(t, ctx, pool)
+	s.cleanupAvatars()
+	seller, buyer := s.candidate(nil), s.candidate(nil)
+	key := newKey()
+	s.registerKey(key)
+	repo := repository.NewRepository(pool)
+	if _, err := repo.Create(ctx, seller.ID, "Alex", "calm", key); err != nil {
+		t.Fatal(err)
+	}
+	first := func(owner uuid.UUID) domain.Avatar {
+		t.Helper()
+		items, _, err := repo.List(ctx, owner, 10, 0)
+		if err != nil || len(items) != 1 {
+			t.Fatalf("list = %+v, %v", items, err)
+		}
+		return items[0]
+	}
+	if own := first(seller.ID); own.Purchased || own.Listing != nil {
+		t.Fatalf("an own avatar without a listing = %+v", own)
+	}
+	asset, _ := s.assetByKey(key)
+	s.exec(`INSERT INTO public.avatar_listings (seller_id, asset_id, title, default_personality, price_coins, rights_note)
+		VALUES ($1, $2, 'Alex', 'calm', 5, 'mine')`, seller.ID, asset.ID)
+	s.grant(buyer, asset.ID)
+	if own := first(seller.ID); own.Purchased || own.Listing == nil || own.Listing.Status != "draft" {
+		t.Fatalf("a listed avatar = %+v", own)
+	}
+	// The buyer learns that it was bought, not whose listing it came from.
+	if bought := first(buyer.ID); !bought.Purchased || bought.Listing != nil {
+		t.Fatalf("a bought avatar = %+v", bought)
 	}
 }

@@ -7,10 +7,12 @@ import (
 
 	"github.com/cog-forge/rolecue/api/internal/features/analytics/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/analytics/repository"
+	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 )
 
 type fakeStore struct {
+	usageWindow   domain.UsageWindow
 	roleMeta      repository.RoleProfileMeta
 	candidateGoal *domain.CandidateGoal
 	candidateSnap repository.CandidatePracticeSnapshot
@@ -101,10 +103,11 @@ func (f *fakeStore) AccountMeta(_ context.Context, _ uuid.UUID) (repository.Acco
 func (f *fakeStore) QuotaState(_ context.Context, _ uuid.UUID) (repository.QuotaState, error) {
 	return f.quotaState, nil
 }
-func (f *fakeStore) CandidateUsageStats(_ context.Context, _ uuid.UUID, _ int) (domain.CandidateUsage, error) {
+func (f *fakeStore) CandidateUsageStats(_ context.Context, _ uuid.UUID, window domain.UsageWindow) (domain.CandidateUsage, error) {
+	f.usageWindow = window
 	return f.candUsage, nil
 }
-func (f *fakeStore) RecruiterUsageStats(_ context.Context, _ uuid.UUID, _ int) (domain.RecruiterUsage, error) {
+func (f *fakeStore) RecruiterUsageStats(_ context.Context, _ uuid.UUID, _ domain.UsageWindow) (domain.RecruiterUsage, error) {
 	return f.recUsage, nil
 }
 func (f *fakeStore) AdminAICostStats(_ context.Context, _ uuid.UUID, _ int) (repository.AdminAICostSnapshot, error) {
@@ -427,5 +430,28 @@ func TestSlotForecastNullableAndZeroPassFloor(t *testing.T) {
 	// With n=10 completed and 0 qualified, must use 5% floor (not 35% default).
 	if fNil.UsingDefaultRate || fNil.UsedQualificationRate != 0.05 || fNil.EstimatedSlotsNeeded != 100 {
 		t.Fatalf("expected 5%% floor (100 slots needed) when 0/10 qualified, got %+v", fNil)
+	}
+}
+
+func TestAccountUsagePeriod(t *testing.T) {
+	store := &fakeStore{}
+	svc := NewService(store)
+	from := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+	period := domain.UsageWindow{From: from, To: from.AddDate(0, 0, 7)}
+	usage, err := svc.AccountUsage(context.Background(), uuid.New(), "candidate", 30, &period)
+	if err != nil || usage.WindowDays != 7 || store.usageWindow != period {
+		t.Fatalf("usage = %+v window = %+v err = %v, want the 7 days asked for", usage, store.usageWindow, err)
+	}
+	for name, bad := range map[string]domain.UsageWindow{
+		"reversed": {From: period.To, To: period.From},
+		"too long": {From: from, To: from.AddDate(0, 0, MaxUsageDays+1)},
+	} {
+		if _, err := svc.AccountUsage(context.Background(), uuid.New(), "candidate", 30, &bad); !apperror.IsCode(err, apperror.CodeValidation) {
+			t.Errorf("%s: err = %v, want a validation error", name, err)
+		}
+	}
+	usage, err = svc.AccountUsage(context.Background(), uuid.New(), "candidate", 14, nil)
+	if err != nil || usage.WindowDays != 14 || store.usageWindow.Days() != 14 {
+		t.Fatalf("usage = %+v err = %v, want the last 14 days", usage, err)
 	}
 }

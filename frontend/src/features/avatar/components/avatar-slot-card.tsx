@@ -6,10 +6,14 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import {
+  ArrowUpRight,
   Coins,
   Plus,
   Rotate3d,
   RotateCcw,
+  ShoppingBag,
+  Store,
+  Tag,
   Trash2,
   UserRound,
 } from "lucide-react";
@@ -55,7 +59,6 @@ export function AvatarSlotCard({
   canSell?: boolean;
 }) {
   const t = useTranslations("candidate.avatars.card");
-  const marketplace = useTranslations("marketplace");
   const fmt = useFormatters();
   const card = useRef<HTMLLIElement>(null);
   const [visible, setVisible] = useState(false);
@@ -206,24 +209,66 @@ export function AvatarSlotCard({
             <Trash2 aria-hidden />
           </Button>
         </div>
-        <p className="line-clamp-2 pr-1.5 text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
+        <p className="line-clamp-2 shrink-0 pr-1.5 text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
           {avatar.personality}
         </p>
-        {canSell && (
-          <Button
-            asChild
-            variant="outline"
-            className="mt-auto min-h-11 whitespace-normal"
-          >
-            <Link
-              href={`/marketplace/my-listings/new?avatar=${encodeURIComponent(avatar.id)}`}
-            >
-              {marketplace("sell")}
-            </Link>
-          </Button>
-        )}
+        <SaleState avatar={avatar} canSell={canSell} />
       </div>
     </li>
+  );
+}
+
+// The foot of every card says where the avatar stands on the Marketplace, so a card without "Sell" says why.
+function SaleState({ avatar, canSell }: { avatar: Avatar; canSell: boolean }) {
+  const t = useTranslations("candidate.avatars.card");
+  const statuses = useTranslations("marketplace.statusLabels");
+  const place = "mt-auto mr-1.5 min-h-11";
+  if (avatar.listing)
+    return (
+      <Button
+        asChild
+        variant="ghost"
+        className={cn(
+          place,
+          "justify-between bg-muted px-4 text-brand-primary-ink",
+        )}
+      >
+        <Link
+          href={`/marketplace/my-listings/${encodeURIComponent(avatar.listing.id)}`}
+        >
+          <span className="flex min-w-0 items-center gap-1.5">
+            <Store aria-hidden />
+            <span className="truncate">
+              {t("listed", { status: statuses(avatar.listing.status) })}
+            </span>
+          </span>
+          <ArrowUpRight aria-hidden />
+        </Link>
+      </Button>
+    );
+  if (avatar.purchased)
+    return (
+      <p
+        className={cn(
+          place,
+          "flex items-center gap-1.5 px-1 text-xs text-muted-foreground",
+        )}
+      >
+        <ShoppingBag aria-hidden className="size-3.5 shrink-0" />
+        {t("bought")}
+      </p>
+    );
+  if (!canSell) return null;
+  return (
+    <Button asChild variant="outline" className={place}>
+      <Link
+        href={`/marketplace/my-listings/new?avatar=${encodeURIComponent(avatar.id)}`}
+        aria-label={t("sellLabel", { name: avatar.name })}
+      >
+        <Tag aria-hidden className="text-brand-primary-ink" />
+        {t("sell")}
+      </Link>
+    </Button>
   );
 }
 

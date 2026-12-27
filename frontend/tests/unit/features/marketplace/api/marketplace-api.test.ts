@@ -68,11 +68,25 @@ it("parses catalog without requiring a success flag, only returning public field
   );
   const signal = new AbortController().signal;
   const result = await getCatalog(
-    { q: "Refund", sort: "price_asc", offset: 12 },
+    {
+      q: "Refund",
+      sort: "price_asc",
+      offset: 12,
+      price: "mid",
+      available: true,
+    },
     signal,
   );
   expect(mocks.get).toHaveBeenCalledWith("/marketplace/listings", {
-    params: { q: "Refund", sort: "price_asc", offset: 12, limit: 12 },
+    params: {
+      q: "Refund",
+      sort: "price_asc",
+      offset: 12,
+      min_price: 11,
+      max_price: 25,
+      available_only: true,
+      limit: 12,
+    },
     signal,
   });
   expect(result.items[0]).not.toHaveProperty("rights_note");

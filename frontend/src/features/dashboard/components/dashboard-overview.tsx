@@ -47,10 +47,7 @@ export function DashboardOverview() {
           practice={practice}
           className="md:col-span-6 xl:col-span-4 xl:col-start-9 xl:row-span-2 xl:row-start-1"
         />
-        <PracticeProgressCard
-          query={practice}
-          className="md:col-span-6 xl:col-span-8 xl:col-start-1 xl:row-span-2 xl:row-start-1"
-        />
+        <PracticeProgressCard className="md:col-span-6 xl:col-span-8 xl:col-start-1 xl:row-span-2 xl:row-start-1" />
         <PracticeActivityCard
           query={practice}
           className="md:col-span-6 xl:col-span-7"

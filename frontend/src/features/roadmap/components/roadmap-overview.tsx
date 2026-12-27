@@ -5,14 +5,7 @@ import { CreateButton } from "@/components/ui/create-button";
 import { useEffect, useRef, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  ChartGantt,
-  CircleCheck,
-  Play,
-  Target,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChartGantt, Target } from "lucide-react";
 import { LoadingMorph } from "@/components/ui/loading-morph";
 import { ErrorState } from "@/components/ui/error-state";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -126,7 +119,6 @@ export function RoadmapOverview() {
         title={t("heading")}
         actions={
           <CreateButton
-            variant="outline"
             href={routes.roleProfiles.new}
             label={t("createProfile")}
             className="h-11"
@@ -161,11 +153,10 @@ export function RoadmapOverview() {
       ) : (
         <>
           <section aria-labelledby="roadmap-next-title" className="space-y-3">
-            <SectionHeading
-              id="roadmap-next-title"
-              icon={Play}
-              title={t("continueTitle")}
-            />
+            {/* The card says it itself; the name is for a list of headings. */}
+            <h2 id="roadmap-next-title" className="sr-only">
+              {t("continueTitle")}
+            </h2>
             {recommendation ? (
               <PracticeSuggestion {...recommendation} />
             ) : loadingSuggestion ? (
@@ -189,7 +180,6 @@ export function RoadmapOverview() {
           >
             <SectionHeading
               id="roadmap-library-title"
-              icon={ChartGantt}
               title={t("libraryTitle")}
             />
             {profiles.data?.items.length === 0 && (
@@ -327,14 +317,7 @@ function PracticeSuggestion({
             </h3>
           </div>
         </div>
-        {topic ? (
-          <TopicStatus item={topic} />
-        ) : (
-          <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-(--rolecue-status-on-bg) px-2.5 text-xs font-semibold text-(--rolecue-status-on-ink)">
-            <CircleCheck aria-hidden="true" className="size-3.5 shrink-0" />
-            {t("status.completed")}
-          </span>
-        )}
+        {topic && <TopicStatus item={topic} />}
       </div>
       {topic ? (
         <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 [&_p]:text-hero-foreground">

@@ -570,10 +570,16 @@ func TestCatalog(t *testing.T) {
 		"offset big": {Limit: 10, Offset: domain.MaxOffset + 1},
 		"long query": {Limit: 10, Query: strings.Repeat("a", 101)},
 		"bad sort":   {Limit: 10, Sort: "oldest"},
+		"bad range":  {Limit: 10, MinPrice: &dear.PriceCoins, MaxPrice: &cheap.PriceCoins},
 	} {
 		if _, _, err := w.svc.Catalog(w.ctx, buyer, f); !apperror.IsCode(err, apperror.CodeValidation) {
 			t.Errorf("%s: want validation error, got %v", name, err)
 		}
+	}
+
+	between, total, err := w.svc.Catalog(w.ctx, buyer, domain.ListFilter{Query: tag, MinPrice: &mid.PriceCoins, MaxPrice: &mid.PriceCoins, Limit: 50})
+	if err != nil || total != 1 || between[0].ID != mid.ID {
+		t.Fatalf("price range: %+v %d %v", between, total, err)
 	}
 
 	// already_owned comes from the inventory; the seller sees is_own_listing.
@@ -581,6 +587,16 @@ func TestCatalog(t *testing.T) {
 	item, err := w.svc.CatalogItem(w.ctx, buyer, cheap.ID)
 	if err != nil || !item.AlreadyOwned || item.IsOwnListing {
 		t.Fatalf("buyer with a copy: %+v %v", item, err)
+	}
+	free, total, err := w.svc.Catalog(w.ctx, buyer, domain.ListFilter{Query: tag, AvailableOnly: true, Limit: 50})
+	if err != nil || total != 2 || len(free) != 2 {
+		t.Fatalf("available only leaves out the owned avatar: %+v %d %v", free, total, err)
+	}
+	if _, total, err = w.svc.Catalog(w.ctx, seller, domain.ListFilter{Query: tag, AvailableOnly: true, Limit: 50}); err != nil || total != 0 {
+		t.Fatalf("available only leaves out the seller's own listings: %d %v", total, err)
+	}
+	if popular, _, err := w.svc.Catalog(w.ctx, buyer, domain.ListFilter{Query: tag, Sort: domain.SortPopular, Limit: 50}); err != nil || popular[0].ID != cheap.ID {
+		t.Fatalf("popular puts the bought avatar first: %+v %v", popular, err)
 	}
 	if item, _ = w.svc.CatalogItem(w.ctx, stranger, cheap.ID); item.AlreadyOwned {
 		t.Fatal("a user without a copy does not own it")
