@@ -76,17 +76,17 @@ describe("RoleProfileLibrary in Vietnamese", () => {
     expect(
       screen.getByRole("link", { name: "Thêm hồ sơ vị trí" }),
     ).toBeInTheDocument();
-    const table = await screen.findByRole("table", { name: "Hồ sơ vị trí" });
-    for (const header of ["Vị trí", "Trạng thái", "Ngày tạo"])
-      expect(
-        within(table).getByRole("columnheader", { name: header }),
-      ).toBeInTheDocument();
-    expect(within(table).getAllByText("Cần xem lại").length).toBeGreaterThan(0);
-    expect(within(table).getByText("Senior")).toBeInTheDocument();
-    expect(within(table).getByText("Cần xem lại cấp bậc")).toBeInTheDocument();
+    const cards = await screen.findByRole("list", { name: "Hồ sơ vị trí" });
+    expect(within(cards).getAllByText("Cần xem lại")).toHaveLength(2);
+    expect(within(cards).getByText("Senior")).toBeInTheDocument();
+    expect(within(cards).getByText("Cần xem lại cấp bậc")).toBeInTheDocument();
+    expect(within(cards).getAllByText("10 thg 10, 2026")).toHaveLength(2);
     expect(
-      within(table).getAllByRole("cell", { name: "10 thg 10, 2026" }),
-    ).toHaveLength(2);
+      within(cards).getByRole("link", { name: "Xem lại: Mystery" }),
+    ).toHaveAttribute(
+      "href",
+      "/role-profiles/33333333-3333-4333-8333-333333333333",
+    );
     // User-entered data is rendered exactly as stored.
     expect(
       screen.getByText("Senior Backend Engineer (Go)"),
@@ -168,13 +168,13 @@ describe("RoleProfileLibrary in Vietnamese", () => {
       }),
     );
     renderLibrary("vi");
-    await screen.findByRole("link", { name: /Senior Backend Engineer/ });
+    await screen.findByRole("link", { name: /^Senior Backend Engineer/ });
 
     const input = screen.getByRole("searchbox", {
       name: "Tìm hồ sơ theo tên vị trí",
     });
     fireEvent.change(input, { target: { value: "KY SU DU LIEU" } });
-    const match = await screen.findByRole("link", { name: /Kỹ sư dữ liệu/ });
+    const match = await screen.findByRole("link", { name: /^Kỹ sư dữ liệu/ });
     expect(match).toBeInTheDocument();
     expect(screen.getByText("1 hồ sơ phù hợp")).toBeInTheDocument();
     expect(mocks.get).toHaveBeenLastCalledWith(
@@ -190,7 +190,7 @@ describe("RoleProfileLibrary in Vietnamese", () => {
     expect(input).toHaveFocus();
     expect(input).toHaveValue("");
     expect(
-      screen.getByRole("link", { name: /Senior Backend Engineer/ }),
+      screen.getByRole("link", { name: /^Senior Backend Engineer/ }),
     ).toBeInTheDocument();
   });
 

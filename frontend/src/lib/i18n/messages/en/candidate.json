@@ -1033,12 +1033,6 @@
       "pagesLabel": "Role Profile pages",
       "seniorityToReview": "Seniority to review",
       "deleteLabel": "Delete {title}",
-      "columns": {
-        "role": "Role",
-        "status": "Status",
-        "created": "Created",
-        "actions": "Actions"
-      },
       "empty": {
         "title": "No Role Profiles yet",
         "description": "Paste a job description or upload a PDF to create your first profile.",
@@ -1054,7 +1048,19 @@
         "keep": "Keep profile",
         "confirm": "Delete Role Profile",
         "pending": "Deleting…"
-      }
+      },
+      "next": {
+        "draft": "The job description is saved. Find its requirements next.",
+        "analyzing": "Finding the requirements in the job description…",
+        "review": "Check the requirements we found, then practice."
+      },
+      "action": {
+        "draft": "Find requirements",
+        "analyzing": "View status",
+        "review": "Review",
+        "confirmed": "Practice"
+      },
+      "actionLabel": "{action}: {title}"
     },
     "entry": {
       "back": "Role Profiles",

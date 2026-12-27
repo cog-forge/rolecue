@@ -3,21 +3,14 @@
 import { ShakeButton } from "@/components/ui/shake-button";
 import { CreateButton } from "@/components/ui/create-button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { TableSkeleton } from "@/components/ui/skeleton-presets";
 import { ErrorState } from "@/components/ui/error-state";
 
 import { useRef, useState } from "react";
-import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { FileText, Plus, Search, Trash2 } from "lucide-react";
-import type { DataTableColumn } from "@/components/data-table/data-table";
+import { FileText, Plus, Search } from "lucide-react";
 import { FilterBar, FilterSelect } from "@/components/data-table/filter-bar";
-import {
-  DataPanel,
-  PanelPagination,
-  PanelTable,
-} from "@/components/data-table/data-panel";
+import { DataPanel, PanelPagination } from "@/components/data-table/data-panel";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -37,10 +30,13 @@ import {
   roleProfileKeys,
 } from "../api/requests";
 import { statusSchema, type RoleSummary } from "../schemas/role-profile-schema";
-import { seniorityLabel, statusLabel } from "../lib/labels";
+import { statusLabel } from "../lib/labels";
 import { useRoleError } from "../lib/use-role-error";
-import { RoleProfileStatus } from "./role-profile-status";
-import { useFormatters } from "@/lib/i18n/use-formatters";
+import {
+  RoleProfileCard,
+  RoleProfileCardsSkeleton,
+  roleProfileGrid,
+} from "./role-profile-card";
 import { PageHeader } from "@/components/layout/page-header";
 
 function normalizeSearch(text: string) {
@@ -55,7 +51,6 @@ export function RoleProfileLibrary() {
   const t = useTranslations("candidate.roleProfiles");
   const labels = useTranslations("candidate.roleProfiles.labels");
   const roleError = useRoleError();
-  const fmt = useFormatters();
   const user = useSessionUser();
   const cache = useQueryClient();
   const [offset, setOffset] = useState(0);
@@ -121,55 +116,6 @@ export function RoleProfileLibrary() {
     setOffset(0);
     searchInput.current?.focus();
   };
-  const columns: DataTableColumn<RoleSummary>[] = [
-    {
-      id: "role",
-      header: t("library.columns.role"),
-      headerClassName: "px-3 sm:px-5",
-      className: "px-3 py-2 whitespace-normal sm:px-5",
-      cell: (profile) => (
-        <Link
-          data-row-link
-          href={routes.roleProfiles.detail(profile.id)}
-          title={profile.title}
-          className="group flex min-h-11 flex-col justify-center rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          <span className="line-clamp-2 min-w-0 font-medium [overflow-wrap:anywhere] group-hover:underline group-hover:underline-offset-4">
-            {profile.title}
-          </span>
-          <span className="mt-1 text-xs text-muted-foreground">
-            {profile.seniorityLevel
-              ? seniorityLabel(labels, profile.seniorityLevel)
-              : t("library.seniorityToReview")}
-          </span>
-          <time
-            dateTime={profile.createdAt}
-            className="text-xs text-muted-foreground tabular-nums md:hidden"
-          >
-            {fmt.date(profile.createdAt, "dayMonthYear")}
-          </time>
-        </Link>
-      ),
-    },
-    {
-      id: "status",
-      header: t("library.columns.status"),
-      headerClassName: "w-28 px-1.5 sm:w-40 sm:px-4",
-      className: "px-1.5 whitespace-normal sm:px-4",
-      cell: (profile) => <RoleProfileStatus status={profile.status} />,
-    },
-    {
-      id: "created",
-      header: t("library.columns.created"),
-      headerClassName: "hidden w-36 md:table-cell lg:w-44",
-      className: "hidden text-muted-foreground tabular-nums md:table-cell",
-      cell: (profile) => (
-        <time dateTime={profile.createdAt}>
-          {fmt.date(profile.createdAt, "dayMonthYear")}
-        </time>
-      ),
-    },
-  ];
   return (
     <section className="w-full space-y-6 sm:space-y-8">
       <PageHeader
@@ -241,10 +187,7 @@ export function RoleProfileLibrary() {
         }
       >
         {loading ? (
-          <TableSkeleton
-            columns={columns.length + 1}
-            label={t("library.loading")}
-          />
+          <RoleProfileCardsSkeleton label={t("library.loading")} />
         ) : results.error ? (
           <ErrorState
             variant="inline"
@@ -297,32 +240,20 @@ export function RoleProfileLibrary() {
             />
           )
         ) : (
-          <PanelTable
-            rows={rows}
-            columns={columns}
-            className="bg-card shadow-xs"
-            tableClassName="min-w-0 table-fixed"
-            getRowId={(profile) => profile.id}
-            label={t("library.tableLabel")}
-            rowActionLabel={t("library.columns.actions")}
-            rowActionClassName="w-13 px-1 sm:w-17 sm:px-3"
-            rowAction={(profile) => (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-11 text-destructive/80 hover:bg-destructive/10 hover:text-destructive"
-                aria-label={t("library.deleteLabel", { title: profile.title })}
-                title={t("library.deleteLabel", { title: profile.title })}
-                onClick={(event) => {
-                  deleteTrigger.current = event.currentTarget;
+          <ul aria-label={t("library.tableLabel")} className={roleProfileGrid}>
+            {rows.map((profile) => (
+              <RoleProfileCard
+                key={profile.id}
+                profile={profile}
+                userId={user.id}
+                onDelete={(trigger) => {
+                  deleteTrigger.current = trigger;
                   remove.reset();
                   setSelected(profile);
                 }}
-              >
-                <Trash2 aria-hidden="true" />
-              </Button>
-            )}
-          />
+              />
+            ))}
+          </ul>
         )}
       </DataPanel>
       <Dialog

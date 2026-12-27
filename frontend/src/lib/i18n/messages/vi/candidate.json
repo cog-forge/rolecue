@@ -1033,12 +1033,6 @@
       "pagesLabel": "Các trang hồ sơ vị trí",
       "seniorityToReview": "Cần xem lại cấp bậc",
       "deleteLabel": "Xóa {title}",
-      "columns": {
-        "role": "Vị trí",
-        "status": "Trạng thái",
-        "created": "Ngày tạo",
-        "actions": "Thao tác"
-      },
       "empty": {
         "title": "Chưa có hồ sơ vị trí",
         "description": "Dán mô tả công việc hoặc tải tệp PDF lên để tạo hồ sơ đầu tiên.",
@@ -1054,7 +1048,19 @@
         "keep": "Giữ hồ sơ",
         "confirm": "Xóa hồ sơ vị trí",
         "pending": "Đang xóa…"
-      }
+      },
+      "next": {
+        "draft": "Mô tả công việc đã được lưu. Bước tiếp theo là tìm các yêu cầu.",
+        "analyzing": "Đang tìm các yêu cầu trong mô tả công việc…",
+        "review": "Kiểm tra các yêu cầu tìm được rồi luyện tập."
+      },
+      "action": {
+        "draft": "Tìm yêu cầu",
+        "analyzing": "Xem trạng thái",
+        "review": "Xem lại",
+        "confirmed": "Luyện tập"
+      },
+      "actionLabel": "{action}: {title}"
     },
     "entry": {
       "back": "Hồ sơ vị trí",
