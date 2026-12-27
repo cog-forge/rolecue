@@ -7,14 +7,12 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { BriefcaseBusiness, FileText, Gauge, Mic } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { BentoGrid } from "@/components/ui/bento-grid";
 import { CapacityNotice } from "@/features/recruiter/question-bank-v2/components/capacity-notice";
 import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { subjectTone } from "@/lib/tone";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import {
@@ -42,10 +40,8 @@ import {
   MAX_RANGE_DAYS,
   type OverviewRange,
 } from "../schemas/overview-schema";
-import { percentChange, pointChange } from "../utils/compare";
 import { ActivityCard } from "./activity-card";
 import { AttentionCard, type TodoRowProps } from "./attention-card";
-import { KpiCard } from "./kpi-card";
 import { PipelineCard } from "./pipeline-card";
 import { TopPostingsCard } from "./top-postings-card";
 import { AccountUsageCard } from "@/features/analytics/components/account-usage-card";
@@ -79,7 +75,6 @@ export function RecruiterDashboard() {
     from: dayKey(daysAgo(defaultRangeDays - 1)),
     to: dayKey(daysAgo(0)),
   }));
-  const days = inclusiveDays(range);
   const overview = useQuery({
     queryKey: overviewKeys.window(user.id, range),
     queryFn: ({ signal }) => getRecruiterOverview(range, signal),
@@ -99,8 +94,6 @@ export function RecruiterDashboard() {
   const rejected = usePostingCount("rejected");
   const unfunded = usePostingCount("approved");
   const drafts = usePostingCount("draft");
-  const live = usePostingCount("open");
-  const closed = usePostingCount("intake_closed");
 
   const todos: TodoRowProps[] = [
     {
@@ -160,12 +153,9 @@ export function RecruiterDashboard() {
     },
   ];
 
-  const denied = [
-    ...todos.map((todo) => todo.query),
-    live,
-    closed,
-    overview,
-  ].some((query) => isAccessDenied(query.error));
+  const denied = [...todos.map((todo) => todo.query), overview].some((query) =>
+    isAccessDenied(query.error),
+  );
   useEffect(() => {
     // A role or lock change shows up as 401/403; let the session gate re-check access.
     if (denied) void cache.invalidateQueries({ queryKey: ["auth", "me"] });
@@ -178,10 +168,6 @@ export function RecruiterDashboard() {
   );
 
   const data = overview.data;
-  const previousLabel = (value: string) =>
-    t("compare.previous", { days, value });
-  const oneDecimal = (value: number) =>
-    fmt.number(value, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 
   return (
     <section className="w-full space-y-6">
@@ -213,87 +199,6 @@ export function RecruiterDashboard() {
             allClear={allClear}
             className="md:col-span-6 xl:col-span-12"
           />
-          {/* The headline figures. */}
-          {data ? (
-            <>
-              <KpiCard
-                className="md:col-span-3 xl:col-span-3"
-                label={t("kpi.received")}
-                icon={FileText}
-                iconTone={subjectTone.application}
-                value={data.applications.received_in_window}
-                format={fmt.number}
-                change={percentChange(
-                  data.applications.received_in_window,
-                  data.applications.received_in_previous_window,
-                )}
-                comparison={previousLabel(
-                  fmt.number(data.applications.received_in_previous_window),
-                )}
-                href={routes.recruiter.applications}
-              />
-              <KpiCard
-                className="md:col-span-3 xl:col-span-3"
-                label={t("kpi.completed")}
-                icon={Mic}
-                iconTone={subjectTone.practice}
-                value={data.interviews.completed_in_window}
-                format={fmt.number}
-                change={percentChange(
-                  data.interviews.completed_in_window,
-                  data.interviews.completed_in_previous_window,
-                )}
-                comparison={previousLabel(
-                  fmt.number(data.interviews.completed_in_previous_window),
-                )}
-              />
-              <KpiCard
-                className="md:col-span-3 xl:col-span-3"
-                label={t("kpi.score")}
-                icon={Gauge}
-                iconTone={subjectTone.score}
-                value={data.interviews.average_score}
-                format={oneDecimal}
-                change={pointChange(
-                  data.interviews.average_score,
-                  data.interviews.previous_average_score,
-                )}
-                changeUnit="points"
-                comparison={
-                  data.interviews.average_score === null
-                    ? t("kpi.noScore")
-                    : data.interviews.previous_average_score === null
-                      ? undefined
-                      : previousLabel(
-                          oneDecimal(data.interviews.previous_average_score),
-                        )
-                }
-              />
-              <KpiCard
-                className="md:col-span-3 xl:col-span-3"
-                label={t("kpi.live")}
-                icon={BriefcaseBusiness}
-                iconTone={subjectTone.role}
-                value={live.isSuccess ? live.data.count : null}
-                format={fmt.number}
-                comparison={
-                  closed.isSuccess
-                    ? t("kpi.intakeClosed", { count: closed.data.count })
-                    : undefined
-                }
-                href={postingsHref("open")}
-              />
-            </>
-          ) : overview.isError ? null : (
-            <>
-              {Array.from({ length: 4 }, (_, i) => (
-                <Skeleton
-                  key={i}
-                  className="h-40 rounded-3xl md:col-span-3 xl:col-span-3"
-                />
-              ))}
-            </>
-          )}
           {/* The activity chart, or why it is missing, beside where applications stand. */}
           {data ? (
             <>

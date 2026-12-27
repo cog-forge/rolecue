@@ -46,7 +46,6 @@ import { RoleReviewForm } from "./role-review-form";
 import { RoleReviewSummary } from "./role-review-summary";
 import { seniorityLabel } from "../lib/labels";
 import { setupHref } from "@/features/interview-setup/lib/setup-params";
-import { CandidateGoalInsightsPanel } from "@/features/analytics/components/candidate-goal-insights-panel";
 import { useBreadcrumbLabel } from "@/components/layout/breadcrumb-labels";
 import { PageHeader } from "@/components/layout/page-header";
 
@@ -390,10 +389,7 @@ export function RoleProfileDetail({
           </Button>
         </div>
       ) : (
-        <>
-          <RoleReviewSummary profile={profile} embedded />
-          <CandidateGoalInsightsPanel roleProfileId={profile.id} />
-        </>
+        <RoleReviewSummary profile={profile} embedded />
       )}
       {!reviewing && original}
     </section>
