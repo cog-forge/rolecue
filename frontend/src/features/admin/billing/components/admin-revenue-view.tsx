@@ -3,9 +3,10 @@ import { ErrorState } from "@/components/ui/error-state";
 
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import {
   Select,
   SelectContent,
@@ -14,27 +15,21 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { thisMonth, type DateRange } from "@/lib/date-range";
 import { adminBillingKeys, getRevenueReport } from "../api/billing";
-import {
-  compareValues,
-  formatWindowRange,
-  type CompareTranslator,
-} from "../lib/compare";
+import { formatWindowRange } from "../lib/compare";
 import type { DatesTranslator } from "../lib/dates";
-import { encodeCSVRow, formatVND } from "../lib/format";
+import { encodeCSVRow } from "../lib/format";
 import { buildTrendRows } from "../lib/revenue-chart";
-import { revenuePresets, timeWindowFileSuffix } from "../lib/time-window";
 import {
   revenueCompareSchema,
   type RevenueCompare,
   type RevenueReport,
 } from "../schemas/billing-schema";
-import type { AppLocale } from "@/lib/i18n/config";
-import { CoinFlow, OutstandingCoins } from "./coin-flow";
+import { CoinFlow } from "./coin-flow";
 import { RevenueKpis } from "./revenue-kpis";
 import { RevenueMix } from "./revenue-mix";
 import { RevenueTrendChart } from "./revenue-trend-chart";
-import { TimeWindowFilter, useTimeWindow } from "./time-window-filter";
 import { PageHeader } from "@/components/layout/page-header";
 
 const compareOptions: readonly RevenueCompare[] = [
@@ -42,43 +37,9 @@ const compareOptions: readonly RevenueCompare[] = [
   "previous_period",
 ];
 
-type RevenueTranslator = ReturnType<
-  typeof useTranslations<"admin.billing.revenue">
->;
 type CsvTranslator = ReturnType<
   typeof useTranslations<"admin.billing.revenue.csv">
 >;
-
-// The one sentence the screen answers: how much came in, and how that sits against the baseline.
-function finding(
-  report: RevenueReport,
-  range: string,
-  comparisonRange: string,
-  locale: AppLocale,
-  t: RevenueTranslator,
-  compareT: CompareTranslator,
-) {
-  const now = report.current.revenue_vnd;
-  const before = report.comparison.revenue_vnd;
-  if (now === 0 && before === 0) {
-    return t("finding.none", { range, comparisonRange });
-  }
-  const revenue = t("finding.revenue", { range, amount: formatVND(now) });
-  const change = compareValues(now, before, "money", locale, compareT);
-  if (change.state === "new") {
-    return t("finding.newBaseline", { revenue, comparisonRange });
-  }
-  if (change.state === "same") {
-    return t("finding.same", { revenue, comparisonRange });
-  }
-  return t("finding.change", {
-    revenue,
-    direction: change.direction,
-    percent: change.percent,
-    absolute: change.absolute,
-    comparisonRange,
-  });
-}
 
 function downloadReport(
   report: RevenueReport,
@@ -159,21 +120,18 @@ function LoadingReport() {
 }
 
 export function AdminRevenueView() {
-  const locale = useLocale();
   const t = useTranslations("admin.billing.revenue");
   const tCommon = useTranslations("common");
   const csvT = useTranslations("admin.billing.revenue.csv");
-  const compareT = useTranslations("admin.billing.compare");
   const datesT = useTranslations("admin.billing.dates");
-  const timeWindow = useTimeWindow({
-    initial: { preset: "this_month" },
-    requireBothEnds: true,
-  });
+  const timeWindowT = useTranslations("admin.billing.timeWindow");
+  const [dateRange, setDateRange] = useState<DateRange>(() => thisMonth());
   const [compare, setCompare] = useState<RevenueCompare>("previous_year");
-  const { dateFrom, dateTo } = timeWindow.applied;
+  const dateFrom = dateRange.from ?? "";
+  const dateTo = dateRange.to ?? dateFrom;
   const query = {
-    dateFrom: dateFrom ?? "",
-    dateTo: dateTo ?? "",
+    dateFrom,
+    dateTo,
     compare,
   };
 
@@ -194,28 +152,23 @@ export function AdminRevenueView() {
         datesT,
       )
     : "";
+  const fileSuffix = dateFrom && dateTo ? `-${dateFrom}-to-${dateTo}` : "";
 
   return (
     <div className="space-y-5">
       <PageHeader
         title={t("title")}
         description={t("subtitle")}
-        meta={
-          report ? (
-            <p>
-              {finding(report, range, comparisonRange, locale, t, compareT)}
-            </p>
-          ) : reportQuery.isError ? null : (
-            <Skeleton className="h-5 w-80 max-w-full" />
-          )
-        }
         actions={
           <div className="grid grid-cols-1 items-center gap-2 sm:flex sm:flex-wrap">
-            <TimeWindowFilter
-              value={timeWindow.draft}
-              onChange={timeWindow.change}
-              error={timeWindow.error}
-              presets={revenuePresets}
+            <DateRangePicker
+              label={timeWindowT("label")}
+              value={dateRange}
+              onChange={(next) => {
+                if (next.from && next.to) setDateRange(next);
+              }}
+              allowAll={false}
+              className="h-9 rounded-full text-xs"
             />
             <Select
               value={compare}
@@ -250,7 +203,7 @@ export function AdminRevenueView() {
                   report,
                   range,
                   comparisonRange,
-                  timeWindowFileSuffix(timeWindow.applied.window, new Date()),
+                  fileSuffix,
                   csvT,
                   datesT,
                 )
@@ -274,7 +227,7 @@ export function AdminRevenueView() {
         <LoadingReport />
       ) : (
         <div className="space-y-4">
-          <RevenueKpis report={report} comparisonRange={comparisonRange} />
+          <RevenueKpis report={report} />
           <div className="grid gap-4 lg:grid-cols-3">
             <RevenueTrendChart
               report={report}
@@ -287,10 +240,7 @@ export function AdminRevenueView() {
               total={report.current.revenue_vnd}
             />
           </div>
-          <div className="grid gap-4 lg:grid-cols-3">
-            <CoinFlow report={report} />
-            <OutstandingCoins report={report} />
-          </div>
+          <CoinFlow report={report} />
         </div>
       )}
     </div>

@@ -43,18 +43,11 @@ const PANEL: { icon: LucideIcon; chip: string }[] = [
   },
 ];
 
-export function RevenueKpis({
-  report,
-  comparisonRange,
-}: {
-  report: RevenueReport;
-  comparisonRange: string;
-}) {
+export function RevenueKpis({ report }: { report: RevenueReport }) {
   const fmt = useFormatters();
   const t = useTranslations("admin.billing.revenue.kpis");
   const count = (value: number) => formatCoinAmount(value, fmt.locale);
   const { current: now, comparison: before } = report;
-  const returning = Math.max(0, now.paying_users - now.new_payers);
   const figures: Figure[] = [
     {
       label: t("revenue"),
@@ -62,7 +55,6 @@ export function RevenueKpis({
       current: now.revenue_vnd,
       previous: before.revenue_vnd,
       kind: "money",
-      note: t("revenueNote", { count: count(now.successful_topups) }),
     },
     {
       label: t("payingUsers"),
@@ -70,10 +62,6 @@ export function RevenueKpis({
       current: now.paying_users,
       previous: before.paying_users,
       kind: "count",
-      note: t("payingUsersNote", {
-        newPayers: count(now.new_payers),
-        returning: count(returning),
-      }),
     },
     {
       label: t("averageOrder"),
@@ -88,10 +76,6 @@ export function RevenueKpis({
       current: now.payment_success_rate,
       previous: before.payment_success_rate,
       kind: "rate",
-      note: t("paymentSuccessNote", {
-        settled: count(now.successful_topups),
-        attempts: count(now.topup_attempts),
-      }),
     },
   ];
 
@@ -143,16 +127,6 @@ export function RevenueKpis({
                     kind={figure.kind}
                   />
                 </dd>
-                {index === 0 && (
-                  <dd className="text-xs text-muted-foreground">
-                    {t("versus", { range: comparisonRange })}
-                  </dd>
-                )}
-                {figure.note && (
-                  <dd className="mt-1 text-xs text-muted-foreground">
-                    {figure.note}
-                  </dd>
-                )}
               </dl>
             </div>
           ))}

@@ -983,6 +983,7 @@
       },
       "table": {
         "columns": {
+          "id": "ID",
           "date": "Date",
           "user": "User",
           "transaction": "Transaction",

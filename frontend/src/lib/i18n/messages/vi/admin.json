@@ -983,6 +983,7 @@
       },
       "table": {
         "columns": {
+          "id": "ID",
           "date": "Ngày",
           "user": "Người dùng",
           "transaction": "Giao dịch",
