@@ -181,12 +181,20 @@ const (
 	SortNewest    CatalogSort = "newest"
 	SortPriceAsc  CatalogSort = "price_asc"
 	SortPriceDesc CatalogSort = "price_desc"
+	SortTitleAsc  CatalogSort = "title_asc"
+	// SortPopular puts first the avatars that most people other than the seller hold.
+	SortPopular CatalogSort = "popular"
 )
 
 type ListFilter struct {
 	Status *Status
 	Query  string
 	Sort   CatalogSort
-	Limit  int32
-	Offset int32
+	// MinPrice and MaxPrice are coins, both inclusive; nil leaves that side open. Catalog only.
+	MinPrice *int32
+	MaxPrice *int32
+	// AvailableOnly leaves out what the caller already owns or sells. Catalog only.
+	AvailableOnly bool
+	Limit         int32
+	Offset        int32
 }

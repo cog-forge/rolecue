@@ -34,7 +34,7 @@ type Repository interface {
 	Approve(ctx context.Context, id, admin uuid.UUID, expected time.Time) (bool, error)
 	Reject(ctx context.Context, id, admin uuid.UUID, expected time.Time, reason string) (bool, error)
 	Suspend(ctx context.Context, id, admin uuid.UUID, reason string) (bool, error)
-	Catalog(ctx context.Context, caller uuid.UUID, pattern *string, sort domain.CatalogSort, limit, offset int32) ([]domain.CatalogItem, int64, error)
+	Catalog(ctx context.Context, caller uuid.UUID, pattern *string, f domain.ListFilter) ([]domain.CatalogItem, int64, error)
 	CatalogItem(ctx context.Context, caller, id uuid.UUID) (domain.CatalogItem, bool, error)
 	Checkout(ctx context.Context, req domain.PurchaseRequest) (domain.PurchaseResult, error)
 }
@@ -490,14 +490,18 @@ func (s *Service) Catalog(ctx context.Context, caller uuid.UUID, f domain.ListFi
 		return nil, 0, apperror.New(apperror.CodeValidation, "search query is too long")
 	}
 	switch f.Sort {
-	case "", domain.SortNewest, domain.SortPriceAsc, domain.SortPriceDesc:
+	case "", domain.SortNewest, domain.SortPriceAsc, domain.SortPriceDesc, domain.SortTitleAsc, domain.SortPopular:
 	default:
 		return nil, 0, apperror.New(apperror.CodeValidation, "invalid sort")
+	}
+	if (f.MinPrice != nil && *f.MinPrice < 0) || (f.MaxPrice != nil && *f.MaxPrice < 0) ||
+		(f.MinPrice != nil && f.MaxPrice != nil && *f.MinPrice > *f.MaxPrice) {
+		return nil, 0, apperror.New(apperror.CodeValidation, "invalid price range")
 	}
 	if err := s.repo.EnsureUser(ctx, caller); err != nil {
 		return nil, 0, err
 	}
-	return s.repo.Catalog(ctx, caller, likePattern(f.Query), f.Sort, f.Limit, f.Offset)
+	return s.repo.Catalog(ctx, caller, likePattern(f.Query), f)
 }
 
 func (s *Service) CatalogItem(ctx context.Context, caller, id uuid.UUID) (domain.CatalogItem, error) {

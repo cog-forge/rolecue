@@ -68,11 +68,31 @@ const countCatalog = `-- name: CountCatalog :one
 SELECT count(*) FROM public.avatar_listings l
 JOIN public.avatar_assets a ON a.id = l.asset_id AND a.status = 'ready'
 JOIN public.users u ON u.id = l.seller_id
-WHERE l.status = 'active' AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now())) AND ($1::text IS NULL OR l.title ILIKE $1::text ESCAPE '\')
+WHERE l.status = 'active' AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now()))
+  AND ($1::text IS NULL OR l.title ILIKE $1::text ESCAPE '\' OR u.name ILIKE $1::text ESCAPE '\')
+  AND ($2::integer IS NULL OR l.price_coins >= $2::integer)
+  AND ($3::integer IS NULL OR l.price_coins <= $3::integer)
+  AND (NOT $4::boolean OR (l.seller_id <> $5::uuid AND NOT EXISTS (
+        SELECT 1 FROM public.avatars av JOIN public.inventories inv ON inv.id = av.inventory_id
+        WHERE av.asset_id = l.asset_id AND inv.user_id = $5::uuid)))
 `
 
-func (q *Queries) CountCatalog(ctx context.Context, pattern *string) (int64, error) {
-	row := q.db.QueryRow(ctx, countCatalog, pattern)
+type CountCatalogParams struct {
+	Pattern       *string
+	MinPrice      *int32
+	MaxPrice      *int32
+	AvailableOnly bool
+	CallerID      uuid.UUID
+}
+
+func (q *Queries) CountCatalog(ctx context.Context, arg CountCatalogParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countCatalog,
+		arg.Pattern,
+		arg.MinPrice,
+		arg.MaxPrice,
+		arg.AvailableOnly,
+		arg.CallerID,
+	)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -530,7 +550,7 @@ func (q *Queries) ListAdminListings(ctx context.Context, arg ListAdminListingsPa
 	return items, nil
 }
 
-const listCatalogNewest = `-- name: ListCatalogNewest :many
+const listCatalog = `-- name: ListCatalog :many
 SELECT l.id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.created_at, u.name AS seller_name,
        (l.seller_id = $1::uuid) AS is_own_listing,
        EXISTS (SELECT 1 FROM public.avatars av JOIN public.inventories inv ON inv.id = av.inventory_id
@@ -538,19 +558,36 @@ SELECT l.id, l.asset_id, l.title, l.description, l.default_personality, l.price_
 FROM public.avatar_listings l
 JOIN public.avatar_assets a ON a.id = l.asset_id AND a.status = 'ready'
 JOIN public.users u ON u.id = l.seller_id
-WHERE l.status = 'active' AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now())) AND ($2::text IS NULL OR l.title ILIKE $2::text ESCAPE '\')
-ORDER BY l.created_at DESC, l.id DESC
-LIMIT $4 OFFSET $3
+WHERE l.status = 'active' AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now()))
+  AND ($2::text IS NULL OR l.title ILIKE $2::text ESCAPE '\' OR u.name ILIKE $2::text ESCAPE '\')
+  AND ($3::integer IS NULL OR l.price_coins >= $3::integer)
+  AND ($4::integer IS NULL OR l.price_coins <= $4::integer)
+  AND (NOT $5::boolean OR (l.seller_id <> $1::uuid AND NOT EXISTS (
+        SELECT 1 FROM public.avatars av JOIN public.inventories inv ON inv.id = av.inventory_id
+        WHERE av.asset_id = l.asset_id AND inv.user_id = $1::uuid)))
+ORDER BY
+  CASE WHEN $6::text = 'price_asc' THEN l.price_coins END,
+  CASE WHEN $6::text = 'price_desc' THEN l.price_coins END DESC,
+  CASE WHEN $6::text = 'title_asc' THEN lower(l.title) END,
+  CASE WHEN $6::text = 'popular' THEN (
+    SELECT count(DISTINCT inv.user_id) FROM public.avatars av JOIN public.inventories inv ON inv.id = av.inventory_id
+    WHERE av.asset_id = l.asset_id AND inv.user_id <> l.seller_id) END DESC,
+  l.created_at DESC, l.id DESC
+LIMIT $8 OFFSET $7
 `
 
-type ListCatalogNewestParams struct {
-	CallerID   uuid.UUID
-	Pattern    *string
-	PageOffset int32
-	PageLimit  int32
+type ListCatalogParams struct {
+	CallerID      uuid.UUID
+	Pattern       *string
+	MinPrice      *int32
+	MaxPrice      *int32
+	AvailableOnly bool
+	Sort          string
+	PageOffset    int32
+	PageLimit     int32
 }
 
-type ListCatalogNewestRow struct {
+type ListCatalogRow struct {
 	ID                 uuid.UUID
 	AssetID            uuid.UUID
 	Title              string
@@ -564,11 +601,16 @@ type ListCatalogNewestRow struct {
 }
 
 // Catalog: active listings of a ready asset. already_owned reads the caller's inventory rows, never a
-// transaction description.
-func (q *Queries) ListCatalogNewest(ctx context.Context, arg ListCatalogNewestParams) ([]ListCatalogNewestRow, error) {
-	rows, err := q.db.Query(ctx, listCatalogNewest,
+// transaction description. The pattern matches the title or the seller's display name; every filter is off when its
+// argument is NULL (or false). popular orders by how many people other than the seller hold the avatar.
+func (q *Queries) ListCatalog(ctx context.Context, arg ListCatalogParams) ([]ListCatalogRow, error) {
+	rows, err := q.db.Query(ctx, listCatalog,
 		arg.CallerID,
 		arg.Pattern,
+		arg.MinPrice,
+		arg.MaxPrice,
+		arg.AvailableOnly,
+		arg.Sort,
 		arg.PageOffset,
 		arg.PageLimit,
 	)
@@ -576,147 +618,9 @@ func (q *Queries) ListCatalogNewest(ctx context.Context, arg ListCatalogNewestPa
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListCatalogNewestRow
+	var items []ListCatalogRow
 	for rows.Next() {
-		var i ListCatalogNewestRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.AssetID,
-			&i.Title,
-			&i.Description,
-			&i.DefaultPersonality,
-			&i.PriceCoins,
-			&i.CreatedAt,
-			&i.SellerName,
-			&i.IsOwnListing,
-			&i.AlreadyOwned,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listCatalogPriceAsc = `-- name: ListCatalogPriceAsc :many
-SELECT l.id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.created_at, u.name AS seller_name,
-       (l.seller_id = $1::uuid) AS is_own_listing,
-       EXISTS (SELECT 1 FROM public.avatars av JOIN public.inventories inv ON inv.id = av.inventory_id
-               WHERE av.asset_id = l.asset_id AND inv.user_id = $1::uuid) AS already_owned
-FROM public.avatar_listings l
-JOIN public.avatar_assets a ON a.id = l.asset_id AND a.status = 'ready'
-JOIN public.users u ON u.id = l.seller_id
-WHERE l.status = 'active' AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now())) AND ($2::text IS NULL OR l.title ILIKE $2::text ESCAPE '\')
-ORDER BY l.price_coins, l.id
-LIMIT $4 OFFSET $3
-`
-
-type ListCatalogPriceAscParams struct {
-	CallerID   uuid.UUID
-	Pattern    *string
-	PageOffset int32
-	PageLimit  int32
-}
-
-type ListCatalogPriceAscRow struct {
-	ID                 uuid.UUID
-	AssetID            uuid.UUID
-	Title              string
-	Description        *string
-	DefaultPersonality string
-	PriceCoins         int32
-	CreatedAt          pgtype.Timestamptz
-	SellerName         string
-	IsOwnListing       bool
-	AlreadyOwned       bool
-}
-
-func (q *Queries) ListCatalogPriceAsc(ctx context.Context, arg ListCatalogPriceAscParams) ([]ListCatalogPriceAscRow, error) {
-	rows, err := q.db.Query(ctx, listCatalogPriceAsc,
-		arg.CallerID,
-		arg.Pattern,
-		arg.PageOffset,
-		arg.PageLimit,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListCatalogPriceAscRow
-	for rows.Next() {
-		var i ListCatalogPriceAscRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.AssetID,
-			&i.Title,
-			&i.Description,
-			&i.DefaultPersonality,
-			&i.PriceCoins,
-			&i.CreatedAt,
-			&i.SellerName,
-			&i.IsOwnListing,
-			&i.AlreadyOwned,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listCatalogPriceDesc = `-- name: ListCatalogPriceDesc :many
-SELECT l.id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.created_at, u.name AS seller_name,
-       (l.seller_id = $1::uuid) AS is_own_listing,
-       EXISTS (SELECT 1 FROM public.avatars av JOIN public.inventories inv ON inv.id = av.inventory_id
-               WHERE av.asset_id = l.asset_id AND inv.user_id = $1::uuid) AS already_owned
-FROM public.avatar_listings l
-JOIN public.avatar_assets a ON a.id = l.asset_id AND a.status = 'ready'
-JOIN public.users u ON u.id = l.seller_id
-WHERE l.status = 'active' AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS NULL OR u.lock_expires_at > now())) AND ($2::text IS NULL OR l.title ILIKE $2::text ESCAPE '\')
-ORDER BY l.price_coins DESC, l.id DESC
-LIMIT $4 OFFSET $3
-`
-
-type ListCatalogPriceDescParams struct {
-	CallerID   uuid.UUID
-	Pattern    *string
-	PageOffset int32
-	PageLimit  int32
-}
-
-type ListCatalogPriceDescRow struct {
-	ID                 uuid.UUID
-	AssetID            uuid.UUID
-	Title              string
-	Description        *string
-	DefaultPersonality string
-	PriceCoins         int32
-	CreatedAt          pgtype.Timestamptz
-	SellerName         string
-	IsOwnListing       bool
-	AlreadyOwned       bool
-}
-
-func (q *Queries) ListCatalogPriceDesc(ctx context.Context, arg ListCatalogPriceDescParams) ([]ListCatalogPriceDescRow, error) {
-	rows, err := q.db.Query(ctx, listCatalogPriceDesc,
-		arg.CallerID,
-		arg.Pattern,
-		arg.PageOffset,
-		arg.PageLimit,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListCatalogPriceDescRow
-	for rows.Next() {
-		var i ListCatalogPriceDescRow
+		var i ListCatalogRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.AssetID,

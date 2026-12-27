@@ -711,12 +711,15 @@ func (h *MarketplaceHandler) Suspend(c *gin.Context) {
 
 // Catalog godoc
 // @Summary Browse the Marketplace
-// @Description Candidate and Recruiter. Active listings whose model is ready, nothing else. q searches the title (at most 100 characters, case-insensitive contains); sort is newest (default), price_asc or price_desc; limit 1..50 (default 20), offset 0..10000. already_owned is true when the caller has an avatar of the same model in their inventory; is_own_listing when the caller is the seller. preview_key is previews/<asset_id>.webp by convention and never a model URL.
+// @Description Candidate and Recruiter. Active listings whose model is ready, nothing else. q searches the title and the seller's name (at most 100 characters, case-insensitive contains); min_price and max_price bound the price in coins, both inclusive; available_only=true leaves out what the caller already owns or sells; sort is newest (default), price_asc, price_desc, title_asc or popular (held by the most people); limit 1..50 (default 20), offset 0..10000. already_owned is true when the caller has an avatar of the same model in their inventory; is_own_listing when the caller is the seller. preview_key is previews/<asset_id>.webp by convention and never a model URL.
 // @Tags marketplace-catalog
 // @Produce json
 // @Security SessionCookie
-// @Param q query string false "Title search" maxLength(100)
-// @Param sort query string false "newest, price_asc or price_desc" default(newest)
+// @Param q query string false "Title or seller name" maxLength(100)
+// @Param min_price query int false "Lowest price in coins, inclusive" minimum(0)
+// @Param max_price query int false "Highest price in coins, inclusive" minimum(0)
+// @Param available_only query bool false "Leave out what the caller already owns or sells" default(false)
+// @Param sort query string false "Order of the results" Enums(newest, price_asc, price_desc, title_asc, popular) default(newest)
 // @Param limit query int false "Page size" default(20) minimum(1) maximum(50)
 // @Param offset query int false "Items to skip" default(0) minimum(0) maximum(10000)
 // @Success 200 {object} response.Envelope{data=response.Page[CatalogItemView]}
@@ -733,7 +736,26 @@ func (h *MarketplaceHandler) Catalog(c *gin.Context) {
 	if !ok {
 		return
 	}
-	f := domain.ListFilter{Query: c.Query("q"), Sort: domain.CatalogSort(c.DefaultQuery("sort", string(domain.SortNewest))), Limit: limit, Offset: offset}
+	f := domain.ListFilter{
+		Query: c.Query("q"), Sort: domain.CatalogSort(c.DefaultQuery("sort", string(domain.SortNewest))),
+		AvailableOnly: c.Query("available_only") == "true", Limit: limit, Offset: offset,
+	}
+	for _, param := range []struct {
+		name  string
+		value **int32
+	}{{"min_price", &f.MinPrice}, {"max_price", &f.MaxPrice}} {
+		raw, exists := c.GetQuery(param.name)
+		if !exists {
+			continue
+		}
+		value, err := strconv.ParseInt(raw, 10, 32)
+		if err != nil {
+			response.Error(c, apperror.New(apperror.CodeValidation, "invalid "+param.name))
+			return
+		}
+		price := int32(value)
+		*param.value = &price
+	}
 	items, total, err := h.service.Catalog(c.Request.Context(), user, f)
 	if err != nil {
 		response.Error(c, err)

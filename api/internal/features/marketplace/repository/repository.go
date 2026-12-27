@@ -223,37 +223,23 @@ func catalogItem(id, asset uuid.UUID, title string, desc *string, persona string
 }
 
 // Catalog lists active listings of ready assets; pattern is an already escaped ILIKE pattern or nil.
-func (r *Repository) Catalog(ctx context.Context, caller uuid.UUID, pattern *string, sort domain.CatalogSort, limit, offset int32) ([]domain.CatalogItem, int64, error) {
-	total, err := r.queries.CountCatalog(ctx, pattern)
+func (r *Repository) Catalog(ctx context.Context, caller uuid.UUID, pattern *string, f domain.ListFilter) ([]domain.CatalogItem, int64, error) {
+	total, err := r.queries.CountCatalog(ctx, CountCatalogParams{
+		CallerID: caller, Pattern: pattern, MinPrice: f.MinPrice, MaxPrice: f.MaxPrice, AvailableOnly: f.AvailableOnly,
+	})
 	if err != nil {
 		return nil, 0, persistenceError(err)
 	}
-	var out []domain.CatalogItem
-	switch sort {
-	case domain.SortPriceAsc:
-		rows, qerr := r.queries.ListCatalogPriceAsc(ctx, ListCatalogPriceAscParams{CallerID: caller, Pattern: pattern, PageLimit: limit, PageOffset: offset})
-		err = qerr
-		for _, x := range rows {
-			out = append(out, catalogItem(x.ID, x.AssetID, x.Title, x.Description, x.DefaultPersonality, x.PriceCoins, x.CreatedAt, x.SellerName, x.IsOwnListing, x.AlreadyOwned))
-		}
-	case domain.SortPriceDesc:
-		rows, qerr := r.queries.ListCatalogPriceDesc(ctx, ListCatalogPriceDescParams{CallerID: caller, Pattern: pattern, PageLimit: limit, PageOffset: offset})
-		err = qerr
-		for _, x := range rows {
-			out = append(out, catalogItem(x.ID, x.AssetID, x.Title, x.Description, x.DefaultPersonality, x.PriceCoins, x.CreatedAt, x.SellerName, x.IsOwnListing, x.AlreadyOwned))
-		}
-	default:
-		rows, qerr := r.queries.ListCatalogNewest(ctx, ListCatalogNewestParams{CallerID: caller, Pattern: pattern, PageLimit: limit, PageOffset: offset})
-		err = qerr
-		for _, x := range rows {
-			out = append(out, catalogItem(x.ID, x.AssetID, x.Title, x.Description, x.DefaultPersonality, x.PriceCoins, x.CreatedAt, x.SellerName, x.IsOwnListing, x.AlreadyOwned))
-		}
-	}
+	rows, err := r.queries.ListCatalog(ctx, ListCatalogParams{
+		CallerID: caller, Pattern: pattern, MinPrice: f.MinPrice, MaxPrice: f.MaxPrice, AvailableOnly: f.AvailableOnly,
+		Sort: string(f.Sort), PageLimit: f.Limit, PageOffset: f.Offset,
+	})
 	if err != nil {
 		return nil, 0, persistenceError(err)
 	}
-	if out == nil {
-		out = []domain.CatalogItem{}
+	out := make([]domain.CatalogItem, 0, len(rows))
+	for _, x := range rows {
+		out = append(out, catalogItem(x.ID, x.AssetID, x.Title, x.Description, x.DefaultPersonality, x.PriceCoins, x.CreatedAt, x.SellerName, x.IsOwnListing, x.AlreadyOwned))
 	}
 	return out, total, nil
 }
