@@ -2,18 +2,17 @@
 import { memo, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { LoaderCircle, VideoOff } from "lucide-react";
+import { cn } from "@/lib/utils";
 import type { CameraSnapshot } from "../video/camera-capture";
 
 export const RoomSelfView = memo(function RoomSelfView({
   camera,
   concealed,
   delayed,
-  hideOnMobile = false,
 }: {
   concealed?: boolean;
   delayed?: boolean;
   camera: CameraSnapshot;
-  hideOnMobile?: boolean;
 }) {
   const t = useTranslations("candidate.interviewRoom.selfView");
   const video = useRef<HTMLVideoElement>(null);
@@ -29,7 +28,10 @@ export const RoomSelfView = memo(function RoomSelfView({
     <aside
       inert={concealed}
       aria-label={t("regionLabel")}
-      className={`motion-safe:transition-[opacity,scale] motion-safe:duration-300 ${concealed ? "scale-95 opacity-0" : delayed ? "delay-500" : ""} absolute top-3 right-3 z-20 aspect-video w-28 rounded-2xl border border-white/15 bg-(--rolecue-surface-dark-raised)/90 text-(--rolecue-on-dark) sm:w-36 lg:relative lg:inset-auto lg:mt-auto lg:w-full lg:shrink-0 lg:bg-(--rolecue-surface-dark-raised) ${hideOnMobile ? "max-lg:hidden" : ""}`}
+      className={cn(
+        "relative aspect-video w-28 shrink-0 self-end overflow-hidden rounded-2xl border border-white/15 bg-(--rolecue-surface-dark-raised)/90 text-(--rolecue-on-dark) motion-safe:transition-[opacity,scale] motion-safe:duration-300 sm:w-40 lg:w-56 lg:rounded-3xl",
+        concealed ? "scale-95 opacity-0" : delayed && "delay-500",
+      )}
     >
       {camera.stream ? (
         <video
@@ -41,7 +43,7 @@ export const RoomSelfView = memo(function RoomSelfView({
           className="size-full -scale-x-100 rounded-[inherit] object-cover"
         />
       ) : (
-        <div className="flex size-full flex-col items-center justify-center gap-1 px-3 text-center lg:gap-2 lg:pb-5">
+        <div className="flex size-full flex-col items-center justify-center gap-1 px-3 text-center">
           <span aria-hidden>
             {camera.status === "requesting" ? (
               <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />
@@ -58,11 +60,6 @@ export const RoomSelfView = memo(function RoomSelfView({
           </p>
         </div>
       )}
-      <span
-        className={`absolute bottom-2 left-3 rounded-md bg-(--rolecue-surface-dark)/75 px-2 py-0.5 text-xs lg:bottom-3 ${camera.stream ? "" : "max-lg:hidden"}`}
-      >
-        {t("you")}
-      </span>
     </aside>
   );
 });
