@@ -35,6 +35,24 @@ import {
   useCostMutation,
 } from "./settings-fields";
 
+function meterUnitNoun(meter: string): string {
+  if (meter.endsWith("_seconds")) return "seconds";
+  if (meter === "characters") return "characters";
+  return "tokens";
+}
+
+function formatMeterUnit(meter: string, unitSize: number): string {
+  if (meter.endsWith("_seconds")) {
+    if (unitSize === 3600) return "1 hr (3,600 sec)";
+    if (unitSize === 60) return "1 min (60 sec)";
+    return `${formatNumber(unitSize, "en")} sec`;
+  }
+  const noun = meter === "characters" ? "chars" : "tokens";
+  if (unitSize === 1_000_000) return `1M ${noun}`;
+  if (unitSize === 1_000) return `1K ${noun}`;
+  return `${formatNumber(unitSize, "en")} ${noun}`;
+}
+
 function PriceForm() {
   const [today] = useState(() => utcDay(Date.now()));
   const form = useForm<PriceInput>({
@@ -111,7 +129,7 @@ function PriceForm() {
           )}
         />
         <SettingField
-          label="Units per price"
+          label={`Unit size (${meterUnitNoun(meter)})`}
           type="number"
           min={1}
           step={1}
@@ -284,7 +302,7 @@ export function PriceSettings() {
                   "Provider",
                   "Model / deployment",
                   "Meter",
-                  "Price / units",
+                  "Price / unit",
                   "Effective (UTC)",
                   "Recorded by",
                 ]}
@@ -296,7 +314,7 @@ export function PriceSettings() {
                     record.meter,
                     <span key="price">
                       <Money usd={record.usd} /> /{" "}
-                      {formatNumber(record.unit_size, "en")}
+                      {formatMeterUnit(record.meter, record.unit_size)}
                     </span>,
                     utcTime(record.effective_from),
                     record.by_name || "—",

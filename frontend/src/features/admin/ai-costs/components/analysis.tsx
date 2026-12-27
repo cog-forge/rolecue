@@ -40,8 +40,6 @@ import {
   CostError,
   CostLoading,
   CostTable,
-  DataStatus,
-  FxNote,
   Money,
 } from "./cost-ui";
 import { SpendChart } from "./spend-chart";
@@ -314,7 +312,7 @@ export function Analysis({
                   <Label htmlFor={fieldPrefix + field}>
                     {filterFields[field]}
                   </Label>
-                  {field !== "interview_id" ? (
+                  {field === "provider" || field === "model" ? (
                     <Select
                       value={draft[field] || ALL_OPTIONS}
                       onValueChange={(value) =>
@@ -342,14 +340,34 @@ export function Analysis({
                         ))}
                       </SelectContent>
                     </Select>
+                  ) : field === "task" ? (
+                    <>
+                      <Input
+                        id={fieldPrefix + field}
+                        type="search"
+                        list={fieldPrefix + "task-options"}
+                        className="min-h-11 w-full"
+                        value={draft.task}
+                        placeholder="Search task (e.g. video_analysis)"
+                        onChange={(event) =>
+                          setDraft({ ...draft, task: event.target.value })
+                        }
+                      />
+                      <datalist id={fieldPrefix + "task-options"}>
+                        {facetOptions(
+                          facets.task.data?.rows.map((row) => row.key),
+                          draft.task,
+                        ).map((option) => (
+                          <option key={option} value={option} />
+                        ))}
+                      </datalist>
+                    </>
                   ) : (
                     <Input
                       id={fieldPrefix + field}
                       className="min-h-11 w-full"
                       value={draft[field]}
-                      placeholder={
-                        field === "interview_id" ? "Any interview" : "All"
-                      }
+                      placeholder="Any interview"
                       onChange={(event) =>
                         setDraft({ ...draft, [field]: event.target.value })
                       }
@@ -416,47 +434,50 @@ export function Analysis({
       )}
       {summary && (
         <>
-          <Card className="min-w-0 gap-3">
-            <CardHeader>
-              <SectionHeading
-                icon={Wallet}
-                title="Recorded spend in this range"
-              />
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <p className="text-xl font-semibold tracking-tight">
-                {summary.counts.calls === 0 ? (
-                  "No matching AI calls"
-                ) : Number(summary.total_usd) === 0 &&
-                  summary.counts.pending +
-                    summary.counts.unknown +
-                    summary.counts.missing_usage +
-                    summary.counts.unpriced >
-                    0 ? (
-                  "No priced spend recorded"
-                ) : (
-                  <Money
-                    usd={summary.total_usd}
-                    vnd={summary.total_vnd}
-                    currency={currency}
-                    both
-                  />
+          <Card className="min-w-0 gap-2 py-4">
+            <CardContent className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                  <Wallet className="size-4" aria-hidden />
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Recorded spend in this range
+                  </p>
+                  <p className="text-xl font-semibold tracking-tight">
+                    {summary.counts.calls === 0 ? (
+                      "No matching AI calls"
+                    ) : Number(summary.total_usd) === 0 &&
+                      summary.counts.pending +
+                        summary.counts.unknown +
+                        summary.counts.missing_usage +
+                        summary.counts.unpriced >
+                        0 ? (
+                      "No priced spend recorded"
+                    ) : (
+                      <Money
+                        usd={summary.total_usd}
+                        vnd={summary.total_vnd}
+                        currency={currency}
+                        both
+                      />
+                    )}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted-foreground">
+                <Comparison summary={summary} />
+                {summary.top_driver && (
+                  <span>
+                    Top driver:{" "}
+                    <strong className="font-medium text-foreground">
+                      {summary.top_driver.key}
+                    </strong>{" "}
+                    (+
+                    <Money usd={summary.top_driver.delta_usd} />)
+                  </span>
                 )}
-              </p>
-              <Comparison summary={summary} />
-              {summary.top_driver && (
-                <p className="text-xs text-muted-foreground">
-                  Largest increase · {summary.top_driver.key} (+
-                  <Money usd={summary.top_driver.delta_usd} />)
-                </p>
-              )}
-              {summary.reconciled && (
-                <p className="text-xs text-muted-foreground">
-                  Reconciled ·{" "}
-                  <Money {...summary.reconciled} currency={currency} both />
-                </p>
-              )}
-              <FxNote fx={summary.fx} mixed={summary.mixed_fx} />
+              </div>
             </CardContent>
           </Card>
           {summary.counts.calls > 0 && (
@@ -467,7 +488,6 @@ export function Analysis({
               onPeriod={drillPeriod}
             />
           )}
-          <DataStatus summary={summary} />
         </>
       )}
       <Card className="min-w-0">
@@ -523,7 +543,6 @@ export function Analysis({
                 "Recorded spend",
                 "Calls",
                 ...(group === "meter" ? ["Quantity"] : []),
-                "Data gaps",
               ]}
               empty="No costs match these filters."
               emptyAction={
@@ -566,12 +585,6 @@ export function Analysis({
                   />,
                   row.calls,
                   ...(group === "meter" ? [row.quantity] : []),
-                  [
-                    row.unknown ? `${row.unknown} unknown` : "",
-                    row.unpriced ? `${row.unpriced} unpriced` : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" · ") || "—",
                 ],
               }))}
             />

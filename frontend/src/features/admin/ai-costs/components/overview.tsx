@@ -17,7 +17,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Progress } from "@/components/ui/progress";
 import { routes } from "@/config/routes";
 import { aiCosts } from "../api/ai-costs";
-import { durationLabel, utcDay, utcTime } from "../lib/dates";
+import { durationLabel, utcDay } from "../lib/dates";
 import type { Currency } from "../lib/money";
 import type {
   CostFilter,
@@ -25,14 +25,7 @@ import type {
   Quota,
   Summary,
 } from "../schemas/ai-costs-schema";
-import {
-  Comparison,
-  CostError,
-  CostLoading,
-  DataStatus,
-  FxNote,
-  Money,
-} from "./cost-ui";
+import { Comparison, CostError, CostLoading, Money } from "./cost-ui";
 import { SpendChart } from "./spend-chart";
 
 const settingsHref = `${routes.admin.aiCosts}?tab=settings`;
@@ -70,17 +63,13 @@ function ForecastCard({
   const forecast = query.data;
   const canProject = hasCalls && forecast?.state !== "missing_price";
   return (
-    <Card className="min-w-0 gap-3">
-      <CardHeader>
-        <SectionHeading
-          icon={Activity}
-          title="Month-end forecast"
-          hint="Based on today’s recorded pace across this environment."
-        />
+    <Card className="min-w-0 gap-2">
+      <CardHeader className="pb-0">
+        <SectionHeading icon={Activity} title="Month-end forecast" />
       </CardHeader>
-      <CardContent className="flex flex-1 flex-col gap-3">
+      <CardContent className="flex flex-1 flex-col gap-2">
         {query.isPending && (
-          <CostLoading label="Loading forecast" className="h-20" />
+          <CostLoading label="Loading forecast" className="h-16" />
         )}
         {query.isError && (
           <CostError
@@ -92,50 +81,40 @@ function ForecastCard({
           <>
             <div className="text-lg font-semibold tracking-tight sm:text-2xl">
               {canProject && forecast.month_end_usd !== null ? (
-                <>
-                  {forecast.at_least && (
-                    <span className="mr-1 text-sm">At least</span>
-                  )}
-                  <Money
-                    usd={forecast.month_end_usd}
-                    vnd={forecast.month_end_vnd}
-                    currency={currency}
-                    both
-                  />
-                </>
+                <Money
+                  usd={forecast.month_end_usd}
+                  vnd={forecast.month_end_vnd}
+                  currency={currency}
+                  both
+                />
               ) : (
                 "Forecast unavailable"
               )}
             </div>
             {canProject && (
               <p className="text-xs text-muted-foreground">
-                Today’s pace {forecast.at_least && "at least "}
                 <Money
                   usd={forecast.daily_rate_usd}
                   vnd={forecast.daily_rate_vnd}
                   currency={currency}
                   both
                 />{" "}
-                per day
+                / day · {forecastLabel(forecast)}
               </p>
             )}
-            <p className="text-sm font-medium">{forecastLabel(forecast)}</p>
-            {forecast.at_least && (
-              <p className="text-xs text-muted-foreground">
-                {forecast.unknown_calls} calls with unknown cost today.
+            {!canProject && (
+              <p className="text-xs font-medium text-muted-foreground">
+                {forecastLabel(forecast)}
               </p>
             )}
             {forecast.state === "missing_price" && (
               <Link
                 href={settingsHref + "#prices"}
-                className="inline-flex min-h-11 items-center rounded-sm underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-9 items-center rounded-sm text-xs underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Add a price
               </Link>
             )}
-            <p className="mt-auto text-xs text-muted-foreground">
-              As of {utcTime(forecast.as_of)}
-            </p>
           </>
         )}
       </CardContent>
@@ -151,17 +130,13 @@ function ThresholdCard({ currency }: { currency: Currency }) {
     ? (Number(data.month_total_usd) / Number(data.usd)) * 100
     : 0;
   return (
-    <Card className="min-w-0 gap-3">
-      <CardHeader>
-        <SectionHeading
-          icon={Bell}
-          title="Monthly alert threshold"
-          hint="Compared with the recorded spend of the current calendar month (UTC)."
-        />
+    <Card className="min-w-0 gap-2">
+      <CardHeader className="pb-0">
+        <SectionHeading icon={Bell} title="Monthly alert threshold" />
       </CardHeader>
-      <CardContent className="flex flex-1 flex-col gap-3">
+      <CardContent className="flex flex-1 flex-col gap-2">
         {query.isPending && (
-          <CostLoading label="Loading threshold" className="h-20" />
+          <CostLoading label="Loading threshold" className="h-16" />
         )}
         {query.isError && (
           <CostError
@@ -174,19 +149,6 @@ function ThresholdCard({ currency }: { currency: Currency }) {
             <div className="text-lg font-semibold tracking-tight sm:text-2xl">
               <Money usd={data.usd} vnd={data.vnd} currency={currency} both />
             </div>
-            <p className="text-xs text-muted-foreground">
-              <Money
-                usd={data.month_total_usd}
-                vnd={
-                  forecast.data?.month_total_usd === data.month_total_usd
-                    ? forecast.data.month_total_vnd
-                    : null
-                }
-                currency={currency}
-                both
-              />{" "}
-              recorded this month
-            </p>
             <Progress
               aria-label="Recorded spend as a share of the monthly threshold"
               value={Math.min(100, percent)}
@@ -199,32 +161,42 @@ function ThresholdCard({ currency }: { currency: Currency }) {
                     : undefined
               }
             />
-            {data.reached ? (
-              <Badge
-                variant="outline"
-                className="w-fit gap-1 border-transparent bg-destructive/15 font-medium text-destructive"
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              {data.reached ? (
+                <Badge
+                  variant="outline"
+                  className="w-fit gap-1 border-transparent bg-destructive/15 font-medium text-destructive"
+                >
+                  <BellRing className="size-3" aria-hidden />
+                  Threshold reached
+                </Badge>
+              ) : (
+                <span className="text-xs font-medium text-muted-foreground">
+                  {forecast.data?.seconds_to_threshold != null
+                    ? "Expected to reach this month"
+                    : "Below threshold"}
+                </span>
+              )}
+              <Link
+                href={settingsHref + "#threshold"}
+                className="inline-flex items-center gap-1 rounded-sm text-xs font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <BellRing className="size-3" aria-hidden />
-                Threshold reached
-              </Badge>
-            ) : (
-              <p className="text-sm font-medium">
-                {forecast.data?.seconds_to_threshold != null
-                  ? "Forecast to reach the threshold this month"
-                  : "Below threshold"}
-              </p>
-            )}
+                Edit threshold <ArrowUpRight className="size-3.5" aria-hidden />
+              </Link>
+            </div>
           </>
         )}
         {data && !data.usd && (
-          <p className="text-lg font-semibold tracking-tight">Alerts off</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-lg font-semibold tracking-tight">Alerts off</p>
+            <Link
+              href={settingsHref + "#threshold"}
+              className="inline-flex items-center gap-1 rounded-sm text-xs font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Edit threshold <ArrowUpRight className="size-3.5" aria-hidden />
+            </Link>
+          </div>
         )}
-        <Link
-          href={settingsHref + "#threshold"}
-          className="mt-auto inline-flex min-h-9 w-fit items-center gap-1 rounded-sm text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          Edit threshold <ArrowUpRight className="size-4" aria-hidden />
-        </Link>
       </CardContent>
     </Card>
   );
@@ -321,15 +293,11 @@ export function Overview({
   return (
     <div className="grid min-w-0 gap-4 sm:gap-5">
       <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <Card className="min-w-0 gap-3 sm:col-span-2 xl:col-span-1">
-          <CardHeader>
-            <SectionHeading
-              icon={Wallet}
-              title="Recorded spend"
-              hint="This month, estimated at list prices."
-            />
+        <Card className="min-w-0 gap-2 sm:col-span-2 xl:col-span-1">
+          <CardHeader className="pb-0">
+            <SectionHeading icon={Wallet} title="Recorded spend" />
           </CardHeader>
-          <CardContent className="flex flex-1 flex-col gap-3">
+          <CardContent className="flex flex-1 flex-col gap-2">
             {summary ? (
               <>
                 <div className="text-lg font-semibold tracking-tight sm:text-2xl">
@@ -347,27 +315,21 @@ export function Overview({
                 <Comparison summary={summary} />
                 {summary.top_driver && (
                   <p className="text-xs text-muted-foreground">
-                    Largest increase ·{" "}
+                    Top driver:{" "}
                     <Link
                       href={`${routes.admin.aiCosts}?tab=analysis&task=${encodeURIComponent(summary.top_driver.key)}`}
-                      className="inline-flex min-h-11 items-center gap-1 rounded-sm font-medium break-all text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                      className="inline-flex items-center gap-0.5 rounded-sm font-medium break-all text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {summary.top_driver.key}
-                      <ArrowUpRight className="size-3.5 shrink-0" aria-hidden />
+                      <ArrowUpRight className="size-3 shrink-0" aria-hidden />
                     </Link>{" "}
                     (+
                     <Money usd={summary.top_driver.delta_usd} />)
                   </p>
                 )}
-                {summary.reconciled && (
-                  <p className="text-xs text-muted-foreground">
-                    Reconciled ·{" "}
-                    <Money {...summary.reconciled} currency={currency} both />
-                  </p>
-                )}
               </>
             ) : (
-              <CostLoading label="Loading the monthly total" className="h-24" />
+              <CostLoading label="Loading the monthly total" className="h-16" />
             )}
           </CardContent>
         </Card>
@@ -394,8 +356,6 @@ export function Overview({
               }}
             />
           )}
-          <DataStatus summary={summary} />
-          <FxNote fx={summary.fx} mixed={summary.mixed_fx} />
         </>
       )}
       <QuotaBars />
