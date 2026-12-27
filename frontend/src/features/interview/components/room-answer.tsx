@@ -1,25 +1,28 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { useTranslations } from "next-intl";
+import { createPortal } from "react-dom";
 import {
   AudioLines,
   CircleAlert,
-  Keyboard,
+  LoaderCircle,
   Mic,
   Pause,
   Play,
+  Plus,
   RotateCcw,
   Send,
-  Square,
 } from "lucide-react";
 import { Toolbar } from "radix-ui";
+import { AIVoiceInput } from "@/components/ui/ai-voice-input";
 import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import { encodeAnswerAudio } from "../answer/answer-audio";
 import { useAnswerRecorder } from "../answer/use-answer-recorder";
 import { useLiveCaption } from "../answer/use-live-caption";
@@ -40,15 +43,14 @@ import {
 import {
   MAX_ANSWER_AUDIO_BYTES,
   MAX_ANSWER_DURATION_MS,
-  MAX_ANSWER_TEXT_LENGTH,
   type AnswerMode,
 } from "../transport/protocol";
-import { RoomControlButton, roomGlass } from "./room-control-button";
-import { RoomDraft } from "./room-draft";
-import { RoomLiveCaption } from "./room-live-caption";
-import { RoomSkip } from "./room-skip";
+import { roomGlass } from "./room-control-button";
+import { RoomEditor } from "./room-editor";
+import { RoomHelp, RoomStop } from "./room-help";
 import { RoomReverseDone } from "./room-reverse";
-import { RoomSpeechControls } from "./room-speech-controls";
+import { RoomSkip } from "./room-skip";
+import { RoomSubtitle } from "./room-subtitle";
 
 type Notice = "timeLimit" | "audio" | "rejected" | null;
 type IssueKey =
@@ -79,20 +81,68 @@ export function formatCountdown(ms: number) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-/** Answering controls for the current question. The typed answer is always offered. */
+/** The button that moves the interview on. There is never more than one. */
+function Main({ className, ...props }: ComponentProps<typeof Button>) {
+  return (
+    <Toolbar.Button asChild>
+      <Button
+        type="button"
+        className={cn(
+          "h-11 min-w-24 cursor-pointer px-5 max-[26rem]:min-w-16 max-[26rem]:px-4",
+          className,
+        )}
+        {...props}
+      />
+    </Toolbar.Button>
+  );
+}
+
+/** Another way on, next to the main button. */
+function Other({ className, ...props }: ComponentProps<typeof Button>) {
+  return (
+    <Toolbar.Button asChild>
+      <Button
+        type="button"
+        variant="ghost"
+        className={cn(
+          "h-11 min-w-11 cursor-pointer px-3 text-(--rolecue-on-dark)/90 hover:bg-white/12 hover:text-(--rolecue-on-dark) sm:px-4",
+          className,
+        )}
+        {...props}
+      />
+    </Toolbar.Button>
+  );
+}
+
+/**
+ * Answering the current question: the words above the bar (`above`), and in the bar the state, the main
+ * button and the help menu.
+ */
 export function RoomAnswer({
   view,
   session,
   microphone,
   cameraStream,
   cameraDisconnected,
+  typing,
+  onTypingChange,
+  above,
+  quiet,
 }: {
+  /** The Candidate types instead of speaking. It lasts over several questions. */
+  typing: boolean;
+  onTypingChange: (typing: boolean) => void;
+  /** Where the words go: over the bar, outside the toolbar. */
+  above: HTMLElement | null;
+  /** The conversation is open and shows the question already. */
+  quiet: boolean;
   cameraStream?: MediaStream | null;
   cameraDisconnected?: boolean;
   view: InterviewSessionView;
   session: InterviewSession;
   microphone: ReturnType<typeof useMicrophone>;
 }) {
+  const t = useTranslations("candidate.interviewRoom");
   const [history] = useState(() => new Set<string>());
   const unavailable = useCameraLost(cameraStream?.getVideoTracks()[0]);
   const cameraLost = unavailable || !!cameraDisconnected;
@@ -104,14 +154,23 @@ export function RoomAnswer({
     }
     if (!cameraLost) history.delete("camera-lost");
   }, [ready, cameraLost, history]);
-  const [typing, setTyping] = useState(false);
   // The opening greeting takes no answer: the Candidate starts the first question themselves.
   if (
     view.turn?.kind === "greeting" &&
     view.position === 0 &&
     (view.phase === "INTERVIEWER_SPEAKING" || view.phase === "LISTENING")
   )
-    return <GreetingReady view={view} session={session} />;
+    return (
+      <>
+        {!quiet &&
+          above &&
+          createPortal(<RoomSubtitle question={view.turn.text} />, above)}
+        <RoomStop view={view} session={session} />
+        <Main data-testid="greeting-ready" onClick={() => session.ready()}>
+          {t("greeting.ready")}
+        </Main>
+      </>
+    );
   // A new question starts with a fresh recorder, draft and notices.
   return (
     <AnswerTurn
@@ -122,36 +181,10 @@ export function RoomAnswer({
       session={session}
       microphone={microphone}
       typing={typing}
-      onTypingChange={setTyping}
+      onTypingChange={onTypingChange}
+      above={above}
+      quiet={quiet}
     />
-  );
-}
-
-/** Shown while the interviewer greets, and after: the first question waits for this button. It also
- * works while the greeting still plays, to skip it. */
-function GreetingReady({
-  view,
-  session,
-}: {
-  view: InterviewSessionView;
-  session: InterviewSession;
-}) {
-  const t = useTranslations("candidate.interviewRoom.greeting");
-  return (
-    <div className="flex max-w-full flex-wrap items-center justify-center gap-1">
-      <RoomSpeechControls view={view} session={session} />
-      <Toolbar.Button asChild>
-        <Button
-          type="button"
-          className="h-11 rounded-xl"
-          data-testid="greeting-ready"
-          onClick={() => session.ready()}
-        >
-          <Play aria-hidden />
-          {t("ready")}
-        </Button>
-      </Toolbar.Button>
-    </div>
   );
 }
 
@@ -163,7 +196,11 @@ function AnswerTurn({
   microphone,
   typing,
   onTypingChange,
+  above,
+  quiet,
 }: {
+  above: HTMLElement | null;
+  quiet: boolean;
   view: InterviewSessionView;
   session: InterviewSession;
   microphone: ReturnType<typeof useMicrophone>;
@@ -173,13 +210,16 @@ function AnswerTurn({
   onTypingChange: (typing: boolean) => void;
 }) {
   const t = useTranslations("candidate.interviewRoom");
-  const textId = useId();
   const [text, setText] = useState("");
   const [notice, setNotice] = useState<Notice>(null);
+  // The draft as the Candidate changed it. A new recording brings a new draft and a clean slate.
+  const [edit, setEdit] = useState<{ take: number; text: string } | null>(null);
+  const editing = useRef<string | undefined>(undefined);
   // The skip confirmation is open: the recording waits and nothing starts by itself.
   const [skipping, setSkipping] = useState(false);
   // How the next recording applies to the draft, and how long it may run.
   const mode = useRef<AnswerMode>("replace");
+  const [adding, setAdding] = useState(false);
   const [limitMs, setLimitMs] = useState(MAX_ANSWER_DURATION_MS);
   // Client-side turn telemetry (H1): measure thinking time from listening start to first speech/typing,
   // and flag whether the turn was ever held/paused so backend P50 reflex analytics can exclude held turns.
@@ -211,7 +251,14 @@ function AnswerTurn({
         (answer) => {
           if (!currentQuestion()) return;
           if (answer.bytes > MAX_ANSWER_AUDIO_BYTES) setNotice("audio");
-          else if (session.submitAudio(answer, mode.current, buildTelemetry()))
+          else if (
+            session.submitAudio(
+              answer,
+              mode.current,
+              buildTelemetry(),
+              editing.current,
+            )
+          )
             setNotice(recording.reason === "time-limit" ? "timeLimit" : null);
           // The question moved on or an earlier answer is still pending: say so, never drop it silently.
           else setNotice("rejected");
@@ -241,6 +288,17 @@ function AnswerTurn({
     view.phase === "FATAL_ERROR";
   /** The open question's draft: what was heard, waiting for the Candidate. */
   const draft = view.draft?.position === view.position ? view.draft : null;
+  const words = draft
+    ? edit?.take === draft.take
+      ? edit.text
+      : draft.transcript
+    : "";
+  useEffect(() => {
+    editing.current = draft ? words : undefined;
+  }, [draft, words]);
+  useEffect(() => {
+    if (typing) recorder.cancel();
+  }, [typing, recorder]);
 
   // With the microphone on, the answer starts recording when the server listens; again after a
   // retryable failure. "Answer by voice" re-arms it.
@@ -301,7 +359,7 @@ function AnswerTurn({
     repeating ||
     (view.nudge === "playing" && !view.deviceReason) ||
     !micReady;
-  const caption = useLiveCaption(recorded.status, held);
+  const live = useLiveCaption(recorded.status, held);
   useEffect(() => {
     if (held) recorder.pause();
     else recorder.resume();
@@ -425,7 +483,7 @@ function AnswerTurn({
     const timer = setTimeout(
       () => {
         autoConfirmed.current = draft.take;
-        session.confirmDraft();
+        session.confirmDraft(editing.current);
       },
       Math.max(0, view.deadlineAt - Date.now()),
     );
@@ -448,6 +506,7 @@ function AnswerTurn({
         ? MAX_ANSWER_DURATION_MS - draft.durationMs
         : MAX_ANSWER_DURATION_MS;
     mode.current = next;
+    setAdding(next === "append");
     setLimitMs(maxMs);
     retake.current = draft !== null;
     armed.current = true;
@@ -467,10 +526,8 @@ function AnswerTurn({
     recorder.cancel();
     setNotice(session.skipQuestion() ? null : "rejected");
   }
-  function changeEditor(open: boolean) {
-    if (open) recorder.cancel();
-    else armed.current = false;
-    onTypingChange(open);
+  function sendDraft() {
+    if (words.trim()) session.confirmDraft(words);
   }
   function sendText() {
     if (session.submitText(text, buildTelemetry())) setText("");
@@ -488,12 +545,18 @@ function AnswerTurn({
     });
   if (ended || view.phase === "IDLE" || view.phase === "CONNECTING")
     return null;
-  const status = view.sending
+  // The bar says what happens to the answer; what went wrong needs a place of its own.
+  const progress = view.sending
     ? view.phase === "RECONNECTING"
       ? t("answer.held")
       : view.phase === "PROCESSING_ANSWER"
         ? t("answer.processing")
         : t("answer.sending")
+    : preparing
+      ? t("answer.sending")
+      : null;
+  const trouble = view.sending
+    ? null
     : view.issue
       ? t(`issue.${issueKey(view.issue)}`)
       : notice === "timeLimit"
@@ -521,237 +584,270 @@ function AnswerTurn({
       ? view.clarifyLine
       : null;
   const micOff = recording && !micReady && mic.stream !== null;
-  const trimmed = text.trim();
   const recovery =
     view.recovery === "unreceived" && drop.hadInput && hasInput
       ? "continue"
       : view.recovery;
+  const locked = !answerable || repeating;
+  // The draft waits for the Candidate. While they add to it, its words stay in front of the new ones.
+  const reviewing = draft !== null && !recording && !typing && !progress;
+  const caption =
+    live.available && !typing && (recording || progress)
+      ? [adding && draft ? words : "", live.text].filter(Boolean).join(" ")
+      : "";
+  const device = deviceCurrent ? view.deviceLine : undefined;
+  const aside: ReactNode = device ? (
+    <p
+      role="status"
+      aria-atomic="true"
+      className="text-sm font-medium text-amber-200"
+    >
+      {device}
+    </p>
+  ) : nudgeLine || clarifyLine ? (
+    <div role="status" className="grid gap-1 text-sm text-white/90">
+      {clarifyLine && <p>{clarifyLine.text}</p>}
+      {nudgeLine && <p>{nudgeLine.text}</p>}
+      {nudgeLine && nudgeLine.attempt >= MAX_NUDGES && (
+        <p className="text-white/75">{t("answer.micHint")}</p>
+      )}
+    </div>
+  ) : view.turn?.kind === "reverse" ? (
+    <p className="text-sm text-white/75">
+      {t(
+        view.sessionType === "recruitment"
+          ? "reverse.noteRecruitment"
+          : "reverse.notePractice",
+      )}
+    </p>
+  ) : null;
+  const question = quiet ? undefined : view.turn?.text;
+  const news =
+    recovery && view.phase !== "RECONNECTING" && !view.canResend
+      ? t(`recovery.${recovery}`)
+      : micOff
+        ? t("answer.micOff")
+        : null;
+
+  const clock = (
+    <>
+      {held ? (
+        <Pause aria-hidden className="size-4 fill-current" />
+      ) : (
+        <span
+          aria-hidden
+          className="size-2.5 rounded-full bg-destructive brightness-150 motion-safe:animate-pulse"
+        />
+      )}
+      <span
+        role="timer"
+        aria-label={t("answer.timerLabel")}
+        className="font-semibold tabular-nums"
+      >
+        {formatCountdown(remaining)}
+      </span>
+    </>
+  );
 
   return (
     <>
-      {recovery && view.phase !== "RECONNECTING" && !view.canResend && (
-        <p role="status" className="text-center text-xs text-white/85">
-          {t(`recovery.${recovery}`)}
-        </p>
-      )}
+      {above &&
+        createPortal(
+          <>
+            {trouble ? (
+              <Note alert>{trouble}</Note>
+            ) : (
+              news && <Note>{news}</Note>
+            )}
+            <RoomSubtitle
+              question={reviewing || typing ? undefined : question}
+              aside={aside}
+              caption={caption}
+            />
+            {reviewing && (
+              <RoomEditor
+                key={draft.take}
+                question={question}
+                value={words}
+                onChange={(next) => setEdit({ take: draft.take, text: next })}
+                onSend={sendDraft}
+                disabled={locked}
+                unsure={draft.lowConfidence}
+              />
+            )}
+            {typing && !progress && (
+              <RoomEditor
+                typing
+                question={question}
+                value={text}
+                onChange={setText}
+                onSend={sendText}
+                disabled={view.sending}
+              />
+            )}
+          </>,
+          above,
+        )}
       {listening && !view.sending && (
-        <p
-          role="status"
-          className="sr-only xl:not-sr-only xl:text-xs xl:text-white/75"
-        >
+        <p role="status" className="sr-only">
           {t("answer.yourTurn")}
         </p>
       )}
-      {clarifyLine && (
-        <div
-          role="status"
-          className="max-w-full basis-full px-2 text-center text-sm text-white"
-        >
-          <p className="text-xs font-medium text-white/75">
-            {t("answer.clarification")}
-          </p>
-          <p>{clarifyLine.text}</p>
-        </div>
-      )}
-      {deviceCurrent && view.deviceLine ? (
-        <p
-          role="status"
-          aria-atomic="true"
-          className="max-w-full basis-full px-2 text-center text-sm font-medium text-amber-200"
-        >
-          {view.deviceLine}
-        </p>
-      ) : (
-        nudgeLine && (
-          <div
-            role="status"
-            className="max-w-full basis-full px-2 text-center text-sm text-white"
-          >
-            <p>{nudgeLine.text}</p>
-            {nudgeLine.attempt >= MAX_NUDGES && (
-              <p className="text-xs text-white/75">{t("answer.micHint")}</p>
-            )}
-          </div>
-        )
-      )}
-      {(micOff || paused) && (
-        <p
-          role="status"
-          className="basis-full px-2 text-center text-xs text-white/85"
-        >
-          {t(micOff ? "answer.micOff" : "answer.paused")}
-        </p>
-      )}
-      {caption.available &&
-        caption.text !== "" &&
-        !typing &&
-        (recording || preparing || view.sending) && (
-          <RoomLiveCaption text={caption.text} />
-        )}
-      {draft && !recording && (
-        <RoomDraft
-          transcript={draft.transcript}
-          lowConfidence={draft.lowConfidence}
-          canAddMore={draft.durationMs < MAX_ANSWER_DURATION_MS}
-          disabled={!answerable || repeating || mic.requestPending}
-          onConfirm={() => session.confirmDraft()}
-          onReplace={() => answerByVoice("replace")}
-          onAppend={() => answerByVoice("append")}
-        />
-      )}
-      <div className="flex max-w-full flex-wrap items-center justify-center gap-1">
-        <RoomSpeechControls view={view} session={session} />
-        {view.canResend && (
-          <RoomControlButton
-            icon={RotateCcw}
-            label={t("answer.resend")}
-            onClick={() => session.resend()}
-          />
-        )}
-        {recording && !typing ? (
-          <>
-            <span className="sr-only">{t("answer.recording")}</span>
-            <span
-              role="timer"
-              aria-label={t("answer.timerLabel")}
-              className="flex h-8 items-center gap-1.5 rounded-full border border-destructive/40 bg-destructive/20 px-2.5 text-xs font-medium text-(--rolecue-on-dark) tabular-nums"
-            >
-              <span
-                aria-hidden
-                className={`size-1.5 rounded-full bg-destructive ${held ? "" : "motion-safe:animate-pulse"}`}
-              />
-              {t("answer.timeLeft", { time: formatCountdown(remaining) })}
+      {recording && !typing && (
+        <>
+          <span className="sr-only">{t("answer.recording")}</span>
+          {timeUp ? (
+            <span className="flex items-center gap-2 px-3 text-sm">
+              {clock}
             </span>
-            {!timeUp && (
-              // Words, not only an icon: the nudge tells the Candidate to pause the timer.
-              <Toolbar.Button asChild>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="h-11 min-w-11 rounded-xl"
-                  onClick={() => setPaused(!paused)}
-                >
-                  {paused ? <Play aria-hidden /> : <Pause aria-hidden />}
-                  <span className={paused ? undefined : "max-lg:sr-only"}>
-                    {t(paused ? "answer.resume" : "answer.pause")}
-                  </span>
-                </Button>
-              </Toolbar.Button>
-            )}
+          ) : (
             <Toolbar.Button asChild>
               <Button
                 type="button"
-                className="h-11 min-w-11 rounded-xl"
-                onClick={() => recorder.finish()}
+                variant="ghost"
+                className={cn(
+                  "h-11 cursor-pointer gap-2 px-3 text-(--rolecue-on-dark) hover:bg-white/12 hover:text-(--rolecue-on-dark)",
+                  paused && "bg-white/12",
+                )}
+                aria-label={t(paused ? "answer.resume" : "answer.pause")}
+                title={t(paused ? "answer.resume" : "answer.pause")}
+                onClick={() => setPaused(!paused)}
               >
-                <Square aria-hidden />
-                <span className="max-lg:sr-only">{t("answer.done")}</span>
+                {clock}
               </Button>
             </Toolbar.Button>
-          </>
-        ) : (
-          !typing &&
-          !draft && (
-            <RoomControlButton
-              icon={AudioLines}
-              label={t("answer.startVoice")}
-              disabled={!answerable || repeating || mic.requestPending}
-              onClick={() => answerByVoice()}
-            />
-          )
-        )}
-        {view.turn?.kind === "reverse" ? (
-          <RoomReverseDone
-            sessionType={view.sessionType}
-            disabled={view.connection !== "connected"}
-            onDone={() =>
-              setNotice(session.finishReverse() ? null : "rejected")
-            }
-          />
-        ) : (
-          <RoomSkip
-            open={skipping}
-            followUp={view.turn?.kind === "follow_up"}
-            discards={recording || draft !== null}
-            disabled={!answerable || repeating}
-            onOpenChange={setSkipping}
-            onConfirm={confirmSkip}
-          />
-        )}
-        <Popover open={typing} onOpenChange={changeEditor}>
-          <PopoverTrigger asChild>
-            <RoomControlButton
-              icon={Keyboard}
-              label={t(typing ? "answer.closeEditor" : "answer.typeInstead")}
-              aria-pressed={typing}
-            />
-          </PopoverTrigger>
-          <PopoverContent
-            aria-label={t("answer.typeInstead")}
-            side="top"
-            sideOffset={12}
-            collisionPadding={12}
-            className={`max-h-(--radix-popover-content-available-height) w-[min(26rem,calc(100vw-24px))] overflow-y-auto rounded-2xl motion-reduce:animate-none! ${roomGlass}`}
-          >
-            <form
-              className="space-y-2"
-              onSubmit={(event) => {
-                event.preventDefault();
-                sendText();
-              }}
-            >
-              <label htmlFor={textId} className="sr-only">
-                {t("answer.textLabel")}
-              </label>
-              <Textarea
-                id={textId}
-                value={text}
-                maxLength={MAX_ANSWER_TEXT_LENGTH}
-                placeholder={t("answer.textPlaceholder")}
-                onChange={(event) => setText(event.target.value)}
-                className="max-h-40 min-h-20 border-white/15 bg-(--rolecue-surface-dark)/50 text-(--rolecue-on-dark) placeholder:text-(--rolecue-on-dark-muted)"
-              />
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-(--rolecue-on-dark-muted) tabular-nums">
-                  {t("answer.textHint", {
-                    count: text.length,
-                    max: MAX_ANSWER_TEXT_LENGTH,
-                  })}
-                </span>
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => answerByVoice()}
-                    className="text-white hover:bg-white/10 hover:text-white"
-                  >
-                    <Mic aria-hidden />
-                    {t("answer.startVoice")}
-                  </Button>
-                  <Button type="submit" disabled={!answerable || !trimmed}>
-                    <Send aria-hidden />
-                    {t("answer.send")}
-                  </Button>
-                </div>
-              </div>
-            </form>
-          </PopoverContent>
-        </Popover>
-      </div>
-      {status && (
-        <p
-          role={view.issue || notice || recorded.error ? "alert" : "status"}
-          className="flex basis-full items-center justify-center gap-1.5 px-2 pb-1 text-center text-xs leading-relaxed text-(--rolecue-on-dark)"
-        >
-          {(view.issue || notice || recorded.error) && (
-            <CircleAlert
-              aria-hidden="true"
-              className="size-3.5 shrink-0 text-destructive"
-            />
           )}
-          <span>{status}</span>
+          <AIVoiceInput
+            active={mic.readiness === "ready" && !held}
+            level={mic.level}
+            className="h-6 w-14 max-sm:hidden"
+          />
+          {paused && (
+            <p role="status" className="sr-only">
+              {t("answer.paused")}
+            </p>
+          )}
+        </>
+      )}
+      {progress && (
+        <p
+          role="status"
+          className="flex items-center gap-2 px-3 text-sm font-medium"
+        >
+          <LoaderCircle
+            aria-hidden
+            className="size-4 shrink-0 motion-safe:animate-spin"
+          />
+          {progress}
         </p>
       )}
+      <RoomStop view={view} session={session} />
+      {view.canResend ? (
+        <Main onClick={() => session.resend()}>
+          <RotateCcw aria-hidden />
+          {t("answer.resend")}
+        </Main>
+      ) : typing && !progress ? (
+        <>
+          <Other
+            aria-label={t("answer.startVoice")}
+            onClick={() => answerByVoice()}
+          >
+            <Mic aria-hidden />
+            <span className="max-sm:sr-only">{t("answer.speak")}</span>
+          </Other>
+          <Main disabled={!answerable || !text.trim()} onClick={sendText}>
+            <Send aria-hidden className="max-[26rem]:hidden" />
+            {t("answer.send")}
+          </Main>
+        </>
+      ) : recording && paused && !timeUp ? (
+        <>
+          <Other onClick={() => recorder.finish()}>{t("answer.done")}</Other>
+          <Main onClick={() => setPaused(false)}>
+            <Play aria-hidden />
+            {t("answer.resume")}
+          </Main>
+        </>
+      ) : recording && !typing ? (
+        <Main onClick={() => recorder.finish()}>{t("answer.done")}</Main>
+      ) : reviewing ? (
+        <>
+          <Other
+            aria-label={t("draft.replace")}
+            disabled={locked || mic.requestPending}
+            onClick={() => answerByVoice("replace")}
+          >
+            <RotateCcw aria-hidden />
+            <span className="max-sm:sr-only">{t("draft.replace")}</span>
+          </Other>
+          <Other
+            aria-label={t("draft.append")}
+            disabled={
+              locked ||
+              mic.requestPending ||
+              draft.durationMs >= MAX_ANSWER_DURATION_MS
+            }
+            onClick={() => answerByVoice("append")}
+          >
+            <Plus aria-hidden />
+            <span className="max-sm:sr-only">{t("draft.append")}</span>
+          </Other>
+          <Main disabled={locked || !words.trim()} onClick={sendDraft}>
+            <Send aria-hidden className="max-[26rem]:hidden" />
+            {t("draft.confirm")}
+          </Main>
+        </>
+      ) : (
+        listening &&
+        !progress && (
+          <Main
+            disabled={locked || mic.requestPending}
+            onClick={() => answerByVoice()}
+          >
+            <AudioLines aria-hidden />
+            {t("answer.startVoice")}
+          </Main>
+        )
+      )}
+      {view.turn?.kind === "reverse" && (
+        <RoomReverseDone
+          disabled={view.connection !== "connected"}
+          onDone={() => setNotice(session.finishReverse() ? null : "rejected")}
+        />
+      )}
+      <RoomHelp
+        view={view}
+        session={session}
+        onSkip={
+          view.turn?.kind === "reverse" ? undefined : () => setSkipping(true)
+        }
+      />
+      <RoomSkip
+        open={skipping}
+        followUp={view.turn?.kind === "follow_up"}
+        discards={recording || draft !== null}
+        disabled={locked}
+        onOpenChange={setSkipping}
+        onConfirm={confirmSkip}
+      />
     </>
+  );
+}
+
+function Note({ alert, children }: { alert?: boolean; children: ReactNode }) {
+  return (
+    <p
+      role={alert ? "alert" : "status"}
+      className={cn(
+        "mx-auto flex w-fit max-w-full items-center gap-2 rounded-3xl px-4 py-2.5 text-sm leading-relaxed",
+        roomGlass,
+      )}
+    >
+      {alert && (
+        <CircleAlert aria-hidden className="size-4 shrink-0 text-destructive" />
+      )}
+      {children}
+    </p>
   );
 }
