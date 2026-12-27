@@ -23,6 +23,14 @@ What changed for people who use RoleCue. The newest entry is first. The format f
 - **The transaction ID** on every row of your coin history, ready to copy.
 - **What the AI checks** when an administrator reviews a posting: it names the Job Posting Policy and links to it before the review
   runs.
+- **Terms of Service and Privacy Policy, version 1.0.** Each page shows its version, the date it takes effect and a table of
+  contents.
+- **Consent to recording.** Before a recruitment interview you tick three boxes: the recording, scoring by AI, and the analysis of
+  the recording. Without them the interview does not start and nothing is recorded.
+- **One list of places** for job postings and the Job Board filter: provinces and cities of Vietnam, remote work, or another place.
+- **An early stop for each job posting.** The recruiter sets how many weak answers in a row end the interview, or turns it off.
+- **AI reads a job posting before it is saved** and points out where it differs from the job description. The recruiter decides what
+  to change.
 
 ### Changed
 
@@ -61,6 +69,11 @@ What changed for people who use RoleCue. The newest entry is first. The format f
 
 ### Fixed
 
+- An interview that ended early is no longer called complete on the application page.
+- The setup of a practice interview ticks off the interviewer step only when an interviewer, a voice and a room are chosen.
+- An early stop is explained without a fixed "three answers", because each job posting can set its own number.
+- Seniority levels and the employment type have one name each on every page, in Vietnamese and in English.
+- Browser tabs of the sign-in pages showed "RoleCue" twice.
 - The progress chart on the dashboard broke into loose dots when a session had no complete score.
 - Red buttons were hard to read in dark mode.
 - White cards look like cards: their shadow can be seen, in dark mode too, and avatar cards, error messages, loading screens and
