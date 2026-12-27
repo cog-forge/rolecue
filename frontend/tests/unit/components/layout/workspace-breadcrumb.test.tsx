@@ -49,10 +49,16 @@ describe("workspace breadcrumb", () => {
     expect(trail).not.toHaveTextContent(posting);
   });
 
-  it("shows only the sidebar page on its own list", () => {
+  it("does not repeat the page title while it is on screen", () => {
     mount("/recruiter/job-postings");
-    const trail = screen.getByRole("navigation", { name: "Breadcrumb" });
-    expect(within(trail).getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
+    const trail = screen.getByRole("navigation", {
+      name: "Breadcrumb",
+      hidden: true,
+    });
+    expect(
+      within(trail).getAllByRole("listitem", { hidden: true }),
+    ).toHaveLength(1);
     expect(within(trail).getByText("Postings")).toHaveAttribute(
       "aria-current",
       "page",
