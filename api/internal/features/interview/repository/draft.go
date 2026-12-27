@@ -51,7 +51,7 @@ func (r *Repository) SaveDraft(ctx context.Context, candidateID, id uuid.UUID, q
 		return q.UpsertAnswerDraft(ctx, UpsertAnswerDraftParams{
 			InterviewID: id, Position: draft.Position, Kind: string(draft.Kind), Question: draft.Question,
 			AskedAt:    pgtype.Timestamptz{Time: draft.AskedAt, Valid: true},
-			Transcript: draft.Transcript, AudioMs: draft.Audio.Milliseconds(), Take: draft.Take,
+			Transcript: draft.Transcript, Heard: draft.Heard, AudioMs: draft.Audio.Milliseconds(), Take: draft.Take,
 			LowConfidence: draft.LowConfidence,
 			ReplaceCount:  draft.ReplaceCount, AppendCount: draft.AppendCount,
 			ClientThinkingMs: draft.ClientThinkingMs, WasHeld: draft.WasHeld,
@@ -64,7 +64,8 @@ func (r *Repository) SaveDraft(ctx context.Context, candidateID, id uuid.UUID, q
 }
 
 // ConfirmDraft stores the reviewed draft as the answer at its position. A repeat of a stored position
-// changes nothing; a stored draft that is not the one the Candidate reviewed is ErrDraftOutOfDate.
+// changes nothing; a stored draft that is not the one the Candidate reviewed is ErrDraftOutOfDate. The text
+// they reviewed is stored, which differs from the draft when they edited it.
 func (r *Repository) ConfirmDraft(ctx context.Context, candidateID, id uuid.UUID, reviewed domain.AnswerDraft) (domain.Session, error) {
 	return r.appendAnswer(ctx, candidateID, id, func(q *Queries, turns []domain.Turn, _ int32) error {
 		if reviewed.Position >= 1 && reviewed.Position <= int32(len(turns)) {
@@ -76,6 +77,10 @@ func (r *Repository) ConfirmDraft(ctx context.Context, candidateID, id uuid.UUID
 		}
 		if draft == nil || !draft.Reviewed(reviewed) {
 			return domain.ErrDraftOutOfDate
+		}
+		if reviewed.Transcript != "" {
+			edited := draft.Edit(reviewed.Transcript)
+			draft = &edited
 		}
 		return commitDraft(ctx, q, id, *draft)
 	})
@@ -104,7 +109,7 @@ func openDraft(ctx context.Context, q *Queries, id uuid.UUID, turns []domain.Tur
 	}
 	return &domain.AnswerDraft{
 		Position: row.Position, Kind: domain.TurnKind(row.Kind), Question: row.Question, AskedAt: row.AskedAt.Time,
-		Transcript: row.Transcript, Audio: time.Duration(row.AudioMs) * time.Millisecond, Take: row.Take,
+		Transcript: row.Transcript, Heard: row.Heard, Audio: time.Duration(row.AudioMs) * time.Millisecond, Take: row.Take,
 		LowConfidence: row.LowConfidence,
 		ReplaceCount:  row.ReplaceCount, AppendCount: row.AppendCount,
 		ClientThinkingMs: row.ClientThinkingMs, WasHeld: row.WasHeld,
@@ -116,6 +121,7 @@ func openDraft(ctx context.Context, q *Queries, id uuid.UUID, turns []domain.Tur
 func commitDraft(ctx context.Context, q *Queries, id uuid.UUID, draft domain.AnswerDraft) error {
 	return insertTurnWithDraft(ctx, q, InsertInterviewTurnParams{
 		InterviewID: id, Position: draft.Position, Kind: string(draft.Kind), Question: draft.Question, Answer: &draft.Transcript,
+		Heard:   draft.Heard,
 		AskedAt: pgtype.Timestamptz{Time: draft.AskedAt, Valid: !draft.AskedAt.IsZero()},
 	}, &draft, true)
 }
