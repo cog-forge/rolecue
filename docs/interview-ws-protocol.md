@@ -495,7 +495,8 @@ What speech-to-text heard, not stored as an answer yet. It answers the final chu
 - `low_confidence`: optional boolean. `true` asks the Candidate to check the transcript and suggests a
   retake. The Candidate can still confirm. Appending keeps the hint if either
   recording was marked. Replacing uses the new recording's result. An omitted value means regular review.
-- The transcript cannot be edited. The draft is never returned over REST.
+- The Candidate can edit the transcript in the room. The edit reaches the server with `answer.confirm` (`text`) or with an
+  appended recording (`base_text`); until then `answer.draft` holds the unedited one. The draft is never returned over REST.
 
 ### `answer.accepted`
 `{ "position": 4, "answered_count": 4, "duplicate": false, "transcript": "…" }`
@@ -564,7 +565,8 @@ One answer is one recording, sent as one message or as consecutive chunks that s
 - Read on chunk 0, both optional: `mode` is `replace` (default) or `append`, how the recording applies to an
   open draft; `base_take` is the draft's `take` it builds on, 0 without a draft. A lower `base_take` than the
   stored one is a resend: the server answers with `answer.draft` and ignores the recording. A higher one is
-  `DRAFT_OUT_OF_DATE`.
+  `DRAFT_OUT_OF_DATE`. With `mode: "append"`, `base_text` is the draft as the Candidate edited it, and the new speech is
+  added to that text.
 - Formats: `audio/webm` (Opus; Chrome, Edge, Firefox `MediaRecorder` default), `audio/ogg` (Opus),
   `audio/mp4` (Safari `MediaRecorder`), `audio/wav` (tests). Codec parameters are allowed. The first
   bytes must match the container.
@@ -590,8 +592,10 @@ on short answers, a worse transcript and twice the cost.
 `answer.text` while a draft is open stores the typed text and drops the draft.
 
 ### `answer.confirm`
-`{ "position": 4, "take": 2 }`, with an `id`. Stores the reviewed draft as the answer; accepted only in
-`listening`. The server answers `state(processing)`, `answer.accepted` and goes on as for any answer. A
+`{ "position": 4, "take": 2, "text": "…" }`, with an `id`. Stores the reviewed draft as the answer; accepted only in
+`listening`. `text` is optional: the transcript as the Candidate edited it, with the limits of `answer.text`. It is what is
+stored and scored. What speech-to-text heard is kept next to it (`conversation_turns.heard`), and the owning Recruiter sees
+both. The server answers `state(processing)`, `answer.accepted` and goes on as for any answer. A
 position already stored is `answer.accepted` with `duplicate: true`.
 
 ### `answer.skip`
