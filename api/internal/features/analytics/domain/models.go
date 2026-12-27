@@ -316,6 +316,23 @@ type RecruiterUsage struct {
 	CoinsPerQualified        *float64 `json:"coins_per_qualified"`
 }
 
+// UsageWindow is the period of the usage figures: From inclusive, To exclusive.
+type UsageWindow struct {
+	From time.Time
+	To   time.Time
+}
+
+// LastDays is the window of the given number of days that ends now.
+func LastDays(days int) UsageWindow {
+	now := time.Now().UTC()
+	return UsageWindow{From: now.AddDate(0, 0, -days), To: now}
+}
+
+// Days is the length of the window in days, rounded up.
+func (w UsageWindow) Days() int {
+	return int((w.To.Sub(w.From) + 24*time.Hour - 1) / (24 * time.Hour))
+}
+
 // AccountUsage is returned by GET /account/usage for the signed-in Candidate or Recruiter.
 type AccountUsage struct {
 	WindowDays int             `json:"window_days"`

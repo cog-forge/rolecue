@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/analytics/domain"
 	"github.com/cog-forge/rolecue/api/internal/middleware"
@@ -30,7 +31,7 @@ type Service interface {
 	DeleteRecruiterGoal(ctx context.Context, postingID, recruiterID uuid.UUID) error
 	JobPostingIntelligence(ctx context.Context, postingID, recruiterID uuid.UUID) (domain.JobPostingIntelligence, error)
 
-	AccountUsage(ctx context.Context, userID uuid.UUID, role string, windowDays int) (domain.AccountUsage, error)
+	AccountUsage(ctx context.Context, userID uuid.UUID, role string, windowDays int, period *domain.UsageWindow) (domain.AccountUsage, error)
 	AdminAccountUsage(ctx context.Context, targetUserID uuid.UUID, windowDays int) (domain.AdminAccountUsage, error)
 
 	ReusableBankAnalytics(ctx context.Context, recruiterID uuid.UUID) (domain.ReusableBankAnalytics, error)
@@ -249,6 +250,7 @@ func (h *Handler) JobPostingIntelligence(c *gin.Context) {
 
 // --- Per-Account Usage ---
 
+// AccountUsage answers for the last ?window= days, or for ?from= (inclusive) to ?to= (exclusive), both RFC3339.
 func (h *Handler) AccountUsage(c *gin.Context) {
 	user, ok := middleware.CurrentUser(c)
 	if !ok {
@@ -256,7 +258,12 @@ func (h *Handler) AccountUsage(c *gin.Context) {
 		return
 	}
 	windowDays := parseWindowDays(c.Query("window"))
-	data, err := h.service.AccountUsage(c.Request.Context(), user.ID, user.Role, windowDays)
+	period, err := parseUsagePeriod(c)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	data, err := h.service.AccountUsage(c.Request.Context(), user.ID, user.Role, windowDays, period)
 	if err != nil {
 		response.Error(c, err)
 		return
@@ -365,6 +372,23 @@ func (h *Handler) ApplicationVideoTimeline(c *gin.Context) {
 		return
 	}
 	response.OK(c, data)
+}
+
+// parseUsagePeriod reads from and to. They come together; nil means neither was sent.
+func parseUsagePeriod(c *gin.Context) (*domain.UsageWindow, error) {
+	from, to := c.Query("from"), c.Query("to")
+	if from == "" && to == "" {
+		return nil, nil
+	}
+	start, err := time.Parse(time.RFC3339, from)
+	if err != nil {
+		return nil, apperror.New(apperror.CodeValidation, "invalid from")
+	}
+	end, err := time.Parse(time.RFC3339, to)
+	if err != nil {
+		return nil, apperror.New(apperror.CodeValidation, "invalid to")
+	}
+	return &domain.UsageWindow{From: start, To: end}, nil
 }
 
 func parseWindowDays(raw string) int {
