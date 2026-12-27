@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useEffect, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ChevronRight } from "lucide-react";
@@ -17,10 +17,47 @@ import { useBreadcrumbLabels } from "./breadcrumb-labels";
 
 type Crumb = { label: string; href?: string };
 
+// Whether the page's own title is on screen. The page may still be loading, so its title is looked for until it is there.
+function useTitleOnScreen(pathname: string) {
+  const [state, setState] = useState({ pathname, visible: true });
+  if (state.pathname !== pathname) setState({ pathname, visible: true });
+  useEffect(() => {
+    const main = document.getElementById("main-content");
+    if (!main || typeof IntersectionObserver === "undefined") return;
+    let watched: Element | null = null;
+    const titles = new IntersectionObserver(
+      ([entry]) =>
+        setState({
+          pathname,
+          // Only a title that went up under the header is gone; one below the fold is still to come.
+          visible: entry.isIntersecting || entry.boundingClientRect.top > 0,
+        }),
+      { rootMargin: "-56px 0px 0px 0px" },
+    );
+    const watch = () => {
+      const title = main.querySelector("h1");
+      if (title === watched) return;
+      if (watched) titles.unobserve(watched);
+      watched = title;
+      if (title) titles.observe(title);
+    };
+    watch();
+    const page = new MutationObserver(watch);
+    page.observe(main, { childList: true, subtree: true });
+    return () => {
+      page.disconnect();
+      titles.disconnect();
+    };
+  }, [pathname]);
+  return state.visible;
+}
+
 // Where you are, one step per level separated by ">": the sidebar page, its section tab, then each
 // deeper level of the URL (a record, its sub-page). Every step but the current page links back up.
 // On a phone only the current page shows, in full: two crumbs in the space left beside the coins
 // and the language switcher both truncate to a few letters, and every page has its own back link.
+// A page the sidebar opens already says its name in the title below, so its one crumb appears only once
+// that title has scrolled away.
 export function WorkspaceBreadcrumb({
   role,
   pathname,
@@ -64,9 +101,18 @@ export function WorkspaceBreadcrumb({
       href: step.href,
     });
   const last = crumbs.length - 1;
+  const titleOnScreen = useTitleOnScreen(pathname);
+  const repeated = last === 0 && titleOnScreen;
 
   return (
-    <nav aria-label={t("breadcrumb")} className="min-w-0">
+    <nav
+      aria-label={t("breadcrumb")}
+      aria-hidden={repeated || undefined}
+      className={cn(
+        "min-w-0 transition-[opacity,translate] duration-(--duration-fast) ease-(--ease-smooth-out) motion-reduce:transition-none",
+        repeated && "pointer-events-none translate-y-1 opacity-0",
+      )}
+    >
       <MotionPresenceSwap swapKey={pathname} y={3}>
         <ol className="flex min-w-0 items-center gap-1.5 text-sm">
           {crumbs.map((crumb, index) => (
