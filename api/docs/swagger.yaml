@@ -5070,16 +5070,16 @@ definitions:
     type: object
   domain.TurnKind:
     enum:
-    - reverse
     - core
     - follow_up
     - greeting
+    - reverse
     type: string
     x-enum-varnames:
-    - TurnReverse
     - TurnCore
     - TurnFollowUp
     - TurnGreeting
+    - TurnReverse
   domain.Type:
     enum:
     - practice
@@ -10000,6 +10000,14 @@ paths:
         in: query
         name: type
         type: string
+      - description: Only sessions started at or after this time (RFC3339)
+        in: query
+        name: started_from
+        type: string
+      - description: Only sessions started before this time (RFC3339)
+        in: query
+        name: started_to
+        type: string
       - default: 1
         description: Page number
         in: query
@@ -14893,20 +14901,43 @@ paths:
   /marketplace/listings:
     get:
       description: Candidate and Recruiter. Active listings whose model is ready,
-        nothing else. q searches the title (at most 100 characters, case-insensitive
-        contains); sort is newest (default), price_asc or price_desc; limit 1..50
-        (default 20), offset 0..10000. already_owned is true when the caller has an
-        avatar of the same model in their inventory; is_own_listing when the caller
-        is the seller. preview_key is previews/<asset_id>.webp by convention and never
-        a model URL.
+        nothing else. q searches the title and the seller's name (at most 100 characters,
+        case-insensitive contains); min_price and max_price bound the price in coins,
+        both inclusive; available_only=true leaves out what the caller already owns
+        or sells; sort is newest (default), price_asc, price_desc, title_asc or popular
+        (held by the most people); limit 1..50 (default 20), offset 0..10000. already_owned
+        is true when the caller has an avatar of the same model in their inventory;
+        is_own_listing when the caller is the seller. preview_key is previews/<asset_id>.webp
+        by convention and never a model URL.
       parameters:
-      - description: Title search
+      - description: Title or seller name
         in: query
         maxLength: 100
         name: q
         type: string
+      - description: Lowest price in coins, inclusive
+        in: query
+        minimum: 0
+        name: min_price
+        type: integer
+      - description: Highest price in coins, inclusive
+        in: query
+        minimum: 0
+        name: max_price
+        type: integer
+      - default: false
+        description: Leave out what the caller already owns or sells
+        in: query
+        name: available_only
+        type: boolean
       - default: newest
-        description: newest, price_asc or price_desc
+        description: Order of the results
+        enum:
+        - newest
+        - price_asc
+        - price_desc
+        - title_asc
+        - popular
         in: query
         name: sort
         type: string
