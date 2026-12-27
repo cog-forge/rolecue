@@ -180,6 +180,8 @@ type TranscriptTurn struct {
 	Kind           TurnKind `json:"kind" enums:"core,follow_up"`
 	Question       string   `json:"question"`
 	Answer         *string  `json:"answer"`
+	// Heard is what speech-to-text heard, only when the Candidate edited the answer before sending it.
+	Heard *string `json:"heard"`
 	// Skipped is true when the Candidate passed the question on purpose; Answer is then null (KAN-410).
 	Skipped bool `json:"skipped"`
 }
