@@ -1,21 +1,14 @@
 "use client";
-import {
-  Mic,
-  MicOff,
-  MessageSquare,
-  Video,
-  VideoOff,
-  LoaderCircle,
-} from "lucide-react";
-import type { ReactNode } from "react";
+import { Mic, MicOff, Video, VideoOff, LoaderCircle } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { Toolbar } from "radix-ui";
 import { useTranslations } from "next-intl";
-import { AIVoiceInput } from "@/components/ui/ai-voice-input";
-import { useMicrophone } from "../audio/use-microphone";
+import { cn } from "@/lib/utils";
+import type { useMicrophone } from "../audio/use-microphone";
 import type { SessionRecorderSnapshot } from "../recording/session-recorder";
 import type { useCamera } from "../video/use-camera";
 import { RoomControlButton, roomGlass } from "./room-control-button";
-import { RoomAudioSettings, type CameraView } from "./room-audio-settings";
+import { RoomMore, type CameraView } from "./room-more";
 import { microphoneMessage } from "@/features/interview-setup/lib/microphone-messages";
 
 export function RoomDock({
@@ -27,7 +20,7 @@ export function RoomDock({
   cameraView,
   onCameraViewChange,
   sceneReady,
-  onReset,
+  onType,
   recordingCamera,
   answer,
   notices,
@@ -40,8 +33,10 @@ export function RoomDock({
   cameraView: CameraView;
   onCameraViewChange: (view: CameraView) => void;
   sceneReady: boolean;
-  onReset: () => void;
-  answer?: ReactNode;
+  /** Opens the editor for a typed answer; left out when there is none to give. */
+  onType?: () => void;
+  /** The bar's middle. It gets the place over the bar for the words that go with it. */
+  answer?: (above: HTMLElement | null) => ReactNode;
   notices?: ReactNode;
   /** A recruitment room: the camera belongs to the recording and cannot be turned off. */
   recordingCamera?: {
@@ -54,6 +49,7 @@ export function RoomDock({
   const t = useTranslations("candidate.interviewRoom.controls");
   const tPreflight = useTranslations("candidate.setup.preflight");
   const tRecording = useTranslations("candidate.interviewRoom.recording");
+  const [above, setAbove] = useState<HTMLElement | null>(null);
   const state = microphone.snapshot;
   const active = state.stream !== null;
   const micLabel = state.requestPending
@@ -91,14 +87,19 @@ export function RoomDock({
   return (
     <div
       inert={concealed}
-      className={`relative z-40 order-3 flex shrink-0 justify-center lg:absolute lg:inset-x-3 lg:bottom-3 motion-safe:transition-[opacity,translate] motion-safe:duration-300 ${concealed ? "translate-y-2 opacity-0" : ""}`}
+      className={cn(
+        "pointer-events-none absolute inset-x-3 bottom-3 z-40 mx-auto max-[26rem]:inset-x-2 flex max-w-2xl flex-col items-center gap-3 pb-[env(safe-area-inset-bottom)] *:pointer-events-auto motion-safe:transition-[opacity,translate] motion-safe:duration-300 lg:bottom-5",
+        // The conversation takes the right side: stay clear of it.
+        transcriptOpen && "lg:right-98",
+        concealed && "translate-y-2 opacity-0",
+      )}
     >
-      <div className="absolute inset-x-0 bottom-full mx-auto mb-2 flex max-h-[45dvh] w-full max-w-lg flex-col gap-2 overflow-y-auto overscroll-contain empty:hidden">
+      <div className="flex max-h-[45dvh] w-full max-w-lg flex-col gap-2 overflow-y-auto overscroll-contain empty:hidden">
         {notices}
         {warnings.length > 0 && (
           <div
             role="alert"
-            className={`space-y-2 rounded-xl p-3 text-xs leading-relaxed ${roomGlass}`}
+            className={`space-y-2 rounded-2xl p-3 text-sm leading-relaxed ${roomGlass}`}
           >
             {warnings.map((warning) => (
               <p key={warning}>{warning}</p>
@@ -106,115 +107,106 @@ export function RoomDock({
           </div>
         )}
       </div>
+      <div ref={setAbove} className="grid w-full gap-3 empty:hidden" />
       <Toolbar.Root
         aria-label={t("toolbar")}
-        className={`flex w-fit max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-2xl p-1.5 md:gap-x-3 ${roomGlass}`}
+        className={`flex w-fit max-w-full items-center justify-center gap-1 rounded-full p-1.5 max-sm:gap-0.5 max-[26rem]:gap-0 max-[26rem]:p-1 ${roomGlass}`}
       >
-        <div className="flex max-w-full flex-wrap items-center justify-center gap-1">
-          <RoomControlButton
-            icon={MessageSquare}
-            label={transcriptOpen ? t("hideTranscript") : t("showTranscript")}
-            aria-pressed={transcriptOpen}
-            aria-controls="room-transcript"
-            onClick={onTranscriptToggle}
-          />
-          {recordingCamera ? (
-            <RoomControlButton
-              icon={
-                recordingCamera.status === "requesting"
-                  ? LoaderCircle
-                  : recordingCamera.status === "recording"
-                    ? Video
-                    : VideoOff
-              }
-              label={
-                recordingCamera.status === "recording"
-                  ? tRecording("camera.recording")
-                  : recordingCamera.status === "requesting"
-                    ? tRecording("camera.waiting")
-                    : recordingCamera.live
-                      ? tRecording("camera.resume")
-                      : tRecording("indicatorStopped")
-              }
-              aria-pressed={recordingCamera.status === "recording"}
-              disabled={
-                recordingCamera.status === "recording" ||
-                recordingCamera.status === "requesting" ||
-                !recordingCamera.live
-              }
-              onClick={recordingCamera.onResume}
-            />
-          ) : (
-            <RoomControlButton
-              icon={
-                camera.snapshot.status === "requesting"
-                  ? LoaderCircle
-                  : camera.snapshot.stream
-                    ? Video
-                    : VideoOff
-              }
-              label={cameraLabel}
-              aria-pressed={camera.snapshot.stream !== null}
-              disabled={
-                camera.snapshot.requestPending &&
-                camera.snapshot.status !== "requesting"
-              }
-              onClick={() => {
-                if (
-                  camera.snapshot.status === "active" ||
-                  camera.snapshot.status === "requesting"
-                )
-                  camera.stop();
-                else void camera.start();
-              }}
-            />
-          )}
+        <RoomControlButton
+          icon={
+            state.requestPending
+              ? LoaderCircle
+              : active && !state.muted
+                ? Mic
+                : MicOff
+          }
+          label={micLabel}
+          disabled={state.requestPending}
+          aria-pressed={active && !state.muted}
+          className={
+            active && !state.muted
+              ? undefined
+              : "bg-destructive text-white hover:bg-destructive/90 hover:text-white"
+          }
+          onClick={() => {
+            if (active) microphone.setMuted(!state.muted);
+            else if (state.error) void microphone.retry();
+            else void microphone.start();
+          }}
+        />
+        <span role="status" className="sr-only">
+          {state.requestPending
+            ? t("micStatus.allow")
+            : state.error
+              ? t("micStatus.error")
+              : active
+                ? state.muted
+                  ? t("micStatus.muted")
+                  : t("micStatus.on")
+                : t("micStatus.off")}
+        </span>
+        {recordingCamera ? (
           <RoomControlButton
             icon={
-              state.requestPending
+              recordingCamera.status === "requesting"
                 ? LoaderCircle
-                : active && !state.muted
-                  ? Mic
-                  : MicOff
+                : recordingCamera.status === "recording"
+                  ? Video
+                  : VideoOff
             }
-            label={micLabel}
-            disabled={state.requestPending}
-            aria-pressed={active && !state.muted}
+            label={
+              recordingCamera.status === "recording"
+                ? tRecording("camera.recording")
+                : recordingCamera.status === "requesting"
+                  ? tRecording("camera.waiting")
+                  : recordingCamera.live
+                    ? tRecording("camera.resume")
+                    : tRecording("indicatorStopped")
+            }
+            aria-pressed={recordingCamera.status === "recording"}
+            disabled={
+              recordingCamera.status === "recording" ||
+              recordingCamera.status === "requesting" ||
+              !recordingCamera.live
+            }
+            onClick={recordingCamera.onResume}
+          />
+        ) : (
+          <RoomControlButton
+            icon={
+              camera.snapshot.status === "requesting"
+                ? LoaderCircle
+                : camera.snapshot.stream
+                  ? Video
+                  : VideoOff
+            }
+            label={cameraLabel}
+            aria-pressed={camera.snapshot.stream !== null}
+            disabled={
+              camera.snapshot.requestPending &&
+              camera.snapshot.status !== "requesting"
+            }
             onClick={() => {
-              if (active) microphone.setMuted(!state.muted);
-              else if (state.error) void microphone.retry();
-              else void microphone.start();
+              if (
+                camera.snapshot.status === "active" ||
+                camera.snapshot.status === "requesting"
+              )
+                camera.stop();
+              else void camera.start();
             }}
           />
-          <div className="sr-only gap-1 sm:not-sr-only sm:flex sm:w-18 sm:shrink-0 sm:flex-col sm:items-center">
-            <AIVoiceInput
-              active={state.readiness === "ready"}
-              level={state.level}
-            />
-            <span
-              role="status"
-              className="text-xs whitespace-nowrap text-(--rolecue-on-dark-muted)"
-            >
-              {state.requestPending
-                ? t("micStatus.allow")
-                : state.error
-                  ? t("micStatus.error")
-                  : active
-                    ? state.muted
-                      ? t("micStatus.muted")
-                      : t("micStatus.on")
-                    : t("micStatus.off")}
-            </span>
-          </div>
-          <RoomAudioSettings
-            microphone={microphone}
-            cameraView={cameraView}
-            onCameraViewChange={onCameraViewChange}
-            sceneReady={sceneReady}
-            onReset={onReset}
-          />
-        </div>
-        {answer}
+        )}
+        <span aria-hidden className="mx-1 h-6 w-px bg-white/20 max-sm:hidden" />
+        {answer?.(above)}
+        <RoomMore
+          microphone={microphone}
+          cameraView={cameraView}
+          onCameraViewChange={onCameraViewChange}
+          sceneReady={sceneReady}
+          transcriptOpen={transcriptOpen}
+          onTranscriptToggle={onTranscriptToggle}
+          onType={onType}
+        />
       </Toolbar.Root>
     </div>
   );
