@@ -105,7 +105,11 @@ export function buildCsp({
       ]),
     ],
     ["worker-src", ["'self'", "blob:"]],
-    ["frame-src", unique(["'self'", avaturn, "https://*.avaturn.dev"])],
+    // The original PDF of a Role Profile opens in a frame, straight from its presigned URL.
+    [
+      "frame-src",
+      unique(["'self'", avaturn, "https://*.avaturn.dev", storage]),
+    ],
     ["frame-ancestors", ["'none'"]],
     ["object-src", ["'none'"]],
     ["base-uri", ["'self'"]],
