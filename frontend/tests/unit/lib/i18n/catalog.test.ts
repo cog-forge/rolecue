@@ -30,6 +30,21 @@ describe("mergeMessages", () => {
   });
 });
 
+describe("page titles", () => {
+  it.each([
+    ["en", en],
+    ["vi", vi_],
+  ])("leaves the site name to the root layout in %s", (_, messages) => {
+    const titles = Object.values(messages.auth).flatMap((group) =>
+      typeof group === "object" && "metadataTitle" in group
+        ? [group.metadataTitle]
+        : [],
+    );
+    expect(titles).toHaveLength(5);
+    for (const title of titles) expect(title).not.toContain("RoleCue");
+  });
+});
+
 describe("findMissingKeys", () => {
   it("reports dotted paths for absent keys and absent groups", () => {
     expect(

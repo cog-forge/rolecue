@@ -38,7 +38,7 @@ describe("RoleReviewSummary in Vietnamese", () => {
   it("maps enums to labels and leaves stored and AI text untouched", () => {
     renderWithIntl(<RoleReviewSummary profile={profile} />, { locale: "vi" });
     expect(screen.getByText("Backend Engineer")).toBeInTheDocument();
-    expect(screen.getByText("Mid-level")).toBeInTheDocument();
+    expect(screen.getByText("Middle")).toBeInTheDocument();
     expect(screen.getByText("PostgreSQL")).toBeInTheDocument();
     expect(
       screen.getByLabelText("Mức thành thạo cho PostgreSQL"),

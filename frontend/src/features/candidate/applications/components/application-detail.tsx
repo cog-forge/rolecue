@@ -196,6 +196,7 @@ function ApplicationContent({
                 status={status}
                 passed={passed}
                 reason={reason}
+                endReason={application.interview?.end_reason ?? null}
                 t={t}
               />
               {/* Good news only: a rejection is read without a mascot. */}
@@ -312,18 +313,25 @@ function StatusMessage({
   status,
   passed,
   reason,
+  endReason,
   t,
 }: {
   status: CandidateApplication["status"];
   passed: boolean;
   reason: string | null;
+  endReason: NonNullable<CandidateApplication["interview"]>["end_reason"];
   t: DetailTranslator;
 }) {
   let text: string;
   if (status === "pending") text = t("message.pending");
   else if (status === "interview_eligible")
     text = passed ? t("message.eligiblePassed") : t("message.eligible");
-  else if (status === "interviewed") text = t("message.interviewed");
+  else if (status === "interviewed")
+    // Only an interview with every question answered is called complete.
+    text =
+      endReason === "completed"
+        ? t("message.interviewed")
+        : t("message.interviewEnded");
   else if (status === "approved") text = t("message.approved");
   else text = t("message.rejected");
 

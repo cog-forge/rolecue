@@ -51,7 +51,8 @@ export type CspOptions = {
   apiBaseUrl?: string;
   avaturnProjectUrl?: string | null;
   // Origin of the object storage that presigned upload/download URLs point at. The browser talks to it
-  // directly (fetch/axios PUT and GET), so it needs connect-src; empty or invalid adds nothing.
+  // directly (fetch/axios PUT and GET), so it needs connect-src, and the CV and JD previews frame it, so it
+  // needs frame-src; empty or invalid adds nothing.
   storageOrigin?: string | null;
 };
 
@@ -105,7 +106,10 @@ export function buildCsp({
       ]),
     ],
     ["worker-src", ["'self'", "blob:"]],
-    ["frame-src", unique(["'self'", avaturn, "https://*.avaturn.dev"])],
+    [
+      "frame-src",
+      unique(["'self'", avaturn, "https://*.avaturn.dev", storage]),
+    ],
     ["frame-ancestors", ["'none'"]],
     ["object-src", ["'none'"]],
     ["base-uri", ["'self'"]],

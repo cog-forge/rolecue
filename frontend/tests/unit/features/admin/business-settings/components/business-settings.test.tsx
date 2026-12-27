@@ -175,6 +175,17 @@ describe("loading and access", () => {
     expect(screen.getByText(/replace the startup configuration/)).toBeVisible();
   });
 
+  it("says after how many weak answers an interview stops, and that a posting can differ", async () => {
+    mocks.get.mockResolvedValue(settings());
+    mount();
+    const stop = await screen.findByRole("switch", {
+      name: "Stop early after weak answers",
+    });
+    expect(stop).toHaveAccessibleDescription(
+      /when 3 core answers in a row are weak or off focus\. A job posting can set its own number/,
+    );
+  });
+
   it("offers a retry when loading fails", async () => {
     mocks.get.mockRejectedValueOnce(failure(500, "INTERNAL_ERROR"));
     mocks.get.mockResolvedValueOnce(settings());

@@ -241,7 +241,7 @@
         "all": "Tất cả cấp bậc",
         "intern": "Thực tập sinh",
         "junior": "Junior",
-        "mid": "Mid-level",
+        "mid": "Middle",
         "senior": "Senior",
         "lead": "Lead"
       },
@@ -962,7 +962,7 @@
       "seniority": {
         "intern": "Thực tập sinh",
         "junior": "Junior",
-        "mid": "Mid-level",
+        "mid": "Middle",
         "senior": "Senior",
         "lead": "Lead"
       },
@@ -1430,6 +1430,7 @@
         "eligible": "CV của bạn đã được duyệt. Hãy hoàn thành buổi phỏng vấn trước thời hạn.",
         "eligiblePassed": "Đã quá hạn. Thời gian phỏng vấn cho đơn ứng tuyển này đã đóng.",
         "interviewed": "Bạn đã hoàn thành buổi phỏng vấn. Nhà tuyển dụng sẽ xem xét tiếp theo.",
+        "interviewEnded": "Buổi phỏng vấn của bạn đã kết thúc. Nhà tuyển dụng sẽ xem xét tiếp theo.",
         "approved": "Nhà tuyển dụng đã duyệt đơn ứng tuyển của bạn.",
         "rejected": "Đơn ứng tuyển này không được chọn cho vị trí này."
       },

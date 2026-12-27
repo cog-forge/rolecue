@@ -47,13 +47,18 @@ describe("security headers", () => {
     expect(csp).toMatch(/worker-src [^;]*blob:/);
   });
 
-  it("adds the storage origin to connect-src, img-src and media-src", () => {
+  it("adds the storage origin to connect-src, img-src, media-src and frame-src", () => {
     const csp = buildCsp({
       nonce: "n",
       isDev: false,
       storageOrigin: "https://s3.ap-southeast-1.amazonaws.com/",
     });
-    for (const directive of ["connect-src", "img-src", "media-src"]) {
+    for (const directive of [
+      "connect-src",
+      "img-src",
+      "media-src",
+      "frame-src",
+    ]) {
       const values = csp
         .split("; ")
         .find((part) => part.startsWith(`${directive} `))!

@@ -962,7 +962,7 @@
       "seniority": {
         "intern": "Intern",
         "junior": "Junior",
-        "mid": "Mid",
+        "mid": "Mid-level",
         "senior": "Senior",
         "lead": "Lead"
       },
@@ -1430,6 +1430,7 @@
         "eligible": "Your CV was approved. Complete your interview before the deadline.",
         "eligiblePassed": "Deadline passed. The interview window for this application has closed.",
         "interviewed": "Your interview is complete. The recruiter will review it next.",
+        "interviewEnded": "Your interview has ended. The recruiter will review it next.",
         "approved": "The recruiter approved your application.",
         "rejected": "This application was not selected for this role."
       },
@@ -1797,7 +1798,7 @@
         "notSet": "Seniority not set",
         "intern": "Intern",
         "junior": "Junior",
-        "mid": "Mid",
+        "mid": "Mid-level",
         "senior": "Senior",
         "lead": "Lead"
       },
