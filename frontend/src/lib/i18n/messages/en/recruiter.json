@@ -905,11 +905,7 @@
       "previous": "Previous {days} days: {value}"
     },
     "kpi": {
-      "received": "Applications received",
-      "completed": "Interviews completed",
       "score": "Average interview score (out of 100)",
-      "live": "Live postings",
-      "intakeClosed": "{count} with intake closed",
       "noScore": "No scored interviews yet"
     },
     "activity": {

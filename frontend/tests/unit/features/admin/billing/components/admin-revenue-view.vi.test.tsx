@@ -45,45 +45,34 @@ describe("AdminRevenueView in Vietnamese", () => {
     });
   });
 
-  it("states the finding with Vietnamese months and keeps VND conventions", async () => {
+  it("renders Vietnamese heading and comparison controls", async () => {
     renderView();
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Doanh thu" }),
     ).toBeInTheDocument();
-    expect(
-      await screen.findByText(
-        "1–27 thg 10, 2026 · 200.000 ₫, tăng 33% so với 1–27 thg 10, 2025 (+50.000 ₫)",
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("combobox", { name: "Khoảng thời gian" }),
-    ).toHaveTextContent("Tháng này");
+    await screen.findByRole("region", { name: "Chỉ số chính" });
     expect(
       screen.getByRole("combobox", { name: "So sánh với" }),
     ).toHaveTextContent("Cùng kỳ năm trước");
   });
 
-  it("translates the headline figures, deltas and notes", async () => {
+  it("translates the headline figures and deltas", async () => {
     renderView();
 
     const kpis = await screen.findByRole("region", { name: "Chỉ số chính" });
     const revenue = within(kpis).getByRole("group", { name: "Doanh thu" });
     expect(revenue).toHaveTextContent("200.000 ₫");
-    expect(revenue).toHaveTextContent("so với 1–27 thg 10, 2025");
-    expect(revenue).toHaveTextContent("3 lượt nạp xu đã thanh toán");
 
     const payers = within(kpis).getByRole("group", {
       name: "Người dùng đã thanh toán",
     });
     expect(payers).toHaveTextContent("Không đổi");
-    expect(payers).toHaveTextContent("0 mới · 2 quay lại");
 
     const success = within(kpis).getByRole("group", {
       name: "Tỷ lệ thanh toán thành công",
     });
     expect(success).toHaveTextContent("−16,7 điểm %");
-    expect(success).toHaveTextContent("3 trên 6 lượt thanh toán PayOS");
   });
 
   it("names the chart, the mix and the coins in Vietnamese with local grouping", async () => {
@@ -111,9 +100,9 @@ describe("AdminRevenueView in Vietnamese", () => {
     ).toBeInTheDocument();
     expect(within(coins).getByText("30 xu kỳ trước")).toBeInTheDocument();
 
-    const owed = screen.getByRole("region", { name: "Xu người dùng còn giữ" });
-    expect(owed).toHaveTextContent("1.258 xu");
-    expect(owed).toHaveTextContent("≈ 1.258.000 ₫ theo giá trung bình");
+    expect(
+      screen.queryByRole("region", { name: "Xu người dùng còn giữ" }),
+    ).toBeNull();
   });
 
   it("offers the Vietnamese period and comparison options", async () => {

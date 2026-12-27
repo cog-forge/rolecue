@@ -119,6 +119,19 @@ function LoadingReport() {
   );
 }
 
+function toVietnamStartOfDay(isoDate: string): string {
+  return `${isoDate}T00:00:00+07:00`;
+}
+
+function toVietnamNextDay(isoDate: string): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const next = new Date(Date.UTC(y, m - 1, d + 1));
+  const yy = next.getUTCFullYear();
+  const mm = String(next.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(next.getUTCDate()).padStart(2, "0");
+  return `${yy}-${mm}-${dd}T00:00:00+07:00`;
+}
+
 export function AdminRevenueView() {
   const t = useTranslations("admin.billing.revenue");
   const tCommon = useTranslations("common");
@@ -127,8 +140,10 @@ export function AdminRevenueView() {
   const timeWindowT = useTranslations("admin.billing.timeWindow");
   const [dateRange, setDateRange] = useState<DateRange>(() => thisMonth());
   const [compare, setCompare] = useState<RevenueCompare>("previous_year");
-  const dateFrom = dateRange.from ?? "";
-  const dateTo = dateRange.to ?? dateFrom;
+  const rawFrom = dateRange.from ?? "";
+  const rawTo = dateRange.to ?? rawFrom;
+  const dateFrom = rawFrom ? toVietnamStartOfDay(rawFrom) : "";
+  const dateTo = rawTo ? toVietnamNextDay(rawTo) : "";
   const query = {
     dateFrom,
     dateTo,
@@ -152,7 +167,7 @@ export function AdminRevenueView() {
         datesT,
       )
     : "";
-  const fileSuffix = dateFrom && dateTo ? `-${dateFrom}-to-${dateTo}` : "";
+  const fileSuffix = rawFrom && rawTo ? `-${rawFrom}-to-${rawTo}` : "";
 
   return (
     <div className="space-y-5">

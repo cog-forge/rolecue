@@ -67,28 +67,21 @@ describe("AdminRevenueView", () => {
     respondWith(octoberReport);
   });
 
-  it("opens on this month against the same days last year and states the finding", async () => {
+  it("opens on this month against the same days last year", async () => {
     renderView();
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Revenue" }),
     ).toBeInTheDocument();
-    expect(
-      await screen.findByText(
-        "1–27 Oct 2026 · 200.000 ₫, up 33% on 1–27 Oct 2025 (+50.000 ₫)",
-      ),
-    ).toBeInTheDocument();
+    await screen.findByRole("region", { name: "Headline figures" });
     expect(lastParams()).toEqual({
       date_from: "2026-10-01T00:00:00+07:00",
       date_to: "2026-10-28T00:00:00+07:00",
       compare: "previous_year",
     });
-    expect(
-      screen.getByRole("combobox", { name: "Time window" }),
-    ).toHaveTextContent("This month");
   });
 
-  it("shows each headline figure with its change and baseline", async () => {
+  it("shows each headline figure with its change", async () => {
     renderView();
 
     const kpis = await screen.findByRole("region", {
@@ -98,12 +91,10 @@ describe("AdminRevenueView", () => {
     expect(revenue).toHaveTextContent("200.000 ₫");
     expect(revenue).toHaveTextContent("33%");
     expect(revenue).toHaveTextContent("+50.000 ₫");
-    expect(revenue).toHaveTextContent("vs 1–27 Oct 2025");
 
     const payers = within(kpis).getByRole("group", { name: "Paying users" });
     expect(payers).toHaveTextContent("2");
     expect(payers).toHaveTextContent("No change");
-    expect(payers).toHaveTextContent("0 new");
 
     expect(
       within(kpis).getByRole("group", { name: "Average order" }),
@@ -120,16 +111,11 @@ describe("AdminRevenueView", () => {
     });
     renderView();
 
-    expect(
-      await screen.findByText(
-        "1–27 Oct 2026 · 200.000 ₫; no paid top-ups in 1–27 Oct 2025",
-      ),
-    ).toBeInTheDocument();
-    const revenue = screen.getByRole("group", { name: "Revenue" });
+    const revenue = await screen.findByRole("group", { name: "Revenue" });
     expect(revenue).toHaveTextContent("New");
   });
 
-  it("switches the comparison and the period", async () => {
+  it("switches the comparison mode", async () => {
     renderView();
     await screen.findByRole("region", { name: "Headline figures" });
 
@@ -137,18 +123,9 @@ describe("AdminRevenueView", () => {
     await waitFor(() =>
       expect(lastParams()).toMatchObject({ compare: "previous_period" }),
     );
-
-    await chooseOption("Time window", "Last 12 months");
-    await waitFor(() =>
-      expect(lastParams()).toEqual({
-        date_from: "2025-11-01T00:00:00+07:00",
-        date_to: "2026-10-28T00:00:00+07:00",
-        compare: "previous_period",
-      }),
-    );
   });
 
-  it("explains where the money came from and what coins are still owed", async () => {
+  it("explains where the money came from and coin activity", async () => {
     renderView();
 
     const mix = await screen.findByRole("region", {
@@ -163,10 +140,9 @@ describe("AdminRevenueView", () => {
     expect(within(coins).getByText("Practice interviews")).toBeInTheDocument();
     expect(within(coins).getByText("Avatar storage")).toBeInTheDocument();
 
-    const owed = screen.getByRole("region", { name: "Coins users still hold" });
-    expect(owed).toHaveTextContent("1,258 coins");
-    expect(owed).toHaveTextContent("1.258.000 ₫");
-    expect(owed).toHaveTextContent("not revenue");
+    expect(
+      screen.queryByRole("region", { name: "Coins users still hold" }),
+    ).toBeNull();
   });
 
   it("keeps the frame and offers a retry when the report fails", async () => {

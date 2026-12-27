@@ -654,29 +654,6 @@
         "dailyAiHint": "Hạn mức tạo và phân loại bằng AI mỗi ngày cho tài khoản này. Cho phép: 1–10.000.",
         "dailyAiUnit": "lượt/ngày",
         "dailyAiError": "Nhập số nguyên từ 1 đến 10.000, hoặc để trống.",
-        "presetsTitle": "Gói cấu hình nhanh",
-        "plans": {
-          "starter": {
-            "label": "Starter",
-            "desc": "100 câu hỏi · 10 tin · 100 AI/ngày"
-          },
-          "growth": {
-            "label": "Growth",
-            "desc": "500 câu hỏi · 50 tin · 500 AI/ngày"
-          },
-          "enterprise": {
-            "label": "Enterprise",
-            "desc": "5.000 câu hỏi · 250 tin · 2.500 AI/ngày"
-          },
-          "scholarship": {
-            "label": "Học bổng (Miễn phí)",
-            "desc": "0 xu/luyện tập · 200 AI/ngày"
-          },
-          "vip": {
-            "label": "VIP Pro",
-            "desc": "0 xu/luyện tập · 1.000 AI/ngày"
-          }
-        },
         "flagsTitle": "Cờ tính năng",
         "flagsDescription": "Bật hoặc tắt từng tính năng sản phẩm cho tài khoản này (mặc định bật).",
         "flags": {
@@ -1049,23 +1026,12 @@
         "hint": "Hãy kiểm tra kết nối rồi thử lại."
       },
       "noTopups": "Không có lượt nạp xu nào được thanh toán trong cả hai kỳ.",
-      "finding": {
-        "none": "Không có lượt nạp xu nào được thanh toán trong {range} hoặc {comparisonRange}",
-        "newBaseline": "{revenue}; không có lượt nạp xu nào được thanh toán trong {comparisonRange}",
-        "same": "{revenue}, bằng với {comparisonRange}",
-        "change": "{revenue}, {direction, select, up {tăng} other {giảm}} {percent} so với {comparisonRange} ({absolute})",
-        "revenue": "{range} · {amount}"
-      },
       "kpis": {
         "label": "Chỉ số chính",
         "revenue": "Doanh thu",
-        "revenueNote": "{count} lượt nạp xu đã thanh toán",
         "payingUsers": "Người dùng đã thanh toán",
-        "payingUsersNote": "{newPayers} mới · {returning} quay lại",
         "averageOrder": "Giá trị đơn trung bình",
-        "paymentSuccess": "Tỷ lệ thanh toán thành công",
-        "paymentSuccessNote": "{settled} trên {attempts} lượt thanh toán PayOS đã có kết quả",
-        "versus": "so với {range}"
+        "paymentSuccess": "Tỷ lệ thanh toán thành công"
       },
       "trend": {
         "label": "Doanh thu theo thời gian",

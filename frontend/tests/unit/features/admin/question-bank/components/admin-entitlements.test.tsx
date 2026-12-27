@@ -84,12 +84,11 @@ beforeEach(() => {
 });
 
 describe("AdminEntitlements", () => {
-  it("announces loading while definitions or plans are pending", () => {
+  it("announces loading while definitions are pending", () => {
     mocks.getDefinitions.mockReturnValue(new Promise(() => {}));
-    mocks.getPlans.mockReturnValue(new Promise(() => {}));
     mount();
     expect(
-      screen.getByRole("status", { name: "Loading plans and limits" }),
+      screen.getByRole("status", { name: "Loading limits" }),
     ).toBeInTheDocument();
   });
 
@@ -100,18 +99,17 @@ describe("AdminEntitlements", () => {
     mount();
     expect(
       await screen.findByRole("heading", {
-        name: "Could not load plans and limits",
+        name: "Could not load limits",
       }),
     ).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(
-      await screen.findByRole("table", { name: "Plan matrix" }),
+      await screen.findByRole("heading", { name: "Global limits" }),
     ).toBeVisible();
   });
 
   it("shows an empty state with refresh when no limits are configured", async () => {
     mocks.getDefinitions.mockResolvedValue([]);
-    mocks.getPlans.mockResolvedValue({});
     mount();
     expect(
       await screen.findByText("No entitlement limits configured"),
@@ -126,19 +124,19 @@ describe("AdminEntitlements", () => {
     await waitFor(() => expect(mocks.getDefinitions).toHaveBeenCalledTimes(2));
   });
 
-  it("confirms system default changes before saving and reverts when cancelled", async () => {
+  it("confirms global limit changes before saving and reverts when cancelled", async () => {
     mount();
     const input = await screen.findByRole("spinbutton", {
-      name: "Maximum labels — System default",
+      name: "Maximum labels — Global limit",
     });
     fireEvent.change(input, { target: { value: "35" } });
     fireEvent.blur(input);
 
     const dialog = await screen.findByRole("dialog", {
-      name: "Update system default?",
+      name: "Update global limit?",
     });
     expect(dialog).toHaveTextContent(
-      "Change “Maximum labels” from 20 to 35? Every plan without an explicit value will inherit this default.",
+      "Change “Maximum labels” from 20 to 35? All accounts without an explicit override will use this limit.",
     );
     expect(mocks.setDefault).not.toHaveBeenCalled();
 
@@ -151,7 +149,7 @@ describe("AdminEntitlements", () => {
     fireEvent.blur(input);
     const confirmDialog = await screen.findByRole("dialog");
     fireEvent.click(
-      within(confirmDialog).getByRole("button", { name: "Save default" }),
+      within(confirmDialog).getByRole("button", { name: "Save limit" }),
     );
     await waitFor(() =>
       expect(mocks.setDefault).toHaveBeenCalledWith("qbank.max_labels", 35),
@@ -162,7 +160,7 @@ describe("AdminEntitlements", () => {
   it("locks qbank.max_active_questions in defaults and links to Business Settings", async () => {
     mount();
     const lockedInput = await screen.findByRole("spinbutton", {
-      name: "Maximum active questions — System default",
+      name: "Maximum active questions — Global limit",
     });
     expect(lockedInput).toBeDisabled();
     expect(
@@ -170,55 +168,29 @@ describe("AdminEntitlements", () => {
     ).toHaveAttribute("href", "/admin/business-settings");
   });
 
-  it("saves plan matrix overrides, clears overrides back to default, and rejects out-of-range values", async () => {
+  it("rejects out-of-range global limit values without calling the API", async () => {
     mount();
-    const starterLabels = await screen.findByRole("spinbutton", {
-      name: "Maximum labels — Starter",
+    const labelsInput = await screen.findByRole("spinbutton", {
+      name: "Maximum labels — Global limit",
     });
-    expect(starterLabels).toHaveValue(10);
+    expect(labelsInput).toHaveValue(20);
 
-    // Out-of-range value is rejected without calling the API and reverts.
-    fireEvent.change(starterLabels, { target: { value: "999" } });
-    fireEvent.blur(starterLabels);
-    expect(mocks.setPlan).not.toHaveBeenCalled();
+    fireEvent.change(labelsInput, { target: { value: "999" } });
+    fireEvent.blur(labelsInput);
+    expect(mocks.setDefault).not.toHaveBeenCalled();
     expect(mocks.toastError).toHaveBeenCalledWith(
       "Enter a value between 1 and 200.",
     );
-    expect(starterLabels).toHaveValue(10);
-
-    // Valid edit saves.
-    fireEvent.change(starterLabels, { target: { value: "25" } });
-    fireEvent.blur(starterLabels);
-    await waitFor(() =>
-      expect(mocks.setPlan).toHaveBeenCalledWith(
-        "starter",
-        "qbank.max_labels",
-        25,
-      ),
-    );
-
-    // Clear button resets to inherit default (null).
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "Reset Maximum labels for Starter to system default",
-      }),
-    );
-    await waitFor(() =>
-      expect(mocks.setPlan).toHaveBeenCalledWith(
-        "starter",
-        "qbank.max_labels",
-        null,
-      ),
-    );
+    expect(labelsInput).toHaveValue(20);
   });
 
   it("renders translated headings and labels in Vietnamese", async () => {
     mount("vi");
     expect(
-      await screen.findByRole("table", { name: "Ma trận gói" }),
+      await screen.findByRole("heading", { name: "Giới hạn chung" }),
     ).toBeVisible();
     expect(
-      screen.getByRole("heading", { level: 1, name: "Gói & giới hạn" }),
+      screen.getByRole("heading", { level: 1, name: "Giới hạn" }),
     ).toBeVisible();
     expect(
       screen.getByRole("link", { name: "Sửa trong Cấu hình nghiệp vụ" }),

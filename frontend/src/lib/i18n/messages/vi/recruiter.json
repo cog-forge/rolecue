@@ -905,11 +905,7 @@
       "previous": "{days} ngày trước: {value}"
     },
     "kpi": {
-      "received": "Hồ sơ nhận được",
-      "completed": "Phỏng vấn hoàn thành",
       "score": "Điểm phỏng vấn trung bình (trên 100)",
-      "live": "Tin đang tuyển",
-      "intakeClosed": "{count} tin đã đóng nhận hồ sơ",
       "noScore": "Chưa có phỏng vấn nào có điểm"
     },
     "activity": {
