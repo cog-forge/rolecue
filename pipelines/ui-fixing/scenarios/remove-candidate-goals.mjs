@@ -6,15 +6,15 @@ const profile = {
   id: profileId,
   title: "Senior Go Engineer",
   status: "confirmed",
-  seniority_level: "senior",
-  raw_text: "Build reliable distributed Go services.",
-  has_document: false,
+  seniorityLevel: "senior",
+  rawText: "Build reliable distributed Go services.",
+  hasOriginalDocument: false,
+  refinementNote: "",
   requirements: [
-    { id: id(1, "a"), name: "Go", target: "programming_language", type: "required" },
-    { id: id(2, "a"), name: "PostgreSQL", target: "technology", type: "required" },
+    { name: "Go", target: "Proficient", kind: "skill", category: "programming_language", type: "required", evidenceText: null },
+    { name: "PostgreSQL", target: "Proficient", kind: "skill", category: "database", type: "required", evidenceText: null },
   ],
-  created_at: "2026-12-10T08:00:00Z",
-  updated_at: "2026-12-15T08:00:00Z",
+  createdAt: "2026-12-10T08:00:00Z",
 };
 
 export default {
@@ -27,6 +27,7 @@ export default {
     if (u.pathname === `/role-profiles/${profileId}/insights`) {
       return {
         role_profile_id: profileId,
+        tier: 0,
         goal: {
           role_profile_id: profileId,
           target_date: "2027-01-15",
@@ -38,14 +39,27 @@ export default {
           status: "on_track",
           days_remaining: 19,
           sessions_last_7d: 2,
-          weekly_target: 3,
-          current_avg_score: 76,
+          weekly_sessions_target: 3,
+          required_sessions_per_week: 3,
+          current_readiness_score: 76,
           target_score: 80,
+          score_gap: 4,
+          completed_sessions_count: 5,
         },
+        recommendations: [
+          {
+            code: "set_practice_goal",
+            severity: "info",
+            title: "Keep up your weekly pace",
+            description: "You are 4 points away from your target score of 80.",
+            action_type: "start_practice",
+            focus_item_id: null,
+          },
+        ],
+        topic_gaps: [],
         score_trend: [],
         skill_radar: [],
         time_vs_score: [],
-        suggestions: [],
         depth_and_traps: {
           follow_up_recovery: { total_follow_ups: 0, recovered_count: 0, recovery_rate: 0 },
           zero_point_traps: [],

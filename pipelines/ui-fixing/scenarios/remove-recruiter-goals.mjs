@@ -22,6 +22,7 @@ export default {
         employment_type: "Full-time",
         salary_min: 2000,
         salary_max: 3500,
+        salary_currency: "USD",
         interview_duration: 30,
         target_question_count: 8,
         interview_slot: 5,
