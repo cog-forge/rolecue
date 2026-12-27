@@ -53,18 +53,18 @@
     },
     "progress": {
       "title": "Tiến bộ luyện tập",
-      "windowLabel": "Phạm vi lịch sử luyện tập",
-      "window": "{count} buổi gần nhất",
+      "windowLabel": "Khoảng thời gian",
       "loading": "Đang tải tiến bộ luyện tập…",
       "error": "Không thể tải tiến bộ luyện tập của bạn.",
       "latest": "Điểm hoàn chỉnh gần nhất",
       "sessions": "Buổi luyện tập",
-      "best": "Điểm cao nhất đang xem",
+      "best": "Điểm cao nhất",
       "score": "Điểm",
-      "chartLabel": "Điểm hoàn chỉnh qua các buổi luyện tập gần đây",
+      "chartLabel": "Điểm hoàn chỉnh trong khoảng thời gian này",
       "viewValues": "Xem điểm",
       "emptyTitle": "Chưa có điểm hoàn chỉnh",
-      "startPractice": "Bắt đầu luyện tập"
+      "startPractice": "Bắt đầu luyện tập",
+      "emptyPeriod": "Không có điểm hoàn chỉnh trong khoảng thời gian này"
     },
     "focus": {
       "title": "Kỹ năng cần luyện thêm",

@@ -53,18 +53,18 @@
     },
     "progress": {
       "title": "Practice progress",
-      "windowLabel": "Practice history window",
-      "window": "Last {count} sessions",
+      "windowLabel": "Period",
       "loading": "Loading your practice progress…",
       "error": "We couldn't load your practice progress.",
       "latest": "Latest complete score",
       "sessions": "Practice sessions",
-      "best": "Best score shown",
+      "best": "Best score",
       "score": "Score",
-      "chartLabel": "Complete practice scores over recent sessions",
+      "chartLabel": "Complete practice scores in this period",
       "viewValues": "View scores",
       "emptyTitle": "No complete scores yet",
-      "startPractice": "Start practice"
+      "startPractice": "Start practice",
+      "emptyPeriod": "No complete scores in this period"
     },
     "focus": {
       "title": "What to work on",

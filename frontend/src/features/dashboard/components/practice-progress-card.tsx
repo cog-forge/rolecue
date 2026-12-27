@@ -1,39 +1,39 @@
 "use client";
 
 import { useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
+import { ANY_TIME } from "@/lib/date-range";
+import { useSessionUser } from "@/features/auth/components/session-gate";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ChartNoAxesCombined } from "lucide-react";
 import { routes } from "@/config/routes";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { formatScore } from "@/features/report/utils/scoring";
-import type { PracticeQuery } from "../api/dashboard";
+import {
+  dashboardKeys,
+  listPracticeInterviews,
+  PRACTICE_RANGE_SIZE,
+} from "../api/dashboard";
 import { recentPractice, hasCompleteScore } from "../utils/practice-summary";
 import { subjectTone } from "@/lib/tone";
 import { CardError, CardLoading, DashboardCard } from "./dashboard-card";
 import { PracticeScoreChart } from "./practice-score-chart";
 
-export function PracticeProgressCard({
-  query,
-  className,
-}: {
-  query: PracticeQuery;
-  className?: string;
-}) {
+export function PracticeProgressCard({ className }: { className?: string }) {
   const t = useTranslations("candidate.dashboard.progress");
   const fmt = useFormatters();
-  const [window, setWindow] = useState("10");
-  const recent = recentPractice(query.data?.items ?? []).slice(
-    0,
-    Number(window),
-  );
+  const user = useSessionUser();
+  const [range, setRange] = useState(ANY_TIME);
+  const query = useQuery({
+    queryKey: dashboardKeys.practiceIn(user.id, range),
+    queryFn: ({ signal }) =>
+      listPracticeInterviews(PRACTICE_RANGE_SIZE, signal, range),
+    retry: false,
+    placeholderData: keepPreviousData,
+  });
+  const recent = recentPractice(query.data?.items ?? []);
   const scored = recent.filter(hasCompleteScore);
   const latest = scored[0];
   const best = scored.length
@@ -53,18 +53,11 @@ export function PracticeProgressCard({
       title={t("title")}
       className={className}
       action={
-        <Select value={window} onValueChange={setWindow}>
-          <SelectTrigger
-            aria-label={t("windowLabel")}
-            className="h-11 min-w-36"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="10">{t("window", { count: 10 })}</SelectItem>
-            <SelectItem value="20">{t("window", { count: 20 })}</SelectItem>
-          </SelectContent>
-        </Select>
+        <DateRangePicker
+          label={t("windowLabel")}
+          value={range}
+          onChange={setRange}
+        />
       }
     >
       {query.isPending ? (
@@ -109,7 +102,10 @@ export function PracticeProgressCard({
           </div>
           {scored.length ? (
             <>
-              <PracticeScoreChart key={window} data={data} />
+              <PracticeScoreChart
+                key={`${range.from}-${range.to}`}
+                data={data}
+              />
               <details className="mt-2 border-t text-xs text-muted-foreground">
                 <summary className="flex min-h-9 cursor-pointer items-center rounded-md py-2 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
                   {t("viewValues")}
@@ -136,7 +132,9 @@ export function PracticeProgressCard({
             <EmptyState
               variant="plain"
               icons={[ChartNoAxesCombined]}
-              title={t("emptyTitle")}
+              title={
+                range.from || range.to ? t("emptyPeriod") : t("emptyTitle")
+              }
               description={null}
               action={{
                 label: t("startPractice"),
