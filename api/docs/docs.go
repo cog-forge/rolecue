@@ -20519,6 +20519,10 @@ const docTemplate = `{
                 "feedback": {
                     "type": "string"
                 },
+                "heard": {
+                    "description": "Heard is what speech-to-text heard, only when the Candidate edited the answer before sending it.",
+                    "type": "string"
+                },
                 "kind": {
                     "type": "string",
                     "enum": [
@@ -23979,6 +23983,10 @@ const docTemplate = `{
                 "answer": {
                     "type": "string"
                 },
+                "heard": {
+                    "description": "Heard is what speech-to-text heard, only when the Candidate edited the answer before sending it.",
+                    "type": "string"
+                },
                 "kind": {
                     "enum": [
                         "core",
@@ -24054,16 +24062,16 @@ const docTemplate = `{
         "domain.TurnKind": {
             "type": "string",
             "enum": [
-                "reverse",
                 "core",
                 "follow_up",
-                "greeting"
+                "greeting",
+                "reverse"
             ],
             "x-enum-varnames": [
-                "TurnReverse",
                 "TurnCore",
                 "TurnFollowUp",
-                "TurnGreeting"
+                "TurnGreeting",
+                "TurnReverse"
             ]
         },
         "domain.Type": {

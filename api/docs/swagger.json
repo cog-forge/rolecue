@@ -20512,6 +20512,10 @@
                 "feedback": {
                     "type": "string"
                 },
+                "heard": {
+                    "description": "Heard is what speech-to-text heard, only when the Candidate edited the answer before sending it.",
+                    "type": "string"
+                },
                 "kind": {
                     "type": "string",
                     "enum": [
@@ -23972,6 +23976,10 @@
                 "answer": {
                     "type": "string"
                 },
+                "heard": {
+                    "description": "Heard is what speech-to-text heard, only when the Candidate edited the answer before sending it.",
+                    "type": "string"
+                },
                 "kind": {
                     "enum": [
                         "core",
@@ -24047,16 +24055,16 @@
         "domain.TurnKind": {
             "type": "string",
             "enum": [
-                "reverse",
                 "core",
                 "follow_up",
-                "greeting"
+                "greeting",
+                "reverse"
             ],
             "x-enum-varnames": [
-                "TurnReverse",
                 "TurnCore",
                 "TurnFollowUp",
-                "TurnGreeting"
+                "TurnGreeting",
+                "TurnReverse"
             ]
         },
         "domain.Type": {
