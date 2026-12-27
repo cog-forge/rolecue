@@ -21,7 +21,8 @@ to it (defense feedback 2026-12-08). Only the confirmed text is stored and score
   (`INTERVIEW_ANSWER_RETAKE_LIMIT`, 0 to 5; 0 means review and confirm only). A recording that fails (no
   speech, transcription error, too long) keeps the draft and does not count.
 - The whole answer stays within 3 minutes of speech and 8000 characters, appended parts included.
-- The transcript cannot be edited. Typing stays a separate way to answer, as today: a typed answer is stored
+- The Candidate can correct the transcript before confirming it (changed on 2026-12-27, see
+  `SPEC-interview-room-refresh.md`; until then it could not be edited). Typing stays a separate way to answer, as today: a typed answer is stored
   at once and drops the draft.
 - Repeat and Stop keep working during review.
 - No extra coin, slot or question count.
