@@ -221,23 +221,27 @@ func TestEntitlementsResolutionAndCustomFieldGate(t *testing.T) {
 	if n, _, _ := svc.Ents.Int(ctx, owner, qbank2.KeyMaxCustomFields); n < 1 {
 		t.Fatalf("custom fields should be usable by default, limit %d", n)
 	}
-	// The growth plan grants more.
+	// Plans are removed: even if user_configs has a legacy plan_tier, everyone resolves to the unified system default.
 	if _, err := pool.Exec(ctx, `INSERT INTO public.user_configs (user_id, plan_tier) VALUES ($1,'growth') ON CONFLICT (user_id) DO UPDATE SET plan_tier='growth'`, owner); err != nil {
 		t.Fatal(err)
 	}
 	svc.Ents.Invalidate(owner)
 	def, err := svc.CreateFieldDefinition(ctx, owner, "recruiter", qbank2.FieldDefInput{Key: "client", Name: "Client", Type: "select", Options: []qbank2.FieldOption{{Label: "Acme"}, {Label: "Globex"}}})
 	if err != nil {
-		t.Fatalf("create field on growth: %v", err)
+		t.Fatalf("create field: %v", err)
+	}
+	defaultMaxActive, defaultSource, err := svc.Ents.Int(ctx, owner, qbank2.KeyMaxActive)
+	if err != nil || defaultSource != qbank2.SourceSystem {
+		t.Fatalf("want system default, got %d %s (err=%v)", defaultMaxActive, defaultSource, err)
 	}
 	eff, _ := svc.MyEntitlements(ctx, owner, "recruiter")
 	for _, e := range eff {
-		if e.Key == qbank2.KeyMaxActive && (e.Source != qbank2.SourcePlan || fmt.Sprint(e.Value) != "1000") {
-			t.Fatalf("want plan 1000, got %+v", e)
+		if e.Key == qbank2.KeyMaxActive && (e.Source != qbank2.SourceSystem || fmt.Sprint(e.Value) != fmt.Sprint(defaultMaxActive)) {
+			t.Fatalf("want system default %d, got %+v", defaultMaxActive, e)
 		}
 	}
 
-	// Override with expiry wins and is reported as such; clearing falls back to the plan.
+	// Override with expiry wins and is reported as such; clearing falls back to the unified system default.
 	exp := time.Now().Add(time.Hour)
 	if err := svc.AdminSetOverride(ctx, admin, "admin", owner, qbank2.KeyMaxActive, float64(7), "campaign", &exp); err != nil {
 		t.Fatal(err)
@@ -256,8 +260,11 @@ func TestEntitlementsResolutionAndCustomFieldGate(t *testing.T) {
 	if err := svc.AdminSetOverride(ctx, admin, "admin", owner, qbank2.KeyMaxActive, nil, "removed", nil); err != nil {
 		t.Fatal(err)
 	}
-	if n, source, _ = svc.Ents.Int(ctx, owner, qbank2.KeyMaxActive); n != 1000 || source != qbank2.SourcePlan {
-		t.Fatalf("after clearing: %d %s", n, source)
+	if n, source, _ = svc.Ents.Int(ctx, owner, qbank2.KeyMaxActive); n != defaultMaxActive || source != qbank2.SourceSystem {
+		t.Fatalf("after clearing: %d %s (want %d %s)", n, source, defaultMaxActive, qbank2.SourceSystem)
+	}
+	if err := pool.QueryRow(ctx, `SELECT public.resolve_entitlement_int($1,'qbank.max_active_questions',100)`, owner).Scan(&sqlLimit); err != nil || int64(sqlLimit) != defaultMaxActive {
+		t.Fatalf("SQL resolver after clearing must agree with Go: %d vs %d (err=%v)", sqlLimit, defaultMaxActive, err)
 	}
 	if err := svc.AdminSetOverride(ctx, owner, "recruiter", owner, qbank2.KeyMaxActive, float64(5), "self", nil); !apperror.IsCode(err, apperror.CodeForbidden) {
 		t.Fatalf("recruiters cannot set overrides, got %v", err)
