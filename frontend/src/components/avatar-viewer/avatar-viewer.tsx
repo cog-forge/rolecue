@@ -24,7 +24,7 @@ import { canRenderEnvironments, isWebGLAvailable } from "./webgl";
 import type { RoomPack } from "./rooms/packs";
 
 export type ExecutiveScene = {
-  pack?: RoomPack;
+  pack: RoomPack;
   entering: boolean;
   farewell?: boolean;
   onSeated?: () => void;

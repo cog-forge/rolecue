@@ -1,3 +1,4 @@
+import { defaultRoom } from "@/features/interview/components/room-backgrounds";
 import { useEffect } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, screen } from "@testing-library/react";
@@ -265,7 +266,11 @@ it("keeps preview reset by default but delegates interview view controls to the 
 });
 
 describe("AvatarViewer environments", () => {
-  const executive = { entering: false, finish: vi.fn() };
+  const executive = {
+    pack: defaultRoom.pack,
+    entering: false,
+    finish: vi.fn(),
+  };
   const view = (
     scene: typeof executive | undefined,
     onStatus: (status: EnvironmentStatus) => void,
