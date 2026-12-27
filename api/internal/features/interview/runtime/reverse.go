@@ -122,7 +122,11 @@ func (c *conn) reverseDraft(ctx context.Context, id string, spoken recording) bo
 	if c.draft != nil {
 		draft.Take = c.draft.Take + 1
 		if spoken.appends {
-			draft.Transcript = strings.TrimSpace(c.draft.Transcript + " " + draft.Transcript)
+			before := c.draft.Transcript
+			if text := strings.TrimSpace(spoken.baseText); text != "" {
+				before = text
+			}
+			draft.Transcript = strings.TrimSpace(before + " " + draft.Transcript)
 			draft.Audio += c.draft.Audio
 		}
 	}
