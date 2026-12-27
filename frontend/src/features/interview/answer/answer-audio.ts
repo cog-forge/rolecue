@@ -48,6 +48,7 @@ export function answerAudioMessages(
   take: {
     mode: AnswerMode;
     base_take: number;
+    base_text?: string;
     client_thinking_ms?: number;
     was_held?: boolean;
   },
