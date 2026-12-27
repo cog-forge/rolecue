@@ -630,6 +630,7 @@ func (q *Queries) ModelKeyInUse(ctx context.Context, modelPath string) (bool, er
 const tombstoneConversationTurns = `-- name: TombstoneConversationTurns :exec
 UPDATE public.conversation_turns SET question = $1::text,
     answer = CASE WHEN answer IS NULL THEN NULL ELSE $1::text END,
+    heard = CASE WHEN heard IS NULL THEN NULL ELSE $1::text END,
     feedback = CASE WHEN feedback IS NULL THEN NULL ELSE $1::text END
 WHERE interview_id = ANY($2::uuid[])
 `

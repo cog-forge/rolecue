@@ -90,6 +90,7 @@ WHERE jp.id = used.job_posting_id AND jp.recruiter_id <> @id;
 -- name: TombstoneConversationTurns :exec
 UPDATE public.conversation_turns SET question = @tombstone::text,
     answer = CASE WHEN answer IS NULL THEN NULL ELSE @tombstone::text END,
+    heard = CASE WHEN heard IS NULL THEN NULL ELSE @tombstone::text END,
     feedback = CASE WHEN feedback IS NULL THEN NULL ELSE @tombstone::text END
 WHERE interview_id = ANY(@interview_ids::uuid[]);
 
