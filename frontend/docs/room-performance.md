@@ -21,7 +21,7 @@ control show the stationary candidate view without an avatar.
 
 ## Interpretation
 
-- 1280 × 720, initial DPR 1, antialiasing, 1536² shadow map. Compare final
+- 1280 × 720, initial DPR 1, antialiasing, 1024² shadow map around the interviewer only. Compare final
   DPR per phase. Three consecutive two-second windows under 50 FPS reduce
   DPR to 0.8 for the scene, cutting the drawing buffer from 921,600 to
   589,824 pixels. This does not reduce shadow resolution or draw calls.
@@ -29,7 +29,7 @@ control show the stationary candidate view without an avatar.
   including the benchmark bundle, local VRM and room assets. It excludes
   authentication, remote transfer and the rest of Next.js. Bundle bytes
   refer to the minified harness including dependencies.
-- Intro follows the live director until completion (about 16 seconds).
+- Intro follows the live director until completion (8.4 seconds).
   Conversation runs 30 seconds with simulated vowel weights. No real audio
   recognition, speech synthesis or network latency is measured.
 - FPS is frames divided by elapsed sampling time. Frame intervals in ms
@@ -43,6 +43,12 @@ control show the stationary candidate view without an avatar.
   `bun run test tests/unit/components/avatar-viewer tests/unit/scripts/room.test.ts`.
   Compare the same VRM in Playground at standard quality and repeat after
   integrating the farewell scene. The runner does not exercise farewell.
+
+## Since the baked light (2026-12-27)
+
+The room has one light map instead of 11 live lights. With an Avaturn interviewer a frame takes 53 draw
+calls and about 144,000 triangles, against 108 and 238,920 before. Counted with SwiftShader; frame rates
+on a real GPU have not been measured yet. The measurements below describe the old room.
 
 ## ThinkPad measurements (2026-12-18)
 
