@@ -74,18 +74,22 @@ def material(
         return tex.outputs[0]
 
     if wood:
-        mix = nodes.new("ShaderNodeMixRGB")
-        mix.blend_type = "MULTIPLY"
-        mix.inputs[0].default_value = 1
-        mix.inputs[2].default_value = rgba
-        mix.location = (-500, 200)
-        link(texture("diff.jpg", -900, 300), mix.inputs[1])
-        link(mix.outputs[0], shader["Base Color"])
+        # The exporter turns exactly this node into a texture and a factor. Others lose the tint.
+        mix = nodes.new("ShaderNodeMix")
+        mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+        mix.inputs["Factor"].default_value = 1
+        colours = [socket for socket in mix.inputs if socket.type == "RGBA"]
+        link(texture("white_oak_diff.jpg", -900, 300), colours[0])
+        colours[1].default_value = rgba
+        link(
+            next(socket for socket in mix.outputs if socket.type == "RGBA"),
+            shader["Base Color"],
+        )
     if wood or leather:
-        normal_file = "nor_gl.jpg" if wood else "leather.jpg"
+        normal_file = "white_oak_nor_gl.jpg" if wood else "leather.jpg"
         n = nodes.new("ShaderNodeNormalMap")
         n.location = (-500, -200)
-        n.inputs["Strength"].default_value = 0.36 if wood else 0.62
+        n.inputs["Strength"].default_value = 0.3 if wood else 0.62
         link(texture(normal_file, -900, -200), n.inputs["Color"])
         bpy.data.images[normal_file].colorspace_settings.name = "Non-Color"
         link(n.outputs[0], shader["Normal"])
@@ -105,6 +109,11 @@ def material(
 
 groups = {}
 parent = None
+# How much of the light map the next shapes get, compared with their size. Give much to what the
+# Candidate looks at from the chair, little to what is only passed by.
+weight = 1.0
+WEIGHT = "light_weight"
+APART = "apart"
 
 
 def empty(name, p, owner=None):
@@ -116,14 +125,16 @@ def empty(name, p, owner=None):
     return ob
 
 
-# The seated markers stay fixed while Chair slides. Lever and Handle are local.
+# Close enough to the desk that both hands rest on it.
+SEAT = -0.1
+# Lever and Handle are local.
 ANCHOR_DEFAULTS = {
     "Spawn": (0, 0, 0),
-    "Seat": (-0.342, 0.473, 4.483),
-    "ArmLeft": (-0.162, 0.701, 4.198),
-    "ArmRight": (-0.162, 0.701, 4.768),
-    "Candidate": (1.71, 1.294, 4.483),
-    "Focus": (-0.33, 0.941, 4.483),
+    "Seat": (SEAT, 0.473, 4.483),
+    "ArmLeft": (SEAT + 0.18, 0.701, 4.198),
+    "ArmRight": (SEAT + 0.18, 0.701, 4.768),
+    "Candidate": (1.79, 1.294, 4.483),
+    "Focus": (SEAT + 0.012, 0.965, 4.483),
     "Door": (-0.49, 0, 0.81),
     "Lever": (0.82, 0.945, 0),
     "Handle": (-0.065, 0.025, -0.065),
@@ -138,7 +149,7 @@ def anchor(name, owner=None):
 
 
 def mesh(mat, verts, faces, bevel=0, smooth=False):
-    v, f = groups.setdefault((parent, mat, bevel, smooth), ([], []))
+    v, f = groups.setdefault((parent, mat, bevel, smooth, weight), ([], []))
     start = len(v)
     v.extend(xyz(p) for p in verts)
     f.extend(tuple(start + i for i in face) for face in faces)
@@ -188,16 +199,99 @@ def tube(mat, a, b, r, r2=None, n=16):
     mesh(mat, verts, faces, 0, True)
 
 
+def pipe(mat, points, r, n=12, closed=False):
+    """A bent tube in one piece, so that light runs along it without seams."""
+    points = [Vector(p) for p in points]
+    count = len(points)
+    verts, faces = [], []
+    u = None
+    for i, p in enumerate(points):
+        before = points[(i - 1) % count] if closed or i else p
+        after = points[(i + 1) % count] if closed or i + 1 < count else p
+        axis = (after - before).normalized()
+        # Carry the frame along, so that the skin does not twist.
+        u = axis.orthogonal() if u is None else u - axis * u.dot(axis)
+        u.normalize()
+        v = axis.cross(u)
+        for j in range(n):
+            a = j * tau / n
+            verts.append(p + r * (u * cos(a) + v * sin(a)))
+            if i:
+                k = (i - 1) * n
+                faces.append((k + j, k + (j + 1) % n, k + n + (j + 1) % n, k + n + j))
+    if closed:
+        k = (count - 1) * n
+        faces += [(k + j, k + (j + 1) % n, (j + 1) % n, j) for j in range(n)]
+    else:
+        end = (count - 1) * n
+        faces += [tuple(reversed(range(n))), tuple(range(end, end + n))]
+    mesh(mat, verts, faces, 0, True)
+
+
 def column(mat, x, y, z, r, h, r2=None, n=32):
     tube(mat, (x, y, z), (x, y + h, z), r, r2, n)
 
 
-def finish_geometry(uv_scales, backdrop=None, world_pivots=()):
+def picture(mat, corner, across, up):
+    """A flat picture that shows its whole image once. The corner is its lower left one."""
+    a, w, h = xyz(corner), xyz(across), xyz(up)
+    data = bpy.data.meshes.new(mat.name)
+    data.from_pydata([a, a + w, a + w + h, a + h], [], [(0, 1, 2, 3)])
+    uv = data.uv_layers.new()
+    for loop, point in zip(uv.data, ((0, 0), (1, 0), (1, 1), (0, 1))):
+        loop.uv = point
+    data.materials.append(mat)
+    ob = bpy.data.objects.new(mat.name, data)
+    ob[WEIGHT] = weight
+    scene.collection.objects.link(ob)
+    return ob
+
+
+def panorama(mat, centre, radius, first, last, horizon, columns=48):
+    """What is outside, bent around the room so that no window shows its end.
+
+    The angles are degrees from +X towards +Z, seen from the middle of the room, and `horizon` is
+    the height in the image that lies at the eyes, from 0 at its bottom.
+    """
+    image = next(n.image for n in mat.node_tree.nodes if n.type == "TEX_IMAGE")
+    a, b = math.radians(first), math.radians(last)
+    height = radius * abs(b - a) * image.size[1] / image.size[0]
+    low = 1.35 - height * horizon
+    verts, faces = [], []
+    for i in range(columns + 1):
+        t = a + (b - a) * i / columns
+        x, z = centre[0] + radius * cos(t), centre[1] + radius * sin(t)
+        verts += [xyz((x, low, z)), xyz((x, low + height, z))]
+        if i:
+            faces.append((2 * i - 2, 2 * i, 2 * i + 1, 2 * i - 1))
+    data = bpy.data.meshes.new(mat.name)
+    data.from_pydata(verts, [], faces)
+    uv = data.uv_layers.new()
+    for idx, loop in enumerate(data.loops):
+        i = loop.vertex_index
+        uv.data[idx].uv = (i // 2 / columns, i % 2)
+    data.materials.append(mat)
+    ob = bpy.data.objects.new(mat.name, data)
+    ob[APART] = True
+    # The sun is behind it, and the lamp of the window stands for its light.
+    ob.visible_shadow = ob.visible_diffuse = False
+    scene.collection.objects.link(ob)
+
+
+def finish_geometry(uv_scales, world_pivots=()):
     # Batch geometry by material and movable owner. Bake small edge radii and
     # project UVs in world units so boards share a consistent grain scale.
-    for (owner, mat, bevel, smooth), (verts, faces) in groups.items():
+    for (owner, mat, bevel, smooth, share), (verts, faces) in groups.items():
         data = bpy.data.meshes.new(mat.name)
         data.from_pydata(verts, [], faces)
+        if smooth and not bevel:
+            # A curved surface is written face by face. Joined, it gets one piece of the light map
+            # instead of a patchwork with a seam around each face.
+            bm = bmesh.new()
+            bm.from_mesh(data)
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+            bm.to_mesh(data)
+            bm.free()
         if bevel:
             bm = bmesh.new()
             bm.from_mesh(data)
@@ -216,12 +310,7 @@ def finish_geometry(uv_scales, backdrop=None, world_pivots=()):
             for poly in data.polygons:
                 for idx in poly.loop_indices:
                     a, b, c = data.vertices[data.loops[idx].vertex_index].co
-                    if mat == backdrop:
-                        coord = (
-                            0.5 - (a + 6 - b - 11.5) * 0.7071 / 32,
-                            0.5 + (c - 0.84) / 12.8,
-                        )
-                    elif abs(poly.normal.z) > 0.6:
+                    if abs(poly.normal.z) > 0.6:
                         coord = (a * 0.62, b * 0.62)
                     else:
                         coord = ((a + b) * 0.46, c * 0.46)
@@ -231,6 +320,7 @@ def finish_geometry(uv_scales, backdrop=None, world_pivots=()):
             for poly in data.polygons:
                 poly.use_smooth = len(poly.vertices) == 4
         ob = bpy.data.objects.new(mat.name, data)
+        ob[WEIGHT] = share
         scene.collection.objects.link(ob)
         ob.parent = owner
         if owner in world_pivots:
@@ -242,130 +332,83 @@ def finish_geometry(uv_scales, backdrop=None, world_pivots=()):
             ob.modifiers.new("Face normals", "WEIGHTED_NORMAL")
 
 
-def bake_contacts(exclude, uv_scales):
-    # Precompute soft ambient contact on the high-visibility horizontal planes.
-    # A second UV set is not needed. Rasterize occlusion into vertex colour.
-    verts, faces = [], []
-    for obj in scene.objects:
-        if obj.type != "MESH" or obj.parent or obj.data.materials[0] in exclude:
-            continue
-        start = len(verts)
-        verts.extend(v.co.copy() for v in obj.data.vertices)
-        faces.extend(
-            tuple(start + i for i in face.vertices) for face in obj.data.polygons
-        )
-    tree = BVHTree.FromPolygons(verts, faces)
-    directions = []
-    for i in range(32):
-        u = (i + 0.5) / 32
-        directions.append(
-            Vector(
-                (
-                    math.sqrt(u) * cos(i * 2.4),
-                    math.sqrt(u) * sin(i * 2.4),
-                    math.sqrt(1 - u),
-                )
-            )
-        )
-
-    def contact_surface(mat, x, y, z, width, depth, nx, nz, radius):
-        verts = []
-        faces = []
-        values = []
-        for row in range(nz + 1):
-            for col in range(nx + 1):
-                p = xyz((x + width * (col / nx - 0.5), y, z - depth * (row / nz - 0.5)))
-                verts.append(p)
-                hits = [tree.ray_cast(p, d, radius)[3] for d in directions]
-                shade = max(
-                    0.13,
-                    1
-                    - 1.55
-                    * sum(1 - dist / radius for dist in hits if dist is not None)
-                    / len(hits),
-                )
-                values.append((shade, shade, shade, 1))
-                i = len(verts) - 1
-                if col and row:
-                    faces.append((i - nx - 2, i - nx - 1, i, i - 1))
-        data = bpy.data.meshes.new("Contact")
-        data.from_pydata(verts, [], faces)
-        colors = data.color_attributes.new("Contact", "BYTE_COLOR", "POINT")
-        for i, color in enumerate(values):
-            colors.data[i].color = color
-        uv = data.uv_layers.new()
-        for idx, loop in enumerate(data.loops):
-            a, b, _ = verts[loop.vertex_index]
-            factor = 0.62 * uv_scales.get(mat, 1)
-            uv.data[idx].uv = (a * factor, b * factor)
-        data.materials.append(mat)
-        ob = bpy.data.objects.new("Contact " + mat.name, data)
+def somebody():
+    """The interviewer, for the light only: the chair and the desk are darker where a body is."""
+    x, z = SEAT, ANCHOR_DEFAULTS["Seat"][2]
+    for (dx, y, dz), size in (
+        ((0.04, 1.27, 0), (0.22, 0.26, 0.18)),
+        ((-0.02, 0.84, 0), (0.24, 0.7, 0.38)),
+        ((0.09, 0.9, -0.25), (0.24, 0.34, 0.11)),
+        ((0.09, 0.9, 0.25), (0.24, 0.34, 0.11)),
+        ((0.42, 0.81, -0.13), (0.12, 0.07, 0.26)),
+        ((0.42, 0.81, 0.13), (0.12, 0.07, 0.26)),
+        ((0.26, 0.54, -0.1), (0.55, 0.15, 0.17)),
+        ((0.26, 0.54, 0.1), (0.55, 0.15, 0.17)),
+    ):
+        shape = bmesh.new()
+        bmesh.ops.create_uvsphere(shape, u_segments=16, v_segments=10, radius=0.5)
+        bmesh.ops.scale(shape, vec=(size[0], size[2], size[1]), verts=shape.verts)
+        data = bpy.data.meshes.new("Stand-in")
+        shape.to_mesh(data)
+        shape.free()
+        ob = bpy.data.objects.new("Stand-in", data)
         scene.collection.objects.link(ob)
-
-    return contact_surface
-
-
-def export(output):
-    # Bevel widths require separate construction batches, not separate draws.
-    # Freeze weighted normals before joining. Keep contact layers (COLOR_0)
-    # separate, and never weld across a hinge, moving chair or plant pivot.
-    batches = {}
-    for obj in list(scene.objects):
-        if obj.type != "MESH":
-            continue
-        if obj.modifiers:
-            with bpy.context.temp_override(object=obj, active_object=obj):
-                bpy.ops.object.modifier_apply(modifier="Face normals")
-        key = (obj.parent, obj.data.materials[0], bool(obj.data.color_attributes))
-        batches.setdefault(key, []).append(obj)
-
-    for objects in batches.values():
-        if len(objects) < 2:
-            continue
-        active = next(
-            (obj for obj in objects if obj.data.has_custom_normals), objects[0]
-        )
-        with bpy.context.temp_override(
-            active_object=active, selected_editable_objects=objects
-        ):
-            bpy.ops.object.join()
-
-    bpy.ops.file.pack_all()
-    bpy.ops.export_scene.gltf(
-        filepath=str(output / "room.glb"),
-        export_apply=True,
-        export_vertex_color="ACTIVE",
-        export_animations=False,
-        export_image_format="JPEG",
-        export_jpeg_quality=89,
-    )
+        ob.location = xyz((x + dx, y, z + dz))
 
 
-# Preview lighting is local to Blender. Browser lighting is defined separately.
-def lamp(name, p, target, energy, size, color):
+def cushion(mat, centre, size, *, curve=0.0, tilt=0.0, around=(0, 0)):
+    """Upholstery: a full, soft box. `curve` bends its sides forwards, `tilt` leans it back around a
+    point of the XY plane."""
+    shape = bmesh.new()
+    bmesh.ops.create_cube(shape, size=1)
+    bmesh.ops.subdivide_edges(shape, edges=list(shape.edges), cuts=9, use_grid_fill=True)
+    w, h, d = size
+    verts = []
+    for vertex in shape.verts:
+        p = vertex.co * 2
+        # A superellipse: flat in the middle, round at the edge.
+        length = (abs(p.x) ** 5 + abs(p.y) ** 5 + abs(p.z) ** 5) ** 0.2
+        p *= max(map(abs, p)) / length
+        puff = 1 + 0.12 * (1 - p.y**2) * (1 - p.z**2)
+        x = centre[0] + p.x * w / 2 * puff + curve * p.y**2
+        y = centre[1] + p.z * h / 2
+        dx, dy = x - around[0], y - around[1]
+        x = around[0] + dx * cos(tilt) - dy * sin(tilt)
+        y = around[1] + dx * sin(tilt) + dy * cos(tilt)
+        verts.append((x, y, centre[2] - p.y * d / 2))
+    shape.faces.ensure_lookup_table()
+    mesh(mat, verts, [tuple(v.index for v in f.verts) for f in shape.faces], smooth=True)
+    shape.free()
+
+
+# Light. All of it goes into the light map and the reflections. None of it is sent to the browser.
+
+
+def lamp(name, p, target, size, watts, tint):
     data = bpy.data.lights.new(name, "AREA")
+    data.shape, data.size, data.size_y = "RECTANGLE", *size
+    data.energy = watts
+    data.color = [(int(tint[i : i + 2], 16) / 255) ** 2.2 for i in (0, 2, 4)]
     ob = bpy.data.objects.new(name, data)
     scene.collection.objects.link(ob)
     ob.location = xyz(p)
     ob.rotation_euler = (xyz(target) - ob.location).to_track_quat("-Z", "Y").to_euler()
-    data.energy = energy
-    data.size = size
-    data.color = color
+    ob.visible_camera = False
 
 
-def save_preview(path):
-    cam = bpy.data.cameras.new("Candidate camera")
-    scene.camera = bpy.data.objects.new("Candidate camera", cam)
-    scene.collection.objects.link(scene.camera)
-    scene.camera.location = bpy.data.objects["Candidate"].location
-    scene.camera.rotation_euler = (
-        (bpy.data.objects["Focus"].location - scene.camera.location)
-        .to_track_quat("-Z", "Y")
-        .to_euler()
-    )
-    cam.lens = 31
-    scene.render.engine = "CYCLES"
-    scene.cycles.samples = 24
-    scene.render.resolution_x = 1440
-    scene.render.resolution_y = 810
-    bpy.ops.wm.save_as_mainfile(filepath=str(path), compress=True)
+def sun(direction, strength, tint, softness=1.2):
+    data = bpy.data.lights.new("Sun", "SUN")
+    data.energy, data.angle = strength, math.radians(softness)
+    data.color = [(int(tint[i : i + 2], 16) / 255) ** 2.2 for i in (0, 2, 4)]
+    ob = bpy.data.objects.new("Sun", data)
+    scene.collection.objects.link(ob)
+    ob.rotation_euler = xyz(direction).to_track_quat("-Z", "Y").to_euler()
+
+
+def sky(tint, strength):
+    world = bpy.data.worlds.new("Sky")
+    scene.world = world
+    world.use_nodes = True
+    node = next(n for n in world.node_tree.nodes if n.type == "BACKGROUND")
+    node.inputs[0].default_value = [(int(tint[i : i + 2], 16) / 255) ** 2.2 for i in (0, 2, 4)] + [1]
+    node.inputs[1].default_value = strength
