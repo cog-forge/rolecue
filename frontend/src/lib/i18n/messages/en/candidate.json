@@ -884,7 +884,11 @@
       "empty": "Empty slot",
       "slotOf": "Slot {slot} of {capacity}",
       "addMore": "Add more slots",
-      "price": "{price} per slot"
+      "price": "{price} per slot",
+      "sell": "Sell this avatar",
+      "sellLabel": "Sell {name}",
+      "listed": "On the Marketplace: {status}",
+      "bought": "Bought, so it can't be sold again"
     },
     "preview": {
       "license": "Uploaded model",
@@ -1115,8 +1119,7 @@
         "confirmed": "Your Role Profile is confirmed."
       },
       "description": {
-        "analysis": "Your job description is saved. Find its technical requirements to continue.",
-        "confirmed": "The requirements, seniority and note you confirmed. Practise against them, or follow your learning roadmap."
+        "analysis": "Your job description is saved. Find its technical requirements to continue."
       },
       "refreshFailed": "Unable to refresh. Your current review is still here; try refreshing again.",
       "analyzing": "Analyzing technical requirements. You can refresh to check the saved status.",
@@ -1533,7 +1536,8 @@
       "label": "Filter applications",
       "status": "Status",
       "showAll": "Show all applications",
-      "count": "{count, plural, one {# application} other {# applications}}"
+      "count": "{count, plural, one {# application} other {# applications}}",
+      "all": "All"
     }
   },
   "avatarUpload": {

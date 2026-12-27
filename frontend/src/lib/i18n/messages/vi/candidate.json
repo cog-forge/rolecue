@@ -884,7 +884,11 @@
       "empty": "Ô trống",
       "slotOf": "Ô {slot}/{capacity}",
       "addMore": "Thêm ô avatar",
-      "price": "{price} mỗi ô"
+      "price": "{price} mỗi ô",
+      "sell": "Bán avatar này",
+      "sellLabel": "Bán {name}",
+      "listed": "Trên chợ: {status}",
+      "bought": "Đã mua nên không thể bán lại"
     },
     "preview": {
       "license": "Mô hình tải lên",
@@ -1115,8 +1119,7 @@
         "confirmed": "Hồ sơ vị trí của bạn đã được xác nhận."
       },
       "description": {
-        "analysis": "Mô tả công việc đã được lưu. Hãy tìm các yêu cầu kỹ thuật để tiếp tục.",
-        "confirmed": "Các yêu cầu, cấp bậc và ghi chú bạn đã xác nhận. Luyện tập theo hồ sơ này hoặc theo lộ trình luyện tập của bạn."
+        "analysis": "Mô tả công việc đã được lưu. Hãy tìm các yêu cầu kỹ thuật để tiếp tục."
       },
       "refreshFailed": "Không thể làm mới. Bản xem lại hiện tại của bạn vẫn còn đây; hãy thử làm mới lại.",
       "analyzing": "Đang phân tích các yêu cầu kỹ thuật. Bạn có thể làm mới để kiểm tra trạng thái đã lưu.",
@@ -1533,7 +1536,8 @@
       "label": "Lọc đơn ứng tuyển",
       "status": "Trạng thái",
       "showAll": "Hiện tất cả đơn",
-      "count": "{count} đơn ứng tuyển"
+      "count": "{count} đơn ứng tuyển",
+      "all": "Tất cả"
     }
   },
   "avatarUpload": {
