@@ -162,19 +162,8 @@ func (s *Service) UpdateConfig(ctx context.Context, actorAdminID, targetUserID u
 	if req.DailyAIActionsLimit != nil && (*req.DailyAIActionsLimit < bizsettings.DailyAIActionsLimitBound.Min || *req.DailyAIActionsLimit > bizsettings.DailyAIActionsLimitBound.Max) {
 		return domain.Account{}, apperror.New(apperror.CodeValidation, "daily_ai_actions_limit must be between 1 and 10,000 (or null for default)")
 	}
-	if req.PlanTier != nil {
-		tier := strings.TrimSpace(*req.PlanTier)
-		if tier == "" {
-			req.PlanTier = nil
-		} else {
-			switch tier {
-			case "starter", "growth", "enterprise", "scholarship", "vip":
-				req.PlanTier = &tier
-			default:
-				return domain.Account{}, apperror.New(apperror.CodeValidation, "invalid plan_tier")
-			}
-		}
-	}
+	// Plans are removed; all accounts share unified global limits.
+	req.PlanTier = nil
 	req.Reason = strings.TrimSpace(textsafe.Clean(req.Reason))
 	if req.Reason == "" {
 		req.Reason = "Admin per-user configuration override"

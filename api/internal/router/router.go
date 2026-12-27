@@ -305,11 +305,6 @@ func (r *Router) Setup() *gin.Engine {
 		profilesJD.GET("/:id/roadmap/items/:item_id/history", r.roadmapHandler.History)
 	}
 	if r.analyticsHandler != nil {
-		profilesJD.GET("/:id/goal", middleware.RequireRole("candidate"), r.analyticsHandler.GetCandidateGoal)
-		profilesJD.PUT("/:id/goal", middleware.RequireRole("candidate"), r.analyticsHandler.PutCandidateGoal)
-		profilesJD.DELETE("/:id/goal", middleware.RequireRole("candidate"), r.analyticsHandler.DeleteCandidateGoal)
-		profilesJD.GET("/:id/insights", middleware.RequireRole("candidate"), r.analyticsHandler.CandidateRoleInsights)
-
 		candidateAnalytics := router.Group("/candidate", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), middleware.RequireRole("candidate"))
 		candidateAnalytics.GET("/overview/insights", r.analyticsHandler.CandidateOverviewInsights)
 
@@ -404,10 +399,6 @@ func (r *Router) Setup() *gin.Engine {
 	jobPostings.GET("/:id/applications/:applicationId/recording", r.interviewHandlers.Recording.Recording)
 	jobPostings.GET("/:id/applications/:applicationId/transcript", r.interviewHandlers.Recording.Transcript)
 	if r.analyticsHandler != nil {
-		jobPostings.GET("/:id/goal", middleware.RequireRole("recruiter"), r.analyticsHandler.GetRecruiterGoal)
-		jobPostings.PUT("/:id/goal", middleware.RequireRole("recruiter"), r.analyticsHandler.PutRecruiterGoal)
-		jobPostings.DELETE("/:id/goal", middleware.RequireRole("recruiter"), r.analyticsHandler.DeleteRecruiterGoal)
-		jobPostings.GET("/:id/intelligence", middleware.RequireRole("recruiter"), r.analyticsHandler.JobPostingIntelligence)
 		jobPostings.GET("/:id/preflight", middleware.RequireRole("recruiter"), r.analyticsHandler.JobPostingPreFlight)
 		jobPostings.GET("/:id/applications/:applicationId/video-timeline", middleware.RequireRole("recruiter"), r.analyticsHandler.ApplicationVideoTimeline)
 	}
@@ -600,8 +591,6 @@ func (r *Router) Setup() *gin.Engine {
 		admin.GET("/question-bank/limit-requests", qb.AdminLimitRequests)
 		admin.POST("/question-bank/limit-requests/:id/decision", qb.AdminDecideLimitRequest)
 		admin.PUT("/entitlements/definitions/:key", qb.AdminSetDefault)
-		admin.GET("/entitlements/plans", qb.AdminPlans)
-		admin.PUT("/entitlements/plans/:tier/:key", qb.AdminSetPlan)
 		admin.GET("/users/:id/entitlements", qb.AdminAccount)
 		admin.PUT("/users/:id/entitlements/:key", qb.AdminSetOverride)
 		admin.DELETE("/users/:id/entitlements/:key", qb.AdminClearOverride)

@@ -648,7 +648,7 @@
         "coinsUnit": "xu",
         "slotPriceError": "Nhập số nguyên từ 1 đến 1.000, hoặc để trống.",
         "practicePriceLabel": "Giá phỏng vấn luyện tập",
-        "practicePriceHint": "Giá xu riêng cho mỗi buổi luyện tập (0 = miễn phí gói học bổng/VIP). Cho phép: 0–1.000.",
+        "practicePriceHint": "Giá xu riêng cho mỗi buổi luyện tập (0 = miễn phí). Cho phép: 0–1.000.",
         "practicePriceError": "Nhập số nguyên từ 0 đến 1.000, hoặc để trống.",
         "dailyAiLabel": "Giới hạn lượt AI mỗi ngày",
         "dailyAiHint": "Hạn mức tạo và phân loại bằng AI mỗi ngày cho tài khoản này. Cho phép: 1–10.000.",

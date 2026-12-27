@@ -7,18 +7,14 @@ import { AdminEntitlements } from "@/features/admin/question-bank/components/adm
 
 const mocks = vi.hoisted(() => ({
   getDefinitions: vi.fn(),
-  getPlans: vi.fn(),
   setDefault: vi.fn(),
-  setPlan: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
 }));
 
 vi.mock("@/features/recruiter/question-bank-v2/api/qbank2", () => ({
   adminGetDefinitions: mocks.getDefinitions,
-  adminGetPlans: mocks.getPlans,
   adminSetDefault: mocks.setDefault,
-  adminSetPlan: mocks.setPlan,
 }));
 
 vi.mock("goey-toast", () => ({
@@ -55,11 +51,6 @@ const sampleDefs = [
   },
 ];
 
-const samplePlans: Record<string, Record<string, number | boolean>> = {
-  starter: { "qbank.max_labels": 10 },
-  growth: { "qbank.max_labels": 50, "qbank.ai_classify": true },
-};
-
 function mount(locale: AppLocale = "en") {
   const client = new QueryClient({
     defaultOptions: {
@@ -78,9 +69,7 @@ function mount(locale: AppLocale = "en") {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.getDefinitions.mockResolvedValue(sampleDefs);
-  mocks.getPlans.mockResolvedValue(samplePlans);
   mocks.setDefault.mockResolvedValue(undefined);
-  mocks.setPlan.mockResolvedValue(undefined);
 });
 
 describe("AdminEntitlements", () => {

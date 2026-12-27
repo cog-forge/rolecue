@@ -648,7 +648,7 @@
         "coinsUnit": "coins",
         "slotPriceError": "Enter a whole number from 1 to 1,000, or leave blank.",
         "practicePriceLabel": "Practice interview price",
-        "practicePriceHint": "Custom coin price per practice session (0 = free scholarship/VIP tier). Allowed: 0–1,000.",
+        "practicePriceHint": "Custom coin price per practice session (0 = free). Allowed: 0–1,000.",
         "practicePriceError": "Enter a whole number from 0 to 1,000, or leave blank.",
         "dailyAiLabel": "Daily AI actions limit",
         "dailyAiHint": "Custom daily AI generation & classification quota for this account. Allowed: 1–10,000.",
