@@ -165,7 +165,10 @@
       "requirementDuplicate": "This requirement is already in the list.",
       "salaryLimit": "Enter a number up to 2,147,483,647.",
       "salaryOrder": "The maximum salary must be at least the minimum.",
-      "confirmRequired": "Confirm that you reviewed the requirements before submitting."
+      "confirmRequired": "Confirm that you reviewed the requirements before submitting.",
+      "textRequired": "Paste the job description text.",
+      "textTooShort": "The job description needs at least {min} characters.",
+      "textTooLong": "The job description can have at most {max} characters."
     },
     "guidance": {
       "action": {
@@ -409,7 +412,7 @@
       "policy": "Postings are reviewed against the <policy>Job Posting Policy</policy>.",
       "jd": {
         "title": "Job description",
-        "locked": "The PDF is locked while the posting is pending. It can be replaced after a rejection."
+        "locked": "The job description is locked while the posting is pending. It can be replaced after a rejection."
       },
       "pdf": {
         "notPdf": "Choose a PDF file.",
@@ -432,7 +435,10 @@
         "disabledTooShort": "The PDF has {count} characters; at least {min} characters are needed to suggest requirements.",
         "disabledLocked": "Requirements are locked while this posting has interview questions.",
         "failed": "{reason} Your PDF is still uploaded. Try again, or add the requirements yourself.",
-        "failedReason": "We couldn't read requirements from this job description."
+        "failedReason": "We couldn't read requirements from this job description.",
+        "disabledNoText": "Add a job description with at least {min} characters to enable suggestions.",
+        "disabledTooShortText": "The job description has {count} characters; at least {min} characters are needed to suggest requirements.",
+        "failedText": "{reason} Your text is kept. Try again, or add the requirements yourself."
       },
       "suggested": {
         "title": "Requirements suggested",
@@ -533,6 +539,17 @@
         "description": "Your changes to this job posting haven't been saved. If you leave now, they will be lost.",
         "stay": "Stay on this page",
         "leave": "Leave without saving"
+      },
+      "source": {
+        "label": "How to add the job description",
+        "pdf": "Upload PDF",
+        "text": "Paste text"
+      },
+      "text": {
+        "label": "Job description text",
+        "placeholder": "Paste the full job description: responsibilities, requirements and anything candidates should know.",
+        "hintCreate": "Between {min} and {max} characters.",
+        "hintEdit": "Saving the text replaces the current job description, including a PDF."
       }
     }
   },
