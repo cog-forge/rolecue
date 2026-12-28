@@ -75,8 +75,6 @@ func TestCreateStoresPDFTextFromServerRead(t *testing.T) {
 	input.Title = "  Backend Engineer  "
 	input.Location = ptr("  ")
 	input.EmploymentType = ptr(" Full-time ")
-	// A client-sent text never reaches storage: the text comes from the PDF.
-	input.RawText = "ignored"
 
 	got, err := newService(t, repo, store).Create(context.Background(), recruiter, "recruiter", input)
 	if err != nil {

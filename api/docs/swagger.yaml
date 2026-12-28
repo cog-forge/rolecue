@@ -2083,6 +2083,8 @@ definitions:
       location:
         type: string
         x-nullable: true
+      raw_text:
+        type: string
       refinement_note:
         type: string
         x-nullable: true
@@ -5709,6 +5711,8 @@ definitions:
   handler.CreateJobPostingRequest:
     properties:
       document_id:
+        description: DocumentID is a PDF from POST /job-postings/document-uploads.
+          Give it or RawText, not both.
         format: uuid
         type: string
       early_stop_run:
@@ -5721,6 +5725,10 @@ definitions:
       interview_duration:
         type: integer
       location:
+        type: string
+      raw_text:
+        description: RawText is the JD typed or pasted by the Recruiter, 100 to 20,000
+          characters after normalization.
         type: string
       refinement_note:
         type: string
@@ -5759,7 +5767,6 @@ definitions:
       title:
         type: string
     required:
-    - document_id
     - required_avatar_id
     - required_voice_id
     - requirements
@@ -11850,21 +11857,23 @@ paths:
     post:
       consumes:
       - application/json
-      description: 'Recruiter only. Stores the JD PDF uploaded through POST /job-postings/documents
-        (read again on the server) with the requirements confirmed in review. The
-        posting is created pending but not yet submitted: generate its question bank,
-        then submit it for Admin approval. The interviewer avatar must be one of the
-        Recruiter''s own avatars and the voice must be active. salary_min, salary_max
-        and salary_currency (USD or VND) are required; amounts are never converted.
-        Trusted Origin required. Unknown fields reject the whole request. Requirement
-        names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID,
-        with error.details {field, index (a requirement''s position), reason}, when
-        a name is shorter than 2 characters (C and R excepted), has no letter, is
-        one repeated character, or is a link, e-mail address or phone number, or when
-        a name or the note looks like a prompt injection. After a successful save,
-        new requirement names that do not look like a real skill, technology, tool
-        or domain come back in data.input_warnings.unrecognized_requirements; the
-        save still succeeds, nothing is stored, and the check is skipped (no warning)
+      description: 'Recruiter only. Stores the JD, either the PDF uploaded through
+        POST /job-postings/document-uploads (document_id, read again on the server)
+        or text the Recruiter typed or pasted (raw_text, 100 to 20,000 characters
+        after normalization; JD_TOO_SHORT, JD_TOO_LONG), never both, with the requirements
+        confirmed in review. The posting is created pending but not yet submitted:
+        generate its question bank, then submit it for Admin approval. The interviewer
+        avatar must be one of the Recruiter''s own avatars and the voice must be active.
+        salary_min, salary_max and salary_currency (USD or VND) are required; amounts
+        are never converted. Trusted Origin required. Unknown fields reject the whole
+        request. Requirement names and the refinement note are checked before anything
+        is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field, index
+        (a requirement''s position), reason}, when a name is shorter than 2 characters
+        (C and R excepted), has no letter, is one repeated character, or is a link,
+        e-mail address or phone number, or when a name or the note looks like a prompt
+        injection. After a successful save, new requirement names that do not look
+        like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements;
+        the save still succeeds, nothing is stored, and the check is skipped (no warning)
         when it is off, the AI provider is not configured, or it fails or times out.
         Up to 5 excerpts of the JD or the location that look like contact details
         (Job Posting Policy rule JP-10) come back the same way in data.input_warnings.contact_details;
@@ -12028,9 +12037,10 @@ paths:
       - application/json
       description: 'Recruiter only, while the posting is pending or rejected. Absent
         fields are unchanged; optional details may be cleared with null; unchanged
-        values may be resent. document_id (a new PDF from POST /job-postings/documents)
-        can change only on a rejected posting. Changing seniority, requirements or
-        the JD while pending is refused once the question bank exists; on a rejected
+        values may be resent. document_id (a new PDF from POST /job-postings/document-uploads)
+        or raw_text (a typed JD, which replaces the PDF) can change only on a rejected
+        posting, and one edit gives at most one of them. Changing seniority, requirements
+        or the JD while pending is refused once the question bank exists; on a rejected
         posting it clears the bank, unless keep_questions is true: then the questions
         stay, except those in remove_question_ids (POST /job-postings/{id}/question-impact
         suggests which). Saving does not resubmit. Requirement names and the refinement

@@ -97,9 +97,9 @@ type Ref struct {
 	Name *string   `json:"name"`
 }
 
-// JobPosting is the owning Recruiter's full view of a posting. RawText is the JD text read from the
-// uploaded PDF (or the stored text of a posting created before PDF upload); HasDocument is true
-// when the JD is a PDF, which GET /job-postings/{id}/document opens.
+// JobPosting is the owning Recruiter's full view of a posting. RawText is the JD text: read from the
+// uploaded PDF, typed by the Recruiter, or the stored text of a posting created before PDF upload;
+// HasDocument is true when the JD is a PDF, which GET /job-postings/{id}/document opens.
 type JobPosting struct {
 	ID           uuid.UUID `json:"id"`
 	Title        string    `json:"title"`
@@ -174,7 +174,7 @@ type Summary struct {
 }
 
 // Record is what the repository stores and returns. ContentPath is the storage key of the JD PDF,
-// whose text is StoredText. Postings created before PDF upload have no StoredText: their key holds
+// whose text is StoredText; it is empty for a JD the Recruiter typed, which is StoredText alone. Postings created before PDF upload have no StoredText: their key holds
 // the JD as a plain-text object, which the service reads back.
 type Record struct {
 	JobPosting
@@ -199,8 +199,9 @@ type DocumentLink struct {
 	ExpiresAt time.Time `json:"expires_at"`
 }
 
-// CreateInput holds only client-controlled fields; the owner comes from the session. DocumentID is
-// the uploaded JD PDF; RawText is filled by the service from that PDF, never by the client.
+// CreateInput holds only client-controlled fields; the owner comes from the session. The JD is either
+// DocumentID, an uploaded PDF whose text the service reads (any client RawText is then refused), or RawText,
+// typed or pasted by the Recruiter, as for a Role Profile. Exactly one of them is given.
 type CreateInput struct {
 	Title               string
 	DocumentID          string
@@ -222,13 +223,14 @@ type CreateInput struct {
 	RequirementsChecked bool
 }
 
-// NewPosting is a validated CreateInput plus the storage key of its PDF.
+// NewPosting is a validated CreateInput plus the storage key of its PDF, empty for a typed JD.
 type NewPosting struct {
 	CreateInput
 	ContentPath string
 }
 
-// NewDocument replaces the JD of a rejected posting: the PDF key and the text read from it.
+// NewDocument replaces the JD of a rejected posting: the PDF key and the text read from it, or an empty
+// key and the text the Recruiter typed.
 type NewDocument struct {
 	ContentPath string
 	RawText     string

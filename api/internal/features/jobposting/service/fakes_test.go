@@ -49,7 +49,8 @@ func (f *fakeRepository) RecordUpload(_ context.Context, recruiterID, key uuid.U
 // consume mirrors uploadgrant.Consume: owner match and single use. It is skipped while no upload
 // was recorded, so tests that put documents straight into the store keep working.
 func (f *fakeRepository) consume(recruiterID uuid.UUID, key string) error {
-	if f.grants == nil {
+	// A typed JD has no upload to claim.
+	if f.grants == nil || key == "" {
 		return nil
 	}
 	grant, ok := f.grants[key]

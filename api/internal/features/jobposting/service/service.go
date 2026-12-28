@@ -173,8 +173,9 @@ func (s *Service) UploadDocument(ctx context.Context, recruiterID uuid.UUID, rol
 	return domain.Document{DocumentID: key, RawText: text, ContactDetails: contactDetails(text)}, nil
 }
 
-// Create reads the uploaded PDF again on the server, so the stored text always comes from the PDF
-// the Admin will see, never from the client.
+// Create reads the uploaded PDF again on the server, so the stored text of a PDF always comes from the
+// PDF the Admin will see, never from the client. A JD the Recruiter typed instead is stored as given,
+// normalized, with no file.
 func (s *Service) Create(ctx context.Context, recruiterID uuid.UUID, role string, input domain.CreateInput) (domain.JobPosting, error) {
 	if err := requireRecruiter(role); err != nil {
 		return domain.JobPosting{}, err
@@ -183,8 +184,10 @@ func (s *Service) Create(ctx context.Context, recruiterID uuid.UUID, role string
 	if err != nil {
 		return domain.JobPosting{}, err
 	}
-	if input.RawText, err = s.loadDocument(ctx, input.DocumentID); err != nil {
-		return domain.JobPosting{}, err
+	if input.DocumentID != "" {
+		if input.RawText, err = s.loadDocument(ctx, input.DocumentID); err != nil {
+			return domain.JobPosting{}, err
+		}
 	}
 	record, err := s.repository.Create(ctx, recruiterID, domain.NewPosting{CreateInput: input, ContentPath: input.DocumentID})
 	if err != nil {
@@ -278,7 +281,7 @@ func (s *Service) Update(ctx context.Context, recruiterID uuid.UUID, role string
 	// tells whether the contact check has something new to read.
 	var current domain.Record
 	checkNames := s.inputs != nil && patch.Requirements.Present && !patch.RequirementsChecked
-	if checkNames || patch.DocumentID.Present || patch.Location.Present {
+	if checkNames || patch.DocumentID.Present || patch.RawText.Present || patch.Location.Present {
 		if current, err = s.repository.Get(ctx, recruiterID, id); err != nil {
 			return domain.JobPosting{}, err
 		}
@@ -295,6 +298,15 @@ func (s *Service) Update(ctx context.Context, recruiterID uuid.UUID, role string
 				return domain.JobPosting{}, err
 			}
 			document = &domain.NewDocument{ContentPath: *patch.DocumentID.Value, RawText: text}
+		}
+	}
+	if patch.RawText.Present {
+		// Resending the typed JD the posting already has is not a change; typed text over a PDF drops the PDF.
+		if current.ContentPath != "" || current.StoredText == nil || *current.StoredText != *patch.RawText.Value {
+			if current.Status != domain.StatusRejected {
+				return domain.JobPosting{}, domain.ErrTextLocked
+			}
+			document = &domain.NewDocument{RawText: *patch.RawText.Value}
 		}
 	}
 	if err := s.repository.Update(ctx, recruiterID, id, patch, document); err != nil {
@@ -410,7 +422,7 @@ func (s *Service) Document(ctx context.Context, recruiterID uuid.UUID, role stri
 	if err != nil {
 		return domain.DocumentLink{}, err
 	}
-	if record.StoredText == nil {
+	if record.StoredText == nil || record.ContentPath == "" {
 		return domain.DocumentLink{}, apperror.New(apperror.CodeJDNotFound, "This Job Posting has no PDF.")
 	}
 	link, err := s.documents.PresignGet(ctx, record.ContentPath, documentLinkTTL)
@@ -435,11 +447,11 @@ func (s *Service) read(ctx context.Context, recruiterID, id uuid.UUID) (domain.J
 	return cache.GetOrLoad(ctx, s.cache, key, 60*time.Second, load)
 }
 
-// withText fills RawText: from the stored PDF text, or for an older posting from its plain-text
-// object.
+// withText fills RawText: from the stored text (of the PDF, or typed with no file), or for an older posting
+// from its plain-text object.
 func (s *Service) withText(ctx context.Context, record domain.Record) (domain.JobPosting, error) {
 	if record.StoredText != nil {
-		record.RawText, record.HasDocument = *record.StoredText, true
+		record.RawText, record.HasDocument = *record.StoredText, record.ContentPath != ""
 		return record.JobPosting, nil
 	}
 	text, err := s.readText(ctx, record.ContentPath)
