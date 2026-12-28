@@ -410,12 +410,14 @@ individual requests; it does not guarantee that repeated batches fit TPM, partic
 as the exclusion list grows. 429 fallback remains necessary. There is no distributed
 quota scheduler or daily quota counter in this change. Do not parallelize bank batches.
 
-Both GPT-OSS models are text-only. Optional scanned-PDF/image extraction is deferred:
-the existing local PDF parser remains the intake path. A future vision adapter should
-consume trusted parser output/images through `qwen/qwen3.8-27b`, then pass its result
-through the same JD validators and Gemini fallback. The current Groq adapter accepts
-text messages only; it does not enable image upload. Llama 4 Scout is retired and is
-not configured anywhere by this feature.
+Both GPT-OSS models are text-only. JD PDFs, for Role Profiles and Job Postings alike, are
+read by `ai.NewVisionRoute` (`provider.ProvideJDPDFParser`): the pages are rendered to PNGs
+and sent down the `jd_extraction` chain minus the text-only providers (Groq, Cloudflare),
+with the legacy Gemini settings last. Poppler (`pdftotext`) reads the file locally when the
+whole chain fails, and stays the source of the refusals. These calls are recorded under the
+task `jd_pdf_read` in the AI usage ledger, apart from `jd_extraction`. The current Groq
+adapter accepts text messages only; it does not enable image upload. Llama 4 Scout is
+retired and is not configured anywhere by this feature.
 
 A measured 8-core/8-follow-up Practice used about 900 tokens for JD, 7.4–8.1K for
 50 questions, 4.8–5.4K for follow-ups and 2.0K for evaluation. A new JD and bank for
