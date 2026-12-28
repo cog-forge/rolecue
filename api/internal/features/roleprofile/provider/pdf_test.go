@@ -9,6 +9,7 @@ import (
 
 	"github.com/cloudwego/eino/schema"
 	"github.com/cog-forge/rolecue/api/internal/features/roleprofile/service"
+	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage/aiusagetest"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 )
 
@@ -181,5 +182,20 @@ func TestAIPDFParserFallsBackWhenTheModelRunsOutOfItsBudget(t *testing.T) {
 	got, err := p.Parse(ctx, pdfBytes)
 	if err != nil || got != "poppler text" || fb.calls != 1 {
 		t.Fatalf("got=%q err=%v fallback=%d", got, err, fb.calls)
+	}
+}
+
+// The model calls of a PDF read are their own line in the AI Costs, not part of the JD extraction.
+func TestAIPDFParserRecordsCallsUnderThePDFReadTask(t *testing.T) {
+	var task string
+	p, _, _ := parserWith(t, func(ctx context.Context, _ []*schema.Message) (*schema.Message, error) {
+		task = aiusagetest.Labels(ctx).Task
+		return &schema.Message{Content: wrappedText}, nil
+	})
+	if _, err := p.Parse(context.Background(), pdfBytes); err != nil {
+		t.Fatal(err)
+	}
+	if task != PDFReadTask {
+		t.Fatalf("task = %q, want %q", task, PDFReadTask)
 	}
 }

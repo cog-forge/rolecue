@@ -12,6 +12,7 @@ import (
 
 	"github.com/cloudwego/eino/schema"
 	"github.com/cog-forge/rolecue/api/internal/features/roleprofile/service"
+	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"go.uber.org/zap"
@@ -35,6 +36,11 @@ headings of your own, markdown fences, summaries or translations. Skip repeated 
 numbers. If the pages have no readable text, or you cannot read them, reply with exactly "` + pdfNoText + `" and
 nothing else. Never explain.`
 
+// PDFReadTask names the model calls that read a JD PDF in the AI usage ledger, so the Admin's AI Costs show them
+// apart from the JD extraction that follows. Role Profile and Job Posting uploads share it; the billed user tells
+// them apart.
+const PDFReadTask = "jd_pdf_read"
+
 // pdfAITimeout caps the whole model chain of one transcription. The upload request has one deadline for the model, Poppler and the
 // storage steps together, so the model also gets at most half of what is left (see transcribeBudget): a slow
 // model must leave Poppler time to read the file.
@@ -52,18 +58,18 @@ func transcribeBudget(ctx context.Context) time.Duration {
 	return budget
 }
 
-// Generator sends one conversation to the model chain and returns the reply. The production one is the Role
-// Profile vision route (Azure Foundry first, then the other image-capable providers of the JD task); a test
+// Generator sends one conversation to the model chain and returns the reply. The production one is the JD
+// vision route (Azure Foundry first, then the other image-capable providers of the JD task); a test
 // passes a fake.
 type Generator func(ctx context.Context, messages []*schema.Message) (*schema.Message, error)
 
 // PageRenderer turns a PDF into one PNG per page, or fails with service.ErrNotRenderable.
 type PageRenderer func(ctx context.Context, pdf []byte) ([][]byte, error)
 
-// AIPDFParser reads a PDF with a multimodal model: it renders the pages to images, so the same call works on
+// AIPDFParser reads a JD PDF, for a Role Profile or a Job Posting, with a multimodal model: it renders the pages to images, so the same call works on
 // every provider that takes images, and it reads scanned pages as well as text ones. When the model chain cannot
 // give usable text for any reason, it falls back to the Poppler parser, which stays the source of the refusals
-// (encrypted, unreadable, no text layer) the Candidate sees.
+// (encrypted, unreadable, no text layer) the uploader sees.
 type AIPDFParser struct {
 	generate Generator
 	render   PageRenderer
@@ -109,7 +115,7 @@ func (p *AIPDFParser) transcribe(ctx context.Context, data []byte) (string, erro
 	if budget <= 0 {
 		return "", context.DeadlineExceeded
 	}
-	ctx, cancel := context.WithTimeout(ctx, budget)
+	ctx, cancel := context.WithTimeout(aiusage.WithTask(ctx, PDFReadTask), budget)
 	defer cancel()
 	parts := []schema.MessageInputPart{{Type: schema.ChatMessagePartTypeText, Text: "Transcribe these pages."}}
 	for _, page := range pages {
@@ -148,7 +154,7 @@ func (p *AIPDFParser) transcribe(ctx context.Context, data []byte) (string, erro
 
 // unwrapTranscription returns the text between the markers. Anything else, including the NO_TEXT answer and a
 // free-form explanation that happens to be long, is unusable, so Poppler reads the file and decides what the
-// Candidate is told.
+// uploader is told.
 func unwrapTranscription(reply string) (string, error) {
 	reply = strings.TrimSpace(reply)
 	if reply == pdfNoText || !strings.HasPrefix(reply, pdfTextOpen) || !strings.HasSuffix(reply, pdfTextClose) {
