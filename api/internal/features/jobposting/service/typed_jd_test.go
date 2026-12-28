@@ -23,7 +23,7 @@ func TestCreateStoresTypedJD(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	typed := "  Backend   Engineer\r\n\r\n\r\n" + validText() + "​"
+	typed := "  Backend   Engineer\r\n\r\n\r\n" + validText() + "\u200b"
 	got, err := s.Create(context.Background(), uuid.New(), "recruiter", typedCreate(typed))
 	if err != nil {
 		t.Fatal(err)
