@@ -49,7 +49,8 @@ type DocumentStore interface {
 	PresignGet(ctx context.Context, key string, ttl time.Duration) (storage.SignedRequest, error)
 }
 
-// PDFParser reads the text of a JD PDF. The Role Profile feature's Poppler parser implements it.
+// PDFParser reads the text of a JD PDF. The Role Profile feature's parsers implement it: in production the JD
+// model chain reads the page images and Poppler is the fallback, as for Role Profiles.
 type PDFParser interface {
 	Parse(ctx context.Context, data []byte) (string, error)
 }
@@ -73,6 +74,7 @@ type Service struct {
 	notices    *notices
 	documents  DocumentStore
 	parser     PDFParser
+	texts      pdfTexts
 	inputs     InputChecker
 	questions  QuestionComparer
 	cache      cache.Store
@@ -90,7 +92,7 @@ func New(repository Repository, documents DocumentStore, parser PDFParser) (*Ser
 	if repository == nil || documents == nil || parser == nil {
 		return nil, fmt.Errorf("job posting repository, document store and PDF parser are required")
 	}
-	return &Service{repository: repository, documents: documents, parser: parser}, nil
+	return &Service{repository: repository, documents: documents, parser: parser, texts: newPDFTexts()}, nil
 }
 
 // deletionRepository and documentRemover are optional capabilities of the Repository and DocumentStore.
@@ -468,13 +470,14 @@ func (s *Service) loadDocument(ctx context.Context, documentID string) (string, 
 	return s.parsePDF(ctx, data)
 }
 
-// parsePDF reads the PDF text and checks it against the same length limits as typed JD text.
+// parsePDF reads the PDF text and checks it against the same length limits as typed JD text. A PDF already read
+// gives back the text of that read (see pdfTexts).
 func (s *Service) parsePDF(ctx context.Context, data []byte) (string, error) {
 	if int64(len(data)) > MaxPDFBytes {
 		return "", apperror.New(apperror.CodePDFTooLarge, "Choose a PDF up to 5 MB.")
 	}
 	done := logger.Start(ctx, "jobposting.pdf_parse", zap.Int("bytes", len(data)))
-	text, err := s.parser.Parse(ctx, data)
+	text, err := s.texts.read(ctx, data, s.parser.Parse)
 	done(err)
 	if err != nil {
 		return "", err

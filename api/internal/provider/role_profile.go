@@ -45,19 +45,20 @@ func ProvideRoleProfileService(cfg *config.Config, extraction *service.Extractio
 	return app.WithRoadmap(roadmap), nil
 }
 
-// pdfChainBudget is the time the whole model chain has to read one PDF. The upload request has 45 seconds for
+// pdfChainBudget is the time the whole model chain has to read one PDF. An upload request has 45 seconds for
 // everything, and the parser also keeps half of what is left for Poppler (see rp.AIPDFParser).
 const pdfChainBudget = 25 * time.Second
 
-// ProvideRoleProfilePDFParser reads a Role Profile PDF with the models of the JD task: the pages are rendered to
-// images and sent down the task's own chain, so the provider the deployment trusts for the task (Azure Foundry in
-// production) answers first and the image-capable fallbacks follow. Poppler reads the file as text when the whole
-// chain fails, and stays the source of the refusals. Without any image-capable provider, Poppler reads alone.
-func ProvideRoleProfilePDFParser(cfg *config.Config, log *logger.Logger) service.PDFParser {
+// ProvideJDPDFParser reads a JD PDF, for a Role Profile or a Job Posting, with the models of the JD task: the pages
+// are rendered to images and sent down the task's own chain, so the provider the deployment trusts for the task
+// (Azure Foundry in production) answers first and the image-capable fallbacks follow. Poppler reads the file as
+// text when the whole chain fails, and stays the source of the refusals. Without any image-capable provider,
+// Poppler reads alone. The model calls are recorded under rp.PDFReadTask in the AI usage ledger.
+func ProvideJDPDFParser(cfg *config.Config, log *logger.Logger) service.PDFParser {
 	poppler := service.PopplerParser{}
 	route, err := ai.NewVisionRoute(context.Background(), cfg, config.TaskJD, pdfChainBudget)
 	if err != nil {
-		log.Warn("role profile pdf parser: Poppler only", logger.Op("provider.roleprofile_pdf"), logger.Cause(err))
+		log.Warn("jd pdf parser: Poppler only", logger.Op("provider.jd_pdf"), logger.Cause(err))
 		return poppler
 	}
 	generate := func(ctx context.Context, messages []*schema.Message) (*schema.Message, error) {
@@ -67,10 +68,10 @@ func ProvideRoleProfilePDFParser(cfg *config.Config, log *logger.Logger) service
 	}
 	parser, err := rp.NewAIPDFParser(generate, service.RenderPDFPages, poppler)
 	if err != nil {
-		log.Warn("role profile pdf parser: Poppler only", logger.Op("provider.roleprofile_pdf"), logger.Cause(err))
+		log.Warn("jd pdf parser: Poppler only", logger.Op("provider.jd_pdf"), logger.Cause(err))
 		return poppler
 	}
-	log.Info("role profile pdf parser: page images through the JD chain, Poppler as fallback", logger.Op("provider.roleprofile_pdf"),
+	log.Info("jd pdf parser: page images through the JD chain, Poppler as fallback", logger.Op("provider.jd_pdf"),
 		logger.String("chain", strings.Join(route.Providers(), ", ")))
 	return parser
 }

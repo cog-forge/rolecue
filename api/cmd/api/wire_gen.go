@@ -86,7 +86,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		return nil, nil, err
 	}
 	flow := provider.ProvideUploadFlow(pool, store)
-	pdfParser := provider.ProvideRoleProfilePDFParser(config, logger)
+	pdfParser := provider.ProvideJDPDFParser(config, logger)
 	roleProfileDocumentApplication := provider.ProvideRoleProfileDocumentApplication(roleProfileRepository, store, flow, pdfParser)
 	roleProfileHandler := provider.ProvideRoleProfileHandler(roleProfileApplication, roleProfileDocumentApplication, serviceService)
 	repository4 := provider.ProvideProfileRepository(pool)
@@ -156,7 +156,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 	}
 	voiceCatalogHandler := provider.ProvideVoiceCatalogHandler(service8)
 	repository11 := provider.ProvideJobPostingRepository(pool, config, cached)
-	service9, err := provider.ProvideJobPostingService(repository11, store, flow, dispatcher, config, logger, memoryStore)
+	service9, err := provider.ProvideJobPostingService(repository11, store, flow, pdfParser, dispatcher, config, logger, memoryStore)
 	if err != nil {
 		cleanup4()
 		cleanup3()
