@@ -18,11 +18,13 @@ const routes = {
   hiring_decision: ["clef", "clef", ""],
   hiring_explanation: ["azure_foundry", "gpt-5.4-mini", "eastus2"],
   jd_extraction: ["azure_foundry", "gpt-5.4-mini", "eastus2"],
+  jd_pdf_read: ["azure_foundry", "gpt-5.4-mini", "eastus2"],
   question_bank: ["azure_foundry", "gpt-5.4", "eastus2"],
   moderation_review: ["clef", "clef-flash", ""],
   bank_classify: ["groq", "openai/gpt-oss-20b", ""],
 };
-// Calls that count as a daily AI action for the person who made them.
+// Calls that count as a daily AI action for the person who made them. Reading an uploaded JD PDF (jd_pdf_read)
+// is not one, for Role Profiles and Job Postings alike.
 const actionTasks = new Set([
   "follow_up",
   "interview_clarify",
@@ -174,7 +176,10 @@ export async function aiCostFixtures(db, add, time, records) {
     const profile = profileByJd.get(jd.id);
     const owner = posting?.recruiter_id ?? profile?.candidate_id;
     const at = posting?.created_at ?? profile?.created_at;
-    if (!owner || !jd.refinement_note) continue;
+    if (!owner) continue;
+    // An uploaded PDF is read once by the model, as page images, before anything is extracted from it.
+    if (jd.content_path) call("jd_pdf_read", at, tokens(2_600, 900), { actor: owner, billed: owner });
+    if (!jd.refinement_note) continue;
     call("jd_extraction", at, tokens(3_000, 800), { actor: owner, billed: owner });
     if (posting && posting.review_submitted) {
       call("question_bank", new Date(at.getTime() + hour), tokens(4_000, 6_000), { actor: owner, billed: owner });
