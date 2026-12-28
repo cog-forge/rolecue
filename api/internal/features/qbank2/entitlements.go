@@ -57,7 +57,8 @@ type cacheEntry struct {
 	values map[string]resolved
 }
 
-// Entitlements resolves effective limits: account override, legacy account config, plan, system default.
+// Entitlements resolves effective limits: account override, legacy account config, system default.
+// All accounts share the single unified system default unless an explicit per-account override is set.
 type Entitlements struct {
 	db    DB
 	mu    sync.Mutex
@@ -88,8 +89,6 @@ SELECT d.key, d.value_type, d.system_default,
     WHERE o.user_id = $1 AND o.key = d.key AND (o.expires_at IS NULL OR o.expires_at > now())) AS override_expires,
   CASE WHEN d.key = 'qbank.max_active_questions'
        THEN (SELECT to_jsonb(uc.question_bank_limit) FROM public.user_configs uc WHERE uc.user_id = $1 AND uc.question_bank_limit IS NOT NULL) END AS account_config,
-  (SELECT pe.value FROM public.plan_entitlements pe JOIN public.user_configs uc ON uc.plan_tier = pe.plan_tier
-    WHERE uc.user_id = $1 AND pe.key = d.key) AS plan_value,
   CASE WHEN d.key = 'qbank.max_active_questions'
        THEN (SELECT to_jsonb(reusable_question_bank_limit) FROM public.business_settings ORDER BY version DESC LIMIT 1) END AS legacy_system
 FROM public.entitlement_definitions d`
@@ -124,11 +123,11 @@ func (e *Entitlements) load(ctx context.Context, userID uuid.UUID) (map[string]r
 	out := map[string]resolved{}
 	for rows.Next() {
 		var (
-			key, valueType                                         string
-			sysDefault, override, accountCfg, planValue, legacySys []byte
-			expires                                                *time.Time
+			key, valueType                              string
+			sysDefault, override, accountCfg, legacySys []byte
+			expires                                     *time.Time
 		)
-		if err := rows.Scan(&key, &valueType, &sysDefault, &override, &expires, &accountCfg, &planValue, &legacySys); err != nil {
+		if err := rows.Scan(&key, &valueType, &sysDefault, &override, &expires, &accountCfg, &legacySys); err != nil {
 			return nil, err
 		}
 		switch {
@@ -136,8 +135,6 @@ func (e *Entitlements) load(ctx context.Context, userID uuid.UUID) (map[string]r
 			out[key] = resolved{value: decodeJSON(override), source: SourceOverride, expires: expires}
 		case accountCfg != nil:
 			out[key] = resolved{value: decodeJSON(accountCfg), source: SourceAccountConfig, expires: nil}
-		case planValue != nil:
-			out[key] = resolved{value: decodeJSON(planValue), source: SourcePlan, expires: nil}
 		case legacySys != nil:
 			out[key] = resolved{value: decodeJSON(legacySys), source: SourceSystem, expires: nil}
 		default:

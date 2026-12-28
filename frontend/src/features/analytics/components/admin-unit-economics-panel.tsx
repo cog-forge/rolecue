@@ -3,14 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import {
-  ArrowRight,
-  Coins,
-  DollarSign,
-  Layers,
-  TrendingDown,
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { ArrowRight, DollarSign, TrendingDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InfoTip } from "@/components/ui/info-tip";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -139,49 +132,6 @@ export function AdminUnitEconomicsPanel() {
         </div>
       </div>
 
-      {/* By Plan Tier */}
-      {data.by_plan_tier.length > 0 && (
-        <div className="space-y-2">
-          <SectionHeading
-            level={3}
-            icon={Layers}
-            title={`Cost vs coins by plan tier (${windowDays}d)`}
-          />
-          <div className="divide-y rounded-lg border text-xs">
-            {data.by_plan_tier.map((row) => (
-              <div
-                key={`${row.plan_tier}-${row.role}`}
-                className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 tabular-nums"
-              >
-                <div className="flex items-center gap-2">
-                  <Badge variant="outline" className="capitalize">
-                    {row.plan_tier}
-                  </Badge>
-                  <span className="capitalize font-medium">{row.role}</span>
-                  <span className="text-muted-foreground">
-                    ({row.active_accounts} accounts)
-                  </span>
-                </div>
-                <div className="flex items-center gap-4">
-                  <span className="flex items-center gap-1 text-muted-foreground">
-                    <Coins className="size-3 text-tone-sun" aria-hidden />
-                    {row.coins_spent}c
-                  </span>
-                  <span className="font-semibold">
-                    ${Number(row.total_ai_cost_usd).toFixed(4)}
-                  </span>
-                  <span className="text-muted-foreground">
-                    {row.usd_per_100_coins
-                      ? `$${Number(row.usd_per_100_coins).toFixed(3)} / 100c`
-                      : "—"}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* Top High-Cost / Low-Efficiency Accounts */}
       {Array.isArray(data.top_inefficient_accounts) &&
         data.top_inefficient_accounts.length > 0 && (
@@ -202,7 +152,7 @@ export function AdminUnitEconomicsPanel() {
                     <p className="truncate font-medium">
                       {acc.name || acc.email}{" "}
                       <span className="text-muted-foreground capitalize">
-                        ({acc.role} · {acc.plan_tier})
+                        ({acc.role})
                       </span>
                     </p>
                   </div>

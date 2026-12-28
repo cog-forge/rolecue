@@ -33,7 +33,7 @@ export function CoinFlow({ report }: { report: RevenueReport }) {
     },
   ];
   return (
-    <section aria-label={t("title")} className="lg:col-span-2">
+    <section aria-label={t("title")}>
       <Card className="h-full">
         <CardHeader>
           <SectionHeading icon={Coins} title={t("title")} />

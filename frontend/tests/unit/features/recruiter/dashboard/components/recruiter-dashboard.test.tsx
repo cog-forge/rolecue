@@ -373,67 +373,10 @@ describe("RecruiterDashboard", () => {
     expect(screen.queryByText("You're all caught up")).toBeNull();
   });
 
-  it("shows the live postings with how many have intake closed, linking to the postings", async () => {
-    serve({ pending: 1, live: 6, closed: 2 });
-    mount();
-    const card = await screen.findByRole("link", { name: /Live postings/ });
-    expect(card).toHaveAttribute("href", "/recruiter/job-postings?status=open");
-    await waitFor(() => expect(card).toHaveTextContent("2 with intake closed"));
-    expect(card).toHaveTextContent("6");
-  });
-
-  it("compares applications and interviews with the previous period, with the numbers behind it", async () => {
-    serve({ pending: 1 }, () => undefined, {
-      received: [12, 8],
-      completed: [3, 6],
-      score: [72.5, 70],
-    });
-    mount();
-    const received = (await screen.findByText("Applications received")).closest(
-      "div",
-    ) as HTMLElement;
-    await waitFor(() => expect(received).toHaveTextContent(/50(\.0)?% up/));
-    expect(received).toHaveTextContent("Previous 30 days: 8");
-
-    const completed = screen
-      .getByText("Interviews completed")
-      .closest("div") as HTMLElement;
-    expect(completed).toHaveTextContent(/50(\.0)?% down/);
-    expect(completed).toHaveTextContent("Previous 30 days: 6");
-
-    const score = screen
-      .getByText("Average interview score (out of 100)")
-      .closest("div") as HTMLElement;
-    expect(score).toHaveTextContent("72.5");
-    expect(score).toHaveTextContent("2.5 pts up");
-    expect(score).toHaveTextContent("Previous 30 days: 70.0");
-  });
-
-  it("says there is no average score instead of showing a zero", async () => {
-    serve({ pending: 1 }, () => undefined, { score: [null, null] });
-    mount();
-    const score = (
-      await screen.findByText("Average interview score (out of 100)")
-    ).closest("div") as HTMLElement;
-    await waitFor(() =>
-      expect(score).toHaveTextContent("No scored interviews yet"),
-    );
-    expect(score).not.toHaveTextContent("0.0");
-  });
-
-  it("says a figure is new when there was nothing before to compare with", async () => {
-    serve({ pending: 1 }, () => undefined, { received: [4, 0] });
-    mount();
-    const received = (await screen.findByText("Applications received")).closest(
-      "div",
-    ) as HTMLElement;
-    await waitFor(() => expect(received).toHaveTextContent("Up from zero"));
-  });
-
   it("asks for another from-to range and keeps the old figures while it loads", async () => {
     serve({ pending: 1 });
     mount();
-    await screen.findByText("Applications received");
+    await screen.findByRole("heading", { name: "Top postings" });
     fireEvent.change(screen.getByLabelText("From"), {
       target: { value: "2026-01-02" },
     });
@@ -484,7 +427,7 @@ describe("RecruiterDashboard", () => {
       mount();
       return { container: document.body };
     })();
-    await screen.findByText("Applications received");
+    await screen.findByRole("heading", { name: "Top postings" });
     expect(container).not.toHaveTextContent(
       /00000000-0000-4000-8000-00000000000\d/,
     );
@@ -509,7 +452,7 @@ describe("RecruiterDashboard", () => {
     failing = false;
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(
-      await screen.findByText("Applications received"),
+      await screen.findByRole("heading", { name: "Top postings" }),
     ).toBeInTheDocument();
   });
 
@@ -534,15 +477,9 @@ describe("RecruiterDashboard in Vietnamese", () => {
       "/recruiter/applications?status=pending",
     );
     expect(list.getByText("Bản nháp cần gửi")).toBeInTheDocument();
-    const live = await screen.findByRole("link", { name: /Tin đang tuyển/ });
-    await waitFor(() =>
-      expect(live).toHaveTextContent("2 tin đã đóng nhận hồ sơ"),
-    );
-    expect(live).toHaveTextContent("1.200");
     expect(
-      screen.getByRole("heading", { name: "Quy trình tuyển" }),
+      await screen.findByRole("heading", { name: "Quy trình tuyển" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Hồ sơ nhận được")).toBeInTheDocument();
   });
 
   it("words the earliest deadline and the lower-bound count in Vietnamese", async () => {

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, Coins, Cpu, DollarSign } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getAdminAccountUsage } from "../api/analytics";
 
@@ -55,9 +54,6 @@ export function AdminAccountUsageCard({ userId }: AdminAccountUsageCardProps) {
           <h3 className="text-lg font-bold">
             Per-Account Usage &amp; AI Cost Attribution
           </h3>
-          <Badge variant="outline" className="capitalize">
-            {data.plan_tier}
-          </Badge>
         </div>
         <div className="flex items-center gap-1.5">
           {[7, 30, 90].map((d) => (

@@ -12,7 +12,6 @@ import {
   Coins,
   History,
   LockKeyhole,
-  Sparkles,
   UnlockKeyhole,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -180,15 +179,6 @@ export function AccountDetailPage({
                     </h1>
                     <AccountRoleBadge role={user.role} />
                     <AccountLockBadge user={user} checkedAt={now} />
-                    {user.planTier && (
-                      <Badge
-                        variant="outline"
-                        className="border-transparent bg-brand-secondary text-xs capitalize text-brand-secondary-foreground"
-                      >
-                        <Sparkles className="mr-1 size-3" aria-hidden />
-                        {user.planTier}
-                      </Badge>
-                    )}
                   </div>
                   <p className="truncate text-sm text-muted-foreground">
                     {user.email}

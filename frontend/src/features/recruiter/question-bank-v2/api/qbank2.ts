@@ -299,20 +299,6 @@ export const adminSetDefault = (key: string, value: number | boolean) =>
     `/admin/entitlements/definitions/${encodeURIComponent(key)}`,
     { value },
   );
-export const adminGetPlans = () =>
-  get<{ plans: Record<string, Record<string, number | boolean>> }>(
-    "/admin/entitlements/plans",
-  ).then((d) => d.plans);
-export const adminSetPlan = (
-  tier: string,
-  key: string,
-  value: number | boolean | null,
-) =>
-  send<void>(
-    "put",
-    `/admin/entitlements/plans/${tier}/${encodeURIComponent(key)}`,
-    { value },
-  );
 export const adminGetAccount = (userId: string) =>
   get<{ effective: Entitlement[]; overrides: AccountOverride[] }>(
     `/admin/users/${userId}/entitlements`,

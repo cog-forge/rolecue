@@ -28,7 +28,7 @@ import type { z } from "zod";
 import type { Fx } from "../schemas/ai-costs-schema";
 import { CostTable } from "./cost-ui";
 import { quotaLabel } from "./overview";
-import { PriceSettings, RecalculationSettings } from "./price-settings";
+import { PriceSettings } from "./price-settings";
 import {
   MutationNotice,
   SettingField,
@@ -454,7 +454,6 @@ function ReconciliationSettings() {
 const sections = [
   { value: "threshold", label: "Monthly alerts" },
   { value: "prices", label: "Meter prices" },
-  { value: "recalculations", label: "Recalculation history" },
   { value: "fx", label: "Exchange rates" },
   { value: "quotas", label: "Free allowances" },
   { value: "reconciliation", label: "Reconciliation" },
@@ -495,7 +494,6 @@ export function Settings({ fx }: { fx: Fx | null }) {
     >
       {section === "threshold" && <ThresholdSettings fx={fx} />}
       {section === "prices" && <PriceSettings />}
-      {section === "recalculations" && <RecalculationSettings />}
       {section === "fx" && <FxSettings />}
       {section === "quotas" && <QuotaSettings />}
       {section === "reconciliation" && <ReconciliationSettings />}

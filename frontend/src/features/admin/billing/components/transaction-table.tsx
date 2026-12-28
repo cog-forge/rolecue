@@ -153,7 +153,14 @@ function Amount({ tx }: { tx: AdminTransactionItem }) {
     );
   }
   return (
-    <span className="block font-medium text-foreground">
+    <span
+      className={cn(
+        "block font-semibold",
+        tx.coin_amount > 0
+          ? "text-emerald-600 dark:text-emerald-400"
+          : "text-foreground",
+      )}
+    >
       {tx.coin_amount > 0 ? "+" : ""}
       {formatCoins(tx.coin_amount, fmt)}
     </span>
@@ -251,29 +258,32 @@ export function TransactionTable({
   );
 
   if (isLoading) {
-    return <TableSkeleton columns={5} />;
+    return <TableSkeleton columns={6} />;
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70">
+    <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-card">
       <div className="overflow-x-auto">
-        <Table className="min-w-[760px]">
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
+        <Table className="min-w-[860px]">
+          <TableHeader className="bg-muted/40">
+            <TableRow className="border-b border-border/80 hover:bg-transparent">
+              <TableHead className="w-[128px] py-3 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                {t("columns.id")}
+              </TableHead>
               <TableHead
-                className="w-[150px] text-xs"
+                className="w-[165px] py-3 text-[11px] font-semibold tracking-wider uppercase"
                 aria-sort={ariaSort("created_at")}
               >
                 {sortHeader("created_at", t("columns.date"))}
               </TableHead>
-              <TableHead className="w-[220px] text-xs font-normal text-muted-foreground">
+              <TableHead className="w-[220px] py-3 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                 {t("columns.user")}
               </TableHead>
-              <TableHead className="text-xs font-normal text-muted-foreground">
+              <TableHead className="py-3 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                 {t("columns.transaction")}
               </TableHead>
               <TableHead
-                className="w-[150px] text-right text-xs"
+                className="w-[150px] py-3 text-right text-[11px] font-semibold tracking-wider uppercase"
                 aria-sort={ariaSort("amount")}
               >
                 <span className="flex justify-end">
@@ -281,7 +291,7 @@ export function TransactionTable({
                 </span>
               </TableHead>
               <TableHead
-                className="w-[140px] text-xs"
+                className="w-[140px] py-3 text-[11px] font-semibold tracking-wider uppercase"
                 aria-sort={ariaSort("status")}
               >
                 {sortHeader("status", t("columns.status"))}
@@ -293,7 +303,7 @@ export function TransactionTable({
             {items.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={5}
+                  colSpan={6}
                   className="h-32 text-center text-sm text-muted-foreground"
                 >
                   <EmptyState
@@ -316,21 +326,30 @@ export function TransactionTable({
                   <TableRow
                     key={tx.id}
                     onClick={() => setSelectedTx(tx)}
-                    className="cursor-pointer"
+                    className="cursor-pointer transition-colors hover:bg-muted/40"
                   >
-                    <TableCell className="align-top text-sm whitespace-nowrap text-foreground tabular-nums">
+                    <TableCell className="py-3.5 align-top whitespace-nowrap">
+                      <span
+                        title={tx.id}
+                        className="inline-flex items-center rounded-md border border-border/70 bg-muted/50 px-2 py-0.5 font-mono text-xs text-muted-foreground"
+                      >
+                        {tx.id.slice(0, 8)}
+                      </span>
+                    </TableCell>
+
+                    <TableCell className="py-3.5 align-top text-sm whitespace-nowrap text-foreground tabular-nums">
                       <time dateTime={tx.created_at || undefined}>
                         {formatDateTime(tx.created_at, fmt.locale)}
                       </time>
                     </TableCell>
 
-                    <TableCell className="max-w-[220px] align-top">
+                    <TableCell className="max-w-[220px] py-3.5 align-top">
                       {tx.user_name || tx.user_email ? (
                         <>
                           <Link
                             href={userHref}
                             onClick={(e) => e.stopPropagation()}
-                            className="block truncate rounded-sm text-sm text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                            className="block truncate rounded-sm text-sm font-medium text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             {tx.user_name || t("unnamedUser")}
                           </Link>
@@ -347,7 +366,7 @@ export function TransactionTable({
                       )}
                     </TableCell>
 
-                    <TableCell className="align-top whitespace-normal">
+                    <TableCell className="py-3.5 align-top whitespace-normal">
                       <button
                         type="button"
                         onClick={(e) => {
@@ -358,11 +377,11 @@ export function TransactionTable({
                           title: title.title,
                           date: formatDateTime(tx.created_at, fmt.locale),
                         })}
-                        className="block cursor-pointer rounded-sm text-left text-sm text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                        className="block cursor-pointer rounded-sm text-left text-sm font-medium text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         {title.title}
                       </button>
-                      <span className="block text-xs text-muted-foreground">
+                      <span className="mt-0.5 block text-xs text-muted-foreground">
                         {[
                           isKnownType(tx.type)
                             ? t(`types.${tx.type}`)
@@ -376,7 +395,7 @@ export function TransactionTable({
                       </span>
                     </TableCell>
 
-                    <TableCell className="text-right align-top text-sm tabular-nums">
+                    <TableCell className="py-3.5 text-right align-top text-sm tabular-nums">
                       <Amount tx={tx} />
                     </TableCell>
 

@@ -14,7 +14,6 @@ import { CostError } from "./cost-ui";
 import { Overview } from "./overview";
 import { Settings } from "./settings";
 import { AdminUnitEconomicsPanel } from "@/features/analytics/components/admin-unit-economics-panel";
-import { AdminOpsTelemetryPanel } from "@/features/analytics/components/admin-ops-telemetry-panel";
 
 const tabs = ["overview", "analysis", "economics", "settings"] as const;
 
@@ -31,7 +30,6 @@ export function AiCosts() {
   const [month] = useState(() => presetRange("month"));
   const [entered, setEntered] = useState(false);
   const summary = useQuery(aiCosts.summary(month));
-  const environment = summary.data?.environment;
   // No exchange rate recorded: every VND figure would read "not available",
   // so the VND switch is off until an admin sets a rate in Settings.
   const vndUnavailable =
@@ -72,15 +70,6 @@ export function AiCosts() {
         <PageHeader
           title="AI Costs"
           description="Track provider spend, investigate calls and manage monthly alerts."
-          meta={
-            <>
-              {environment && (
-                <span className="rounded-md border bg-muted/40 px-2 py-0.5 text-xs font-medium text-foreground">
-                  {environment}
-                </span>
-              )}
-            </>
-          }
         />
       </div>
       <Tabs
@@ -152,7 +141,6 @@ export function AiCosts() {
           />
         </TabsContent>
         <TabsContent value="economics" className="min-w-0 space-y-5">
-          <AdminOpsTelemetryPanel />
           <AdminUnitEconomicsPanel />
         </TabsContent>
         <TabsContent value="settings" className="min-w-0">

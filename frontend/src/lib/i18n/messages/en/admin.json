@@ -648,35 +648,12 @@
         "coinsUnit": "coins",
         "slotPriceError": "Enter a whole number from 1 to 1,000, or leave blank.",
         "practicePriceLabel": "Practice interview price",
-        "practicePriceHint": "Custom coin price per practice session (0 = free scholarship/VIP tier). Allowed: 0–1,000.",
+        "practicePriceHint": "Custom coin price per practice session (0 = free). Allowed: 0–1,000.",
         "practicePriceError": "Enter a whole number from 0 to 1,000, or leave blank.",
         "dailyAiLabel": "Daily AI actions limit",
         "dailyAiHint": "Custom daily AI generation & classification quota for this account. Allowed: 1–10,000.",
         "dailyAiUnit": "actions/day",
         "dailyAiError": "Enter a whole number from 1 to 10,000, or leave blank.",
-        "presetsTitle": "Quick plan presets",
-        "plans": {
-          "starter": {
-            "label": "Starter",
-            "desc": "100 Bank · 100 AI/day"
-          },
-          "growth": {
-            "label": "Growth",
-            "desc": "500 Bank · 500 AI/day"
-          },
-          "enterprise": {
-            "label": "Enterprise",
-            "desc": "5,000 Bank · 2,500 AI/day"
-          },
-          "scholarship": {
-            "label": "Scholarship (Free)",
-            "desc": "0 coins/practice · 200 AI/day"
-          },
-          "vip": {
-            "label": "VIP Pro",
-            "desc": "0 coins/practice · 1,000 AI/day"
-          }
-        },
         "flagsTitle": "Feature flags",
         "flagsDescription": "Toggle individual product capabilities for this account (enabled by default).",
         "flags": {
@@ -983,6 +960,7 @@
       },
       "table": {
         "columns": {
+          "id": "ID",
           "date": "Date",
           "user": "User",
           "transaction": "Transaction",
@@ -1048,23 +1026,12 @@
         "hint": "Check the connection and try again."
       },
       "noTopups": "No paid top-ups in either period.",
-      "finding": {
-        "none": "No paid top-ups in {range} or {comparisonRange}",
-        "newBaseline": "{revenue}; no paid top-ups in {comparisonRange}",
-        "same": "{revenue}, the same as {comparisonRange}",
-        "change": "{revenue}, {direction, select, up {up} other {down}} {percent} on {comparisonRange} ({absolute})",
-        "revenue": "{range} · {amount}"
-      },
       "kpis": {
         "label": "Headline figures",
         "revenue": "Revenue",
-        "revenueNote": "{count} paid top-ups",
         "payingUsers": "Paying users",
-        "payingUsersNote": "{newPayers} new · {returning} returning",
         "averageOrder": "Average order",
-        "paymentSuccess": "Payment success",
-        "paymentSuccessNote": "{settled} of {attempts} settled PayOS payments",
-        "versus": "vs {range}"
+        "paymentSuccess": "Payment success"
       },
       "trend": {
         "label": "Revenue over time",

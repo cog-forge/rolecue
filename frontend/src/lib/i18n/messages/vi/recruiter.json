@@ -905,11 +905,7 @@
       "previous": "{days} ngày trước: {value}"
     },
     "kpi": {
-      "received": "Hồ sơ nhận được",
-      "completed": "Phỏng vấn hoàn thành",
       "score": "Điểm phỏng vấn trung bình (trên 100)",
-      "live": "Tin đang tuyển",
-      "intakeClosed": "{count} tin đã đóng nhận hồ sơ",
       "noScore": "Chưa có phỏng vấn nào có điểm"
     },
     "activity": {
@@ -997,92 +993,6 @@
           "detail": "Tin cần có lương tối thiểu và tối đa thì mới gửi duyệt được."
         }
       }
-    },
-    "goal": {
-      "title": "Mục tiêu tuyển dụng và tiến độ ứng viên",
-      "description": "Theo dõi ứng viên qua 5 giai đoạn, dự báo số lượt phỏng vấn và thống kê câu hỏi không kèm tên ứng viên.",
-      "pacing": {
-        "achieved": "Đã đạt",
-        "on_track": "Đúng tiến độ",
-        "at_risk": "Có nguy cơ chậm",
-        "behind": "Chậm tiến độ",
-        "too_early": "Còn sớm để đánh giá",
-        "no_goal": "Chưa có mục tiêu"
-      },
-      "edit": "Sửa mục tiêu",
-      "set": "Đặt mục tiêu",
-      "save": "Lưu mục tiêu",
-      "saving": "Đang lưu…",
-      "cancel": "Hủy",
-      "remove": "Xóa mục tiêu",
-      "hires": "Số người cần tuyển",
-      "deadline": "Hạn tuyển",
-      "threshold": "Điểm đạt tối thiểu",
-      "advanced": "Mục tiêu từng giai đoạn (ước tính: {applications} hồ sơ → {interviewed} phỏng vấn → {qualified} đạt điểm)",
-      "applications": "Số hồ sơ ứng tuyển",
-      "interviewed": "Số người được phỏng vấn",
-      "qualified": "Số người đạt điểm",
-      "saveFailed": "Không lưu được mục tiêu tuyển dụng. Hãy kiểm tra lại thông tin rồi thử lại.",
-      "inactive": "Tiến độ ứng viên, dự báo lượt phỏng vấn và thống kê câu hỏi sẽ hiện khi tin được đăng tuyển.",
-      "stage": {
-        "applied": "Đã ứng tuyển",
-        "cvApproved": "Đã duyệt CV",
-        "interviewed": "Đã phỏng vấn",
-        "qualified": "Đạt điểm",
-        "hired": "Đã tuyển"
-      },
-      "rate": "{percent}% đạt",
-      "slots": "Lượt phỏng vấn: đã dùng {used}/{total} (còn {remaining})",
-      "moreSlots": "Nên nạp thêm khoảng {count} lượt",
-      "simulator": {
-        "title": "Thử điểm đạt tối thiểu ({count} buổi phỏng vấn đã chấm)",
-        "minScore": "Điểm tối thiểu: {score}",
-        "label": "Điểm đạt tối thiểu để thử",
-        "result": "Đạt điểm: <strong>{qualified}</strong> ({percent}%) · Ước tính cần thêm lượt phỏng vấn: <strong>{slots}</strong>",
-        "smallSample": "(dùng tỷ lệ mặc định 35% cho đến khi có ít nhất 5 buổi)",
-        "applying": "Đang áp dụng…",
-        "apply": "Dùng {score} cho mục tiêu"
-      },
-      "suggestionsTitle": "Gợi ý từ dữ liệu",
-      "openBank": "Xem câu hỏi",
-      "reviewApplicants": "Xem ứng viên",
-      "suggestions": {
-        "set_hiring_goal": {
-          "title": "Đặt mục tiêu tuyển dụng cho tin này",
-          "detail": "Nhập số người cần tuyển và hạn tuyển để xem tiến độ và dự báo lượt phỏng vấn."
-        },
-        "cv_backlog": {
-          "title": "{count} CV đã chờ hơn 48 giờ",
-          "detail": "Duyệt CV chậm khiến nhiều ứng viên bỏ cuộc. Hãy xem các hồ sơ đang chờ."
-        },
-        "time_limit_pressure": {
-          "title": "{percent}% buổi phỏng vấn bị hết giờ",
-          "detail": "Cân nhắc tăng thời lượng phỏng vấn hoặc giảm số câu hỏi để ứng viên kịp hoàn thành."
-        },
-        "difficulty_mismatch": {
-          "title": "Nhiều buổi dừng sớm hoặc điểm trung bình thấp",
-          "detail": "{stopped}/{completed} buổi phỏng vấn đã dừng sớm. Hãy xem lại tiêu chí duyệt CV hoặc độ khó của câu hỏi."
-        },
-        "high_skip_question": {
-          "title": "Một câu hỏi mức {difficulty} bị bỏ qua {percent}% ({samples} lượt trả lời)",
-          "detail": "Kiểm tra xem câu hỏi có khó hiểu hoặc khó hơn cấp bậc cần tuyển không."
-        },
-        "slot_shortfall": {
-          "title": "Ước tính cần thêm {shortfall} lượt phỏng vấn",
-          "detail": "Với tỷ lệ đạt {percent}%, bạn cần khoảng {needed} buổi phỏng vấn nữa (còn {remaining} lượt) để có {qualified} ứng viên đạt điểm."
-        },
-        "decision_backlog": {
-          "title": "{count} ứng viên đạt điểm đang chờ quyết định",
-          "detail": "Bạn đã có đủ ứng viên đạt điểm. Hãy xem các ứng viên tốt nhất và chốt kết quả tuyển."
-        },
-        "low_applications": {
-          "title": "Số hồ sơ thấp hơn tiến độ ({applied}/{target})",
-          "detail": "{advice, select, salary {Ghi rõ mức lương và bớt các yêu cầu không thiết yếu thường giúp có thêm hồ sơ.} other {Hãy chia sẻ link tin tuyển dụng hoặc nới bớt yêu cầu.}}"
-        }
-      },
-      "questionsTitle": "Thống kê câu hỏi, không kèm tên ứng viên (từ 5 lượt trả lời)",
-      "samples": "{count} lượt trả lời",
-      "repeats": "Nghe lại: {value, number, ::.0}"
     },
     "calibration": {
       "title": "Độ phù hợp của câu hỏi theo dữ liệu thật",

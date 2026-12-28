@@ -15,16 +15,10 @@ import {
   Plus,
   RotateCcw,
   SlidersHorizontal,
-  Sparkles,
   Unlock,
   BookOpen as QBankIcon,
   Coins as CoinIcon,
   Bot as BotIcon,
-  Rocket,
-  Sprout,
-  Building2,
-  GraduationCap as ScholarIcon,
-  Crown,
   Power,
   Info,
 } from "lucide-react";
@@ -65,65 +59,6 @@ import { accountDate, accountName } from "./accounts-table";
 
 const COIN_PRESETS = [50, 100, 500, 1000] as const;
 const QUOTA_PRESETS = [50, 100, 250, 500, 1000] as const;
-
-const RECRUITER_PLANS = [
-  {
-    id: "starter",
-    qBank: "100",
-    postings: "10",
-    slotPrice: "1",
-    aiLimit: "100",
-  },
-  {
-    id: "growth",
-    qBank: "500",
-    postings: "50",
-    slotPrice: "1",
-    aiLimit: "500",
-  },
-  {
-    id: "enterprise",
-    qBank: "5000",
-    postings: "250",
-    slotPrice: "1",
-    aiLimit: "2500",
-  },
-] as const;
-
-const CANDIDATE_PLANS = [
-  { id: "scholarship", practicePrice: "0", aiLimit: "200" },
-  { id: "vip", practicePrice: "0", aiLimit: "1000" },
-] as const;
-
-// One hue and icon per plan, so a preset is recognised without reading it.
-const PLAN_STYLE = {
-  starter: {
-    icon: Sprout,
-    chip: "bg-tone-sky-soft text-tone-sky",
-    selected: "border-tone-sky/25 bg-tone-sky-soft ring-1 ring-tone-sky/25",
-  }, // gate-ignore: semantic plan hue (UI-RULES §1b)
-  growth: {
-    icon: Rocket,
-    chip: "bg-tone-mint-soft text-tone-mint",
-    selected: "border-tone-mint/25 bg-tone-mint-soft ring-1 ring-tone-mint/25",
-  }, // gate-ignore: semantic plan hue (UI-RULES §1b)
-  enterprise: {
-    icon: Building2,
-    chip: "bg-tone-lilac-soft text-tone-lilac",
-    selected:
-      "border-tone-lilac/25 bg-tone-lilac-soft ring-1 ring-tone-lilac/25",
-  }, // gate-ignore: semantic plan hue (UI-RULES §1b)
-  scholarship: {
-    icon: ScholarIcon,
-    chip: "bg-tone-sun-soft text-tone-sun",
-    selected: "border-tone-sun/25 bg-tone-sun-soft ring-1 ring-tone-sun/25",
-  }, // gate-ignore: semantic plan hue (UI-RULES §1b)
-  vip: {
-    icon: Crown,
-    chip: "bg-tone-rose-soft text-tone-rose",
-    selected: "border-tone-rose/25 bg-tone-rose-soft ring-1 ring-tone-rose/25",
-  }, // gate-ignore: semantic plan hue (UI-RULES §1b)
-} as const;
 
 const RECRUITER_FLAG_KEYS = [
   "ai_question_categorize",
@@ -564,7 +499,6 @@ export function AccountConfigPanel({
   const [aiLimitInput, setAiLimitInput] = useState(
     user.dailyAiActionsCustom !== null ? String(user.dailyAiActionsCustom) : "",
   );
-  const [planTier, setPlanTier] = useState<string | null>(user.planTier);
   const [featureFlags, setFeatureFlags] = useState<Record<string, boolean>>(
     () => ({ ...user.featureFlags }),
   );
@@ -590,7 +524,6 @@ export function AccountConfigPanel({
     JSON.stringify(featureFlags) !== JSON.stringify(user.featureFlags ?? {});
 
   const dirty =
-    planTier !== user.planTier ||
     flagsChanged ||
     (isRecruiter
       ? qBank.value !== user.questionBankCustomLimit ||
@@ -831,104 +764,6 @@ export function AccountConfigPanel({
   const presetsAndFlags = (
     <div className="space-y-4">
       <div className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-sm font-semibold">
-            <Sparkles className="size-4 text-brand-primary-ink" aria-hidden />
-            {t("presetsTitle")}
-          </div>
-          {planTier && (
-            <Badge
-              variant="outline"
-              className="border-transparent bg-brand-secondary text-xs capitalize text-brand-secondary-foreground"
-            >
-              {planTier}
-            </Badge>
-          )}
-        </div>
-        <div className="grid gap-2">
-          {isRecruiter
-            ? RECRUITER_PLANS.map((plan) => (
-                <button
-                  key={plan.id}
-                  type="button"
-                  aria-pressed={planTier === plan.id}
-                  disabled={mut.isPending}
-                  onClick={() => {
-                    setPlanTier(plan.id);
-                    setQBankInput(plan.qBank);
-                    setSlotPriceInput(plan.slotPrice);
-                    setAiLimitInput(plan.aiLimit);
-                    setConfirmOverQuota(false);
-                  }}
-                  className={`cursor-pointer rounded-lg border p-3 text-left transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
-                    planTier === plan.id
-                      ? PLAN_STYLE[plan.id].selected
-                      : "border-border bg-card"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      aria-hidden
-                      className={`grid size-8 shrink-0 place-items-center rounded-lg ${PLAN_STYLE[plan.id].chip}`}
-                    >
-                      {(() => {
-                        const PlanIcon = PLAN_STYLE[plan.id].icon;
-                        return <PlanIcon className="size-4" />;
-                      })()}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-foreground">
-                        {t(`plans.${plan.id}.label`)}
-                      </p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {t(`plans.${plan.id}.desc`)}
-                      </p>
-                    </div>
-                  </div>
-                </button>
-              ))
-            : CANDIDATE_PLANS.map((plan) => (
-                <button
-                  key={plan.id}
-                  type="button"
-                  aria-pressed={planTier === plan.id}
-                  disabled={mut.isPending}
-                  onClick={() => {
-                    setPlanTier(plan.id);
-                    setPracticePriceInput(plan.practicePrice);
-                    setAiLimitInput(plan.aiLimit);
-                  }}
-                  className={`cursor-pointer rounded-lg border p-3 text-left transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
-                    planTier === plan.id
-                      ? PLAN_STYLE[plan.id].selected
-                      : "border-border bg-card"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      aria-hidden
-                      className={`grid size-8 shrink-0 place-items-center rounded-lg ${PLAN_STYLE[plan.id].chip}`}
-                    >
-                      {(() => {
-                        const PlanIcon = PLAN_STYLE[plan.id].icon;
-                        return <PlanIcon className="size-4" />;
-                      })()}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-foreground">
-                        {t(`plans.${plan.id}.label`)}
-                      </p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {t(`plans.${plan.id}.desc`)}
-                      </p>
-                    </div>
-                  </div>
-                </button>
-              ))}
-        </div>
-      </div>
-
-      <div className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
         <div>
           <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
             {t("flagsTitle")}
@@ -1003,7 +838,7 @@ export function AccountConfigPanel({
             interview_slot_price_coins: isRecruiter ? slotPrice.value : null,
             practice_price_coins: !isRecruiter ? practicePrice.value : null,
             daily_ai_actions_limit: aiLimit.value,
-            plan_tier: planTier,
+            plan_tier: null,
             feature_flags: featureFlags,
             reason: "Admin per-user configuration override",
           });
