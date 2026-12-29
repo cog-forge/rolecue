@@ -320,8 +320,8 @@ describe("avatar inventory", () => {
       screen.getByRole("button", { name: "Delete Avatar 1" }),
     ).toHaveAttribute("title", "Delete Avatar 1");
     expect(
-      screen.getByRole("button", { name: "Refresh slots" }),
-    ).toHaveAttribute("title", "Refresh slots");
+      screen.queryByRole("button", { name: "Refresh slots" }),
+    ).not.toBeInTheDocument();
   });
 });
 

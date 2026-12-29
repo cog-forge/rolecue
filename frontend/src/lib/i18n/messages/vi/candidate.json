@@ -897,7 +897,6 @@
         "full": "Đã đầy",
         "fullHint": "Hãy xóa avatar bạn không cần nữa hoặc mua thêm ô để tạo avatar mới.",
         "free": "{count, plural, other {Còn {countText} ô trống cho avatar mới.}}",
-        "refresh": "Làm mới ô avatar",
         "buy": "Mua ô avatar"
       },
       "delete": {

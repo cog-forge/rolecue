@@ -14,13 +14,7 @@ import {
 } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { gooeyToast } from "@/components/ui/goey-toaster";
-import {
-  CircleAlert,
-  Coins,
-  LoaderCircle,
-  RotateCcw,
-  Upload,
-} from "lucide-react";
+import { CircleAlert, Coins, LoaderCircle, Upload } from "lucide-react";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
 import { Button } from "@/components/ui/button";
 import {
@@ -238,8 +232,6 @@ function PersonalInventory({
         capacity={capacity}
         loading={summary.isPending}
         failed={summary.isError}
-        fetching={summary.isFetching}
-        onRefresh={() => void summary.refetch()}
         onBuy={() => setBuying(true)}
       />
 
@@ -430,15 +422,11 @@ function CapacityPanel({
   capacity,
   loading,
   failed,
-  fetching,
-  onRefresh,
   onBuy,
 }: {
   capacity: Capacity | undefined;
   loading: boolean;
   failed: boolean;
-  fetching: boolean;
-  onRefresh: () => void;
   onBuy: () => void;
 }) {
   const t = useTranslations("candidate.avatars.inventory.capacity");
@@ -486,31 +474,14 @@ function CapacityPanel({
           </>
         )}
       </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-9"
-          aria-label={t("refresh")}
-          title={t("refresh")}
-          disabled={fetching}
-          onClick={onRefresh}
-        >
-          <RotateCcw
-            aria-hidden
-            className={cn(
-              "size-4",
-              fetching && "animate-spin motion-reduce:animate-none",
-            )}
-          />
-        </Button>
-        {/* When full, the title row and the grid's last card carry the purchase instead. */}
-        {!capacity?.is_full && (
+      {/* When full, the title row and the grid's last card carry the purchase instead. */}
+      {!capacity?.is_full && (
+        <div className="flex shrink-0 items-center gap-2">
           <Button variant="outline" className="h-9" onClick={onBuy}>
             <Coins aria-hidden /> {t("buy")}
           </Button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

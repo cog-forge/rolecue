@@ -897,7 +897,6 @@
         "full": "Full",
         "fullHint": "Delete an avatar you no longer need, or buy more slots to create another.",
         "free": "{count, plural, one {{countText} free slot for new avatars.} other {{countText} free slots for new avatars.}}",
-        "refresh": "Refresh slots",
         "buy": "Buy slots"
       },
       "delete": {
