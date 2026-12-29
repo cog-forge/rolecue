@@ -181,8 +181,6 @@
     "peekDescription": "View and edit this question without leaving the page.",
     "loadFailed": "Could not load this question.",
     "openFull": "Open full page",
-    "copyLink": "Copy link",
-    "linkCopied": "Link copied",
     "actions": "Question actions",
     "restore": "Restore",
     "needsAttention": "Needs attention",

@@ -11,7 +11,6 @@ import {
   Trash2,
   ArchiveRestore,
   CircleHelp,
-  Copy,
   Ellipsis,
   ExternalLink,
   Flag,
@@ -252,19 +251,6 @@ function DetailBody({
                 {t("openFull")}
               </Link>
             </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t("copyLink")}
-              onClick={() => {
-                void navigator.clipboard?.writeText(
-                  `${window.location.origin}/recruiter/question-bank/${item.key}`,
-                );
-                gooeyToast.success(t("linkCopied"));
-              }}
-            >
-              <Copy className="size-4" />
-            </Button>
             {archived ? (
               <Button
                 size="sm"
@@ -298,7 +284,7 @@ function DetailBody({
               {tDel("action")}
             </Button>
           </div>
-          <h1 className="mt-1 line-clamp-2 basis-full text-lg leading-tight font-extrabold text-balance">
+          <h1 className="mt-1 line-clamp-2 basis-full text-2xl leading-tight font-extrabold text-balance">
             {item.content}
           </h1>
         </header>
