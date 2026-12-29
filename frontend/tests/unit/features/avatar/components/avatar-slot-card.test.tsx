@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@tests/helpers/intl";
+import { avatarPortraitKey } from "@/features/avatar/api/inventory";
 import { AvatarSlotCard } from "@/features/avatar/components/avatar-slot-card";
 import type { Avatar } from "@/features/avatar/schemas/avatar-schema";
 
@@ -62,4 +63,28 @@ it("says why a bought avatar cannot be sold", () => {
   mount({ purchased: true });
   expect(screen.getByText(/can't be sold again/)).toBeVisible();
   expect(screen.queryByRole("link")).toBeNull();
+});
+
+it("renders a ready portrait immediately without the blur-skeleton overlay", () => {
+  const client = new QueryClient();
+  client.setQueryData(
+    avatarPortraitKey("user", avatar.id, avatar.updated_at),
+    "blob:http://localhost/portrait-1",
+  );
+  const { container } = renderWithIntl(
+    <QueryClientProvider client={client}>
+      <ul>
+        <AvatarSlotCard
+          avatar={avatar}
+          userId="user"
+          index={0}
+          onOpen={vi.fn()}
+          onDelete={vi.fn()}
+        />
+      </ul>
+    </QueryClientProvider>,
+  );
+  const img = container.querySelector('img[src="blob:http://localhost/portrait-1"]');
+  expect(img).not.toBeNull();
+  expect(container.querySelector(".t-skel-content")).toBeNull();
 });

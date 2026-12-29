@@ -9,8 +9,8 @@ import {
   WebGLRenderer,
 } from "three";
 import { VRMUtils, type VRM } from "@pixiv/three-vrm";
-import type { ModelAccess } from "./avatar-viewer";
-import { loadVrm } from "./load-vrm";
+import type { AvatarModelSource, ModelAccess } from "./avatar-viewer";
+import { downloadVrm, loadVrm } from "./load-vrm";
 import { poseIdle } from "./pose";
 
 // Portraits share one renderer: a page of avatar cards must not open a WebGL context per card,
@@ -41,13 +41,19 @@ function sharedRenderer() {
   return renderer;
 }
 
-export function renderPortrait(access: ModelAccess, signal: AbortSignal) {
-  const run = queue.then(() => draw(access, signal));
+export async function renderPortrait(
+  access: ModelAccess,
+  signal: AbortSignal,
+) {
+  // Download VRM bytes in parallel across cards; only the shared WebGL render is serialized.
+  const bytes = await (access.readBytes?.() ?? downloadVrm(access, signal));
+  signal.throwIfAborted();
+  const run = queue.then(() => draw({ kind: "bytes", bytes }, signal));
   queue = run.catch(() => undefined);
   return run;
 }
 
-async function draw(access: ModelAccess, signal: AbortSignal) {
+async function draw(access: AvatarModelSource, signal: AbortSignal) {
   signal.throwIfAborted();
   const vrm = await loadVrm(access, signal);
   try {
