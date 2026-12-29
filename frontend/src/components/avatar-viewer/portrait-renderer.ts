@@ -48,7 +48,7 @@ export async function renderPortrait(
   // Download VRM bytes in parallel across cards; only the shared WebGL render is serialized.
   const bytes = await (access.readBytes?.() ?? downloadVrm(access, signal));
   signal.throwIfAborted();
-  const run = queue.then(() => draw({ kind: "bytes", bytes }, signal));
+  const run = queue.then(() => draw({ kind: "listing-preview", bytes }, signal));
   queue = run.catch(() => undefined);
   return run;
 }
