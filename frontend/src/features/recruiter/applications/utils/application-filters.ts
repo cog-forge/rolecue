@@ -54,7 +54,7 @@ export function parseApplicationFilters(
   const status = single(params.status);
   const page = Number(single(params.page));
   const search = (single(params.q) ?? "").trim();
-  const posting = single(params.posting);
+  const posting = single(params.posting) ?? single(params.postingId);
   return {
     status: applicationStatuses.find((value) => value === status) ?? "all",
     search: Array.from(search).length <= SEARCH_MAX ? search : "",
