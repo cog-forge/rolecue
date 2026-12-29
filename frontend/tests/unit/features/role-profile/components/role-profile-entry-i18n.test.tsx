@@ -25,7 +25,7 @@ describe("RoleProfileEntry in Vietnamese", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "Thêm mô tả công việc",
+        name: "Tạo hồ sơ vị trí",
       }),
     ).toBeInTheDocument();
     expect(
@@ -64,7 +64,7 @@ describe("RoleProfileEntry in Vietnamese", () => {
   it("keeps the English wording in English", async () => {
     renderEntry("en");
     expect(
-      screen.getByRole("heading", { name: "Add a Job Description" }),
+      screen.getByRole("heading", { name: "Create Role Profile" }),
     ).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/Job description text/), {
       target: { value: "Too short" },

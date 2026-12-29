@@ -216,7 +216,7 @@ test("pasted job description is saved, analyzed and opened for review", async ({
   ).toBeVisible();
   await page.getByRole("link", { name: "Add Role Profile" }).click();
   await expect(
-    page.getByRole("heading", { name: "Add a Job Description" }),
+    page.getByRole("heading", { name: "Create Role Profile" }),
   ).toBeVisible();
 
   await page.getByLabel("Job description text").fill("Too short");
@@ -700,7 +700,7 @@ test("Role Profile screens speak Vietnamese and keep stored content as written",
 
   await page.goto("/role-profiles/new");
   await expect(
-    page.getByRole("heading", { name: "Thêm mô tả công việc" }),
+    page.getByRole("heading", { name: "Tạo hồ sơ vị trí" }),
   ).toBeVisible();
   await page.getByLabel("Nội dung mô tả công việc").fill("Quá ngắn");
   await page.getByRole("button", { name: "Tìm yêu cầu" }).click();

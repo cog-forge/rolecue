@@ -105,12 +105,10 @@ describe("RoleProfileSteps", () => {
     renderWithIntl(<RoleProfileSteps current="review" onOpenSource={open} />, {
       locale: "vi",
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: /Thêm mô tả công việc/ }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: /Thêm yêu cầu/ }));
     expect(open).toHaveBeenCalledOnce();
     const list = screen.getByRole("list", { name: "Tiến trình hồ sơ vị trí" });
-    expect(list).toHaveTextContent("Thêm mô tả công việc (đã xong)");
+    expect(list).toHaveTextContent("Thêm yêu cầu (đã xong)");
     expect(list).toHaveTextContent("Xem lại yêu cầu (bước hiện tại)");
     expect(list).toHaveTextContent("Sẵn sàng luyện tập");
   });

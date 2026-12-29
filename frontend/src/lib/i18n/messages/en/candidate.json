@@ -1036,7 +1036,7 @@
     },
     "steps": {
       "ariaLabel": "Role Profile progress",
-      "input": "Add job description",
+      "input": "Add requirements",
       "review": "Review requirements",
       "confirmed": "Ready to practice"
     },
@@ -1089,7 +1089,7 @@
     },
     "entry": {
       "back": "Role Profiles",
-      "heading": "Add a Job Description",
+      "heading": "Create Role Profile",
       "sourceLabel": "Job description source",
       "textTab": "Paste text",
       "pdfTab": "Upload PDF",

@@ -1036,7 +1036,7 @@
     },
     "steps": {
       "ariaLabel": "Tiến trình hồ sơ vị trí",
-      "input": "Thêm mô tả công việc",
+      "input": "Thêm yêu cầu",
       "review": "Xem lại yêu cầu",
       "confirmed": "Sẵn sàng luyện tập"
     },
@@ -1089,7 +1089,7 @@
     },
     "entry": {
       "back": "Hồ sơ vị trí",
-      "heading": "Thêm mô tả công việc",
+      "heading": "Tạo hồ sơ vị trí",
       "sourceLabel": "Nguồn mô tả công việc",
       "textTab": "Dán văn bản",
       "pdfTab": "Tải lên PDF",
