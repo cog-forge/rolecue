@@ -192,22 +192,25 @@ function ApplicationContent({
                 : "bg-card shadow-card ring-1 ring-border/70",
             )}
           >
-            <div className="flex items-start justify-between gap-6">
-              <StatusMessage
-                status={status}
-                passed={passed}
-                reason={reason}
-                endReason={application.interview?.end_reason ?? null}
-                t={t}
-              />
-              {/* Good news only: a rejection is read without a mascot. */}
-              {(canStart || status === "approved") && (
-                <Cue
-                  mood={status === "approved" ? "cheer" : "hello"}
-                  className="-my-3 hidden w-32 shrink-0 sm:block"
+            {/* While the CV waits, the badge and the progress bar already say so. */}
+            {status !== "pending" && (
+              <div className="flex items-start justify-between gap-6">
+                <StatusMessage
+                  status={status}
+                  passed={passed}
+                  reason={reason}
+                  endReason={application.interview?.end_reason ?? null}
+                  t={t}
                 />
-              )}
-            </div>
+                {/* Good news only: a rejection is read without a mascot. */}
+                {(canStart || status === "approved") && (
+                  <Cue
+                    mood={status === "approved" ? "cheer" : "hello"}
+                    className="-my-3 hidden w-32 shrink-0 sm:block"
+                  />
+                )}
+              </div>
+            )}
             <ApplicationProgress application={application} onHero={canStart} />
             {canStart && (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
@@ -228,7 +231,8 @@ function ApplicationContent({
           </section>
 
           {application.blocker &&
-            application.blocker !== "awaiting_final_decision" && (
+            application.blocker !== "awaiting_final_decision" &&
+            application.blocker !== "awaiting_cv_review" && (
               <div
                 role="status"
                 className="flex items-start gap-2.5 rounded-2xl bg-muted p-4 text-sm text-foreground"

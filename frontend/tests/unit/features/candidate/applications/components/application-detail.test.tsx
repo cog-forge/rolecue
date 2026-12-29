@@ -82,7 +82,11 @@ describe("CandidateApplicationDetail", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByText("Awaiting CV review")).toBeInTheDocument();
-    expect(screen.getByText(/waiting for review/i)).toBeInTheDocument();
+    // The badge and the progress bar say it; no sentence repeats it.
+    expect(screen.queryByText(/waiting for review/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Wait for the company to review your CV."),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: /(start|resume) interview/i }),
     ).not.toBeInTheDocument();
@@ -299,12 +303,14 @@ describe("CandidateApplicationDetail", () => {
 });
 
 it.each([
-  ["en", "Wait for the company to review your CV."],
-  ["vi", "Vui lòng chờ công ty xét duyệt CV."],
+  ["en", "This posting is no longer available for an interview."],
+  ["vi", "Tin tuyển dụng này không còn cho phép phỏng vấn."],
 ] as const)(
   "shows the authoritative blocker in %s",
   async (locale, message) => {
-    mocks.get.mockResolvedValue(application({ blocker: "awaiting_cv_review" }));
+    mocks.get.mockResolvedValue(
+      application({ blocker: "posting_unavailable" }),
+    );
     renderDetail(id, locale);
     expect(await screen.findByText(message)).toBeVisible();
     expect(
