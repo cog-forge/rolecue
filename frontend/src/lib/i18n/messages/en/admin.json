@@ -1237,7 +1237,7 @@
     },
     "summary": {
       "title": "At a glance",
-      "perQuestion": "follow-ups / question",
+      "perQuestion": "{count, plural, one {follow-up / question} other {follow-ups / question}}",
       "ceiling": "Server limit: {count} per question",
       "characters": "{count} characters",
       "topics": "{count} selected",

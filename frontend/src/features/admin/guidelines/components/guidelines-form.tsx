@@ -111,6 +111,78 @@ export function GuidelinesForm({
       })}
       className="space-y-5"
     >
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 shadow-sm sm:px-4">
+        <div
+          className={
+            dirty
+              ? "flex min-w-0 items-center gap-2 text-xs font-medium text-brand-primary-ink"
+              : "flex min-w-0 items-center gap-2 text-xs text-muted-foreground"
+          }
+          aria-live="polite"
+        >
+          {dirty ? (
+            <CircleDot className="size-3.5 shrink-0" aria-hidden />
+          ) : (
+            <CheckCircle2 className="size-3.5 shrink-0" aria-hidden />
+          )}
+          {dirty ? t("status.dirty") : t("status.clean")}
+        </div>
+        <div className="flex items-center gap-1 sm:gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            title={t("actions.reset")}
+            className="h-11 rounded-full px-3 text-xs"
+            disabled={saving}
+            onClick={onRequestReset}
+          >
+            <RotateCcw className="size-3.5" aria-hidden />
+            <span className="sr-only sm:not-sr-only">{t("actions.reset")}</span>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-11 rounded-full px-3 text-xs"
+            disabled={!dirty || saving}
+            onClick={() => form.reset(toFormValues(guidelines.values))}
+          >
+            {t("actions.discard")}
+          </Button>
+          <Button
+            type="submit"
+            className={`${actionClass} text-xs`}
+            disabled={!dirty || saving}
+            aria-busy={saving}
+          >
+            <span
+              className="t-icon-swap"
+              data-state={saving ? "b" : "a"}
+              aria-hidden
+            >
+              <Save className="t-icon size-3.5" data-icon="a" />
+              <LoaderCircle
+                className="t-icon size-3.5 animate-spin motion-reduce:animate-none"
+                data-icon="b"
+              />
+            </span>
+            {saving ? t("actions.saving") : t("actions.save")}
+          </Button>
+        </div>
+      </div>
+
+      {error && (
+        <p
+          role="alert"
+          className="flex items-start gap-2 rounded-xl bg-tone-rose-soft p-4 text-sm"
+        >
+          <CircleAlert
+            className="mt-0.5 size-4 shrink-0 text-destructive"
+            aria-hidden
+          />
+          {error}
+        </p>
+      )}
+
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_17rem]">
         <div className="divide-y rounded-2xl bg-card shadow-card ring-1 ring-border/70">
           <section
@@ -369,7 +441,7 @@ export function GuidelinesForm({
                     {effective}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    {t("summary.perQuestion")}
+                    {t("summary.perQuestion", { count: effective })}
                   </span>
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">
@@ -446,78 +518,6 @@ export function GuidelinesForm({
             </AccordionItem>
           </Accordion>
         </aside>
-      </div>
-
-      {error && (
-        <p
-          role="alert"
-          className="flex items-start gap-2 rounded-xl bg-tone-rose-soft p-4 text-sm"
-        >
-          <CircleAlert
-            className="mt-0.5 size-4 shrink-0 text-destructive"
-            aria-hidden
-          />
-          {error}
-        </p>
-      )}
-
-      <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 shadow-sm sm:bottom-4 sm:px-4">
-        <div
-          className={
-            dirty
-              ? "flex min-w-0 items-center gap-2 text-xs font-medium text-brand-primary-ink"
-              : "flex min-w-0 items-center gap-2 text-xs text-muted-foreground"
-          }
-          aria-live="polite"
-        >
-          {dirty ? (
-            <CircleDot className="size-3.5 shrink-0" aria-hidden />
-          ) : (
-            <CheckCircle2 className="size-3.5 shrink-0" aria-hidden />
-          )}
-          {dirty ? t("status.dirty") : t("status.clean")}
-        </div>
-        <div className="flex items-center gap-1 sm:gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            title={t("actions.reset")}
-            className="h-11 rounded-full px-3 text-xs"
-            disabled={saving}
-            onClick={onRequestReset}
-          >
-            <RotateCcw className="size-3.5" aria-hidden />
-            <span className="sr-only sm:not-sr-only">{t("actions.reset")}</span>
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            className="h-11 rounded-full px-3 text-xs"
-            disabled={!dirty || saving}
-            onClick={() => form.reset(toFormValues(guidelines.values))}
-          >
-            {t("actions.discard")}
-          </Button>
-          <Button
-            type="submit"
-            className={`${actionClass} text-xs`}
-            disabled={!dirty || saving}
-            aria-busy={saving}
-          >
-            <span
-              className="t-icon-swap"
-              data-state={saving ? "b" : "a"}
-              aria-hidden
-            >
-              <Save className="t-icon size-3.5" data-icon="a" />
-              <LoaderCircle
-                className="t-icon size-3.5 animate-spin motion-reduce:animate-none"
-                data-icon="b"
-              />
-            </span>
-            {saving ? t("actions.saving") : t("actions.save")}
-          </Button>
-        </div>
       </div>
       <Dialog
         open={guard.leaving}
