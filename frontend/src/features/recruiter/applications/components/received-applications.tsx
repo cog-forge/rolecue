@@ -221,7 +221,14 @@ export function ReceivedApplications({
               key={selectedId}
               postingId={selectedPosting}
               applicationId={selectedId}
-              position={index >= 0 ? { index, count: items.length } : null}
+              position={
+                index >= 0
+                  ? {
+                      index: (pagination?.offset ?? 0) + index,
+                      count: pagination?.total ?? items.length,
+                    }
+                  : null
+              }
               onPrevious={
                 index > 0 ? () => select(items[index - 1]) : undefined
               }

@@ -674,7 +674,7 @@
       "open": "Open the CV",
       "none": "No CV stored.",
       "frameTitle": "CV of {name}",
-      "frameHelp": "The CV not showing? Open it in a new tab."
+      "frameHelp": "CV not showing? Open it in a new tab."
     },
     "screening": {
       "heading": "Screening",
