@@ -1496,6 +1496,12 @@
       "posting": {
         "title": "About this position",
         "interviewLength": "Interview length: {minutes, plural, one {# minute} other {# minutes}}"
+      },
+      "cv": {
+        "title": "Your CV",
+        "open": "Open the CV",
+        "frameTitle": "The CV you sent",
+        "none": "No CV file is stored for this application."
       }
     },
     "hiringSteps": {

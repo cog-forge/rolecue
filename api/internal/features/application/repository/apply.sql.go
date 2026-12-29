@@ -81,7 +81,8 @@ SELECT a.id, a.job_posting_id, jp.title AS job_posting_title, u.company_name, jp
        (jp.status NOT IN ('open', 'intake_closed') OR jp.interview_slot IS NULL OR (jp.status = 'intake_closed' AND a.status = 'pending'))::boolean AS posting_unavailable,
        statement_timestamp()::timestamptz AS read_at,
        i.id AS interview_id, i.completed_at AS interview_completed_at,
-       i.evaluation_status AS interview_evaluation_status, i.end_reason AS interview_end_reason
+       i.evaluation_status AS interview_evaluation_status, i.end_reason AS interview_end_reason,
+       a.cv_path
 FROM public.applications a
 JOIN public.job_postings jp ON jp.id = a.job_posting_id
 JOIN public.users u ON u.id = jp.recruiter_id
@@ -110,6 +111,7 @@ type GetCandidateApplicationRow struct {
 	InterviewCompletedAt      pgtype.Timestamptz
 	InterviewEvaluationStatus *string
 	InterviewEndReason        *string
+	CvPath                    *string
 }
 
 func (q *Queries) GetCandidateApplication(ctx context.Context, arg GetCandidateApplicationParams) (GetCandidateApplicationRow, error) {
@@ -131,6 +133,7 @@ func (q *Queries) GetCandidateApplication(ctx context.Context, arg GetCandidateA
 		&i.InterviewCompletedAt,
 		&i.InterviewEvaluationStatus,
 		&i.InterviewEndReason,
+		&i.CvPath,
 	)
 	return i, err
 }

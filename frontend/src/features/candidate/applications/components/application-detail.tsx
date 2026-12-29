@@ -30,6 +30,7 @@ import { CompanyInterviewer } from "./company-interviewer";
 import { ApplicationProgress } from "./application-progress";
 import { CandidateApplicationStatusBadge } from "./application-status";
 import { PostingContent } from "./posting-content";
+import { MyCv } from "./my-cv";
 import { ShortWindowNotice } from "./short-window-notice";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useTranslations } from "next-intl";
@@ -246,6 +247,7 @@ function ApplicationContent({
               now={now}
             />
           )}
+          <MyCv key={application.id} url={application.cv?.url ?? null} />
           {application.posting && (
             <PostingContent posting={application.posting} />
           )}

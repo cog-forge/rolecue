@@ -191,5 +191,6 @@ func (r *Repository) GetCandidateApplication(ctx context.Context, candidateID, a
 		PostingUnavailable: row.PostingUnavailable, ReadAt: row.ReadAt.Time,
 		InterviewDeadline: timePtr(row.InterviewDeadline), CreatedAt: row.CreatedAt.Time,
 		Interview: candidateInterview(row.InterviewID, row.InterviewCompletedAt, row.InterviewEvaluationStatus, row.InterviewEndReason),
+		CVPath:    row.CvPath,
 	}, nil
 }

@@ -1496,6 +1496,12 @@
       "posting": {
         "title": "Thông tin vị trí ứng tuyển",
         "interviewLength": "Thời lượng phỏng vấn: {minutes} phút"
+      },
+      "cv": {
+        "title": "CV của bạn",
+        "open": "Mở CV",
+        "frameTitle": "CV bạn đã nộp",
+        "none": "Đơn này không có file CV."
       }
     },
     "hiringSteps": {

@@ -75,7 +75,23 @@ func (s *Service) GetMine(ctx context.Context, candidateID uuid.UUID, role strin
 	}
 	candidatePreflight(&application, time.Now())
 	s.attachPosting(ctx, candidateID, &application)
+	s.attachCV(ctx, &application)
 	return application, nil
+}
+
+// attachCV signs a link to the Candidate's own CV. The Application was read by its owner, and a link that
+// cannot be signed leaves the rest of the page readable.
+func (s *Service) attachCV(ctx context.Context, a *domain.CandidateApplication) {
+	if a.CVPath == nil || *a.CVPath == "" {
+		return
+	}
+	link, err := s.cvLinker.PresignGet(ctx, *a.CVPath, detailLinkTTL)
+	if err != nil {
+		logger.FromContext(ctx).Warn("application CV link could not be signed",
+			logger.Op("application.candidate_cv"), logger.Cause(err))
+		return
+	}
+	a.CV = &domain.DetailCV{URL: link.URL, ExpiresAt: link.ExpiresAt}
 }
 
 // maxPostingTextBytes matches the job board's limit for a job description stored as a text object.
