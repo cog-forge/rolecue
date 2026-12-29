@@ -143,6 +143,23 @@ describe("validated workspace session", () => {
     );
     window.history.replaceState(null, "", "/");
   });
+  it("sends an unauthenticated visitor on /jobs to /login?returnTo=%2Fjobs without session=ended", async () => {
+    window.history.replaceState(null, "", "/jobs");
+    const error = new AxiosError("guest");
+    error.response = {
+      status: 401,
+      data: {},
+      statusText: "Unauthorized",
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+    };
+    mocks.get.mockRejectedValue(error);
+    mount("candidate");
+    await waitFor(() =>
+      expect(mocks.replace).toHaveBeenCalledWith("/login?returnTo=%2Fjobs"),
+    );
+    window.history.replaceState(null, "", "/");
+  });
   it("does not display an old successful result during a failed recheck", async () => {
     rememberSignIn();
     const client = new QueryClient();
