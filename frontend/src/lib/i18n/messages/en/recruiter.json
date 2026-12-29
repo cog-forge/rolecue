@@ -19,7 +19,12 @@
       "statusNote": "Status will change from In review back to Draft. You will need to submit it for approval again when you finish editing.",
       "inconsistentNote": "This posting also has {count, plural, one {# interview question} other {# interview questions}} that may need review after these edits.",
       "confirm": "Continue & withdraw",
-      "confirming": "Updating…"
+      "confirming": "Updating…",
+      "weights": {
+        "description": "This posting is in admin review. New weights keep it there while every metric still has enough questions.",
+        "statusNote": "If a metric is left without enough questions, the posting goes back to Draft and must be submitted again.",
+        "confirm": "Save weights"
+      }
     },
     "backToList": "Postings",
     "requirementMeta": "{kind} · {priority}",

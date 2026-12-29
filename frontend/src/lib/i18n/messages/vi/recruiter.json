@@ -19,7 +19,12 @@
       "statusNote": "Trạng thái sẽ chuyển từ Chờ duyệt về Bản nháp. Sau khi chỉnh sửa xong, bạn cần gửi duyệt lại để quản trị viên xem xét.",
       "inconsistentNote": "Tin tuyển dụng này cũng có {count} câu hỏi phỏng vấn có thể cần xem lại sau khi chỉnh sửa.",
       "confirm": "Tiếp tục & rút khỏi hàng chờ",
-      "confirming": "Đang cập nhật…"
+      "confirming": "Đang cập nhật…",
+      "weights": {
+        "description": "Tin đang chờ Admin duyệt. Trọng số mới vẫn giữ tin ở hàng chờ nếu mọi tiêu chí còn đủ câu hỏi.",
+        "statusNote": "Nếu có tiêu chí không đủ câu hỏi, tin trở về Nháp và phải gửi duyệt lại.",
+        "confirm": "Lưu trọng số"
+      }
     },
     "backToList": "Tin tuyển dụng",
     "requirementMeta": "{kind} · {priority}",
