@@ -13,6 +13,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+// platformSpend selects successful coin payments to the system. Like the wallet's admin.sql, it leaves out
+// Marketplace trades (paid to a user) and Admin adjustments. Rows without a key are kept, hence the COALESCE.
+const platformSpend = `status = 'success' AND currency = 'COIN' AND lower("to") = 'system' AND COALESCE(idempotency_key, '') NOT LIKE 'adj1:%'`
+
 // Repository runs direct indexed PostgreSQL queries for goals, coaching insights,
 // recruiter hiring intelligence, and per-account usage (zero-rollup MVP).
 type Repository struct {
@@ -969,7 +973,7 @@ func (r *Repository) CandidateUsageStats(ctx context.Context, userID uuid.UUID, 
 			   WHERE op.started_at >= $2 AND op.started_at < $3), 0),
 			(SELECT COUNT(DISTINCT DATE(started_at AT TIME ZONE 'UTC'))::bigint FROM owned_practice WHERE started_at >= $2 AND started_at < $3),
 			COALESCE((SELECT SUM(amount)::bigint FROM public.transactions
-			   WHERE "from" = $1::text AND status = 'success' AND currency = 'COIN' AND created_at >= $2 AND created_at < $3), 0),
+			   WHERE "from" = $1::text AND `+platformSpend+` AND created_at >= $2 AND created_at < $3), 0),
 			(SELECT COUNT(*)::bigint FROM public.role_profiles WHERE candidate_id = $1),
 			(SELECT COUNT(*)::bigint FROM public.applications WHERE candidate_id = $1)
 	`, userID, window.From.UTC(), window.To.UTC()).Scan(
@@ -1008,7 +1012,7 @@ func (r *Repository) RecruiterUsageStats(ctx context.Context, userID uuid.UUID, 
 			     AND i.score >= COALESCE(rg.min_score_threshold, 75)
 			     AND i.completed_at >= $2 AND i.completed_at < $3),
 			COALESCE((SELECT SUM(amount)::bigint FROM public.transactions
-			   WHERE "from" = $1::text AND status = 'success' AND currency = 'COIN' AND created_at >= $2 AND created_at < $3), 0)
+			   WHERE "from" = $1::text AND `+platformSpend+` AND created_at >= $2 AND created_at < $3), 0)
 	`, userID, window.From.UTC(), window.To.UTC()).Scan(
 		&u.ActivePostingsCount, &u.TotalPostingsCount, &u.ReusableQuestionsCount,
 		&u.ApplicationsInWindow, &u.InterviewsConsumedWindow, &u.QualifiedInWindow,
@@ -1036,9 +1040,9 @@ func (r *Repository) AdminAICostStats(ctx context.Context, userID uuid.UUID, win
 			(SELECT COUNT(*) FILTER (WHERE cost_usd IS NULL)::bigint FROM public.ai_usage_calls WHERE billed_user_id = $1 AND sent_at >= $2),
 			(SELECT COUNT(*) FILTER (WHERE cost_usd IS NULL)::bigint FROM public.ai_usage_calls WHERE billed_user_id = $1),
 			COALESCE((SELECT SUM(amount)::bigint FROM public.transactions
-			   WHERE "to" = $1::text AND status = 'success' AND currency = 'COIN' AND created_at >= $2), 0),
+			   WHERE "to" = $1::text AND status = 'success' AND payos_order_code <> '' AND created_at >= $2), 0),
 			COALESCE((SELECT SUM(amount)::bigint FROM public.transactions
-			   WHERE "from" = $1::text AND status = 'success' AND currency = 'COIN' AND created_at >= $2), 0)
+			   WHERE "from" = $1::text AND `+platformSpend+` AND created_at >= $2), 0)
 	`, userID, since).Scan(
 		&s.BilledCallsWindow, &s.ActorCallsWindow,
 		&s.BilledCostUSD, &s.AllTimeCostUSD,
