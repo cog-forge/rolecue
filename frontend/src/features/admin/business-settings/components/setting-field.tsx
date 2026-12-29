@@ -59,6 +59,12 @@ export function SettingField({
   const rangeId = `${inputId}-range`;
   const errorId = `${inputId}-error`;
   const count = /^\d+$/.test(value.trim()) ? Number(value) : 0;
+  const formatThousands =
+    settingUnits[name] === "coins" || settingUnits[name] === "count";
+  const displayValue =
+    formatThousands && /^\d+$/.test(value.trim())
+      ? Number(value.trim()).toLocaleString("en-US")
+      : value;
   return (
     <div className="grid gap-3 py-4 @min-[35rem]/section:grid-cols-[minmax(0,1fr)_12rem] @min-[35rem]/section:gap-6 @min-[45rem]/section:grid-cols-[minmax(0,1fr)_14rem]">
       <div className="min-w-0 space-y-1.5">
@@ -125,7 +131,13 @@ export function SettingField({
             disabled={disabled}
             aria-invalid={error ? true : undefined}
             aria-describedby={`${helpId} ${unitId} ${rangeId}${error ? ` ${errorId}` : ""}`}
-            onChange={(event) => onChange(event.target.value)}
+            onChange={(event) =>
+              onChange(
+                formatThousands
+                  ? event.target.value.replace(/,/g, "")
+                  : event.target.value,
+              )
+            }
             className="h-11 scroll-mt-32 border-0 bg-transparent px-3 font-semibold tabular-nums focus-visible:ring-0 aria-invalid:ring-0 dark:bg-transparent dark:aria-invalid:ring-0"
           />
           <span
