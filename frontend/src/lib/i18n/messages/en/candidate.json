@@ -2242,7 +2242,7 @@
     "regenerate": "Regenerate roadmap",
     "regenerateTitle": "Replace this learning roadmap?",
     "regenerateTitleNamed": "Replace roadmap for {title}?",
-    "regenerateDescription": "This replaces all current topics and unused practice questions. It is available only before your first practice session.",
+    "regenerateDescription": "This replaces all current topics and unused practice questions.",
     "cancel": "Cancel",
     "signIn": "Sign in",
     "generalFocus": "General practice · all topics",

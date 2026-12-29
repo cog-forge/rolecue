@@ -362,16 +362,22 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
           if (!prepare.isPending) setConfirming(open);
         }}
       >
-        <DialogContent showCloseButton={!prepare.isPending}>
-          <DialogHeader>
+        <DialogContent
+          className="gap-5 p-6 sm:max-w-lg"
+          closeClassName="top-4 right-4"
+          showCloseButton={!prepare.isPending}
+        >
+          <DialogHeader className="gap-2 pr-10">
             <DialogTitle>
               {profile.data?.title
                 ? t("regenerateTitleNamed", { title: profile.data.title })
                 : t("regenerateTitle")}
             </DialogTitle>
-            <DialogDescription>{t("regenerateDescription")}</DialogDescription>
+            <DialogDescription className="leading-relaxed">
+              {t("regenerateDescription")}
+            </DialogDescription>
           </DialogHeader>
-          <DialogFooter>
+          <DialogFooter className="-mx-6 -mb-6 px-6 py-4">
             <Button
               variant="outline"
               className="min-h-11"

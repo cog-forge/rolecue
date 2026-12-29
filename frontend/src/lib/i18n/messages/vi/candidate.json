@@ -2242,7 +2242,7 @@
     "regenerate": "Tạo lại lộ trình",
     "regenerateTitle": "Tạo lại lộ trình luyện tập?",
     "regenerateTitleNamed": "Tạo lại lộ trình cho {title}?",
-    "regenerateDescription": "Thao tác này thay thế toàn bộ chủ đề và câu hỏi luyện tập chưa dùng. Chỉ có thể thực hiện trước phiên luyện tập đầu tiên.",
+    "regenerateDescription": "Thao tác này sẽ thay thế toàn bộ chủ đề hiện tại và các câu hỏi luyện tập chưa dùng.",
     "cancel": "Hủy",
     "signIn": "Đăng nhập",
     "generalFocus": "Luyện tổng quát · tất cả chủ đề",
