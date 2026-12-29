@@ -38,6 +38,11 @@ export function PreFlightReadinessCard({
     return null;
   }
 
+  const hasAdminComments = data.checks.some(
+    (c) => c.code === "admin_comments_present" && c.status !== "pass",
+  );
+  const ready = data.ready_to_submit && !hasAdminComments;
+
   return (
     <section className="space-y-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -48,13 +53,13 @@ export function PreFlightReadinessCard({
             <Badge
               variant="outline"
               className={
-                data.ready_to_submit
+                ready
                   ? "border-tone-mint/25 bg-tone-mint-soft text-tone-mint"
                   : "border-tone-sun/25 bg-tone-sun-soft text-tone-sun"
               }
             >
               {data.readiness_score}/100 ·{" "}
-              {data.ready_to_submit ? t("ready") : t("needsAttention")}
+              {ready ? t("ready") : t("needsAttention")}
             </Badge>
           </div>
           <p className="text-xs text-muted-foreground">

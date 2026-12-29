@@ -377,7 +377,7 @@
       "rejected": {
         "title": "Quản trị viên yêu cầu chỉnh sửa",
         "rules": "Quy tắc tin này chưa đáp ứng",
-        "body": "Hãy sửa tin tuyển dụng bên dưới và lưu lại, rồi gửi lại từ <bank>câu hỏi phỏng vấn</bank>."
+        "body": "Cập nhật tin tuyển dụng bên dưới hoặc <bank>câu hỏi phỏng vấn</bank>, lưu thay đổi rồi gửi duyệt lại."
       },
       "readOnly": {
         "seniority": "Cấp bậc",

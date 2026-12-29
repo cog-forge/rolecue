@@ -377,7 +377,7 @@
       "rejected": {
         "title": "An administrator asked for changes",
         "rules": "Rules this posting does not meet yet",
-        "body": "Correct the posting below and save, then resubmit it from its <bank>interview questions</bank>."
+        "body": "Update the posting below or its <bank>interview questions</bank>, save your changes, then resubmit for approval."
       },
       "readOnly": {
         "seniority": "Seniority",
