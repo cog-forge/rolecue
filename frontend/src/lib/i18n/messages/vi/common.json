@@ -294,7 +294,10 @@
       "openingWorkspace": "Đang mở không gian làm việc của bạn…",
       "signedInTitle": "Đăng nhập thành công",
       "signedInVerify": "Hãy xác minh email để mở trang tổng quan.",
-      "signedInWelcome": "Mừng bạn quay lại. Mình luyện tiếp nhé!",
+      "signedInWelcome": "Chào mừng bạn trở lại.",
+      "signedInWelcomeCandidate": "Mừng bạn quay lại. Mình luyện tiếp nhé!",
+      "signedInWelcomeRecruiter": "Chào mừng bạn trở lại không gian tuyển dụng.",
+      "signedInWelcomeAdmin": "Chào mừng bạn trở lại không gian quản trị.",
       "verifiedTitle": "Đã xác minh email",
       "verifiedDescription": "Tài khoản của bạn đã sẵn sàng. Chào mừng đến với RoleCue.",
       "accountLocked": "Tài khoản này đã bị khóa. Hãy đăng xuất để dùng tài khoản khác, hoặc liên hệ hỗ trợ."

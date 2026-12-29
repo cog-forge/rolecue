@@ -294,7 +294,10 @@
       "openingWorkspace": "Opening your workspace…",
       "signedInTitle": "Signed in",
       "signedInVerify": "Verify your email to open your dashboard.",
-      "signedInWelcome": "Welcome back. Ready to practise?",
+      "signedInWelcome": "Welcome back.",
+      "signedInWelcomeCandidate": "Welcome back. Ready to practise?",
+      "signedInWelcomeRecruiter": "Welcome back to your recruiter workspace.",
+      "signedInWelcomeAdmin": "Welcome back to your admin workspace.",
       "verifiedTitle": "Email verified",
       "verifiedDescription": "Your account is ready. Welcome to RoleCue.",
       "accountLocked": "This account is locked. Sign out to use another account, or contact support."

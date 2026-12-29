@@ -281,7 +281,33 @@ describe("validated workspace session", () => {
       data: { success: true, data: { ...user, role: "admin" } },
     });
     mount("candidate");
-    await waitFor(() => expect(mocks.toast).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(
+        "Signed in",
+        expect.objectContaining({
+          description: "Welcome back to your admin workspace.",
+        }),
+      ),
+    );
     expect(window.location.search).toBe("");
+  });
+  it("shows recruiter-specific sign-in toast copy for recruiters", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/recruiter/dashboard?auth=signed-in",
+    );
+    mocks.get.mockResolvedValue({
+      data: { success: true, data: { ...user, role: "recruiter" } },
+    });
+    mount("recruiter");
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(
+        "Signed in",
+        expect.objectContaining({
+          description: "Welcome back to your recruiter workspace.",
+        }),
+      ),
+    );
   });
 });

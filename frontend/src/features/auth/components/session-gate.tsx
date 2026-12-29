@@ -122,10 +122,17 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
         "",
         url.pathname + url.search + url.hash,
       );
+      const welcomeDescription = needsVerification
+        ? t("signedInVerify")
+        : session.data?.role === "recruiter"
+          ? t("signedInWelcomeRecruiter")
+          : session.data?.role === "admin"
+            ? t("signedInWelcomeAdmin")
+            : session.data?.role === "candidate"
+              ? t("signedInWelcomeCandidate")
+              : t("signedInWelcome");
       gooeyToast.success(t("signedInTitle"), {
-        description: needsVerification
-          ? t("signedInVerify")
-          : t("signedInWelcome"),
+        description: welcomeDescription,
         id: "auth-sign-in",
       });
     } else if (event === "email-verified" && validated) {
