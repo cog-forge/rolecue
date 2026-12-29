@@ -312,6 +312,12 @@ describe("InterviewResult", () => {
       within(grading).getByText("Explains the core mechanism"),
     ).toBeInTheDocument();
     expect(grading).toHaveTextContent("2 / 3 points");
+    expect(grading).toHaveTextContent(
+      "Names the worker but not the retry policy.",
+    );
+    expect(grading).not.toHaveTextContent("Metrics in this question");
+    expect(grading).not.toHaveTextContent("Evidence:");
+    expect(grading).not.toHaveTextContent("Why:");
     expect(
       screen.getByText("Not answered: not graded and not counted as zero."),
     ).toBeInTheDocument();
@@ -377,7 +383,7 @@ describe("InterviewResult", () => {
     expect(screen.getAllByTestId("injection-flagged")).toHaveLength(1);
   });
 
-  it("labels the summary AI-generated, flags the evaluation and quotes the evidence", async () => {
+  it("labels the summary AI-generated, flags the evaluation and shows criterion feedback without repeating evidence", async () => {
     mocks.get.mockImplementation((path: string) =>
       path.endsWith("/report")
         ? Promise.resolve({
@@ -398,12 +404,14 @@ describe("InterviewResult", () => {
     expect(screen.getByTestId("injection-flagged")).toHaveTextContent(
       "Flagged for review",
     );
-    // The criterion quotes the Candidate's answer.
+    // The criterion shows its explanation without repeating the answer quote.
+    const criterion = screen.getByTestId("criterion");
     expect(
-      within(screen.getByTestId("criterion")).getByText(
-        "I built a queue worker.",
-      ),
+      within(criterion).getByText("Names the worker but not the retry policy."),
     ).toBeInTheDocument();
+    expect(
+      within(criterion).queryByText("I built a queue worker."),
+    ).toBeNull();
   });
 
   it("explains a withheld overall without inventing a score", async () => {

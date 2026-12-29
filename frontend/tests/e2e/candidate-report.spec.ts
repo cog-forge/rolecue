@@ -236,7 +236,7 @@ test("a completed practice report shows the score, the breakdown and each questi
   await expect(page.getByTestId("question-difficulty")).toHaveText(
     "Difficulty: Hard",
   );
-  // The criteria of question 1 open from the keyboard (native disclosure), with points, quote and why.
+  // The criteria of question 1 open from the keyboard (native disclosure), with points and explanation.
   const grading = page.getByTestId("question-grading");
   await expect(grading).toContainText("7 / 10 points");
   await grading.locator("summary").focus();
@@ -245,7 +245,8 @@ test("a completed practice report shows the score, the breakdown and each questi
     grading.getByText("Identifies a correct cause and fix"),
   ).toBeVisible();
   await expect(grading).toContainText("3 / 5 points");
-  await expect(grading).toContainText("Technical depth: 3/5 = 60.00");
+  await expect(grading).not.toContainText("Metrics in this question");
+  await expect(grading).not.toContainText("Evidence:");
   await expect(
     grading.getByText("Names the race but not how to prevent it."),
   ).toBeVisible();
