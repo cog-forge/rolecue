@@ -323,6 +323,8 @@
     },
     "values": {
       "notScored": "Chưa có điểm",
+      "privateScore": "Riêng tư (Chỉ nhà tuyển dụng)",
+      "privateScoreTooltip": "Điểm phỏng vấn tuyển dụng được ẩn khỏi quản trị viên theo chính sách bảo mật và chỉ hiển thị cho nhà tuyển dụng sở hữu tin.",
       "available": "Có sẵn",
       "notAvailable": "Chưa có",
       "recorded": "Đã ghi âm",

@@ -79,7 +79,16 @@ export function InterviewsTable({
       header: t("score"),
       cell: (row) =>
         row.score === null ? (
-          <span className="text-muted-foreground">{values("notScored")}</span>
+          row.type === "recruitment" ? (
+            <span
+              className="text-muted-foreground"
+              title={values("privateScoreTooltip")}
+            >
+              {values("privateScore")}
+            </span>
+          ) : (
+            <span className="text-muted-foreground">{values("notScored")}</span>
+          )
         ) : (
           <span className="font-medium tabular-nums">{row.score}</span>
         ),

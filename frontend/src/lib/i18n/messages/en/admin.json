@@ -323,6 +323,8 @@
     },
     "values": {
       "notScored": "Not scored",
+      "privateScore": "Private (Recruiter only)",
+      "privateScoreTooltip": "Recruitment scores are hidden from administrators under Evidence Privacy and are only visible to the owning recruiter.",
       "available": "Available",
       "notAvailable": "Not available",
       "recorded": "Recorded",
