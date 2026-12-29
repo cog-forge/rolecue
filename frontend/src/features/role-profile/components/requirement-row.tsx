@@ -61,7 +61,7 @@ export const RequirementRow = memo(function RequirementRow({
       onFocusCapture={() => onActivate(index)}
       data-active={active || undefined}
       className={cn(
-        "min-w-0 border-t px-3 py-1 transition-colors duration-(--duration-quick) motion-reduce:transition-none sm:px-4",
+        "min-w-0 border-t px-3 py-2.5 transition-colors duration-(--duration-quick) motion-reduce:transition-none sm:px-4",
         active && "bg-accent",
       )}
     >
@@ -79,13 +79,13 @@ export const RequirementRow = memo(function RequirementRow({
               id={`${prefix}-name`}
               {...form.register(`requirements.${index}.name`)}
               placeholder={t("namePlaceholder")}
-              className="h-9 w-full min-w-0 rounded-lg border-transparent px-2 text-base font-semibold shadow-none hover:border-input hover:bg-muted/40 focus-visible:border-ring aria-invalid:border-destructive dark:bg-transparent"
+              className="h-9 w-full min-w-0 rounded-lg border-transparent px-2 text-base font-semibold shadow-none hover:border-input hover:bg-muted/40 focus-visible:border-ring focus-visible:ring-1 aria-invalid:border-destructive aria-invalid:ring-1 dark:bg-transparent"
               aria-invalid={Boolean(errors?.name)}
               aria-describedby={`${prefix}-error`}
             />
             <p
               title={requirementLabel(labels, item)}
-              className="truncate px-2 text-xs text-muted-foreground"
+              className="mt-1 truncate px-2 text-xs text-muted-foreground"
             >
               {requirementLabel(labels, item)}
             </p>
