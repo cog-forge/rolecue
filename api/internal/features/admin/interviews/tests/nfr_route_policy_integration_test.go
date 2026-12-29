@@ -186,7 +186,6 @@ var matrixPolicies = map[string]matrixPolicy{
 	"POST /role-profiles":                                           {access: "candidate"},
 	"POST /role-profiles/:id/analyze":                               {access: "candidate", ownerScoped: true, fixture: "role profile", ownerDenial: matrixConcealedOwner},
 	"POST /role-profiles/:id/confirm":                               {access: "candidate", ownerScoped: true, fixture: "role profile", ownerDenial: matrixConcealedOwner},
-	"POST /role-profiles/:id/roadmap/regenerate":                    {access: "candidate", ownerScoped: true, fixture: "role profile", ownerDenial: matrixConcealedOwner},
 	"POST /role-profiles/:id/roadmap/retry":                         {access: "candidate", ownerScoped: true, fixture: "role profile", ownerDenial: matrixConcealedOwner},
 	"POST /role-profiles/uploads":                                   {access: "candidate"},
 	"POST /role-profiles/uploads/:id/complete":                      {access: "candidate", ownerScoped: true, fixture: "role profile PDF"},

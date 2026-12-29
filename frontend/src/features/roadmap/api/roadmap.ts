@@ -62,12 +62,9 @@ export async function getRoadmap(id: string, signal?: AbortSignal) {
     .object({ success: z.literal(true), data: roadmapSchema })
     .parse(response.data).data;
 }
-export async function prepareRoadmap(
-  id: string,
-  action: "retry" | "regenerate",
-) {
+export async function prepareRoadmap(id: string) {
   const response = await apiClient.post<unknown>(
-    `${path(id)}/${action}`,
+    `${path(id)}/retry`,
     undefined,
     { timeout: 210_000 },
   );

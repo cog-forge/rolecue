@@ -297,7 +297,6 @@ func (r *Router) Setup() *gin.Engine {
 	profilesJD.POST("/:id/analyze", with(limits.llm, r.roleProfileHandler.Analyze)...)
 	profilesJD.POST("/:id/confirm", with(limits.llm, r.roleProfileHandler.Confirm)...)
 	profilesJD.POST("/:id/roadmap/retry", with(limits.llm, r.roleProfileHandler.RetryRoadmap)...)
-	profilesJD.POST("/:id/roadmap/regenerate", with(limits.llm, r.roleProfileHandler.RegenerateRoadmap)...)
 
 	// Learning Roadmap read API (KAN-352): Candidate only, owner of the Role Profile.
 	if r.roadmapHandler != nil {

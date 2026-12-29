@@ -53,7 +53,7 @@ async function mockApi(
     roadmap: initial,
     starts: [] as { body: Record<string, unknown>; key: string | undefined }[],
     errors: [] as string[],
-    regenerates: 0,
+    retries: 0,
   };
   const setup = createSetupMock({
     profileId,
@@ -108,11 +108,8 @@ async function mockApi(
         });
       if (path === `/role-profiles/${profileId}/roadmap`)
         return ok(state.roadmap);
-      if (
-        path.endsWith("/roadmap/retry") ||
-        path.endsWith("/roadmap/regenerate")
-      ) {
-        state.regenerates++;
+      if (path.endsWith("/roadmap/retry")) {
+        state.retries++;
         state.roadmap = roadmapFixture({ practice_started: false });
         return ok({
           roadmap_id: state.roadmap.id,
@@ -344,17 +341,10 @@ test("generation states, retry and destructive regeneration confirmation", async
     .getByRole("button", { name: "Prepare roadmap", exact: true })
     .click();
   await expect(page.getByRole("progressbar")).toBeVisible();
-  await page
-    .getByRole("button", { name: "Regenerate roadmap", exact: true })
-    .click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  expect(state.regenerates).toBe(1);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Regenerate roadmap", exact: true })
-    .click();
-  await expect(page.getByRole("dialog")).not.toBeVisible();
-  expect(state.regenerates).toBe(2);
+  expect(state.retries).toBe(1);
+  await expect(
+    page.getByRole("button", { name: "Regenerate roadmap", exact: true }),
+  ).toHaveCount(0);
 });
 for (const language of ["en", "vi"] as const) {
   test(`${language}: focus survives setup, new-key retry and a server-returned general session`, async ({
