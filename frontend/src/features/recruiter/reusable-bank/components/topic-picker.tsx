@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, ChevronsUpDown, FolderTree, Search, X } from "lucide-react";
+import { Check, ChevronDown, FolderTree, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -228,7 +228,7 @@ export function TopicPicker({
             )}
             <span className="truncate">{selectedLabel ?? placeholder}</span>
           </span>
-          <ChevronsUpDown
+          <ChevronDown
             className="size-3.5 shrink-0 opacity-50"
             aria-hidden
           />

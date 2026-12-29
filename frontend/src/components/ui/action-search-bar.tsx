@@ -5,7 +5,7 @@
 // https://github.com/kokonut-labs/kokonutui/blob/94d9004fab6ea169617625dd67932f8f6df3a85a/components/kokonutui/action-search-bar.tsx
 // License: frontend/docs/LICENSE-kokonut-ui.txt
 import { useId, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronsUpDown, Search } from "lucide-react";
+import { Check, ChevronDown, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -172,7 +172,7 @@ export function ActionSearchBar({
               }
             }}
           >
-            <ChevronsUpDown aria-hidden className="size-4" />
+            <ChevronDown aria-hidden className="size-4" />
           </Button>
         </div>
       </PopoverAnchor>
