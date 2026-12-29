@@ -371,7 +371,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 	reusableBankHandler := provider.ProvideReusableBankHandler(service6, qbank2Service)
 	knowledgeHandler := provider.ProvideKnowledgeHandler(service16)
 	repository27 := provider.ProvideAnalyticsRepository(pool)
-	service25 := provider.ProvideAnalyticsService(repository27)
+	service25 := provider.ProvideAnalyticsService(repository27, qbank2Service)
 	handlerHandler := provider.ProvideAnalyticsHandler(service25)
 	ginEngine := provider.ProvideRouter(config, logger, authHandler, healthHandler, roleProfileHandler, profileHandler, walletHandler, questionBankHandler, moderationHandler, onboardingHandler, accountsHandler, inventoryHandler, avatarCreateHandler, voiceCatalogHandler, jobPostingHandler, voiceHandler, jobBoardHandler, evaluationHandler, applicationHandler, adminInterviewsHandler, adminOverviewHandler, interviewHandlers, guard, handler, rubricHandler, roadmapHandler, marketplaceHandler, interviewSetupHandler, recruiterOverviewHandler, hiringAdviceHandler, videoAnalysisHandler, adminBusinessSettingsHandler, adminAICostHandler, reusableBankHandler, knowledgeHandler, handlerHandler)
 	server := provider.ProvideHTTPServer(config, ginEngine, logger)

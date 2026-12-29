@@ -981,10 +981,11 @@ func (r *Repository) QuotaState(ctx context.Context, userID uuid.UUID) (QuotaSta
 		SELECT
 			COALESCE((SELECT calls::bigint FROM public.llm_usage WHERE user_id = $1 AND day = CURRENT_DATE), 0),
 			COALESCE((SELECT daily_ai_actions_limit FROM ov), (SELECT daily_ai_actions_limit FROM sys), 100)::bigint,
-			(SELECT COUNT(*)::bigint FROM public.job_postings WHERE recruiter_id = $1 AND (status IN ('open', 'intake_closed') OR (status = 'pending' AND review_submitted = true))),
+			(SELECT COUNT(*)::bigint FROM public.job_postings WHERE recruiter_id = $1 AND status <> 'closed'),
 			COALESCE((SELECT max_active_job_postings FROM ov), (SELECT max_active_job_postings FROM sys), 20)::bigint,
 			(SELECT COUNT(*)::bigint FROM public.reusable_questions WHERE owner_id = $1 AND is_active),
-			COALESCE((SELECT question_bank_limit FROM ov), (SELECT reusable_question_bank_limit FROM sys), 100)::bigint
+			(COALESCE((SELECT question_bank_limit FROM ov), (SELECT reusable_question_bank_limit FROM sys), 100)::bigint +
+			 COALESCE((SELECT sum(questions)::bigint FROM public.bank_capacity_purchases WHERE owner_id = $1 AND starts_at <= now() AND expires_at > now()), 0))
 	`, userID).Scan(
 		&q.DailyAIUsed, &q.DailyAILimit,
 		&q.ActivePostingsUsed, &q.MaxActivePostingsLimit,
@@ -1035,7 +1036,7 @@ func (r *Repository) RecruiterUsageStats(ctx context.Context, userID uuid.UUID, 
 	var u domain.RecruiterUsage
 	err := r.pool.QueryRow(ctx, `
 		SELECT
-			(SELECT COUNT(*)::bigint FROM public.job_postings WHERE recruiter_id = $1 AND (status IN ('open', 'intake_closed') OR (status = 'pending' AND review_submitted = true))),
+			(SELECT COUNT(*)::bigint FROM public.job_postings WHERE recruiter_id = $1 AND status <> 'closed'),
 			(SELECT COUNT(*)::bigint FROM public.job_postings WHERE recruiter_id = $1),
 			(SELECT COUNT(*)::bigint FROM public.reusable_questions WHERE owner_id = $1 AND is_active),
 			(SELECT COUNT(*)::bigint FROM public.applications a

@@ -455,3 +455,48 @@ func TestAccountUsagePeriod(t *testing.T) {
 		t.Fatalf("usage = %+v err = %v, want the last 14 days", usage, err)
 	}
 }
+
+type fakeEntitlementReader struct {
+	limit int64
+}
+
+func (f fakeEntitlementReader) Int(_ context.Context, _ uuid.UUID, _ string) (int64, string, error) {
+	return f.limit, "override", nil
+}
+
+func TestAccountUsageUsesEntitlementReaderForQuestionBankLimit(t *testing.T) {
+	store := &fakeStore{
+		accountMeta: repository.AccountMeta{ID: uuid.New(), Role: "recruiter", PlanTier: "standard"},
+		quotaState:  repository.QuotaState{ReusableQuestionsUsed: 42, ReusableQuestionsLimit: 100},
+	}
+	svc := NewService(store)
+	svc.SetEntitlementReader(fakeEntitlementReader{limit: 250})
+
+	usage, err := svc.AccountUsage(context.Background(), store.accountMeta.ID, "recruiter", 30, nil)
+	if err != nil {
+		t.Fatalf("AccountUsage err = %v", err)
+	}
+	var gotLimit int64
+	for _, q := range usage.Quotas {
+		if q.Key == "reusable_question_bank" {
+			gotLimit = q.Limit
+		}
+	}
+	if gotLimit != 250 {
+		t.Fatalf("AccountUsage reusable_question_bank limit = %d, want 250", gotLimit)
+	}
+
+	adminUsage, err := svc.AdminAccountUsage(context.Background(), store.accountMeta.ID, 30)
+	if err != nil {
+		t.Fatalf("AdminAccountUsage err = %v", err)
+	}
+	gotLimit = 0
+	for _, q := range adminUsage.Quotas {
+		if q.Key == "reusable_question_bank" {
+			gotLimit = q.Limit
+		}
+	}
+	if gotLimit != 250 {
+		t.Fatalf("AdminAccountUsage reusable_question_bank limit = %d, want 250", gotLimit)
+	}
+}
