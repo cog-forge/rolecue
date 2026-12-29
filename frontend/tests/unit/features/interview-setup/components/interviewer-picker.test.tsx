@@ -240,7 +240,7 @@ it("saves the full replace body on every choice", async () => {
       environment: "executive-3d",
     }),
   );
-  expect(await screen.findByText("Saved")).toHaveClass("sr-only");
+  expect(screen.queryByText("Saved")).not.toBeInTheDocument();
   const interviewerTab = screen.getByRole("tab", { name: /Interviewer/ });
   expect(interviewerTab.querySelector(".text-tone-mint")).not.toBeNull();
 });
@@ -279,7 +279,12 @@ it("shows a failed save with a retry and stays on the step", async () => {
     await screen.findByText("We couldn't save your choices."),
   ).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-  expect(await screen.findByText("Saved")).toHaveClass("sr-only");
+  await waitFor(() =>
+    expect(
+      screen.queryByText("We couldn't save your choices."),
+    ).not.toBeInTheDocument(),
+  );
+  expect(screen.queryByText("Saved")).not.toBeInTheDocument();
   const interviewerTab = screen.getByRole("tab", { name: /Interviewer/ });
   expect(interviewerTab.querySelector(".text-tone-mint")).not.toBeNull();
   expect(mocks.put).toHaveBeenCalledTimes(2);

@@ -307,9 +307,7 @@ function InterviewerChoices({
     ? "saving"
     : save.isError
       ? "error"
-      : save.isSuccess
-        ? "saved"
-        : "idle";
+      : "idle";
 
   const submit = form.handleSubmit(async () => {
     const draft = current();
@@ -641,11 +639,13 @@ function InterviewerChoices({
         onValueChange={(next) => setTab(next as SetupTab)}
       />
 
-      <SaveStatus
-        state={saveState}
-        error={save.error}
-        onRetry={() => persist({})}
-      />
+      {saveState !== "idle" && (
+        <SaveStatus
+          state={saveState}
+          error={save.error}
+          onRetry={() => persist({})}
+        />
+      )}
 
       <div className="flex flex-col-reverse gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
         <Button
