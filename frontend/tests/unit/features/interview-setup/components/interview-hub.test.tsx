@@ -119,4 +119,55 @@ describe("InterviewHub", () => {
 
     expect(await screen.findByText("Older confirmed role")).toBeInTheDocument();
   });
+
+  it("shows only one randomly selected confirmed Role Profile in Quick start without a secondary list", async () => {
+    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.6);
+    try {
+      mocks.get.mockImplementation((url: string) => {
+        if (url === "/interviews")
+          return Promise.resolve({
+            data: {
+              success: true,
+              data: { items: [], total: 0, page: 1, page_size: 100 },
+            },
+          });
+        if (url === "/role-profiles")
+          return Promise.resolve({
+            data: {
+              success: true,
+              data: {
+                items: [
+                  {
+                    id: "33333333-3333-4333-8333-000000000001",
+                    title: "Backend Engineer",
+                    seniorityLevel: "junior",
+                    status: "confirmed",
+                    createdAt: "2026-10-12T08:00:00Z",
+                  },
+                  {
+                    id: "33333333-3333-4333-8333-000000000002",
+                    title: "Platform Engineer",
+                    seniorityLevel: "senior",
+                    status: "confirmed",
+                    createdAt: "2026-10-11T08:00:00Z",
+                  },
+                ],
+                pagination: { limit: 20, offset: 0, total: 2 },
+              },
+            },
+          });
+        return Promise.reject(new Error(`unexpected GET ${url}`));
+      });
+
+      renderHub("en");
+
+      expect(
+        await screen.findByRole("heading", { name: "Platform Engineer" }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("Backend Engineer")).not.toBeInTheDocument();
+      expect(screen.getAllByRole("link", { name: /^Start interview:/ })).toHaveLength(1);
+    } finally {
+      randomSpy.mockRestore();
+    }
+  });
 });

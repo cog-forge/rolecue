@@ -159,7 +159,6 @@
       "title": "Quick start",
       "loading": "Loading practice shortcuts…",
       "loadFailed": "We couldn't load your Role Profiles.",
-      "start": "Start",
       "startInterview": "Start interview",
       "startLabel": "Start interview: {title}",
       "createFirst": "Add a Role Profile to start practicing.",
