@@ -564,7 +564,6 @@
       "clarifyFailed": "Couldn't rephrase, try again",
       "stop": "Stop",
       "voiceInterrupt": "Interrupt by voice",
-      "help": "Help with this question",
       "voiceInterruptHint": "Use headphones, so the interviewer's voice is not picked up."
     },
     "closing": {
