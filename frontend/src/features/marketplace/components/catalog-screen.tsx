@@ -227,7 +227,7 @@ function CatalogCard({ item }: { item: CatalogItem }) {
           <ListingPreview
             path={item.preview_url}
             title={item.title}
-            className="aspect-[4/5] rounded-none [&_img]:object-cover [&_img]:object-top sm:aspect-square transition-colors duration-(--duration-fast) group-hover:bg-muted motion-reduce:transition-none"
+            className="aspect-square rounded-none [&_img]:origin-bottom [&_img]:scale-110 [&_img]:object-cover [&_img]:object-top transition-colors duration-(--duration-fast) group-hover:bg-muted motion-reduce:transition-none"
           />
           {(item.already_owned || item.is_own_listing) && (
             <Badge className="absolute left-3 top-3 gap-1.5 bg-card text-foreground shadow-xs">
