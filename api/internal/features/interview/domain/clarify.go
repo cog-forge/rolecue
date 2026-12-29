@@ -14,8 +14,6 @@ type ClarifyMode string
 const (
 	// ClarifyRephrased is a model rephrasing of the question (practice only).
 	ClarifyRephrased ClarifyMode = "rephrased"
-	// ClarifyApproved is the explanation the recruiter approved for the question (recruitment only).
-	ClarifyApproved ClarifyMode = "approved"
 	// ClarifyOriginal is the question again, word for word: there is nothing to add, or nothing could be made.
 	ClarifyOriginal ClarifyMode = "original"
 )
@@ -75,8 +73,6 @@ func ClarifyLead(c Clarification, n int) string {
 			return replayedUnavailableLead
 		}
 		return rephrasedLeads[n%len(rephrasedLeads)]
-	case ClarifyApproved:
-		return approvedLeads[n%len(approvedLeads)]
 	}
 	switch c.Reason {
 	case ClarifyModelUnavailable:
@@ -202,7 +198,6 @@ type Rephrase struct {
 type ClarifyContext struct {
 	Type      Type
 	RoleTitle string
-	Approved  string
 	Guard     []string
 	Earlier   []string
 	InSession int

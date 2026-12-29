@@ -15,7 +15,6 @@ import {
   ExternalLink,
   Flag,
   ListChecks,
-  MessageCircleQuestionMark,
   MessageSquareText,
   Plus,
   StickyNote,
@@ -89,7 +88,6 @@ type Props = {
 const detailFields = new Set([
   "content",
   "expected_answer",
-  "clarification",
   "private_notes",
 ]);
 
@@ -423,20 +421,6 @@ function DetailBody({
               error={fieldErrors.errors.expected_answer}
               onSave={(v) =>
                 save({ expected_answer: v.trim() === "" ? null : v })
-              }
-            />
-            <TextBlock
-              icon={MessageCircleQuestionMark}
-              tone="sky"
-              label={t("clarification")}
-              hint={t("clarificationHint")}
-              value={item.clarification ?? ""}
-              rows={3}
-              max={600}
-              disabled={archived}
-              error={fieldErrors.errors.clarification}
-              onSave={(v) =>
-                save({ clarification: v.trim() === "" ? null : v })
               }
             />
             <ScoringSection

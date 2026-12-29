@@ -88,10 +88,7 @@ func intPtr(v int) *int { return &v }
 
 func (s *Service) clarification(ctx context.Context, store ClarifyStore, candidateID, id uuid.UUID, question domain.AskedQuestion, read domain.ClarifyContext, ask string) domain.Clarification {
 	if read.Type == domain.TypeRecruitment {
-		// Recruitment plays only what the recruiter approved, for a core question; no model text reaches it.
-		if question.Kind == domain.TurnCore && read.Approved != "" {
-			return domain.Clarification{Mode: domain.ClarifyApproved, Text: read.Approved}
-		}
+		// Recruitment offers no explanation; a request for one reads the question again.
 		return domain.Clarification{Mode: domain.ClarifyOriginal, Reason: domain.ClarifyNoText}
 	}
 	perQuestion, perSession := s.clarifyCaps(ctx)

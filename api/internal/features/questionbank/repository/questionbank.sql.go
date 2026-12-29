@@ -383,14 +383,13 @@ func (q *Queries) InsertGradedCoreQuestions(ctx context.Context, arg InsertGrade
 }
 
 const insertImportedCoreQuestions = `-- name: InsertImportedCoreQuestions :exec
-INSERT INTO public.core_questions (jd_id, content, rubric_id, expected_answer, source_bank_question_id, difficulty, clarification, follow_up_probes, red_flags)
+INSERT INTO public.core_questions (jd_id, content, rubric_id, expected_answer, source_bank_question_id, difficulty, follow_up_probes, red_flags)
 SELECT $1::uuid,
        ($2::text[])[i],
        NULLIF(($3::text[])[i], '')::uuid,
        NULLIF(($4::text[])[i], ''),
        NULLIF(($5::text[])[i], '')::uuid,
        COALESCE(NULLIF(($6::text[])[i], ''), 'medium'),
-       NULLIF(($7::text[])[i], ''),
        -- The grading hints are copied with the question, so a later Bank edit does not reach the posting.
        COALESCE((SELECT rq.follow_up_probes FROM public.reusable_questions rq WHERE rq.id = NULLIF(($5::text[])[i], '')::uuid), '{}'),
        COALESCE((SELECT rq.red_flags FROM public.reusable_questions rq WHERE rq.id = NULLIF(($5::text[])[i], '')::uuid), '{}')
@@ -405,7 +404,6 @@ type InsertImportedCoreQuestionsParams struct {
 	ExpectedAnswers []string
 	SourceBankIds   []string
 	Difficulties    []string
-	Clarifications  []string
 }
 
 // A Bank question without a difficulty is snapshotted as medium (KAN-412).
@@ -417,7 +415,6 @@ func (q *Queries) InsertImportedCoreQuestions(ctx context.Context, arg InsertImp
 		arg.ExpectedAnswers,
 		arg.SourceBankIds,
 		arg.Difficulties,
-		arg.Clarifications,
 	)
 	return err
 }
@@ -869,7 +866,6 @@ func (q *Queries) LockEditablePosting(ctx context.Context, arg LockEditablePosti
 
 const lockImportBankQuestions = `-- name: LockImportBankQuestions :many
 SELECT rq.id, rq.content, rq.difficulty, rq.rubric_id, rq.expected_answer, rq.is_active,
-       COALESCE(rq.clarification, '')::text AS clarification,
        (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = $1::uuid))::boolean AS rubric_usable
 FROM public.reusable_questions rq
 LEFT JOIN public.rubrics r ON r.id = rq.rubric_id
@@ -891,7 +887,6 @@ type LockImportBankQuestionsRow struct {
 	RubricID       *uuid.UUID
 	ExpectedAnswer *string
 	IsActive       bool
-	Clarification  string
 	RubricUsable   bool
 }
 
@@ -912,7 +907,6 @@ func (q *Queries) LockImportBankQuestions(ctx context.Context, arg LockImportBan
 			&i.RubricID,
 			&i.ExpectedAnswer,
 			&i.IsActive,
-			&i.Clarification,
 			&i.RubricUsable,
 		); err != nil {
 			return nil, err
@@ -1076,9 +1070,6 @@ SET content = $1::text,
     rubric_id = $3::uuid,
     expected_answer = $4::text,
     source_bank_question_id = CASE WHEN $5::boolean THEN NULL ELSE source_bank_question_id END,
-    -- The approved explanation belongs to the exact wording the recruiter approved (KAN-414): new wording drops it
-    -- together with the link to the bank question it came from.
-    clarification = CASE WHEN $5::boolean THEN NULL ELSE clarification END,
     follow_up_probes = CASE WHEN $5::boolean THEN '{}'::text[] ELSE follow_up_probes END,
     red_flags = CASE WHEN $5::boolean THEN '{}'::text[] ELSE red_flags END
 WHERE id = $6

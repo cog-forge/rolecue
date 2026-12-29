@@ -114,8 +114,8 @@ export function RoomHelp({
         disabled={busy}
         onClick={() => session.repeatQuestion()}
       />
-      {/* A reverse-question turn (KAN-416) is the interviewer's own reply: nothing to clarify. */}
-      {view.turn?.kind !== "reverse" && (
+      {/* No Explain for a reverse-question turn (the interviewer's own reply) or in recruitment. */}
+      {view.turn?.kind !== "reverse" && view.sessionType !== "recruitment" && (
         <HelpIconButton
           icon={waiting ? Loader2 : Lightbulb}
           label={t("speech.clarify")}

@@ -321,7 +321,9 @@ func TestPerformanceSkipRate(t *testing.T) {
 	iv1 := add("interviews", "type, application_id, completed_at, evaluation_status", "'recruitment', $2, now(), 'completed'", app)
 	exec(`INSERT INTO public.interview_questions (interview_id, position, core_question_id, asked_at, score, signal, signal_source)
 	      VALUES ($1, 1, $2, now(), 0, 'weak', 'skip')`, iv1, cqSkipped)
-	t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `DELETE FROM public.interview_questions WHERE interview_id = $1`, iv1) })
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), `DELETE FROM public.interview_questions WHERE interview_id = $1`, iv1)
+	})
 
 	perfSkipped, err := svc.Performance(ctx, owner, "recruiter", qSkipped.ID)
 	if err != nil {
@@ -340,7 +342,9 @@ func TestPerformanceSkipRate(t *testing.T) {
 	iv2 := add("interviews", "type, application_id, completed_at, evaluation_status", "'recruitment', $2, now(), 'completed'", app)
 	exec(`INSERT INTO public.interview_questions (interview_id, position, core_question_id, asked_at, score, signal, signal_source)
 	      VALUES ($1, 1, $2, now(), 0, 'weak', 'model')`, iv2, cqZero)
-	t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `DELETE FROM public.interview_questions WHERE interview_id = $1`, iv2) })
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), `DELETE FROM public.interview_questions WHERE interview_id = $1`, iv2)
+	})
 
 	perfZero, err := svc.Performance(ctx, owner, "recruiter", qZero.ID)
 	if err != nil {

@@ -15,16 +15,12 @@ func TestClarifyLeadRotatesPerModeAndFallback(t *testing.T) {
 			t.Fatalf("rephrased lead %d = %q, want %q", n, got, line)
 		}
 	}
-	approved := ClarifyLead(Clarification{Mode: ClarifyApproved}, 0)
-	if approved == "" || approved == ClarifyLead(Clarification{Mode: ClarifyRephrased}, 0) {
-		t.Fatalf("approved lead = %q", approved)
-	}
 	unavailable := ClarifyLead(Clarification{Mode: ClarifyOriginal, Reason: ClarifyModelUnavailable}, 0)
 	none := ClarifyLead(Clarification{Mode: ClarifyOriginal, Reason: ClarifyNoText}, 0)
 	if unavailable == none || !strings.Contains(unavailable, "another way") || !strings.Contains(none, "more to add") {
 		t.Fatalf("original leads = %q / %q", unavailable, none)
 	}
-	for _, line := range []string{approved, unavailable, none} {
+	for _, line := range []string{unavailable, none} {
 		if !strings.HasSuffix(line, ".") {
 			t.Fatalf("lead %q must end a sentence, the words follow it", line)
 		}
