@@ -16,8 +16,9 @@ export function SetupSummaryLine({
   children,
 }: {
   title: string;
-  profile: SummaryItem;
-  interviewer: SummaryItem;
+  profile?: SummaryItem;
+  // Without a label the section title says what this is.
+  interviewer: { label?: string; value: ReactNode };
   details?: SummaryItem[];
   editHref?: string;
   editLabel?: string;
@@ -44,15 +45,24 @@ export function SetupSummaryLine({
         )}
       </div>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 pt-3">
-        <div className="col-span-2 min-w-0 space-y-1 border-b pb-3">
-          <dt className="text-xs text-muted-foreground">{profile.label}</dt>
-          <dd className="font-semibold [overflow-wrap:anywhere]">
-            {profile.value}
-          </dd>
-          {children && <dd className="pt-1">{children}</dd>}
-        </div>
+        {profile && (
+          <div className="col-span-2 min-w-0 space-y-1 border-b pb-3">
+            <dt className="text-xs text-muted-foreground">{profile.label}</dt>
+            <dd className="font-semibold [overflow-wrap:anywhere]">
+              {profile.value}
+            </dd>
+            {children && <dd className="pt-1">{children}</dd>}
+          </div>
+        )}
         <div className="col-span-2 min-w-0 space-y-1">
-          <dt className="text-xs text-muted-foreground">{interviewer.label}</dt>
+          {/* A term is still needed for the list to read correctly. */}
+          <dt
+            className={
+              interviewer.label ? "text-xs text-muted-foreground" : "sr-only"
+            }
+          >
+            {interviewer.label ?? title}
+          </dt>
           <dd className="text-sm font-medium [overflow-wrap:anywhere]">
             {interviewer.value}
           </dd>

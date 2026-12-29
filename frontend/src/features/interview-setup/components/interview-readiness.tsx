@@ -609,13 +609,8 @@ function RecruitmentReadiness({
 
   const summary = (
     <SetupSummaryLine
-      title={t("readiness.summary.title")}
-      profile={{
-        label: t("readiness.summary.jobPosting"),
-        value: data.job_posting_title,
-      }}
+      title={t("readiness.recruitment.interviewerTitle")}
       interviewer={{
-        label: t("readiness.summary.keptLabel"),
         value: (
           <span className="flex flex-wrap items-center gap-2">
             {data.can_start_interview &&

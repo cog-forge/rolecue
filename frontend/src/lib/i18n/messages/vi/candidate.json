@@ -1980,7 +1980,8 @@
           "interviewed": "Đã phỏng vấn xong",
           "approved": "Đã được duyệt",
           "rejected": "Không được chọn"
-        }
+        },
+        "interviewerTitle": "Người phỏng vấn của bạn"
       },
       "device": {
         "handheldTitle": "Nên dùng máy tính cho buổi phỏng vấn này",

@@ -1980,7 +1980,8 @@
           "interviewed": "Interview completed",
           "approved": "Approved",
           "rejected": "Not selected"
-        }
+        },
+        "interviewerTitle": "Your interviewer"
       },
       "device": {
         "handheldTitle": "Use a computer for this interview",
