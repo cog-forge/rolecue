@@ -73,14 +73,14 @@ func optionalText(value string) *string {
 func (r *Repository) ListRubrics(ctx context.Context, access domain.RubricAccess, query domain.RubricListQuery) ([]domain.Rubric, int64, error) {
 	count, err := r.queries.CountVisibleRubrics(ctx, CountVisibleRubricsParams{
 		ViewerRole: access.Role, ViewerID: access.UserID, ScopeFilter: optionalText(query.Scope),
-		QuestionType: optionalText(query.QuestionType), Status: query.Status,
+		QuestionType: optionalText(query.QuestionType), Status: query.Status, Search: optionalText(query.Search),
 	})
 	if err != nil {
 		return nil, 0, rubricPersistenceError(err)
 	}
 	rows, err := r.queries.ListVisibleRubrics(ctx, ListVisibleRubricsParams{
 		ViewerRole: access.Role, ViewerID: access.UserID, ScopeFilter: optionalText(query.Scope),
-		QuestionType: optionalText(query.QuestionType), Status: query.Status,
+		QuestionType: optionalText(query.QuestionType), Status: query.Status, Search: optionalText(query.Search),
 		PageLimit: query.Limit, PageOffset: query.Offset,
 	})
 	if err != nil {

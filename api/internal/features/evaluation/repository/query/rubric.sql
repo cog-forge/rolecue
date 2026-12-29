@@ -19,6 +19,9 @@ WHERE (
        OR (sqlc.narg('scope_filter')::text = 'own' AND r.owner_id = sqlc.arg('viewer_id')::uuid))
   AND (sqlc.narg('question_type')::text IS NULL OR r.question_type = sqlc.narg('question_type')::text)
   AND (sqlc.arg('status')::text = 'all' OR (sqlc.arg('status')::text = 'active' AND r.is_active) OR (sqlc.arg('status')::text = 'archived' AND NOT r.is_active))
+  -- A plain substring match: what is typed is never read as a pattern.
+  AND (sqlc.narg('search')::text IS NULL
+       OR strpos(lower(r.name || ' ' || COALESCE(r.description, '') || ' ' || r.question_type), lower(sqlc.narg('search')::text)) > 0)
 ORDER BY r.name, r.id
 LIMIT @page_limit OFFSET @page_offset;
 
@@ -33,7 +36,10 @@ WHERE (
        OR (sqlc.narg('scope_filter')::text = 'system' AND r.scope = 'system')
        OR (sqlc.narg('scope_filter')::text = 'own' AND r.owner_id = sqlc.arg('viewer_id')::uuid))
   AND (sqlc.narg('question_type')::text IS NULL OR r.question_type = sqlc.narg('question_type')::text)
-  AND (sqlc.arg('status')::text = 'all' OR (sqlc.arg('status')::text = 'active' AND r.is_active) OR (sqlc.arg('status')::text = 'archived' AND NOT r.is_active));
+  AND (sqlc.arg('status')::text = 'all' OR (sqlc.arg('status')::text = 'active' AND r.is_active) OR (sqlc.arg('status')::text = 'archived' AND NOT r.is_active))
+  -- A plain substring match: what is typed is never read as a pattern.
+  AND (sqlc.narg('search')::text IS NULL
+       OR strpos(lower(r.name || ' ' || COALESCE(r.description, '') || ' ' || r.question_type), lower(sqlc.narg('search')::text)) > 0);
 
 -- name: GetVisibleRubric :one
 SELECT r.id, r.name, r.description, r.question_type, r.scope, r.owner_id, r.is_active, r.created_at, r.updated_at,

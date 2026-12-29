@@ -53,6 +53,9 @@ WHERE (
        OR ($3::text = 'own' AND r.owner_id = $2::uuid))
   AND ($4::text IS NULL OR r.question_type = $4::text)
   AND ($5::text = 'all' OR ($5::text = 'active' AND r.is_active) OR ($5::text = 'archived' AND NOT r.is_active))
+  -- A plain substring match: what is typed is never read as a pattern.
+  AND ($6::text IS NULL
+       OR strpos(lower(r.name || ' ' || COALESCE(r.description, '') || ' ' || r.question_type), lower($6::text)) > 0)
 `
 
 type CountVisibleRubricsParams struct {
@@ -61,6 +64,7 @@ type CountVisibleRubricsParams struct {
 	ScopeFilter  *string
 	QuestionType *string
 	Status       string
+	Search       *string
 }
 
 func (q *Queries) CountVisibleRubrics(ctx context.Context, arg CountVisibleRubricsParams) (int64, error) {
@@ -70,6 +74,7 @@ func (q *Queries) CountVisibleRubrics(ctx context.Context, arg CountVisibleRubri
 		arg.ScopeFilter,
 		arg.QuestionType,
 		arg.Status,
+		arg.Search,
 	)
 	var count int64
 	err := row.Scan(&count)
@@ -316,8 +321,11 @@ WHERE (
        OR ($3::text = 'own' AND r.owner_id = $2::uuid))
   AND ($4::text IS NULL OR r.question_type = $4::text)
   AND ($5::text = 'all' OR ($5::text = 'active' AND r.is_active) OR ($5::text = 'archived' AND NOT r.is_active))
+  -- A plain substring match: what is typed is never read as a pattern.
+  AND ($6::text IS NULL
+       OR strpos(lower(r.name || ' ' || COALESCE(r.description, '') || ' ' || r.question_type), lower($6::text)) > 0)
 ORDER BY r.name, r.id
-LIMIT $7 OFFSET $6
+LIMIT $8 OFFSET $7
 `
 
 type ListVisibleRubricsParams struct {
@@ -326,6 +334,7 @@ type ListVisibleRubricsParams struct {
 	ScopeFilter  *string
 	QuestionType *string
 	Status       string
+	Search       *string
 	PageOffset   int32
 	PageLimit    int32
 }
@@ -359,6 +368,7 @@ func (q *Queries) ListVisibleRubrics(ctx context.Context, arg ListVisibleRubrics
 		arg.ScopeFilter,
 		arg.QuestionType,
 		arg.Status,
+		arg.Search,
 		arg.PageOffset,
 		arg.PageLimit,
 	)

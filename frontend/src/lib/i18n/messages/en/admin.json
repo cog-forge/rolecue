@@ -1341,7 +1341,8 @@
         "label": "Technical experience",
         "hint": "Describe real hands-on work."
       }
-    }
+    },
+    "restoreHelp": "The rubric returns to the library and can be assigned to questions again."
   },
   "businessSettings": {
     "title": "Business Settings",

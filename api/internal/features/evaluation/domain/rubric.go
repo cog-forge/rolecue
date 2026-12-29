@@ -118,8 +118,10 @@ type RubricListQuery struct {
 	Scope        string
 	QuestionType string
 	Status       string
-	Limit        int32
-	Offset       int32
+	// Search matches a part of the name, description or question type; empty matches all.
+	Search string
+	Limit  int32
+	Offset int32
 }
 
 // CriterionInput is one criterion of a create or update request. Pointers tell a missing field from a zero

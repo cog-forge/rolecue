@@ -1341,7 +1341,8 @@
         "label": "Kinh nghiệm kỹ thuật",
         "hint": "Kể lại công việc thực tế đã làm."
       }
-    }
+    },
+    "restoreHelp": "Barem trở lại thư viện và có thể gán cho câu hỏi."
   },
   "businessSettings": {
     "title": "Cấu hình nghiệp vụ",
