@@ -226,12 +226,15 @@ describe("avatar inventory", () => {
       screen.queryByRole("link", { name: "Create avatar" }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Buy slots" })).toBeEnabled();
-    // The VRM upload stays visible but off, and says why.
+    // The VRM upload stays visible but off, and points to the capacity panel's full hint.
     const upload = screen.getByRole("button", { name: "Upload VRM" });
     expect(upload).toBeDisabled();
     expect(upload).toHaveAccessibleDescription(
-      "No free slot — buy slots or delete an avatar",
+      "Delete an avatar you no longer need, or buy more slots to create another.",
     );
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Avatar slots" }),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Upload VRM" }),
     ).not.toBeInTheDocument();

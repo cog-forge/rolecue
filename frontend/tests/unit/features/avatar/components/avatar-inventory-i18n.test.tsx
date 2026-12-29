@@ -169,7 +169,7 @@ describe("avatar inventory in Vietnamese", () => {
     expect(
       screen.getByRole("button", { name: "Tải lên VRM" }),
     ).toHaveAccessibleDescription(
-      "Hết ô trống — hãy mua thêm ô hoặc xóa một avatar",
+      "Hãy xóa avatar bạn không cần nữa hoặc mua thêm ô để tạo avatar mới.",
     );
     expect(screen.getByText("Thêm ô avatar")).toBeInTheDocument();
     expect(

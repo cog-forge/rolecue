@@ -878,7 +878,6 @@
       "buySlots": "Buy slots",
       "createAvatar": "Create avatar",
       "uploadVrm": "Upload VRM",
-      "uploadVrmFull": "No free slot — buy slots or delete an avatar",
       "checking": "Checking your avatar slots.",
       "checkFailed": "Your avatar slots couldn't be checked.",
       "loading": "Loading your avatars…",
