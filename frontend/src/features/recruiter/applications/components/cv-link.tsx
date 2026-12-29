@@ -96,7 +96,8 @@ export function CvPreview({
         <OpenCv url={props.cv.url} />
       </div>
       <iframe
-        src={frameUrl ?? props.cv.url}
+        // #navpanes=0 keeps the PDF viewer's page thumbnails closed, as the Admin's JD viewer does.
+        src={`${(frameUrl ?? props.cv.url).split("#")[0]}#navpanes=0`}
         title={t("frameTitle", { name: candidateName })}
         referrerPolicy="no-referrer"
         className="h-[72dvh] min-h-[28rem] w-full rounded-xl bg-muted"
