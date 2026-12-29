@@ -124,6 +124,7 @@
       "in_progress": "Đang diễn ra",
       "pending": "Đang đánh giá",
       "completed": "Đã hoàn thành",
+      "ended": "Đã kết thúc",
       "failed": "Đánh giá không thành công"
     },
     "application": "Xem đơn ứng tuyển",
@@ -373,10 +374,16 @@
       "in_progress": "Đang diễn ra",
       "pending": "Đang đánh giá",
       "completed": "Hoàn tất",
+      "ended": "Đã kết thúc",
+      "left": "Rời sớm",
+      "abandoned": "Kết thúc do không hoạt động",
+      "timed_out": "Hết giờ",
+      "stopped_early": "Kết thúc sớm",
       "failed": "Đánh giá thất bại"
     },
     "startedAt": "Bắt đầu lúc <time>{when}</time>",
     "completedAt": "Hoàn tất lúc <time>{when}</time>",
+    "endedAt": "Kết thúc lúc <time>{when}</time>",
     "overallScore": "Điểm tổng thể",
     "summary": "Tóm tắt",
     "flagged": {

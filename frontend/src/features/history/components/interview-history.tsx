@@ -388,12 +388,16 @@ function HistoryResult({ item }: { item: HistoryItem }) {
         label={t("scoreValue", { score: formatScore(item.score, fmt.number) })}
       />
     );
+  const endedEarly =
+    item.end_reason !== null &&
+    item.end_reason !== undefined &&
+    item.end_reason !== "completed";
   return (
     <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-      <CheckCircle2 aria-hidden className="size-4 shrink-0" />
+      {!endedEarly && <CheckCircle2 aria-hidden className="size-4 shrink-0" />}
       {item.type === "practice"
         ? t(item.score_outcome === "withheld" ? "scoreWithheld" : "noScore")
-        : t("status.completed")}
+        : t(endedEarly ? "status.ended" : "status.completed")}
     </span>
   );
 }

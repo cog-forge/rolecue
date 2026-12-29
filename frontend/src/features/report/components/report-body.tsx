@@ -73,6 +73,9 @@ export function ReportBody({
     finished && type === "practice" && !report.injection_flagged,
   );
 
+  const endedEarly =
+    report.end_reason !== null && report.end_reason !== "completed";
+
   return (
     <div className="space-y-5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-(--duration-fast)">
       <PageHeader
@@ -81,7 +84,7 @@ export function ReportBody({
         title={t(`type.${type}`)}
         meta={
           <>
-            <ReportStatusBadge status={status} />
+            <ReportStatusBadge status={status} endReason={report.end_reason} />
             <span className="tabular-nums">
               {t.rich("startedAt", {
                 when: formatInterviewTime(report.started_at, fmt),
@@ -90,7 +93,7 @@ export function ReportBody({
             </span>
             {report.completed_at && (
               <span className="tabular-nums">
-                {t.rich("completedAt", {
+                {t.rich(endedEarly ? "endedAt" : "completedAt", {
                   when: formatInterviewTime(report.completed_at, fmt),
                   ...timeTag(report.completed_at),
                 })}
@@ -272,9 +275,31 @@ export function ReportBody({
   );
 }
 
-function ReportStatusBadge({ status }: { status: Report["status"] }) {
+function ReportStatusBadge({
+  status,
+  endReason,
+}: {
+  status: Report["status"];
+  endReason: Report["end_reason"];
+}) {
   const t = useTranslations("candidate.report");
   if (status === "completed") {
+    if (endReason && endReason !== "completed") {
+      return (
+        <Badge
+          aria-live="polite"
+          variant="outline"
+          className={
+            endReason === "left"
+              ? "h-6 gap-1.5 border-transparent bg-tone-rose-soft px-2.5 text-tone-rose"
+              : "h-6 gap-1.5 border-transparent bg-tone-sun-soft px-2.5 text-tone-sun"
+          }
+        >
+          <Clock className="size-3.5 shrink-0" aria-hidden="true" />
+          {t(`status.${endReason}`)}
+        </Badge>
+      );
+    }
     return (
       <Badge
         aria-live="polite"

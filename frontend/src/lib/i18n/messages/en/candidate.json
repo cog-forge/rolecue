@@ -124,6 +124,7 @@
       "in_progress": "In progress",
       "pending": "Evaluating",
       "completed": "Completed",
+      "ended": "Ended",
       "failed": "Evaluation failed"
     },
     "application": "View application",
@@ -373,10 +374,16 @@
       "in_progress": "In progress",
       "pending": "Evaluating",
       "completed": "Completed",
+      "ended": "Ended",
+      "left": "Left early",
+      "abandoned": "Ended after inactivity",
+      "timed_out": "Time ran out",
+      "stopped_early": "Ended early",
       "failed": "Evaluation failed"
     },
     "startedAt": "Started <time>{when}</time>",
     "completedAt": "Completed <time>{when}</time>",
+    "endedAt": "Ended <time>{when}</time>",
     "overallScore": "Overall score",
     "summary": "Summary",
     "flagged": {
