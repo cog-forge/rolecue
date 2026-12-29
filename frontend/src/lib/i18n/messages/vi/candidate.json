@@ -1078,7 +1078,7 @@
       },
       "delete": {
         "title": "Xóa hồ sơ vị trí này?",
-        "description": "{title} và các yêu cầu đã lưu của hồ sơ sẽ bị xóa. Không thể xóa hồ sơ vị trí đã có lịch sử phỏng vấn.",
+        "description": "Xóa “{title}” và các yêu cầu đã lưu? Thao tác này không thể hoàn tác.",
         "keep": "Giữ hồ sơ",
         "confirm": "Xóa hồ sơ vị trí",
         "pending": "Đang xóa…"
