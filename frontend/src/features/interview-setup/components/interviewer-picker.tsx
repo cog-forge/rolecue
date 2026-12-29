@@ -682,7 +682,7 @@ function TabLabel({
       <span
         className={cn(
           "flex max-w-full items-center gap-1 text-xs font-normal",
-          summary ? "text-muted-foreground" : "text-destructive",
+          summary ? "text-tone-mint" : "text-destructive",
         )}
       >
         {summary ? (
