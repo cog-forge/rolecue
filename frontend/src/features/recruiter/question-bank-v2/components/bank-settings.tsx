@@ -478,7 +478,8 @@ export function LabelsManager({
                   </Button>
                   <Button
                     size="sm"
-                    className="cursor-pointer gap-1 bg-tone-rose text-background hover:bg-tone-rose/90"
+                    variant="destructive"
+                    className="cursor-pointer gap-1 bg-tone-rose text-background shadow-none hover:bg-tone-rose/90"
                     onClick={() => setDeleting(chosen)}
                   >
                     <Trash2 className="size-4" aria-hidden />
@@ -584,7 +585,8 @@ export function LabelsManager({
               {t("cancel")}
             </Button>
             <Button
-              className="gap-1.5 bg-tone-rose text-background hover:bg-tone-rose/90"
+              variant="destructive"
+              className="gap-1.5 bg-tone-rose text-background shadow-none hover:bg-tone-rose/90"
               disabled={remove.isPending}
               onClick={() => remove.mutate(deleting)}
             >
@@ -986,7 +988,8 @@ export function FieldsManager({
               {t("cancel")}
             </Button>
             <Button
-              className="gap-1.5 bg-tone-rose text-background hover:bg-tone-rose/90"
+              variant="destructive"
+              className="gap-1.5 bg-tone-rose text-background shadow-none hover:bg-tone-rose/90"
               disabled={remove.isPending}
               onClick={() => deleting && remove.mutate(deleting)}
             >

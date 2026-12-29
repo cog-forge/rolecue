@@ -496,7 +496,8 @@ export function TopicsManager() {
             </Button>
             <Button
               type="button"
-              className="cursor-pointer gap-1.5 bg-tone-rose text-background hover:bg-tone-rose/90"
+              variant="destructive"
+              className="cursor-pointer gap-1.5 bg-tone-rose text-background shadow-none hover:bg-tone-rose/90"
               disabled={remove.isPending}
               onClick={() => deleting && remove.mutate(deleting.id)}
             >

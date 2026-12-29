@@ -189,7 +189,8 @@ export function SavedFiltersMenu({ filter, sort, columns, onApply }: Props) {
                         <Button
                           type="button"
                           size="sm"
-                          className="h-6 cursor-pointer bg-tone-rose px-2 text-xs text-background hover:bg-tone-rose/90"
+                          variant="destructive"
+                          className="h-6 cursor-pointer bg-tone-rose px-2 text-xs text-background shadow-none hover:bg-tone-rose/90"
                           disabled={remove.isPending}
                           onClick={() => remove.mutate(sf.id)}
                         >
