@@ -25,6 +25,7 @@ export function FundCapacityForm({
   walletBalance,
   pending,
   error,
+  showBuyCoinsOnError = false,
   onBuyCoins,
   onSubmit,
 }: {
@@ -32,6 +33,7 @@ export function FundCapacityForm({
   walletBalance?: number;
   pending: boolean;
   error: string | null;
+  showBuyCoinsOnError?: boolean;
   onBuyCoins?: () => void;
   onSubmit: (slots: number) => void;
 }) {
@@ -179,7 +181,7 @@ export function FundCapacityForm({
           className="flex flex-wrap items-center justify-between gap-3 text-sm text-destructive"
         >
           <p>{error}</p>
-          {onBuyCoins && (
+          {showBuyCoinsOnError && onBuyCoins && (
             <Button
               type="button"
               variant="outline"
