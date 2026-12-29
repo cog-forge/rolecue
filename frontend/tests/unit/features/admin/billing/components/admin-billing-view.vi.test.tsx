@@ -127,9 +127,17 @@ describe("AdminBillingView in Vietnamese", () => {
     expect(
       screen.getByRole("heading", { name: "Giao dịch thanh toán" }),
     ).toBeInTheDocument();
+    const categoryTrigger = screen.getByRole("button", {
+      name: "Loại giao dịch: Tất cả",
+    });
+    expect(categoryTrigger).toBeInTheDocument();
+    fireEvent.pointerDown(categoryTrigger, { button: 0, ctrlKey: false });
     expect(
-      screen.getByRole("radio", { name: "Nạp xu qua PayOS" }),
+      screen.getByRole("menuitemradio", { name: "Nạp xu qua PayOS" }),
     ).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement ?? categoryTrigger, {
+      key: "Escape",
+    });
     // Nothing is filtered yet, so there is nothing to clear.
     expect(
       screen.queryByRole("button", { name: "Xóa bộ lọc" }),
