@@ -3,11 +3,13 @@
 import { useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { Clock, LoaderCircle } from "lucide-react";
+import { ClipboardCheck, Clock, LoaderCircle } from "lucide-react";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { subjectTone } from "@/lib/tone";
 import {
   Dialog,
   DialogContent,
@@ -365,11 +367,13 @@ export function ScreeningActions({
       </section>
     );
   return (
-    <Card>
+    <Card className="gap-3">
       <CardHeader>
-        <CardTitle>
-          <h2>{t("screening.heading")}</h2>
-        </CardTitle>
+        <SectionHeading
+          icon={ClipboardCheck}
+          tone={subjectTone.practice}
+          title={t("screening.heading")}
+        />
       </CardHeader>
       <CardContent className="space-y-4">{controls}</CardContent>
     </Card>

@@ -3,9 +3,11 @@ import { ErrorState } from "@/components/ui/error-state";
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Lock } from "lucide-react";
+import { ClipboardList, FileText, Lock, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { subjectTone } from "@/lib/tone";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import { Notice } from "@/features/recruiter/job-postings/components/notice";
@@ -23,7 +25,7 @@ import {
 } from "../utils/application-dates";
 import type { ApplicationDetail as ApplicationDetailRecord } from "../schemas/application-detail-schema";
 import { ApplicationStatus } from "./application-status";
-import { CvPreview } from "./cv-link";
+import { CvPreview, OpenCv } from "./cv-link";
 import { InterviewResultLink } from "./interview-result-link";
 import { ScreeningActions } from "./screening-actions";
 import { useFormatters } from "@/lib/i18n/use-formatters";
@@ -150,11 +152,14 @@ export function ApplicationDetail({
         data-testid="application-detail-layout"
         className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(20rem,1fr)]"
       >
-        <Card className="order-2 min-w-0 lg:order-1 lg:min-h-[70dvh]">
+        <Card className="order-2 min-w-0 gap-3 lg:order-1 lg:min-h-[70dvh]">
           <CardHeader>
-            <CardTitle>
-              <h2>{t("detail.cvHeading")}</h2>
-            </CardTitle>
+            <SectionHeading
+              icon={FileText}
+              tone={subjectTone.application}
+              title={t("detail.cvHeading")}
+              actions={application.cv && <OpenCv url={application.cv.url} />}
+            />
           </CardHeader>
           <CardContent>
             <CvPreview
@@ -163,6 +168,7 @@ export function ApplicationDetail({
               applicationId={applicationId}
               cv={application.cv}
               candidateName={candidate.name}
+              hideOpen
             />
           </CardContent>
         </Card>
@@ -176,11 +182,13 @@ export function ApplicationDetail({
             stickyMobile
           />
 
-          <Card>
+          <Card className="gap-3">
             <CardHeader>
-              <CardTitle>
-                <h2>{t("detail.candidateHeading")}</h2>
-              </CardTitle>
+              <SectionHeading
+                icon={UserRound}
+                tone={subjectTone.people}
+                title={t("detail.candidateHeading")}
+              />
             </CardHeader>
             <CardContent>
               <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-1">
@@ -207,11 +215,13 @@ export function ApplicationDetail({
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="gap-3">
             <CardHeader>
-              <CardTitle>
-                <h2>{t("detail.applicationHeading")}</h2>
-              </CardTitle>
+              <SectionHeading
+                icon={ClipboardList}
+                tone={subjectTone.application}
+                title={t("detail.applicationHeading")}
+              />
             </CardHeader>
             <CardContent>
               <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-1">
