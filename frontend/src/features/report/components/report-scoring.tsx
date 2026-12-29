@@ -519,7 +519,7 @@ export function QuestionGrading({
       className="group rounded-xl bg-muted"
       data-testid="question-grading"
     >
-      <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
         <ChevronRight
           aria-hidden="true"
           className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none"
@@ -643,7 +643,7 @@ export function GradedQuestionList({
                 unanswered={unanswered}
                 answer={
                   answerLabel && core?.answer ? (
-                    <div className="space-y-1 rounded-lg bg-muted/50 p-3">
+                    <div className="space-y-1 rounded-lg bg-card p-3 ring-1 ring-border/70">
                       <p className="font-medium">{answerLabel}</p>
                       <p className="leading-relaxed wrap-anywhere whitespace-pre-wrap">
                         {core.answer}
