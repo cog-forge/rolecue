@@ -351,6 +351,8 @@ export function RoleProfileDetail({
           profile={profile}
           busy={busy}
           sourceRef={sourceRef}
+          sourceOpen={source === "original"}
+          onSourceOpenChange={(next) => setSource(next ? "original" : "")}
           onSave={(values) =>
             review.mutateAsync({
               kind: "save",

@@ -1195,6 +1195,7 @@
       "detailsLabel": "Details for requirement {number}",
       "details": "Details",
       "fromJd": "From the JD",
+      "showInSource": "Show in text",
       "kind": "Kind",
       "category": "Skill category",
       "categoryPlaceholder": "Select a category",
@@ -1221,7 +1222,7 @@
       "pdf": "PDF",
       "pdfTitle": "Original PDF of {title}",
       "loadingPdf": "Opening the PDF…",
-      "openPdf": "Open the PDF in a new tab",
+      "openPdf": "Open in new tab",
       "missing": "The original text is not available for this older Role Profile."
     }
   },

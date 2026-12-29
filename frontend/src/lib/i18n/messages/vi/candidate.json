@@ -1195,6 +1195,7 @@
       "detailsLabel": "Chi tiết của yêu cầu {number}",
       "details": "Chi tiết",
       "fromJd": "Từ JD",
+      "showInSource": "Xem trong văn bản",
       "kind": "Loại",
       "category": "Danh mục kỹ năng",
       "categoryPlaceholder": "Chọn danh mục",
@@ -1221,7 +1222,7 @@
       "pdf": "PDF",
       "pdfTitle": "PDF gốc của {title}",
       "loadingPdf": "Đang mở PDF…",
-      "openPdf": "Mở PDF trong tab mới",
+      "openPdf": "Mở trong tab mới",
       "missing": "Hồ sơ vị trí cũ này không có văn bản gốc."
     }
   },

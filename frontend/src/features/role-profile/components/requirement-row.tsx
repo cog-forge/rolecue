@@ -34,6 +34,7 @@ export const RequirementRow = memo(function RequirementRow({
   active,
   onRemove,
   onActivate,
+  onShowInSource,
 }: {
   form: UseFormReturn<RoleReview>;
   index: number;
@@ -42,6 +43,7 @@ export const RequirementRow = memo(function RequirementRow({
   active: boolean;
   onRemove: (index: number) => void;
   onActivate: (index: number) => void;
+  onShowInSource?: (index: number) => void;
 }) {
   const t = useTranslations("candidate.roleProfiles.requirement");
   const labels = useTranslations("candidate.roleProfiles.labels");
@@ -163,9 +165,18 @@ export const RequirementRow = memo(function RequirementRow({
             />
             {item.evidenceText && (
               <blockquote className="rounded-lg bg-card px-3 py-2 leading-relaxed wrap-anywhere text-muted-foreground">
-                <span className="mb-1 block text-xs font-medium">
-                  {t("fromJd")}
-                </span>
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium">{t("fromJd")}</span>
+                  {onShowInSource && (
+                    <button
+                      type="button"
+                      onClick={() => onShowInSource(index)}
+                      className="cursor-pointer rounded text-xs font-medium text-brand-primary-ink underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {t("showInSource")}
+                    </button>
+                  )}
+                </div>
                 “{item.evidenceText}”
               </blockquote>
             )}
