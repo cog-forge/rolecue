@@ -1114,9 +1114,6 @@
           "status": "Analyzing requirements"
         }
       },
-      "next": {
-        "title": "What happens next"
-      },
       "tooShort": "{count, plural, one {# more character needed} other {# more characters needed}}",
       "loadingJob": "Getting the job description…"
     },
@@ -1384,9 +1381,7 @@
   },
   "applications": {
     "page": {
-      "eyebrow": "Candidate",
-      "title": "My Applications",
-      "description": "Every CV you have sent, with where it stands now."
+      "title": "My Applications"
     },
     "status": {
       "pending": "Awaiting CV review",
@@ -1946,7 +1941,6 @@
         "avatarError": "We couldn't load this avatar.",
         "voice": "Voice",
         "voiceError": "We couldn't load this voice.",
-        "jobPosting": "Job posting",
         "companyInterviewer": "Interviewer chosen by the company",
         "notChosen": "Not chosen yet",
         "environment": "Interview room",

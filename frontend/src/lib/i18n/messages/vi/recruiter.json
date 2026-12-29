@@ -1361,20 +1361,10 @@
     "allSavedInBank": "Đã lưu cả {count} câu hỏi vào Ngân hàng câu hỏi"
   },
   "reusableBank": {
-    "title": "Ngân hàng câu hỏi",
     "tabs": {
       "active": "Đang hoạt động",
       "needsAttention": "Cần hoàn thiện",
       "archived": "Đã lưu trữ"
-    },
-    "empty": {
-      "title": "Ngân hàng câu hỏi của bạn đang trống"
-    },
-    "error": {
-      "title": "Không thể tải Ngân hàng câu hỏi"
-    },
-    "deleteDialog": {
-      "title": "Xóa vĩnh viễn câu hỏi đã lưu trữ?"
     },
     "conflict": {
       "exactTitle": "Phát hiện câu hỏi trùng khớp",
@@ -1458,14 +1448,8 @@
   },
   "knowledge": {
     "library": {
-      "title": "Tài liệu phỏng vấn",
       "upload": {
-        "title": "Tải tài liệu lên",
-        "browse": "Chọn tệp",
         "tooLarge": "Tài liệu tối đa 5 MB."
-      },
-      "empty": {
-        "title": "Chưa có tài liệu"
       },
       "status": {
         "processing": "Đang xử lý",
@@ -1475,19 +1459,10 @@
       },
       "failure": {
         "empty": "Không tìm thấy chữ trong tệp này."
-      },
-      "deleteDialog": {
-        "title": "Xóa tài liệu này?"
       }
     },
     "review": {
       "empty": "Không có đoạn nào."
-    },
-    "posting": {
-      "title": "Câu hỏi ngược"
-    },
-    "preview": {
-      "title": "Thử hỏi"
     },
     "source": {
       "grounded": "Từ tài liệu của bạn",

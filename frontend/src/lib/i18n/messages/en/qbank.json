@@ -293,7 +293,6 @@
     "usageNote": "Postings keep their own copy, so editing this question never changes a live posting."
   },
   "archive": {
-    "title": "{count, plural, one {Archive # question?} other {Archive # questions?}}",
     "restoredToast": "{key} restored",
     "capacityFull": "Your Question Bank is full. Archive another question first.",
     "stale": "This question changed elsewhere. Reload and try again.",

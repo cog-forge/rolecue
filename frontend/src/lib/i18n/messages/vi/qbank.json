@@ -293,7 +293,6 @@
     "usageNote": "Tin tuyển dụng giữ bản sao riêng, nên sửa câu hỏi này không bao giờ đổi tin đang chạy."
   },
   "archive": {
-    "title": "Lưu trữ {count} câu hỏi?",
     "restoredToast": "Đã khôi phục {key}",
     "capacityFull": "Ngân hàng câu hỏi đã đầy. Hãy lưu trữ bớt một câu hỏi trước.",
     "stale": "Câu hỏi này đã thay đổi ở nơi khác. Hãy tải lại và thử lại.",

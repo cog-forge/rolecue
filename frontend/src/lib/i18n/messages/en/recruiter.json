@@ -1361,20 +1361,10 @@
     "allSavedInBank": "{count, plural, one {The question is saved in your Question Bank} other {All # questions are saved in your Question Bank}}"
   },
   "reusableBank": {
-    "title": "Question Bank",
     "tabs": {
       "active": "Active",
       "needsAttention": "Needs attention",
       "archived": "Archived"
-    },
-    "empty": {
-      "title": "Your Question Bank is empty"
-    },
-    "error": {
-      "title": "Could not load your Question Bank"
-    },
-    "deleteDialog": {
-      "title": "Delete archived question permanently?"
     },
     "conflict": {
       "exactTitle": "Duplicate question found",
@@ -1458,14 +1448,8 @@
   },
   "knowledge": {
     "library": {
-      "title": "Interview documents",
       "upload": {
-        "title": "Upload a document",
-        "browse": "Choose file",
         "tooLarge": "Documents can be up to 5 MB."
-      },
-      "empty": {
-        "title": "No documents yet"
       },
       "status": {
         "processing": "Processing",
@@ -1475,19 +1459,10 @@
       },
       "failure": {
         "empty": "No text was found in this file."
-      },
-      "deleteDialog": {
-        "title": "Delete this document?"
       }
     },
     "review": {
       "empty": "No passages."
-    },
-    "posting": {
-      "title": "Reverse questions"
-    },
-    "preview": {
-      "title": "Test it"
     },
     "source": {
       "grounded": "From your documents",

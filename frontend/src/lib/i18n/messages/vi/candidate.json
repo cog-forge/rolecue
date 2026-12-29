@@ -1114,9 +1114,6 @@
           "status": "Đang phân tích yêu cầu"
         }
       },
-      "next": {
-        "title": "Điều gì xảy ra tiếp theo"
-      },
       "tooShort": "Cần thêm {count} ký tự",
       "loadingJob": "Đang lấy mô tả công việc…"
     },
@@ -1384,9 +1381,7 @@
   },
   "applications": {
     "page": {
-      "eyebrow": "Ứng viên",
-      "title": "Đơn ứng tuyển của tôi",
-      "description": "Mọi CV bạn đã gửi, kèm trạng thái hiện tại."
+      "title": "Đơn ứng tuyển của tôi"
     },
     "status": {
       "pending": "Đang chờ xét duyệt CV",
@@ -1946,7 +1941,6 @@
         "avatarError": "Không thể tải avatar này.",
         "voice": "Giọng nói",
         "voiceError": "Không thể tải giọng nói này.",
-        "jobPosting": "Tin tuyển dụng",
         "companyInterviewer": "Người phỏng vấn do công ty chọn",
         "notChosen": "Chưa chọn",
         "environment": "Phòng phỏng vấn",
