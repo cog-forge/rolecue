@@ -94,7 +94,6 @@
       },
       "decision": {
         "heading": "Decision",
-        "questionBank": "Question bank",
         "coreQuestions": "{count, plural, one {core question} other {core questions}}",
         "decided": "This posting has already been decided.",
         "reasonGiven": "Reason given to the recruiter:",

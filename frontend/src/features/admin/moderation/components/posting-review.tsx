@@ -334,7 +334,6 @@ function DecisionPanel({
         title={t("heading")}
       />
       <div className="space-y-1">
-        <p className="text-sm text-muted-foreground">{t("questionBank")}</p>
         <p className="text-sm">
           <span className="text-2xl font-heading font-extrabold tabular-nums">
             {fmt.number(count)}

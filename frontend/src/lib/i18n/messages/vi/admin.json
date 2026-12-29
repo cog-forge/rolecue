@@ -94,7 +94,6 @@
       },
       "decision": {
         "heading": "Quyết định",
-        "questionBank": "Ngân hàng câu hỏi",
         "coreQuestions": "{count, plural, other {câu hỏi cốt lõi}}",
         "decided": "Tin tuyển dụng này đã được quyết định.",
         "reasonGiven": "Lý do đã gửi cho nhà tuyển dụng:",
