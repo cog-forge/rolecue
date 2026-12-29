@@ -770,8 +770,8 @@
         "openingApplication": "Opening your application…"
       },
       "preflight": {
-        "title": "Camera and recording",
-        "intro": "Recruitment interviews are recorded. Turn on your camera to check it before you start.",
+        "title": "Check your camera",
+        "intro": "Turn on your camera to check it before you start.",
         "test": "Test camera",
         "checking": "Waiting for camera access…",
         "retry": "Try again",
@@ -782,13 +782,28 @@
         "startHint": "Turn on your camera to start. This interview is recorded.",
         "consent": {
           "label": "Recording consent",
-          "title": "To start, tick all three boxes:",
-          "recording": "I consent to this interview being recorded with video and sound, and to the recruiter of this job posting watching it as evidence. The recording is deleted 90 days after the hiring decision.",
-          "ai": "I understand that the interviewer is AI, and that AI scores my answers and prepares suggestions for the recruiter. A person makes the final decision.",
-          "analysis": "I understand that AI may analyze the recording for signs such as using a phone, reading notes, leaving the frame or looking away. The recruiter reviews the result, and AI never rejects an application on its own.",
-          "version": "Consent text version {version}",
-          "declined": "If a box is left empty, the interview does not start and nothing is recorded.",
-          "startHint": "Tick all three consent boxes to start."
+          "summary": "This interview is recorded and analyzed by AI.",
+          "agree": "I have reviewed and agreed to the <policy>policy</policy>",
+          "startHint": "Agree to the recording policy to start.",
+          "policy": {
+            "title": "Recording and AI Policy",
+            "recorded": {
+              "heading": "What is recorded",
+              "text": "Your camera and microphone for the whole interview, including retaken answers."
+            },
+            "seenBy": {
+              "heading": "Who can see it",
+              "text": "The recruiter of this job posting, as interview evidence. They can ask AI to analyze it."
+            },
+            "aiUse": {
+              "heading": "How AI is used",
+              "text": "AI interviews you, scores your answers and prepares suggestions. It may flag phone use, reading notes, leaving the frame or looking away. A person makes the final decision, and AI never rejects an application on its own."
+            },
+            "retention": {
+              "heading": "How long it is kept",
+              "text": "Deleted 90 days after the hiring decision."
+            }
+          }
         }
       },
       "camera": {

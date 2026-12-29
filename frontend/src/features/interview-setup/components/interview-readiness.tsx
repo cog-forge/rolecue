@@ -14,7 +14,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
@@ -98,7 +98,9 @@ export function InterviewReadiness(params: SetupParams) {
         consentGiven={consentGiven}
         microphone={
           <>
-            <PreflightCheck onReadinessChange={onReadiness} />
+            <div className="rounded-2xl bg-card p-4 shadow-card ring-1 ring-border/70 sm:p-6">
+              <PreflightCheck onReadinessChange={onReadiness} />
+            </div>
             <RecordingPreflight
               onReadyChange={setCameraReady}
               onConsentChange={onConsentChange}
@@ -716,38 +718,34 @@ function RecruitmentReadiness({
           now={now}
         />
       )}
-      {deadline && (
-        <dl className="divide-y rounded-lg border text-sm">
-          <div className="flex items-center justify-between gap-4 px-4 py-3">
-            <dt className="text-muted-foreground">
-              {t("readiness.recruitment.completeBy")}
-            </dt>
-            <dd className="text-right font-semibold">
-              <time dateTime={deadline}>{formatDeadline(deadline, fmt)}</time>
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-4 px-4 py-3">
-            <dt className="text-muted-foreground">
-              {t("readiness.recruitment.timeLeft")}
-            </dt>
-            <dd className="font-semibold tabular-nums">
-              <TimeLeft deadline={deadline} />
-            </dd>
-          </div>
-        </dl>
-      )}
     </StartPanel>
   );
 
+  // One column, in the order the Candidate goes through it: room, interviewer, checks, consent, Start.
   return (
-    <section className="space-y-8">
+    <section className="mx-auto w-full max-w-3xl space-y-5">
       {back}
       {header}
-      {!blocked && <DeviceNotice />}
+      {deadline && !blocked && (
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          <Clock className="size-4 shrink-0 text-tone-sun" aria-hidden />
+          <span className="font-semibold tabular-nums">
+            <TimeLeft deadline={deadline} />
+          </span>
+          <span aria-hidden>·</span>
+          <span className="text-muted-foreground">
+            {t("readiness.recruitment.completeBy")}{" "}
+            <time dateTime={deadline}>{formatDeadline(deadline, fmt)}</time>
+          </span>
+        </p>
+      )}
+      {blocked ? side : <DeviceNotice />}
       {!inProgress && !blocked && (
         <RecruitmentEnvironment applicationId={applicationId} setup={setup} />
       )}
-      <Layout summary={summary} microphone={microphone} side={side} />
+      {summary}
+      {microphone}
+      {!blocked && <div className="space-y-3">{side}</div>}
     </section>
   );
 }

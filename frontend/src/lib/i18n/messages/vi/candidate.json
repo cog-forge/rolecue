@@ -770,8 +770,8 @@
         "openingApplication": "Đang mở đơn ứng tuyển của bạn…"
       },
       "preflight": {
-        "title": "Camera và ghi hình",
-        "intro": "Phỏng vấn tuyển dụng được ghi hình. Hãy bật camera để kiểm tra trước khi bắt đầu.",
+        "title": "Kiểm tra camera",
+        "intro": "Bật camera để kiểm tra trước khi bắt đầu.",
         "test": "Kiểm tra camera",
         "checking": "Đang chờ quyền truy cập camera…",
         "retry": "Thử lại",
@@ -782,13 +782,28 @@
         "startHint": "Bật camera để bắt đầu. Buổi phỏng vấn này được ghi hình.",
         "consent": {
           "label": "Đồng ý ghi hình",
-          "title": "Để bắt đầu, hãy tích cả ba ô:",
-          "recording": "Tôi đồng ý cho ghi hình, ghi âm buổi phỏng vấn này và cho nhà tuyển dụng của tin này xem lại để làm bằng chứng. Bản ghi bị xóa sau 90 ngày kể từ quyết định tuyển dụng.",
-          "ai": "Tôi hiểu người phỏng vấn là AI, và AI sẽ chấm câu trả lời, tạo gợi ý cho nhà tuyển dụng. Con người đưa ra quyết định cuối cùng.",
-          "analysis": "Tôi hiểu AI có thể phân tích bản ghi để phát hiện dấu hiệu như dùng điện thoại, đọc tài liệu, rời khung hình hoặc nhìn đi nơi khác. Nhà tuyển dụng tự xem xét kết quả, AI không tự loại hồ sơ.",
-          "version": "Phiên bản nội dung đồng ý {version}",
-          "declined": "Nếu thiếu một ô, buổi phỏng vấn không bắt đầu và không có gì được ghi lại.",
-          "startHint": "Hãy tích cả ba ô đồng ý để bắt đầu."
+          "summary": "Buổi phỏng vấn này được ghi hình và được AI phân tích.",
+          "agree": "Tôi đã xem và đồng ý với <policy>chính sách</policy>",
+          "startHint": "Đồng ý với chính sách ghi hình để bắt đầu.",
+          "policy": {
+            "title": "Chính sách ghi hình và AI",
+            "recorded": {
+              "heading": "Ghi lại những gì",
+              "text": "Camera và micro của bạn trong suốt buổi phỏng vấn, gồm cả các câu trả lời ghi lại."
+            },
+            "seenBy": {
+              "heading": "Ai xem được",
+              "text": "Nhà tuyển dụng của tin này, làm minh chứng phỏng vấn. Họ có thể yêu cầu AI phân tích."
+            },
+            "aiUse": {
+              "heading": "AI được dùng thế nào",
+              "text": "AI phỏng vấn bạn, chấm câu trả lời và chuẩn bị gợi ý. AI có thể gắn cờ việc dùng điện thoại, đọc tài liệu, rời khung hình hoặc nhìn đi nơi khác. Con người đưa ra quyết định cuối, AI không bao giờ tự loại đơn."
+            },
+            "retention": {
+              "heading": "Lưu bao lâu",
+              "text": "Xóa sau 90 ngày kể từ quyết định tuyển dụng."
+            }
+          }
         }
       },
       "camera": {
