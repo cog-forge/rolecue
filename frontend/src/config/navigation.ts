@@ -2,6 +2,7 @@ import {
   ChartGantt,
   ChartPie,
   Compass,
+  Ellipsis,
   FolderInput,
   FolderTree,
   Gavel,
@@ -50,6 +51,7 @@ export interface NavigationGroup {
     | "practice"
     | "career"
     | "avatar"
+    | "other"
     | "recruitment"
     | "questionBank"
     | "governance"
@@ -62,7 +64,6 @@ export interface NavigationGroup {
 interface WorkspaceNavigation {
   overview: NavigationItem;
   groups: readonly NavigationGroup[];
-  transactions?: NavigationItem;
 }
 
 const avatarNavigation: NavigationGroup = {
@@ -122,8 +123,14 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
         ],
       },
       avatarNavigation,
+      {
+        id: "other",
+        icon: Ellipsis,
+        items: [
+          { label: "Transactions", href: routes.billing, icon: Wallet },
+        ],
+      },
     ],
-    transactions: { label: "Transactions", href: routes.billing, icon: Wallet },
   },
   recruiter: {
     overview: {
@@ -161,12 +168,18 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
         ],
       },
       avatarNavigation,
+      {
+        id: "other",
+        icon: Ellipsis,
+        items: [
+          {
+            label: "Transactions",
+            href: routes.recruiter.billing,
+            icon: Wallet,
+          },
+        ],
+      },
     ],
-    transactions: {
-      label: "Transactions",
-      href: routes.recruiter.billing,
-      icon: Wallet,
-    },
   },
   admin: {
     overview: {
@@ -269,10 +282,8 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
 };
 
 export function getWorkspaceNavigationItems(role: ProductRole) {
-  const { overview, groups, transactions } = workspaceNavigation[role];
-  const items = [overview, ...groups.flatMap((group) => group.items)];
-  if (transactions) items.push(transactions);
-  return items;
+  const { overview, groups } = workspaceNavigation[role];
+  return [overview, ...groups.flatMap((group) => group.items)];
 }
 export const roleLabels: Record<ProductRole, string> = {
   candidate: "Candidate",
