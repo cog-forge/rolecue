@@ -13,27 +13,9 @@ import { CapacityNotice } from "@/features/recruiter/question-bank-v2/components
 import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
-import {
-  applicationSearch,
-  defaultApplicationFilters,
-} from "@/features/recruiter/applications/utils/application-filters";
-import { formatDeadline } from "@/features/recruiter/applications/utils/application-dates";
 import { Notice } from "@/features/recruiter/job-postings/components/notice";
 import { isAccessDenied } from "@/features/recruiter/job-postings/utils/api-error";
-import {
-  defaultListFilters,
-  listSearch,
-  type ListStatus,
-} from "@/features/recruiter/job-postings/utils/list-filters";
-import { useFormatters } from "@/lib/i18n/use-formatters";
-import {
-  countPendingApplications,
-  countPostings,
-  dashboardKeys,
-  summarizeDeadlines,
-} from "../api/dashboard";
 import { getRecruiterOverview, overviewKeys } from "../api/overview";
 import {
   defaultRangeDays,
@@ -41,34 +23,17 @@ import {
   type OverviewRange,
 } from "../schemas/overview-schema";
 import { ActivityCard } from "./activity-card";
-import { AttentionCard, type TodoRowProps } from "./attention-card";
 import { PipelineCard } from "./pipeline-card";
 import { TopPostingsCard } from "./top-postings-card";
 import { AccountUsageCard } from "@/features/analytics/components/account-usage-card";
 
-const postingsHref = (status: ListStatus) =>
-  `${routes.recruiter.jobPostings}${listSearch({ ...defaultListFilters, status })}`;
-const inboxHref = (status: "pending" | "interview_eligible") =>
-  `${routes.recruiter.applications}${applicationSearch({ ...defaultApplicationFilters, status })}`;
-
-// Counts go stale while the Recruiter works elsewhere, so they refresh when the tab regains focus.
+// Figures go stale while the Recruiter works elsewhere, so they refresh when the tab regains focus.
 const queryOptions = { refetchOnWindowFocus: true, retry: false } as const;
 
-function usePostingCount(status: ListStatus) {
-  const user = useSessionUser();
-  return useQuery({
-    queryKey: dashboardKeys.postings(user.id, status),
-    queryFn: ({ signal }) => countPostings(status, signal),
-    ...queryOptions,
-  });
-}
-
-// The Recruiter's home: the work that needs them now, then how the last period went against the one before it
-// and what is moving in the pipeline.
+// The Recruiter's home: how the last period went against the one before it and what is moving in the pipeline.
 export function RecruiterDashboard() {
   const t = useTranslations("recruiter.dashboard");
   const tCommon = useTranslations("common");
-  const fmt = useFormatters();
   const user = useSessionUser();
   const cache = useQueryClient();
   const [range, setRange] = useState<OverviewRange>(() => ({
@@ -81,91 +46,11 @@ export function RecruiterDashboard() {
     placeholderData: keepPreviousData,
     ...queryOptions,
   });
-  const pending = useQuery({
-    queryKey: dashboardKeys.applications(user.id, "pending"),
-    queryFn: ({ signal }) => countPendingApplications(signal),
-    ...queryOptions,
-  });
-  const deadlines = useQuery({
-    queryKey: dashboardKeys.deadlines(user.id),
-    queryFn: ({ signal }) => summarizeDeadlines(signal),
-    ...queryOptions,
-  });
-  const rejected = usePostingCount("rejected");
-  const unfunded = usePostingCount("approved");
-  const drafts = usePostingCount("draft");
-
-  const todos: TodoRowProps[] = [
-    {
-      id: "pending",
-      query: pending,
-      title: t("todo.pending.title"),
-      description: t("todo.pending.description"),
-      action: t("todo.pending.action"),
-      loading: t("todo.pending.loading"),
-      href: inboxHref("pending"),
-    },
-    {
-      id: "deadlines",
-      query: deadlines,
-      title: t("todo.deadlines.title"),
-      description: t("todo.deadlines.description"),
-      action: t("todo.deadlines.action"),
-      loading: t("todo.deadlines.loading"),
-      href: inboxHref("interview_eligible"),
-      explain: (todo) =>
-        [
-          todo.detail &&
-            t("todo.deadlines.earliest", {
-              date: formatDeadline(todo.detail, fmt),
-            }),
-          todo.atLeast && t("todo.deadlines.partial"),
-        ]
-          .filter(Boolean)
-          .join(" "),
-    },
-    {
-      id: "rejected",
-      query: rejected,
-      title: t("todo.rejected.title"),
-      description: t("todo.rejected.description"),
-      action: t("todo.rejected.action"),
-      loading: t("todo.rejected.loading"),
-      href: postingsHref("rejected"),
-    },
-    {
-      id: "unfunded",
-      query: unfunded,
-      title: t("todo.unfunded.title"),
-      description: t("todo.unfunded.description"),
-      action: t("todo.unfunded.action"),
-      loading: t("todo.unfunded.loading"),
-      href: postingsHref("approved"),
-    },
-    {
-      id: "drafts",
-      query: drafts,
-      title: t("todo.drafts.title"),
-      description: t("todo.drafts.description"),
-      action: t("todo.drafts.action"),
-      loading: t("todo.drafts.loading"),
-      href: postingsHref("draft"),
-    },
-  ];
-
-  const denied = [...todos.map((todo) => todo.query), overview].some((query) =>
-    isAccessDenied(query.error),
-  );
+  const denied = isAccessDenied(overview.error);
   useEffect(() => {
     // A role or lock change shows up as 401/403; let the session gate re-check access.
     if (denied) void cache.invalidateQueries({ queryKey: ["auth", "me"] });
   }, [cache, denied]);
-
-  // "All caught up" is only claimed when every count loaded and is exactly zero.
-  const allClear = todos.every(
-    ({ query }) =>
-      query.isSuccess && query.data.count === 0 && !query.data.atLeast,
-  );
 
   const data = overview.data;
 
@@ -193,12 +78,6 @@ export function RecruiterDashboard() {
         </Notice>
       ) : (
         <BentoGrid>
-          {/* What needs the Recruiter comes first; it stays mounted while the figures load or fail. */}
-          <AttentionCard
-            todos={todos}
-            allClear={allClear}
-            className="md:col-span-6 xl:col-span-12"
-          />
           {/* The activity chart, or why it is missing, beside where applications stand. */}
           {data ? (
             <>

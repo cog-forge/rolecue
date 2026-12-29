@@ -839,56 +839,10 @@
   },
   "dashboard": {
     "title": "Tổng quan",
-    "description": "Những việc cần bạn xử lý ngay trên các tin tuyển dụng và đơn ứng tuyển đã nhận.",
+    "description": "Tình hình các tin tuyển dụng và hồ sơ ứng tuyển của bạn.",
     "denied": {
       "title": "Bạn không có quyền truy cập trang tổng quan",
       "description": "Đang kiểm tra quyền truy cập tài khoản của bạn… Nếu tình trạng này kéo dài, hãy đăng nhập lại bằng tài khoản nhà tuyển dụng."
-    },
-    "allClear": {
-      "title": "Bạn đã xử lý xong mọi việc",
-      "description": "Hiện chưa có gì đang chờ bạn. Đơn ứng tuyển mới và các quyết định sẽ xuất hiện tại đây.",
-      "create": "Tạo tin tuyển dụng"
-    },
-    "todosLabel": "Những việc cần bạn chú ý",
-    "todo": {
-      "pending": {
-        "title": "CV đang chờ duyệt",
-        "description": "Ứng viên đã nộp đơn và đang chờ bạn Duyệt hoặc Từ chối.",
-        "action": "Duyệt CV",
-        "loading": "Đang tải số CV đang chờ duyệt…"
-      },
-      "deadlines": {
-        "title": "Hạn phỏng vấn trong 24 giờ tới",
-        "description": "Các ứng viên đã được duyệt cần hoàn thành phỏng vấn sớm.",
-        "action": "Xem ứng viên",
-        "loading": "Đang tải số hạn phỏng vấn trong 24 giờ tới…",
-        "earliest": "Sớm nhất: {date}.",
-        "partial": "Chỉ 100 ứng viên được duyệt đầu tiên được kiểm tra, nên có thể còn nhiều hạn khác."
-      },
-      "rejected": {
-        "title": "Tin tuyển dụng bị từ chối cần sửa",
-        "description": "Quản trị viên đã trả các tin này về. Hãy chỉnh sửa và gửi lại.",
-        "action": "Sửa tin",
-        "loading": "Đang tải số tin bị từ chối cần sửa…"
-      },
-      "unfunded": {
-        "title": "Đã duyệt, chờ nạp lượt phỏng vấn",
-        "description": "Hãy nạp lượt phỏng vấn để đăng các tin này lên bảng tin tuyển dụng.",
-        "action": "Nạp và đăng tin",
-        "loading": "Đang tải số tin đã duyệt đang chờ nạp lượt…"
-      },
-      "drafts": {
-        "title": "Bản nháp cần gửi",
-        "description": "Các tin bạn vẫn đang soạn. Kiểm tra câu hỏi và tiêu chí, rồi gửi duyệt.",
-        "action": "Tiếp tục soạn",
-        "loading": "Đang tải số bản nháp cần gửi…"
-      },
-      "loadFailed": "Không thể tải con số này.",
-      "atLeast": "{count} trở lên"
-    },
-    "attention": {
-      "title": "Cần bạn chú ý",
-      "description": "Những việc đang chờ bạn, kèm nơi xử lý."
     },
     "window": {
       "label": "Kỳ báo cáo",

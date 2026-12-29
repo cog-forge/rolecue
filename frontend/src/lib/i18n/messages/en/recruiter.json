@@ -839,56 +839,10 @@
   },
   "dashboard": {
     "title": "Dashboard",
-    "description": "What needs you now across your job postings and received applications.",
+    "description": "How your job postings and received applications are doing.",
     "denied": {
       "title": "You don't have access to the dashboard",
       "description": "Checking your account access… If this stays, sign in again with a recruiter account."
-    },
-    "allClear": {
-      "title": "You're all caught up",
-      "description": "Nothing is waiting for you right now. New applications and decisions will show up here.",
-      "create": "Create a job posting"
-    },
-    "todosLabel": "Things that need your attention",
-    "todo": {
-      "pending": {
-        "title": "CVs awaiting review",
-        "description": "Candidates applied and wait for your Approve or Reject.",
-        "action": "Review CVs",
-        "loading": "Loading CVs awaiting review…"
-      },
-      "deadlines": {
-        "title": "Interview deadlines in the next 24 hours",
-        "description": "Cleared candidates who must finish their interview soon.",
-        "action": "View candidates",
-        "loading": "Loading interview deadlines in the next 24 hours…",
-        "earliest": "Earliest: {date}.",
-        "partial": "Only the first 100 cleared candidates were checked, so more may be due."
-      },
-      "rejected": {
-        "title": "Rejected postings to fix",
-        "description": "An administrator sent these back. Edit and resubmit them.",
-        "action": "Fix postings",
-        "loading": "Loading rejected postings to fix…"
-      },
-      "unfunded": {
-        "title": "Approved, waiting for funding",
-        "description": "Fund interview slots to publish these on the Job Board.",
-        "action": "Fund & publish",
-        "loading": "Loading approved postings waiting for funding…"
-      },
-      "drafts": {
-        "title": "Drafts to submit",
-        "description": "Postings you are still preparing. Check the questions and criteria, then submit.",
-        "action": "Continue drafts",
-        "loading": "Loading drafts to submit…"
-      },
-      "loadFailed": "We couldn't load this count.",
-      "atLeast": "{count} or more"
-    },
-    "attention": {
-      "title": "Needs your attention",
-      "description": "Work waiting for you, with where to do it."
     },
     "window": {
       "label": "Reporting period",
