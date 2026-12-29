@@ -338,7 +338,7 @@ func planGrading(turns []domain.TurnRecord, questions []domain.GradingQuestion, 
 		}
 		plan.inputs = append(plan.inputs, domain.QuestionGradeInput{
 			QuestionPosition: q.Position, RubricName: q.RubricName, RubricDescription: q.RubricDescription,
-			ExpectedAnswer: q.ExpectedAnswer, Criteria: criteria, Turns: answered, RedactNames: redact,
+			ExpectedAnswer: q.ExpectedAnswer, Probes: q.Probes, RedFlags: q.RedFlags, Criteria: criteria, Turns: answered, RedactNames: redact,
 		})
 	}
 	return plan, nil

@@ -95,6 +95,7 @@ func (r *Repository) GradingQuestions(ctx context.Context, interviewID uuid.UUID
 		q := domain.GradingQuestion{
 			Position: row.Position, RubricID: uuidPtr(row.RubricID),
 			Delivered: row.Delivered, RecordingFailed: row.RecordingFailed,
+			Probes: row.FollowUpProbes, RedFlags: row.RedFlags,
 		}
 		if row.ExpectedAnswer != nil {
 			q.ExpectedAnswer = *row.ExpectedAnswer

@@ -62,5 +62,5 @@ export default {
   async prepare(page) {
     await page.getByRole("tab", { name: /Voice/ }).click();
   },
-  selector: "main",
+  selector: "[role=tablist]",
 };

@@ -383,14 +383,17 @@ func (q *Queries) InsertGradedCoreQuestions(ctx context.Context, arg InsertGrade
 }
 
 const insertImportedCoreQuestions = `-- name: InsertImportedCoreQuestions :exec
-INSERT INTO public.core_questions (jd_id, content, rubric_id, expected_answer, source_bank_question_id, difficulty, clarification)
+INSERT INTO public.core_questions (jd_id, content, rubric_id, expected_answer, source_bank_question_id, difficulty, clarification, follow_up_probes, red_flags)
 SELECT $1::uuid,
        ($2::text[])[i],
        NULLIF(($3::text[])[i], '')::uuid,
        NULLIF(($4::text[])[i], ''),
        NULLIF(($5::text[])[i], '')::uuid,
        COALESCE(NULLIF(($6::text[])[i], ''), 'medium'),
-       NULLIF(($7::text[])[i], '')
+       NULLIF(($7::text[])[i], ''),
+       -- The grading hints are copied with the question, so a later Bank edit does not reach the posting.
+       COALESCE((SELECT rq.follow_up_probes FROM public.reusable_questions rq WHERE rq.id = NULLIF(($5::text[])[i], '')::uuid), '{}'),
+       COALESCE((SELECT rq.red_flags FROM public.reusable_questions rq WHERE rq.id = NULLIF(($5::text[])[i], '')::uuid), '{}')
 FROM generate_series(1, cardinality($2::text[])) AS i
 ORDER BY i
 `
@@ -1075,7 +1078,9 @@ SET content = $1::text,
     source_bank_question_id = CASE WHEN $5::boolean THEN NULL ELSE source_bank_question_id END,
     -- The approved explanation belongs to the exact wording the recruiter approved (KAN-414): new wording drops it
     -- together with the link to the bank question it came from.
-    clarification = CASE WHEN $5::boolean THEN NULL ELSE clarification END
+    clarification = CASE WHEN $5::boolean THEN NULL ELSE clarification END,
+    follow_up_probes = CASE WHEN $5::boolean THEN '{}'::text[] ELSE follow_up_probes END,
+    red_flags = CASE WHEN $5::boolean THEN '{}'::text[] ELSE red_flags END
 WHERE id = $6
 `
 

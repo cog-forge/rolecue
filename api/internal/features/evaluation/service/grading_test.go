@@ -216,3 +216,15 @@ func TestValidateQuestionGradeAcceptsEllipsisJoinedQuotesOfOneAnswer(t *testing.
 		}
 	}
 }
+
+func TestCheckedAllWantsEveryHintOnce(t *testing.T) {
+	for _, tc := range []struct {
+		n    int
+		keys []string
+		ok   bool
+	}{{0, nil, true}, {2, []string{"R2", "R1"}, true}, {2, []string{"R1"}, false}, {2, []string{"R1", "R1"}, false}, {1, []string{"R2"}, false}} {
+		if err := checkedAll("R", tc.n, tc.keys); (err == nil) != tc.ok {
+			t.Errorf("checkedAll(%d, %v) = %v", tc.n, tc.keys, err)
+		}
+	}
+}

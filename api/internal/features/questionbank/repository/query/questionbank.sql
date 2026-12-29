@@ -215,7 +215,9 @@ SET content = @content::text,
     source_bank_question_id = CASE WHEN @clear_source_bank_link::boolean THEN NULL ELSE source_bank_question_id END,
     -- The approved explanation belongs to the exact wording the recruiter approved (KAN-414): new wording drops it
     -- together with the link to the bank question it came from.
-    clarification = CASE WHEN @clear_source_bank_link::boolean THEN NULL ELSE clarification END
+    clarification = CASE WHEN @clear_source_bank_link::boolean THEN NULL ELSE clarification END,
+    follow_up_probes = CASE WHEN @clear_source_bank_link::boolean THEN '{}'::text[] ELSE follow_up_probes END,
+    red_flags = CASE WHEN @clear_source_bank_link::boolean THEN '{}'::text[] ELSE red_flags END
 WHERE id = @id;
 
 -- Unlocked rubric-id discovery before Global Lock Hierarchy step 3 (LockUsableRubrics -> LockImportBankQuestions).
@@ -247,14 +249,17 @@ ORDER BY id;
 
 -- A Bank question without a difficulty is snapshotted as medium (KAN-412).
 -- name: InsertImportedCoreQuestions :exec
-INSERT INTO public.core_questions (jd_id, content, rubric_id, expected_answer, source_bank_question_id, difficulty, clarification)
+INSERT INTO public.core_questions (jd_id, content, rubric_id, expected_answer, source_bank_question_id, difficulty, clarification, follow_up_probes, red_flags)
 SELECT @jd_id::uuid,
        (@contents::text[])[i],
        NULLIF((@rubric_ids::text[])[i], '')::uuid,
        NULLIF((@expected_answers::text[])[i], ''),
        NULLIF((@source_bank_ids::text[])[i], '')::uuid,
        COALESCE(NULLIF((@difficulties::text[])[i], ''), 'medium'),
-       NULLIF((@clarifications::text[])[i], '')
+       NULLIF((@clarifications::text[])[i], ''),
+       -- The grading hints are copied with the question, so a later Bank edit does not reach the posting.
+       COALESCE((SELECT rq.follow_up_probes FROM public.reusable_questions rq WHERE rq.id = NULLIF((@source_bank_ids::text[])[i], '')::uuid), '{}'),
+       COALESCE((SELECT rq.red_flags FROM public.reusable_questions rq WHERE rq.id = NULLIF((@source_bank_ids::text[])[i], '')::uuid), '{}')
 FROM generate_series(1, cardinality(@contents::text[])) AS i
 ORDER BY i;
 

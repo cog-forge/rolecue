@@ -63,5 +63,5 @@ export default {
   async prepare(page) {
     await page.getByRole("tab", { name: /Voice/ }).click();
   },
-  selector: "main",
+  selector: "xpath=(//*[contains(text(),'Continue to preflight')]/ancestor::div[.//*[contains(text(),'Back to Role Profile')]])[last()]",
 };

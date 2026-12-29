@@ -162,5 +162,5 @@ export default {
   async prepare(page) {
     await page.getByTestId("question-skipped").scrollIntoViewIfNeeded();
   },
-  selector: "main",
+  selector: "xpath=(//h3[contains(.,'Grading by question')]|//h2[contains(.,'Grading by question')])/ancestor::*[.//ol][1]",
 };
