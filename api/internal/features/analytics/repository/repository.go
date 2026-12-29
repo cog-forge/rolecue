@@ -262,62 +262,109 @@ func (r *Repository) CandidatePracticeSnapshot(ctx context.Context, roleProfileI
 		return snap, apperror.Wrap(apperror.CodeInternal, "could not read practice session summary", err)
 	}
 
-	// 2. Roadmap topic gaps (sliding window of last 5 graded questions per topic, matching roadmap scoring).
-	prioritySet := make(map[uuid.UUID]bool, len(priorityIDs))
-	for _, id := range priorityIDs {
-		prioritySet[id] = true
+	// 2. Roadmap topic gaps (same scoring rules as Learning Roadmap: WindowSize=5 distinct core
+	// questions, latest per core_question_id by interview completed_at, skipped/delivered-unanswered=0,
+	// achieved only with a full window averaging >= AchievedThreshold).
+	itemRows, err := r.pool.Query(ctx, `
+		SELECT ri.id, ri.title
+		FROM public.roadmaps rm
+		JOIN public.roadmap_items ri ON ri.roadmap_id = rm.id
+		WHERE rm.role_profile_id = $1
+		ORDER BY ri.position ASC, ri.id ASC
+	`, roleProfileID)
+	if err != nil {
+		return snap, apperror.Wrap(apperror.CodeInternal, "could not read roadmap items", err)
 	}
-	topicRows, err := r.pool.Query(ctx, `
-		WITH ranked AS (
+	var topicItems []RoadmapTopicItem
+	for itemRows.Next() {
+		var it RoadmapTopicItem
+		if err := itemRows.Scan(&it.ID, &it.Title); err != nil {
+			itemRows.Close()
+			return snap, apperror.Wrap(apperror.CodeInternal, "could not scan roadmap item", err)
+		}
+		topicItems = append(topicItems, it)
+	}
+	if err := itemRows.Err(); err != nil {
+		itemRows.Close()
+		return snap, err
+	}
+	itemRows.Close()
+
+	var evidenceRows []RoadmapTopicEvidenceRow
+	if len(topicItems) > 0 {
+		evRows, err := r.pool.Query(ctx, `
 			SELECT
-				ra.roadmap_item_id,
-				iq.score::float8 AS score,
-				ROW_NUMBER() OVER (PARTITION BY ra.roadmap_item_id ORDER BY ra.created_at DESC, ra.question_position DESC) AS rn
-			FROM public.roadmap_assessments ra
-			JOIN public.interviews i ON i.id = ra.interview_id
-			JOIN public.interview_questions iq ON iq.interview_id = ra.interview_id AND iq.position = ra.question_position
-			WHERE i.role_profile_id = $1
+				ri.id AS item_id,
+				cq.id AS core_question_id,
+				iq.interview_id,
+				iq.position,
+				i.completed_at,
+				(iq.asked_at IS NOT NULL)::bool AS delivered,
+				turns.answered::bool AS answered,
+				turns.skipped::bool AS skipped,
+				(iq.stt_failed_at IS NOT NULL)::bool AS recording_failed,
+				iq.score::float8 AS score
+			FROM public.roadmaps rm
+			JOIN public.roadmap_items ri ON ri.roadmap_id = rm.id
+			JOIN public.core_questions cq ON cq.roadmap_item_id = ri.id
+			JOIN public.interview_questions iq ON iq.core_question_id = cq.id
+			JOIN public.interviews i ON i.id = iq.interview_id AND i.role_profile_id = $1
+			JOIN public.roadmap_assessments ra
+			  ON ra.interview_id = iq.interview_id
+			 AND ra.question_position = iq.position
+			 AND ra.roadmap_item_id = ri.id
+			CROSS JOIN LATERAL (
+				SELECT (count(*) FILTER (WHERE NOT t.skipped) > 0)::bool AS answered,
+				       (count(*) FILTER (WHERE t.kind = 'core' AND t.skipped) > 0)::bool AS skipped
+				FROM (
+					SELECT ct.kind, ct.skipped,
+					       (count(*) FILTER (WHERE ct.kind = 'core') OVER (ORDER BY ct.position))::int AS question_number
+					FROM public.conversation_turns ct
+					WHERE ct.interview_id = iq.interview_id
+				) t
+				WHERE t.question_number = iq.position
+			) turns
+			WHERE rm.role_profile_id = $1
 			  AND i.type = 'practice'
 			  AND i.completed_at IS NOT NULL
 			  AND i.evaluation_status = 'completed'
 			  AND NOT i.injection_flagged
-			  AND iq.score IS NOT NULL
-		)
-		SELECT
-			ri.id,
-			ri.title,
-			COUNT(rk.score)::int AS q_count,
-			AVG(rk.score)::float8 AS avg_score
-		FROM public.roadmaps rm
-		JOIN public.roadmap_items ri ON ri.roadmap_id = rm.id
-		LEFT JOIN ranked rk ON rk.roadmap_item_id = ri.id AND rk.rn <= 5
-		WHERE rm.role_profile_id = $1
-		GROUP BY ri.id, ri.title, ri.position
-		ORDER BY ri.position ASC, ri.id ASC
-	`, roleProfileID)
+			ORDER BY ri.id, iq.interview_id, iq.position
+		`, roleProfileID)
+		if err != nil {
+			return snap, apperror.Wrap(apperror.CodeInternal, "could not read roadmap topic evidence", err)
+		}
+		for evRows.Next() {
+			var row RoadmapTopicEvidenceRow
+			if err := evRows.Scan(
+				&row.ItemID,
+				&row.CoreQuestionID,
+				&row.InterviewID,
+				&row.Position,
+				&row.CompletedAt,
+				&row.Delivered,
+				&row.Answered,
+				&row.Skipped,
+				&row.RecordingFailed,
+				&row.QuestionScore,
+			); err != nil {
+				evRows.Close()
+				return snap, apperror.Wrap(apperror.CodeInternal, "could not scan roadmap topic evidence", err)
+			}
+			evidenceRows = append(evidenceRows, row)
+		}
+		if err := evRows.Err(); err != nil {
+			evRows.Close()
+			return snap, err
+		}
+		evRows.Close()
+	}
+
+	gaps, err := ComputeRoadmapTopicGaps(topicItems, evidenceRows, priorityIDs)
 	if err != nil {
-		return snap, apperror.Wrap(apperror.CodeInternal, "could not read roadmap topic gaps", err)
+		return snap, apperror.Wrap(apperror.CodeInternal, "could not score roadmap topic gaps", err)
 	}
-	defer topicRows.Close()
-	for topicRows.Next() {
-		var gap domain.RoadmapTopicGap
-		if err := topicRows.Scan(&gap.ItemID, &gap.Title, &gap.QuestionCount, &gap.AvgScore); err != nil {
-			return snap, apperror.Wrap(apperror.CodeInternal, "could not scan roadmap topic gap", err)
-		}
-		gap.Priority = prioritySet[gap.ItemID]
-		switch {
-		case gap.QuestionCount == 0 || gap.AvgScore == nil:
-			gap.Status = "not_started"
-		case *gap.AvgScore >= targetScore:
-			gap.Status = "achieved"
-		default:
-			gap.Status = "in_progress"
-		}
-		snap.TopicGaps = append(snap.TopicGaps, gap)
-	}
-	if err := topicRows.Err(); err != nil {
-		return snap, err
-	}
+	snap.TopicGaps = gaps
 
 	// 3. Difficulty breakdown across valid practice sessions.
 	diffRows, err := r.pool.Query(ctx, `

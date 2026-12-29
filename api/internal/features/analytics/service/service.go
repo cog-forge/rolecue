@@ -404,7 +404,7 @@ func pickFocusTopic(topics []domain.RoadmapTopicGap, targetScore float64) *domai
 	}
 	candidates := make([]domain.RoadmapTopicGap, 0, len(topics))
 	for _, t := range topics {
-		if t.Status != "achieved" && (t.AvgScore == nil || *t.AvgScore < targetScore) {
+		if t.Status != "achieved" {
 			candidates = append(candidates, t)
 		}
 	}
