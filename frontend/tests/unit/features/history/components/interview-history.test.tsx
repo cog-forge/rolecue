@@ -147,8 +147,17 @@ describe("InterviewHistory", () => {
       params: { type: "recruitment", page: 1, page_size: 20 },
       signal: expect.any(AbortSignal),
     });
-    expect(screen.getByRole("radio", { name: "Recruitment" })).toBeChecked();
-    expect(screen.getByRole("radio", { name: "Practice" })).not.toBeChecked();
+    const trigger = screen.getByRole("button", {
+      name: /Recruitment/,
+    });
+    expect(trigger).toHaveTextContent("Recruitment");
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+    expect(
+      screen.getByRole("menuitemradio", { name: "Recruitment" }),
+    ).toHaveAttribute("aria-checked", "true");
+    expect(
+      screen.getByRole("menuitemradio", { name: "Practice" }),
+    ).toHaveAttribute("aria-checked", "false");
   });
 
   it("changes the type through the URL and goes back to the first page", async () => {
@@ -156,13 +165,20 @@ describe("InterviewHistory", () => {
     mocks.get.mockResolvedValue(envelope([practice(1)], 45, 3));
     renderHistory();
     await screen.findByRole("group", { name: "Your interviews" });
-    fireEvent.click(screen.getByRole("radio", { name: "Recruitment" }));
+    const trigger = screen.getByRole("button", { name: /Practice/ });
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+    fireEvent.click(
+      screen.getByRole("menuitemradio", { name: "Recruitment" }),
+    );
     expect(mocks.push).toHaveBeenLastCalledWith(
       null,
       "",
       "/history?type=recruitment",
     );
-    fireEvent.click(screen.getByRole("radio", { name: "All interviews" }));
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+    fireEvent.click(
+      screen.getByRole("menuitemradio", { name: "All interviews" }),
+    );
     expect(mocks.push).toHaveBeenLastCalledWith(null, "", "/history");
   });
 

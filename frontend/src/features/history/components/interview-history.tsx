@@ -44,8 +44,7 @@ import {
   openRow,
   PanelPagination,
 } from "@/components/data-table/data-panel";
-import { FilterBar } from "@/components/data-table/filter-bar";
-import { FilterChips } from "@/components/data-table/panel-controls";
+import { FilterBar, FilterDropdown } from "@/components/data-table/filter-bar";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { formatScore } from "@/features/report/utils/scoring";
@@ -159,8 +158,9 @@ function HistoryPanel({
             />
           }
           segments={
-            <FilterChips<HistoryTypeFilter>
+            <FilterDropdown<HistoryTypeFilter>
               label={t("filter")}
+              rest="all"
               value={current}
               disabled={loading}
               onChange={(type) =>
