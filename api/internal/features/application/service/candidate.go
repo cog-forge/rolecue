@@ -142,13 +142,16 @@ func readPostingText(ctx context.Context, store postingTextStore, key string) (s
 	return string(text), nil
 }
 
-// Read-time expiry is authoritative even between expiry worker passes; reads never mutate capacity.
+// Read-time expiry is authoritative even between expiry worker passes; reads never mutate capacity. It follows
+// the rule of the worker (domain.ExpiredForRejection): an Application whose interview already holds an answer or
+// draft is not rejected but closed and evaluated, so it keeps reading interview_eligible, without a start, until
+// the interview timeout job moves it to interviewed.
 func candidatePreflight(a *domain.CandidateApplication, now time.Time) {
 	if !a.ReadAt.IsZero() {
 		now = a.ReadAt
 	}
 	var blocker string
-	if a.Status == domain.StatusInterviewEligible && a.InterviewDeadline != nil && !now.Before(*a.InterviewDeadline) {
+	if domain.ExpiredForRejection(a.Status, a.InterviewDeadline, a.InterviewHasResult, now) {
 		a.Status = domain.StatusRejected
 		blocker = "deadline_expired"
 	} else {
@@ -167,6 +170,9 @@ func candidatePreflight(a *domain.CandidateApplication, now time.Time) {
 				blocker = "posting_unavailable"
 			} else if a.InterviewDeadline == nil {
 				blocker = "not_eligible"
+			} else if !now.Before(*a.InterviewDeadline) {
+				// The window closed, but the interview holds an answer or draft: it is being closed and evaluated.
+				blocker = "deadline_expired"
 			}
 		}
 	}

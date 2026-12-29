@@ -35,7 +35,13 @@ const countCandidateApplications = `-- name: CountCandidateApplications :one
 SELECT count(*) FROM public.applications a
 WHERE a.candidate_id = $1
   AND (cardinality($2::text[]) = 0
-       OR (CASE WHEN a.status = 'interview_eligible' AND a.interview_deadline <= statement_timestamp()
+       OR (CASE WHEN a.status = 'interview_eligible' AND a.interview_deadline < statement_timestamp()
+                     AND NOT EXISTS (
+                         SELECT 1 FROM public.interviews ri
+                         WHERE ri.application_id = a.id
+                           AND (ri.completed_at IS NOT NULL
+                                OR EXISTS (SELECT 1 FROM public.conversation_turns ct WHERE ct.interview_id = ri.id)
+                                OR EXISTS (SELECT 1 FROM public.answer_drafts d WHERE d.interview_id = ri.id)))
                  THEN 'rejected' ELSE a.status::text END) = ANY($2::text[]))
 `
 
@@ -82,6 +88,13 @@ SELECT a.id, a.job_posting_id, jp.title AS job_posting_title, u.company_name, jp
        statement_timestamp()::timestamptz AS read_at,
        i.id AS interview_id, i.completed_at AS interview_completed_at,
        i.evaluation_status AS interview_evaluation_status, i.end_reason AS interview_end_reason,
+       EXISTS (
+           SELECT 1 FROM public.interviews ri
+           WHERE ri.application_id = a.id
+             AND (ri.completed_at IS NOT NULL
+                  OR EXISTS (SELECT 1 FROM public.conversation_turns ct WHERE ct.interview_id = ri.id)
+                  OR EXISTS (SELECT 1 FROM public.answer_drafts d WHERE d.interview_id = ri.id))
+       )::boolean AS interview_has_result,
        a.cv_path
 FROM public.applications a
 JOIN public.job_postings jp ON jp.id = a.job_posting_id
@@ -111,6 +124,7 @@ type GetCandidateApplicationRow struct {
 	InterviewCompletedAt      pgtype.Timestamptz
 	InterviewEvaluationStatus *string
 	InterviewEndReason        *string
+	InterviewHasResult        bool
 	CvPath                    *string
 }
 
@@ -133,6 +147,7 @@ func (q *Queries) GetCandidateApplication(ctx context.Context, arg GetCandidateA
 		&i.InterviewCompletedAt,
 		&i.InterviewEvaluationStatus,
 		&i.InterviewEndReason,
+		&i.InterviewHasResult,
 		&i.CvPath,
 	)
 	return i, err
@@ -212,14 +227,27 @@ SELECT a.id, a.job_posting_id, jp.title AS job_posting_title, u.company_name, jp
        (jp.status NOT IN ('open', 'intake_closed') OR jp.interview_slot IS NULL OR (jp.status = 'intake_closed' AND a.status = 'pending'))::boolean AS posting_unavailable,
        statement_timestamp()::timestamptz AS read_at,
        i.id AS interview_id, i.completed_at AS interview_completed_at,
-       i.evaluation_status AS interview_evaluation_status, i.end_reason AS interview_end_reason
+       i.evaluation_status AS interview_evaluation_status, i.end_reason AS interview_end_reason,
+       EXISTS (
+           SELECT 1 FROM public.interviews ri
+           WHERE ri.application_id = a.id
+             AND (ri.completed_at IS NOT NULL
+                  OR EXISTS (SELECT 1 FROM public.conversation_turns ct WHERE ct.interview_id = ri.id)
+                  OR EXISTS (SELECT 1 FROM public.answer_drafts d WHERE d.interview_id = ri.id))
+       )::boolean AS interview_has_result
 FROM public.applications a
 JOIN public.job_postings jp ON jp.id = a.job_posting_id
 JOIN public.users u ON u.id = jp.recruiter_id
 LEFT JOIN public.interviews i ON i.application_id = a.id
 WHERE a.candidate_id = $1
   AND (cardinality($2::text[]) = 0
-       OR (CASE WHEN a.status = 'interview_eligible' AND a.interview_deadline <= statement_timestamp()
+       OR (CASE WHEN a.status = 'interview_eligible' AND a.interview_deadline < statement_timestamp()
+                     AND NOT EXISTS (
+                         SELECT 1 FROM public.interviews ri
+                         WHERE ri.application_id = a.id
+                           AND (ri.completed_at IS NOT NULL
+                                OR EXISTS (SELECT 1 FROM public.conversation_turns ct WHERE ct.interview_id = ri.id)
+                                OR EXISTS (SELECT 1 FROM public.answer_drafts d WHERE d.interview_id = ri.id)))
                  THEN 'rejected' ELSE a.status::text END) = ANY($2::text[]))
 ORDER BY CASE WHEN $3::text = 'updated_desc' THEN a.updated_at END DESC,
          CASE WHEN $3::text = 'updated_asc' THEN a.updated_at END ASC,
@@ -257,10 +285,14 @@ type ListCandidateApplicationsRow struct {
 	InterviewCompletedAt      pgtype.Timestamptz
 	InterviewEvaluationStatus *string
 	InterviewEndReason        *string
+	InterviewHasResult        bool
 }
 
 // The Candidate's own Applications, prioritizing those that can start an interview now.
 // Each group is newest first. The interview columns carry only session id, completion and state.
+// An Application reads as rejected before the expiry worker runs only by the rule of expiry.sql: its deadline
+// is strictly before now and no interview of it has completed or holds a stored answer or draft. One that
+// does is closed and evaluated by the interview timeout job, so it stays interview_eligible until then.
 func (q *Queries) ListCandidateApplications(ctx context.Context, arg ListCandidateApplicationsParams) ([]ListCandidateApplicationsRow, error) {
 	rows, err := q.db.Query(ctx, listCandidateApplications,
 		arg.CandidateID,
@@ -293,6 +325,7 @@ func (q *Queries) ListCandidateApplications(ctx context.Context, arg ListCandida
 			&i.InterviewCompletedAt,
 			&i.InterviewEvaluationStatus,
 			&i.InterviewEndReason,
+			&i.InterviewHasResult,
 		); err != nil {
 			return nil, err
 		}

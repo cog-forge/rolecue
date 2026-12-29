@@ -135,7 +135,7 @@ func (r *Repository) ListCandidateApplications(ctx context.Context, candidateID 
 			ID: row.ID, JobPostingID: row.JobPostingID, JobPostingTitle: row.JobPostingTitle,
 			CompanyName: row.CompanyName, JobPostingLocation: row.JobPostingLocation,
 			Status: domain.ApplicationStatus(row.Status), RejectReason: row.RejectReason,
-			PostingUnavailable: row.PostingUnavailable, ReadAt: row.ReadAt.Time,
+			PostingUnavailable: row.PostingUnavailable, ReadAt: row.ReadAt.Time, InterviewHasResult: row.InterviewHasResult,
 			InterviewDeadline: timePtr(row.InterviewDeadline), CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time,
 			Interview: candidateInterview(row.InterviewID, row.InterviewCompletedAt, row.InterviewEvaluationStatus, row.InterviewEndReason),
 		})
@@ -188,7 +188,7 @@ func (r *Repository) GetCandidateApplication(ctx context.Context, candidateID, a
 		ID: row.ID, JobPostingID: row.JobPostingID, JobPostingTitle: row.JobPostingTitle,
 		CompanyName: row.CompanyName, JobPostingLocation: row.JobPostingLocation,
 		Status: domain.ApplicationStatus(row.Status), RejectReason: row.RejectReason,
-		PostingUnavailable: row.PostingUnavailable, ReadAt: row.ReadAt.Time,
+		PostingUnavailable: row.PostingUnavailable, ReadAt: row.ReadAt.Time, InterviewHasResult: row.InterviewHasResult,
 		InterviewDeadline: timePtr(row.InterviewDeadline), CreatedAt: row.CreatedAt.Time,
 		Interview: candidateInterview(row.InterviewID, row.InterviewCompletedAt, row.InterviewEvaluationStatus, row.InterviewEndReason),
 		CVPath:    row.CvPath,

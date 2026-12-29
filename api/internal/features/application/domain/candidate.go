@@ -45,6 +45,9 @@ type CandidateApplication struct {
 	Blocker            *string   `json:"blocker"`
 	PostingUnavailable bool      `json:"-"`
 	ReadAt             time.Time `json:"-"`
+	// InterviewHasResult is true when an interview of this Application completed or holds a stored answer or
+	// draft. Such an Application is not auto-rejected on expiry: it is closed and evaluated instead.
+	InterviewHasResult bool `json:"-"`
 	// Interview is the score and state of this Application's interview, or null (KAN-114).
 	Interview *CandidateInterview `json:"interview"`
 	// CV is a short-lived link to the file the Candidate sent. Only the single-Application read carries it,
