@@ -26,19 +26,20 @@ import { DEFAULT_GRADE_BANDS } from "../utils/grade-bands";
 import { GradeColoursContext } from "./grade-bands-context";
 import { ReportBody } from "./report-body";
 
-/** While evaluation is pending, refetch every few seconds for about three minutes, then leave it to
- * "Check again". Both successful and failed fetches count, so the bound holds across remounts and
- * against an API that keeps erroring.
+/** While evaluation is pending, refetch every few seconds for about three minutes, then slow down
+ * instead of stopping so the page always updates on its own.
  */
 export const REPORT_POLL_MS = 4000;
+export const REPORT_SLOW_POLL_MS = 20000;
 export const REPORT_MAX_POLLS = 45;
-function autoRefreshes(
+function reportPollInterval(
   status: string | undefined,
   state: { dataUpdateCount: number; errorUpdateCount: number } | undefined,
 ) {
+  if (status !== "pending") return false;
   const fetches =
     (state?.dataUpdateCount ?? 0) + (state?.errorUpdateCount ?? 0);
-  return status === "pending" && fetches < REPORT_MAX_POLLS;
+  return fetches < REPORT_MAX_POLLS ? REPORT_POLL_MS : REPORT_SLOW_POLL_MS;
 }
 
 // One interview report for the user who may read it. The Go API decides visibility; a refused or
@@ -70,16 +71,9 @@ export function ReportOverview({ reportId }: { reportId: string }) {
     // Evaluation finishes on the server, so every visit asks again.
     refetchOnMount: "always",
     refetchInterval: (current) =>
-      autoRefreshes(current.state.data?.status, current.state)
-        ? REPORT_POLL_MS
-        : false,
+      reportPollInterval(current.state.data?.status, current.state),
     retry: false,
   });
-  // Reading the update times re-renders after every fetch, even when the report is unchanged.
-  const pollState =
-    query.dataUpdatedAt || query.errorUpdatedAt
-      ? cache.getQueryState(queryKey)
-      : undefined;
   const denied = isAccessDenied(query.error);
   useEffect(() => {
     if (denied) void cache.invalidateQueries({ queryKey: ["auth", "me"] });
@@ -198,7 +192,6 @@ export function ReportOverview({ reportId }: { reportId: string }) {
           <GradeColoursContext.Provider value={gradeColours}>
             <ReportBody
               report={query.data}
-              autoRefresh={autoRefreshes(query.data.status, pollState)}
               checking={query.isFetching}
               onCheckAgain={() => void query.refetch()}
               onRetryEvaluation={

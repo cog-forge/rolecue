@@ -12,6 +12,7 @@ import { AxiosError, AxiosHeaders } from "axios";
 import {
   REPORT_MAX_POLLS,
   REPORT_POLL_MS,
+  REPORT_SLOW_POLL_MS,
   ReportOverview,
 } from "@/features/report/components/report-overview";
 
@@ -443,7 +444,12 @@ describe("ReportOverview", () => {
         "Scores and feedback will appear here when the evaluation is done.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Check again" })).toBeEnabled();
+    expect(
+      screen.getByText("We'll update this page automatically."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Check again" }),
+    ).not.toBeInTheDocument();
   });
 
   it("reports a failed evaluation without showing any score", async () => {
@@ -707,28 +713,33 @@ describe("ReportOverview", () => {
       ).toHaveLength(3);
     });
 
-    it("gives up after a bounded number of checks and leaves Check again", async () => {
+    it("slows polling after the initial burst instead of stopping", async () => {
       mocks.get.mockResolvedValue(pending);
       renderReport();
       await screen.findByText("We'll update this page automatically.");
-      for (let poll = 1; poll < REPORT_MAX_POLLS + 5; poll++)
+      for (let poll = 1; poll < REPORT_MAX_POLLS; poll++)
         await act(() => vi.advanceTimersByTimeAsync(REPORT_POLL_MS));
       expect(mocks.get).toHaveBeenCalledTimes(REPORT_MAX_POLLS);
-      expect(
-        await screen.findByText("Still evaluating. Check again in a moment."),
-      ).toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: "Check again" }));
-      await waitFor(() =>
-        expect(mocks.get).toHaveBeenCalledTimes(REPORT_MAX_POLLS + 1),
+      // After the burst, a short interval does not trigger another fetch; the slower interval does.
+      await act(() => vi.advanceTimersByTimeAsync(REPORT_POLL_MS));
+      expect(mocks.get).toHaveBeenCalledTimes(REPORT_MAX_POLLS);
+      await act(() =>
+        vi.advanceTimersByTimeAsync(REPORT_SLOW_POLL_MS - REPORT_POLL_MS),
       );
+      expect(mocks.get).toHaveBeenCalledTimes(REPORT_MAX_POLLS + 1);
+      expect(
+        screen.queryByRole("button", { name: "Check again" }),
+      ).not.toBeInTheDocument();
     });
 
-    it("stays bounded when every refresh fails", async () => {
+    it("backs off to the slower interval when refreshes fail", async () => {
       mocks.get.mockResolvedValueOnce(pending).mockRejectedValue(failure(500));
       renderReport();
       await screen.findByText("We'll update this page automatically.");
-      for (let poll = 1; poll < REPORT_MAX_POLLS + 5; poll++)
+      for (let poll = 1; poll < REPORT_MAX_POLLS; poll++)
         await act(() => vi.advanceTimersByTimeAsync(REPORT_POLL_MS));
+      expect(mocks.get).toHaveBeenCalledTimes(REPORT_MAX_POLLS);
+      await act(() => vi.advanceTimersByTimeAsync(REPORT_POLL_MS));
       expect(mocks.get).toHaveBeenCalledTimes(REPORT_MAX_POLLS);
     });
 

@@ -425,7 +425,6 @@
     "errorText": "Vui lòng thử lại sau ít phút.",
     "retry": "Thử lại",
     "autoRefresh": "Trang này sẽ tự cập nhật.",
-    "autoRefreshStopped": "Vẫn đang đánh giá. Hãy kiểm tra lại sau ít phút.",
     "end": {
       "leftTitle": "Bạn đã rời buổi phỏng vấn sớm",
       "leftText": "Buổi phỏng vấn kết thúc khi bạn rời phòng. Những câu bạn chưa trả lời tính 0 điểm.",

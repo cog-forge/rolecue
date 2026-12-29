@@ -425,7 +425,6 @@
     "errorText": "Please try again in a moment.",
     "retry": "Try again",
     "autoRefresh": "We'll update this page automatically.",
-    "autoRefreshStopped": "Still evaluating. Check again in a moment.",
     "end": {
       "leftTitle": "You left the interview early",
       "leftText": "The interview ended when you left. Questions you did not answer count as 0.",

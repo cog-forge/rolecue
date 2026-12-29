@@ -50,7 +50,6 @@ export function ReportBody({
   report,
   onCheckAgain,
   checking,
-  autoRefresh = false,
   onRetryEvaluation,
   retryingEvaluation = false,
   retryEvaluationError = null,
@@ -59,8 +58,6 @@ export function ReportBody({
   report: Report;
   onCheckAgain: () => void;
   checking: boolean;
-  /** The page refetches by itself while evaluation is pending (bounded). */
-  autoRefresh?: boolean;
   onRetryEvaluation?: () => void;
   retryingEvaluation?: boolean;
   retryEvaluationError?: string | null;
@@ -120,7 +117,6 @@ export function ReportBody({
         status={status}
         onCheckAgain={onCheckAgain}
         checking={checking}
-        autoRefresh={autoRefresh}
         onRetryEvaluation={onRetryEvaluation}
         retryingEvaluation={retryingEvaluation}
         retryEvaluationError={retryEvaluationError}
@@ -449,7 +445,6 @@ function StatusNotice({
   status,
   onCheckAgain,
   checking,
-  autoRefresh,
   onRetryEvaluation,
   retryingEvaluation,
   retryEvaluationError,
@@ -458,7 +453,6 @@ function StatusNotice({
   status: Report["status"];
   onCheckAgain: () => void;
   checking: boolean;
-  autoRefresh: boolean;
   onRetryEvaluation?: () => void;
   retryingEvaluation: boolean;
   retryEvaluationError: string | null;
@@ -496,16 +490,10 @@ function StatusNotice({
           description={t("notice.pending.text")}
           className="p-4 sm:p-6"
         />
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-muted/25 px-4 py-3 sm:px-6">
+        <div className="border-t bg-muted/25 px-4 py-3 sm:px-6">
           <p role="status" className="text-sm text-muted-foreground">
-            {autoRefresh ? t("autoRefresh") : t("autoRefreshStopped")}
+            {t("autoRefresh")}
           </p>
-          <RotateButton
-            label={t("checkAgain")}
-            busy={checking}
-            onClick={onCheckAgain}
-            className="min-h-11 text-sm"
-          />
         </div>
       </section>
     );

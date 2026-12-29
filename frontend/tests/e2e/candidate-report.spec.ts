@@ -293,11 +293,13 @@ test("a pending practice report says it is being evaluated and Check again shows
   await expect(
     page.getByRole("heading", { name: "Overall score" }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Check again" }).click();
+  await expect(
+    page.getByRole("button", { name: "Check again" }),
+  ).toHaveCount(0);
 
   await expect(
     page.getByRole("heading", { name: "Overall score" }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 10000 });
   await expect(page.getByTestId("overall-score")).toHaveText("72.00 / 100");
   await expect.poll(() => calls[practicePending]).toBeGreaterThanOrEqual(2);
 });

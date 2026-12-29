@@ -197,9 +197,10 @@ describe("ReportOverview in Vietnamese", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByText("Đang đánh giá")).toBeInTheDocument();
+    expect(screen.getByText("Trang này sẽ tự cập nhật.")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Kiểm tra lại" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: "Kiểm tra lại" }),
+    ).not.toBeInTheDocument();
   });
 
   it("translates the recruitment note and the failure states", async () => {
