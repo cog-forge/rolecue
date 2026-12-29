@@ -124,10 +124,7 @@
         "earlyStopRun": "{count, plural, one {After # weak answer} other {After # weak answers in a row}}",
         "earlyStopOff": "Off",
         "avatar": "3D interviewer",
-        "voice": "Voice profile",
-        "policyAccepted": "Policy accepted",
-        "policyVersion": "Version {version}",
-        "notRecorded": "Not recorded"
+        "voice": "Voice profile"
       },
       "dossier": {
         "requirementsTitle": "Confirmed requirements",

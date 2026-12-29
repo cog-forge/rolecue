@@ -527,7 +527,7 @@ describe("PostingReview", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the company website, the salary in its currency and the accepted policy", async () => {
+  it("shows the company website, the salary in its currency, with no policy row and Created last", async () => {
     mocks.get.mockResolvedValue(
       envelope(
         posting({
@@ -547,8 +547,13 @@ describe("PostingReview", () => {
     expect(website).toHaveAttribute("target", "_blank");
     expect(website.getAttribute("rel")).toContain("noopener");
     expect(screen.getByText("20,000,000 – 30,000,000 VND")).toBeInTheDocument();
-    expect(screen.getByText("Version 1.0")).toBeInTheDocument();
-    expect(screen.queryByText("Not recorded")).not.toBeInTheDocument();
+    expect(screen.queryByText("Policy accepted")).not.toBeInTheDocument();
+    expect(screen.queryByText("Version 1.0")).not.toBeInTheDocument();
+    const labels = screen
+      .getByText("Created", { exact: true })
+      .closest("dl")!
+      .querySelectorAll("dt");
+    expect(labels[labels.length - 1]).toHaveTextContent("Created");
   });
 
   it("never links a website that is not a web address", async () => {

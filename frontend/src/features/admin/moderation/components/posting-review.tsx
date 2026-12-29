@@ -422,12 +422,6 @@ function DetailsCard({ posting }: { posting: ReviewPosting }) {
         </span>
       </>,
     ],
-    [
-      t("created"),
-      <time key="t" dateTime={posting.created_at}>
-        {fmt.date(posting.created_at, "moment")}
-      </time>,
-    ],
     [t("company"), posting.company_name ?? null],
     [
       t("website"),
@@ -472,21 +466,10 @@ function DetailsCard({ posting }: { posting: ReviewPosting }) {
     [t("avatar"), posting.required_avatar?.name ?? null],
     [t("voice"), posting.required_voice?.name ?? null],
     [
-      t("policyAccepted"),
-      posting.policy_accepted_version && posting.policy_accepted_at ? (
-        <>
-          {t("policyVersion", { version: posting.policy_accepted_version })}
-          <time
-            dateTime={posting.policy_accepted_at}
-            className="block text-xs text-muted-foreground"
-          >
-            {fmt.date(posting.policy_accepted_at, "moment")}
-          </time>
-        </>
-      ) : (
-        // Submitted before the policy existed.
-        <span className="text-muted-foreground">{t("notRecorded")}</span>
-      ),
+      t("created"),
+      <time key="t" dateTime={posting.created_at}>
+        {fmt.date(posting.created_at, "moment")}
+      </time>,
     ],
   ];
   return (
