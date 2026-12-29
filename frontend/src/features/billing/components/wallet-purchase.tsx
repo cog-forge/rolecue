@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { ArrowRight, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CoinIcon } from "@/components/icons/coin-icon";
 import { Button } from "@/components/ui/button";
@@ -62,9 +61,6 @@ export function WalletPurchase({
       onOpenChange={setOpen}
       userId={userId}
       role={role}
-      transactionsHref={
-        role === "recruiter" ? routes.recruiter.billing : routes.billing
-      }
     >
       <Tooltip open={!open && previewOpen} onOpenChange={setPreviewOpen}>
         <TooltipTrigger asChild>
@@ -120,7 +116,6 @@ export function AddCoinsDialog({
   userId,
   role,
   returnPath,
-  transactionsHref,
   children,
 }: {
   open: boolean;
@@ -128,8 +123,6 @@ export function AddCoinsDialog({
   userId: string;
   role: "candidate" | "recruiter";
   returnPath?: string;
-  // Shown from the header balance, where the transaction history is otherwise a menu away.
-  transactionsHref?: string;
   children?: React.ReactNode;
 }) {
   const errorsT = useTranslations("errors");
@@ -186,26 +179,13 @@ export function AddCoinsDialog({
           overlayClassName="z-100 motion-reduce:animate-none"
           className="z-100 flex min-h-96 max-h-[85dvh] w-[min(52rem,92vw)] max-w-[min(52rem,92vw)] flex-col gap-0 overflow-hidden rounded-xl p-0 sm:max-w-[min(52rem,92vw)] motion-reduce:animate-none [&>[data-slot=dialog-close]]:top-4 [&>[data-slot=dialog-close]]:right-4 [&>[data-slot=dialog-close]]:size-11"
         >
-          <DialogHeader className="shrink-0 px-6 pt-6 pb-5 pr-16">
-            <DialogTitle className="text-xl font-semibold tracking-tight">
-              {t("dialogTitle")}
-            </DialogTitle>
-            <DialogDescription>{t("dialogDescription")}</DialogDescription>
-            {transactionsHref && (
-              <Link
-                href={transactionsHref}
-                onClick={() => onOpenChange(false)}
-                className="group inline-flex min-h-11 w-fit cursor-pointer items-center gap-1.5 rounded-md text-sm font-medium text-brand-primary-ink outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                {t("viewTransactions")}
-                <ArrowRight
-                  aria-hidden
-                  className="size-4 transition-transform duration-(--duration-quick) group-hover:translate-x-0.5 motion-reduce:transition-none"
-                />
-              </Link>
-            )}
+          <DialogHeader className="shrink-0 border-b px-6 py-4 pr-14">
+            <DialogTitle>{t("dialogTitle")}</DialogTitle>
+            <DialogDescription className="sr-only">
+              {t("dialogDescription")}
+            </DialogDescription>
           </DialogHeader>
-          <div className="min-h-0 overflow-y-auto overscroll-contain px-6 pb-6">
+          <div className="min-h-0 overflow-y-auto overscroll-contain px-6 py-5">
             <PackageGrid
               packages={packages.data}
               isLoading={packages.isLoading}

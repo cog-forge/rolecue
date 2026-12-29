@@ -1363,7 +1363,6 @@
       "tooltipUnavailable": "Không thể tải số dư · Thêm xu",
       "dialogTitle": "Thêm xu",
       "dialogDescription": "Thanh toán một lần · PayOS",
-      "viewTransactions": "Xem lịch sử giao dịch",
       "confirmTitle": "Bạn có chắc chắn muốn mua gói này?",
       "confirmSummary": "{name}: {coins} · {price}",
       "confirmRedirect": "Bạn sẽ được chuyển sang trang thanh toán PayOS.",
