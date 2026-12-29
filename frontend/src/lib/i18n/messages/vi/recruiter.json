@@ -483,7 +483,6 @@
         "salaryCurrency": "Loại tiền",
         "salaryPlaceholder": "VD: {amount}",
         "salaryCurrencyHint": "Đổi loại tiền sẽ xóa cả hai mức lương đã nhập.",
-        "salaryWideHint": "Khoảng lương quá rộng: mức tối đa gấp hơn 3 lần mức tối thiểu nên ứng viên khó biết mức lương thực tế.",
         "interviewDuration": "Giới hạn thời gian phỏng vấn (phút)",
         "durationRange": "1 đến {max} phút",
         "durationHint": "Từ 1 đến {max} phút. Buổi phỏng vấn tự kết thúc khi hết thời gian này; câu trả lời đang dở vẫn được nói hết. Để trống nếu không giới hạn."

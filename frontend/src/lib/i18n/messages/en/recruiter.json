@@ -483,7 +483,6 @@
         "salaryCurrency": "Currency",
         "salaryPlaceholder": "e.g. {amount}",
         "salaryCurrencyHint": "Changing the currency clears both amounts.",
-        "salaryWideHint": "This range is very wide: the maximum is more than 3 times the minimum, so candidates learn little from it.",
         "interviewDuration": "Interview time limit (minutes)",
         "durationRange": "1 to {max} minutes",
         "durationHint": "1 to {max} minutes. The interview ends automatically when this time is used up; an answer in progress is allowed to finish. Leave it empty for no limit."

@@ -38,6 +38,3 @@ export function salaryRange(
   if (max !== null) return words.upTo(salaryAmount(max, currency, fmt));
   return null;
 }
-
-// A range whose maximum is more than three times its minimum tells candidates little about the pay.
-export const isWideSalaryRange = (min: number, max: number) => max > 3 * min;

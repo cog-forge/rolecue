@@ -98,7 +98,6 @@ async function pickCurrency(option: string) {
   fireEvent.keyDown(currency(), { key: "Enter" });
   fireEvent.click(await screen.findByRole("option", { name: option }));
 }
-const wide = /This range is very wide/;
 
 beforeEach(() => {
   if (!HTMLElement.prototype.scrollIntoView)
@@ -170,31 +169,15 @@ describe("PostingForm salary", () => {
     expect(min()).toHaveValue("1,000");
   });
 
-  it("points out a range wider than three times its minimum without refusing it", async () => {
+  it("accepts a very wide range without a word about it", async () => {
     const onSubmit = mount(posting);
-    expect(screen.queryByText(wide)).not.toBeInTheDocument();
-    type(max(), "60000000");
-    expect(screen.queryByText(wide)).not.toBeInTheDocument();
-    type(max(), "60000001");
-    expect(screen.getByText(wide)).toBeInTheDocument();
-    expect(max()).toHaveAccessibleDescription(wide);
+    type(max(), "600000000");
+    expect(screen.queryByText(/very wide/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
     expect(onSubmit.mock.calls[0][0]).toMatchObject({
-      salary_min: "20000000",
-      salary_max: "60000001",
-      salary_currency: "VND",
+      salary_max: "600000000",
     });
-  });
-
-  it("does not judge a range that is not complete", () => {
-    mount();
-    type(max(), "5000");
-    expect(screen.queryByText(wide)).not.toBeInTheDocument();
-    type(min(), "1000");
-    expect(screen.getByText(wide)).toBeInTheDocument();
-    type(min(), "10tr");
-    expect(screen.queryByText(wide)).not.toBeInTheDocument();
   });
 
   it("opens a posting with its own currency and grouped amounts", () => {
@@ -226,7 +209,7 @@ describe("PostingForm salary", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Loại tiền" })).toBeEnabled();
     expect(screen.getByLabelText("Lương tối đa")).toHaveValue("90.000.000");
-    expect(screen.getByText(/Khoảng lương quá rộng/)).toBeInTheDocument();
+    expect(screen.queryByText(/Khoảng lương quá rộng/)).not.toBeInTheDocument();
   });
 });
 

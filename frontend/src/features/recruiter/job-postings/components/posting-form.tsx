@@ -17,14 +17,7 @@ import {
   type UseFormRegisterReturn,
   type UseFormReturn,
 } from "react-hook-form";
-import {
-  LoaderCircle,
-  Plus,
-  ScanText,
-  ScrollText,
-  Trash2,
-  TriangleAlert,
-} from "lucide-react";
+import { LoaderCircle, Plus, ScanText, ScrollText, Trash2 } from "lucide-react";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import { Button } from "@/components/ui/button";
 import { FileUpload, type FileUploadItem } from "@/components/ui/file-upload";
@@ -96,7 +89,6 @@ import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useVoiceLabel } from "@/lib/i18n/voice-accent";
 import { salaryCurrencies, type SalaryCurrency } from "@/lib/salary/currency";
 import { InfoTip } from "@/components/ui/info-tip";
-import { isWideSalaryRange } from "@/lib/salary/salary-range";
 import { requiredStar } from "@/components/ui/required-mark";
 
 // The JD is a PDF; the API stores it and reads its text.
@@ -1258,14 +1250,7 @@ function SalaryFields({
   disabled: boolean;
 }) {
   const t = useTranslations("recruiter.postings.form.details");
-  const [currency, min, max] = useWatch({
-    control,
-    name: ["salary_currency", "salary_min", "salary_max"],
-  });
-  const wide =
-    /^\d+$/.test(min) &&
-    /^\d+$/.test(max) &&
-    isWideSalaryRange(Number(min), Number(max));
+  const currency = useWatch({ control, name: "salary_currency" });
   const hintId = "posting-salary-hint";
   return (
     <div
@@ -1337,21 +1322,13 @@ function SalaryFields({
         example={salaryExamples[currency].max}
         control={control}
         disabled={disabled}
-        hintId={wide ? hintId : undefined}
       />
       {/* One line that is always there, tall enough for the longer text: the fields below never move. */}
       <p
         id={hintId}
-        aria-live="polite"
-        className={cn(
-          "-mt-2 flex min-h-8 items-start gap-1.5 text-xs sm:col-span-3",
-          wide ? "font-medium text-tone-sun" : "text-muted-foreground",
-        )}
+        className="-mt-2 text-xs text-muted-foreground sm:col-span-3"
       >
-        {wide && (
-          <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
-        )}
-        {wide ? t("salaryWideHint") : t("salaryCurrencyHint")}
+        {t("salaryCurrencyHint")}
       </p>
     </div>
   );
@@ -1364,7 +1341,6 @@ function SalaryAmountField({
   example,
   control,
   disabled,
-  hintId,
 }: {
   id: string;
   name: "salary_min" | "salary_max";
@@ -1372,7 +1348,6 @@ function SalaryAmountField({
   example: number;
   control: FormControl;
   disabled: boolean;
-  hintId?: string;
 }) {
   const t = useTranslations("recruiter.postings.form.details");
   const fmt = useFormatters();
@@ -1400,10 +1375,7 @@ function SalaryAmountField({
               amount: fmt.number(example),
             })}
             aria-invalid={!!error}
-            aria-describedby={
-              [hintId, error && `${id}-error`].filter(Boolean).join(" ") ||
-              undefined
-            }
+            aria-describedby={error ? `${id}-error` : undefined}
             className="h-11 tabular-nums"
           />
           <FieldErrorText id={id} error={error} />

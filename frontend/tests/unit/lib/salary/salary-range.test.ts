@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formattersFor } from "@tests/helpers/intl";
 import type { SalaryCurrency } from "@/lib/salary/currency";
-import {
-  isWideSalaryRange,
-  salaryAmount,
-  salaryRange,
-} from "@/lib/salary/salary-range";
+import { salaryAmount, salaryRange } from "@/lib/salary/salary-range";
 
 const words = {
   from: (amount: string) => `From ${amount}`,
@@ -56,17 +52,5 @@ describe("salaryRange", () => {
     expect(salaryAmount(1000, "USD", formattersFor("vi"))).toBe(
       "1.000\u00a0USD",
     );
-  });
-});
-
-describe("isWideSalaryRange", () => {
-  it.each([
-    [1000, 3000, false],
-    [1000, 3001, true],
-    [2000, 1000, false],
-    [0, 1000, true],
-    [0, 0, false],
-  ])("%s to %s -> %s", (min, max, wide) => {
-    expect(isWideSalaryRange(min, max)).toBe(wide);
   });
 });
