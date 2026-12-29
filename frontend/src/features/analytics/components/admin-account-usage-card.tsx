@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, Coins, Cpu, DollarSign } from "lucide-react";
+import { Activity, Cpu, DollarSign } from "lucide-react";
+import { CoinIcon } from "@/components/icons/coin-icon";
 import { Button } from "@/components/ui/button";
 import { getAdminAccountUsage } from "../api/analytics";
 
@@ -103,7 +104,7 @@ export function AdminAccountUsageCard({ userId }: AdminAccountUsageCardProps) {
         </div>
         <div className="rounded-xl bg-muted p-3.5">
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Coins className="size-3.5 text-tone-sun" aria-hidden />
+            <CoinIcon className="size-3.5" />
             Coins Spent ({windowDays}d)
           </p>
           <p className="mt-1 text-xl font-heading font-bold tabular-nums">
@@ -112,7 +113,7 @@ export function AdminAccountUsageCard({ userId }: AdminAccountUsageCardProps) {
         </div>
         <div className="rounded-xl bg-muted p-3.5">
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Coins className="size-3.5 text-tone-mint" aria-hidden />
+            <CoinIcon className="size-3.5" />
             Coins Deposited ({windowDays}d)
           </p>
           <p className="mt-1 text-xl font-heading font-bold tabular-nums">

@@ -1,4 +1,5 @@
-import { Coins, SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
+import { CoinIcon } from "@/components/icons/coin-icon";
 import type { DataTableColumn } from "@/components/data-table/data-table";
 import { PanelTable } from "@/components/data-table/data-panel";
 import { PersonCell } from "@/components/data-table/panel-controls";
@@ -69,7 +70,7 @@ export function AccountsTable({
             title={t("table.coinsTooltip")}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 -mx-2 text-sm font-semibold text-foreground tabular-nums transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Coins className="size-3.5 text-tone-sun" aria-hidden />{" "}
+            <CoinIcon className="size-3.5" />{" "}
             {/* gate-ignore: semantic coin icon */}
             {fmt.number(user.coinBalance)}
           </button>
