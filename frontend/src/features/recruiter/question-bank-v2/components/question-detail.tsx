@@ -254,7 +254,7 @@ function DetailBody({
             {archived ? (
               <Button
                 size="sm"
-                className="cursor-pointer gap-1.5 bg-tone-mint text-background hover:bg-tone-mint/90"
+                className="cursor-pointer gap-1.5 bg-tone-mint text-background shadow-none hover:bg-tone-mint/90"
                 onClick={() => restore.run()}
                 disabled={restore.pending}
               >

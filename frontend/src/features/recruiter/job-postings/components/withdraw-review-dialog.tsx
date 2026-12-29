@@ -70,7 +70,7 @@ export function WithdrawReviewDialog({
           <Button
             type="button"
             disabled={pending}
-            className="h-10 rounded-full bg-tone-sun px-5 text-background hover:bg-tone-sun/90"
+            className="h-10 rounded-full bg-tone-sun px-5 text-background shadow-none hover:bg-tone-sun/90"
             onClick={onConfirm}
           >
             {pending ? t("confirming") : t("confirm")}
