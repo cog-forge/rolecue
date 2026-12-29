@@ -280,14 +280,6 @@ export function ScreeningActions({
               </span>
             </p>
           )}
-          {blocked === null && posting.interview_slot !== null && (
-            <p className="text-xs text-muted-foreground">
-              {t("screening.approveSlotHint", {
-                used: posting.cv_approvals,
-                total: posting.interview_slot,
-              })}
-            </p>
-          )}
           {approveError && (
             <p role="alert" className="text-sm text-destructive">
               {approveError}

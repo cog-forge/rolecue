@@ -687,7 +687,6 @@
       "approve": "Approve CV",
       "reject": "Reject CV",
       "approveWindowHint": "Approving gives the candidate {hours, plural, one {# hour} other {# hours}} to complete the interview.",
-      "approveSlotHint": "{used} of {total} interview slots held. Every approved CV holds one; slots with no interview started are returned as coins when the posting closes.",
       "approvedToast": "CV approved",
       "rejectedToast": "CV rejected",
       "lastSlotTitle": "Approve the last interview slot?",
