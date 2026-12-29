@@ -27,11 +27,29 @@ export const BOARD_EMPLOYMENT_TYPES = [
 export const BOARD_POSTED_WINDOWS = ["today", "7d", "30d"] as const;
 export type BoardPostedWindow = (typeof BOARD_POSTED_WINDOWS)[number] | "";
 
-// The minimum salaries offered in each currency. Amounts are never compared across currencies.
-export const BOARD_SALARY_STEPS: Record<SalaryCurrency, readonly number[]> = {
-  USD: [1_000, 2_000, 3_000, 5_000],
-  VND: [10_000_000, 20_000_000, 30_000_000, 50_000_000],
+// The minimum salary slider range in each currency. Amounts are never compared across currencies.
+export const BOARD_SALARY_RANGE: Record<
+  SalaryCurrency,
+  Readonly<{ min: number; max: number; step: number }>
+> = {
+  USD: { min: 0, max: 5_000, step: 500 },
+  VND: { min: 0, max: 50_000_000, step: 5_000_000 },
 };
+
+export function isValidBoardSalary(
+  currency: SalaryCurrency,
+  raw: string,
+): boolean {
+  if (!/^\d+$/.test(raw)) return false;
+  const amount = Number(raw);
+  const { min, max, step } = BOARD_SALARY_RANGE[currency];
+  return (
+    Number.isSafeInteger(amount) &&
+    amount > min &&
+    amount <= max &&
+    amount % step === 0
+  );
+}
 
 export const BOARD_SORTS = ["newest", "salary_desc"] as const;
 export type BoardSort = (typeof BOARD_SORTS)[number];
@@ -92,10 +110,7 @@ export function parseBoardFilters(params: SearchParams): BoardFilters {
   // The API refuses a minimum salary or the salary sort without a currency, as in an older saved link.
   const rawSalary = text(params.minSalary);
   const minSalary =
-    salaryCurrency &&
-    BOARD_SALARY_STEPS[salaryCurrency].some(
-      (step) => String(step) === rawSalary,
-    )
+    salaryCurrency && isValidBoardSalary(salaryCurrency, rawSalary)
       ? rawSalary
       : "";
   const sort: BoardSort =

@@ -68,13 +68,18 @@ describe("board filters", () => {
     expect(boardSearch(old)).toBe("?q=Go");
   });
 
-  it("only takes an amount offered in the chosen currency", () => {
+  it("only takes an amount within the chosen currency range and step", () => {
     const minSalary = (salaryCurrency: string, amount: string) =>
       parseBoardFilters({ salaryCurrency, minSalary: amount }).minSalary;
+    expect(minSalary("USD", "500")).toBe("500");
     expect(minSalary("USD", "2000")).toBe("2000");
+    expect(minSalary("USD", "2500")).toBe("2500");
+    expect(minSalary("VND", "5000000")).toBe("5000000");
     expect(minSalary("VND", "20000000")).toBe("20000000");
-    // The other currency's amount, and "Salary disclosed" (1), which no longer exists.
+    // Out-of-range, off-step, zero, or another currency's amount.
+    expect(minSalary("USD", "0")).toBe("");
     expect(minSalary("USD", "20000000")).toBe("");
+    expect(minSalary("USD", "750")).toBe("");
     expect(minSalary("VND", "1")).toBe("");
   });
 

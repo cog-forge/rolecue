@@ -250,10 +250,15 @@
       },
       "salary": {
         "label": "Salary",
+        "title": "Minimum salary",
+        "currencyLabel": "Currency",
         "all": "Any salary",
         "from": "From {amount}",
         "paidIn": "Paid in {currency}",
-        "any": "Any amount"
+        "any": "Any amount",
+        "anyShort": "Any",
+        "reset": "Reset",
+        "apply": "Apply"
       },
       "posted": {
         "label": "Posted date",

@@ -250,10 +250,15 @@
       },
       "salary": {
         "label": "Mức lương",
+        "title": "Mức lương tối thiểu",
+        "currencyLabel": "Loại tiền",
         "all": "Mọi mức lương",
         "from": "Từ {amount}",
         "paidIn": "Trả bằng {currency}",
-        "any": "Mọi mức"
+        "any": "Mọi mức",
+        "anyShort": "Bất kỳ",
+        "reset": "Đặt lại",
+        "apply": "Áp dụng"
       },
       "posted": {
         "label": "Thời gian đăng",

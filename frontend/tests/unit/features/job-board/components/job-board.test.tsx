@@ -512,16 +512,19 @@ describe("JobBoard", () => {
         (option) => option.textContent,
       );
     }
-    // The salary has a panel of its own: a currency, and under it the amounts in that currency.
-    async function choose(group: string, amount: string) {
+    // The salary popover holds a currency toggle, a minimum-salary slider, and Reset/Apply actions.
+    async function choose(currency: "USD" | "VND", steps: number) {
       fireEvent.click(screen.getByRole("button", { name: /^Salary:/ }));
+      const currencyGroup = await screen.findByRole("group", {
+        name: "Currency",
+      });
+      fireEvent.click(within(currencyGroup).getByRole("button", { name: currency }));
+      const slider = screen.getByRole("slider");
+      for (let i = 0; i < steps; i++) {
+        fireEvent.keyDown(slider, { key: "ArrowRight" });
+      }
       const push = vi.spyOn(window.history, "pushState");
-      fireEvent.click(
-        within(await screen.findByRole("group", { name: group })).getByRole(
-          "button",
-          { name: amount },
-        ),
-      );
+      fireEvent.click(screen.getByRole("button", { name: "Apply" }));
       const url = push.mock.calls.at(-1)?.[2];
       push.mockRestore();
       return url;
@@ -539,19 +542,35 @@ describe("JobBoard", () => {
       ).toHaveAttribute("aria-disabled", "true");
     });
 
-    it("takes the currency with the amount, in one choice", async () => {
+    it("applies the currency and slider minimum only when Apply is clicked, and supports Reset", async () => {
       mocks.get.mockResolvedValue(page([posting(0)]));
       mount({ ...defaultBoardFilters, page: 3 });
       await screen.findByRole("link", { name: "Posting 1" });
-      expect(await choose("Paid in USD", "From $2,000")).toBe(
+      // 4 steps of $500 = $2,000.
+      expect(await choose("USD", 4)).toBe(
         "/jobs?salaryCurrency=USD&minSalary=2000",
       );
       cleanup();
       mount();
       await screen.findByRole("link", { name: "Posting 1" });
-      expect(await choose("Paid in VND", "Any amount")).toBe(
-        "/jobs?salaryCurrency=VND",
-      );
+      expect(await choose("VND", 0)).toBe("/jobs?salaryCurrency=VND");
+    });
+
+    it("does not filter when dragging the slider or closing without Apply, and resets on Reset", async () => {
+      mocks.get.mockResolvedValue(page([posting(0)]));
+      mount(usd);
+      await screen.findByRole("link", { name: "Posting 1" });
+      const push = vi.spyOn(window.history, "pushState");
+      fireEvent.click(screen.getByRole("button", { name: /^Salary:/ }));
+      const slider = await screen.findByRole("slider");
+      fireEvent.keyDown(slider, { key: "ArrowRight" });
+      // Moving the slider updates the preview only, without pushing a URL change.
+      expect(push).not.toHaveBeenCalled();
+      expect(screen.getByText("From $2,500")).toBeInTheDocument();
+      // Reset clears the salary filter and closes the popover.
+      fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+      expect(push).toHaveBeenCalledWith(null, "", "/jobs");
+      push.mockRestore();
     });
 
     it("sends the currency, the amount and the salary sort", async () => {
@@ -588,7 +607,7 @@ describe("JobBoard", () => {
       );
       expect(push).toHaveBeenCalledWith(null, "", "/jobs");
       push.mockRestore();
-      expect(await choose("Paid in VND", "Any amount")).toBe(
+      expect(await choose("VND", 0)).toBe(
         "/jobs?salaryCurrency=VND&sort=salary_desc",
       );
     });
