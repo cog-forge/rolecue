@@ -560,15 +560,14 @@ describe("PostingReview", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("links to the policy next to the decision buttons", async () => {
+  it("keeps the decision card to the count and the two buttons", async () => {
     mocks.get.mockResolvedValue(envelope(posting()));
     mount();
     const decision = await screen.findByRole("region", { name: "Decision" });
+    expect(within(decision).queryByRole("link")).not.toBeInTheDocument();
     expect(
-      within(decision).getByRole("link", {
-        name: "Read the Job Posting Policy (opens in a new tab)",
-      }),
-    ).toHaveAttribute("href", "/posting-policy");
+      within(decision).getByRole("button", { name: "Approve" }),
+    ).toBeInTheDocument();
   });
 
   it("shows the rules of the previous rejection on a resubmission", async () => {

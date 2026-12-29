@@ -50,7 +50,6 @@ import { webUrl } from "../utils/web-url";
 import { AIReviewPanel } from "./ai-review-panel";
 import { DecisionDialog, type Decision } from "./decision-dialog";
 import { JdViewer } from "./jd-viewer";
-import { PolicyLink } from "./policy-link";
 import { PostingStatus } from "./posting-status";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useFormatters } from "@/lib/i18n/use-formatters";
@@ -400,9 +399,6 @@ function DecisionPanel({
               {t("reject")}
             </Button>
           </div>
-          <p className="text-center text-sm">
-            <PolicyLink />
-          </p>
         </>
       )}
     </section>
