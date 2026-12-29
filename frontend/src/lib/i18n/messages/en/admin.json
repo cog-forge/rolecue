@@ -1113,6 +1113,12 @@
       "dirty": "Unsaved changes",
       "clean": "No unsaved changes"
     },
+    "leaveDialog": {
+      "title": "Leave without saving?",
+      "description": "You have unsaved guideline changes that will be lost if you leave this page.",
+      "stay": "Stay",
+      "leave": "Leave"
+    },
     "promptNote": {
       "title": "How these settings work",
       "body": "Tone, follow-up focus and avoided topics steer the AI; they are not guaranteed. Length and follow-up limits are enforced by the server. Interviews stay in English."
@@ -1506,6 +1512,22 @@
       "cancel": "Keep editing",
       "confirm": "Save changes",
       "pending": "Saving…"
+    },
+    "resetDefaultsDialog": {
+      "title": "Reset all settings to defaults?",
+      "description": "This will replace values across all tabs, including tabs not currently open, with built-in defaults. Nothing is saved until you click Save.",
+      "cancel": "Cancel",
+      "confirm": "Use defaults"
+    },
+    "leaveDialog": {
+      "title": "Leave without saving?",
+      "description": "You have unsaved business setting changes that will be lost if you leave this page.",
+      "stay": "Stay",
+      "leave": "Leave"
+    },
+    "tabStatus": {
+      "modified": "Has unsaved changes",
+      "error": "Has validation errors"
     },
     "feedback": {
       "saved": "Saved as version {version}.",

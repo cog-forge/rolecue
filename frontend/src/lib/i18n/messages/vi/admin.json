@@ -1113,6 +1113,12 @@
       "dirty": "Có thay đổi chưa lưu",
       "clean": "Không có thay đổi chưa lưu"
     },
+    "leaveDialog": {
+      "title": "Rời trang mà không lưu?",
+      "description": "Bạn có các thay đổi hướng dẫn chưa lưu và chúng sẽ bị mất nếu rời trang này.",
+      "stay": "Ở lại",
+      "leave": "Rời trang"
+    },
     "promptNote": {
       "title": "Các thiết lập hoạt động thế nào?",
       "body": "Giọng điệu, trọng tâm và chủ đề cần tránh định hướng AI, không phải cam kết tuyệt đối. Máy chủ bắt buộc giới hạn độ dài và số câu đào sâu. Phỏng vấn vẫn bằng tiếng Anh."
@@ -1506,6 +1512,22 @@
       "cancel": "Tiếp tục chỉnh",
       "confirm": "Lưu thay đổi",
       "pending": "Đang lưu…"
+    },
+    "resetDefaultsDialog": {
+      "title": "Đặt lại tất cả cài đặt về mặc định?",
+      "description": "Thao tác này sẽ thay thế giá trị ở tất cả các tab, bao gồm cả các tab đang ẩn, bằng giá trị mặc định. Chưa có gì được lưu cho đến khi bạn bấm Lưu.",
+      "cancel": "Hủy",
+      "confirm": "Dùng mặc định"
+    },
+    "leaveDialog": {
+      "title": "Rời trang mà không lưu?",
+      "description": "Bạn có các thay đổi cài đặt chưa lưu và chúng sẽ bị mất nếu rời trang này.",
+      "stay": "Ở lại",
+      "leave": "Rời trang"
+    },
+    "tabStatus": {
+      "modified": "Có thay đổi chưa lưu",
+      "error": "Có lỗi nhập liệu"
     },
     "feedback": {
       "saved": "Đã lưu thành phiên bản {version}.",

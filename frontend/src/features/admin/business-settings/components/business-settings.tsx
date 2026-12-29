@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, CircleAlert } from "lucide-react";
 import { ErrorState } from "@/components/ui/error-state";
@@ -23,10 +23,22 @@ export function BusinessSettings() {
     useBusinessSettings();
   const settings = query.data;
   const feedback = useRef<HTMLDivElement>(null);
+  const lastSavedVersion = useRef<number | null>(null);
+  const [formKey, setFormKey] = useState(0);
+
+  useEffect(() => {
+    if (
+      outcome?.kind === "saved" &&
+      lastSavedVersion.current !== outcome.version
+    ) {
+      lastSavedVersion.current = outcome.version;
+      setFormKey((k) => k + 1);
+    }
+  }, [outcome]);
 
   useEffect(() => {
     if (outcome) feedback.current?.focus();
-  }, [outcome, settings?.version]);
+  }, [outcome, settings?.version, formKey]);
 
   const submit = (values: SettingValues) => {
     if (!settings) return;
@@ -110,8 +122,8 @@ export function BusinessSettings() {
             </div>
           )}
           <BusinessSettingsForm
-            // A new version (saved here, or loaded after a conflict) starts a clean form.
-            key={settings.version}
+            // Only reset the form after a successful save; keep edits intact on a 409 conflict.
+            key={formKey}
             settings={settings}
             saving={save.isPending}
             error={saveError}

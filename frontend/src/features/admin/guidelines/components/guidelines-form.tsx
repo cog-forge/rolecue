@@ -25,6 +25,14 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Accordion,
@@ -47,6 +55,7 @@ import {
   type Guidelines,
   type GuidelineValues,
 } from "../schemas/guidelines-schema";
+import { useUnsavedChangesGuard } from "@/lib/hooks/use-unsaved-changes-guard";
 import { ChoiceCard } from "./choice-card";
 import { GuidelineField } from "./guideline-field";
 
@@ -78,6 +87,7 @@ export function GuidelinesForm({
     defaultValues: toFormValues(guidelines.values),
   });
   const dirty = form.formState.isDirty;
+  const guard = useUnsavedChangesGuard(dirty);
   const values = useWatch({ control: form.control });
   const maxChoice = values.follow_up_max ?? "default";
   const tone = values.tone ?? guidelines.values.tone;
@@ -509,6 +519,39 @@ export function GuidelinesForm({
           </Button>
         </div>
       </div>
+      <Dialog
+        open={guard.leaving}
+        onOpenChange={(open) => {
+          if (!open) guard.stay();
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("leaveDialog.title")}</DialogTitle>
+            <DialogDescription>
+              {t("leaveDialog.description")}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              className={actionClass}
+              onClick={guard.stay}
+            >
+              {t("leaveDialog.stay")}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              className={actionClass}
+              onClick={guard.leave}
+            >
+              {t("leaveDialog.leave")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </form>
   );
 }
