@@ -568,8 +568,7 @@
       "interviewDeadline": "Interview deadline",
       "completeBy": "Complete interview by",
       "rejectReason": "Reject reason",
-      "deadlinePassedReason": "Interview deadline passed",
-      "interviewSlots": "Interview slots"
+      "deadlinePassedReason": "Interview deadline passed"
     },
     "received": {
       "title": "Candidates",

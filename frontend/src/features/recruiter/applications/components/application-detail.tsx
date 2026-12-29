@@ -3,7 +3,7 @@ import { ErrorState } from "@/components/ui/error-state";
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Lock, Users } from "lucide-react";
+import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -232,23 +232,6 @@ export function ApplicationDetail({
                     >
                       {formatSubmitted(application.submitted_at, fmt)}
                     </time>
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">
-                    {t("facts.interviewSlots")}
-                  </dt>
-                  <dd className="mt-1 inline-flex items-center gap-1.5 font-medium tabular-nums">
-                    <Users
-                      className="size-3.5 shrink-0 text-muted-foreground"
-                      aria-hidden
-                    />
-                    {posting.interview_slot === null
-                      ? t("panel.slotsNotFunded")
-                      : t("panel.slotsApproved", {
-                          approvals: posting.cv_approvals,
-                          slots: posting.interview_slot,
-                        })}
                   </dd>
                 </div>
                 {application.interview_deadline && (

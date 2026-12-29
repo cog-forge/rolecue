@@ -568,8 +568,7 @@
       "interviewDeadline": "Hạn phỏng vấn",
       "completeBy": "Hoàn tất phỏng vấn trước",
       "rejectReason": "Lý do từ chối",
-      "deadlinePassedReason": "Đã quá hạn phỏng vấn",
-      "interviewSlots": "Lượt phỏng vấn"
+      "deadlinePassedReason": "Đã quá hạn phỏng vấn"
     },
     "received": {
       "title": "Ứng viên",
