@@ -97,3 +97,20 @@ func TestReportSaysWhetherAnUnansweredQuestionCounted(t *testing.T) {
 		t.Fatalf("question 2 after retention = %+v, want graded", q)
 	}
 }
+
+func TestReportNamesTheQuestionsNothingAnswered(t *testing.T) {
+	repo := evaluatedRepository(evaluatedRecord(completedRecruitmentRecord(), ptr(36.0), "complete", nil))
+	repo.turns = answeredTurns()[:2]
+	repo.assigned = []domain.AssignedQuestion{
+		{QuestionNumber: 1, Question: "Q1", Delivered: true},
+		{QuestionNumber: 2, Question: "Q2", Delivered: true},
+		{QuestionNumber: 3, Question: "Q3"},
+	}
+	report := reportFor(t, repo, scoringRecruiterID, recruiterRole)
+	if q := report.GradedQuestions[1]; q.Question == nil || *q.Question != "Q2" || q.NotAsked {
+		t.Fatalf("question 2 = %+v, want its text, asked", q)
+	}
+	if q := report.GradedQuestions[2]; q.Question == nil || *q.Question != "Q3" || !q.NotAsked {
+		t.Fatalf("question 3 = %+v, want its text, not asked", q)
+	}
+}

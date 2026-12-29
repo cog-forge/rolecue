@@ -41,6 +41,8 @@ type InterviewRepository interface {
 	GradingQuestions(ctx context.Context, interviewID uuid.UUID) ([]domain.GradingQuestion, error)
 	// UnansweredQuestion is the delivered core question without an answer, nil when there is none.
 	UnansweredQuestion(ctx context.Context, interviewID uuid.UUID) (*domain.UnansweredQuestion, error)
+	// AssignedQuestions is the text of every core question of the session.
+	AssignedQuestions(ctx context.Context, interviewID uuid.UUID) ([]domain.AssignedQuestion, error)
 	InterviewResults(ctx context.Context, interviewID uuid.UUID) (domain.StoredResults, error)
 	SaveInterviewEvaluation(ctx context.Context, interviewID uuid.UUID, evaluation domain.Evaluation) error
 	MarkInterviewEvaluationFailed(ctx context.Context, interviewID uuid.UUID) error

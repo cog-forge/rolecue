@@ -494,7 +494,8 @@
         "timed_out": "Time ran out before an answer. Counted as 0 points.",
         "not_answered": "Not answered. Not counted in the overall score."
       },
-      "editColours": "Grade colours"
+      "editColours": "Grade colours",
+      "notAsked": "Not asked"
     },
     "skipped": "Skipped.",
     "gradeColours": {

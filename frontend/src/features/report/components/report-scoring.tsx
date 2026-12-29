@@ -620,8 +620,15 @@ export function GradedQuestionList({
                   ? ` ${core.question}`
                   : unanswered?.question_number === item.question_number
                     ? ` ${unanswered.question}`
-                    : null}
+                    : item.question
+                      ? ` ${item.question}`
+                      : null}
                 <DifficultyBadge level={item.difficulty} className="ml-2" />
+                {item.not_asked && (
+                  <Badge variant="outline" className="ml-2">
+                    {t("notAsked")}
+                  </Badge>
+                )}
               </p>
               <QuestionGrading
                 question={item}

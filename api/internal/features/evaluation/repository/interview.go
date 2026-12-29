@@ -52,6 +52,19 @@ func (r *Repository) UnansweredQuestion(ctx context.Context, interviewID uuid.UU
 	return &domain.UnansweredQuestion{QuestionNumber: row.Position, Question: row.Question, STTFailed: row.SttFailed}, nil
 }
 
+// AssignedQuestions reads the text of every core question of an interview.
+func (r *Repository) AssignedQuestions(ctx context.Context, interviewID uuid.UUID) ([]domain.AssignedQuestion, error) {
+	rows, err := r.queries.ListAssignedQuestions(ctx, interviewID)
+	if err != nil {
+		return nil, interviewPersistenceError(err)
+	}
+	questions := make([]domain.AssignedQuestion, 0, len(rows))
+	for _, row := range rows {
+		questions = append(questions, domain.AssignedQuestion{QuestionNumber: row.Position, Question: row.Question, Delivered: row.Delivered})
+	}
+	return questions, nil
+}
+
 // InterviewTurns reads the stored questions of an interview in position order.
 func (r *Repository) InterviewTurns(ctx context.Context, interviewID uuid.UUID) ([]domain.TurnRecord, error) {
 	rows, err := r.queries.ListEvaluationTurns(ctx, interviewID)

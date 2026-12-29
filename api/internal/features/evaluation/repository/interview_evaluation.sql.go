@@ -227,6 +227,43 @@ func (q *Queries) InsertScoreDetail(ctx context.Context, arg InsertScoreDetailPa
 	return err
 }
 
+const listAssignedQuestions = `-- name: ListAssignedQuestions :many
+SELECT iq.position, COALESCE(iq.spoken_text, cq.content)::text AS question,
+       (iq.asked_at IS NOT NULL)::bool AS delivered
+FROM public.interview_questions iq
+JOIN public.core_questions cq ON cq.id = iq.core_question_id
+WHERE iq.interview_id = $1
+ORDER BY iq.position
+`
+
+type ListAssignedQuestionsRow struct {
+	Position  int32
+	Question  string
+	Delivered bool
+}
+
+// Every core question of a session with its text, for the report: a question with no turn still has to be
+// named when it counts 0.
+func (q *Queries) ListAssignedQuestions(ctx context.Context, interviewID uuid.UUID) ([]ListAssignedQuestionsRow, error) {
+	rows, err := q.db.Query(ctx, listAssignedQuestions, interviewID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAssignedQuestionsRow
+	for rows.Next() {
+		var i ListAssignedQuestionsRow
+		if err := rows.Scan(&i.Position, &i.Question, &i.Delivered); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listCriterionScores = `-- name: ListCriterionScores :many
 SELECT s.question_position, s.rubric_criterion_id, c.name, c.metric_id, m.name AS metric_name, c.max_points,
        s.points, s.evidence, s.evidence_turn_position, s.feedback

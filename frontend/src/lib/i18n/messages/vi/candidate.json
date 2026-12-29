@@ -494,7 +494,8 @@
         "timed_out": "Hết giờ trước khi trả lời. Tính 0 điểm.",
         "not_answered": "Chưa trả lời. Không tính vào điểm tổng."
       },
-      "editColours": "Màu điểm"
+      "editColours": "Màu điểm",
+      "notAsked": "Chưa được hỏi"
     },
     "skipped": "Đã bỏ qua.",
     "gradeColours": {
