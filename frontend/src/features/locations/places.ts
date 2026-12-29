@@ -91,12 +91,12 @@ export function usePlaceOptions(): SearchSelectOption[] {
       label: t("remote"),
       keywords: [REMOTE, ...REMOTE_ALSO].join(" "),
     },
-    ...PROVINCES.map(({ name, also = [], merged }) => ({
+    ...PROVINCES.map(({ name, also = [], merged = [] }) => ({
       value: name,
       label: name,
-      note: merged && t("includes", { places: merged.join(", ") }),
-      // Also as one word, the way "hanoi" and "saigon" are often typed.
-      keywords: [name, ...also]
+      // Former province names find the place that took them in; also as one word, the way "hanoi" and
+      // "saigon" are often typed.
+      keywords: [name, ...also, ...merged]
         .flatMap((spelling) => [spelling, spelling.replaceAll(" ", "")])
         .join(" "),
     })),

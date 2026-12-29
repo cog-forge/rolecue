@@ -37,7 +37,6 @@
     "choose": "Chọn tỉnh, thành phố",
     "search": "Tìm tỉnh, thành phố…",
     "noMatch": "Không có nơi nào khớp.",
-    "includes": "gồm {places}",
     "otherLabel": "Tên nơi làm việc",
     "otherPlaceholder": "VD: Singapore"
   },
