@@ -412,7 +412,7 @@ describe("PostingReview", () => {
       "/admin/job-postings?status=all",
     );
     expect(screen.getByText("Chưa đặt")).toBeInTheDocument();
-    expect(screen.getByText("Chưa ghi nhận")).toBeInTheDocument();
+    expect(screen.queryByText("Chưa ghi nhận")).not.toBeInTheDocument();
     expect(screen.getAllByText("50%")).toHaveLength(2);
   });
 
