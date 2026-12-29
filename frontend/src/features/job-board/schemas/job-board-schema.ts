@@ -40,6 +40,7 @@ export const boardPostingDetailSchema = boardPostingSchema.extend({
   interview_duration: z.number().int().nullable(),
   interview_window_hours: z.number().int().default(24),
   raw_text: z.string(),
+  jd_document_url: z.string().nullable().optional(),
   requirements: z.array(boardRequirementSchema),
   already_applied: z.boolean(),
   // The Candidate's own Application to this posting, so "Applied" can link straight to it.

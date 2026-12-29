@@ -26,8 +26,24 @@ func TestGetReturnsStoredPDFText(t *testing.T) {
 	if got.RawText != "JD text read from the PDF" || !got.AlreadyApplied || got.Title != "Backend Engineer" || len(got.Requirements) != 1 {
 		t.Fatalf("detail = %+v", got)
 	}
-	if texts.calls != 0 {
-		t.Fatal("storage was read although the PDF text is stored")
+	if got.JDDocumentURL == nil || *got.JDDocumentURL != "https://storage.example.test/job-postings/jd.pdf" {
+		t.Fatalf("jd_document_url = %v, want presigned PDF link", got.JDDocumentURL)
+	}
+	if texts.calls != 0 || texts.presignCalls != 1 {
+		t.Fatalf("download calls = %d (want 0), presign calls = %d (want 1)", texts.calls, texts.presignCalls)
+	}
+}
+
+func TestGetOmitsPDFLinkWhenContentPathIsNotPDF(t *testing.T) {
+	record := openRecord(ptr("Plain stored text"))
+	record.ContentPath = ""
+	texts := &fakeTexts{}
+	got, err := newService(t, &fakeRepository{record: record}, texts).Get(context.Background(), uuid.New(), "candidate", record.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.JDDocumentURL != nil || texts.presignCalls != 0 {
+		t.Fatalf("jd_document_url = %v, presign calls = %d", got.JDDocumentURL, texts.presignCalls)
 	}
 }
 
@@ -132,7 +148,7 @@ func TestCandidateDTOsDoNotExposePrivateFields(t *testing.T) {
 		}
 	}
 	want := []string{"id", "title", "company_name", "location", "employment_type", "salary_min", "salary_max", "salary_currency", "seniority_level", "created_at", "published_at",
-		"top_skills", "required_skill_count", "company_website", "posted_by", "interview_duration", "interview_window_hours", "raw_text", "requirements", "already_applied", "application_id"}
+		"top_skills", "required_skill_count", "company_website", "posted_by", "interview_duration", "interview_window_hours", "raw_text", "jd_document_url", "requirements", "already_applied", "application_id"}
 	raw, _ := json.Marshal(detail)
 	var fields map[string]any
 	_ = json.Unmarshal(raw, &fields)

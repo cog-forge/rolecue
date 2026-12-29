@@ -304,6 +304,8 @@
       "showFewer": "Thu gọn danh sách kỹ năng",
       "howHiring": "Quy trình tuyển dụng",
       "description": "Mô tả công việc",
+      "openPdf": "Mở PDF",
+      "pdfTitle": "Tệp PDF mô tả công việc",
       "noDescription": "Nhà tuyển dụng chưa thêm mô tả công việc.",
       "showFull": "Xem toàn bộ mô tả",
       "showLess": "Thu gọn",

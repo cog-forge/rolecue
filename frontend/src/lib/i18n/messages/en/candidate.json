@@ -304,6 +304,8 @@
       "showFewer": "Show fewer skills",
       "howHiring": "How hiring works",
       "description": "Job description",
+      "openPdf": "Open PDF",
+      "pdfTitle": "Job description PDF",
       "noDescription": "The recruiter hasn't added a job description.",
       "showFull": "Show the full description",
       "showLess": "Show less",

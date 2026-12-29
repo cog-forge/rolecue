@@ -48,6 +48,7 @@ type BoardPostingDetail struct {
 	InterviewDuration    *int32             `json:"interview_duration"`
 	InterviewWindowHours int32              `json:"interview_window_hours"`
 	RawText              string             `json:"raw_text"`
+	JDDocumentURL        *string            `json:"jd_document_url"`
 	Requirements         []BoardRequirement `json:"requirements"`
 	AlreadyApplied       bool               `json:"already_applied"`
 	ApplicationID        *uuid.UUID         `json:"application_id"`

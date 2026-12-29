@@ -447,4 +447,26 @@ describe("JobPostingDetail", () => {
     expect(factsList).toHaveClass("gap-3");
     expect(factsList).not.toHaveClass("bg-border");
   });
+
+  it("embeds the PDF viewer and open-in-new-tab link when jd_document_url is present", async () => {
+    mocks.get.mockResolvedValue(
+      detail({
+        jd_document_url: "https://storage.example.test/job-postings/jd.pdf",
+      }),
+    );
+    mount();
+    const frame = await screen.findByTitle("Job description PDF");
+    expect(frame.tagName).toBe("IFRAME");
+    expect(frame).toHaveAttribute(
+      "src",
+      "https://storage.example.test/job-postings/jd.pdf#navpanes=0",
+    );
+    const openLink = screen.getByRole("link", { name: /^Open PDF/ });
+    expect(openLink).toHaveAttribute(
+      "href",
+      "https://storage.example.test/job-postings/jd.pdf",
+    );
+    expect(openLink).toHaveAttribute("target", "_blank");
+    expect(screen.queryByText("We build APIs.")).toBeNull();
+  });
 });
