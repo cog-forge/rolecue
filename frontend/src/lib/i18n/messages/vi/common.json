@@ -450,6 +450,7 @@
   "usage": {
     "title": "Mức sử dụng",
     "sessions": "Buổi luyện tập",
+    "sessionsCompleted": "{completed} / {total} hoàn thành",
     "questions": "Câu đã trả lời",
     "spoken": "Thời gian nói",
     "days": "Ngày có luyện",

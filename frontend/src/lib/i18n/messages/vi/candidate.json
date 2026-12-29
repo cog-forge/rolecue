@@ -74,7 +74,9 @@
       "startPractice": "Bắt đầu luyện tập",
       "view": "Đọc phản hồi",
       "unassessedTitle": "Báo cáo chưa có tiêu chí được chấm",
-      "unassessed": "Mở báo cáo để xem chi tiết buổi luyện tập. Kỹ năng chưa được chấm không có nghĩa là được 0 điểm."
+      "unassessed": "Mở báo cáo để xem chi tiết buổi luyện tập. Kỹ năng chưa được chấm không có nghĩa là được 0 điểm.",
+      "allStrongTitle": "Đạt điểm tối đa ở mọi kỹ năng đã chấm",
+      "allStrong": "Mọi kỹ năng được chấm trong buổi luyện tập gần nhất đều đạt 100 / 100."
     },
     "nextStep": {
       "title": "Bước tiếp theo của bạn",

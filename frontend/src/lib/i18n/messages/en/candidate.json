@@ -74,7 +74,9 @@
       "startPractice": "Start practice",
       "view": "Read feedback",
       "unassessedTitle": "No assessed metrics in this report",
-      "unassessed": "Open the report to check the session details. Unassessed skills are not zero scores."
+      "unassessed": "Open the report to check the session details. Unassessed skills are not zero scores.",
+      "allStrongTitle": "Top marks across all assessed skills",
+      "allStrong": "Every assessed skill in your latest practice scored 100 / 100."
     },
     "nextStep": {
       "title": "Your next step",

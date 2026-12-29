@@ -123,12 +123,10 @@ export function AccountUsageCard() {
         <dl className={figures}>
           <StatTile
             label={t("sessions")}
-            value={
-              <>
-                {data.candidate.practice_sessions_completed} /{" "}
-                {data.candidate.practice_sessions_total}
-              </>
-            }
+            value={t("sessionsCompleted", {
+              completed: data.candidate.practice_sessions_completed,
+              total: data.candidate.practice_sessions_total,
+            })}
           />
           <StatTile
             label={t("questions")}

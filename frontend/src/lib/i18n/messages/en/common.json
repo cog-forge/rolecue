@@ -450,6 +450,7 @@
   "usage": {
     "title": "Usage",
     "sessions": "Practice sessions",
+    "sessionsCompleted": "{completed} / {total} completed",
     "questions": "Questions answered",
     "spoken": "Speaking time",
     "days": "Active days",

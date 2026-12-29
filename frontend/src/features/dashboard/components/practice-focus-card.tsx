@@ -36,7 +36,7 @@ export function PracticeFocusCard({
       : skipToken,
     retry: false,
   });
-  const metrics =
+  const assessedMetrics =
     report.data?.type === "practice"
       ? [...(report.data.breakdown ?? [])]
           .filter(
@@ -46,9 +46,12 @@ export function PracticeFocusCard({
               metric.weight > 0,
           )
           .filter((metric) => metric.score !== null)
-          .sort((a, b) => (a.score ?? 0) - (b.score ?? 0))
-          .slice(0, 3)
       : [];
+  const metrics = assessedMetrics
+    .filter((metric) => (metric.score ?? 0) < 100)
+    .sort((a, b) => (a.score ?? 0) - (b.score ?? 0))
+    .slice(0, 3);
+  const allPerfect = assessedMetrics.length > 0 && metrics.length === 0;
   const pending = query.isPending || (Boolean(latest) && report.isPending);
   return (
     <DashboardCard
@@ -72,8 +75,16 @@ export function PracticeFocusCard({
         <EmptyState
           variant="plain"
           icons={[Target]}
-          title={t(latest ? "unassessedTitle" : "emptyTitle")}
-          description={latest ? t("unassessed") : null}
+          title={t(
+            allPerfect
+              ? "allStrongTitle"
+              : latest
+                ? "unassessedTitle"
+                : "emptyTitle",
+          )}
+          description={
+            allPerfect ? t("allStrong") : latest ? t("unassessed") : null
+          }
           action={
             latest
               ? {
