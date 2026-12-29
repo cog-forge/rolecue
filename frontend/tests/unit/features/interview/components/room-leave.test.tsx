@@ -7,7 +7,7 @@ import { renderWithIntl } from "@tests/helpers/intl";
 const mocks = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("@/lib/api/client", () => ({ apiClient: { get: mocks.get } }));
 
-const notRefunded = "Số xu của buổi luyện tập này không được hoàn lại.";
+const notRefunded = "Xu dùng cho buổi luyện tập sẽ không được hoàn lại.";
 const price = (coins: number) =>
   mocks.get.mockResolvedValue({
     data: { success: true, data: { practice_coins: coins } },

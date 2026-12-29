@@ -546,12 +546,11 @@
     "preview": "Preview",
     "leave": "Leave",
     "leaveDialog": {
-      "title": "Leave and end this interview?",
-      "description": "Leaving ends the interview now. It is not a pause: you can't come back to this session.",
-      "answers": "The answers you gave are submitted and evaluated. Questions you haven't answered count as 0.",
-      "practice": "The coins for this practice are not refunded.",
+      "title": "End this interview?",
+      "description": "You won't be able to resume this session once you leave.",
+      "answers": "Answered questions are submitted and scored; unanswered ones count as 0.",
+      "practice": "Practice coins are not refunded.",
       "recruitment": "This counts as your interview for this application. Your recording is uploaded as usual.",
-      "disconnect": "If your connection drops, that is not leaving: reconnect soon to continue where you were. The interview ends by itself if you stay away too long.",
       "stay": "Keep interviewing",
       "confirm": "Leave and submit",
       "submitting": "Submitting…"

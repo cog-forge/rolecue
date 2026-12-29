@@ -673,15 +673,15 @@ it("asks before leaving, then submits at once and opens the report", async () =>
 
   fireEvent.click(screen.getByRole("button", { name: "Leave" }));
   const dialog = await screen.findByRole("dialog", {
-    name: "Leave and end this interview?",
+    name: "End this interview?",
   });
-  expect(dialog).toHaveTextContent("It is not a pause");
+  expect(dialog).toHaveTextContent(
+    "You won't be able to resume this session once you leave.",
+  );
   // The line waits for this Candidate's practice price, read when Leave opens; this mock answers every GET
   // with the session, so the price read fails and the default (paid) price keeps the line.
   await waitFor(() =>
-    expect(dialog).toHaveTextContent(
-      "The coins for this practice are not refunded.",
-    ),
+    expect(dialog).toHaveTextContent("Practice coins are not refunded."),
   );
   fireEvent.click(screen.getByRole("button", { name: "Keep interviewing" }));
   expect(mocks.post).not.toHaveBeenCalled();

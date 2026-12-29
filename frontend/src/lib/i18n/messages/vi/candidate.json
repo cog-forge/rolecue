@@ -546,12 +546,11 @@
     "preview": "Xem trước",
     "leave": "Rời phòng",
     "leaveDialog": {
-      "title": "Rời phòng và kết thúc buổi phỏng vấn?",
-      "description": "Rời phòng sẽ kết thúc buổi phỏng vấn ngay. Đây không phải tạm dừng: bạn không thể quay lại buổi này.",
-      "answers": "Các câu trả lời bạn đã đưa ra sẽ được nộp và chấm điểm. Những câu chưa trả lời tính 0 điểm.",
-      "practice": "Số xu của buổi luyện tập này không được hoàn lại.",
+      "title": "Kết thúc buổi phỏng vấn?",
+      "description": "Bạn sẽ không thể quay lại phiên này sau khi rời đi.",
+      "answers": "Các câu đã trả lời sẽ được nộp và chấm điểm; câu chưa trả lời tính 0 điểm.",
+      "practice": "Xu dùng cho buổi luyện tập sẽ không được hoàn lại.",
       "recruitment": "Buổi này được tính là buổi phỏng vấn của đơn ứng tuyển. Bản ghi hình vẫn được tải lên như bình thường.",
-      "disconnect": "Nếu mất kết nối thì không tính là rời phòng: hãy kết nối lại sớm để tiếp tục từ chỗ đang dở. Buổi phỏng vấn tự kết thúc nếu bạn vắng mặt quá lâu.",
       "stay": "Tiếp tục phỏng vấn",
       "confirm": "Rời phòng và nộp bài",
       "submitting": "Đang nộp…"
