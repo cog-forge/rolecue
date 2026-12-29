@@ -152,9 +152,12 @@ const result = (
   > = [candidate, recruiter, admin],
   total = users.length,
 ) => ({ data: { users, total }, error: null });
-// The role filter is a row of tabs above the table; Radix activates a tab on mouse down.
 async function chooseAccountRole(name: string) {
-  fireEvent.click(await screen.findByRole("radio", { name }));
+  const trigger = await screen.findByRole("button", {
+    name: /^(Filter accounts by role|Lọc tài khoản theo vai trò):/,
+  });
+  fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+  fireEvent.click(await screen.findByRole("menuitemradio", { name }));
 }
 
 async function openAccountAction(name: string, locked = false) {
