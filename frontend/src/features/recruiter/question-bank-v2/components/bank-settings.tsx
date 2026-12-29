@@ -149,7 +149,7 @@ export function BankSettings() {
         {/* One tablist per group: a tablist may only hold tabs, so the group's fold button sits beside it. */}
         <nav
           aria-label={t("title")}
-          className="flex h-auto w-full shrink-0 flex-row flex-nowrap items-stretch justify-start gap-5 overflow-x-auto rounded-xl bg-brand-secondary/40 p-3 md:w-60 md:flex-col md:self-start md:overflow-visible"
+          className="flex h-auto w-full shrink-0 flex-row flex-nowrap items-stretch justify-start gap-5 overflow-x-auto rounded-lg bg-brand-secondary/40 p-3 md:w-60 md:flex-col md:self-start md:overflow-visible"
         >
           {GROUPS.map((g) => (
             <div
@@ -179,7 +179,7 @@ export function BankSettings() {
               {!(folded[g.id] && !g.tabs.includes(tab as never)) && (
                 <TabsList
                   aria-label={t(`groups.${g.id}`)}
-                  className="h-auto w-auto flex-row items-stretch justify-start gap-2 bg-transparent p-0 group-data-vertical/tabs:flex-row md:w-full md:group-data-vertical/tabs:flex-col"
+                  className="h-auto w-auto flex-row items-stretch justify-start gap-2 rounded-lg bg-transparent p-0 group-data-vertical/tabs:flex-row md:w-full md:group-data-vertical/tabs:flex-col dark:bg-muted/40"
                 >
                   {g.tabs.map((id) => {
                     const Icon = TAB_ICON[id];
