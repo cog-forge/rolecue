@@ -192,6 +192,20 @@ function failure(status: number) {
 }
 
 function routes(path: string) {
+  if (path === "/recruiter/grade-bands")
+    return Promise.resolve({
+      data: {
+        success: true,
+        data: {
+          bands: [
+            { up_to: 50, color: "#dc2626", label: "" },
+            { up_to: 70, color: "#d97706", label: "" },
+            { up_to: 100, color: "#16a34a", label: "" },
+          ],
+          is_default: true,
+        },
+      },
+    });
   if (path.endsWith("/report")) return Promise.resolve({ data: report });
   if (path.endsWith("/recording")) return Promise.resolve({ data: recording });
   if (path.endsWith("/transcript"))
@@ -568,5 +582,65 @@ describe("InterviewResult", () => {
     expect(
       screen.queryByText("Tell us about a service you built."),
     ).not.toBeInTheDocument();
+  });
+
+  it("applies the recruiter's custom grading colours to graded and skipped questions", async () => {
+    const customReport = {
+      ...report,
+      data: {
+        ...report.data,
+        graded_questions: [
+          report.data.graded_questions[0],
+          {
+            question_number: 2,
+            status: "skipped",
+            rubric_name: null,
+            total: 0,
+            earned: 0,
+            max: 10,
+            metrics: [],
+            criteria: [],
+          },
+        ],
+      },
+    };
+    mocks.get.mockImplementation((path: string) => {
+      if (path === "/recruiter/grade-bands")
+        return Promise.resolve({
+          data: {
+            success: true,
+            data: {
+              bands: [
+                { up_to: 30, color: "#2563EB", label: "Needs work" },
+                { up_to: 100, color: "#15803D", label: "Strong" },
+              ],
+              is_default: false,
+            },
+          },
+        });
+      if (path.endsWith("/report"))
+        return Promise.resolve({ data: customReport });
+      return routes(path);
+    });
+
+    mount(completed);
+
+    // Graded question (7 / 10 = 70%) uses the recruiter's custom #15803D band.
+    const graded = await screen.findByTestId("question-grading");
+    const gradedPill = (await within(graded).findAllByTestId("grade-points"))[0];
+    expect(gradedPill).toHaveAttribute("data-grade-color", "#15803D");
+    expect(gradedPill).toHaveTextContent("Strong");
+
+    // Skipped question (0 / 10 = 0%) uses the recruiter's custom #2563EB band.
+    const skipped = screen.getByTestId("question-skipped");
+    const skippedPill = within(skipped).getByTestId("grade-points");
+    expect(skippedPill).toHaveAttribute("data-grade-color", "#2563EB");
+    expect(skippedPill).toHaveTextContent("0 / 10");
+    expect(skippedPill).toHaveTextContent("Needs work");
+
+    // The "Grade colours" link to Question Bank grading settings is shown for recruiters.
+    expect(
+      screen.getByRole("link", { name: /grade colours/i }),
+    ).toHaveAttribute("href", "/recruiter/question-bank/settings?tab=grades");
   });
 });

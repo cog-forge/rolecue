@@ -21,9 +21,7 @@ import {
   retryInterviewEvaluation,
 } from "../api/report";
 import { apiStatus, isAccessDenied } from "../utils/api-status";
-import { getGradeBands, gradeBandKeys } from "../api/grade-bands";
-import { DEFAULT_GRADE_BANDS } from "../utils/grade-bands";
-import { GradeColoursContext } from "./grade-bands-context";
+import { GradeColoursProvider } from "./grade-colours-provider";
 import { ReportBody } from "./report-body";
 
 /** While evaluation is pending, refetch every few seconds for about three minutes, then slow down
@@ -49,20 +47,6 @@ export function ReportOverview({ reportId }: { reportId: string }) {
   const user = useSessionUser();
   const cache = useQueryClient();
   const validId = z.uuid().safeParse(reportId).success;
-  // A Recruiter reads results in the colours they chose; everyone else gets the built-in ones.
-  const isRecruiter = user.role === "recruiter";
-  const chosen = useQuery({
-    queryKey: gradeBandKeys.mine(user.id),
-    queryFn: ({ signal }) => getGradeBands(signal),
-    enabled: isRecruiter,
-    retry: false,
-  });
-  const gradeColours = {
-    bands: chosen.data?.bands ?? DEFAULT_GRADE_BANDS,
-    editHref: isRecruiter
-      ? `${routes.recruiter.questionBankSettings}?tab=grades`
-      : null,
-  };
   const queryKey = reportKeys.detail(user.id, reportId);
   const query = useQuery({
     queryKey,
@@ -189,7 +173,7 @@ export function ReportOverview({ reportId }: { reportId: string }) {
         ></ErrorState>
       ) : (
         <MotionFade key={query.data.status} className="space-y-5">
-          <GradeColoursContext.Provider value={gradeColours}>
+          <GradeColoursProvider>
             <ReportBody
               report={query.data}
               checking={query.isFetching}
@@ -206,7 +190,7 @@ export function ReportOverview({ reportId }: { reportId: string }) {
                 ) : undefined
               }
             />
-          </GradeColoursContext.Provider>
+          </GradeColoursProvider>
           {query.data.type === "practice" &&
             query.data.status === "completed" &&
             !query.data.injection_flagged && (

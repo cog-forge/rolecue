@@ -786,9 +786,11 @@ describe("ReportOverview", () => {
     );
     renderReport();
 
-    expect(await screen.findByTestId("question-skipped")).toHaveTextContent(
-      "Skipped: counted as 0 points.",
-    );
+    const skipped = await screen.findByTestId("question-skipped");
+    expect(skipped).toHaveTextContent("Skipped: counted as 0 points.");
+    const skippedPoints = within(skipped).getByTestId("grade-points");
+    expect(skippedPoints).toHaveAttribute("data-grade-color", "#dc2626");
+    expect(skippedPoints).toHaveTextContent("0 / 10");
     // The grading line already says it; the answer block no longer repeats "Skipped.".
     expect(screen.queryByText("Skipped.")).toBeNull();
     const open = screen.getByTestId("report-unanswered");

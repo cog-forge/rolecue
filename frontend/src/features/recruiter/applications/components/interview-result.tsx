@@ -23,6 +23,7 @@ import {
   GradedQuestionList,
   ScoringSummary,
 } from "@/features/report/components/report-scoring";
+import { GradeColoursProvider } from "@/features/report/components/grade-colours-provider";
 import { formatScore } from "@/features/report/utils/scoring";
 
 export function InterviewResult({
@@ -227,12 +228,14 @@ function EvaluationBreakdown({
         </div>
       )}
       {report.scoring ? (
-        <GradedQuestionList
-          answerLabel={t("answer")}
-          graded={report.graded_questions ?? []}
-          questions={report.questions}
-          unanswered={report.unanswered_question}
-        />
+        <GradeColoursProvider>
+          <GradedQuestionList
+            answerLabel={t("answer")}
+            graded={report.graded_questions ?? []}
+            questions={report.questions}
+            unanswered={report.unanswered_question}
+          />
+        </GradeColoursProvider>
       ) : (
         <div className="space-y-2">
           <p className="text-muted-foreground">{t("noBreakdownYet")}</p>

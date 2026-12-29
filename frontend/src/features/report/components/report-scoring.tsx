@@ -489,12 +489,20 @@ export function QuestionGrading({
     );
   if (question.status === "skipped")
     return (
-      <p
-        className="text-sm text-muted-foreground"
+      <div
+        className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground"
         data-testid="question-skipped"
       >
-        {t(question.max > 0 ? "skipped" : "skippedUnscored")}
-      </p>
+        <span>{t(question.max > 0 ? "skipped" : "skippedUnscored")}</span>
+        {question.max > 0 && (
+          <GradePoints earned={0} max={question.max}>
+            {t("points", {
+              points: fmt.number(0),
+              max: fmt.number(question.max),
+            })}
+          </GradePoints>
+        )}
+      </div>
     );
   if (question.status === "not_answered")
     return (
