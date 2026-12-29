@@ -236,6 +236,10 @@
       "labels": "Labels changed: {from} → {to}",
       "notes": "Private notes updated",
       "field": "{field} changed: {from} → {to}",
+      "customAdded": "Set \"{label}\" to {value}",
+      "customRemoved": "Removed \"{label}\": {value}",
+      "customChanged": "Changed \"{label}\": {from} → {to}",
+      "customUpdated": "Custom fields updated",
       "automatic": "Automatic",
       "fields": {
         "content": "Question",

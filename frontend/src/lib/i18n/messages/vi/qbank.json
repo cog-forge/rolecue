@@ -236,6 +236,10 @@
       "labels": "Đổi nhãn: {from} → {to}",
       "notes": "Đã cập nhật ghi chú riêng",
       "field": "Đổi {field}: {from} → {to}",
+      "customAdded": "Đặt \"{label}\" thành {value}",
+      "customRemoved": "Đã xóa \"{label}\": {value}",
+      "customChanged": "Đổi \"{label}\": {from} → {to}",
+      "customUpdated": "Đã cập nhật trường tuỳ chỉnh",
       "automatic": "Tự động",
       "fields": {
         "content": "Câu hỏi",
