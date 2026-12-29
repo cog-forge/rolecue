@@ -113,33 +113,27 @@ export function DecisionDialog({
           reject ? "sm:max-w-xl" : "sm:max-w-lg",
         )}
       >
-        <DialogHeader className="flex-row items-start gap-3 pr-8">
-          <span
-            aria-hidden
-            className={cn(
-              "grid size-10 shrink-0 place-items-center rounded-full",
-              reject
-                ? "bg-destructive/15 text-destructive"
-                : "bg-tone-mint-soft text-tone-mint",
-            )}
-          >
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 pr-8">
             {reject ? (
-              <XCircle className="size-5" />
+              <XCircle
+                className="size-5 shrink-0 text-destructive"
+                aria-hidden
+              />
             ) : (
-              <CircleCheck className="size-5" />
+              <CircleCheck
+                className="size-5 shrink-0 text-tone-mint"
+                aria-hidden
+              />
             )}
-          </span>
-          <div className="min-w-0 space-y-1">
-            <DialogTitle className="text-base font-semibold">
-              {reject ? t("rejectTitle") : t("approveTitle")}
-            </DialogTitle>
-            <DialogDescription className="leading-relaxed">
-              {t.rich(reject ? "rejectDescription" : "approveDescription", {
-                title,
-                emphasis: emphasize,
-              })}
-            </DialogDescription>
-          </div>
+            {reject ? t("rejectTitle") : t("approveTitle")}
+          </DialogTitle>
+          <DialogDescription className="leading-relaxed">
+            {t.rich(reject ? "rejectDescription" : "approveDescription", {
+              title,
+              emphasis: emphasize,
+            })}
+          </DialogDescription>
         </DialogHeader>
         <form
           noValidate
