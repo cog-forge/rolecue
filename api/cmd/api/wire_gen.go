@@ -71,14 +71,14 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		cleanup()
 		return nil, nil, err
 	}
-	roleProfileApplication, err := provider.ProvideRoleProfileService(config, extractionService, roleProfileRepository, service, serviceService)
+	store, err := provider.ProvideStorage(config)
 	if err != nil {
 		cleanup3()
 		cleanup2()
 		cleanup()
 		return nil, nil, err
 	}
-	store, err := provider.ProvideStorage(config)
+	roleProfileApplication, err := provider.ProvideRoleProfileService(config, extractionService, roleProfileRepository, service, serviceService, store)
 	if err != nil {
 		cleanup3()
 		cleanup2()

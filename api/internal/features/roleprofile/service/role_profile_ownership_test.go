@@ -12,7 +12,8 @@ import (
 // check that ownership is always keyed by the authenticated caller.
 type callerRecorder struct {
 	*profileFake
-	callers map[string]uuid.UUID
+	callers     map[string]uuid.UUID
+	contentPath string
 }
 
 func (r *callerRecorder) GetProfile(ctx context.Context, user, id uuid.UUID) (domain.RoleProfile, error) {
@@ -31,9 +32,9 @@ func (r *callerRecorder) ClaimAnalysis(ctx context.Context, user, id uuid.UUID) 
 	r.callers["analyze"] = user
 	return r.profileFake.ClaimAnalysis(ctx, user, id)
 }
-func (r *callerRecorder) DeleteProfile(_ context.Context, user, _ uuid.UUID) error {
+func (r *callerRecorder) DeleteProfile(_ context.Context, user, _ uuid.UUID) (string, error) {
 	r.callers["delete"] = user
-	return nil
+	return r.contentPath, nil
 }
 
 func TestCandidateCallerIsForwardedToEveryOwnedOperation(t *testing.T) {
@@ -62,5 +63,29 @@ func TestCandidateCallerIsForwardedToEveryOwnedOperation(t *testing.T) {
 		if got, ok := rec.callers[op]; !ok || got != owner {
 			t.Fatalf("%s received user %v, want caller %v", op, got, owner)
 		}
+	}
+}
+
+type fakeDocDeleter struct {
+	deleted []string
+}
+
+func (f *fakeDocDeleter) Delete(_ context.Context, key string) error {
+	f.deleted = append(f.deleted, key)
+	return nil
+}
+
+func TestDeleteProfileRemovesStoredPDFPostCommit(t *testing.T) {
+	app, repo, _ := fixture(t)
+	rec := &callerRecorder{profileFake: repo, callers: map[string]uuid.UUID{}, contentPath: "jds/profile-1.pdf"}
+	deleter := &fakeDocDeleter{}
+	app.repository = rec
+	app.WithDocumentDeleter(deleter)
+
+	if err := app.Delete(context.Background(), uuid.New(), "candidate", repo.profile.ID); err != nil {
+		t.Fatal(err)
+	}
+	if len(deleter.deleted) != 1 || deleter.deleted[0] != "jds/profile-1.pdf" {
+		t.Fatalf("deleted = %v, want [jds/profile-1.pdf]", deleter.deleted)
 	}
 }
