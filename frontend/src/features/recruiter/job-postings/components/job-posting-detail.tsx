@@ -98,7 +98,6 @@ import {
   type QuestionChoice,
 } from "./question-impact-dialog";
 import { WithdrawReviewDialog } from "./withdraw-review-dialog";
-import { PreFlightReadinessCard } from "@/features/analytics/components/preflight-readiness-card";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useEmploymentType } from "@/lib/i18n/employment-type";
@@ -791,12 +790,6 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
           );
         }}
       />
-
-      {(posting.status === "pending" || posting.status === "rejected") && (
-        <PreFlightReadinessCard jobPostingId={posting.id} />
-      )}
-
-      {locks.editable && <PostingApplications posting={posting} />}
 
       <Dialog
         open={pendingInconsistentSave != null}

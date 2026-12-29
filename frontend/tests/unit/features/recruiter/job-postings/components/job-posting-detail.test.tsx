@@ -1085,11 +1085,10 @@ describe("JobPostingDetail", () => {
   it("does not list applications before the posting is approved", async () => {
     serve(base);
     mount();
+    await screen.findByRole("heading", { name: "Backend Engineer" });
     expect(
-      await screen.findByText(
-        "Candidates can apply after an administrator approves this posting and you fund interview slots, which opens intake.",
-      ),
-    ).toBeInTheDocument();
+      screen.queryByRole("region", { name: "Applications" }),
+    ).not.toBeInTheDocument();
     expect(
       mocks.get.mock.calls.some(([path]) =>
         String(path).endsWith("/applications"),
