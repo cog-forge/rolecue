@@ -42,6 +42,9 @@ const items = [
   },
 ];
 
+// Like the seeded previews: a white rounded margin above the picture.
+const preview = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="800"><rect width="640" height="800" fill="#fff"/><rect y="40" width="640" height="760" rx="48" fill="#5b7fa6"/><circle cx="320" cy="330" r="120" fill="#f2d3bd"/><rect x="150" y="480" width="340" height="320" rx="120" fill="#22344f"/></svg>`;
+
 export default {
   name: "d1229-070-catalog-card-top-border",
   path: "/marketplace",
@@ -49,6 +52,8 @@ export default {
   dark: true,
   user: candidate,
   api(u) {
+    if (u.pathname.endsWith("/preview"))
+      return { __file: preview, contentType: "image/svg+xml" };
     if (u.pathname === "/marketplace/listings")
       return { items, pagination: { limit: 12, offset: 0, total: items.length } };
   },

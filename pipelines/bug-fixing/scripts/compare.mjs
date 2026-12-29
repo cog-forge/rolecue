@@ -93,6 +93,9 @@ async function capture(label) {
       body = req.postDataJSON();
     } catch {}
     const data = await scenario.api?.(url, req.method(), body, label);
+    // A file instead of JSON, e.g. a preview image.
+    if (data && data.__file)
+      return route.fulfill({ headers, contentType: data.contentType, body: data.__file });
     if (data && data.__status)
       return route.fulfill({ status: data.__status, headers, json: data.body });
     if (data !== undefined) return route.fulfill({ headers, json: { success: true, data } });
