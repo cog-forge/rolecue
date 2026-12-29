@@ -1106,7 +1106,9 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
 
       {/* Right Sticky Sidebar: Applications CTA + AI Interview Configuration */}
       <aside className="space-y-4 lg:sticky lg:top-header-4">
-        <PostingApplications posting={posting} />
+        {posting.status !== "pending" && posting.status !== "rejected" && (
+          <PostingApplications posting={posting} />
+        )}
 
         <section className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4">
           <h2 className="text-xl leading-tight font-bold text-foreground">

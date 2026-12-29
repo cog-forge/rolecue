@@ -379,7 +379,7 @@ describe("request bodies", () => {
 describe("postingLocks", () => {
   it("follows the backend rules", () => {
     expect(postingLocks(posting)).toEqual({
-      editable: true,
+      editable: false,
       textEditable: false,
       requirementsLocked: false,
     });

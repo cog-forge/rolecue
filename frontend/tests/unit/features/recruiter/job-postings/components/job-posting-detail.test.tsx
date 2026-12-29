@@ -268,9 +268,15 @@ async function deleteAllQuestions() {
 
 describe("JobPostingDetail", () => {
   it("keeps a legacy employment type selectable until the recruiter changes it", async () => {
-    serve({ ...base, employment_type: "Weekend shifts" });
+    const rejected = {
+      ...base,
+      status: "rejected" as const,
+      reject_reason: "Update type.",
+      employment_type: "Weekend shifts",
+    };
+    serve(rejected);
     mocks.patch.mockResolvedValue(
-      envelope({ ...base, employment_type: "Part-time" }),
+      envelope({ ...rejected, employment_type: "Part-time" }),
     );
     mount();
     const type = await screen.findByRole("combobox", {
@@ -287,7 +293,6 @@ describe("JobPostingDetail", () => {
         name: /Save changes|Confirm & generate questions/,
       }),
     );
-    await confirm("Continue & withdraw");
     await waitFor(() =>
       expect(mocks.patch).toHaveBeenCalledWith(`/job-postings/${postingId}`, {
         employment_type: "Part-time",
@@ -295,10 +300,19 @@ describe("JobPostingDetail", () => {
     );
   });
 
-  it("edits a pending posting and sends only the changed fields", async () => {
+  it("shows a pending posting as read-only and edits a rejected posting sending only changed fields", async () => {
     serve(base);
-    mocks.patch.mockResolvedValue(envelope({ ...base, location: "Đà Nẵng" }));
-    mount();
+    const { unmount } = renderWithIntl(
+      <QueryClientProvider
+        client={
+          new QueryClient({
+            defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+          })
+        }
+      >
+        <JobPostingDetail postingId={postingId} />
+      </QueryClientProvider>,
+    );
     expect(
       await screen.findByRole("heading", {
         level: 1,
@@ -306,14 +320,25 @@ describe("JobPostingDetail", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByText("In review")).toBeInTheDocument();
-    // The PDF is locked while pending: it can be opened, not replaced.
     expect(
-      await screen.findByRole("link", { name: /open the pdf/i }),
-    ).toHaveAttribute("href", pdfUrl);
-    expect(
-      screen.queryByRole("button", { name: /replace the pdf/i }),
+      screen.queryByRole("button", { name: /Save changes/i }),
     ).not.toBeInTheDocument();
-    const save = screen.getByRole("button", {
+    expect(
+      screen.queryByRole("region", { name: "Applications" }),
+    ).not.toBeInTheDocument();
+    unmount();
+
+    const rejected = {
+      ...base,
+      status: "rejected" as const,
+      reject_reason: "Update location.",
+    };
+    serve(rejected);
+    mocks.patch.mockResolvedValue(
+      envelope({ ...rejected, location: "Đà Nẵng" }),
+    );
+    mount();
+    const save = await screen.findByRole("button", {
       name: /Save changes|Confirm & generate questions/,
     });
     expect(save).toBeDisabled();
@@ -321,14 +346,6 @@ describe("JobPostingDetail", () => {
     await choosePlace("Đà Nẵng");
     await waitFor(() => expect(save).toBeEnabled());
     fireEvent.click(save);
-    // The posting is in review: saving withdraws it, so the Recruiter confirms first.
-    expect(
-      await screen.findByRole("dialog", {
-        name: "Withdraw from admin review?",
-      }),
-    ).toBeInTheDocument();
-    expect(mocks.patch).not.toHaveBeenCalled();
-    await confirm("Continue & withdraw");
     await waitFor(() =>
       expect(mocks.patch).toHaveBeenCalledWith(`/job-postings/${postingId}`, {
         location: "Đà Nẵng",
@@ -349,7 +366,13 @@ describe("JobPostingDetail", () => {
   });
 
   it("does not ask the AI about a change it has nothing to say about", async () => {
-    const draft = { ...base, review_submitted: false, core_question_count: 0 };
+    const draft = {
+      ...base,
+      status: "rejected" as const,
+      reject_reason: "Adjust time.",
+      review_submitted: false,
+      core_question_count: 0,
+    };
     serve(draft);
     mocks.patch.mockResolvedValue(
       envelope({ ...draft, interview_duration: 30 }),
@@ -363,22 +386,20 @@ describe("JobPostingDetail", () => {
     expect(mocks.check).not.toHaveBeenCalled();
   });
 
-  it("locks seniority and requirements while the pending posting has a question bank", async () => {
+  it("shows a pending posting without editing controls", async () => {
     serve(base);
     mount();
     expect(
-      await screen.findByText(
-        /seniority, requirements and refinement note are locked/i,
-      ),
+      await screen.findByRole("heading", { level: 1, name: "Backend Engineer" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Open interview questions" }),
-    ).toHaveAttribute("href", `/recruiter/job-postings/${postingId}/questions`);
     expect(
       screen.queryByRole("button", { name: "Add requirement" }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Suggest requirements" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Save changes/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -873,13 +894,19 @@ describe("JobPostingDetail", () => {
       postingId,
     ];
     const title = "This posting may contain contact details";
-    serve({ ...base, review_submitted: false, core_question_count: 0 });
+    // The JD of a rejected posting takes a new file; saving another field keeps the warning.
+    const rejected = {
+      ...base,
+      status: "rejected" as const,
+      reject_reason: "Remove contact info.",
+      review_submitted: false,
+      core_question_count: 0,
+    };
+    serve(rejected);
     mocks.patch.mockImplementation((_: string, patch: object) =>
       Promise.resolve(
         envelope({
-          ...base,
-          review_submitted: false,
-          core_question_count: 0,
+          ...rejected,
           ...patch,
         }),
       ),
@@ -898,8 +925,7 @@ describe("JobPostingDetail", () => {
     expect(
       within(notice).getByText("hr@acme.example", { selector: "li" }),
     ).toBeInTheDocument();
-    // The JD of a posting that was never rejected is locked.
-    expect(notice).toHaveTextContent(/can't be replaced right now/);
+    expect(notice).toHaveTextContent(/upload it again before submitting/);
     expect(notice).toHaveTextContent(/only a warning and it can be wrong/);
 
     fireEvent.change(screen.getByLabelText("Title"), {
@@ -910,19 +936,6 @@ describe("JobPostingDetail", () => {
       expect(mocks.toast).toHaveBeenCalledWith("Changes saved"),
     );
     expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
-
-    // A rejected posting takes a new file.
-    act(() =>
-      client.setQueryData(
-        ["recruiter-job-postings", mocks.user.id, "detail", postingId],
-        { ...base, status: "rejected", core_question_count: 0 },
-      ),
-    );
-    await waitFor(() =>
-      expect(
-        screen.getByRole("heading", { name: title }).parentElement,
-      ).toHaveTextContent(/upload it again before submitting/),
-    );
   });
 
   it("clears the confirmation when a requirement is edited after ticking", async () => {
@@ -973,7 +986,7 @@ describe("JobPostingDetail", () => {
   });
 
   it("refreshes when the server says the posting changed", async () => {
-    serve(base);
+    serve({ ...base, status: "rejected", reject_reason: "Update location." });
     mocks.patch.mockRejectedValue(
       failure(
         409,
@@ -988,7 +1001,6 @@ describe("JobPostingDetail", () => {
         name: /Save changes|Confirm & generate questions/,
       }),
     );
-    await confirm("Continue & withdraw");
     expect(
       await screen.findByText(
         "This posting can't be edited right now. We refreshed it for you.",
@@ -1248,7 +1260,12 @@ describe("JobPostingDetail", () => {
   });
 
   it("keeps a saved voice that is no longer in the catalog", async () => {
-    serve({ ...base, required_voice: { id: oldVoiceId, name: "Ben" } });
+    serve({
+      ...base,
+      status: "rejected",
+      reject_reason: "Pick another voice.",
+      required_voice: { id: oldVoiceId, name: "Ben" },
+    });
     mount();
     expect(
       await screen.findByRole("combobox", {
@@ -1298,18 +1315,15 @@ describe("JobPostingDetail", () => {
       }),
     );
     await deleteAllQuestions();
-    expect(
-      await screen.findByText(
-        /seniority, requirements and refinement note are locked/i,
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Go")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByText("Go")).toBeInTheDocument(),
+    );
     expect(screen.queryByText("Golang")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", {
+      screen.queryByRole("button", {
         name: /Save changes|Confirm & generate questions/,
       }),
-    ).toBeDisabled();
+    ).not.toBeInTheDocument();
   });
 
   it("treats a malformed posting ID as not found", async () => {
@@ -1326,7 +1340,7 @@ describe("JobPostingDetail", () => {
   });
 
   it("never shows the server's message, only text chosen by its error code", async () => {
-    serve(base);
+    serve({ ...base, status: "rejected", reject_reason: "Update location." });
     mocks.patch.mockRejectedValue(
       failure(500, "INTERNAL_ERROR", "pq: connection refused"),
     );
@@ -1337,7 +1351,6 @@ describe("JobPostingDetail", () => {
         name: /Save changes|Confirm & generate questions/,
       }),
     );
-    await confirm("Continue & withdraw");
 
     expect(
       await screen.findByText(
@@ -1385,7 +1398,7 @@ describe("JobPostingDetail", () => {
   });
 
   it("renders the editable form in Vietnamese with translated field errors", async () => {
-    serve(base);
+    serve({ ...base, status: "rejected", reject_reason: "Cập nhật tiêu đề." });
     mount("vi");
 
     const title = await screen.findByLabelText("Tiêu đề");
@@ -1509,39 +1522,18 @@ describe("JobPostingDetail", () => {
     );
   });
 
-  it("shows the Withdrawn status and banner on Overview and includes inconsistency warning when editing title in review", async () => {
+  it("shows the Withdrawn status and banner on Overview", async () => {
     serve({
       ...base,
       review_submitted: false,
       review_withdrawn_at: "2026-10-13T08:00:00Z",
     });
-    const { unmount } = renderWithIntl(
-      <QueryClientProvider
-        client={
-          new QueryClient({
-            defaultOptions: { queries: { retry: false, gcTime: Infinity } },
-          })
-        }
-      >
-        <JobPostingDetail postingId={postingId} />
-      </QueryClientProvider>,
-    );
+    mount();
     expect(await screen.findByText("Withdrawn")).toBeInTheDocument();
     expect(screen.getByText("Submission withdrawn")).toBeInTheDocument();
-    unmount();
-
-    serve(base);
-    mount();
-    fireEvent.change(await screen.findByLabelText("Title"), {
-      target: { value: "Staff Backend Engineer" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    const dialog = await screen.findByRole("dialog", {
-      name: "Withdraw from admin review?",
-    });
-    expect(dialog).toHaveTextContent(
-      /8 interview questions that may need review/i,
-    );
+    expect(
+      screen.queryByRole("button", { name: "Save changes" }),
+    ).not.toBeInTheDocument();
   });
 
   it("guards unsaved edits on Overview and opens Save questions to Bank first in a new tab without losing edits", async () => {

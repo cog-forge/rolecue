@@ -682,10 +682,9 @@ export function postingPatch(
   return patch;
 }
 
-// What the editor may change, following the backend locks.
+// What the editor may change: only rejected postings can be edited and resubmitted.
 export function postingLocks(posting: JobPosting) {
-  const editable =
-    posting.status === "pending" || posting.status === "rejected";
+  const editable = posting.status === "rejected";
   return {
     editable,
     textEditable: posting.status === "rejected",
