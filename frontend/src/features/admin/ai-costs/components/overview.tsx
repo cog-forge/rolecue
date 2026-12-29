@@ -18,6 +18,11 @@ import { Progress } from "@/components/ui/progress";
 import { routes } from "@/config/routes";
 import { aiCosts } from "../api/ai-costs";
 import { durationLabel, utcDay } from "../lib/dates";
+import {
+  formatBreakdownKey,
+  formatMeterLabel,
+  formatProviderLabel,
+} from "../lib/labels";
 import type { Currency } from "../lib/money";
 import type {
   CostFilter,
@@ -65,7 +70,11 @@ function ForecastCard({
   return (
     <Card className="min-w-0 gap-2">
       <CardHeader className="pb-0">
-        <SectionHeading icon={Activity} title="Month-end forecast" />
+        <SectionHeading
+          icon={Activity}
+          title="Month-end forecast"
+          hint="VND is projected at the current exchange rate."
+        />
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-2">
         {query.isPending && (
@@ -244,7 +253,7 @@ function QuotaBars() {
         )}
         <ul className="space-y-4">
           {query.data?.map((quota) => {
-            const name = `${quota.provider} · ${quota.meter.replaceAll("_", " ")}`;
+            const name = `${formatProviderLabel(quota.provider)} · ${formatMeterLabel(quota.meter)}`;
             return (
               <li
                 key={`${quota.provider}/${quota.meter}/${quota.period}`}
@@ -295,7 +304,11 @@ export function Overview({
       <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <Card className="min-w-0 gap-2 sm:col-span-2 xl:col-span-1">
           <CardHeader className="pb-0">
-            <SectionHeading icon={Wallet} title="Recorded spend" />
+            <SectionHeading
+              icon={Wallet}
+              title="Recorded spend"
+              hint="VND sums each call at the exchange rate recorded when it ran."
+            />
           </CardHeader>
           <CardContent className="flex flex-1 flex-col gap-2">
             {summary ? (
@@ -320,7 +333,10 @@ export function Overview({
                       href={`${routes.admin.aiCosts}?tab=analysis&task=${encodeURIComponent(summary.top_driver.key)}`}
                       className="inline-flex items-center gap-0.5 rounded-sm font-medium break-all text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      {summary.top_driver.key}
+                      {formatBreakdownKey(
+                        summary.top_driver.kind,
+                        summary.top_driver.key,
+                      )}
                       <ArrowUpRight className="size-3 shrink-0" aria-hidden />
                     </Link>{" "}
                     (+

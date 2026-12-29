@@ -23,6 +23,11 @@ import {
 } from "@/components/ui/select";
 import { aiCosts, costError, exportCosts } from "../api/ai-costs";
 import { dayMs, monthStart, utcDay, utcTime } from "../lib/dates";
+import {
+  formatBreakdownKey,
+  formatProviderLabel,
+  formatTaskLabel,
+} from "../lib/labels";
 import type { Currency } from "../lib/money";
 import type {
   BucketSize,
@@ -335,7 +340,9 @@ export function Analysis({
                           draft[field],
                         ).map((option) => (
                           <SelectItem key={option} value={option}>
-                            {option}
+                            {field === "provider"
+                              ? formatProviderLabel(option)
+                              : option}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -471,7 +478,10 @@ export function Analysis({
                   <span>
                     Top driver:{" "}
                     <strong className="font-medium text-foreground">
-                      {summary.top_driver.key}
+                      {formatBreakdownKey(
+                        summary.top_driver.kind,
+                        summary.top_driver.key,
+                      )}
                     </strong>{" "}
                     (+
                     <Money usd={summary.top_driver.delta_usd} />)
@@ -567,11 +577,11 @@ export function Analysis({
                       className="h-auto min-h-11 whitespace-normal px-0 text-left [overflow-wrap:anywhere]"
                       onClick={() => drillInto(row.key)}
                     >
-                      {row.key}
+                      {formatBreakdownKey(group, row.key)}
                       <ArrowRight aria-hidden />
                     </Button>
                   ) : (
-                    row.key || "No interview"
+                    formatBreakdownKey(group, row.key) || "No interview"
                   ),
                   <Money
                     key="cost"
@@ -638,7 +648,7 @@ export function Analysis({
                     <Button
                       key="open"
                       variant="link"
-                      aria-label={`${call.provider} ${call.model} — View call at ${utcTime(call.sent_at)}`}
+                      aria-label={`${formatProviderLabel(call.provider)} ${call.model} — View call at ${utcTime(call.sent_at)}`}
                       className="h-auto min-h-11 gap-1.5 whitespace-normal px-0 text-left [overflow-wrap:anywhere]"
                       onClick={(event) => {
                         dialogTrigger.current = event.currentTarget;
@@ -646,7 +656,7 @@ export function Analysis({
                       }}
                     >
                       <span>
-                        {call.provider}
+                        {formatProviderLabel(call.provider)}
                         <span className="block text-xs text-muted-foreground">
                           {call.model}
                         </span>
@@ -655,7 +665,7 @@ export function Analysis({
                     </Button>,
                     utcTime(call.sent_at),
                     <div key="operation">
-                      {call.task}
+                      {formatTaskLabel(call.task)}
                       <p className="font-mono text-xs text-muted-foreground">
                         {call.operation_id}
                       </p>

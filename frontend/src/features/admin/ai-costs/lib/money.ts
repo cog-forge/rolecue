@@ -17,6 +17,7 @@ function format(
   precision: number,
   limit: string,
   suffix = "",
+  locale: "en" | "vi" = "en",
 ) {
   const { negative, whole, fraction, digits } = parts(value);
   const sign = negative && digits !== 0n ? "−" : "";
@@ -29,12 +30,16 @@ function format(
   const decimals = precision
     ? "." + String(rounded % scale).padStart(precision, "0")
     : "";
-  return sign + unit + formatNumber(rounded / scale, "en") + decimals + suffix;
+  return (
+    sign + unit + formatNumber(rounded / scale, locale) + decimals + suffix
+  );
 }
 
 export const formatUsd = (value: string) => format(value, "$", 2, usdLimit);
 export const formatVnd = (value: string | null) =>
-  value === null ? "VND not available" : format(value, "≈ ", 0, vndLimit, " ₫");
+  value === null
+    ? "VND not available"
+    : format(value, "≈ ", 0, vndLimit, " ₫", "vi");
 
 // Keep the threshold preview and unit-price preview in decimal arithmetic.
 export function scaleDecimal(value: string, multiplier: string, divisor = 1n) {
