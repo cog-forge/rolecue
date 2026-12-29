@@ -1944,8 +1944,7 @@
         "companyInterviewer": "Người phỏng vấn do công ty chọn",
         "notChosen": "Chưa chọn",
         "environment": "Phòng phỏng vấn",
-        "environmentError": "Không thể tải phòng phỏng vấn này.",
-        "aiInterviewer": "Người phỏng vấn là AI, không phải người thật."
+        "environmentError": "Không thể tải phòng phỏng vấn này."
       },
       "checking": "Đang kiểm tra cuộc phỏng vấn chưa hoàn thành…",
       "recruitment": {

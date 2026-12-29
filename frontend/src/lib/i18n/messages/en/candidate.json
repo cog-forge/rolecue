@@ -1944,8 +1944,7 @@
         "companyInterviewer": "Interviewer chosen by the company",
         "notChosen": "Not chosen yet",
         "environment": "Interview room",
-        "environmentError": "We couldn't load this room.",
-        "aiInterviewer": "The interviewer is AI, not a real person."
+        "environmentError": "We couldn't load this room."
       },
       "checking": "Checking for an unfinished interview…",
       "recruitment": {

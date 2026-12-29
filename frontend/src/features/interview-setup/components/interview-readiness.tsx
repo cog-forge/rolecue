@@ -51,7 +51,6 @@ import {
   forgetRecordingConsent,
   rememberRecordingConsent,
 } from "@/features/interview/recording/recording-consent";
-import { CandidateApplicationStatusBadge } from "@/features/candidate/applications/components/application-status";
 import { ShortWindowNotice } from "@/features/candidate/applications/components/short-window-notice";
 import { useNow } from "@/features/candidate/applications/utils/use-now";
 import { AvatarPortrait } from "./avatar-portrait";
@@ -623,7 +622,6 @@ function RecruitmentReadiness({
             ) : (
               t("readiness.summary.companyInterviewer")
             )}
-            <CandidateApplicationStatusBadge status={data.status} />
           </span>
         ),
       }}
