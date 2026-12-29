@@ -365,7 +365,7 @@ describe("InterviewResult", () => {
     ).toHaveTextContent("was not answered and counts as 0");
     expect(
       screen.getByText(
-        "Not answered: counted as 0 points because the interview was left or stopped early.",
+        "Not answered: counted as 0 points because the interview was left, stopped early or ran out of time.",
       ),
     ).toBeInTheDocument();
     expect(

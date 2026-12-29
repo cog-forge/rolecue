@@ -678,7 +678,6 @@
     "expand": "Mở rộng",
     "collapse": "Thu gọn",
     "addChild": "Thêm chủ đề con",
-    "depthLimit": "Chủ đề chỉ lồng được tối đa {max} cấp. Chủ đề này đã ở cấp cuối.",
     "rename": "Đổi tên",
     "delete": "Xóa",
     "deleteTitle": "Xóa “{name}”?",

@@ -678,7 +678,6 @@
     "expand": "Expand",
     "collapse": "Collapse",
     "addChild": "Add sub-topic",
-    "depthLimit": "Topics can be nested up to {max} levels deep. This one is already on the last level.",
     "rename": "Rename",
     "delete": "Delete",
     "deleteTitle": "Delete “{name}”?",
