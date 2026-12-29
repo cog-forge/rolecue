@@ -136,12 +136,21 @@ describe("AdminInterviewSessions", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("filters by type with the chips above the table", async () => {
+  it("filters by type with the dropdown above the table", async () => {
     renderScreen();
     await screen.findByRole("table", { name: "Interview sessions" });
-    expect(screen.getByRole("radio", { name: "All" })).toBeChecked();
+    const trigger = screen.getByRole("button", {
+      name: "Interview type: All",
+    });
+    expect(trigger).toHaveTextContent("All");
 
-    fireEvent.click(screen.getByRole("radio", { name: "Recruitment" }));
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+    expect(
+      screen.getByRole("menuitemradio", { name: "All" }),
+    ).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(
+      screen.getByRole("menuitemradio", { name: "Recruitment" }),
+    );
 
     await waitFor(() =>
       expect(mocks.list).toHaveBeenLastCalledWith({
@@ -153,9 +162,13 @@ describe("AdminInterviewSessions", () => {
     expect(
       await screen.findByText("2 matching interview sessions"),
     ).toBeVisible();
-    expect(screen.getByRole("radio", { name: "Recruitment" })).toBeChecked();
+    const recruitmentTrigger = screen.getByRole("button", {
+      name: "Interview type: Recruitment",
+    });
+    expect(recruitmentTrigger).toHaveTextContent("Recruitment");
 
-    fireEvent.click(screen.getByRole("radio", { name: "All" }));
+    fireEvent.pointerDown(recruitmentTrigger, { button: 0, ctrlKey: false });
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "All" }));
     await waitFor(() =>
       expect(mocks.list).toHaveBeenLastCalledWith({ page: 1, page_size: 20 }),
     );
@@ -214,13 +227,15 @@ describe("AdminInterviewSessions", () => {
     );
   });
 
-  it("moves the type choice with the arrow keys", async () => {
+  it("opens the type dropdown from the keyboard", async () => {
     renderScreen();
     await screen.findByRole("table", { name: "Interview sessions" });
 
-    fireEvent.keyDown(screen.getByRole("radio", { name: "All" }), {
-      key: "ArrowRight",
-    });
+    fireEvent.keyDown(
+      screen.getByRole("button", { name: "Interview type: All" }),
+      { key: "Enter" },
+    );
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Practice" }));
 
     await waitFor(() =>
       expect(mocks.list).toHaveBeenLastCalledWith({
@@ -229,7 +244,9 @@ describe("AdminInterviewSessions", () => {
         type: "practice",
       }),
     );
-    expect(screen.getByRole("radio", { name: "Practice" })).toHaveFocus();
+    expect(
+      screen.getByRole("button", { name: "Interview type: Practice" }),
+    ).toBeVisible();
   });
 
   it("pages forward and requests the next page", async () => {
@@ -257,7 +274,11 @@ describe("AdminInterviewSessions", () => {
 
     expect(await screen.findByText("No interview sessions yet")).toBeVisible();
 
-    fireEvent.click(screen.getByRole("radio", { name: "Practice" }));
+    const trigger = screen.getByRole("button", {
+      name: "Interview type: All",
+    });
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Practice" }));
 
     expect(
       await screen.findByText("No matching interview sessions"),
@@ -307,7 +328,9 @@ describe("AdminInterviewSessions", () => {
     expect(
       screen.queryByRole("table", { name: "Interview sessions" }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^Interview type:/ }),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Retry access check" }),
     ).toBeVisible();
@@ -340,8 +363,7 @@ describe("AdminInterviewSessions", () => {
     expect(within(practice).getByText("Chưa có tên")).toBeVisible();
     expect(screen.getByText("2 phiên phỏng vấn")).toBeVisible();
     expect(
-      screen.getByRole("radiogroup", { name: "Loại phỏng vấn" }),
+      screen.getByRole("button", { name: "Loại phỏng vấn: Tất cả" }),
     ).toBeVisible();
-    expect(screen.getByRole("radio", { name: "Tất cả" })).toBeChecked();
   });
 });
