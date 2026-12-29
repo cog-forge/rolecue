@@ -48,6 +48,7 @@ import { moderationKeys, reviewPostingWithAI } from "../api/moderation";
 import type {
   AIReviewSummary,
   FieldComparison,
+  ItemCheck,
   PolicyCheck,
   ReviewPosting,
 } from "../schemas/moderation-schema";
@@ -155,25 +156,6 @@ function ReviewResult({ review }: { review: AIReviewSummary }) {
   const unchecked = problems.filter((check) => check.status === "unchecked");
   return (
     <div className="space-y-4">
-      <div className="space-y-2 rounded-xl bg-muted p-4">
-        <RecommendationBadge recommendation={review.recommendation} />
-        <p
-          lang={review.language}
-          className="text-sm leading-relaxed text-foreground [overflow-wrap:anywhere]"
-        >
-          {review.summary}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {t.rich("madeAt", {
-            date: fmt.date(review.created_at, "moment"),
-            version: review.policy_version,
-            time: (chunks) => (
-              <time dateTime={review.created_at}>{chunks}</time>
-            ),
-          })}
-        </p>
-      </div>
-
       {(review.jd_truncated || unchecked.length > 0) && (
         <Note icon={Eye} title={t("selfCheck.title")}>
           <ul className="list-disc space-y-1 pl-4">
@@ -220,6 +202,8 @@ function ReviewResult({ review }: { review: AIReviewSummary }) {
       {review.field_comparison.length > 0 && (
         <ComparisonTable rows={review.field_comparison} />
       )}
+
+      <ItemSections review={review} />
     </div>
   );
 }
@@ -273,26 +257,6 @@ function ResultBadge({
       <Icon aria-hidden />
       {children}
     </Badge>
-  );
-}
-
-const recommendationLook = {
-  approve_recommended: { icon: CheckCircle2, tone: "good" },
-  needs_review: { icon: AlertTriangle, tone: "warning" },
-  reject_recommended: { icon: CircleAlert, tone: "bad" },
-} as const satisfies Record<
-  AIReviewSummary["recommendation"],
-  { icon: LucideIcon; tone: Tone }
->;
-
-function RecommendationBadge({
-  recommendation,
-}: Pick<AIReviewSummary, "recommendation">) {
-  const t = useTranslations("admin.moderation.review.aiReview.recommendations");
-  return (
-    <ResultBadge {...recommendationLook[recommendation]}>
-      {t(recommendation)}
-    </ResultBadge>
   );
 }
 
@@ -401,6 +365,129 @@ function PassedRules({ checks }: { checks: PolicyCheck[] }) {
         </AccordionContent>
       </AccordionItem>
     </Accordion>
+  );
+}
+
+const verdictLook = {
+  supported: { icon: CheckCircle2, tone: "good" },
+  not_in_jd: { icon: Info, tone: "neutral" },
+  contradicts_jd: { icon: AlertTriangle, tone: "warning" },
+  breaks_policy: { icon: CircleAlert, tone: "bad" },
+  unclear: { icon: CircleHelp, tone: "neutral" },
+  unchecked: { icon: CircleDashed, tone: "neutral" },
+} as const satisfies Record<
+  ItemCheck["verdict"],
+  { icon: LucideIcon; tone: Tone }
+>;
+
+// Each thing the Recruiter wrote, judged on its own: only what needs a look is listed, the rest is counted.
+function ItemSections({ review }: { review: AIReviewSummary }) {
+  const t = useTranslations("admin.moderation.review.aiReview.items");
+  const checks = review.item_checks ?? [];
+  const missing = review.missing_requirements ?? [];
+  const groups = [
+    {
+      key: "requirements",
+      rows: checks.filter((check) => check.kind === "requirement"),
+    },
+    {
+      key: "note",
+      rows: checks.filter((check) => check.kind === "refinement_note"),
+    },
+    {
+      key: "questions",
+      rows: checks.filter(
+        (check) => check.kind === "question" || check.kind === "answer",
+      ),
+    },
+  ] as const;
+  return (
+    <>
+      {groups.map(({ key, rows }) => {
+        if (rows.length === 0) return null;
+        const problems = rows.filter((row) => row.verdict !== "supported");
+        const passed = rows.length - problems.length;
+        return (
+          <section key={key} className="space-y-2">
+            <h3 className="text-sm font-semibold">{t(key)}</h3>
+            <div className="divide-y rounded-2xl bg-card shadow-card ring-1 ring-border/70">
+              {problems.length > 0 && (
+                <ul aria-label={t(key)} className="divide-y">
+                  {problems.map((row, index) => (
+                    <ItemRow
+                      key={index}
+                      item={row}
+                      language={review.language}
+                    />
+                  ))}
+                </ul>
+              )}
+              {passed > 0 && (
+                <p className="flex items-center gap-2 px-4 py-3 text-sm">
+                  <CheckCircle2
+                    className="size-4 shrink-0 text-(--rolecue-cue-green)"
+                    aria-hidden
+                  />
+                  {t("passed", { count: passed })}
+                </p>
+              )}
+            </div>
+          </section>
+        );
+      })}
+      {missing.length > 0 && (
+        <section className="space-y-2">
+          <h3 className="text-sm font-semibold">{t("missing")}</h3>
+          <ul
+            aria-label={t("missing")}
+            lang={review.language}
+            className="list-disc space-y-1 rounded-2xl bg-card py-3 pr-4 pl-9 text-sm shadow-card ring-1 ring-border/70"
+          >
+            {missing.map((text) => (
+              <li key={text} className="[overflow-wrap:anywhere]">
+                {text}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
+
+// Quotes and labels are the Recruiter's own words, shown as plain text.
+function ItemRow({ item, language }: { item: ItemCheck; language: string }) {
+  const t = useTranslations("admin.moderation.review.aiReview.items");
+  return (
+    <li className="space-y-1.5 px-4 py-3.5 text-sm leading-relaxed [overflow-wrap:anywhere]">
+      <div className="flex flex-wrap items-center gap-2">
+        {item.number !== undefined && (
+          <span className="font-semibold tabular-nums">
+            {t(item.kind === "answer" ? "answerOf" : "question", {
+              number: item.number,
+            })}
+          </span>
+        )}
+        {item.rule_id && <RuleId id={item.rule_id} />}
+        <span className="ml-auto">
+          <ResultBadge {...verdictLook[item.verdict]}>
+            {t(`verdicts.${item.verdict}`)}
+          </ResultBadge>
+        </span>
+      </div>
+      {item.label && <p className="font-medium">{item.label}</p>}
+      {item.reason && (
+        <p lang={language} className="text-muted-foreground">
+          {item.reason}
+        </p>
+      )}
+      {item.quote && <blockquote>“{item.quote}”</blockquote>}
+      {item.jd_quote && (
+        <p className="text-muted-foreground">
+          {t("jdSays")} “{item.jd_quote}”
+        </p>
+      )}
+    </li>
   );
 }
 

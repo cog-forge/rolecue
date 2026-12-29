@@ -175,12 +175,6 @@
         "failed": "The AI review isn't available right now.",
         "notChecked": "The rules were not checked by AI. You can still review the posting yourself and decide, or run the AI review again later.",
         "previousKept": "The result below is from the earlier run. You can still decide.",
-        "madeAt": "Checked on <time>{date}</time> · Policy version {version}",
-        "recommendations": {
-          "approve_recommended": "Looks ready to approve",
-          "needs_review": "Needs closer review",
-          "reject_recommended": "Changes recommended"
-        },
         "selfCheck": {
           "title": "Check these yourself",
           "jdTruncated": "The JD is longer than the part AI read. Read the rest of it before you decide.",
@@ -217,6 +211,24 @@
             "mismatch": "Different",
             "not_in_jd": "Not in the JD",
             "different_currency": "Different currency",
+            "unchecked": "Not checked"
+          }
+        },
+        "items": {
+          "requirements": "Requirements",
+          "note": "Refinement note",
+          "questions": "Questions",
+          "missing": "Missing from the posting",
+          "passed": "{count, plural, one {# item matches the JD and the policy} other {# items match the JD and the policy}}",
+          "question": "Question {number}",
+          "answerOf": "Reference answer of question {number}",
+          "jdSays": "The JD says",
+          "verdicts": {
+            "supported": "Matches",
+            "not_in_jd": "Not in the JD",
+            "contradicts_jd": "Contradicts the JD",
+            "breaks_policy": "Breaks the policy",
+            "unclear": "Unclear",
             "unchecked": "Not checked"
           }
         }

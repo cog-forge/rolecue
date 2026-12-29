@@ -92,6 +92,29 @@ export const fieldComparisonSchema = z.object({
 });
 export type FieldComparison = z.infer<typeof fieldComparisonSchema>;
 
+// The verdict on one thing the Recruiter created: a requirement, the note, a question or its reference answer.
+export const itemCheckSchema = z.object({
+  kind: z.enum(["requirement", "refinement_note", "question", "answer"]),
+  label: z.string().optional(),
+  number: z.number().int().optional(),
+  question_id: z.uuid().optional(),
+  verdict: z
+    .enum([
+      "supported",
+      "not_in_jd",
+      "contradicts_jd",
+      "breaks_policy",
+      "unclear",
+      "unchecked",
+    ])
+    .catch("unchecked"),
+  rule_id: z.string().optional(),
+  quote: z.string().optional(),
+  jd_quote: z.string().optional(),
+  reason: z.string().optional(),
+});
+export type ItemCheck = z.infer<typeof itemCheckSchema>;
+
 // The backend computes the recommendation from the rule results. It only advises: the Admin decides.
 export const aiReviewSummarySchema = z.object({
   recommendation: z
@@ -104,6 +127,9 @@ export const aiReviewSummarySchema = z.object({
   policy_checks: z.array(policyCheckSchema),
   field_comparison: z.array(fieldComparisonSchema),
   jd_truncated: z.boolean(),
+  // Absent on a review stored before the item-by-item pass existed.
+  item_checks: z.array(itemCheckSchema).optional(),
+  missing_requirements: z.array(z.string()).optional(),
   created_at: z.iso.datetime({ offset: true }),
 });
 export type AIReviewSummary = z.infer<typeof aiReviewSummarySchema>;

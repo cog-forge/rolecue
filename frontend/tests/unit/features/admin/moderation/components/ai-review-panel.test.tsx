@@ -115,7 +115,9 @@ describe("AIReviewPanel without a review", () => {
       screen.getByRole("button", { name: "Checking the posting…" }),
     ).toBeDisabled();
 
-    const review = aiReview({ summary: "Fresh result." });
+    const review = aiReview({
+      checks: { "JP-09": { status: "warning", suggestion: "Fresh result." } },
+    });
     finish(envelope(review));
     expect(await screen.findByText("Fresh result.")).toBeInTheDocument();
     expect(client.getQueryData<Posting>(key)?.ai_review).toEqual(review);
@@ -155,7 +157,14 @@ describe("AIReviewPanel after a failure", () => {
 
   it("keeps the earlier result in view and says so, in Vietnamese", async () => {
     mocks.post.mockRejectedValue(failure(500, "INTERNAL_ERROR"));
-    mount(aiReview({ summary: "Earlier result." }), "vi");
+    mount(
+      aiReview({
+        checks: {
+          "JP-09": { status: "warning", suggestion: "Earlier result." },
+        },
+      }),
+      "vi",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Chạy lại" }));
     expect(
       await screen.findByText("Hiện chưa chạy được đánh giá AI."),
@@ -168,21 +177,56 @@ describe("AIReviewPanel after a failure", () => {
 });
 
 describe("AIReviewPanel with a stored review", () => {
-  it("shows it without a new run, with its time and the policy version", () => {
+  it("shows the findings without a new run and without a summary box", () => {
     mount(aiReview({ recommendation: "reject_recommended" }));
     expect(mocks.post).not.toHaveBeenCalled();
-    expect(screen.getByText("Changes recommended")).toBeInTheDocument();
+    expect(screen.queryByText("Changes recommended")).not.toBeInTheDocument();
     expect(
-      screen.getByText("The posting needs a second look."),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Checked on .*Policy version 1\.0/),
-    ).toBeInTheDocument();
-    expect(document.querySelector("time")).toHaveAttribute(
-      "datetime",
-      "2026-12-25T08:00:00Z",
-    );
+      screen.queryByText("The posting needs a second look."),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Checked on/)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Run again" })).toBeEnabled();
+  });
+
+  it("lists each item that needs a look and counts the ones that match", () => {
+    mount({
+      ...aiReview(),
+      item_checks: [
+        { kind: "requirement", label: "Go", verdict: "supported" },
+        {
+          kind: "requirement",
+          label: "Photoshop",
+          verdict: "not_in_jd",
+          reason: "The JD is about Go.",
+        },
+        { kind: "refinement_note", verdict: "unclear", quote: "asdf" },
+        {
+          kind: "answer",
+          number: 2,
+          label: "How do you cancel a query?",
+          verdict: "contradicts_jd",
+          quote: "no context",
+          jd_quote: "use context",
+        },
+      ],
+      missing_requirements: ["PostgreSQL"],
+    });
+    const requirements = screen.getByRole("list", { name: "Requirements" });
+    expect(requirements).toHaveTextContent("Photoshop");
+    expect(requirements).toHaveTextContent("Not in the JD");
+    expect(requirements).not.toHaveTextContent("Matches");
+    expect(
+      screen.getByText("1 item matches the JD and the policy"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("list", { name: "Refinement note" }),
+    ).toHaveTextContent("Unclear");
+    const questions = screen.getByRole("list", { name: "Questions" });
+    expect(questions).toHaveTextContent("Reference answer of question 2");
+    expect(questions).toHaveTextContent("The JD says “use context”");
+    expect(
+      screen.getByRole("list", { name: "Missing from the posting" }),
+    ).toHaveTextContent("PostgreSQL");
   });
 
   it("lists the problems first, each with its rule, severity, result, quote and suggestion", () => {
@@ -262,7 +306,6 @@ describe("AIReviewPanel with a stored review", () => {
 
   it("says plainly that nothing needs a look when every rule passes", () => {
     mount(aiReview({ recommendation: "approve_recommended" }));
-    expect(screen.getByText("Looks ready to approve")).toBeInTheDocument();
     expect(
       screen.getByText("AI found nothing to look at."),
     ).toBeInTheDocument();
@@ -325,13 +368,11 @@ describe("AIReviewPanel with a stored review", () => {
     mount(
       aiReview({
         language: "vi",
-        summary: "Tin cần xem lại.",
         checks: {
           "JP-08": { status: "violation", suggestion: "Ghi rõ khoảng lương." },
         },
       }),
     );
-    expect(screen.getByText("Tin cần xem lại.")).toHaveAttribute("lang", "vi");
     expect(screen.getByText("Ghi rõ khoảng lương.")).toHaveAttribute(
       "lang",
       "vi",

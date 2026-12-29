@@ -175,12 +175,6 @@
         "failed": "Hiện chưa chạy được đánh giá AI.",
         "notChecked": "AI chưa kiểm tra các quy tắc. Bạn vẫn có thể tự xem tin rồi quyết định, hoặc chạy lại đánh giá AI sau.",
         "previousKept": "Kết quả bên dưới là của lần chạy trước. Bạn vẫn có thể quyết định.",
-        "madeAt": "Kiểm tra lúc <time>{date}</time> · Chính sách phiên bản {version}",
-        "recommendations": {
-          "approve_recommended": "Đủ điều kiện duyệt",
-          "needs_review": "Cần xem kỹ thêm",
-          "reject_recommended": "Nên yêu cầu chỉnh sửa"
-        },
         "selfCheck": {
           "title": "Phần bạn cần tự kiểm tra",
           "jdTruncated": "JD dài hơn phần AI đã đọc. Hãy đọc phần còn lại trước khi quyết định.",
@@ -218,6 +212,24 @@
             "not_in_jd": "JD không ghi",
             "different_currency": "Khác loại tiền",
             "unchecked": "Chưa so sánh"
+          }
+        },
+        "items": {
+          "requirements": "Yêu cầu",
+          "note": "Ghi chú tạo câu hỏi",
+          "questions": "Câu hỏi",
+          "missing": "Tin còn thiếu",
+          "passed": "{count} mục khớp JD và chính sách",
+          "question": "Câu {number}",
+          "answerOf": "Đáp án mẫu của câu {number}",
+          "jdSays": "JD ghi",
+          "verdicts": {
+            "supported": "Khớp",
+            "not_in_jd": "Không có trong JD",
+            "contradicts_jd": "Mâu thuẫn JD",
+            "breaks_policy": "Vi phạm chính sách",
+            "unclear": "Không rõ nghĩa",
+            "unchecked": "Chưa kiểm tra"
           }
         }
       }
