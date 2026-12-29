@@ -24,6 +24,7 @@ type MarketplaceService interface {
 	MyListings(ctx context.Context, seller uuid.UUID, status *domain.Status, limit, offset int32) ([]domain.Listing, int64, error)
 	MyListing(ctx context.Context, seller, id uuid.UUID) (domain.Listing, error)
 	Edit(ctx context.Context, seller, id uuid.UUID, expected time.Time, p domain.Payload) (domain.Listing, error)
+	Delete(ctx context.Context, seller, id uuid.UUID) error
 	Submit(ctx context.Context, seller, id uuid.UUID, expected time.Time, imageSharingConsent bool) (domain.Listing, error)
 	Delist(ctx context.Context, seller, id uuid.UUID, expected time.Time) (domain.Listing, error)
 	AdminList(ctx context.Context, role string, status *domain.Status, limit, offset int32) ([]domain.Listing, int64, error)
@@ -62,6 +63,7 @@ type SellerListingView struct {
 	ReviewedAt         *time.Time `json:"reviewed_at"`
 	PreviewURL         string     `json:"preview_url"`
 	CanEdit            bool       `json:"can_edit"`
+	CanDelete          bool       `json:"can_delete"`
 	CanSubmit          bool       `json:"can_submit"`
 	CanDelist          bool       `json:"can_delist"`
 	CreatedAt          time.Time  `json:"created_at"`
@@ -77,7 +79,7 @@ func sellerListingView(l domain.Listing) SellerListingView {
 	v := SellerListingView{
 		ID: l.ID, AssetID: l.AssetID, Status: string(l.Status), Title: l.Title, Description: l.Description,
 		DefaultPersonality: l.DefaultPersonality, PriceCoins: l.PriceCoins, RightsNote: l.RightsNote,
-		PreviewURL: "/marketplace/my-listings/" + l.ID.String() + "/preview", CanEdit: l.Status.CanEdit(), CanSubmit: l.Status.CanSubmit(),
+		PreviewURL: "/marketplace/my-listings/" + l.ID.String() + "/preview", CanEdit: l.Status.CanEdit(), CanDelete: l.Status.CanDelete(), CanSubmit: l.Status.CanSubmit(),
 		CanDelist: l.Status.CanDelist(), CreatedAt: l.CreatedAt, UpdatedAt: l.UpdatedAt,
 	}
 	if reasonVisible(l.Status) {
@@ -502,6 +504,37 @@ func (h *MarketplaceHandler) Submit(c *gin.Context) {
 // @Router /marketplace/my-listings/{id}/delist [post]
 func (h *MarketplaceHandler) Delist(c *gin.Context) {
 	h.sellerAction(c, h.service.Delist)
+}
+
+// Delete godoc
+// @Summary Delete a draft or rejected listing
+// @Description Candidate and Recruiter, owner only. Trusted Origin required. Removes a draft or rejected listing so its avatar is no longer referenced.
+// @Tags marketplace-seller
+// @Produce json
+// @Security SessionCookie
+// @Param Origin header string true "Trusted frontend origin"
+// @Param id path string true "Listing ID" format(uuid)
+// @Success 204
+// @Failure 400 {object} response.Envelope
+// @Failure 401 {object} response.Envelope
+// @Failure 403 {object} response.Envelope
+// @Failure 404 {object} response.Envelope
+// @Failure 409 {object} response.Envelope
+// @Router /marketplace/my-listings/{id} [delete]
+func (h *MarketplaceHandler) Delete(c *gin.Context) {
+	user, _, ok := marketplaceUser(c)
+	if !ok {
+		return
+	}
+	id, ok := marketplaceID(c)
+	if !ok {
+		return
+	}
+	if err := h.service.Delete(c.Request.Context(), user, id); err != nil {
+		response.Error(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
 }
 
 func (h *MarketplaceHandler) sellerAction(c *gin.Context, act func(context.Context, uuid.UUID, uuid.UUID, time.Time) (domain.Listing, error)) {
