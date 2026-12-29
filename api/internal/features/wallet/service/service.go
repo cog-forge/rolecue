@@ -213,8 +213,7 @@ func (s *Service) HandlePayOSWebhook(ctx context.Context, body []byte) error {
 		return apperror.New(apperror.CodePayOSError, "payos order code mismatch")
 	}
 
-	var updated domain.Transaction
-	settled := false
+	var before, updated domain.Transaction
 	err = s.repo.ExecTx(ctx, func(q *repository.Queries) error {
 		txRecord, err := s.repo.GetTransactionByPayOSOrderCodeForUpdate(ctx, q, orderCode)
 		if err != nil {
@@ -225,10 +224,7 @@ func (s *Service) HandlePayOSWebhook(ctx context.Context, body []byte) error {
 			return err
 		}
 
-		// A top-up failed or cancelled here that PayOS reports paid is still credited: the money arrived.
-		late := payment.Status == payos.PaymentLinkStatusPaid &&
-			(txRecord.Status == domain.StatusFailed || txRecord.Status == domain.StatusCancelled)
-		if txRecord.Status != domain.StatusPending && !late {
+		if !canSettle(txRecord, payment) {
 			// Already processed — idempotent, do nothing.
 			logger.FromContext(ctx).Info("payos webhook replay ignored", logger.Op(opPayOSWebhook),
 				zap.String("reason", "already_processed"), zap.Int64("order_code", orderCode),
@@ -240,23 +236,35 @@ func (s *Service) HandlePayOSWebhook(ctx context.Context, body []byte) error {
 		if err != nil {
 			return err
 		}
-		updated, settled = res, true
+		before, updated = txRecord, res
 		return nil
 	})
 	if err != nil {
 		return err
 	}
-	if settled {
-		logDepositSettled(ctx, opPayOSWebhook, updated, payment)
+	if updated.Status != before.Status {
+		logDepositSettled(ctx, opPayOSWebhook, before.Status, updated, payment)
 		s.notifyDeposit(ctx, updated, payment)
 	}
 	return nil
 }
 
-// logDepositSettled records a top-up that left pending. Identifiers, amounts and statuses only.
-func logDepositSettled(ctx context.Context, op string, tx domain.Transaction, payment *payos.PaymentLink) {
+// canSettle reports whether the fetched payment may still move the order, read under its row lock. A top-up
+// failed or cancelled here that PayOS reports paid is still credited: the money arrived. Success is final.
+func canSettle(order domain.Transaction, payment *payos.PaymentLink) bool {
+	switch order.Status {
+	case domain.StatusPending:
+		return true
+	case domain.StatusFailed, domain.StatusCancelled:
+		return payment.Status == payos.PaymentLinkStatusPaid
+	}
+	return false
+}
+
+// logDepositSettled records a top-up whose status changed. Identifiers, amounts and statuses only.
+func logDepositSettled(ctx context.Context, op string, from domain.TransactionStatus, tx domain.Transaction, payment *payos.PaymentLink) {
 	fields := []zap.Field{logger.Op(op), logger.String("transaction_id", tx.ID.String()),
-		zap.Int64("order_code", payment.OrderCode), zap.String("from_status", string(domain.StatusPending)),
+		zap.Int64("order_code", payment.OrderCode), zap.String("from_status", string(from)),
 		zap.String("to_status", string(tx.Status)), zap.Int("amount", payment.AmountPaid), zap.String("currency", "VND"),
 		zap.Int32("coin_amount", tx.Amount)}
 	if tx.To != nil {
@@ -287,16 +295,21 @@ func (s *Service) SyncDepositStatus(ctx context.Context, userID uuid.UUID, order
 		return domain.Transaction{}, apperror.New(apperror.CodeForbidden, "transaction does not belong to user")
 	}
 
-	if txRecord.Status != domain.StatusPending {
-		// Already in terminal state
+	if txRecord.Status == domain.StatusSuccess {
 		return txRecord, nil
 	}
 
 	payment, err := s.fetchPaymentLink(ctx, orderCode)
 	if err != nil {
+		if txRecord.Status != domain.StatusPending {
+			// Only a late payment could change a closed order, so an unreadable link leaves its stored state.
+			logger.FromContext(ctx).Warn("closed deposit not checked for a late payment", logger.Op(opDepositSync),
+				zap.Int64("order_code", orderCode), logger.Cause(err))
+			return txRecord, nil
+		}
 		return domain.Transaction{}, err
 	}
-	return s.settlePending(ctx, opDepositSync, orderCode, payment)
+	return s.settleOrder(ctx, opDepositSync, orderCode, payment)
 }
 
 // fetchPaymentLink reads the authoritative state of one order from PayOS.
@@ -311,19 +324,18 @@ func (s *Service) fetchPaymentLink(ctx context.Context, orderCode int64) (*payos
 	return payment, nil
 }
 
-// settlePending applies a fetched payment link to the order under its row lock. An order that already left
-// pending is returned unchanged; only the call that moves it logs and emails.
-func (s *Service) settlePending(ctx context.Context, op string, orderCode int64, payment *payos.PaymentLink) (domain.Transaction, error) {
-	var updatedTx domain.Transaction
-	settled := false
+// settleOrder applies a fetched payment link to the order under its row lock. An order the payment can no
+// longer move is returned unchanged; only the call that moves it logs and emails.
+func (s *Service) settleOrder(ctx context.Context, op string, orderCode int64, payment *payos.PaymentLink) (domain.Transaction, error) {
+	var before, updatedTx domain.Transaction
 	err := s.repo.ExecTx(ctx, func(q *repository.Queries) error {
 		lockedTx, err := s.repo.GetTransactionByPayOSOrderCodeForUpdate(ctx, q, orderCode)
 		if err != nil {
 			return err
 		}
 
-		if lockedTx.Status != domain.StatusPending {
-			updatedTx = lockedTx
+		before, updatedTx = lockedTx, lockedTx
+		if !canSettle(lockedTx, payment) {
 			return nil
 		}
 
@@ -332,14 +344,13 @@ func (s *Service) settlePending(ctx context.Context, op string, orderCode int64,
 			return err
 		}
 		updatedTx = res
-		settled = res.Status != domain.StatusPending
 		return nil
 	})
 	if err != nil {
 		return domain.Transaction{}, err
 	}
-	if settled {
-		logDepositSettled(ctx, op, updatedTx, payment)
+	if updatedTx.Status != before.Status {
+		logDepositSettled(ctx, op, before.Status, updatedTx, payment)
 		s.notifyDeposit(ctx, updatedTx, payment)
 	}
 
@@ -378,6 +389,9 @@ func (s *Service) processPaymentStatus(
 					return domain.Transaction{}, err
 				}
 				if !exists {
+					if txRecord.Status == domain.StatusFailed {
+						return txRecord, nil // a redelivery: already closed for reconciliation
+					}
 					logger.FromContext(ctx).Error("payos paid order recipient account was erased; marked failed for reconciliation",
 						logger.Op(op),
 						zap.Int64("order_code", payment.OrderCode),
