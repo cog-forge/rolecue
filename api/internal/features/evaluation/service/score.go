@@ -301,14 +301,15 @@ func planGrading(turns []domain.TurnRecord, questions []domain.GradingQuestion, 
 		})
 	}
 	for _, q := range questions {
+		// One test for both paths: a question that could not be graded when answered is not a zero when skipped.
+		gradable := q.RubricID != nil && len(q.Criteria) > 0 && strings.TrimSpace(q.ExpectedAnswer) != ""
 		if skipped[q.Position] {
-			if q.RubricID != nil && len(q.Criteria) > 0 {
+			if gradable {
 				plan.zeros = append(plan.zeros, skippedGrade(q))
 			}
 			continue
 		}
 		answered := answers[q.Position]
-		gradable := q.RubricID != nil && len(q.Criteria) > 0 && strings.TrimSpace(q.ExpectedAnswer) != ""
 		if len(answered) == 0 {
 			// A recording that could not be transcribed is our failure, never a zero.
 			switch {
