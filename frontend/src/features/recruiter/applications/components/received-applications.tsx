@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/layout/page-header";
@@ -82,6 +82,14 @@ export function ReceivedApplications({
     !selectedPosting;
   const isFiltered =
     filters.status !== "all" || filters.search !== "" || filters.page > 1;
+
+  // Choosing an application far down the list brings its panel, which starts at the top, into view.
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (panel && panel.getBoundingClientRect().top < 0)
+      panel.scrollIntoView({ block: "start" });
+  }, [selectedId]);
 
   // ATS keyboard navigation (J/K or ArrowDown/ArrowUp) to triage candidates rapidly.
   useEffect(() => {
@@ -204,8 +212,11 @@ export function ReceivedApplications({
           onSelect={select}
         />
         {panelOpen && selectedId && selectedPosting && (
-          // The panel scrolls on its own so the CV and decision stay reachable beside a long list.
-          <div className="lg:sticky lg:top-header-4 lg:max-h-[calc(100dvh-var(--workspace-header-height,0px)-2rem)] lg:overflow-y-auto lg:overscroll-contain">
+          // The page is the only scroller: a scrolling box here cut off the cards edges.
+          <div
+            ref={panelRef}
+            className="scroll-mt-[calc(var(--workspace-header-height,0px)+1rem)]"
+          >
             <ReviewPanel
               key={selectedId}
               postingId={selectedPosting}
