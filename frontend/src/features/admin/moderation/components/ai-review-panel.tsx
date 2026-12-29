@@ -459,34 +459,37 @@ function ItemSections({ review }: { review: AIReviewSummary }) {
 function ItemRow({ item, language }: { item: ItemCheck; language: string }) {
   const t = useTranslations("admin.moderation.review.aiReview.items");
   return (
-    <li className="space-y-1.5 px-4 py-3.5 text-sm leading-relaxed [overflow-wrap:anywhere]">
-      <div className="flex flex-wrap items-center gap-2">
-        {item.number !== undefined && (
-          <span className="font-semibold tabular-nums">
-            {t(item.kind === "answer" ? "answerOf" : "question", {
-              number: item.number,
-            })}
-          </span>
+    // The verdict sits beside the first line: on a row of its own it left an empty band above the text.
+    <li className="flex items-start gap-3 px-4 py-3.5 text-sm leading-relaxed [overflow-wrap:anywhere]">
+      <div className="min-w-0 flex-1 space-y-1.5">
+        {(item.number !== undefined || item.rule_id) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {item.number !== undefined && (
+              <span className="font-semibold tabular-nums">
+                {t(item.kind === "answer" ? "answerOf" : "question", {
+                  number: item.number,
+                })}
+              </span>
+            )}
+            {item.rule_id && <RuleId id={item.rule_id} />}
+          </div>
         )}
-        {item.rule_id && <RuleId id={item.rule_id} />}
-        <span className="ml-auto">
-          <ResultBadge {...verdictLook[item.verdict]}>
-            {t(`verdicts.${item.verdict}`)}
-          </ResultBadge>
-        </span>
+        {item.label && <p className="font-medium">{item.label}</p>}
+        {item.reason && (
+          <p lang={language} className="text-muted-foreground">
+            {item.reason}
+          </p>
+        )}
+        {item.quote && <blockquote>“{item.quote}”</blockquote>}
+        {item.jd_quote && (
+          <p className="text-muted-foreground">
+            {t("jdSays")} “{item.jd_quote}”
+          </p>
+        )}
       </div>
-      {item.label && <p className="font-medium">{item.label}</p>}
-      {item.reason && (
-        <p lang={language} className="text-muted-foreground">
-          {item.reason}
-        </p>
-      )}
-      {item.quote && <blockquote>“{item.quote}”</blockquote>}
-      {item.jd_quote && (
-        <p className="text-muted-foreground">
-          {t("jdSays")} “{item.jd_quote}”
-        </p>
-      )}
+      <ResultBadge {...verdictLook[item.verdict]}>
+        {t(`verdicts.${item.verdict}`)}
+      </ResultBadge>
     </li>
   );
 }
