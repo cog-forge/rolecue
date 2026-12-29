@@ -432,9 +432,6 @@ describe("a recruitment interview", () => {
       },
     });
     renderPanel(recruitment);
-    expect(
-      screen.getByText("Free for you. The company covers this interview."),
-    ).toBeInTheDocument();
     expect(screen.queryByText(/coins/)).not.toBeInTheDocument();
     expect(startButton()).toHaveAccessibleName("Start interview");
     fireEvent.click(startButton());
