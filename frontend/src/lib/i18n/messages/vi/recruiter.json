@@ -1354,11 +1354,6 @@
       "hard": "Khó",
       "badge": "Độ khó: {level}"
     },
-    "difficultyGaps": {
-      "title": "Thiếu mức độ khó",
-      "body": "Buổi phỏng vấn tăng hoặc giảm độ khó theo câu trả lời của ứng viên, nhưng chỉ chuyển được sang mức mà bộ câu hỏi có cho cùng mảng đánh giá. Thêm một câu ở mức còn thiếu là hết cảnh báo. Điều này không chặn việc gửi duyệt.",
-      "item": "{metric}: chưa có câu mức {levels}"
-    },
     "allSavedInBank": "Đã lưu cả {count} câu hỏi vào Ngân hàng câu hỏi"
   },
   "reusableBank": {
