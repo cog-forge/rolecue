@@ -15,7 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { getWorkspaceNavigationItems } from "@/config/navigation";
+import { getWorkspaceSearchItems } from "@/config/navigation";
 import type { ProductRole } from "@/config/permissions";
 import { cn } from "@/lib/utils";
 import { useNavigationLabels } from "./navigation-labels";
@@ -33,11 +33,18 @@ function SearchPages({
   const [selection, setSelection] = useState(0);
   const router = useRouter();
   const id = useId();
-  const items = getWorkspaceNavigationItems(role)
+  const normalizedQuery = query.trim().toLowerCase();
+  const items = getWorkspaceSearchItems(role)
     .map((item) => ({ ...item, label: labels.item(item.label) }))
-    .filter((item) =>
-      item.label.toLowerCase().includes(query.trim().toLowerCase()),
-    );
+    .filter((item) => {
+      if (!normalizedQuery) return true;
+      if (item.label.toLowerCase().includes(normalizedQuery)) return true;
+      return (
+        item.keywords?.some((kw) =>
+          kw.toLowerCase().includes(normalizedQuery),
+        ) ?? false
+      );
+    });
   return (
     <>
       <div className="relative">

@@ -199,7 +199,7 @@ describe("workspace search", () => {
     const input = screen.getByRole("combobox", {
       name: "Tìm trang trong không gian làm việc",
     });
-    expect(screen.getAllByRole("option")).toHaveLength(10);
+    expect(screen.getAllByRole("option")).toHaveLength(12);
     fireEvent.change(input, { target: { value: "chợ avatar" } });
     expect(
       screen.getByRole("option", { name: "Chợ avatar" }),
