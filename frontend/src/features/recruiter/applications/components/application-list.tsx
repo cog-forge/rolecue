@@ -711,7 +711,7 @@ export function ApplicationResults({
           last: lastRow,
           total,
         })}
-        className="divide-y rounded-2xl bg-card shadow-card ring-1 ring-border/70"
+        className="overflow-hidden divide-y rounded-2xl bg-card shadow-card ring-1 ring-border/70"
       >
         {page.items.map((application) => (
           <ApplicationRow
@@ -837,7 +837,7 @@ function ApplicationRow({
         aria-current={selected ? "true" : undefined}
         onClick={onActivate}
         className={cn(
-          "flex items-start gap-3.5 px-4 py-4 outline-none transition-colors first:rounded-t-xl last:rounded-b-xl hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
+          "flex items-start gap-3.5 px-4 py-4 outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
           selected && "bg-accent hover:bg-accent",
         )}
       >
