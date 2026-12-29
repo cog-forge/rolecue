@@ -316,7 +316,12 @@ export function ApplicationToolbar({
           : undefined
       }
     >
-      {!postingId && <PostingFilter filters={filters} href={href} />}
+      {!postingId && (
+        // The search stays on the left; the posting filter takes the far side.
+        <div className="w-full sm:ml-auto sm:w-auto">
+          <PostingFilter filters={filters} href={href} />
+        </div>
+      )}
     </FilterBar>
   );
 }
