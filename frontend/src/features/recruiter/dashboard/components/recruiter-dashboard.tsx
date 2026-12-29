@@ -81,6 +81,18 @@ export function RecruiterDashboard() {
           {/* The activity chart, or why it is missing, beside where applications stand. */}
           {data ? (
             <>
+              {/* Older figures may stay on screen, but never without saying the reload failed. */}
+              {overview.isError && (
+                <div className="md:col-span-6 xl:col-span-12">
+                  <ErrorState
+                    variant="inline"
+                    description={t("loadFailed")}
+                    onRetry={() => void overview.refetch()}
+                    isRetrying={overview.isFetching}
+                    retryLabel={tCommon("actions.tryAgain")}
+                  />
+                </div>
+              )}
               <ActivityCard
                 overview={data}
                 className="md:col-span-6 xl:col-span-8"
