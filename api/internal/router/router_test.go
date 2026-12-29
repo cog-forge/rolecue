@@ -106,7 +106,7 @@ func (s *routerWallet) GetWallet(context.Context, uuid.UUID) (walletdomain.Walle
 	return walletdomain.Wallet{}, nil
 }
 
-func (s *routerWallet) ListTransactions(context.Context, uuid.UUID, int32, int32) ([]walletdomain.Transaction, int64, error) {
+func (s *routerWallet) ListTransactions(context.Context, uuid.UUID, walletdomain.TransactionFilter, int32, int32) ([]walletdomain.Transaction, int64, error) {
 	s.calls++
 	return []walletdomain.Transaction{}, 0, nil
 }
