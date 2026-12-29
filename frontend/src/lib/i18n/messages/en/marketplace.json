@@ -50,6 +50,7 @@
   "noDescription": "The creator has not added a description.",
   "buy": "Buy for {price}",
   "coinsOnly": "Pay with coins. Coin purchases are final and cannot be refunded or exchanged for cash.",
+  "sellerDraftHint": "Save your draft anytime, then submit for administrator review. Earnings are credited in coins when buyers purchase your avatar.",
   "inventory": "Open my collection",
   "capacity": "Available slots",
   "balance": "Your coin balance",
@@ -161,7 +162,8 @@
   "suspended": "Listing suspended",
   "required": "Choose an eligible avatar.",
   "titleLength": "Enter a title between 1 and 100 characters.",
-  "textLength": "Use between 1 and 2,000 characters (description may be empty).",
+  "textLength": "Enter between 1 and 2,000 characters.",
+  "descriptionLength": "Use at most 2,000 characters.",
   "priceInvalid": "Enter a whole number of coins between {min, number} and {max, number}.",
   "statusLabels": {
     "draft": "Draft",
