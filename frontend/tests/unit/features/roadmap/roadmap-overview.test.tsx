@@ -108,7 +108,7 @@ describe("Roadmap overview", () => {
     expect(toggle).toHaveFocus();
   });
 
-  it("opens after a deliberate hover and closes on leave", async () => {
+  it("does not open or close on mouse hover, only when clicked", async () => {
     mount();
     const toggle = await screen.findByRole("button", {
       name: "Preview topics for Backend Engineer",
@@ -117,15 +117,14 @@ describe("Roadmap overview", () => {
     if (!article) throw new Error("Missing roadmap row");
     vi.useFakeTimers();
     pointer(article, "pointerover");
+    act(() => vi.advanceTimersByTime(300));
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    act(() => vi.advanceTimersByTime(120));
+    fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     pointer(article, "pointerout");
-    act(() => vi.advanceTimersByTime(180));
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    pointer(article, "pointerover");
-    pointer(article, "pointerout");
     act(() => vi.advanceTimersByTime(300));
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 
