@@ -1177,20 +1177,13 @@
       "requirementsTitle": "Technical requirements",
       "addRequirement": "Add requirement",
       "maxRequirements": "Maximum of 200 requirements reached.",
-      "noteLabel": "What should we focus on?",
-      "noteHelp": "Pick the skills to practice most. To leave a skill out, delete it from the list above.",
-      "notePlaceholder": "Focus on: Java, Go…",
-      "noteCounter": "{count} / 2,000",
       "status": {
         "saving": "Saving…",
         "unsaved": "Unsaved changes",
         "saved": "All changes saved"
       },
       "save": "Save for later",
-      "confirm": "Build my roadmap",
-      "focusPrefix": "Focus on:",
-      "focusLabel": "Skills to focus on",
-      "focusMore": "{count} more"
+      "confirm": "Build my roadmap"
     },
     "requirement": {
       "legend": "Technical requirement {number}",
@@ -1215,7 +1208,6 @@
       "proficiencyLabel": "Proficiency for {name}",
       "sourceLabel": "From the JD — requirement {number}",
       "fromJd": "From the JD",
-      "noteTitle": "Your refinement note",
       "savedTitle": "Your role review is saved.",
       "savedStatus": "Your requirements and interview content are saved. Pick an interviewer to start practicing now, or come back to this Role Profile any time.",
       "continue": "Continue to interviewer",

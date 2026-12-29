@@ -108,14 +108,6 @@ export function RoleReviewSummary({
           })}
         </ul>
       </section>
-      {profile.refinementNote && (
-        <div className="space-y-2 rounded-3xl bg-card p-5 shadow-card ring-1 ring-border/70 sm:p-6">
-          <h2 className="text-xl leading-tight font-bold">{t("noteTitle")}</h2>
-          <p className="text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">
-            {profile.refinementNote}
-          </p>
-        </div>
-      )}
       {!embedded && (
         <div className="flex flex-wrap items-center justify-between gap-5 border-t pt-6">
           <div className="flex items-start gap-3">

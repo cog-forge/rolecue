@@ -61,10 +61,7 @@ describe("RoleReviewForm in Vietnamese", () => {
     expect(
       screen.getByRole("button", { name: "Xóa yêu cầu 1" }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Bạn muốn tập trung vào gì?")).toHaveValue(
-      "Focus on caching",
-    );
-    expect(screen.getByText("16 / 2.000")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Bạn muốn tập trung vào gì?")).toBeNull();
     expect(screen.getByText("Đã lưu mọi thay đổi")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Lưu lại" })).toBeInTheDocument();
     expect(
@@ -118,7 +115,6 @@ describe("RoleReviewForm in Vietnamese", () => {
     renderForm(profile(), "en");
     expect(screen.getByLabelText("Role title")).toBeInTheDocument();
     expect(screen.getByText("Language · Required")).toBeInTheDocument();
-    expect(screen.getByText("16 / 2,000")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Build my roadmap" }),
     ).toBeInTheDocument();
@@ -148,12 +144,12 @@ describe("the job description beside the requirements", () => {
   });
 });
 
-it("writes the skills to focus on into the note that is saved", async () => {
-  const { onConfirm } = renderForm(profile({ refinementNote: "" }), "en");
-  const skill = screen.getByRole("button", { name: "Go concurrency" });
-  expect(skill).toHaveAttribute("aria-pressed", "false");
-  fireEvent.click(skill);
-  expect(skill).toHaveAttribute("aria-pressed", "true");
+it("preserves an existing refinement note when submitting without showing the note field", async () => {
+  const { onConfirm } = renderForm(
+    profile({ refinementNote: "Focus on: Go concurrency" }),
+    "en",
+  );
+  expect(screen.queryByLabelText("What should we focus on?")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Build my roadmap" }));
   await waitFor(() =>
     expect(onConfirm).toHaveBeenCalledWith(

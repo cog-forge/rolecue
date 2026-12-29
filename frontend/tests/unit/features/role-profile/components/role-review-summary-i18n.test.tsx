@@ -49,8 +49,8 @@ describe("RoleReviewSummary in Vietnamese", () => {
     expect(screen.getByLabelText("Mức thành thạo cho Kafka")).toHaveTextContent(
       "Mục tiêu đã lưu",
     );
-    expect(screen.getByText("Skip front-end <topics>")).toBeInTheDocument();
-    expect(screen.getByText("Ghi chú tinh chỉnh của bạn")).toBeInTheDocument();
+    expect(screen.queryByText("Skip front-end <topics>")).toBeNull();
+    expect(screen.queryByText("Ghi chú tinh chỉnh của bạn")).toBeNull();
     expect(
       screen.getByRole("heading", {
         name: "Bản xem lại vị trí của bạn đã được lưu.",

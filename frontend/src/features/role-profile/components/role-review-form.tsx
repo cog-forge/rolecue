@@ -29,7 +29,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import type { RoleProfile } from "../schemas/role-profile-schema";
 import {
   createReviewSchema,
@@ -44,12 +43,11 @@ import {
   defaultFieldName,
   type ServerFieldIssue,
 } from "@/lib/forms/server-field-errors";
-import { FocusChoices } from "./focus-choices";
 import { RequirementRow } from "./requirement-row";
 import { RoleSourcePane } from "./role-source-pane";
 
 // Fields of the review the form shows: the API names them like the form, a requirement row by its index.
-const reviewFields = new Set(["title", "seniorityLevel", "refinementNote"]);
+const reviewFields = new Set(["title", "seniorityLevel"]);
 const rowFields = new Set(["name", "target", "category"]);
 
 function reviewFieldName(issue: ServerFieldIssue) {
@@ -93,7 +91,6 @@ export function RoleReviewForm({
     },
   });
   const rows = useFieldArray({ control: form.control, name: "requirements" });
-  const note = useWatch({ control: form.control, name: "refinementNote" });
   const requirements = useWatch({
     control: form.control,
     name: "requirements",
@@ -321,53 +318,6 @@ export function RoleReviewForm({
               </p>
             )}
           </section>
-          <div className="space-y-3 rounded-3xl bg-card shadow-card ring-1 ring-border/70 p-4 sm:p-5">
-            <label
-              htmlFor="refinement-note"
-              className="font-semibold tracking-tight"
-            >
-              {t("review.noteLabel")}
-            </label>
-            <p
-              id="refinement-help"
-              className="text-sm leading-relaxed text-muted-foreground"
-            >
-              {t("review.noteHelp")}
-            </p>
-            <FocusChoices
-              names={requirements.map((item) => item.name.trim())}
-              note={note}
-              onChange={(next) =>
-                form.setValue("refinementNote", next, {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                })
-              }
-            />
-            <Textarea
-              id="refinement-note"
-              {...form.register("refinementNote")}
-              rows={3}
-              className="min-h-20 rounded-xl bg-muted/30 px-3 py-2.5"
-              placeholder={t("review.notePlaceholder")}
-              aria-invalid={Boolean(form.formState.errors.refinementNote)}
-              aria-describedby="refinement-help refinement-error"
-            />
-            <div className="flex flex-wrap justify-between gap-3 text-xs text-muted-foreground">
-              <p
-                id="refinement-error"
-                role={
-                  form.formState.errors.refinementNote ? "alert" : undefined
-                }
-                className="text-destructive"
-              >
-                {form.formState.errors.refinementNote?.message}
-              </p>
-              <span className="tabular-nums">
-                {t("review.noteCounter", { count: String([...note].length) })}
-              </span>
-            </div>
-          </div>
         </fieldset>
         {submitError && (
           <p

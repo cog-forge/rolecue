@@ -1177,20 +1177,13 @@
       "requirementsTitle": "Yêu cầu kỹ thuật",
       "addRequirement": "Thêm yêu cầu",
       "maxRequirements": "Đã đạt tối đa 200 yêu cầu.",
-      "noteLabel": "Bạn muốn tập trung vào gì?",
-      "noteHelp": "Chọn các kỹ năng cần luyện nhiều nhất. Muốn bỏ một kỹ năng, hãy xóa nó khỏi danh sách ở trên.",
-      "notePlaceholder": "Tập trung vào: Java, Go…",
-      "noteCounter": "{count} / 2.000",
       "status": {
         "saving": "Đang lưu…",
         "unsaved": "Có thay đổi chưa lưu",
         "saved": "Đã lưu mọi thay đổi"
       },
       "save": "Lưu lại",
-      "confirm": "Tạo lộ trình",
-      "focusPrefix": "Tập trung vào:",
-      "focusLabel": "Kỹ năng cần tập trung",
-      "focusMore": "Thêm {count}"
+      "confirm": "Tạo lộ trình"
     },
     "requirement": {
       "legend": "Yêu cầu kỹ thuật {number}",
@@ -1215,7 +1208,6 @@
       "proficiencyLabel": "Mức thành thạo cho {name}",
       "sourceLabel": "Từ JD — yêu cầu {number}",
       "fromJd": "Từ JD",
-      "noteTitle": "Ghi chú tinh chỉnh của bạn",
       "savedTitle": "Bản xem lại vị trí của bạn đã được lưu.",
       "savedStatus": "Các yêu cầu và nội dung phỏng vấn của bạn đã được lưu. Hãy chọn người phỏng vấn để luyện tập ngay, hoặc quay lại hồ sơ vị trí này bất cứ lúc nào.",
       "continue": "Tiếp tục chọn người phỏng vấn",
