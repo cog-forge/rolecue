@@ -589,6 +589,33 @@ describe("ReportOverview", () => {
     ).toHaveAttribute("href", `/applications/${applicationId}`);
   });
 
+  it("shows a recruitment interview whose evaluation failed as submitted, without a retry", async () => {
+    mocks.get.mockResolvedValue(
+      envelope(
+        report({
+          type: "recruitment",
+          status: "failed",
+          overall_score: undefined,
+          summary: null,
+          scoring: null,
+          breakdown: null,
+          questions: null,
+          graded_questions: null,
+        }),
+      ),
+    );
+    renderReport();
+    expect(
+      await screen.findByText(
+        "The recruiter will review your interview and update the status on your application.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/evaluat/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Retry evaluation" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows a not-found state for a report the Candidate cannot read", async () => {
     mocks.get.mockRejectedValue(failure(404, "INTERVIEW_NOT_FOUND"));
     renderReport();

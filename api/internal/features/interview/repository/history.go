@@ -41,7 +41,7 @@ func (r *Repository) ListHistory(ctx context.Context, candidateID uuid.UUID, fil
 	}
 	items := make([]domain.HistoryItem, 0, len(rows))
 	for _, row := range rows {
-		evaluation := domain.EvaluationStatus(row.EvaluationStatus)
+		evaluation := domain.EvaluationStatus(row.EvaluationStatus).ForCandidate(domain.Type(row.Type))
 		completedAt := timePtr(row.CompletedAt)
 		// A Candidate never sees a recruitment score; practice scores stay visible.
 		score, outcome := dbnum.Float(row.Score), row.ScoreOutcome

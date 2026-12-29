@@ -43,6 +43,10 @@ func (s *Scoring) Report(ctx context.Context, userID uuid.UUID, role string, int
 		QuestionCount: record.QuestionCount,
 	}
 	if !full {
+		// A recruitment Candidate only learns that the interview was submitted, not that its evaluation failed.
+		if report.Status == domain.EvaluationFailed {
+			report.Status = domain.EvaluationCompleted
+		}
 		return report, nil
 	}
 	// The report carries every question and answer, so a Recruiter's read is audited like a transcript read

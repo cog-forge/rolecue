@@ -34,7 +34,7 @@ func TestRetryEvaluationsStartsEveryClaimedEvaluation(t *testing.T) {
 		}
 	}
 	for _, params := range repo.endParams {
-		if params.CandidateID != candidateID || params.IdleBefore != nil {
+		if params.CandidateID != candidateID || params.IdleBefore != nil || !params.RetryEvaluation {
 			t.Fatalf("end params = %+v", params)
 		}
 	}

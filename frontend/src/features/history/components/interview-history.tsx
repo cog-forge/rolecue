@@ -422,11 +422,13 @@ function HistoryRow({
 }
 
 // What came out of it: the score of a practice, else where it stands. A finished recruitment interview has no score to
-// show, and that it is finished is the normal case, so it stays quiet.
+// show, and that it is finished is the normal case, so it stays quiet. That its evaluation failed is not the
+// Candidate's to see: it reads as finished.
 function HistoryResult({ item }: { item: HistoryItem }) {
   const t = useTranslations("candidate.history");
   const fmt = useFormatters();
-  if (item.status !== "completed")
+  const submitted = item.type === "recruitment" && item.status === "failed";
+  if (item.status !== "completed" && !submitted)
     return <HistoryStatusBadge status={item.status} />;
   if (item.type === "practice" && item.score !== null)
     return (

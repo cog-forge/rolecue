@@ -678,7 +678,8 @@ func (s *Service) endTimedOut(ctx context.Context, candidateID, id uuid.UUID) (d
 // Complete ends the session for its Candidate: POST /interviews/{id}/complete and the live socket after
 // the last answer both call it. Ending before every core question is answered is leaving: the session
 // ends with reason left and is evaluated on what was answered (decision 2026-11-03: no pause, leaving
-// ends the interview). It is idempotent; see end.
+// ends the interview). It is idempotent; see end. Repeating it retries a failed evaluation of a practice
+// session only: a failed recruitment evaluation is left to RetryEvaluations.
 func (s *Service) Complete(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (domain.Session, error) {
 	if role != candidateRole {
 		return domain.Session{}, apperror.New(apperror.CodeForbidden, "only candidates can complete interviews")
@@ -767,7 +768,7 @@ func (s *Service) RetryEvaluations(ctx context.Context, _ time.Time) (int, error
 	started := 0
 	var failures []error
 	for _, ref := range refs {
-		result, err := s.end(ctx, domain.EndParams{CandidateID: ref.CandidateID, ID: ref.ID, Cause: domain.EndBySystem})
+		result, err := s.end(ctx, domain.EndParams{CandidateID: ref.CandidateID, ID: ref.ID, Cause: domain.EndBySystem, RetryEvaluation: true})
 		if err != nil {
 			if ctx.Err() != nil {
 				return started, ctx.Err()
@@ -926,8 +927,9 @@ func (s *Service) recoverEvaluation(ctx context.Context, interviewID uuid.UUID) 
 }
 
 // presentSession is the Candidate's view of a session. Recruitment sessions never show turns; the
-// current question is the only question they see.
+// current question is the only question they see, and a failed evaluation is not shown to them.
 func presentSession(session domain.Session) domain.Session {
+	session.EvaluationStatus = session.EvaluationStatus.ForCandidate(session.Type)
 	if session.Type != domain.TypePractice {
 		session.Turns = nil
 	}

@@ -352,6 +352,24 @@ describe("InterviewHistory", () => {
     expect(badge.querySelector("svg")).not.toBeNull();
   });
 
+  it("shows a recruitment interview whose evaluation failed as completed", async () => {
+    mocks.get.mockResolvedValue(
+      envelope([
+        practice(1, {
+          type: "recruitment",
+          job_posting_title: "Platform Engineer",
+          application_id: APPLICATION,
+          status: "failed",
+          evaluation_status: "failed",
+          score: null,
+        }),
+      ]),
+    );
+    renderHistory();
+    expect(await screen.findByText("Completed")).toBeInTheDocument();
+    expect(screen.queryByText("Evaluation failed")).not.toBeInTheDocument();
+  });
+
   it("offers a reset filters action when a filtered history is empty", async () => {
     mocks.search = new URLSearchParams("type=recruitment");
     mocks.get.mockResolvedValue(envelope([], 0));
