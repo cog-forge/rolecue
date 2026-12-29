@@ -890,8 +890,7 @@
       "title": "Tin được quan tâm nhất",
       "description": "Nhiều hồ sơ nhất trong {days} ngày qua.",
       "empty": "Chưa có hồ sơ nào trong kỳ này.",
-      "applications": "{count} hồ sơ",
-      "before": "Kỳ trước: {count}"
+      "applications": "{count} hồ sơ"
     },
     "loadFailed": "Không thể tải số liệu hoạt động. Vui lòng thử lại.",
     "loading": "Đang tải bảng điều khiển…"

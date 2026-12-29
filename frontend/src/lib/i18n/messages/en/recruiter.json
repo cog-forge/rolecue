@@ -890,8 +890,7 @@
       "title": "Top postings",
       "description": "Most applications in the last {days} days.",
       "empty": "No applications arrived in this period.",
-      "applications": "{count, plural, one {# application} other {# applications}}",
-      "before": "Previous period: {count}"
+      "applications": "{count, plural, one {# application} other {# applications}}"
     },
     "loadFailed": "We couldn't load the activity figures. Try again.",
     "loading": "Loading the dashboard…"

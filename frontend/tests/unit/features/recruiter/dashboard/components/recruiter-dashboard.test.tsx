@@ -173,10 +173,8 @@ describe("RecruiterDashboard", () => {
       "/recruiter/job-postings/00000000-0000-4000-8000-000000000001",
     );
     expect(first).toHaveTextContent("9 applications");
-    expect(first).toHaveTextContent("Previous period: 3");
-    expect(top.getByRole("link", { name: /QA Engineer/ })).toHaveTextContent(
-      /down/,
-    );
+    // No comparison with the previous period under a posting.
+    expect(top.queryByText(/Previous period|up|down/i)).not.toBeInTheDocument();
 
     const pipeline = within(
       screen

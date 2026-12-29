@@ -5,14 +5,11 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { motion, useReducedMotion } from "motion/react";
 import { routes } from "@/config/routes";
-import { useFormatters } from "@/lib/i18n/use-formatters";
-import { percentChange } from "../utils/compare";
 import type { RecruiterOverview } from "../schemas/overview-schema";
-import { Delta } from "./delta";
 import { subjectTone } from "@/lib/tone";
 import { OverviewCard } from "./overview-card";
 
-// The postings that drew the most applications this period, each against the period before.
+// The postings that drew the most applications this period.
 export function TopPostingsCard({
   overview,
   className,
@@ -21,7 +18,6 @@ export function TopPostingsCard({
   className?: string;
 }) {
   const t = useTranslations("recruiter.dashboard.top");
-  const fmt = useFormatters();
   const reduce = useReducedMotion();
   const postings = overview.top_postings;
   const max = Math.max(1, ...postings.map((posting) => posting.applications));
@@ -69,18 +65,6 @@ export function TopPostingsCard({
                     }}
                   />
                 </div>
-                <Delta
-                  className="mt-1.5"
-                  change={percentChange(
-                    posting.applications,
-                    posting.previous_applications,
-                  )}
-                />
-                <span className="sr-only">
-                  {t("before", {
-                    count: fmt.number(posting.previous_applications),
-                  })}
-                </span>
               </Link>
             </li>
           ))}
