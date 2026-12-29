@@ -1,16 +1,29 @@
+"use client";
+
 import type { ComponentProps } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { authClient } from "@/lib/auth/client";
 import { cn } from "@/lib/utils";
+import { resolvePublicWorkspaceHref } from "./public-account-cta";
 import { landingButtonFocus } from "./rolecue-landing-styles";
 
 /** The landing's main action: a blue key that goes down when it is pressed. */
 export function LandingCtaLink({
   className,
   children,
+  href,
   ...props
 }: Pick<ComponentProps<typeof Link>, "href" | "children" | "className">) {
+  const tHeader = useTranslations("public.header");
+  const { data: session } = authClient.useSession();
+  const signedIn = Boolean(session?.user);
+  const role = (session?.user as { role?: unknown } | undefined)?.role;
+  const resolvedHref = signedIn ? resolvePublicWorkspaceHref(role) : href;
+  const resolvedLabel = signedIn ? tHeader("openWorkspace") : children;
+
   return (
     <Button
       asChild
@@ -20,8 +33,8 @@ export function LandingCtaLink({
         className,
       )}
     >
-      <Link {...props}>
-        {children}
+      <Link href={resolvedHref} {...props}>
+        {resolvedLabel}
         <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-(--rolecue-button-primary)">
           <ArrowRight
             aria-hidden="true"
