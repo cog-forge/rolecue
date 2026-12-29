@@ -946,11 +946,7 @@ function BulkSaveToBankDialogInner({
                         return (
                           <div
                             key={item.core_question_id}
-                            className={`space-y-2 rounded-lg border p-3.5 transition-colors ${
-                              classified
-                                ? "border-tone-mint/25 bg-tone-mint-soft"
-                                : "bg-card"
-                            }`}
+                            className="space-y-2 rounded-lg border bg-card p-3.5"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0 flex-1 space-y-1.5">
