@@ -764,7 +764,7 @@
     "title": "Buy Question Bank capacity",
     "description": "1 coin adds {perCoin} questions to your Question Bank for {days} days.",
     "coinsLabel": "Coins to spend",
-    "coinsHint": "Required. A whole number from 1 to {max}.",
+    "coinsError": "Enter a whole number from 1 to {max}.",
     "less": "One coin less",
     "more": "One coin more",
     "youGet": "You get",

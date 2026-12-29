@@ -136,7 +136,7 @@ describe("recruiter: buy Question Bank capacity with coins", () => {
     for (const bad of ["0", "1.5", String(MAX_COINS_PER_PURCHASE + 1)]) {
       fireEvent.change(input, { target: { value: bad } });
       expect(within(dialog).getByRole("alert")).toHaveTextContent(
-        "Required. A whole number from 1 to 1000.",
+        "Enter a whole number from 1 to 1000.",
       );
       expect(
         within(dialog).getByRole("button", { name: "Pay" }),

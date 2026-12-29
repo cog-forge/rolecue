@@ -764,7 +764,7 @@
     "title": "Mua thêm dung lượng Question Bank",
     "description": "1 xu thêm {perCoin} câu hỏi vào Question Bank trong {days} ngày.",
     "coinsLabel": "Số xu muốn dùng",
-    "coinsHint": "Bắt buộc. Số nguyên từ 1 đến {max}.",
+    "coinsError": "Nhập số nguyên từ 1 đến {max}.",
     "less": "Bớt một xu",
     "more": "Thêm một xu",
     "youGet": "Bạn nhận được",

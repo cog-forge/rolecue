@@ -185,7 +185,10 @@ export function BuyCapacityButton({
                 inputMode="numeric"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                aria-describedby="cap-coins-hint"
+                aria-invalid={text !== "" && !valid}
+                aria-describedby={
+                  text !== "" && !valid ? "cap-coins-error" : undefined
+                }
                 className="text-center tabular-nums"
               />
               <Button
@@ -201,17 +204,15 @@ export function BuyCapacityButton({
                 <Plus className="size-4" aria-hidden />
               </Button>
             </div>
-            <p
-              id="cap-coins-hint"
-              role={text !== "" && !valid ? "alert" : undefined}
-              className={
-                text !== "" && !valid
-                  ? "text-xs text-destructive"
-                  : "text-xs text-muted-foreground"
-              }
-            >
-              {t("coinsHint", { max: MAX_COINS_PER_PURCHASE })}
-            </p>
+            {text !== "" && !valid && (
+              <p
+                id="cap-coins-error"
+                role="alert"
+                className="text-xs text-destructive"
+              >
+                {t("coinsError", { max: MAX_COINS_PER_PURCHASE })}
+              </p>
+            )}
           </div>
 
           {until && (
