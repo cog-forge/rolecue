@@ -1,6 +1,9 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { routes } from "@/config/routes";
+import { reauthenticationHref } from "@/features/auth/utils/auth-navigation";
+import Link from "next/link";
 import {
   Dialog,
   DialogContent,
@@ -103,6 +106,7 @@ export function AccountDataSettings() {
 
 export function DeleteAccountSettings() {
   const t = useTranslations("auth.security.danger");
+  const tRequest = useTranslations("auth.security.request");
   const user = useSessionUser();
   const [open, setOpen] = useState(false);
   // Administrator accounts are refused by the API (ADMIN_CANNOT_SELF_DELETE).
@@ -169,6 +173,7 @@ function DeleteAccountForm({
   onCancel: () => void;
 }) {
   const t = useTranslations("auth.security.danger");
+  const tRequest = useTranslations("auth.security.request");
   const message = useApiErrorMessage();
   const user = useSessionUser();
   const endLocalSession = useEndLocalSession();
@@ -267,7 +272,14 @@ function DeleteAccountForm({
         <p className="text-sm text-destructive">{t("pendingPayment")}</p>
       )}
       {signInAgain && (
-        <p className="text-sm text-destructive">{t("signInAgain")}</p>
+        <div className="space-y-2 rounded-lg bg-tone-rose-soft p-3 text-sm">
+          <p className="text-destructive">{t("signInAgain")}</p>
+          <Button asChild size="sm" variant="outline" className="h-9">
+            <Link href={reauthenticationHref(routes.settings)}>
+              {tRequest("signInAgain")}
+            </Link>
+          </Button>
+        </div>
       )}
       {askPassword && (
         <div className="space-y-2">
