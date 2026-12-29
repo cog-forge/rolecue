@@ -88,10 +88,13 @@ export async function listReusableBankTopics(signal?: AbortSignal) {
 }
 
 export async function createCustomSubtopic(body: {
-  parent_id: string;
+  parent_id?: string | null;
   name: string;
 }) {
-  const res = await apiClient.post<unknown>(`${BASE}/topics`, body);
+  const payload = body.parent_id
+    ? { parent_id: body.parent_id, name: body.name }
+    : { name: body.name };
+  const res = await apiClient.post<unknown>(`${BASE}/topics`, payload);
   return questionTopicEnvelopeSchema.parse(res.data).data;
 }
 

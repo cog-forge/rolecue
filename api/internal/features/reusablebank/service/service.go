@@ -66,7 +66,7 @@ type Repository interface {
 	List(ctx context.Context, ownerID uuid.UUID, query domain.ListQuery) (domain.ListResult, error)
 	ListTags(ctx context.Context, ownerID uuid.UUID) ([]string, error)
 	ListTopics(ctx context.Context, ownerID uuid.UUID) ([]domain.Topic, error)
-	CreateCustomSubtopic(ctx context.Context, ownerID, parentID uuid.UUID, name, slug string) (domain.Topic, error)
+	CreateCustomSubtopic(ctx context.Context, ownerID uuid.UUID, parentID *uuid.UUID, name, slug string) (domain.Topic, error)
 	ListActiveForSemanticCheck(ctx context.Context, ownerID uuid.UUID, limit int32) ([]domain.ExistingSummary, error)
 	ListSystemTopics(ctx context.Context) ([]domain.Topic, error)
 	CreateSystemTopic(ctx context.Context, parentID *uuid.UUID, name, slug string) (domain.Topic, error)
@@ -304,21 +304,22 @@ func (s *Service) ListTopics(ctx context.Context, ownerID uuid.UUID, role string
 	return out, nil
 }
 
-// CreateCustomSubtopic creates a Recruiter-scoped Level 4 Subtopic under an existing Level 3 Technology node.
-func (s *Service) CreateCustomSubtopic(ctx context.Context, ownerID uuid.UUID, role string, parentID uuid.UUID, name string) (domain.Topic, error) {
+// CreateCustomSubtopic creates a Recruiter-scoped topic: top-level when parentID is nil,
+// or nested under an existing topic up to 8 levels deep.
+func (s *Service) CreateCustomSubtopic(ctx context.Context, ownerID uuid.UUID, role string, parentID *uuid.UUID, name string) (domain.Topic, error) {
 	if err := requireRecruiter(role); err != nil {
 		return domain.Topic{}, err
 	}
-	if parentID == uuid.Nil {
-		return domain.Topic{}, refuse("parent_id is required", "parent_id", apperror.ReasonRequired)
+	if parentID != nil && *parentID == uuid.Nil {
+		parentID = nil
 	}
 	cleanName := strings.TrimSpace(textsafe.SanitizeOutput(name))
 	if cleanName == "" || utf8.RuneCountInString(cleanName) > 80 {
-		return domain.Topic{}, apperror.New(apperror.CodeQuestionTopicNameLength, "subtopic name must be 1 to 80 characters").WithFields(topicNameIssue(cleanName))
+		return domain.Topic{}, apperror.New(apperror.CodeQuestionTopicNameLength, "topic name must be 1 to 80 characters").WithFields(topicNameIssue(cleanName))
 	}
 	slug := slugifyTopic(cleanName)
 	if slug == "" {
-		return domain.Topic{}, refuse("subtopic name must contain letters or digits", "name", apperror.ReasonInvalid)
+		return domain.Topic{}, refuse("topic name must contain letters or digits", "name", apperror.ReasonInvalid)
 	}
 	topic, err := s.repo.CreateCustomSubtopic(ctx, ownerID, parentID, cleanName, slug)
 	if err != nil {

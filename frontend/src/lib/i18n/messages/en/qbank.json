@@ -675,7 +675,8 @@
   },
   "topics": {
     "title": "Topics",
-    "description": "Use the + on any row to create your own sub-topic, up to {max} levels deep. The top-level topics are shared and managed by an admin, so you can't add or change those.",
+    "description": "Add your own top-level topics or use + on any row to nest sub-topics, up to {max} levels deep. Shared topics are managed by an admin and cannot be edited.",
+    "addRoot": "Add topic",
     "expand": "Expand",
     "collapse": "Collapse",
     "addChild": "Add sub-topic",
@@ -690,6 +691,7 @@
     "save": "Save",
     "cancel": "Cancel",
     "add": "Add",
+    "newRootPlaceholder": "New top-level topic",
     "newPlaceholder": "New topic under {parent}",
     "empty": "No topics yet.",
     "questionsUsing": "Questions using this topic"

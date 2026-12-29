@@ -1149,13 +1149,11 @@ func (q *Queries) GetTopicForOwner(ctx context.Context, arg GetTopicForOwnerPara
 const insertCustomSubtopic = `-- name: InsertCustomSubtopic :one
 INSERT INTO public.question_topics (parent_id, owner_id, depth, slug, name, path)
 VALUES ($1::uuid, $2::uuid, $3::smallint, $4::text, $5::text, $6::text)
-ON CONFLICT (owner_id, path) WHERE owner_id IS NOT NULL
-DO UPDATE SET name = EXCLUDED.name
 RETURNING id, parent_id, depth, slug, name, path, (owner_id IS NOT NULL)::boolean AS is_custom
 `
 
 type InsertCustomSubtopicParams struct {
-	ParentID uuid.UUID
+	ParentID *uuid.UUID
 	OwnerID  uuid.UUID
 	Depth    int16
 	Slug     string
@@ -2266,6 +2264,27 @@ DELETE FROM public.reusable_question_sign_queue WHERE question_id IN (SELECT que
 func (q *Queries) StoreSignatures(ctx context.Context, itemRows []byte) error {
 	_, err := q.db.Exec(ctx, storeSignatures, itemRows)
 	return err
+}
+
+const topicPathExistsForOwner = `-- name: TopicPathExistsForOwner :one
+SELECT EXISTS (
+    SELECT 1
+    FROM public.question_topics
+    WHERE path = $1::text
+      AND (owner_id IS NULL OR owner_id = $2::uuid)
+)::boolean AS exists
+`
+
+type TopicPathExistsForOwnerParams struct {
+	Path    string
+	OwnerID uuid.UUID
+}
+
+func (q *Queries) TopicPathExistsForOwner(ctx context.Context, arg TopicPathExistsForOwnerParams) (bool, error) {
+	row := q.db.QueryRow(ctx, topicPathExistsForOwner, arg.Path, arg.OwnerID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const updateReusableQuestion = `-- name: UpdateReusableQuestion :exec

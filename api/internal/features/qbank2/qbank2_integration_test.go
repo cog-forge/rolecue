@@ -350,3 +350,62 @@ func TestPerformanceSkipRate(t *testing.T) {
 		t.Fatalf("answered 0-score question: want times_asked=1 skip_rate=0.0, got %+v", perfZero)
 	}
 }
+
+func TestRecruiterTopLevelCustomTopics(t *testing.T) {
+	ctx, pool, _, core := setup(t)
+	ownerA := seedUser(t, ctx, pool, "recruiter")
+	ownerB := seedUser(t, ctx, pool, "recruiter")
+
+	// Create top-level custom topic (depth 1).
+	rootName := "Custom Root " + uuid.NewString()[:8]
+	root, err := core.CreateCustomSubtopic(ctx, ownerA, "recruiter", nil, rootName)
+	if err != nil {
+		t.Fatalf("create root topic: %v", err)
+	}
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), `DELETE FROM public.question_topics WHERE owner_id = $1`, ownerA)
+	})
+	if root.ParentID != nil || root.Depth != 1 || !root.IsCustom {
+		t.Fatalf("want depth=1 custom root, got %+v", root)
+	}
+
+	// Duplicate own root is rejected.
+	if _, err := core.CreateCustomSubtopic(ctx, ownerA, "recruiter", nil, rootName); !apperror.IsCode(err, apperror.CodeValidation) {
+		t.Fatalf("duplicate own root must fail validation, got %v", err)
+	}
+
+	// Duplicate system root is rejected.
+	var sysName string
+	if err := pool.QueryRow(ctx, `SELECT name FROM public.question_topics WHERE owner_id IS NULL AND depth = 1 LIMIT 1`).Scan(&sysName); err == nil && sysName != "" {
+		if _, err := core.CreateCustomSubtopic(ctx, ownerA, "recruiter", nil, sysName); !apperror.IsCode(err, apperror.CodeValidation) {
+			t.Fatalf("duplicate system root %q must fail validation, got %v", sysName, err)
+		}
+	}
+
+	// Nest down to depth 8; depth 9 must be rejected.
+	parent := root.ID
+	for depth := int16(2); depth <= 8; depth++ {
+		child, err := core.CreateCustomSubtopic(ctx, ownerA, "recruiter", &parent, fmt.Sprintf("Level %d", depth))
+		if err != nil {
+			t.Fatalf("create depth %d: %v", depth, err)
+		}
+		if child.Depth != depth {
+			t.Fatalf("want depth %d, got %d", depth, child.Depth)
+		}
+		parent = child.ID
+	}
+	if _, err := core.CreateCustomSubtopic(ctx, ownerA, "recruiter", &parent, "Level 9"); !apperror.IsCode(err, apperror.CodeQuestionTopicDepthLimit) {
+		t.Fatalf("depth 9 must be refused with depth limit, got %v", err)
+	}
+
+	// Another recruiter must not see ownerA's custom top-level topic.
+	otherTopics, err := core.ListTopics(ctx, ownerB, "recruiter")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, topic := range otherTopics {
+		if topic.ID == root.ID {
+			t.Fatalf("recruiter B should not see recruiter A's custom root topic")
+		}
+	}
+}

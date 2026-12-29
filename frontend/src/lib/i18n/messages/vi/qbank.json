@@ -675,7 +675,8 @@
   },
   "topics": {
     "title": "Chủ đề",
-    "description": "Bấm dấu + ở bất kỳ dòng nào để tạo chủ đề con của riêng bạn, tối đa {max} cấp. Các chủ đề cấp cao nhất là dùng chung và do quản trị viên quản lý, nên bạn không thể thêm hay sửa chúng.",
+    "description": "Thêm chủ đề cấp cao nhất của riêng bạn hoặc bấm dấu + ở bất kỳ dòng nào để tạo chủ đề con, tối đa {max} cấp. Các chủ đề dùng chung do quản trị viên quản lý và không thể chỉnh sửa.",
+    "addRoot": "Thêm chủ đề",
     "expand": "Mở rộng",
     "collapse": "Thu gọn",
     "addChild": "Thêm chủ đề con",
@@ -690,6 +691,7 @@
     "save": "Lưu",
     "cancel": "Hủy",
     "add": "Thêm",
+    "newRootPlaceholder": "Chủ đề cấp cao nhất mới",
     "newPlaceholder": "Chủ đề mới trong {parent}",
     "empty": "Chưa có chủ đề.",
     "questionsUsing": "Số câu hỏi dùng chủ đề này"
