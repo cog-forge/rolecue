@@ -40,7 +40,7 @@ export function WithdrawReviewDialog({
               <AlertTriangle className="size-5" aria-hidden />
             </div>
             <div className="space-y-1.5 text-left">
-              <DialogTitle className="text-base leading-snug font-semibold">
+              <DialogTitle className=" leading-snug font-semibold">
                 {t("title")}
               </DialogTitle>
               <DialogDescription className="text-sm leading-relaxed">

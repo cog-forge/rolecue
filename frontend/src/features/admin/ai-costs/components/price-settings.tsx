@@ -201,7 +201,7 @@ function RecalculateDialog() {
             Recalculate past costs
           </Button>
         </DialogTrigger>
-        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto motion-reduce:animate-none">
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto motion-reduce:animate-none sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Recalculate past costs</DialogTitle>
             <DialogDescription>

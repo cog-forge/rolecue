@@ -312,6 +312,7 @@ function OverrideDialog({
       }}
     >
       <DialogContent
+        className="sm:max-w-md"
         onEscapeKeyDown={(event) => {
           if (save.isPending) event.preventDefault();
         }}

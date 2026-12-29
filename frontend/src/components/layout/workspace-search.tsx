@@ -148,7 +148,7 @@ export function WorkspaceSearch({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         overlayClassName="z-95 motion-reduce:animate-none"
-        className="z-100 rounded-2xl motion-reduce:animate-none"
+        className="z-100 rounded-2xl motion-reduce:animate-none sm:max-w-lg"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           returnFocus();
