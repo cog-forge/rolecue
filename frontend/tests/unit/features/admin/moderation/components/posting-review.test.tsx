@@ -203,9 +203,10 @@ describe("PostingReview", () => {
       within(screen.getByRole("region", { name: "Decision" })).getByText("50"),
     ).toBeInTheDocument();
     expect(screen.getByText("$1,500 – $2,500")).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Back" }),
-    ).toHaveAttribute("href", "/admin/job-postings?status=all");
+    expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute(
+      "href",
+      "/admin/job-postings?status=all",
+    );
   });
 
   it("disables Approve with an explanation when the bank is empty", async () => {
@@ -406,9 +407,10 @@ describe("PostingReview", () => {
     expect(
       within(decision).getByRole("button", { name: "Duyệt" }),
     ).toBeEnabled();
-    expect(
-      screen.getByRole("link", { name: /quay lại hàng chờ/i }),
-    ).toHaveAttribute("href", "/admin/job-postings?status=all");
+    expect(screen.getByRole("link", { name: "Quay lại" })).toHaveAttribute(
+      "href",
+      "/admin/job-postings?status=all",
+    );
     expect(screen.getByText("Chưa đặt")).toBeInTheDocument();
     expect(screen.getByText("Chưa ghi nhận")).toBeInTheDocument();
     expect(screen.getAllByText("50%")).toHaveLength(2);

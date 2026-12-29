@@ -400,7 +400,7 @@ describe("AdminOverview", () => {
     });
     expect(within(metrics).getByText("Giảm 20,0%")).toBeInTheDocument();
     expect(sectionOf("Cần chú ý")).toHaveTextContent("Tài khoản đang khóa");
-    expect(screen.getByText(/30 ngày gần nhất · Cập nhật/)).toBeInTheDocument();
+    expect(screen.queryByText(/· Cập nhật/)).not.toBeInTheDocument();
     const selector = screen.getByRole("navigation", {
       name: "Khoảng thời gian báo cáo",
     });
