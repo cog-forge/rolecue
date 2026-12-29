@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
+	"strings"
 	"time"
 
 	evaluationdomain "github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
@@ -516,7 +517,7 @@ func dropUnchangedBankInputs(ctx context.Context, q *Queries, jdID uuid.UUID, pa
 		if err != nil {
 			return err
 		}
-		if level == *patch.SeniorityLevel.Value {
+		if sameSeniority(level, *patch.SeniorityLevel.Value) {
 			patch.SeniorityLevel = domain.StringChange{}
 		}
 	}
@@ -534,6 +535,12 @@ func dropUnchangedBankInputs(ctx context.Context, q *Queries, jdID uuid.UUID, pa
 		}
 	}
 	return nil
+}
+
+// sameSeniority compares a level name the way GetLevelIDByName resolves it (lower(name) = lower(@name)), so
+// "Senior" sent back for a stored "senior" is not read as a change that the question bank would refuse.
+func sameSeniority(stored, sent string) bool {
+	return strings.EqualFold(stored, strings.TrimSpace(sent))
 }
 
 func updateParams(recruiterID, id uuid.UUID, patch domain.Edit) UpdatePostingParams {
