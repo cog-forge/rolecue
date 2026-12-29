@@ -1,18 +1,20 @@
 import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { AxiosError, AxiosHeaders } from "axios";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderWithIntl } from "@tests/helpers/intl";
 import {
   AccountAuditHistoryPanel,
   AccountCoinsPanel,
+  AccountConfigPanel,
 } from "@/features/admin/accounts/components/account-detail-panels";
 import type { AdminAccount } from "@/features/admin/accounts/api/accounts";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
+  patch: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
 }));
@@ -21,6 +23,7 @@ vi.mock("@/lib/api/client", () => ({
   apiClient: {
     get: mocks.get,
     post: mocks.post,
+    patch: mocks.patch,
   },
 }));
 
@@ -235,5 +238,55 @@ describe("AccountCoinsPanel idempotency key lifecycle", () => {
     await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(3));
     const key3 = mocks.post.mock.calls[2][1].idempotency_key as string;
     expect(key3).toBe(key2);
+  });
+});
+
+describe("AccountConfigPanel and the custom posting limit", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.patch.mockRejectedValue(new Error("only the request matters"));
+  });
+
+  // The limit has no input here: an approved quota request sets it.
+  const renderConfig = () =>
+    wrap(
+      <AccountConfigPanel
+        user={{
+          ...sampleUser,
+          maxActiveJobPostingsLimit: 45,
+          maxActiveJobPostingsCustom: 45,
+          hasCustomConfig: true,
+        }}
+        onUpdated={vi.fn()}
+        errorsT={
+          ((k: string) => k) as unknown as ComponentProps<
+            typeof AccountConfigPanel
+          >["errorsT"]
+        }
+      />,
+    );
+
+  it("keeps it when another setting is saved", async () => {
+    renderConfig();
+    fireEvent.click(screen.getAllByRole("checkbox")[0]);
+    fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
+    await waitFor(() => expect(mocks.patch).toHaveBeenCalledTimes(1));
+    expect(mocks.patch.mock.calls[0][1]).toMatchObject({
+      max_active_job_postings: 45,
+      plan_tier: null,
+    });
+  });
+
+  it("clears it with every other override on reset", async () => {
+    renderConfig();
+    fireEvent.click(screen.getByRole("button", { name: "Reset all defaults" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Reset all defaults" }),
+    );
+    await waitFor(() => expect(mocks.patch).toHaveBeenCalledTimes(1));
+    expect(mocks.patch.mock.calls[0][1]).toMatchObject({
+      max_active_job_postings: null,
+    });
   });
 });

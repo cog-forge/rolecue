@@ -834,7 +834,9 @@ export function AccountConfigPanel({
           }
           mut.mutate({
             question_bank_limit: isRecruiter ? qBank.value : null,
-            max_active_job_postings: null,
+            // Not editable here, and the save overwrites every column: send back what an approved quota
+            // request may have set.
+            max_active_job_postings: user.maxActiveJobPostingsCustom,
             interview_slot_price_coins: isRecruiter ? slotPrice.value : null,
             practice_price_coins: !isRecruiter ? practicePrice.value : null,
             daily_ai_actions_limit: aiLimit.value,
