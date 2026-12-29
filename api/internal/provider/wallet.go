@@ -31,7 +31,7 @@ func ProvidePayOSClient(cfg *config.Config) *payos.Client {
 // shared dispatcher. A template left blank disables that one notice.
 func ProvideWalletService(repo *walletrepo.Repository, payosClient *payos.Client, dispatcher *email.Dispatcher, cfg *config.Config, pool *pgxpool.Pool) (*walletsvc.Service, error) {
 	svc := walletsvc.NewService(repo, payosClient)
-	svc.SetRates(fxrate.New(cfg.PayOS.FXRateURL, func(ctx context.Context) (float64, error) {
+	svc.SetRates(fxrate.New(fxrate.FeedsNamed(cfg.PayOS.FXFeeds), func(ctx context.Context) (float64, error) {
 		var rate float64
 		err := pool.QueryRow(ctx, "SELECT vnd_per_usd::float8 FROM public.ai_fx_rates WHERE effective_at <= now() ORDER BY effective_at DESC LIMIT 1").Scan(&rate)
 		return rate, err

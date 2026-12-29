@@ -198,8 +198,8 @@ type PayOSConfig struct {
 	ChecksumKey string        `mapstructure:"checksum_key"`
 	Timeout     time.Duration `mapstructure:"timeout"`
 	MaxRetries  int           `mapstructure:"max_retries"`
-	// FXRateURL answers the USD to VND rate a checkout converts at; empty uses only the recorded rate.
-	FXRateURL string `mapstructure:"fx_rate_url"`
+	// FXFeeds names the public feeds a checkout converts at, in order of preference; "none" uses only the recorded rate.
+	FXFeeds string `mapstructure:"fx_feeds"`
 }
 
 // TTSConfig holds the Azure AI Speech settings, shared by interview text-to-speech and the Admin voice
@@ -493,7 +493,7 @@ func Load(configPath string) (*Config, error) {
 		"payos.checksum_key":                  "PAYOS_CHECKSUM_KEY",
 		"payos.timeout":                       "PAYOS_TIMEOUT",
 		"payos.max_retries":                   "PAYOS_MAX_RETRIES",
-		"payos.fx_rate_url":                   "PAYOS_FX_RATE_URL",
+		"payos.fx_feeds":                      "PAYOS_FX_FEEDS",
 		"question_bank.size":                  "QUESTION_BANK_SIZE",
 		"evaluation.weight_total":             "EVALUATION_WEIGHT_TOTAL",
 		"interview.question_limit":            "INTERVIEW_QUESTION_LIMIT",
@@ -651,7 +651,7 @@ func setDefaults(v *viper.Viper) {
 	// PayOS defaults
 	v.SetDefault("payos.timeout", "30s")
 	v.SetDefault("payos.max_retries", 2)
-	v.SetDefault("payos.fx_rate_url", "https://open.er-api.com/v6/latest/USD")
+	v.SetDefault("payos.fx_feeds", "vietcombank,coinbase,exchangerate-api,currency-api")
 
 	// Question bank default: 20 questions per generation (KAN-329 follow-up).
 	v.SetDefault("question_bank.size", 20)
