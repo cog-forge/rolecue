@@ -274,8 +274,10 @@ export function RoleProfileDetail({
         }
         meta={
           <>
-            {/* The step bar already says that the review is next. */}
-            {!reviewing && <RoleProfileStatus status={profile.status} />}
+            {/* The step bar already says that the review is next; the status card below already shows analyzing. */}
+            {!reviewing && !running && (
+              <RoleProfileStatus status={profile.status} />
+            )}
             {confirmed && profile.seniorityLevel && (
               <Badge variant="secondary">
                 {seniorityLabel(labels, profile.seniorityLevel)}
