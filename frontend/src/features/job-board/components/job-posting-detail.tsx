@@ -100,11 +100,7 @@ export function JobPostingDetail({
     retry: false,
   });
   useBreadcrumbLabel(id, query.data?.title);
-  const { memory, toggleSaved, markViewed } = useJobMemory(user.id);
-  const opened = query.data?.id;
-  useEffect(() => {
-    if (opened) markViewed(opened);
-  }, [opened, markViewed]);
+  const { memory, toggleSaved } = useJobMemory(user.id);
   const denied = isAccessDenied(query.error);
   useEffect(() => {
     if (denied) void cache.invalidateQueries({ queryKey: ["auth", "me"] });

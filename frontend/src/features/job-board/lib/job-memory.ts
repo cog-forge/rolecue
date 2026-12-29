@@ -1,18 +1,16 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { z } from "zod";
 
-// What this browser remembers about someone's job hunt: saved jobs and opened jobs. It stays on the
-// device, because the API has no place for it; every reader copes with it being empty, blocked or edited by hand.
+// What this browser remembers about someone's job hunt: saved jobs. It stays on the device,
+// because the API has no place for it; every reader copes with it being empty, blocked or edited by hand.
 const MAX_SAVED = 50;
-const MAX_VIEWED = 300;
 
 const memorySchema = z.object({
   saved: z.array(z.uuid()).catch([]),
-  viewed: z.array(z.uuid()).catch([]),
 });
 export type JobMemory = Readonly<z.infer<typeof memorySchema>>;
 
-const EMPTY: JobMemory = { saved: [], viewed: [] };
+const EMPTY: JobMemory = { saved: [] };
 const CHANGED = "rolecue:jobs";
 const keyOf = (userId: string) => `rolecue:jobs:${userId}`;
 // Keeps the choice for the visit when the browser refuses storage.
@@ -82,14 +80,5 @@ export function useJobMemory(userId: string) {
       })),
     [userId],
   );
-  const markViewed = useCallback(
-    (id: string) =>
-      change(userId, (current) =>
-        current.viewed.includes(id)
-          ? current
-          : { ...current, viewed: first(id, current.viewed, MAX_VIEWED) },
-      ),
-    [userId],
-  );
-  return { memory, toggleSaved, markViewed };
+  return { memory, toggleSaved };
 }

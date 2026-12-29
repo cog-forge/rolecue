@@ -234,7 +234,7 @@ describe("JobBoard", () => {
       const [open, closed] = [posting(1), posting(2)];
       window.localStorage.setItem(
         `rolecue:jobs:${mocks.user.id}`,
-        JSON.stringify({ saved: [open.id, closed.id], viewed: [open.id] }),
+        JSON.stringify({ saved: [open.id, closed.id] }),
       );
       mocks.detail = vi.fn((id: string) =>
         id === open.id
@@ -260,7 +260,7 @@ describe("JobBoard", () => {
       expect(
         await screen.findByRole("link", { name: "Posting 2" }),
       ).toBeInTheDocument();
-      expect(screen.getByText("Viewed")).toBeInTheDocument();
+      expect(screen.queryByText("Viewed")).toBeNull();
       expect(
         await screen.findByText("This job is no longer open."),
       ).toBeInTheDocument();

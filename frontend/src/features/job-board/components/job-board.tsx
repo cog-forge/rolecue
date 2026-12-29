@@ -22,7 +22,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Bookmark, BriefcaseBusiness, Eye, MapPin } from "lucide-react";
+import { Bookmark, BriefcaseBusiness, MapPin } from "lucide-react";
 import {
   ClearFilter,
   FilterBar,
@@ -238,7 +238,6 @@ export function JobBoard() {
       {savedView ? (
         <SavedJobs
           ids={memory.saved}
-          viewed={memory.viewed}
           job={job}
           desktop={desktop}
           onToggle={toggleSaved}
@@ -340,7 +339,6 @@ export function JobBoard() {
                     href={postingHref(posting.id, filters)}
                     boardHref={`${routes.jobs}${boardSearch(filters, posting.id)}`}
                     selected={posting.id === selected}
-                    viewed={memory.viewed.includes(posting.id)}
                     saved={memory.saved.includes(posting.id)}
                     onToggleSaved={() => toggleSaved(posting.id)}
                   />
@@ -395,7 +393,6 @@ function PostingCard({
   href,
   boardHref: selectHref,
   selected,
-  viewed,
   saved,
   onToggleSaved,
 }: {
@@ -405,7 +402,6 @@ function PostingCard({
   /** The board with this posting open beside the list. */
   boardHref: string;
   selected: boolean;
-  viewed: boolean;
   saved: boolean;
   onToggleSaved: () => void;
 }) {
@@ -515,17 +511,10 @@ function PostingCard({
           >
             {publicationText(posting, fmt, t)}
           </time>
-          {viewed ? (
-            <span className="inline-flex items-center gap-1">
-              <Eye aria-hidden className="size-3.5" />
-              {t("board.viewed")}
-            </span>
-          ) : (
-            isFresh(posting) && (
-              <Badge className="bg-tone-mint-soft text-tone-mint">
-                {t("board.fresh")}
-              </Badge>
-            )
+          {isFresh(posting) && (
+            <Badge className="bg-tone-mint-soft text-tone-mint">
+              {t("board.fresh")}
+            </Badge>
           )}
         </p>
       </div>
@@ -537,13 +526,11 @@ function PostingCard({
 // says so, so it does not vanish without a word.
 function SavedJobs({
   ids,
-  viewed,
   job,
   desktop,
   onToggle,
 }: {
   ids: readonly string[];
-  viewed: readonly string[];
   job: string | null;
   desktop: boolean;
   onToggle: (id: string) => void;
@@ -602,7 +589,6 @@ function SavedJobs({
                   href={routes.job(id)}
                   boardHref={savedJobsHref(id)}
                   selected={id === selected}
-                  viewed={viewed.includes(id)}
                   saved
                   onToggleSaved={() => onToggle(id)}
                 />
