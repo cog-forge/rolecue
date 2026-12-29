@@ -238,14 +238,14 @@ function CatalogCard({ item }: { item: CatalogItem }) {
         </div>
         <div className="flex flex-1 flex-col gap-3 border-t p-4">
           <div>
-            <h2 className="line-clamp-2 text-xl leading-tight font-bold [overflow-wrap:anywhere]">
+            <h2 className="line-clamp-2 min-h-[2.5em] text-xl leading-tight font-bold [overflow-wrap:anywhere]">
               {item.title}
             </h2>
             <p className="mt-1 truncate text-xs text-muted-foreground">
               {t("by", { name: item.seller.display_name })}
             </p>
           </div>
-          <p className="line-clamp-2 text-sm leading-5 text-muted-foreground [overflow-wrap:anywhere]">
+          <p className="line-clamp-2 min-h-10 text-sm leading-5 text-muted-foreground [overflow-wrap:anywhere]">
             {item.description || item.default_personality}
           </p>
           <div className="mt-auto flex items-center justify-between gap-3 pt-1">
