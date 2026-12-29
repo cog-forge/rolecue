@@ -1,6 +1,9 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ScoringSection } from "@/features/recruiter/question-bank-v2/components/scoring-section";
+import {
+  parseScoringLevels,
+  ScoringSection,
+} from "@/features/recruiter/question-bank-v2/components/scoring-section";
 import type { WorkItem } from "@/features/recruiter/question-bank-v2/api/types";
 import type { Rubric } from "@/features/rubrics/schemas/rubric-schema";
 import { renderWithProviders, USER } from "./fixtures";
@@ -137,17 +140,87 @@ function setup(
 
 beforeEach(() => vi.clearAllMocks());
 
-describe("ScoringSection", () => {
-  it("lists the criteria with points and opens a level guide on click", async () => {
-    setup(item());
-    expect(await screen.findByText("Debugging guide")).toBeInTheDocument();
-    expect(screen.getByText("8 points")).toBeInTheDocument();
-    expect(screen.getByText("Finds the root cause")).toBeInTheDocument();
-    expect(screen.getByText("5 pts")).toBeInTheDocument();
-    expect(screen.getByText("Technical Accuracy")).toBeInTheDocument();
+describe("parseScoringLevels", () => {
+  it("splits standard N = ...; scoring guides into structured rows", () => {
     expect(
-      screen.getByText("0 none, 5 full").closest("details"),
-    ).not.toHaveAttribute("open");
+      parseScoringLevels(
+        "0 = No choice made; 1 = A choice with no reasons; 2 = Generic reasons",
+      ),
+    ).toEqual([
+      { score: "0", text: "No choice made" },
+      { score: "1", text: "A choice with no reasons" },
+      { score: "2", text: "Generic reasons" },
+    ]);
+  });
+
+  it("preserves semicolons inside a level description", () => {
+    expect(
+      parseScoringLevels(
+        "0 = Missing; fails to explain; 1 = Partial; covers one case; 2 = Complete;",
+      ),
+    ).toEqual([
+      { score: "0", text: "Missing; fails to explain" },
+      { score: "1", text: "Partial; covers one case" },
+      { score: "2", text: "Complete" },
+    ]);
+  });
+
+  it("returns null for free-form or partially formatted guides so no text is lost", () => {
+    expect(parseScoringLevels("0 none, 5 full")).toBeNull();
+    expect(parseScoringLevels("Intro text; 1 = Partial; 2 = Full")).toBeNull();
+    expect(parseScoringLevels("   ")).toBeNull();
+  });
+});
+
+describe("ScoringSection", () => {
+  it("omits the guide header block, starts criteria collapsed, and opens one criterion at a time", async () => {
+    setup(
+      item(),
+      guide({
+        criteria: [
+          {
+            id: "c1",
+            metric_id: "m1",
+            metric_name: "Technical Accuracy",
+            name: "Finds the root cause",
+            max_points: 5,
+            scoring_guide: "0 = Missed cause; 3 = Partial cause; 5 = Exact root cause",
+          },
+          {
+            id: "c2",
+            metric_id: "m2",
+            name: "Explains the fix",
+            max_points: 3,
+            scoring_guide: "0 none, 3 full",
+          },
+        ],
+      }),
+    );
+    const first = await screen.findByRole("button", {
+      name: /Finds the root cause/,
+    });
+    const second = screen.getByRole("button", { name: /Explains the fix/ });
+    // Guide header block (name, Built-in/Yours, total points, description) is omitted.
+    expect(screen.queryByText("Debugging guide")).toBeNull();
+    expect(screen.queryByText("8 points")).toBeNull();
+    expect(
+      screen.queryByText("How to grade a debugging answer"),
+    ).toBeNull();
+    expect(screen.getByText("5 pts")).toBeInTheDocument();
+    expect(first).toHaveAttribute("aria-expanded", "false");
+    expect(second).toHaveAttribute("aria-expanded", "false");
+
+    // Opening the first reveals metric_name and structured score levels.
+    fireEvent.click(first);
+    expect(first).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Technical Accuracy")).toBeVisible();
+    expect(screen.getByText("Exact root cause")).toBeVisible();
+
+    // Opening the second collapses the first and shows free-form text verbatim.
+    fireEvent.click(second);
+    expect(first).toHaveAttribute("aria-expanded", "false");
+    expect(second).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("0 none, 3 full")).toBeVisible();
   });
 
   it("checklists the reference answer and the guide", async () => {
@@ -181,11 +254,9 @@ describe("ScoringSection", () => {
 
   it("a built-in guide offers a copy, never Edit", async () => {
     setup(item(), guide({ scope: "system", is_own: false, can_manage: false }));
-    await screen.findByText("Built-in");
+    await screen.findByRole("button", { name: "Customise a copy" });
+    expect(screen.queryByText("Built-in")).toBeNull();
     expect(screen.queryByRole("button", { name: "Edit guide" })).toBeNull();
-    expect(
-      screen.getByRole("button", { name: "Customise a copy" }),
-    ).toBeInTheDocument();
   });
 
   it("warns when other bank questions share a guide that is about to change", async () => {
@@ -197,7 +268,7 @@ describe("ScoringSection", () => {
 
   it("does not warn when this is the only question using it", async () => {
     setup(item(), guide(), { total: 1 });
-    await screen.findByText("Debugging guide");
+    await screen.findByText("Finds the root cause");
     expect(screen.queryByText(/other bank question/)).toBeNull();
   });
 
@@ -282,7 +353,7 @@ describe("ScoringSection", () => {
 
   it("an archived question can be read but not changed", async () => {
     setup(item(), guide(), { disabled: true });
-    await screen.findByText("Debugging guide");
+    await screen.findByText("Finds the root cause");
     for (const name of [
       "Edit guide",
       "New guide",
