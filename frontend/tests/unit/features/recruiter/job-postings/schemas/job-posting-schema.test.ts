@@ -197,9 +197,39 @@ describe("createPostingFormSchema", () => {
       expect.arrayContaining([
         "title",
         "seniority_level",
+        "location",
+        "employment_type",
+        "salary_min",
+        "salary_max",
         "requirements",
         "required_avatar_id",
         "required_voice_id",
+      ]),
+    );
+  });
+
+  it("reports required detail fields and salary order errors even when other fields also fail", () => {
+    expect(
+      issues({
+        ...valid,
+        title: "",
+        seniority_level: "",
+        location: "",
+        employment_type: "",
+        salary_min: "5000",
+        salary_max: "1000",
+        interview_duration: "999",
+        target_question_count: "0",
+      }),
+    ).toEqual(
+      expect.arrayContaining([
+        "title",
+        "seniority_level",
+        "location",
+        "employment_type",
+        "salary_max",
+        "interview_duration",
+        "target_question_count",
       ]),
     );
   });
