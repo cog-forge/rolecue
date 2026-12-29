@@ -2,8 +2,6 @@
 
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
   Ban,
   CircleAlert,
   CircleCheck,
@@ -374,23 +372,12 @@ export function TransactionHistory({
                         {coinDelta !== 0 ? (
                           <div
                             className={cn(
-                              "flex items-center justify-end gap-1 text-base font-semibold",
+                              "text-base font-semibold",
                               coinDelta > 0
                                 ? "text-tone-mint" // gate-ignore: coins in read as a gain (UI-RULES §1b)
                                 : "text-tone-rose", // gate-ignore: coins out read as a spend, distinct from coins in (UI-RULES §1b)
                             )}
                           >
-                            {coinDelta > 0 ? (
-                              <ArrowDownLeft
-                                className="size-3 shrink-0"
-                                aria-hidden="true"
-                              />
-                            ) : (
-                              <ArrowUpRight
-                                className="size-3 shrink-0"
-                                aria-hidden="true"
-                              />
-                            )}
                             {signedCoins}
                           </div>
                         ) : pending ? (
