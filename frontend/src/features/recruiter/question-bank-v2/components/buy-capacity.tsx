@@ -152,7 +152,6 @@ export function BuyCapacityButton({
             <DialogDescription>
               {t("description", {
                 perCoin: QUESTIONS_PER_COIN,
-                price: fmt.coins(1),
                 days: CAPACITY_DAYS,
               })}
             </DialogDescription>

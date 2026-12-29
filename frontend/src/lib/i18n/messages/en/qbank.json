@@ -762,7 +762,7 @@
   "capacity": {
     "buy": "Buy more",
     "title": "Buy Question Bank capacity",
-    "description": "1 coin adds {perCoin} more questions to your Question Bank for {days} days. Price: {price} for {perCoin} questions.",
+    "description": "1 coin adds {perCoin} questions to your Question Bank for {days} days.",
     "coinsLabel": "Coins to spend",
     "coinsHint": "Required. A whole number from 1 to {max}.",
     "less": "One coin less",
@@ -782,7 +782,7 @@
     "when": "When should it start?",
     "startNow": "Add now",
     "renewFrom": "Renew: start on {date}",
-    "expiryRule": "When the period ends, buy again to keep the extra room. If your bank is then over its limit, you have {grace} days; after that the newest questions over the limit are archived and deleted {purge} days later. Coins are not refunded.",
+    "expiryRule": "If you're over the limit when it ends, you have {grace} days to buy again or make room. After that, the newest extra questions are archived, then deleted {purge} days later. No refunds.",
     "status": {
       "open": "Open Question Bank",
       "warningTitle": "Questions will be archived on {date}",
