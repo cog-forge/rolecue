@@ -799,7 +799,32 @@
     "allRemovedEmpty": "All questions were removed from this batch. Restore them to continue saving.",
     "partialDescription": "You classified {classified} of {total} questions (Topic, Type, and Difficulty). Save only the classified ones (leaving {unclassified} for later), or save all {total} anyway.",
     "saveAllAnyway": "Save all {count} anyway",
-    "saveAllOverCapacity": "Saving all {need} new questions exceeds your {free} free slots."
+    "saveAllOverCapacity": "Saving all {need} new questions exceeds your {free} free slots.",
+    "typeAria": "Question type",
+    "typePlaceholder": "Type",
+    "noType": "No type",
+    "difficultyAria": "Difficulty",
+    "difficultyPlaceholder": "Difficulty",
+    "noDifficulty": "No difficulty",
+    "partialTitle": "Save {count, plural, one {# classified question} other {# classified questions}}?",
+    "noneClassifiedTitle": "No questions classified yet",
+    "noneClassifiedDescription": "None of the {total} questions have Category, Type, and Difficulty assigned yet. Classify at least one question (or click Categorize with AI), or save them all without full classification.",
+    "cancel": "Cancel",
+    "saveClassified": "Save {count} classified",
+    "capacityExceededTitle": "Question Bank capacity limit exceeded",
+    "capacityExceededSomeFree": "You have {remaining, plural, one {# free slot} other {# free slots}} remaining ({active} / {max}), but you are trying to add {newCount} new questions. Please remove or skip at least {overBy, plural, one {# question} other {# questions}} before saving.",
+    "capacityExceededNoneFree": "Your Question Bank has 0 free slots remaining ({active} / {max}). Archive or delete existing questions in your Question Bank before adding new ones.",
+    "freeSlots": "Free slots",
+    "newToSave": "New to save",
+    "mustRemove": "Must remove",
+    "capacityTip": "Tip: Questions set to <replace>Replace existing</replace> or <merge>Merge tags</merge> update existing items and do not use new slots.",
+    "keepFirstNew": "Keep first {count} new",
+    "reviewAdjustBatch": "Review & adjust batch"
+  },
+  "topicPicker": {
+    "searchPlaceholder": "Search topic or subtopic…",
+    "emptyLabel": "No matching topic.",
+    "clearSearch": "Clear search"
   },
   "postingBank": {
     "bulkDeletePartial": "Deleted {deleted} questions, but {failed} could not be deleted. The failed questions remain selected."

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Bell, BellRing, RotateCcw } from "lucide-react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -36,6 +37,8 @@ export function alertDetailsHref(month: string) {
 }
 
 function ThresholdForm({ saved, fx }: { saved: string | null; fx: Fx | null }) {
+  const t = useTranslations("admin.aiCosts.settings.threshold");
+  const tSettings = useTranslations("admin.aiCosts.settings");
   const form = useForm<z.infer<typeof thresholdForm>>({
     resolver: zodResolver(thresholdForm),
     defaultValues: { usd: saved ?? "" },
@@ -64,17 +67,17 @@ function ThresholdForm({ saved, fx }: { saved: string | null; fx: Fx | null }) {
     >
       <div className="max-w-md">
         <SettingField
-          label="Monthly alert threshold (USD)"
+          label={t("inputLabel")}
           inputMode="decimal"
           {...form.register("usd")}
           error={errors.usd?.message}
-          hint="Leave blank to turn alerts off."
+          hint={t("inputHint")}
         />
       </div>
       {equivalent && (
         <p className="flex items-center gap-1 text-sm font-medium tabular-nums">
           {equivalent}
-          <InfoTip label="Exchange rate used">{fxText(fx)}</InfoTip>
+          <InfoTip label={t("fxTipLabel")}>{fxText(fx)}</InfoTip>
         </p>
       )}
       <Button
@@ -82,38 +85,40 @@ function ThresholdForm({ saved, fx }: { saved: string | null; fx: Fx | null }) {
         className="min-h-11"
         disabled={isSubmitting || mutation.isPending}
       >
-        {mutation.isPending ? "Saving…" : "Save threshold"}
+        {mutation.isPending ? tSettings("saving") : t("save")}
       </Button>
       <MutationNotice
         error={mutation.error}
-        success={mutation.isSuccess && "Threshold saved."}
+        success={mutation.isSuccess && t("saved")}
       />
     </form>
   );
 }
 
 export function ThresholdSettings({ fx }: { fx: Fx | null }) {
+  const t = useTranslations("admin.aiCosts.settings.threshold");
   const threshold = useQuery(aiCosts.threshold());
   const alerts = useQuery(aiCosts.alerts());
   return (
     <Card id="threshold" className="min-w-0 scroll-mt-20">
       <CardHeader>
-        <SectionHeading
-          icon={Bell}
-          title="Monthly alerts"
-          hint="Alert when this environment’s recorded spend reaches the threshold for the UTC month."
-        />
+        <SectionHeading icon={Bell} title={t("title")} hint={t("hint")} />
       </CardHeader>
       <CardContent className="space-y-6">
-        <SettingsData query={threshold} label="the monthly threshold">
+        <SettingsData query={threshold} label={t("dataLabel")}>
           {(data) => (
             <>
               <ThresholdForm saved={data.usd} fx={fx} />
               <section className="space-y-2 border-t pt-4">
-                <h3 className="font-bold">Threshold history</h3>
+                <h3 className="font-bold">{t("historyTitle")}</h3>
                 <CostTable
-                  label="Threshold history"
-                  headers={["Changed (UTC)", "Previous", "New", "Changed by"]}
+                  label={t("historyTitle")}
+                  headers={[
+                    t("changedHeader"),
+                    t("previousHeader"),
+                    t("newHeader"),
+                    t("changedByHeader"),
+                  ]}
                   rows={data.history.map((change, index) => ({
                     key: change.at + index,
                     cells: [
@@ -121,9 +126,13 @@ export function ThresholdSettings({ fx }: { fx: Fx | null }) {
                       <Money
                         key="from"
                         usd={change.from_usd}
-                        unavailable="Off"
+                        unavailable={t("off")}
                       />,
-                      <Money key="to" usd={change.to_usd} unavailable="Off" />,
+                      <Money
+                        key="to"
+                        usd={change.to_usd}
+                        unavailable={t("off")}
+                      />,
                       change.by_name || "—",
                     ],
                   }))}
@@ -133,17 +142,17 @@ export function ThresholdSettings({ fx }: { fx: Fx | null }) {
           )}
         </SettingsData>
         <section className="space-y-2 border-t pt-4">
-          <h3 className="font-bold">Alert history</h3>
-          <SettingsData query={alerts} label="alert history">
+          <h3 className="font-bold">{t("alertHistoryTitle")}</h3>
+          <SettingsData query={alerts} label={t("alertHistoryLabel")}>
             {(records) => (
               <CostTable
-                label="Alert history"
+                label={t("alertHistoryTitle")}
                 headers={[
-                  "Raised (UTC)",
-                  "Recorded",
-                  "Threshold",
-                  "Status",
-                  "Details",
+                  t("raisedHeader"),
+                  t("recordedHeader"),
+                  t("thresholdHeader"),
+                  t("statusHeader"),
+                  t("detailsHeader"),
                 ]}
                 rows={records.map((record) => ({
                   key: record.id,
@@ -161,7 +170,9 @@ export function ThresholdSettings({ fx }: { fx: Fx | null }) {
                           className="size-3 shrink-0"
                           aria-hidden="true"
                         />
-                        Withdrawn {utcTime(record.withdrawn_at)}
+                        {t("withdrawn", {
+                          time: utcTime(record.withdrawn_at),
+                        })}
                       </Badge>
                     ) : (
                       <Badge
@@ -174,8 +185,8 @@ export function ThresholdSettings({ fx }: { fx: Fx | null }) {
                           aria-hidden="true"
                         />
                         {record.incomplete
-                          ? "Reached · total may still rise"
-                          : "Reached"}
+                          ? t("reachedIncomplete")
+                          : t("reached")}
                       </Badge>
                     ),
                     <Link
@@ -183,7 +194,9 @@ export function ThresholdSettings({ fx }: { fx: Fx | null }) {
                       href={alertDetailsHref(record.month)}
                       className="inline-flex min-h-11 items-center rounded-sm underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      View {utcDay(record.month).slice(0, 7)} spend
+                      {t("viewMonthSpend", {
+                        month: utcDay(record.month).slice(0, 7),
+                      })}
                     </Link>,
                   ],
                 }))}

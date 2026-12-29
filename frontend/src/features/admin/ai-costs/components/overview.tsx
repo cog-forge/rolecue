@@ -1,5 +1,6 @@
 import { formatNumber } from "@/lib/i18n/formatters";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
@@ -35,24 +36,39 @@ import { SpendChart } from "./spend-chart";
 
 const settingsHref = `${routes.admin.aiCosts}?tab=settings`;
 
-export function forecastLabel(forecast: Forecast) {
+type OverviewT = ReturnType<typeof useTranslations<"admin.aiCosts.overview">>;
+
+export function forecastLabel(forecast: Forecast, t?: OverviewT) {
   switch (forecast.state) {
     case "reached":
-      return "Threshold reached";
+      return t ? t("forecastReached") : "Threshold reached";
     case "no_spend_today":
       return forecast.at_least
-        ? "No priced spend today; time to threshold not estimated"
-        : "No spend today; time to threshold not estimated";
+        ? t
+          ? t("forecastNoPricedToday")
+          : "No priced spend today; time to threshold not estimated"
+        : t
+          ? t("forecastNoSpendToday")
+          : "No spend today; time to threshold not estimated";
     case "not_this_month":
-      return "Not expected to reach it this month";
+      return t
+        ? t("forecastNotThisMonth")
+        : "Not expected to reach it this month";
     case "missing_price":
-      return "Not enough data: a price is missing";
+      return t
+        ? t("forecastMissingPrice")
+        : "Not enough data: a price is missing";
     case "ok": {
-      if (forecast.seconds_to_threshold === null) return "No threshold set";
+      if (forecast.seconds_to_threshold === null)
+        return t ? t("forecastNoThreshold") : "No threshold set";
       const time = durationLabel(forecast.seconds_to_threshold);
       return forecast.at_least
-        ? `At most ${time} to threshold`
-        : `${time} to threshold at today’s pace`;
+        ? t
+          ? t("forecastAtMost", { time })
+          : `At most ${time} to threshold`
+        : t
+          ? t("forecastAtPace", { time })
+          : `${time} to threshold at today’s pace`;
     }
   }
 }
@@ -64,6 +80,7 @@ function ForecastCard({
   currency: Currency;
   hasCalls: boolean | undefined;
 }) {
+  const t = useTranslations("admin.aiCosts.overview");
   const query = useQuery(aiCosts.forecast());
   const forecast = query.data;
   const canProject = hasCalls && forecast?.state !== "missing_price";
@@ -72,17 +89,17 @@ function ForecastCard({
       <CardHeader className="pb-0">
         <SectionHeading
           icon={Activity}
-          title="Month-end forecast"
-          hint="VND is projected at the current exchange rate."
+          title={t("forecastTitle")}
+          hint={t("forecastHint")}
         />
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-2">
         {query.isPending && (
-          <CostLoading label="Loading forecast" className="h-16" />
+          <CostLoading label={t("loadingForecast")} className="h-16" />
         )}
         {query.isError && (
           <CostError
-            title="Couldn’t load the forecast"
+            title={t("forecastLoadError")}
             retry={() => void query.refetch()}
           />
         )}
@@ -97,7 +114,7 @@ function ForecastCard({
                   both
                 />
               ) : (
-                "Forecast unavailable"
+                t("forecastUnavailable")
               )}
             </div>
             {canProject && (
@@ -108,12 +125,12 @@ function ForecastCard({
                   currency={currency}
                   both
                 />{" "}
-                / day · {forecastLabel(forecast)}
+                {t("perDay")} · {forecastLabel(forecast, t)}
               </p>
             )}
             {!canProject && (
               <p className="text-xs font-medium text-muted-foreground">
-                {forecastLabel(forecast)}
+                {forecastLabel(forecast, t)}
               </p>
             )}
             {forecast.state === "missing_price" && (
@@ -121,7 +138,7 @@ function ForecastCard({
                 href={settingsHref + "#prices"}
                 className="inline-flex min-h-9 items-center rounded-sm text-xs underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                Add a price
+                {t("addPrice")}
               </Link>
             )}
           </>
@@ -132,6 +149,7 @@ function ForecastCard({
 }
 
 function ThresholdCard({ currency }: { currency: Currency }) {
+  const t = useTranslations("admin.aiCosts.overview");
   const query = useQuery(aiCosts.threshold());
   const forecast = useQuery(aiCosts.forecast());
   const data = query.data;
@@ -141,15 +159,15 @@ function ThresholdCard({ currency }: { currency: Currency }) {
   return (
     <Card className="min-w-0 gap-2">
       <CardHeader className="pb-0">
-        <SectionHeading icon={Bell} title="Monthly alert threshold" />
+        <SectionHeading icon={Bell} title={t("thresholdTitle")} />
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-2">
         {query.isPending && (
-          <CostLoading label="Loading threshold" className="h-16" />
+          <CostLoading label={t("loadingThreshold")} className="h-16" />
         )}
         {query.isError && (
           <CostError
-            title="Couldn’t load the threshold"
+            title={t("thresholdLoadError")}
             retry={() => void query.refetch()}
           />
         )}
@@ -159,7 +177,7 @@ function ThresholdCard({ currency }: { currency: Currency }) {
               <Money usd={data.usd} vnd={data.vnd} currency={currency} both />
             </div>
             <Progress
-              aria-label="Recorded spend as a share of the monthly threshold"
+              aria-label={t("thresholdProgressAria")}
               value={Math.min(100, percent)}
               className="h-1.5"
               indicatorClassName={
@@ -177,32 +195,36 @@ function ThresholdCard({ currency }: { currency: Currency }) {
                   className="w-fit gap-1 border-transparent bg-destructive/15 font-medium text-destructive"
                 >
                   <BellRing className="size-3" aria-hidden />
-                  Threshold reached
+                  {t("thresholdReached")}
                 </Badge>
               ) : (
                 <span className="text-xs font-medium text-muted-foreground">
                   {forecast.data?.seconds_to_threshold != null
-                    ? "Expected to reach this month"
-                    : "Below threshold"}
+                    ? t("expectedToReach")
+                    : t("belowThreshold")}
                 </span>
               )}
               <Link
                 href={settingsHref + "#threshold"}
                 className="inline-flex items-center gap-1 rounded-sm text-xs font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
               >
-                Edit threshold <ArrowUpRight className="size-3.5" aria-hidden />
+                {t("editThreshold")}{" "}
+                <ArrowUpRight className="size-3.5" aria-hidden />
               </Link>
             </div>
           </>
         )}
         {data && !data.usd && (
           <div className="flex items-center justify-between gap-2">
-            <p className="text-lg font-semibold tracking-tight">Alerts off</p>
+            <p className="text-lg font-semibold tracking-tight">
+              {t("alertsOff")}
+            </p>
             <Link
               href={settingsHref + "#threshold"}
               className="inline-flex items-center gap-1 rounded-sm text-xs font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
             >
-              Edit threshold <ArrowUpRight className="size-3.5" aria-hidden />
+              {t("editThreshold")}{" "}
+              <ArrowUpRight className="size-3.5" aria-hidden />
             </Link>
           </div>
         )}
@@ -211,30 +233,47 @@ function ThresholdCard({ currency }: { currency: Currency }) {
   );
 }
 
-export function quotaLabel(quota: Quota) {
+export function quotaLabel(quota: Quota, t?: OverviewT) {
   const used = Number(quota.used);
   const limit = Number(quota.limit);
-  return quota.meter.endsWith("_seconds")
-    ? `${(used / 3600).toFixed(1)} / ${formatNumber(limit / 3600, "en", { maximumFractionDigits: 3 })} hours`
-    : `${formatNumber(used, "en")} / ${formatNumber(limit, "en")} ${quota.meter === "characters" ? "characters" : "tokens"}`;
+  if (quota.meter.endsWith("_seconds")) {
+    const usedText = (used / 3600).toFixed(1);
+    const limitText = formatNumber(limit / 3600, "en", {
+      maximumFractionDigits: 3,
+    });
+    return t
+      ? t("quotaHours", { used: usedText, limit: limitText })
+      : `${usedText} / ${limitText} hours`;
+  }
+  const usedText = formatNumber(used, "en");
+  const limitText = formatNumber(limit, "en");
+  if (quota.meter === "characters") {
+    return t
+      ? t("quotaCharacters", { used: usedText, limit: limitText })
+      : `${usedText} / ${limitText} characters`;
+  }
+  return t
+    ? t("quotaTokens", { used: usedText, limit: limitText })
+    : `${usedText} / ${limitText} tokens`;
 }
 
 function QuotaBars() {
+  const t = useTranslations("admin.aiCosts.overview");
   const query = useQuery(aiCosts.quotas());
   return (
     <Card className="min-w-0 gap-4">
       <CardHeader>
         <SectionHeading
           icon={Gauge}
-          title="Free usage allowances"
-          hint="Counts this environment only; the provider quota itself is shared."
+          title={t("quotasTitle")}
+          hint={t("quotasHint")}
         />
       </CardHeader>
       <CardContent>
-        {query.isPending && <CostLoading label="Loading quota usage" />}
+        {query.isPending && <CostLoading label={t("loadingQuotas")} />}
         {query.isError && (
           <CostError
-            title="Couldn’t load quota usage"
+            title={t("quotasLoadError")}
             retry={() => void query.refetch()}
           />
         )}
@@ -242,10 +281,10 @@ function QuotaBars() {
           <EmptyState
             variant="plain"
             className="min-h-32 p-4 sm:p-6"
-            title="No free allowances configured."
-            description="Add a provider quota to track free-tier headroom for this environment."
+            title={t("quotasEmptyTitle")}
+            description={t("quotasEmptyDescription")}
             action={{
-              label: "Configure allowances",
+              label: t("configureAllowances"),
               href: settingsHref + "#quotas",
               variant: "outline",
             }}
@@ -262,19 +301,25 @@ function QuotaBars() {
                 <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm">
                   <span className="font-medium">{name}</span>
                   <span className="text-muted-foreground tabular-nums">
-                    {quotaLabel(quota)}
+                    {quotaLabel(quota, t)}
                   </span>
                 </div>
                 <Progress
-                  aria-label={name + " " + quota.period + " allowance"}
-                  aria-valuetext={quotaLabel(quota)}
+                  aria-label={t("quotaAllowanceAria", {
+                    name,
+                    period: quota.period,
+                  })}
+                  aria-valuetext={quotaLabel(quota, t)}
                   value={Math.min(
                     100,
                     (Number(quota.used) / Number(quota.limit)) * 100,
                   )}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Per {quota.period} · since {utcDay(quota.period_start)} UTC
+                  {t("quotaPerPeriod", {
+                    period: quota.period,
+                    date: utcDay(quota.period_start),
+                  })}
                 </p>
               </li>
             );
@@ -294,6 +339,7 @@ export function Overview({
   filter: CostFilter;
   currency: Currency;
 }) {
+  const t = useTranslations("admin.aiCosts.overview");
   const calls = summary?.counts;
   const allIncomplete =
     calls &&
@@ -306,8 +352,8 @@ export function Overview({
           <CardHeader className="pb-0">
             <SectionHeading
               icon={Wallet}
-              title="Recorded spend"
-              hint="VND sums each call at the exchange rate recorded when it ran."
+              title={t("recordedSpend")}
+              hint={t("recordedSpendHint")}
             />
           </CardHeader>
           <CardContent className="flex flex-1 flex-col gap-2">
@@ -322,13 +368,13 @@ export function Overview({
                       both
                     />
                   ) : (
-                    "No priced spend"
+                    t("noPricedSpend")
                   )}
                 </div>
                 <Comparison summary={summary} />
                 {summary.top_driver && (
                   <p className="text-xs text-muted-foreground">
-                    Top driver:{" "}
+                    {t("topDriver")}{" "}
                     <Link
                       href={`${routes.admin.aiCosts}?tab=analysis&task=${encodeURIComponent(summary.top_driver.key)}`}
                       className="inline-flex items-center gap-0.5 rounded-sm font-medium break-all text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
@@ -345,7 +391,7 @@ export function Overview({
                 )}
               </>
             ) : (
-              <CostLoading label="Loading the monthly total" className="h-16" />
+              <CostLoading label={t("loadingTotal")} className="h-16" />
             )}
           </CardContent>
         </Card>
@@ -363,10 +409,10 @@ export function Overview({
             <EmptyState
               icons={[ChartNoAxesCombined]}
               className="min-h-44"
-              title="No AI calls recorded yet"
-              description="Provider usage will appear here as calls are recorded."
+              title={t("noCallsTitle")}
+              description={t("noCallsDescription")}
               action={{
-                label: "Review meter prices",
+                label: t("reviewMeterPrices"),
                 href: settingsHref + "#prices",
                 variant: "outline",
               }}

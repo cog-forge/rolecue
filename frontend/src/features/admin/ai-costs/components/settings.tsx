@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
+import { useTranslations } from "next-intl";
 import { ArrowLeftRight, Gauge, ReceiptText } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -39,6 +40,8 @@ import {
 import { ThresholdSettings } from "./threshold-settings";
 
 function FxSettings() {
+  const t = useTranslations("admin.aiCosts.settings.fx");
+  const tSettings = useTranslations("admin.aiCosts.settings");
   const [today] = useState(() => utcDay(Date.now()));
   const rates = useQuery(aiCosts.fxRates());
   const form = useForm<FxInput>({
@@ -57,8 +60,8 @@ function FxSettings() {
       <CardHeader>
         <SectionHeading
           icon={ArrowLeftRight}
-          title="Exchange rates"
-          hint="Record the VND per USD rate and when it takes effect."
+          title={t("title")}
+          hint={t("hint")}
         />
       </CardHeader>
       <CardContent className="space-y-5">
@@ -77,18 +80,18 @@ function FxSettings() {
         >
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <SettingField
-              label="VND per USD"
+              label={t("vndPerUsd")}
               inputMode="decimal"
               {...form.register("vnd_per_usd")}
               error={errors.vnd_per_usd?.message}
             />
             <SettingField
-              label="Rate source"
+              label={t("rateSource")}
               {...form.register("source")}
               error={errors.source?.message}
             />
             <SettingField
-              label="Effective from (UTC)"
+              label={t("effectiveFrom")}
               type="date"
               {...form.register("effective_at")}
               error={errors.effective_at?.message}
@@ -99,22 +102,22 @@ function FxSettings() {
             className="min-h-11"
             disabled={isSubmitting || mutation.isPending}
           >
-            {mutation.isPending ? "Saving…" : "Add exchange rate"}
+            {mutation.isPending ? tSettings("saving") : t("addButton")}
           </Button>
           <MutationNotice
             error={mutation.error}
-            success={mutation.isSuccess && "Exchange rate added."}
+            success={mutation.isSuccess && t("added")}
           />
         </form>
-        <SettingsData query={rates} label="exchange rates">
+        <SettingsData query={rates} label={t("dataLabel")}>
           {(records) => (
             <CostTable
-              label="Exchange rates"
+              label={t("title")}
               headers={[
-                "VND per USD",
-                "Source",
-                "Effective (UTC)",
-                "Recorded by",
+                t("vndPerUsd"),
+                t("sourceHeader"),
+                t("effectiveHeader"),
+                t("recordedByHeader"),
               ]}
               rows={records.map((rate) => ({
                 key: rate.id,
@@ -134,6 +137,9 @@ function FxSettings() {
 }
 
 function QuotaSettings() {
+  const t = useTranslations("admin.aiCosts.settings.quotas");
+  const tSettings = useTranslations("admin.aiCosts.settings");
+  const tOverview = useTranslations("admin.aiCosts.overview");
   const quotas = useQuery(aiCosts.quotas());
   const form = useForm<QuotaInput>({
     resolver: zodResolver(quotaForm),
@@ -149,11 +155,7 @@ function QuotaSettings() {
   return (
     <Card id="quotas" className="min-w-0 scroll-mt-20">
       <CardHeader>
-        <SectionHeading
-          icon={Gauge}
-          title="Free usage allowances"
-          hint="A daily or monthly allowance for one provider and meter. Usage is tracked for this environment."
-        />
+        <SectionHeading icon={Gauge} title={t("title")} hint={t("hint")} />
       </CardHeader>
       <CardContent className="space-y-5">
         <form
@@ -170,7 +172,7 @@ function QuotaSettings() {
         >
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <SettingField
-              label="Provider"
+              label={t("provider")}
               {...form.register("provider")}
               error={errors.provider?.message}
             />
@@ -179,7 +181,7 @@ function QuotaSettings() {
               name="meter"
               render={({ field }) => (
                 <SettingSelect
-                  label="Meter"
+                  label={t("meter")}
                   options={meters}
                   value={field.value}
                   onChange={field.onChange}
@@ -194,7 +196,7 @@ function QuotaSettings() {
               name="period"
               render={({ field }) => (
                 <SettingSelect
-                  label="Period (UTC)"
+                  label={t("periodUtc")}
                   options={["day", "month"]}
                   value={field.value}
                   onChange={field.onChange}
@@ -205,7 +207,7 @@ function QuotaSettings() {
               )}
             />
             <SettingField
-              label="Allowance in meter units"
+              label={t("limitLabel")}
               inputMode="decimal"
               {...form.register("limit")}
               error={errors.limit?.message}
@@ -216,24 +218,24 @@ function QuotaSettings() {
             className="min-h-11"
             disabled={isSubmitting || mutation.isPending}
           >
-            {mutation.isPending ? "Saving…" : "Save allowance"}
+            {mutation.isPending ? tSettings("saving") : t("save")}
           </Button>
           <MutationNotice
             error={mutation.error}
-            success={mutation.isSuccess && "Allowance saved."}
+            success={mutation.isSuccess && t("saved")}
           />
         </form>
-        <SettingsData query={quotas} label="free usage allowances">
+        <SettingsData query={quotas} label={t("dataLabel")}>
           {(records) => (
             <CostTable
-              label="Free usage allowances"
+              label={t("title")}
               headers={[
-                "Provider",
-                "Meter",
-                "Period",
-                "Used / allowance",
-                "Period start (UTC)",
-                "Edit",
+                t("provider"),
+                t("meter"),
+                t("periodHeader"),
+                t("usedAllowanceHeader"),
+                t("periodStartHeader"),
+                t("editHeader"),
               ]}
               rows={records.map((quota) => ({
                 key: `${quota.provider}/${quota.meter}/${quota.period}`,
@@ -241,7 +243,7 @@ function QuotaSettings() {
                   quota.provider,
                   quota.meter,
                   quota.period,
-                  quotaLabel(quota),
+                  quotaLabel(quota, tOverview),
                   utcDay(quota.period_start),
                   meters.some((meter) => meter === quota.meter) ? (
                     <Button
@@ -259,7 +261,7 @@ function QuotaSettings() {
                         form.setFocus("limit");
                       }}
                     >
-                      Edit allowance
+                      {t("editButton")}
                     </Button>
                   ) : (
                     "—"
@@ -275,6 +277,8 @@ function QuotaSettings() {
 }
 
 function ReconciliationSettings() {
+  const t = useTranslations("admin.aiCosts.settings.reconciliation");
+  const tSettings = useTranslations("admin.aiCosts.settings");
   const reconciliations = useQuery(aiCosts.reconciliations());
   const form = useForm<z.infer<typeof reconciliationForm>>({
     resolver: zodResolver(reconciliationForm),
@@ -299,8 +303,8 @@ function ReconciliationSettings() {
       <CardHeader>
         <SectionHeading
           icon={ReceiptText}
-          title="Provider reconciliation"
-          hint="Record the amount and currency from a provider bill, with its resource and billing period."
+          title={t("title")}
+          hint={t("hint")}
         />
       </CardHeader>
       <CardContent className="space-y-5">
@@ -322,28 +326,28 @@ function ReconciliationSettings() {
         >
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <SettingField
-              label="Provider"
+              label={t("provider")}
               {...form.register("provider")}
               error={errors.provider?.message}
             />
             <SettingField
-              label="Resource"
+              label={t("resource")}
               {...form.register("resource")}
               error={errors.resource?.message}
             />
             <SettingField
-              label="Bill source"
+              label={t("billSource")}
               {...form.register("source")}
               error={errors.source?.message}
             />
             <SettingField
-              label="Period start (UTC)"
+              label={t("periodStart")}
               type="date"
               {...form.register("period_start")}
               error={errors.period_start?.message}
             />
             <SettingField
-              label="Period end (UTC, inclusive)"
+              label={t("periodEnd")}
               type="date"
               {...form.register("period_end")}
               error={errors.period_end?.message}
@@ -353,7 +357,7 @@ function ReconciliationSettings() {
               name="currency"
               render={({ field }) => (
                 <SettingSelect
-                  label="Bill currency"
+                  label={t("billCurrency")}
                   options={["USD", "VND"]}
                   value={field.value}
                   onChange={field.onChange}
@@ -364,21 +368,21 @@ function ReconciliationSettings() {
               )}
             />
             <SettingField
-              label="Billed amount"
+              label={t("billedAmount")}
               inputMode="decimal"
               {...form.register("amount")}
               error={errors.amount?.message}
             />
             <SettingField
               label={
-                currency === "VND" ? "VND per USD" : "VND per USD (optional)"
+                currency === "VND" ? t("vndPerUsd") : t("vndPerUsdOptional")
               }
               inputMode="decimal"
               {...form.register("vnd_per_usd")}
               error={errors.vnd_per_usd?.message}
             />
             <SettingField
-              label="Reason for difference (optional)"
+              label={t("differenceReason")}
               {...form.register("difference_reason")}
               error={errors.difference_reason?.message}
             />
@@ -396,7 +400,7 @@ function ReconciliationSettings() {
                     field.onChange(checked === true)
                   }
                 />
-                This bill covers this environment only
+                {t("envOnly")}
               </Label>
             )}
           />
@@ -405,26 +409,26 @@ function ReconciliationSettings() {
             className="min-h-11"
             disabled={isSubmitting || mutation.isPending}
           >
-            {mutation.isPending ? "Saving…" : "Record reconciliation"}
+            {mutation.isPending ? tSettings("saving") : t("submit")}
           </Button>
           <MutationNotice
             error={mutation.error}
-            success={mutation.isSuccess && "Reconciliation recorded."}
+            success={mutation.isSuccess && t("saved")}
           />
         </form>
-        <SettingsData query={reconciliations} label="reconciliations">
+        <SettingsData query={reconciliations} label={t("dataLabel")}>
           {(records) => (
             <CostTable
-              label="Reconciliations"
+              label={t("tableLabel")}
               headers={[
-                "Provider / resource",
-                "Period (UTC)",
-                "Billed amount",
-                "VND / USD",
-                "Coverage",
-                "Source",
-                "Difference",
-                "Recorded by",
+                t("providerResourceHeader"),
+                t("periodHeader"),
+                t("billedAmount"),
+                t("vndUsdHeader"),
+                t("coverageHeader"),
+                t("sourceHeader"),
+                t("differenceHeader"),
+                t("recordedByHeader"),
               ]}
               rows={records.map((record) => ({
                 key: record.id,
@@ -433,7 +437,7 @@ function ReconciliationSettings() {
                   `${utcDay(record.period_start)} – ${utcDay(record.period_end)}`,
                   `${record.amount} ${record.currency}`,
                   record.vnd_per_usd ?? "—",
-                  record.environment_only ? "This environment" : "Shared",
+                  record.environment_only ? t("thisEnv") : t("shared"),
                   record.source,
                   record.difference_reason || "—",
                   <span key="audit">
@@ -451,20 +455,19 @@ function ReconciliationSettings() {
   );
 }
 
-const sections = [
-  { value: "threshold", label: "Monthly alerts" },
-  { value: "prices", label: "Meter prices" },
-  { value: "fx", label: "Exchange rates" },
-  { value: "quotas", label: "Free allowances" },
-  { value: "reconciliation", label: "Reconciliation" },
+const sectionIds = [
+  "threshold",
+  "prices",
+  "fx",
+  "quotas",
+  "reconciliation",
 ] as const;
 
-type SectionId = (typeof sections)[number]["value"];
+type SectionId = (typeof sectionIds)[number];
 
 function sectionFromHash(hash: string): SectionId {
   return (
-    sections.find((section) => "#" + section.value === hash)?.value ??
-    "threshold"
+    sectionIds.find((value) => "#" + value === hash) ?? "threshold"
   );
 }
 
@@ -475,6 +478,7 @@ function subscribeHash(onChange: () => void) {
 
 // Each setting is its own tab, so a long form never pushes the others below the fold.
 export function Settings({ fx }: { fx: Fx | null }) {
+  const t = useTranslations("admin.aiCosts.settings");
   const hash = useSyncExternalStore(
     subscribeHash,
     () => window.location.hash,
@@ -483,12 +487,15 @@ export function Settings({ fx }: { fx: Fx | null }) {
   const section = sectionFromHash(hash);
   return (
     <SlidingTabs
-      aria-label="AI cost settings sections"
+      aria-label={t("sectionsAria")}
       value={section}
       onValueChange={(next) => {
         window.location.hash = next;
       }}
-      tabs={sections.map(({ value, label }) => ({ value, label }))}
+      tabs={sectionIds.map((value) => ({
+        value,
+        label: t(`sections.${value}`),
+      }))}
       listClassName="overflow-x-auto"
       triggerClassName="min-h-10 px-3 py-2 sm:px-4"
     >

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ import { AdminUnitEconomicsPanel } from "@/features/analytics/components/admin-u
 const tabs = ["overview", "analysis", "economics", "settings"] as const;
 
 export function AiCosts() {
+  const t = useTranslations("admin.aiCosts");
   const params = useSearchParams();
   const requestedTab = params.get("tab");
   const tab =
@@ -68,8 +70,8 @@ export function AiCosts() {
         data-open={entered}
       >
         <PageHeader
-          title="AI Costs"
-          description="Track provider spend, investigate calls and manage monthly alerts."
+          title={t("title")}
+          description={t("description")}
         />
       </div>
       <Tabs
@@ -80,10 +82,10 @@ export function AiCosts() {
       >
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b">
           <SlidingTabs
-            aria-label="AI Costs views"
+            aria-label={t("viewsAria")}
             tabs={tabs.map((name) => ({
               value: name,
-              label: <span className="capitalize">{name}</span>,
+              label: <span>{t(`tabs.${name}`)}</span>,
             }))}
             value={tab}
             onValueChange={changeTab}
@@ -94,7 +96,7 @@ export function AiCosts() {
           {tab !== "settings" && (
             <div
               role="group"
-              aria-label="Display currency"
+              aria-label={t("displayCurrencyAria")}
               className="mb-1 flex rounded-lg bg-muted p-0.5"
             >
               {(["usd", "vnd"] as const).map((value) => (
@@ -106,7 +108,7 @@ export function AiCosts() {
                   disabled={value === "vnd" && vndUnavailable}
                   title={
                     value === "vnd" && vndUnavailable
-                      ? "VND is not available: some of this month has no recorded exchange rate. Add one in Settings."
+                      ? t("vndUnavailableTitle")
                       : undefined
                   }
                   onClick={() => setCurrency(value)}
@@ -120,7 +122,7 @@ export function AiCosts() {
         <TabsContent value="overview" className="min-w-0">
           {summary.isError ? (
             <CostError
-              title="Couldn’t load the monthly overview"
+              title={t("overviewLoadError")}
               retry={() => void summary.refetch()}
             />
           ) : (

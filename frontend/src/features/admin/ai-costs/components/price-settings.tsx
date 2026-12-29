@@ -1,5 +1,6 @@
 import { formatNumber } from "@/lib/i18n/formatters";
 import { useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -54,6 +55,8 @@ function formatMeterUnit(meter: string, unitSize: number): string {
 }
 
 function PriceForm() {
+  const t = useTranslations("admin.aiCosts.settings.prices");
+  const tSettings = useTranslations("admin.aiCosts.settings");
   const [today] = useState(() => utcDay(Date.now()));
   const form = useForm<PriceInput>({
     resolver: zodResolver(priceForm),
@@ -75,10 +78,10 @@ function PriceForm() {
   const validPrice = priceForm.shape.usd.safeParse(usd);
   const perHour = meter.endsWith("_seconds");
   const measure = perHour
-    ? "an hour"
+    ? t("measureHour")
     : meter === "characters"
-      ? "1,000,000 characters"
-      : "1,000,000 tokens";
+      ? t("measureChars")
+      : t("measureTokens");
   const preview =
     validPrice.success && priceForm.shape.unit_size.safeParse(unit).success
       ? scaleDecimal(
@@ -87,6 +90,7 @@ function PriceForm() {
           BigInt(unit),
         )
       : null;
+  const unitKey = meterUnitNoun(meter) as "seconds" | "characters" | "tokens";
   return (
     <form
       noValidate
@@ -101,15 +105,15 @@ function PriceForm() {
         }
       })}
     >
-      <h3 className="font-bold">Add a price version</h3>
+      <h3 className="font-bold">{t("addHeading")}</h3>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <SettingField
-          label="Provider"
+          label={t("provider")}
           {...form.register("provider")}
           error={errors.provider?.message}
         />
         <SettingField
-          label="Model / deployment"
+          label={t("model")}
           {...form.register("model")}
           error={errors.model?.message}
         />
@@ -118,7 +122,7 @@ function PriceForm() {
           name="meter"
           render={({ field }) => (
             <SettingSelect
-              label="Meter"
+              label={t("meter")}
               options={meters}
               value={field.value}
               onChange={field.onChange}
@@ -129,7 +133,7 @@ function PriceForm() {
           )}
         />
         <SettingField
-          label={`Unit size (${meterUnitNoun(meter)})`}
+          label={t("unitSize", { unit: t(`units.${unitKey}`) })}
           type="number"
           min={1}
           step={1}
@@ -137,13 +141,13 @@ function PriceForm() {
           error={errors.unit_size?.message}
         />
         <SettingField
-          label="Price in USD"
+          label={t("priceUsd")}
           inputMode="decimal"
           {...form.register("usd")}
           error={errors.usd?.message}
         />
         <SettingField
-          label="Effective from (UTC)"
+          label={t("effectiveFrom")}
           type="date"
           {...form.register("effective_from")}
           error={errors.effective_from?.message}
@@ -151,7 +155,7 @@ function PriceForm() {
       </div>
       {preview !== null && (
         <p className="rounded-xl bg-muted p-3 text-sm">
-          Cost of {measure}{" "}
+          {t("costPreview", { measure })}{" "}
           <strong className="ml-1">
             <Money usd={preview} />
           </strong>
@@ -162,17 +166,18 @@ function PriceForm() {
         className="min-h-11"
         disabled={isSubmitting || mutation.isPending}
       >
-        {mutation.isPending ? "Saving…" : "Add price"}
+        {mutation.isPending ? tSettings("saving") : t("addButton")}
       </Button>
       <MutationNotice
         error={mutation.error}
-        success={mutation.isSuccess && "Price version added."}
+        success={mutation.isSuccess && t("added")}
       />
     </form>
   );
 }
 
 function RecalculateDialog() {
+  const t = useTranslations("admin.aiCosts.settings.prices");
   const [open, setOpen] = useState(false);
   const inFlight = useRef(false);
   const mutation = useCostMutation(recalculatePrices);
@@ -198,16 +203,13 @@ function RecalculateDialog() {
       >
         <DialogTrigger asChild>
           <Button variant="outline" className="min-h-11">
-            Recalculate past costs
+            {t("recalcButton")}
           </Button>
         </DialogTrigger>
         <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto motion-reduce:animate-none sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Recalculate past costs</DialogTitle>
-            <DialogDescription>
-              Apply the price in force when each call was sent. This updates
-              recorded spend and may withdraw alerts.
-            </DialogDescription>
+            <DialogTitle>{t("recalcButton")}</DialogTitle>
+            <DialogDescription>{t("recalcDialogDesc")}</DialogDescription>
           </DialogHeader>
           <form
             noValidate
@@ -232,18 +234,18 @@ function RecalculateDialog() {
             }
           >
             <SettingField
-              label="Recalculate from (UTC)"
+              label={t("recalcFrom")}
               type="date"
               {...form.register("from")}
               error={errors.from?.message}
             />
             <SettingField
-              label="Provider (optional)"
+              label={t("providerOptional")}
               {...form.register("provider")}
               error={errors.provider?.message}
             />
             <SettingField
-              label="Model / deployment (optional)"
+              label={t("modelOptional")}
               {...form.register("model")}
               error={errors.model?.message}
             />
@@ -256,10 +258,10 @@ function RecalculateDialog() {
                 disabled={pending}
                 onClick={() => setOpen(false)}
               >
-                Cancel
+                {t("cancel")}
               </Button>
               <Button type="submit" className="min-h-11" disabled={pending}>
-                {pending ? "Recalculating…" : "Confirm recalculation"}
+                {pending ? t("recalculating") : t("confirmRecalc")}
               </Button>
             </DialogFooter>
           </form>
@@ -268,7 +270,7 @@ function RecalculateDialog() {
       <div role="status">
         {result && (
           <p className="text-sm">
-            {result.rows_changed} calls changed ·{" "}
+            {t("callsChanged", { count: result.rows_changed })} ·{" "}
             <Money usd={result.total_before} /> →{" "}
             <Money usd={result.total_after} />
           </p>
@@ -279,32 +281,29 @@ function RecalculateDialog() {
 }
 
 export function PriceSettings() {
+  const t = useTranslations("admin.aiCosts.settings.prices");
   const prices = useQuery(aiCosts.prices());
   return (
     <Card id="prices" className="min-w-0 scroll-mt-20">
       <CardHeader>
-        <SectionHeading
-          icon={Tag}
-          title="Meter prices"
-          hint="Prices are stored in USD. Each call uses the version effective when it was sent."
-        />
+        <SectionHeading icon={Tag} title={t("title")} hint={t("hint")} />
       </CardHeader>
       <CardContent className="space-y-6">
         <PriceForm />
         <section className="space-y-2 border-t pt-4">
-          <h3 className="font-bold">Price versions</h3>
-          <SettingsData query={prices} label="price versions">
+          <h3 className="font-bold">{t("versionsHeading")}</h3>
+          <SettingsData query={prices} label={t("versionsLabel")}>
             {(records) => (
               <CostTable
-                label="Price versions"
+                label={t("versionsHeading")}
                 scrollRows
                 headers={[
-                  "Provider",
-                  "Model / deployment",
-                  "Meter",
-                  "Price / unit",
-                  "Effective (UTC)",
-                  "Recorded by",
+                  t("provider"),
+                  t("model"),
+                  t("meter"),
+                  t("priceUnitHeader"),
+                  t("effectiveHeader"),
+                  t("recordedByHeader"),
                 ]}
                 rows={records.map((record) => ({
                   key: record.id,
@@ -330,31 +329,32 @@ export function PriceSettings() {
 }
 
 export function RecalculationSettings() {
+  const t = useTranslations("admin.aiCosts.settings.prices");
   const runs = useQuery(aiCosts.recalculations());
   return (
     <Card id="recalculations" className="min-w-0 scroll-mt-20">
       <CardHeader>
         <SectionHeading
           icon={History}
-          title="Recalculation history"
-          hint="Re-price recorded calls after a meter price changes."
+          title={t("recalcTitle")}
+          hint={t("recalcHint")}
         />
       </CardHeader>
       <CardContent className="space-y-4">
         <section className="space-y-3">
           <RecalculateDialog />
-          <SettingsData query={runs} label="recalculation history">
+          <SettingsData query={runs} label={t("recalcHistoryLabel")}>
             {(records) => (
               <CostTable
-                label="Recalculation history"
+                label={t("recalcTitle")}
                 headers={[
-                  "Run (UTC)",
-                  "From (UTC)",
-                  "Scope",
-                  "Calls changed",
-                  "Before",
-                  "After",
-                  "Run by",
+                  t("runHeader"),
+                  t("fromHeader"),
+                  t("scopeHeader"),
+                  t("callsChangedHeader"),
+                  t("beforeHeader"),
+                  t("afterHeader"),
+                  t("runByHeader"),
                 ]}
                 rows={records.map((run) => ({
                   key: run.id,
@@ -362,7 +362,7 @@ export function RecalculationSettings() {
                     utcTime(run.created_at),
                     utcDay(run.from),
                     [run.provider, run.model].filter(Boolean).join(" / ") ||
-                      "All calls",
+                      t("allCalls"),
                     run.rows_changed,
                     <Money key="before" usd={run.total_before} />,
                     <Money key="after" usd={run.total_after} />,

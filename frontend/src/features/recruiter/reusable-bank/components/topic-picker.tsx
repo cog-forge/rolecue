@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Check, ChevronDown, FolderTree, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,14 +41,17 @@ export function TopicPicker({
   value,
   onChange,
   placeholder,
-  searchPlaceholder = "Search topic or subtopic…",
-  emptyLabel = "No matching topic.",
+  searchPlaceholder,
+  emptyLabel,
   allowDomainSelection = true,
   showCounts = false,
   disabled = false,
   compact = false,
   className,
 }: TopicPickerProps) {
+  const t = useTranslations("qbank.topicPicker");
+  const resolvedSearchPlaceholder = searchPlaceholder ?? t("searchPlaceholder");
+  const resolvedEmptyLabel = emptyLabel ?? t("emptyLabel");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -247,7 +251,7 @@ export function TopicPicker({
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={searchPlaceholder}
+            placeholder={resolvedSearchPlaceholder}
             className="h-7 border-0 bg-transparent px-1 text-xs shadow-none focus-visible:ring-0"
           />
           {query && (
@@ -255,7 +259,7 @@ export function TopicPicker({
               type="button"
               onClick={() => setQuery("")}
               className="rounded p-0.5 text-muted-foreground hover:text-foreground"
-              aria-label="Clear search"
+              aria-label={t("clearSearch")}
             >
               <X className="size-3" />
             </button>
@@ -283,7 +287,7 @@ export function TopicPicker({
 
           {roots.length === 0 ? (
             <p className="px-2 py-4 text-center text-xs text-muted-foreground">
-              {emptyLabel}
+              {resolvedEmptyLabel}
             </p>
           ) : (
             <div className="mt-1.5 space-y-2">{renderBranch(roots, 0)}</div>

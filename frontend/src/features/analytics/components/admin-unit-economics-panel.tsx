@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, DollarSign, TrendingDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { getAdminUnitEconomics } from "../api/analytics";
 
 export function AdminUnitEconomicsPanel() {
+  const t = useTranslations("admin.analytics.unitEconomics");
   const [windowDays, setWindowDays] = useState(30);
   const { data, isLoading, isError } = useQuery({
     queryKey: ["admin", "unit-economics", windowDays],
@@ -48,8 +50,8 @@ export function AdminUnitEconomicsPanel() {
     <section className="space-y-5 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
       <SectionHeading
         icon={DollarSign}
-        title="Unit economics"
-        hint="AI cost per session and per coin spent, to watch margin."
+        title={t("title")}
+        hint={t("hint")}
         actions={
           <div className="flex items-center gap-1.5">
             {[7, 30, 90].map((d) => (
@@ -60,7 +62,7 @@ export function AdminUnitEconomicsPanel() {
                 className="h-8 px-2.5 text-xs"
                 onClick={() => setWindowDays(d)}
               >
-                {d}d
+                {t("windowDays", { days: d })}
               </Button>
             ))}
           </div>
@@ -70,26 +72,27 @@ export function AdminUnitEconomicsPanel() {
       {/* 3 Core Unit Cost KPIs */}
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl bg-muted p-3.5">
-          <p className="text-xs text-muted-foreground">Practice, avg AI cost</p>
+          <p className="text-xs text-muted-foreground">{t("practiceAvg")}</p>
           <p className="mt-1 text-xl font-heading font-bold tabular-nums">
             ${practice ? Number(practice.avg_ai_cost_usd).toFixed(4) : "0.0000"}
           </p>
           <p className="text-xs text-muted-foreground">
-            {practice?.sessions ?? 0} sessions · Total $
-            {practice
-              ? Number(practice.total_ai_cost_usd).toFixed(4)
-              : "0.0000"}
+            {t("sessionsSummary", {
+              sessions: practice?.sessions ?? 0,
+              total: practice
+                ? Number(practice.total_ai_cost_usd).toFixed(4)
+                : "0.0000",
+            })}
             {(practice?.unpriced_calls ?? 0) > 0 && (
               <span className="text-tone-sun">
-                {" "}
-                · {practice?.unpriced_calls} unpriced
+                {t("unpricedSuffix", { count: practice?.unpriced_calls ?? 0 })}
               </span>
             )}
           </p>
         </div>
         <div className="rounded-xl bg-muted p-3.5">
           <p className="text-xs text-muted-foreground">
-            Recruitment, avg AI cost
+            {t("recruitmentAvg")}
           </p>
           <p className="mt-1 text-xl font-heading font-bold tabular-nums">
             $
@@ -98,34 +101,38 @@ export function AdminUnitEconomicsPanel() {
               : "0.0000"}
           </p>
           <p className="text-xs text-muted-foreground">
-            {recruitment?.sessions ?? 0} sessions · Total $
-            {recruitment
-              ? Number(recruitment.total_ai_cost_usd).toFixed(4)
-              : "0.0000"}
+            {t("sessionsSummary", {
+              sessions: recruitment?.sessions ?? 0,
+              total: recruitment
+                ? Number(recruitment.total_ai_cost_usd).toFixed(4)
+                : "0.0000",
+            })}
             {(recruitment?.unpriced_calls ?? 0) > 0 && (
               <span className="text-tone-sun">
-                {" "}
-                · {recruitment?.unpriced_calls} unpriced
+                {t("unpricedSuffix", {
+                  count: recruitment?.unpriced_calls ?? 0,
+                })}
               </span>
             )}
           </p>
         </div>
         <div className="rounded-xl bg-muted p-3.5">
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
-            Non-interview AI cost
-            <InfoTip label="What counts as non-interview">
-              JD analysis, question bank and advice calls.
+            {t("nonInterview")}
+            <InfoTip label={t("nonInterviewTipLabel")}>
+              {t("nonInterviewTipBody")}
             </InfoTip>
           </p>
           <p className="mt-1 text-xl font-heading font-bold tabular-nums">
             ${Number(data.non_interview_ai_cost_usd || 0).toFixed(4)}
           </p>
           <p className="text-xs text-muted-foreground">
-            Overhead not directly tied to an interview
+            {t("nonInterviewHint")}
             {(data.non_interview_unpriced_calls ?? 0) > 0 && (
               <span className="text-tone-sun">
-                {" "}
-                · {data.non_interview_unpriced_calls} unpriced
+                {t("unpricedSuffix", {
+                  count: data.non_interview_unpriced_calls ?? 0,
+                })}
               </span>
             )}
           </p>
@@ -139,8 +146,8 @@ export function AdminUnitEconomicsPanel() {
             <SectionHeading
               level={3}
               icon={TrendingDown}
-              title="High-cost accounts"
-              hint="Accounts whose AI cost is at least $0.05 for the coins they spent."
+              title={t("highCostTitle")}
+              hint={t("highCostHint")}
             />
             <div className="divide-y rounded-lg border text-xs">
               {data.top_inefficient_accounts.map((acc) => (
@@ -157,7 +164,7 @@ export function AdminUnitEconomicsPanel() {
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span>{acc.coins_spent}c spent</span>
+                    <span>{t("coinsSpent", { coins: acc.coins_spent })}</span>
                     <span className="font-semibold text-tone-rose">
                       ${Number(acc.total_ai_cost_usd).toFixed(4)}
                     </span>
@@ -168,7 +175,7 @@ export function AdminUnitEconomicsPanel() {
                       className="h-7 px-2 text-xs"
                     >
                       <Link href={`/admin/users/${acc.user_id}`}>
-                        Inspect
+                        {t("inspect")}
                         <ArrowRight className="ml-1 size-3" aria-hidden />
                       </Link>
                     </Button>

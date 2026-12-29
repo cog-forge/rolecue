@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { aiCosts } from "@/features/admin/ai-costs/api/ai-costs";
@@ -187,7 +187,7 @@ describe("admin cost alert", () => {
     get.mockResolvedValueOnce({ data: { success: true, data } });
     const client = testClient();
     await client.prefetchQuery(aiCosts.alerts());
-    return render(
+    return renderWithIntl(
       <QueryClientProvider client={client}>
         <AiCostAlertBanner />
       </QueryClientProvider>,

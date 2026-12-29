@@ -1,5 +1,6 @@
 import { formatNumber } from "@/lib/i18n/formatters";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { ChartColumn } from "lucide-react";
@@ -24,10 +25,6 @@ import { CostError, CostLoading, CostTable, Money } from "./cost-ui";
 
 const axisTick = { fill: "var(--muted-foreground)" };
 
-const config = {
-  spend: { label: "Recorded spend", color: "var(--rolecue-brand-blue)" },
-} satisfies ChartConfig;
-
 export function SpendChart({
   filter,
   summary,
@@ -39,6 +36,10 @@ export function SpendChart({
   currency: Currency;
   onPeriod?: (start: string, size: BucketSize) => void;
 }) {
+  const t = useTranslations("admin.aiCosts.spendChart");
+  const config = {
+    spend: { label: t("recordedSpend"), color: "var(--rolecue-brand-blue)" },
+  } satisfies ChartConfig;
   const [bucket, setBucket] = useState<BucketSize>(() =>
     Date.parse(summary.to) - Date.parse(summary.from) > 45 * 86_400_000
       ? "week"
@@ -56,20 +57,23 @@ export function SpendChart({
     tick: dateTick(row.start),
     spend: Number(chartCurrency === "vnd" ? row.total_vnd : row.total_usd),
   }));
-  const label = `Recorded spend by ${bucket} (${chartCurrency.toUpperCase()}, UTC)`;
+  const label =
+    bucket === "day"
+      ? t("labelByDay", { currency: chartCurrency.toUpperCase() })
+      : t("labelByWeek", { currency: chartCurrency.toUpperCase() });
 
   return (
     <Card className="min-w-0">
       <CardHeader className="flex flex-wrap items-center justify-between gap-3">
         <SectionHeading
           icon={ChartColumn}
-          title="Spend over time"
+          title={t("title")}
           hint={label}
-          hintLabel="Chart range"
+          hintLabel={t("hintLabel")}
         />
         <div
           role="group"
-          aria-label="Chart interval"
+          aria-label={t("intervalAria")}
           className="flex rounded-lg bg-muted p-1"
         >
           {(["day", "week"] as const).map((value) => (
@@ -80,18 +84,18 @@ export function SpendChart({
               aria-pressed={bucket === value}
               onClick={() => setBucket(value)}
             >
-              {value === "day" ? "Daily" : "Weekly"}
+              {value === "day" ? t("daily") : t("weekly")}
             </Button>
           ))}
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         {query.isPending && (
-          <CostLoading label="Loading spend chart" className="h-60" />
+          <CostLoading label={t("loading")} className="h-60" />
         )}
         {query.isError && (
           <CostError
-            title="Couldn’t load the spend chart"
+            title={t("loadError")}
             retry={() => void query.refetch()}
           />
         )}
@@ -99,12 +103,12 @@ export function SpendChart({
           <>
             {currency !== chartCurrency && (
               <p className="text-xs text-muted-foreground">
-                Showing USD because the range has missing exchange rates.
+                {t("missingFxNotice")}
               </p>
             )}
             {rows.every((row) => row.spend === 0) ? (
               <p className="flex h-40 items-center justify-center rounded-lg border border-dashed px-4 text-center text-sm text-muted-foreground">
-                No priced spend recorded for this period.
+                {t("empty")}
               </p>
             ) : (
               <ChartContainer
@@ -183,12 +187,12 @@ export function SpendChart({
                   aria-expanded={showData}
                   onClick={() => setShowData(!showData)}
                 >
-                  {showData ? "Hide chart data" : "View chart data"}
+                  {showData ? t("hideData") : t("viewData")}
                 </Button>
                 {showData && (
                   <CostTable
                     label={label}
-                    headers={["Period start (UTC)", "Recorded spend"]}
+                    headers={[t("periodStartHeader"), t("recordedSpend")]}
                     rows={buckets.map((row) => ({
                       key: row.start,
                       cells: [

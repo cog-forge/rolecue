@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, Cpu, DollarSign } from "lucide-react";
 import { CoinIcon } from "@/components/icons/coin-icon";
@@ -12,6 +13,7 @@ interface AdminAccountUsageCardProps {
 }
 
 export function AdminAccountUsageCard({ userId }: AdminAccountUsageCardProps) {
+  const t = useTranslations("admin.analytics.accountUsage");
   const [windowDays, setWindowDays] = useState(30);
   const { data, isLoading, isError } = useQuery({
     queryKey: ["admin", "account-usage", userId, windowDays],
@@ -42,7 +44,7 @@ export function AdminAccountUsageCard({ userId }: AdminAccountUsageCardProps) {
   ) {
     return (
       <div className="rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5 text-sm text-muted-foreground">
-        Could not load account usage telemetry.
+        {t("loadError")}
       </div>
     );
   }
@@ -52,9 +54,7 @@ export function AdminAccountUsageCard({ userId }: AdminAccountUsageCardProps) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Activity className="size-4 text-primary" aria-hidden />
-          <h3 className="text-lg font-bold">
-            Per-Account Usage &amp; AI Cost Attribution
-          </h3>
+          <h3 className="text-lg font-bold">{t("title")}</h3>
         </div>
         <div className="flex items-center gap-1.5">
           {[7, 30, 90].map((d) => (
@@ -64,7 +64,7 @@ export function AdminAccountUsageCard({ userId }: AdminAccountUsageCardProps) {
               variant={windowDays === d ? "default" : "outline"}
               onClick={() => setWindowDays(d)}
             >
-              {d}d
+              {t("windowDays", { days: d })}
             </Button>
           ))}
         </div>
@@ -75,17 +75,21 @@ export function AdminAccountUsageCard({ userId }: AdminAccountUsageCardProps) {
         <div className="rounded-xl bg-muted p-3.5">
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
             <DollarSign className="size-3.5 text-tone-mint" aria-hidden />
-            Billed AI Cost ({windowDays}d)
+            {t("billedCost", { days: windowDays })}
           </p>
           <p className="mt-1 text-xl font-heading font-bold tabular-nums">
             ${Number(data.billed_cost_usd_in_window || 0).toFixed(4)}
           </p>
           <p className="text-xs text-muted-foreground">
-            All-time: ${Number(data.all_time_billed_cost_usd || 0).toFixed(4)}
+            {t("allTime", {
+              amount: Number(data.all_time_billed_cost_usd || 0).toFixed(4),
+            })}
             {(data.unpriced_calls_in_window ?? 0) > 0 && (
               <span className="text-tone-sun">
-                {" "}
-                · {data.unpriced_calls_in_window} unpriced ({windowDays}d)
+                {t("unpricedInWindow", {
+                  count: data.unpriced_calls_in_window ?? 0,
+                  days: windowDays,
+                })}
               </span>
             )}
           </p>
@@ -93,19 +97,19 @@ export function AdminAccountUsageCard({ userId }: AdminAccountUsageCardProps) {
         <div className="rounded-xl bg-muted p-3.5">
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
             <Cpu className="size-3.5 text-tone-sky" aria-hidden />
-            AI Calls ({windowDays}d)
+            {t("aiCalls", { days: windowDays })}
           </p>
           <p className="mt-1 text-xl font-heading font-bold tabular-nums">
-            {data.billed_calls_in_window} billed
+            {t("billedCount", { count: data.billed_calls_in_window })}
           </p>
           <p className="text-xs text-muted-foreground">
-            {data.actor_calls_in_window} triggered by user
+            {t("triggeredByUser", { count: data.actor_calls_in_window })}
           </p>
         </div>
         <div className="rounded-xl bg-muted p-3.5">
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
             <CoinIcon className="size-3.5" />
-            Coins Spent ({windowDays}d)
+            {t("coinsSpent", { days: windowDays })}
           </p>
           <p className="mt-1 text-xl font-heading font-bold tabular-nums">
             {data.coins_spent_in_window}
@@ -114,7 +118,7 @@ export function AdminAccountUsageCard({ userId }: AdminAccountUsageCardProps) {
         <div className="rounded-xl bg-muted p-3.5">
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
             <CoinIcon className="size-3.5" />
-            Coins Deposited ({windowDays}d)
+            {t("coinsDeposited", { days: windowDays })}
           </p>
           <p className="mt-1 text-xl font-heading font-bold tabular-nums">
             {data.coins_deposited_in_window}
@@ -125,7 +129,9 @@ export function AdminAccountUsageCard({ userId }: AdminAccountUsageCardProps) {
       {/* Quotas */}
       {data.quotas.length > 0 && (
         <div className="space-y-2">
-          <h4 className="text-sm font-semibold text-foreground">Live Quotas</h4>
+          <h4 className="text-sm font-semibold text-foreground">
+            {t("liveQuotas")}
+          </h4>
           <div className="grid gap-3 sm:grid-cols-3">
             {data.quotas.map((q) => {
               const pct =
@@ -156,26 +162,28 @@ export function AdminAccountUsageCard({ userId }: AdminAccountUsageCardProps) {
       {/* Breakdown by AI Task */}
       <div className="space-y-2">
         <h4 className="text-sm font-semibold text-foreground">
-          Billed AI Calls by Task ({windowDays}d)
+          {t("byTaskTitle", { days: windowDays })}
         </h4>
         {data.by_task.length === 0 ? (
-          <p className="text-xs text-muted-foreground">
-            No billed AI calls recorded in this window.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("byTaskEmpty")}</p>
         ) : (
           <div className="divide-y rounded-lg border text-xs">
-            {data.by_task.map((t) => (
+            {data.by_task.map((tItem) => (
               <div
-                key={t.task}
+                key={tItem.task}
                 className="flex items-center justify-between gap-3 px-3.5 py-2 tabular-nums"
               >
-                <span className="font-mono font-medium">{t.task}</span>
+                <span className="font-mono font-medium">{tItem.task}</span>
                 <div className="flex items-center gap-4">
                   <span className="text-muted-foreground">
-                    {t.calls} calls ({t.succeeded} ok / {t.failed} fail)
+                    {t("taskCallsSummary", {
+                      calls: tItem.calls,
+                      succeeded: tItem.succeeded,
+                      failed: tItem.failed,
+                    })}
                   </span>
                   <span className="font-semibold">
-                    ${Number(t.cost_usd || 0).toFixed(4)}
+                    ${Number(tItem.cost_usd || 0).toFixed(4)}
                   </span>
                 </div>
               </div>

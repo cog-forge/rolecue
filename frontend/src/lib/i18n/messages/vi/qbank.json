@@ -799,7 +799,32 @@
     "allRemovedEmpty": "Tất cả câu hỏi đã được gỡ khỏi đợt lưu này. Hãy khôi phục để tiếp tục lưu.",
     "partialDescription": "Bạn đã phân loại {classified} / {total} câu hỏi (Chủ đề, Loại và Độ khó). Bạn có thể chỉ lưu các câu đã phân loại (để lại {unclassified} câu cho lần sau), hoặc lưu tất cả {total} câu.",
     "saveAllAnyway": "Vẫn lưu tất cả {count} câu",
-    "saveAllOverCapacity": "Lưu tất cả {need} câu hỏi mới vượt quá {free} chỗ trống còn lại."
+    "saveAllOverCapacity": "Lưu tất cả {need} câu hỏi mới vượt quá {free} chỗ trống còn lại.",
+    "typeAria": "Loại câu hỏi",
+    "typePlaceholder": "Loại",
+    "noType": "Không có loại",
+    "difficultyAria": "Độ khó",
+    "difficultyPlaceholder": "Độ khó",
+    "noDifficulty": "Không có độ khó",
+    "partialTitle": "Lưu {count} câu hỏi đã phân loại?",
+    "noneClassifiedTitle": "Chưa có câu hỏi nào được phân loại",
+    "noneClassifiedDescription": "Chưa câu hỏi nào trong {total} câu được gán đủ Chủ đề, Loại và Độ khó. Hãy phân loại ít nhất một câu (hoặc nhấn Phân loại bằng AI), hoặc lưu tất cả mà chưa phân loại đầy đủ.",
+    "cancel": "Hủy",
+    "saveClassified": "Lưu {count} câu đã phân loại",
+    "capacityExceededTitle": "Vượt quá dung lượng Ngân hàng câu hỏi",
+    "capacityExceededSomeFree": "Bạn còn {remaining} chỗ trống ({active} / {max}), nhưng đang thêm {newCount} câu hỏi mới. Vui lòng gỡ hoặc bỏ qua ít nhất {overBy} câu trước khi lưu.",
+    "capacityExceededNoneFree": "Ngân hàng câu hỏi của bạn đã hết chỗ trống ({active} / {max}). Hãy lưu trữ hoặc xóa bớt câu hỏi hiện có trước khi thêm mới.",
+    "freeSlots": "Chỗ trống",
+    "newToSave": "Thêm mới",
+    "mustRemove": "Cần bỏ bớt",
+    "capacityTip": "Mẹo: Các câu đặt ở chế độ <replace>Thay thế câu cũ</replace> hoặc <merge>Gộp thẻ</merge> sẽ cập nhật mục hiện có và không tốn chỗ trống mới.",
+    "keepFirstNew": "Giữ {count} câu mới đầu tiên",
+    "reviewAdjustBatch": "Xem lại & điều chỉnh"
+  },
+  "topicPicker": {
+    "searchPlaceholder": "Tìm chủ đề hoặc chủ đề con…",
+    "emptyLabel": "Không có chủ đề phù hợp.",
+    "clearSearch": "Xóa tìm kiếm"
   },
   "postingBank": {
     "bulkDeletePartial": "Đã xóa {deleted} câu hỏi, nhưng không thể xóa {failed} câu. Các câu xóa lỗi vẫn được giữ chọn."

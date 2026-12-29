@@ -1,5 +1,6 @@
 import { formatNumber } from "@/lib/i18n/formatters";
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { ShieldCheck, TriangleAlert } from "lucide-react";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,7 +22,7 @@ export function Money({
   vnd = null,
   currency = "usd",
   both = false,
-  unavailable = "Cost not available",
+  unavailable,
 }: {
   usd: string | null;
   vnd?: string | null;
@@ -29,8 +30,13 @@ export function Money({
   both?: boolean;
   unavailable?: string;
 }) {
+  const t = useTranslations("admin.aiCosts.costUi");
   if (usd === null)
-    return <span className="text-muted-foreground">{unavailable}</span>;
+    return (
+      <span className="text-muted-foreground">
+        {unavailable ?? t("unavailable")}
+      </span>
+    );
   const showVnd = currency === "vnd" && vnd !== null;
   const primary = showVnd ? formatVnd(vnd) : formatUsd(usd);
   return (
@@ -62,10 +68,20 @@ export function fxText(fx: Fx | null) {
 }
 
 export function FxNote({ fx, mixed }: { fx: Fx | null; mixed?: boolean }) {
+  const t = useTranslations("admin.aiCosts.costUi");
+  const rateText = fx
+    ? t("fxCurrent", {
+        rate: formatNumber(Number(fx.vnd_per_usd), "en", {
+          maximumFractionDigits: 4,
+        }),
+        source: fx.source,
+        effectiveAt: utcTime(fx.effective_at),
+      })
+    : t("fxMissing");
   return (
     <p className="text-xs leading-relaxed text-muted-foreground">
-      {fxText(fx)}
-      {mixed && " This range uses multiple historical exchange rates."}
+      {rateText}
+      {mixed && ` ${t("fxMixed")}`}
     </p>
   );
 }
@@ -102,7 +118,7 @@ export function CostTable({
   label,
   headers,
   rows,
-  empty = "No records yet.",
+  empty,
   emptyAction,
   scrollRows = false,
 }: {
@@ -113,17 +129,20 @@ export function CostTable({
   emptyAction?: ReactNode;
   scrollRows?: boolean;
 }) {
+  const t = useTranslations("admin.aiCosts.costUi");
   if (!rows.length)
     return (
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed px-4 py-4">
-        <p className="text-sm text-muted-foreground">{empty}</p>
+        <p className="text-sm text-muted-foreground">
+          {empty ?? t("emptyRecords")}
+        </p>
         {emptyAction}
       </div>
     );
   return (
     <div
       role="region"
-      aria-label={label + " table scroll area"}
+      aria-label={t("tableScrollAria", { label })}
       tabIndex={0}
       className={`overflow-auto rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&>[data-slot=table-container]]:overflow-visible ${scrollRows ? "max-h-96" : ""}`}
     >
@@ -159,29 +178,30 @@ export function CostTable({
 }
 
 export function DataStatus({ summary }: { summary: Summary }) {
+  const t = useTranslations("admin.aiCosts.costUi");
   const { counts } = summary;
   const figures = [
-    ["Pending", counts.pending],
-    ["Unknown cost", counts.unknown],
-    ["Missing usage", counts.missing_usage],
-    ["Unpriced", counts.unpriced],
+    [t("pending"), counts.pending],
+    [t("unknownCost"), counts.unknown],
+    [t("missingUsage"), counts.missing_usage],
+    [t("unpriced"), counts.unpriced],
   ] as const;
   const incomplete = figures.some(([, count]) => count > 0);
   return (
     <section
-      aria-label="Data completeness"
+      aria-label={t("dataCompleteness")}
       className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 px-4 py-4 sm:px-5"
     >
       <SectionHeading
         icon={ShieldCheck}
-        title="Data completeness"
-        hint={`Updated ${utcTime(summary.generated_at)}`}
-        hintLabel="When this was updated"
+        title={t("dataCompleteness")}
+        hint={t("updatedAt", { time: utcTime(summary.generated_at) })}
+        hintLabel={t("updatedHintLabel")}
       />
       {incomplete && (
         <p className="flex items-center gap-1.5 text-sm font-medium text-tone-sun">
           <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
-          Partial data. Recorded totals may rise.
+          {t("partialData")}
         </p>
       )}
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t pt-2 sm:grid-cols-4">
@@ -199,18 +219,27 @@ export function DataStatus({ summary }: { summary: Summary }) {
 }
 
 export function Comparison({ summary }: { summary: Summary }) {
+  const t = useTranslations("admin.aiCosts.costUi");
   const previous = summary.previous;
   return (
     <p className="text-xs text-muted-foreground">
       {previous.has_data ? (
         <>
-          <Money usd={previous.total_usd} /> in the previous period{" "}
-          <span title={`${utcTime(previous.from)} to ${utcTime(previous.to)}`}>
-            ({dateTick(previous.from)} – {dateTick(previous.to)}, UTC)
+          <Money usd={previous.total_usd} /> {t("previousPeriod")}{" "}
+          <span
+            title={t("previousRangeTitle", {
+              from: utcTime(previous.from),
+              to: utcTime(previous.to),
+            })}
+          >
+            {t("previousRangeShort", {
+              from: dateTick(previous.from),
+              to: dateTick(previous.to),
+            })}
           </span>
         </>
       ) : (
-        "Previous period incomplete"
+        t("previousIncomplete")
       )}
     </p>
   );
