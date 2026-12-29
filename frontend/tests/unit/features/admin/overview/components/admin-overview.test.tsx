@@ -292,7 +292,8 @@ describe("AdminOverview", () => {
     const { rerender } = renderWithIntl(page);
     const accounts = await screen.findByRole("region", { name: "Key metrics" });
     expect(accounts.closest('[aria-busy="true"]')).toBeNull();
-    expect(screen.getByText(/Last 30 days · Updated/)).toBeInTheDocument();
+    // The header carries no "last updated" line.
+    expect(screen.queryByText(/· Updated/)).not.toBeInTheDocument();
 
     // The next window never answers, so the previous numbers stay on screen, marked as not current.
     mocks.get.mockImplementation(() => new Promise(() => {}));
@@ -311,8 +312,6 @@ describe("AdminOverview", () => {
       ).not.toBeNull(),
     );
     expect(screen.getByText("Loading the last 90 days…")).toBeInTheDocument();
-    // The label still says which window these numbers are for.
-    expect(screen.getByText(/Last 30 days · Updated/)).toBeInTheDocument();
   });
 
   it("shows a loading status while the first request is pending", () => {

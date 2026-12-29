@@ -404,7 +404,6 @@
   "overview": {
     "title": "Admin Dashboard",
     "description": "Track platform activity, pending moderation items, and account health across reporting periods.",
-    "updated": "Last {days} days · Updated {updated}",
     "loading": "Loading admin overview…",
     "loadingWindow": "Loading the last {days} days…",
     "denied": {

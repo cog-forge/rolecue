@@ -12,7 +12,6 @@ import { useSearchParams } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/layout/page-header";
 import { useSessionUser } from "@/features/auth/components/session-gate";
-import { useFormatters } from "@/lib/i18n/use-formatters";
 import { cn } from "@/lib/utils";
 import { getOverview, isAccessDenied, overviewKeys } from "../api/overview";
 import { parseOverviewDays } from "../utils/overview-days";
@@ -23,7 +22,6 @@ import { WindowSelector } from "./window-selector";
 export function AdminOverview() {
   const user = useSessionUser();
   const cache = useQueryClient();
-  const fmt = useFormatters();
   const t = useTranslations("admin.overview");
   const tCommon = useTranslations("common");
   const days = parseOverviewDays(useSearchParams().get("days"));
@@ -48,16 +46,6 @@ export function AdminOverview() {
         title={t("title")}
         description={t("description")}
         actions={<WindowSelector days={days} />}
-        meta={
-          overview ? (
-            <span>
-              {t("updated", {
-                days: overview.window.days,
-                updated: fmt.date(overview.generated_at, "vietnamDateTime"),
-              })}
-            </span>
-          ) : undefined
-        }
       />
 
       {query.isPending ? (

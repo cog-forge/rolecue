@@ -404,7 +404,6 @@
   "overview": {
     "title": "Bảng điều khiển quản trị",
     "description": "Theo dõi hoạt động nền tảng, mục chờ kiểm duyệt và tình trạng tài khoản theo từng kỳ báo cáo.",
-    "updated": "{days} ngày gần nhất · Cập nhật {updated}",
     "loading": "Đang tải tổng quan quản trị…",
     "loadingWindow": "Đang tải dữ liệu {days} ngày gần nhất…",
     "denied": {
