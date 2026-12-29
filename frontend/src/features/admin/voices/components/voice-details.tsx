@@ -1,4 +1,4 @@
-import { AudioLines, LoaderCircle, RotateCcw, Trash2 } from "lucide-react";
+import { AudioLines, Ban, LoaderCircle, RotateCcw, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { UserAvatar } from "@/components/account/user-avatar";
 import { Button } from "@/components/ui/button";
@@ -130,7 +130,7 @@ export function VoiceDetails({
             }
             onClick={() => onRemove(voice)}
           >
-            <Trash2 aria-hidden />
+            {voice.in_use ? <Ban aria-hidden /> : <Trash2 aria-hidden />}
             {voice.in_use ? t("deactivate") : t("remove")}
           </Button>
         )}

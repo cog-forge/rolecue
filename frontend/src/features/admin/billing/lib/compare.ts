@@ -56,8 +56,7 @@ export function compareValues(
       ? Math.round((current - previous) * 10) / 10
       : current - previous;
   if (diff === 0) return { state: "same", tone: "neutral" };
-  if (previous === 0 && kind !== "rate")
-    return { state: "new", tone: "neutral" };
+  if (previous === 0) return { state: "new", tone: "neutral" };
   const up = diff > 0;
   return {
     state: "change",

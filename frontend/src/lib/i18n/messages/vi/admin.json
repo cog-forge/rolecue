@@ -532,6 +532,7 @@
       "coins": "Xu",
       "coinsTooltip": "Nhấn để cộng hoặc trừ xu",
       "quotasConfig": "Hạn mức & Cấu hình",
+      "questionsUsage": "{used} / {limit} câu hỏi",
       "candidateConfigTooltip": "Nhấn để cấu hình ngoại lệ riêng cho tài khoản",
       "recruiterConfigTooltip": "Nhấn để cấu hình dung lượng Ngân hàng câu hỏi & ngoại lệ",
       "custom": "Tùy chỉnh",

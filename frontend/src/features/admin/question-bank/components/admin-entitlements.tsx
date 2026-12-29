@@ -216,8 +216,9 @@ function Defaults({ defs }: { defs: EntitlementDefinition[] }) {
               className="flex flex-wrap items-center gap-3 px-3.5 py-3"
             >
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium">{d.description}</p>
-                <code className="text-xs text-muted-foreground">{d.key}</code>
+                <p className="text-sm font-medium" title={d.key}>
+                  {d.description}
+                </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Cell

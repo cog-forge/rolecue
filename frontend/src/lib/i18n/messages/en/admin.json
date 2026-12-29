@@ -532,6 +532,7 @@
       "coins": "Coins",
       "coinsTooltip": "Click to credit or debit coins",
       "quotasConfig": "Quotas & Config",
+      "questionsUsage": "{used} / {limit} questions",
       "candidateConfigTooltip": "Click to configure per-user overrides",
       "recruiterConfigTooltip": "Click to configure Question Bank capacity & overrides",
       "custom": "Custom",

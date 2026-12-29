@@ -134,7 +134,10 @@ export function AccountsTable({
                       : "font-medium text-foreground"
                 }
               >
-                {user.questionBankActiveCount} / {user.questionBankLimit}
+                {t("table.questionsUsage", {
+                  used: user.questionBankActiveCount,
+                  limit: user.questionBankLimit,
+                })}
               </span>
               {user.hasCustomConfig && (
                 <Badge

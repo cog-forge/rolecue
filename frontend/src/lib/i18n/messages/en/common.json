@@ -174,7 +174,7 @@
     "openNavigation": "Open workspace navigation",
     "navigationTitle": "Workspace navigation",
     "navigationDescription": "{role, select, candidate {Candidate} recruiter {Recruiter} other {Administrator}} pages and account actions.",
-    "workspaceOf": "{role, select, candidate {Candidate} recruiter {Recruiter} other {Administrator}} workspace",
+    "workspaceOf": "{role, select, candidate {Candidate} recruiter {Recruiter} other {Admin}} workspace",
     "roleNavigation": "{role, select, candidate {Candidate} recruiter {Recruiter} other {Administrator}} navigation",
     "roles": {
       "candidate": "Candidate",
