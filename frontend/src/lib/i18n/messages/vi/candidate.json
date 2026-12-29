@@ -1500,7 +1500,7 @@
     },
     "hiringSteps": {
       "review": "Nhà tuyển dụng xem CV của bạn",
-      "interview": "Nếu được duyệt, bạn có 24 giờ để phỏng vấn với AI, miễn phí",
+      "interview": "Nếu được duyệt, bạn có {hours} giờ để phỏng vấn với AI, miễn phí",
       "decision": "Nhà tuyển dụng quyết định",
       "current": " (bước hiện tại)"
     },
@@ -1510,7 +1510,7 @@
       "keepBrowsing": "Tiếp tục xem tin",
       "viewMine": "Xem đơn ứng tuyển của tôi",
       "title": "Ứng tuyển {title}",
-      "terms": "Nhà tuyển dụng sẽ xem CV của bạn. Bạn chỉ ứng tuyển được một lần và không rút lại được. Nếu CV được duyệt, bạn có 24 giờ để phỏng vấn."
+      "terms": "Nhà tuyển dụng sẽ xem CV của bạn. Bạn chỉ ứng tuyển được một lần và không rút lại được. Nếu CV được duyệt, bạn có {hours} giờ để phỏng vấn."
     },
     "cvForm": {
       "errors": {

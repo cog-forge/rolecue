@@ -100,7 +100,7 @@
     },
     "recruiters": {
       "title": "Ba ứng viên, cùng một câu hỏi",
-      "text": "Bạn duyệt câu hỏi và cách chấm trước. Ai cũng được hỏi như nhau, có 24 giờ để trả lời và không tốn phí. Phần còn lại là nghe họ nói.",
+      "text": "Bạn duyệt câu hỏi và cách chấm trước. Ai cũng được hỏi như nhau, có thời hạn rõ ràng để trả lời và không tốn phí. Phần còn lại là nghe họ nói.",
       "notes": {
         "mai": "Có số đo, có lý do cho từng bước.",
         "phuc": "Ý rõ, chưa nói kết quả sau khi sửa.",
@@ -229,7 +229,7 @@
       "ai": "<strong>Người phỏng vấn là AI, không phải người thật.</strong> Hình ảnh là nhân vật 3D và giọng nói do máy tạo ra.",
       "scores": "AI chấm câu trả lời và viết nhận xét. AI có thể sai, nên hãy dùng điểm và nhận xét như thông tin tham khảo.",
       "practice": "Buổi luyện tập không quay video.",
-      "recruitment": "Buổi phỏng vấn tuyển dụng luôn được ghi hình, ghi âm. Bạn phải đồng ý trước khi bắt đầu, và có 24 giờ để hoàn thành kể từ khi CV được duyệt.",
+      "recruitment": "Buổi phỏng vấn tuyển dụng luôn được ghi hình, ghi âm. Bạn phải đồng ý trước khi bắt đầu, và có thời hạn mà tin đưa ra để hoàn thành kể từ khi CV được duyệt (mặc định 24 giờ).",
       "decision": "Nhà tuyển dụng là người quyết định kết quả tuyển dụng. AI không tự loại hồ sơ."
     },
     "recruiter": {

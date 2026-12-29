@@ -23,6 +23,7 @@ export type ApplyPosting = {
   title: string;
   company_name: string | null;
   location: string | null;
+  interview_window_hours: number;
 };
 
 // Applying happens in a dialog over the posting: send the CV, then see what happens next. The
@@ -64,6 +65,7 @@ export function ApplyDialog({
             <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
               <HiringSteps
                 current={0}
+                windowHours={posting.interview_window_hours}
                 className="rounded-2xl bg-card p-4 shadow-card ring-1 ring-border/70"
               />
             </div>
@@ -85,7 +87,9 @@ export function ApplyDialog({
           <>
             <DialogHeader className="border-b px-6 py-4 pr-14">
               <DialogTitle>{t("title", { title: posting.title })}</DialogTitle>
-              <DialogDescription>{t("terms")}</DialogDescription>
+              <DialogDescription>
+                {t("terms", { hours: posting.interview_window_hours })}
+              </DialogDescription>
             </DialogHeader>
             <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
               <CvApplyForm

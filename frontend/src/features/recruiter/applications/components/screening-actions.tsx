@@ -273,7 +273,11 @@ export function ScreeningActions({
               className="flex items-start gap-1.5 text-xs text-muted-foreground"
             >
               <Clock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-              <span>{t("screening.approveWindowHint")}</span>
+              <span>
+                {t("screening.approveWindowHint", {
+                  hours: posting.interview_window_hours,
+                })}
+              </span>
             </p>
           )}
           {blocked === null && posting.interview_slot !== null && (
@@ -308,6 +312,7 @@ export function ScreeningActions({
             </DialogDescription>
             <p className="text-sm text-muted-foreground">
               {t("screening.lastSlotWindowHint", {
+                hours: posting.interview_window_hours,
                 name: application.candidate.name,
               })}
             </p>

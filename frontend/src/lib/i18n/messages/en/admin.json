@@ -124,7 +124,9 @@
         "earlyStopRun": "{count, plural, one {After # weak answer} other {After # weak answers in a row}}",
         "earlyStopOff": "Off",
         "avatar": "3D interviewer",
-        "voice": "Voice profile"
+        "voice": "Voice profile",
+        "interviewWindow": "Time to interview after approval",
+        "hours": "{hours, plural, one {# hour} other {# hours}}"
       },
       "dossier": {
         "requirementsTitle": "Confirmed requirements",

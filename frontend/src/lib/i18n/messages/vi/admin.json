@@ -124,7 +124,9 @@
         "earlyStopRun": "{count, plural, other {Sau # câu trả lời yếu liên tiếp}}",
         "earlyStopOff": "Tắt",
         "avatar": "Người phỏng vấn 3D",
-        "voice": "Hồ sơ giọng nói"
+        "voice": "Hồ sơ giọng nói",
+        "interviewWindow": "Hạn phỏng vấn sau khi duyệt",
+        "hours": "{hours} giờ"
       },
       "dossier": {
         "requirementsTitle": "Yêu cầu đã xác nhận",

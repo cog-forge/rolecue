@@ -51,7 +51,9 @@ import { useBankOptions } from "@/features/recruiter/question-bank-v2/hooks/use-
 import { levelChoices, levelLabel } from "../utils/levels";
 import {
   DEFAULT_EARLY_STOP_RUN,
+  DEFAULT_WINDOW_HOURS,
   MAX_INTERVIEW_DURATION_MINUTES,
+  MAX_WINDOW_HOURS,
   PDF_MAX_BYTES,
   maxEarlyStopRun,
   createPostingFormSchema,
@@ -108,6 +110,7 @@ const postingServerFields = new Set([
   "salary_max",
   "salary_currency",
   "interview_duration",
+  "interview_window_hours",
   "target_question_count",
   "early_stop_run",
   "required_avatar_id",
@@ -960,6 +963,16 @@ export function PostingForm({
           error={errors.interview_duration}
           disabled={busy}
           registration={register("interview_duration")}
+        />
+        <TextField
+          id="posting-window"
+          label={t("details.windowHours")}
+          hint={t("details.windowHint", { max: MAX_WINDOW_HOURS })}
+          placeholder={String(DEFAULT_WINDOW_HOURS)}
+          inputMode="numeric"
+          error={errors.interview_window_hours}
+          disabled={busy}
+          registration={register("interview_window_hours")}
         />
         <TextField
           id="posting-target-questions"

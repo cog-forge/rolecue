@@ -48,6 +48,7 @@ const posting: JobPosting = {
   salary_max: 30_000_000,
   salary_currency: "VND",
   interview_duration: null,
+  interview_window_hours: 24,
   interview_slot: null,
   required_avatar: { id: "44444444-4444-4444-8444-444444444444", name: "Linh" },
   required_voice: { id: "55555555-5555-4555-8555-555555555555", name: "Ava" },

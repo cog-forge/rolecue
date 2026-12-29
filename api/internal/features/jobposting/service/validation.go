@@ -78,6 +78,9 @@ func validateCreate(in domain.CreateInput) (domain.CreateInput, error) {
 	if err := checkNumbers(in.SalaryMin, in.SalaryMax, in.InterviewDuration); err != nil {
 		return in, err
 	}
+	if err := checkWindow(in.InterviewWindowHours); err != nil {
+		return in, err
+	}
 	if err := checkTargetQuestionCount(in.TargetQuestionCount); err != nil {
 		return in, err
 	}
@@ -174,6 +177,9 @@ func validatePatch(p domain.Edit) (domain.Edit, error) {
 		}
 	}
 	if err := checkNumbers(p.SalaryMin.Value, p.SalaryMax.Value, p.InterviewDuration.Value); err != nil {
+		return p, err
+	}
+	if err := checkWindow(p.InterviewWindowHours.Value); err != nil {
 		return p, err
 	}
 	if p.TargetQuestionCount.Present {
@@ -289,6 +295,14 @@ func checkRequirements(rows []domain.PostingRequirement) ([]domain.PostingRequir
 func checkCurrency(currency string) error {
 	if !domain.ValidCurrency(currency) {
 		return refuse("salary_currency must be USD or VND", apperror.Field("salary_currency", apperror.ReasonInvalid))
+	}
+	return nil
+}
+
+func checkWindow(hours *int32) error {
+	if hours != nil && (*hours < domain.MinInterviewWindowHours || *hours > domain.MaxInterviewWindowHours) {
+		return refuse("interview_window_hours must be from 1 to 336",
+			apperror.OutOfRange("interview_window_hours", int(domain.MinInterviewWindowHours), int(domain.MaxInterviewWindowHours)))
 	}
 	return nil
 }

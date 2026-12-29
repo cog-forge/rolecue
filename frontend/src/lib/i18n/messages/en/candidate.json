@@ -1500,7 +1500,7 @@
     },
     "hiringSteps": {
       "review": "The recruiter reviews your CV",
-      "interview": "If approved, you have 24 hours for the AI interview, free",
+      "interview": "If approved, you have {hours, plural, one {# hour} other {# hours}} for the AI interview, free",
       "decision": "The recruiter decides",
       "current": " (current step)"
     },
@@ -1510,7 +1510,7 @@
       "keepBrowsing": "Keep browsing",
       "viewMine": "View my application",
       "title": "Apply for {title}",
-      "terms": "The recruiter sees your CV. You can apply once and can't withdraw. If your CV is approved, you have 24 hours for the interview."
+      "terms": "The recruiter sees your CV. You can apply once and can't withdraw. If your CV is approved, you have {hours, plural, one {# hour} other {# hours}} for the interview."
     },
     "cvForm": {
       "errors": {

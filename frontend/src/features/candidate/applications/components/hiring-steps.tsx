@@ -6,9 +6,12 @@ const steps = ["review", "interview", "decision"] as const;
 // What happens after applying. With current set (0-based), that step is marked as the one under way.
 export function HiringSteps({
   current,
+  windowHours,
   className,
 }: {
   current?: number;
+  // How long the posting gives an approved Candidate to interview.
+  windowHours: number;
   className?: string;
 }) {
   const t = useTranslations("candidate.applications.hiringSteps");
@@ -33,7 +36,7 @@ export function HiringSteps({
               {index + 1}
             </span>
             <p className="min-w-0 self-center text-sm">
-              {t(step)}
+              {t(step, { hours: windowHours })}
               {active && <span className="sr-only">{t("current")}</span>}
             </p>
           </li>

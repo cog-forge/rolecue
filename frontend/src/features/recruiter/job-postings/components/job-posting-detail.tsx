@@ -19,6 +19,7 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  Hourglass,
   Coins,
   FileText,
   LoaderCircle,
@@ -1129,6 +1130,16 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
                 {posting.interview_duration === null
                   ? notSet
                   : t("minutes", { count: posting.interview_duration })}
+              </dd>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <dt className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+                <Hourglass className="size-3.5 shrink-0" aria-hidden />
+                {t("interviewWindow")}
+              </dt>
+              <dd className="font-semibold text-foreground tabular-nums">
+                {t("hours", { count: posting.interview_window_hours })}
               </dd>
             </div>
 

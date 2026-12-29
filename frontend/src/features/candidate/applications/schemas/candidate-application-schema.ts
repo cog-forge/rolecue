@@ -29,6 +29,7 @@ export const candidateApplicationSchema = z.object({
   posting: z
     .object({
       interview_duration: z.number().int().nullable(),
+      interview_window_hours: z.number().int().default(24),
       raw_text: z.string(),
       requirements: z.array(boardRequirementSchema),
     })

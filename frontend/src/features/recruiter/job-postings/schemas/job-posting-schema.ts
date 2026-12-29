@@ -69,6 +69,7 @@ export const postingSchema = z.object({
   salary_max: z.number().int().nullable(),
   salary_currency: salaryCurrencySchema,
   interview_duration: z.number().int().nullable(),
+  interview_window_hours: z.number().int().default(24),
   // Weak core answers in a row that end a recruitment interview: null is the default run, -1 is off.
   early_stop_run: z.number().int().nullable().optional(),
   interview_slot: z.number().int().nullable(),
@@ -338,6 +339,10 @@ const optionalWhole = (
       maxMessage,
     );
 
+// The longest a Recruiter may give an approved Candidate to interview: two weeks.
+export const MAX_WINDOW_HOURS = 14 * 24;
+export const DEFAULT_WINDOW_HOURS = 24;
+
 export const createPostingFormSchema = (
   t: PostingValidation,
   existingInterviewDuration?: number | null,
@@ -421,6 +426,13 @@ export const createPostingFormSchema = (
         MAX_INTERVIEW_DURATION_MINUTES,
         t("interviewDurationLimit", { max: MAX_INTERVIEW_DURATION_MINUTES }),
         existingInterviewDuration,
+      ),
+      // Blank means the default of 24 hours.
+      interview_window_hours: optionalWhole(
+        t("windowHours", { max: MAX_WINDOW_HOURS }),
+        1,
+        MAX_WINDOW_HOURS,
+        t("windowHours", { max: MAX_WINDOW_HOURS }),
       ),
       target_question_count: optionalWhole(
         t("targetQuestionCount", { max: MAX_TARGET_QUESTION_COUNT }),
@@ -516,6 +528,7 @@ export const emptyPostingValues: PostingValues = {
   salary_max: "",
   salary_currency: DEFAULT_SALARY_CURRENCY,
   interview_duration: "",
+  interview_window_hours: String(DEFAULT_WINDOW_HOURS),
   target_question_count: String(DEFAULT_TARGET_QUESTION_COUNT),
   early_stop_run: "",
   early_stop_off: false,
@@ -543,6 +556,7 @@ export function postingValues(posting: JobPosting): PostingValues {
     salary_max: numberText(posting.salary_max),
     salary_currency: posting.salary_currency,
     interview_duration: numberText(posting.interview_duration),
+    interview_window_hours: numberText(posting.interview_window_hours),
     target_question_count: numberText(posting.target_question_count ?? null),
     early_stop_run:
       posting.early_stop_run === EARLY_STOP_OFF
@@ -579,6 +593,7 @@ export function createBody(values: PostingValues) {
     salary_max: whole(values.salary_max),
     salary_currency: values.salary_currency,
     interview_duration: whole(values.interview_duration),
+    interview_window_hours: whole(values.interview_window_hours),
     target_question_count: whole(values.target_question_count),
     early_stop_run: values.early_stop_off
       ? EARLY_STOP_OFF
@@ -653,6 +668,9 @@ export function postingPatch(
     patch.salary_currency = next.salary_currency;
   if (next.interview_duration !== posting.interview_duration)
     patch.interview_duration = next.interview_duration;
+  const windowHours = next.interview_window_hours ?? DEFAULT_WINDOW_HOURS;
+  if (windowHours !== posting.interview_window_hours)
+    patch.interview_window_hours = windowHours;
   if (next.target_question_count !== (posting.target_question_count ?? null))
     patch.target_question_count = next.target_question_count;
   if (next.early_stop_run !== (posting.early_stop_run ?? null))

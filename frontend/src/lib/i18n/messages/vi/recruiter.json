@@ -169,7 +169,8 @@
       "requirementDuplicate": "Yêu cầu này đã có trong danh sách.",
       "salaryLimit": "Hãy nhập số không vượt quá 2.147.483.647.",
       "salaryOrder": "Mức lương tối đa phải lớn hơn hoặc bằng mức tối thiểu.",
-      "confirmRequired": "Hãy xác nhận bạn đã xem lại các yêu cầu trước khi gửi."
+      "confirmRequired": "Hãy xác nhận bạn đã xem lại các yêu cầu trước khi gửi.",
+      "windowHours": "Nhập số giờ nguyên từ 1 đến {max}."
     },
     "guidance": {
       "action": {
@@ -397,7 +398,9 @@
           "expand": "Xem toàn bộ mô tả",
           "collapse": "Thu gọn"
         },
-        "interviewSetup": "Thiết lập phỏng vấn AI"
+        "interviewSetup": "Thiết lập phỏng vấn AI",
+        "interviewWindow": "Hạn phỏng vấn sau khi duyệt",
+        "hours": "{count} giờ"
       },
       "withdraw": {
         "action": "Rút yêu cầu duyệt",
@@ -489,7 +492,9 @@
         "salaryCurrencyHint": "Đổi loại tiền sẽ xóa cả hai mức lương đã nhập.",
         "interviewDuration": "Giới hạn thời gian phỏng vấn (phút)",
         "durationRange": "1 đến {max} phút",
-        "durationHint": "Từ 1 đến {max} phút. Buổi phỏng vấn tự kết thúc khi hết thời gian này; câu trả lời đang dở vẫn được nói hết. Để trống nếu không giới hạn."
+        "durationHint": "Từ 1 đến {max} phút. Buổi phỏng vấn tự kết thúc khi hết thời gian này; câu trả lời đang dở vẫn được nói hết. Để trống nếu không giới hạn.",
+        "windowHours": "Hạn phỏng vấn sau khi duyệt CV (giờ)",
+        "windowHint": "Từ 1 đến {max} giờ. 24 giờ là một ngày."
       },
       "interviewer": {
         "title": "Người phỏng vấn",
@@ -681,13 +686,13 @@
       "unavailableTitle": "Chưa thể duyệt CV",
       "approve": "Duyệt CV",
       "reject": "Từ chối CV",
-      "approveWindowHint": "Duyệt CV sẽ bắt đầu khung thời gian 24 giờ để ứng viên hoàn tất phỏng vấn.",
+      "approveWindowHint": "Duyệt CV sẽ cho ứng viên {hours} giờ để hoàn tất phỏng vấn.",
       "approveSlotHint": "Đã giữ {used}/{total} lượt phỏng vấn. Mỗi CV được duyệt giữ một lượt; lượt chưa bắt đầu phỏng vấn được hoàn xu khi tin đóng.",
       "approvedToast": "Đã duyệt CV",
       "rejectedToast": "Đã từ chối CV",
       "lastSlotTitle": "Duyệt cho lượt phỏng vấn cuối cùng?",
       "lastSlotBody": "{name} sẽ nhận lượt phỏng vấn cuối cùng của tin tuyển dụng này. Tin sẽ ngừng nhận đơn và các CV đang chờ còn lại sẽ tự động bị từ chối.",
-      "lastSlotWindowHint": "Việc này cũng bắt đầu khung thời gian 24 giờ để {name} hoàn tất phỏng vấn.",
+      "lastSlotWindowHint": "Việc này cũng cho {name} {hours} giờ để hoàn tất phỏng vấn.",
       "rejectTitle": "Từ chối CV này?"
     },
     "dialog": {

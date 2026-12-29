@@ -38,6 +38,7 @@ export const boardPostingDetailSchema = boardPostingSchema.extend({
   // Display name of the Recruiter who posted it.
   posted_by: z.string().nullable().optional(),
   interview_duration: z.number().int().nullable(),
+  interview_window_hours: z.number().int().default(24),
   raw_text: z.string(),
   requirements: z.array(boardRequirementSchema),
   already_applied: z.boolean(),

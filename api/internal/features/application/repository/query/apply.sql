@@ -92,7 +92,7 @@ WHERE a.id = @id AND a.candidate_id = @candidate_id;
 -- What the posting published, for the Candidate who applied to it. It is read through their Application,
 -- so it stays readable after intake closes and the posting leaves the job board.
 -- name: GetCandidatePosting :one
-SELECT jp.jd_id, jp.interview_duration, jd.raw_text, jd.content_path
+SELECT jp.jd_id, jp.interview_duration, jp.interview_window_hours, jd.raw_text, jd.content_path
 FROM public.applications a
 JOIN public.job_postings jp ON jp.id = a.job_posting_id
 JOIN public.job_descriptions jd ON jd.id = jp.jd_id

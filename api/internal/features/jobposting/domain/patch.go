@@ -67,18 +67,20 @@ func decodeChange[T any](data []byte, present *bool, value **T) error {
 // inputs, and an unchanged voice is not a new voice selection. DocumentID (a newly uploaded JD PDF)
 // may change only on a rejected posting, to fix what the Admin objected to.
 type Edit struct {
-	Title               StringChange       `json:"title" swaggertype:"string"`
-	DocumentID          StringChange       `json:"document_id" swaggertype:"string"`
-	SeniorityLevel      StringChange       `json:"seniority_level" swaggertype:"string" enums:"intern,junior,mid,senior,lead"`
-	Requirements        RequirementsChange `json:"requirements" swaggertype:"array,object"`
-	RefinementNote      StringChange       `json:"refinement_note" swaggertype:"string" extensions:"x-nullable"`
-	Location            StringChange       `json:"location" swaggertype:"string" extensions:"x-nullable"`
-	EmploymentType      StringChange       `json:"employment_type" swaggertype:"string" extensions:"x-nullable"`
-	SalaryMin           Int32Change        `json:"salary_min" swaggertype:"integer"`
-	SalaryMax           Int32Change        `json:"salary_max" swaggertype:"integer"`
-	SalaryCurrency      StringChange       `json:"salary_currency" swaggertype:"string" enums:"USD,VND"`
-	InterviewDuration   Int32Change        `json:"interview_duration" swaggertype:"integer" extensions:"x-nullable"`
-	TargetQuestionCount Int32Change        `json:"target_question_count" swaggertype:"integer" extensions:"x-nullable"`
+	Title             StringChange       `json:"title" swaggertype:"string"`
+	DocumentID        StringChange       `json:"document_id" swaggertype:"string"`
+	SeniorityLevel    StringChange       `json:"seniority_level" swaggertype:"string" enums:"intern,junior,mid,senior,lead"`
+	Requirements      RequirementsChange `json:"requirements" swaggertype:"array,object"`
+	RefinementNote    StringChange       `json:"refinement_note" swaggertype:"string" extensions:"x-nullable"`
+	Location          StringChange       `json:"location" swaggertype:"string" extensions:"x-nullable"`
+	EmploymentType    StringChange       `json:"employment_type" swaggertype:"string" extensions:"x-nullable"`
+	SalaryMin         Int32Change        `json:"salary_min" swaggertype:"integer"`
+	SalaryMax         Int32Change        `json:"salary_max" swaggertype:"integer"`
+	SalaryCurrency    StringChange       `json:"salary_currency" swaggertype:"string" enums:"USD,VND"`
+	InterviewDuration Int32Change        `json:"interview_duration" swaggertype:"integer" extensions:"x-nullable"`
+	// InterviewWindowHours: null puts back the default (24).
+	InterviewWindowHours Int32Change `json:"interview_window_hours" swaggertype:"integer" extensions:"x-nullable"`
+	TargetQuestionCount  Int32Change `json:"target_question_count" swaggertype:"integer" extensions:"x-nullable"`
 	// EarlyStopRun: null uses the default run (3), -1 turns the early stop off, otherwise 1 to the core
 	// question count.
 	EarlyStopRun     Int32Change `json:"early_stop_run" swaggertype:"integer" extensions:"x-nullable"`

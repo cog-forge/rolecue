@@ -136,7 +136,7 @@ func (q *Queries) GetCandidateApplication(ctx context.Context, arg GetCandidateA
 }
 
 const getCandidatePosting = `-- name: GetCandidatePosting :one
-SELECT jp.jd_id, jp.interview_duration, jd.raw_text, jd.content_path
+SELECT jp.jd_id, jp.interview_duration, jp.interview_window_hours, jd.raw_text, jd.content_path
 FROM public.applications a
 JOIN public.job_postings jp ON jp.id = a.job_posting_id
 JOIN public.job_descriptions jd ON jd.id = jp.jd_id
@@ -149,10 +149,11 @@ type GetCandidatePostingParams struct {
 }
 
 type GetCandidatePostingRow struct {
-	JdID              uuid.UUID
-	InterviewDuration *int32
-	RawText           *string
-	ContentPath       *string
+	JdID                 uuid.UUID
+	InterviewDuration    *int32
+	InterviewWindowHours int32
+	RawText              *string
+	ContentPath          *string
 }
 
 // What the posting published, for the Candidate who applied to it. It is read through their Application,
@@ -163,6 +164,7 @@ func (q *Queries) GetCandidatePosting(ctx context.Context, arg GetCandidatePosti
 	err := row.Scan(
 		&i.JdID,
 		&i.InterviewDuration,
+		&i.InterviewWindowHours,
 		&i.RawText,
 		&i.ContentPath,
 	)

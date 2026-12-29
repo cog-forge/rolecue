@@ -59,6 +59,7 @@ const application = (
     status: "open",
     interview_slot: 5,
     cv_approvals: 1,
+    interview_window_hours: 24,
   },
   cv: null,
   ...over,
@@ -143,14 +144,19 @@ describe("ScreeningActions", () => {
     const last = application();
     mount({
       ...last,
-      job_posting: { ...last.job_posting, interview_slot: 2, cv_approvals: 1 },
+      job_posting: {
+        ...last.job_posting,
+        interview_slot: 2,
+        cv_approvals: 1,
+        interview_window_hours: 24,
+      },
     });
     fireEvent.click(screen.getByRole("button", { name: "Approve CV" }));
     const dialog = await screen.findByRole("dialog", {
       name: "Approve the last interview slot?",
     });
     expect(dialog).toHaveTextContent(/other pending CVs are rejected/);
-    expect(dialog).toHaveTextContent(/24-hour window/);
+    expect(dialog).toHaveTextContent(/24 hours to complete/);
     expect(mocks.post).not.toHaveBeenCalled();
 
     fireEvent.click(
@@ -348,10 +354,10 @@ describe("ScreeningActions", () => {
     );
   });
 
-  it("tells the recruiter before approving that approval starts a 24-hour interview window", () => {
+  it("tells the recruiter before approving that approval gives the posting's interview window", () => {
     mount();
     expect(
-      screen.getByText(/Approving starts a 24-hour window/),
+      screen.getByText(/Approving gives the candidate 24 hours/),
     ).toBeInTheDocument();
   });
 

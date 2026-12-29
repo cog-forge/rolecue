@@ -18,13 +18,14 @@ FROM public.applications
 WHERE job_posting_id = @job_posting_id AND interview_deadline IS NOT NULL;
 
 -- statement_timestamp(), not now(): now() is the transaction start, before any wait for the posting
--- lock, and would shorten the Candidate's 24 hours by that wait.
+-- lock, and would shorten the Candidate's window by that wait. The window is the posting's own.
 -- name: ApproveCV :one
-UPDATE public.applications
-SET status = 'interview_eligible', interview_deadline = statement_timestamp() + interval '24 hours',
+UPDATE public.applications AS a
+SET status = 'interview_eligible', interview_deadline = statement_timestamp() + make_interval(hours => (
+        SELECT jp.interview_window_hours FROM public.job_postings jp WHERE jp.id = @job_posting_id)),
     updated_at = statement_timestamp()
-WHERE id = @id AND job_posting_id = @job_posting_id AND status = 'pending'
-RETURNING id, job_posting_id, status::text AS status, interview_deadline, reject_reason, updated_at;
+WHERE a.id = @id AND a.job_posting_id = @job_posting_id AND a.status = 'pending'
+RETURNING a.id, a.job_posting_id, a.status::text AS status, a.interview_deadline, a.reject_reason, a.updated_at;
 
 -- name: RejectCV :one
 UPDATE public.applications
@@ -117,7 +118,7 @@ SELECT a.id, a.job_posting_id, jp.title AS job_posting_title, a.status::text AS 
        COALESCE(a.status = 'interview_eligible' AND a.interview_deadline > now(), false)::boolean AS interview_eligible,
        a.interview_deadline, a.reject_reason, a.updated_at,
        a.cv_path,
-       jp.status::text AS posting_status, jp.interview_slot,
+       jp.status::text AS posting_status, jp.interview_slot, jp.interview_window_hours,
        -- Counts erased approvals too, like CountCVApprovals, so the detail and the capacity panel agree.
        ((SELECT count(*) FROM public.applications c
          WHERE c.job_posting_id = jp.id AND c.interview_deadline IS NOT NULL) + jp.erased_interviews)::bigint AS cv_approvals,

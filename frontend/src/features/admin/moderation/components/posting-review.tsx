@@ -456,6 +456,10 @@ function DetailsCard({ posting }: { posting: ReviewPosting }) {
         : t("minutes", { minutes: posting.interview_duration }),
     ],
     [
+      t("interviewWindow"),
+      t("hours", { hours: posting.interview_window_hours }),
+    ],
+    [
       t("earlyStop"),
       posting.early_stop_run === EARLY_STOP_OFF
         ? t("earlyStopOff")

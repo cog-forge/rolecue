@@ -35,8 +35,8 @@ func (m *MockWalletService) GetWallet(ctx context.Context, userID uuid.UUID) (wa
 	return args.Get(0).(walletdomain.Wallet), args.Error(1)
 }
 
-func (m *MockWalletService) ListTransactions(ctx context.Context, userID uuid.UUID, page, pageSize int32) ([]walletdomain.Transaction, int64, error) {
-	args := m.Called(ctx, userID, page, pageSize)
+func (m *MockWalletService) ListTransactions(ctx context.Context, userID uuid.UUID, filter walletdomain.TransactionFilter, page, pageSize int32) ([]walletdomain.Transaction, int64, error) {
+	args := m.Called(ctx, userID, filter, page, pageSize)
 	return args.Get(0).([]walletdomain.Transaction), args.Get(1).(int64), args.Error(2)
 }
 
@@ -250,7 +250,7 @@ func TestListTransactions_Candidate_Success(t *testing.T) {
 	r := newRouter(h)
 
 	user := candidateUser()
-	svc.On("ListTransactions", mock.Anything, user.ID, int32(1), int32(20)).
+	svc.On("ListTransactions", mock.Anything, user.ID, walletdomain.TransactionFilter{}, int32(1), int32(20)).
 		Return([]walletdomain.Transaction{}, int64(0), nil)
 
 	w := performRequest(r, http.MethodGet, "/wallet/transactions", nil, user)
@@ -269,7 +269,7 @@ func TestListTransactions_AlwaysOwnUser(t *testing.T) {
 	user := candidateUser()
 	// Regardless of any query param the client might try, the handler
 	// calls ListTransactions with user.ID only.
-	svc.On("ListTransactions", mock.Anything, user.ID, mock.Anything, mock.Anything).
+	svc.On("ListTransactions", mock.Anything, user.ID, walletdomain.TransactionFilter{}, mock.Anything, mock.Anything).
 		Return([]walletdomain.Transaction{}, int64(0), nil)
 
 	// Try injecting a different UUID as a query param — handler ignores it.
@@ -277,7 +277,7 @@ func TestListTransactions_AlwaysOwnUser(t *testing.T) {
 
 	assert.Equal(t, http.StatusOK, w.Code)
 	// The service must have been called exactly once with the authenticated user.
-	svc.AssertCalled(t, "ListTransactions", mock.Anything, user.ID, mock.Anything, mock.Anything)
+	svc.AssertCalled(t, "ListTransactions", mock.Anything, user.ID, mock.Anything, mock.Anything, mock.Anything)
 }
 
 // ---------------------------------------------------------------------------
@@ -856,7 +856,7 @@ func TestListTransactions_ReturnsCreatedAt(t *testing.T) {
 	svc := new(MockWalletService)
 	r := newRouter(handler.NewWalletHandler(svc))
 	user := candidateUser()
-	svc.On("ListTransactions", mock.Anything, user.ID, int32(1), int32(20)).Return([]walletdomain.Transaction{{
+	svc.On("ListTransactions", mock.Anything, user.ID, walletdomain.TransactionFilter{}, int32(1), int32(20)).Return([]walletdomain.Transaction{{
 		ID:        uuid.New(),
 		Status:    walletdomain.StatusSuccess,
 		CreatedAt: time.Date(2026, 10, 27, 6, 16, 40, 0, time.UTC),

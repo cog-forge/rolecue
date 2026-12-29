@@ -70,7 +70,7 @@ func (r *Repository) GetOpen(ctx context.Context, candidateID, id uuid.UUID) (do
 			EmploymentType: row.EmploymentType, SalaryMin: row.SalaryMin, SalaryMax: row.SalaryMax, SalaryCurrency: row.SalaryCurrency,
 			SeniorityLevel: row.LevelName, CreatedAt: row.CreatedAt.Time, PublishedAt: timeValue(row.PublishedAt),
 		},
-		CompanyWebsite: row.CompanyWebsite, PostedBy: nonEmpty(row.RecruiterName), InterviewDuration: row.InterviewDuration,
+		CompanyWebsite: row.CompanyWebsite, PostedBy: nonEmpty(row.RecruiterName), InterviewDuration: row.InterviewDuration, InterviewWindowHours: row.InterviewWindowHours,
 		AlreadyApplied: row.ApplicationID.Valid, Requirements: make([]domain.BoardRequirement, 0, len(requirements)),
 	}}
 	if row.ApplicationID.Valid {

@@ -157,8 +157,9 @@ func (r *Repository) CandidatePosting(ctx context.Context, candidateID, applicat
 		return domain.CandidatePosting{}, internal(err)
 	}
 	posting := domain.CandidatePosting{
-		InterviewDuration: row.InterviewDuration,
-		Requirements:      make([]domain.CandidateRequirement, 0, len(requirements)),
+		InterviewDuration:    row.InterviewDuration,
+		InterviewWindowHours: row.InterviewWindowHours,
+		Requirements:         make([]domain.CandidateRequirement, 0, len(requirements)),
 	}
 	if row.RawText != nil {
 		posting.RawText = *row.RawText

@@ -396,7 +396,7 @@ function PostingContent({
       <Section className="text-xl leading-tight font-bold">
         {t("detail.howHiring")}
       </Section>
-      <HiringSteps />
+      <HiringSteps windowHours={posting.interview_window_hours} />
     </section>
   );
   const description = (

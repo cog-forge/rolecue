@@ -153,13 +153,15 @@ func (r *Repository) Create(ctx context.Context, recruiterID uuid.UUID, input do
 		if err := saveRequirements(ctx, q, jdID, input.Requirements); err != nil {
 			return err
 		}
+		window := windowHours(input.InterviewWindowHours)
 		row, err := q.InsertJobPosting(ctx, InsertJobPostingParams{
 			JdID: jdID, RecruiterID: recruiterID, Title: input.Title, Location: input.Location,
 			EmploymentType: input.EmploymentType, SalaryMin: input.SalaryMin, SalaryMax: input.SalaryMax,
 			SalaryCurrency: input.SalaryCurrency, InterviewDuration: input.InterviewDuration, TargetQuestionCount: input.TargetQuestionCount,
-			EarlyStopRun:     input.EarlyStopRun,
-			RequiredAvatarID: input.RequiredAvatarID,
-			RequiredVoiceID:  input.RequiredVoiceID,
+			InterviewWindowHours: window,
+			EarlyStopRun:         input.EarlyStopRun,
+			RequiredAvatarID:     input.RequiredAvatarID,
+			RequiredVoiceID:      input.RequiredVoiceID,
 		})
 		if err != nil {
 			return err
@@ -167,7 +169,7 @@ func (r *Repository) Create(ctx context.Context, recruiterID uuid.UUID, input do
 		record = domain.Record{ContentPath: input.ContentPath, StoredText: &input.RawText, JobPosting: domain.JobPosting{
 			ID: row.ID, Title: input.Title, Status: domain.StatusPending, RejectRuleIDs: []string{}, SeniorityLevel: input.SeniorityLevel,
 			Requirements: input.Requirements, RefinementNote: input.RefinementNote, Location: input.Location, EmploymentType: input.EmploymentType,
-			SalaryMin: input.SalaryMin, SalaryMax: input.SalaryMax, SalaryCurrency: input.SalaryCurrency, InterviewDuration: input.InterviewDuration,
+			SalaryMin: input.SalaryMin, SalaryMax: input.SalaryMax, SalaryCurrency: input.SalaryCurrency, InterviewDuration: input.InterviewDuration, InterviewWindowHours: window,
 			TargetQuestionCount: input.TargetQuestionCount, EarlyStopRun: input.EarlyStopRun,
 			RequiredAvatar: &domain.Ref{ID: input.RequiredAvatarID, Name: avatar},
 			RequiredVoice:  &domain.Ref{ID: input.RequiredVoiceID, Name: voice}, CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time,
@@ -178,6 +180,14 @@ func (r *Repository) Create(ctx context.Context, recruiterID uuid.UUID, input do
 		return domain.Record{}, persistenceError(err)
 	}
 	return record, nil
+}
+
+// windowHours is the chosen interview window, or the default when none was chosen.
+func windowHours(chosen *int32) int32 {
+	if chosen == nil {
+		return domain.DefaultInterviewWindowHours
+	}
+	return *chosen
 }
 
 func (r *Repository) List(ctx context.Context, recruiterID uuid.UUID, filter domain.ListFilter) ([]domain.Summary, int64, error) {
@@ -224,7 +234,8 @@ func (r *Repository) Get(ctx context.Context, recruiterID, id uuid.UUID) (domain
 		ReviewWithdrawnAt: timePtr(row.ReviewWithdrawnAt),
 		Location:          row.Location, EmploymentType: row.EmploymentType,
 		SalaryMin: row.SalaryMin, SalaryMax: row.SalaryMax, SalaryCurrency: row.SalaryCurrency, InterviewDuration: row.InterviewDuration,
-		TargetQuestionCount: row.TargetQuestionCount, EarlyStopRun: row.EarlyStopRun,
+		InterviewWindowHours: row.InterviewWindowHours,
+		TargetQuestionCount:  row.TargetQuestionCount, EarlyStopRun: row.EarlyStopRun,
 		InterviewSlot: row.InterviewSlot, RequiredAvatar: namedRef(row.RequiredAvatarID, row.AvatarName),
 		RequiredVoice: namedRef(row.RequiredVoiceID, row.VoiceName), CoreQuestionCount: row.CoreQuestionCount,
 		CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time, Requirements: make([]domain.PostingRequirement, 0, len(requirements)),
@@ -532,7 +543,8 @@ func updateParams(recruiterID, id uuid.UUID, patch domain.Edit) UpdatePostingPar
 		SetEmploymentType: patch.EmploymentType.Present, EmploymentType: patch.EmploymentType.Value,
 		SetSalaryMin: patch.SalaryMin.Present, SalaryMin: patch.SalaryMin.Value,
 		SetSalaryMax: patch.SalaryMax.Present, SalaryMax: patch.SalaryMax.Value,
-		SetSalaryCurrency:    patch.SalaryCurrency.Present,
+		SetSalaryCurrency:       patch.SalaryCurrency.Present,
+		SetInterviewWindowHours: patch.InterviewWindowHours.Present, InterviewWindowHours: windowHours(patch.InterviewWindowHours.Value),
 		SetInterviewDuration: patch.InterviewDuration.Present, InterviewDuration: patch.InterviewDuration.Value,
 		SetTargetQuestionCount: patch.TargetQuestionCount.Present, TargetQuestionCount: patch.TargetQuestionCount.Value,
 		SetEarlyStopRun: patch.EarlyStopRun.Present, EarlyStopRun: patch.EarlyStopRun.Value,

@@ -63,7 +63,7 @@ func (q *Queries) CountOpenPostings(ctx context.Context, arg CountOpenPostingsPa
 
 const getOpenPosting = `-- name: GetOpenPosting :one
 SELECT jp.id, jp.jd_id, jp.title, u.company_name, u.company_website, COALESCE(btrim(u.name), '')::text AS recruiter_name, jp.location, jp.employment_type,
-       jp.salary_min, jp.salary_max, jp.salary_currency, jp.interview_duration, lower(l.name) AS level_name, jp.created_at, jp.published_at,
+       jp.salary_min, jp.salary_max, jp.salary_currency, jp.interview_duration, jp.interview_window_hours, lower(l.name) AS level_name, jp.created_at, jp.published_at,
        jd.content_path, jd.raw_text, own.id AS application_id
 FROM public.job_postings jp
 JOIN public.users u ON u.id = jp.recruiter_id
@@ -80,24 +80,25 @@ type GetOpenPostingParams struct {
 }
 
 type GetOpenPostingRow struct {
-	ID                uuid.UUID
-	JdID              uuid.UUID
-	Title             string
-	CompanyName       *string
-	CompanyWebsite    *string
-	RecruiterName     string
-	Location          *string
-	EmploymentType    *string
-	SalaryMin         *int32
-	SalaryMax         *int32
-	SalaryCurrency    string
-	InterviewDuration *int32
-	LevelName         string
-	CreatedAt         pgtype.Timestamptz
-	PublishedAt       pgtype.Timestamptz
-	ContentPath       *string
-	RawText           *string
-	ApplicationID     pgtype.UUID
+	ID                   uuid.UUID
+	JdID                 uuid.UUID
+	Title                string
+	CompanyName          *string
+	CompanyWebsite       *string
+	RecruiterName        string
+	Location             *string
+	EmploymentType       *string
+	SalaryMin            *int32
+	SalaryMax            *int32
+	SalaryCurrency       string
+	InterviewDuration    *int32
+	InterviewWindowHours int32
+	LevelName            string
+	CreatedAt            pgtype.Timestamptz
+	PublishedAt          pgtype.Timestamptz
+	ContentPath          *string
+	RawText              *string
+	ApplicationID        pgtype.UUID
 }
 
 // The Candidate's own Application to this posting, if any (apply allows one per posting): it gives
@@ -118,6 +119,7 @@ func (q *Queries) GetOpenPosting(ctx context.Context, arg GetOpenPostingParams) 
 		&i.SalaryMax,
 		&i.SalaryCurrency,
 		&i.InterviewDuration,
+		&i.InterviewWindowHours,
 		&i.LevelName,
 		&i.CreatedAt,
 		&i.PublishedAt,

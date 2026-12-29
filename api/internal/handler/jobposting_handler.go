@@ -94,6 +94,8 @@ type CreateJobPostingRequest struct {
 	SalaryCurrency      string                       `json:"salary_currency" binding:"required" enums:"USD,VND"`
 	InterviewDuration   *int32                       `json:"interview_duration"`
 	TargetQuestionCount *int32                       `json:"target_question_count"`
+	// InterviewWindowHours is how long an approved Candidate has to interview: 1 to 336, default 24.
+	InterviewWindowHours *int32 `json:"interview_window_hours"`
 	// EarlyStopRun: weak or off-focus core answers in a row that end an interview early. Omit or null for the
 	// default (3), -1 to turn it off.
 	EarlyStopRun     *int32     `json:"early_stop_run"`
@@ -323,7 +325,8 @@ func (h *JobPostingHandler) Create(c *gin.Context) {
 		Title: *req.Title, DocumentID: *req.DocumentID, SeniorityLevel: domain.Level(*req.SeniorityLevel),
 		Requirements: *req.Requirements, RefinementNote: req.RefinementNote, Location: req.Location, EmploymentType: req.EmploymentType,
 		SalaryMin: req.SalaryMin, SalaryMax: req.SalaryMax, SalaryCurrency: req.SalaryCurrency, InterviewDuration: req.InterviewDuration,
-		TargetQuestionCount: req.TargetQuestionCount, EarlyStopRun: req.EarlyStopRun,
+		InterviewWindowHours: req.InterviewWindowHours,
+		TargetQuestionCount:  req.TargetQuestionCount, EarlyStopRun: req.EarlyStopRun,
 		RequiredAvatarID: *req.RequiredAvatarID, RequiredVoiceID: *req.RequiredVoiceID,
 		RequirementsChecked: req.RequirementsChecked,
 	})

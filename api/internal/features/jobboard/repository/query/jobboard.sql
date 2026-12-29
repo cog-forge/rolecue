@@ -68,7 +68,7 @@ WHERE jp.status = 'open' AND jp.interview_slot IS NOT NULL
 
 -- name: GetOpenPosting :one
 SELECT jp.id, jp.jd_id, jp.title, u.company_name, u.company_website, COALESCE(btrim(u.name), '')::text AS recruiter_name, jp.location, jp.employment_type,
-       jp.salary_min, jp.salary_max, jp.salary_currency, jp.interview_duration, lower(l.name) AS level_name, jp.created_at, jp.published_at,
+       jp.salary_min, jp.salary_max, jp.salary_currency, jp.interview_duration, jp.interview_window_hours, lower(l.name) AS level_name, jp.created_at, jp.published_at,
        jd.content_path, jd.raw_text, own.id AS application_id
 FROM public.job_postings jp
 JOIN public.users u ON u.id = jp.recruiter_id

@@ -44,12 +44,13 @@ type BoardPostingDetail struct {
 	BoardPosting
 	CompanyWebsite *string `json:"company_website"`
 	// PostedBy is the display name of the Recruiter who posted it, so a Candidate can see who is hiring.
-	PostedBy          *string            `json:"posted_by"`
-	InterviewDuration *int32             `json:"interview_duration"`
-	RawText           string             `json:"raw_text"`
-	Requirements      []BoardRequirement `json:"requirements"`
-	AlreadyApplied    bool               `json:"already_applied"`
-	ApplicationID     *uuid.UUID         `json:"application_id"`
+	PostedBy             *string            `json:"posted_by"`
+	InterviewDuration    *int32             `json:"interview_duration"`
+	InterviewWindowHours int32              `json:"interview_window_hours"`
+	RawText              string             `json:"raw_text"`
+	Requirements         []BoardRequirement `json:"requirements"`
+	AlreadyApplied       bool               `json:"already_applied"`
+	ApplicationID        *uuid.UUID         `json:"application_id"`
 }
 
 // BoardRecord is what the repository returns for one posting. A posting created before PDF upload

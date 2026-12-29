@@ -219,9 +219,10 @@ type ReviewPosting struct {
 	SalaryMin             *int32     `json:"salary_min"`
 	SalaryMax             *int32     `json:"salary_max"`
 	// SalaryCurrency is USD or VND. Amounts are never converted.
-	SalaryCurrency    string `json:"salary_currency"`
-	InterviewSlot     *int32 `json:"interview_slot"`
-	InterviewDuration *int32 `json:"interview_duration"`
+	SalaryCurrency       string `json:"salary_currency"`
+	InterviewSlot        *int32 `json:"interview_slot"`
+	InterviewDuration    *int32 `json:"interview_duration"`
+	InterviewWindowHours int32  `json:"interview_window_hours"`
 	// EarlyStopRun is the Recruiter's early stop: null for the default (3), -1 for off.
 	EarlyStopRun   *int32    `json:"early_stop_run"`
 	RequiredAvatar *NamedRef `json:"required_avatar"`

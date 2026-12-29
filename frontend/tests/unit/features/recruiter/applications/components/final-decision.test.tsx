@@ -60,6 +60,7 @@ const application = (
     status: "open",
     interview_slot: 5,
     cv_approvals: 2,
+    interview_window_hours: 24,
   },
   cv: null,
   final_review: { opens_at: "2099-01-01T08:00:00Z", can_decide: false },

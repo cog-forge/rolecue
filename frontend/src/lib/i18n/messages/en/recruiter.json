@@ -169,7 +169,8 @@
       "requirementDuplicate": "This requirement is already in the list.",
       "salaryLimit": "Enter a number up to 2,147,483,647.",
       "salaryOrder": "The maximum salary must be at least the minimum.",
-      "confirmRequired": "Confirm that you reviewed the requirements before submitting."
+      "confirmRequired": "Confirm that you reviewed the requirements before submitting.",
+      "windowHours": "Enter a whole number of hours from 1 to {max}."
     },
     "guidance": {
       "action": {
@@ -397,7 +398,9 @@
           "expand": "Show full job description",
           "collapse": "Collapse"
         },
-        "interviewSetup": "AI interview setup"
+        "interviewSetup": "AI interview setup",
+        "interviewWindow": "Time to interview after approval",
+        "hours": "{count, plural, one {# hour} other {# hours}}"
       },
       "withdraw": {
         "action": "Withdraw submission",
@@ -489,7 +492,9 @@
         "salaryCurrencyHint": "Changing the currency clears both amounts.",
         "interviewDuration": "Interview time limit (minutes)",
         "durationRange": "1 to {max} minutes",
-        "durationHint": "1 to {max} minutes. The interview ends automatically when this time is used up; an answer in progress is allowed to finish. Leave it empty for no limit."
+        "durationHint": "1 to {max} minutes. The interview ends automatically when this time is used up; an answer in progress is allowed to finish. Leave it empty for no limit.",
+        "windowHours": "Time to interview after CV approval (hours)",
+        "windowHint": "From 1 to {max} hours. 24 is one day."
       },
       "interviewer": {
         "title": "Interviewer",
@@ -681,13 +686,13 @@
       "unavailableTitle": "Approval is unavailable",
       "approve": "Approve CV",
       "reject": "Reject CV",
-      "approveWindowHint": "Approving starts a 24-hour window for the candidate to complete the interview.",
+      "approveWindowHint": "Approving gives the candidate {hours, plural, one {# hour} other {# hours}} to complete the interview.",
       "approveSlotHint": "{used} of {total} interview slots held. Every approved CV holds one; slots with no interview started are returned as coins when the posting closes.",
       "approvedToast": "CV approved",
       "rejectedToast": "CV rejected",
       "lastSlotTitle": "Approve the last interview slot?",
       "lastSlotBody": "{name} takes this posting's last interview slot. Intake then closes and the other pending CVs are rejected automatically.",
-      "lastSlotWindowHint": "This also starts a 24-hour window for {name} to complete the interview.",
+      "lastSlotWindowHint": "This also gives {name} {hours, plural, one {# hour} other {# hours}} to complete the interview.",
       "rejectTitle": "Reject this CV?"
     },
     "dialog": {
