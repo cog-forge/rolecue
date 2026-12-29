@@ -771,10 +771,125 @@ export function QuestionBank({ postingId }: { postingId: string }) {
             if (!bank.editable) return null;
             return (
               <div className="space-y-4 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
-                <div className="flex flex-wrap items-center justify-end gap-4">
+                {/* Actions on the left, the question count on the right: one balanced row. */}
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <TooltipProvider delayDuration={150}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {bank.editable && (
+                        <>
+                          {poolFull && target != null ? (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className="inline-flex">
+                                  <Button
+                                    type="button"
+                                    className={pillClass}
+                                    disabled={poolFull || generate.isPending}
+                                    onClick={() => setImportOpen(true)}
+                                  >
+                                    <BookOpen
+                                      className="mr-1.5 size-4"
+                                      aria-hidden
+                                    />
+                                    {th("addFromBank")}
+                                  </Button>
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                {th("targetReachedHint", { current, target })}
+                              </TooltipContent>
+                            </Tooltip>
+                          ) : (
+                            <Button
+                              type="button"
+                              className={pillClass}
+                              disabled={poolFull || generate.isPending}
+                              onClick={() =>
+                                guardInReview(() => setImportOpen(true))
+                              }
+                            >
+                              <BookOpen className="mr-1.5 size-4" aria-hidden />
+                              {th("addFromBank")}
+                            </Button>
+                          )}
+
+                          {bank.generation_size > 0 &&
+                            (poolFull && target != null ? (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <span className="inline-flex">
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      className={pillClass}
+                                      disabled={
+                                        !canGenerate || generate.isPending
+                                      }
+                                      aria-busy={generate.isPending}
+                                      onClick={() => generate.mutate(aiCount)}
+                                    >
+                                      <Sparkles
+                                        className="mr-1.5 size-4"
+                                        aria-hidden
+                                      />
+                                      {generateLabel}
+                                    </Button>
+                                  </span>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  {th("targetReachedHint", { current, target })}
+                                </TooltipContent>
+                              </Tooltip>
+                            ) : (
+                              <Button
+                                type="button"
+                                variant={
+                                  !poolFull &&
+                                  (neededForTarget > 0 || current === 0)
+                                    ? "default"
+                                    : "outline"
+                                }
+                                className={pillClass}
+                                disabled={!canGenerate || generate.isPending}
+                                aria-busy={generate.isPending}
+                                onClick={() =>
+                                  guardInReview(() => generate.mutate(aiCount))
+                                }
+                              >
+                                {generate.isPending ? (
+                                  <LoaderCircle
+                                    className="mr-1.5 size-4 animate-spin"
+                                    aria-hidden
+                                  />
+                                ) : (
+                                  <Sparkles
+                                    className="mr-1.5 size-4"
+                                    aria-hidden
+                                  />
+                                )}
+                                {generateLabel}
+                              </Button>
+                            ))}
+
+                          {current === 0 && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              className={pillClass}
+                              disabled={poolFull || generate.isPending}
+                              onClick={() => setShowWriteFirst((v) => !v)}
+                            >
+                              <Plus className="mr-1.5 size-4" aria-hidden />
+                              {th("writeQuestion")}
+                            </Button>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </TooltipProvider>
                   {bank.editable && (
                     <form
-                      className="flex flex-col items-end gap-1"
+                      className="ml-auto flex flex-col items-end gap-1"
                       onSubmit={(e) => {
                         e.preventDefault();
                         const trimmed = displayedTarget.trim();
@@ -852,121 +967,6 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                       {th("pendingLockNotice")}
                     </p>
                   )}
-
-                <TooltipProvider delayDuration={150}>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {bank.editable && (
-                      <>
-                        {poolFull && target != null ? (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <span className="inline-flex">
-                                <Button
-                                  type="button"
-                                  className={pillClass}
-                                  disabled={poolFull || generate.isPending}
-                                  onClick={() => setImportOpen(true)}
-                                >
-                                  <BookOpen
-                                    className="mr-1.5 size-4"
-                                    aria-hidden
-                                  />
-                                  {th("addFromBank")}
-                                </Button>
-                              </span>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              {th("targetReachedHint", { current, target })}
-                            </TooltipContent>
-                          </Tooltip>
-                        ) : (
-                          <Button
-                            type="button"
-                            className={pillClass}
-                            disabled={poolFull || generate.isPending}
-                            onClick={() =>
-                              guardInReview(() => setImportOpen(true))
-                            }
-                          >
-                            <BookOpen className="mr-1.5 size-4" aria-hidden />
-                            {th("addFromBank")}
-                          </Button>
-                        )}
-
-                        {bank.generation_size > 0 &&
-                          (poolFull && target != null ? (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <span className="inline-flex">
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    className={pillClass}
-                                    disabled={
-                                      !canGenerate || generate.isPending
-                                    }
-                                    aria-busy={generate.isPending}
-                                    onClick={() => generate.mutate(aiCount)}
-                                  >
-                                    <Sparkles
-                                      className="mr-1.5 size-4"
-                                      aria-hidden
-                                    />
-                                    {generateLabel}
-                                  </Button>
-                                </span>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                {th("targetReachedHint", { current, target })}
-                              </TooltipContent>
-                            </Tooltip>
-                          ) : (
-                            <Button
-                              type="button"
-                              variant={
-                                !poolFull &&
-                                (neededForTarget > 0 || current === 0)
-                                  ? "default"
-                                  : "outline"
-                              }
-                              className={pillClass}
-                              disabled={!canGenerate || generate.isPending}
-                              aria-busy={generate.isPending}
-                              onClick={() =>
-                                guardInReview(() => generate.mutate(aiCount))
-                              }
-                            >
-                              {generate.isPending ? (
-                                <LoaderCircle
-                                  className="mr-1.5 size-4 animate-spin"
-                                  aria-hidden
-                                />
-                              ) : (
-                                <Sparkles
-                                  className="mr-1.5 size-4"
-                                  aria-hidden
-                                />
-                              )}
-                              {generateLabel}
-                            </Button>
-                          ))}
-
-                        {current === 0 && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            className={pillClass}
-                            disabled={poolFull || generate.isPending}
-                            onClick={() => setShowWriteFirst((v) => !v)}
-                          >
-                            <Plus className="mr-1.5 size-4" aria-hidden />
-                            {th("writeQuestion")}
-                          </Button>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </TooltipProvider>
 
                 {bank.editable && targetReached && target != null && (
                   <p className="text-xs font-medium text-tone-mint">
