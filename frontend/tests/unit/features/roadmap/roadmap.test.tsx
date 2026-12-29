@@ -234,7 +234,7 @@ describe("Roadmap preparation and evidence", () => {
       ).toBeVisible();
     },
   );
-  it("keeps a high provisional score distinct from achievement", () => {
+  it("shows the average score without a provisional label when under window size", () => {
     renderWithIntl(
       <TopicScore
         item={{ ...roadmapFixture().items[1], score: 95 }}
@@ -242,7 +242,9 @@ describe("Roadmap preparation and evidence", () => {
         threshold={80}
       />,
     );
-    expect(screen.getByText("Provisional")).toBeVisible();
+    expect(screen.getByText(/95\/100/)).toBeVisible();
+    expect(screen.queryByText("Provisional")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Just below 80/)).not.toBeInTheDocument();
   });
   it("explains rounded 80 when the authoritative status is below threshold", () => {
     renderWithIntl(

@@ -2196,7 +2196,6 @@
     "score": "{score}/100",
     "average": "Average score {score}/100",
     "evidence": "{count}/{total} questions",
-    "provisional": "Provisional",
     "belowThreshold": "Just below {threshold} before rounding. Not yet achieved.",
     "topicDetails": "Selected topic details",
     "topic": "Topic",
@@ -2213,7 +2212,7 @@
     "next": "Next",
     "historyPagination": "Topic history pagination",
     "rulesTitle": "How your progress works",
-    "rules": "Each topic needs {count} different questions and an average of at least {threshold}. Only the latest answer to each question counts. Scores with fewer questions are provisional. New results can lower your score and change an achieved topic back to in progress. A shown, unanswered question counts as 0; unasked or ungradable questions do not count.",
+    "rules": "Each topic needs {count} different questions and an average of at least {threshold}. Only the latest answer to each question counts. New results can lower your score and change an achieved topic back to in progress. A shown, unanswered question counts as 0; unasked or ungradable questions do not count.",
     "preparingTitle": "Preparing your roadmap",
     "preparingDescription": "We are preparing topics and practice questions together. This can take a few minutes. You can keep this page open.",
     "confirmation": {
