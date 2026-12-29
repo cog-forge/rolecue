@@ -235,11 +235,11 @@ test("pasted job description is saved, analyzed and opened for review", async ({
     .getByRole("button", { name: "Continue", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: "Finding requirements…" }),
+    page.getByRole("button", { name: "Analyzing requirements…" }),
   ).toBeDisabled();
   await expect(
     page.getByText(
-      "Reading the job description and finding its technical requirements.",
+      "Analyzing requirements",
     ),
   ).toBeVisible();
   analysis.open();

@@ -1110,8 +1110,8 @@
           "status": "Đang đọc PDF của bạn và lưu bản gốc."
         },
         "analysis": {
-          "action": "Đang tìm yêu cầu…",
-          "status": "Đang đọc mô tả công việc và tìm các yêu cầu kỹ thuật."
+          "action": "Đang phân tích yêu cầu…",
+          "status": "Đang phân tích yêu cầu"
         }
       },
       "next": {

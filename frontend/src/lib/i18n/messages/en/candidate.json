@@ -1110,8 +1110,8 @@
           "status": "Reading your PDF and saving its original."
         },
         "analysis": {
-          "action": "Finding requirements…",
-          "status": "Reading the job description and finding its technical requirements."
+          "action": "Analyzing requirements…",
+          "status": "Analyzing requirements"
         }
       },
       "next": {
