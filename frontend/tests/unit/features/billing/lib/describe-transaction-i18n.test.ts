@@ -13,10 +13,10 @@ const fmt = formattersFor("vi");
 describe("describeTransaction in Vietnamese", () => {
   it("translates the labels and keeps posting titles and package names as stored", () => {
     expect(
-      describeTransaction("Deposit: Standard (100000 VND)", t, fmt),
-    ).toEqual({ kind: "topup", title: "Gói Standard", detail: "100.000 ₫" });
+      describeTransaction("Deposit: Standard ($1000.00)", t, fmt),
+    ).toEqual({ kind: "topup", title: "Gói Standard", detail: "$1,000.00" });
     expect(
-      describeTransaction("Deposit: Starter Pack (50000 VND)", t, fmt).title,
+      describeTransaction("Deposit: Starter Pack ($500.00)", t, fmt).title,
     ).toBe("Starter Pack");
     expect(
       describeTransaction(

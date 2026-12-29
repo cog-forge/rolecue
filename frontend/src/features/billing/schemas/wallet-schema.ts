@@ -26,7 +26,7 @@ export const walletEnvelopeSchema = z.object({
 export const coinPackageSchema = z.object({
   id: z.string().min(1),
   name: z.string(),
-  price_vnd: z.number().int(),
+  price_usd_cents: z.number().int(),
   description: z.string().nullable().optional(),
   coin_amount: z.number().int(),
   currency: z.string().default("VND"),

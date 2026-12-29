@@ -102,7 +102,7 @@ func TestMarketplaceTradeInHistoryAndAdminFinance(t *testing.T) {
 		require.Len(t, page, 1)
 		require.Equal(t, buyer.String(), page[0].TxFrom)
 		require.Equal(t, seller.String(), page[0].TxTo)
-		require.Equal(t, int64(0), page[0].PaidVnd, "a COIN trade carries no VND")
+		require.Equal(t, int64(0), page[0].PaidUsdCents, "a COIN trade carries no VND")
 		require.Equal(t, int64(-30), page[0].CoinAmount)
 	})
 

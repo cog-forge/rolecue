@@ -913,7 +913,7 @@
     },
     "transactions": {
       "title": "Payment Transactions",
-      "subtitle": "Every PayOS payment and coin movement, newest first. Money is in VND; coins are counted separately.",
+      "subtitle": "Every PayOS payment and coin movement, newest first. Money is in USD; coins are counted separately.",
       "loadError": {
         "title": "Unable to load transactions",
         "hint": "Please verify your filter parameters (such as amount bounds) and try again."
@@ -1048,9 +1048,7 @@
       "trend": {
         "label": "Revenue over time",
         "title": "{granularity, select, month {Revenue by month} other {Revenue by day}}",
-        "chartLabel": "{granularity, select, month {Revenue by month} other {Revenue by day}}, {range} against {comparisonRange}",
-        "axisMillions": "{value}M",
-        "axisThousands": "{value}k"
+        "chartLabel": "{granularity, select, month {Revenue by month} other {Revenue by day}}, {range} against {comparisonRange}"
       },
       "mix": {
         "title": "Where revenue came from",
@@ -1087,19 +1085,19 @@
         "metric": "Metric",
         "thisPeriod": "This period",
         "comparison": "Comparison",
-        "revenueVnd": "Revenue (VND)",
+        "revenueUsdCents": "Revenue (USD)",
         "paidTopups": "Paid top-ups",
         "payosAttempts": "PayOS attempts",
         "paymentSuccess": "Payment success (%)",
         "payingUsers": "Paying users",
         "newPayers": "New payers",
-        "averageOrderVnd": "Average order (VND)",
+        "averageOrderUsdCents": "Average order (USD)",
         "coinsSold": "Coins sold",
         "coinsSpent": "Coins spent",
         "coinsRefunded": "Coins refunded",
         "bucket": "Bucket",
         "comparisonBucket": "Comparison bucket",
-        "comparisonRevenueVnd": "Comparison revenue (VND)",
+        "comparisonRevenueUsdCents": "Comparison revenue (USD)",
         "coinPack": "Coin pack"
       }
     }

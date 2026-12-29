@@ -1,9 +1,9 @@
 import { createTranslator, type useTranslations } from "next-intl";
 import candidate from "@/lib/i18n/messages/en/candidate.json";
-import { formatVnd } from "@/lib/i18n/formatters";
+import { formatUsdCents } from "@/lib/i18n/formatters";
 
 // Ledger rows carry the wording the API writes ("Practice interview <id>", "Deposit: Standard
-// (100000 VND)"). People read what they did instead; the raw text stays available in details.
+// ($3.91)"). People read what they did instead; the raw text stays available in details.
 // The API wording is matched as stored (English); the labels shown come from the catalog.
 
 export type TransactionKind =
@@ -27,9 +27,7 @@ export type DescribeTranslator = ReturnType<
   typeof useTranslations<"candidate.billing.describe">
 >;
 
-// VND keeps Vietnamese conventions in every language, so only the translator varies.
 export type DescribeFormatters = {
-  vnd: (amount: number) => string;
   date?: (value: string, format: "calendarDay") => string;
 };
 
@@ -41,7 +39,7 @@ const englishTranslator: DescribeTranslator = createTranslator({
   messages: { candidate },
   namespace: "candidate.billing.describe",
 });
-const defaultFormatters: DescribeFormatters = { vnd: formatVnd };
+const defaultFormatters: DescribeFormatters = {};
 
 function slots(count: string, t: DescribeTranslator) {
   return t("slotCount", { count: Number(count) });
@@ -64,14 +62,14 @@ export function describeTransaction(
   fmt: DescribeFormatters = defaultFormatters,
 ): TransactionDescription {
   const text = (description ?? "").trim();
-  const deposit = /^Deposit:\s*(.+?)\s*\((\d+)\s*VND\)$/.exec(text);
+  const deposit = /^Deposit:\s*(.+?)\s*\((\$\d+\.\d{2})\)$/.exec(text);
   if (deposit) {
     return {
       kind: "topup",
       title: /\bpack$/i.test(deposit[1])
         ? deposit[1]
         : t("pack", { name: deposit[1] }),
-      detail: fmt.vnd(Number(deposit[2])),
+      detail: formatUsdCents(Math.round(Number(deposit[2].slice(1)) * 100)),
     };
   }
   if (text.startsWith("Practice interview")) {

@@ -49,7 +49,7 @@ beforeEach(() => {
         {
           id: packageId,
           name: "Pro Pack",
-          price_vnd: 100000,
+          price_usd_cents: 100000,
           coin_amount: 250,
           is_active: true,
         },
@@ -159,14 +159,14 @@ it("keeps visible label inside aria-label (WCAG 2.5.3) and uses primary foregrou
         {
           id: packageId,
           name: "Starter Pack",
-          price_vnd: 50000,
+          price_usd_cents: 50000,
           coin_amount: 100,
           is_active: true,
         },
         {
           id: "44444444-4444-4444-8444-444444444444",
           name: "Pro Pack",
-          price_vnd: 100000,
+          price_usd_cents: 100000,
           coin_amount: 250,
           is_active: true,
         },

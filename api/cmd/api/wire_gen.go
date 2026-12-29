@@ -96,7 +96,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 	client := provider.ProvidePayOSClient(config)
 	sender := provider.ProvideEmailSender(config, logger)
 	dispatcher, cleanup4 := provider.ProvideEmailDispatcher(config, sender, logger)
-	service3, err := provider.ProvideWalletService(repository5, client, dispatcher, config)
+	service3, err := provider.ProvideWalletService(repository5, client, dispatcher, config, pool)
 	if err != nil {
 		cleanup4()
 		cleanup3()

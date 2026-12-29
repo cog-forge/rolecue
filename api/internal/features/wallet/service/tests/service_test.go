@@ -192,19 +192,19 @@ func TestGetWallet_NotFound_AutoCreate(t *testing.T) {
 func TestCreateDepositCheckout_Success(t *testing.T) {
 	mockRepo := new(MockRepo)
 	mockPayOS := new(MockPayOS)
-	svc := service.NewService(mockRepo, mockPayOS)
+	svc := checkoutService(mockRepo, mockPayOS)
 
 	userID := uuid.New()
 	packageID := uuid.New()
 	txID := uuid.New()
 
 	pkg := domain.CoinPackage{
-		ID:         packageID,
-		Name:       "Starter Pack",
-		PriceVND:   50000,
-		CoinAmount: 100,
-		Currency:   "VND",
-		IsActive:   true,
+		ID:            packageID,
+		Name:          "Starter Pack",
+		PriceUSDCents: 200,
+		CoinAmount:    100,
+		Currency:      "VND",
+		IsActive:      true,
 	}
 
 	createdTx := domain.Transaction{
@@ -223,7 +223,7 @@ func TestCreateDepositCheckout_Success(t *testing.T) {
 			tx.PayOSOrderCode != nil
 	})).Return(createdTx, nil)
 	mockPayOS.On("CreatePaymentLink", mock.Anything, mock.MatchedBy(func(req payos.CreateLinkRequest) bool {
-		return req.Amount == int(pkg.PriceVND) && req.OrderCode > 0
+		return req.Amount == 50000 && req.OrderCode > 0
 	})).Return(payos.CreateLinkResponse{
 		CheckoutURL: "https://payos.vn/checkout/abc",
 		OrderCode:   123456789,
@@ -233,7 +233,7 @@ func TestCreateDepositCheckout_Success(t *testing.T) {
 
 	assert.NoError(t, err)
 	assert.Equal(t, "https://payos.vn/checkout/abc", resp.CheckoutURL)
-	assert.Equal(t, pkg.PriceVND, resp.Amount)
+	assert.Equal(t, pkg.PriceUSDCents, resp.Amount)
 	assert.Equal(t, pkg.CoinAmount, resp.CoinAmount)
 	assert.Equal(t, txID, resp.TransactionID)
 	mockRepo.AssertExpectations(t)
@@ -259,14 +259,14 @@ func TestCreateDepositCheckout_PackageNotFound(t *testing.T) {
 func TestCreateDepositCheckout_PayOSError_LeavesOrderPending(t *testing.T) {
 	mockRepo := new(MockRepo)
 	mockPayOS := new(MockPayOS)
-	svc := service.NewService(mockRepo, mockPayOS)
+	svc := checkoutService(mockRepo, mockPayOS)
 
 	userID := uuid.New()
 	packageID := uuid.New()
 	txID := uuid.New()
 
 	pkg := domain.CoinPackage{
-		ID: packageID, Name: "Pack", PriceVND: 20000, CoinAmount: 50, Currency: "VND", IsActive: true,
+		ID: packageID, Name: "Pack", PriceUSDCents: 20000, CoinAmount: 50, Currency: "VND", IsActive: true,
 	}
 	createdTx := domain.Transaction{ID: txID, To: &userID, Amount: 50, Status: domain.StatusPending}
 
@@ -897,8 +897,8 @@ func TestListPackages_Success(t *testing.T) {
 	svc := service.NewService(mockRepo, mockPayOS)
 
 	packages := []domain.CoinPackage{
-		{ID: uuid.New(), Name: "Starter", PriceVND: 20000, CoinAmount: 50, Currency: "VND", IsActive: true},
-		{ID: uuid.New(), Name: "Pro", PriceVND: 50000, CoinAmount: 150, Currency: "VND", IsActive: true},
+		{ID: uuid.New(), Name: "Starter", PriceUSDCents: 20000, CoinAmount: 50, Currency: "VND", IsActive: true},
+		{ID: uuid.New(), Name: "Pro", PriceUSDCents: 50000, CoinAmount: 150, Currency: "VND", IsActive: true},
 	}
 	mockRepo.On("ListCoinPackages", mock.Anything).Return(packages, nil)
 
@@ -1147,8 +1147,8 @@ func TestAdminGetBillingSummary_OnlyCountsSuccessPayOSDeposits(t *testing.T) {
 		CoinsNet:           270,
 		SuccessRate:        40.0, // 2 of 5 PayOS deposit attempts
 		PackageBreakdown: []domain.PackageRevenueItem{
-			{PackageName: "Pro Pack", RevenueVND: 100000, DepositCount: 1, CoinsSold: 200},
-			{PackageName: "Starter Pack", RevenueVND: 50000, DepositCount: 1, CoinsSold: 100},
+			{PackageName: "Pro Pack", RevenueUSDCents: 100000, DepositCount: 1, CoinsSold: 200},
+			{PackageName: "Starter Pack", RevenueUSDCents: 50000, DepositCount: 1, CoinsSold: 100},
 		},
 		FeatureBreakdown: []domain.FeatureCoinItem{
 			{FeatureName: "Practice interview charge", CoinsSpent: 40, SpendCount: 2},
@@ -1202,7 +1202,7 @@ func TestAdminListBillingTransactions_FiltersAndPagination(t *testing.T) {
 				UserEmail:        "alice@example.com",
 				Type:             "topup",
 				PackageOrFeature: "Starter Pack",
-				PaidVND:          50000,
+				PaidUSDCents:     50000,
 				CoinAmount:       100,
 				Amount:           100,
 				Currency:         "VND",
@@ -1233,7 +1233,7 @@ func TestAdminListBillingTransactions_FiltersAndPagination(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, int64(51), res.Total)
 	assert.Len(t, res.Items, 1)
-	assert.Equal(t, int64(50000), res.Items[0].PaidVND)
+	assert.Equal(t, int64(50000), res.Items[0].PaidUSDCents)
 	assert.Equal(t, int64(100), res.Items[0].CoinAmount)
 	mockRepo.AssertExpectations(t)
 }
@@ -1362,14 +1362,14 @@ func TestValidateAdminFilter_AcceptsAdjustmentType(t *testing.T) {
 func TestCreateDepositCheckout_TruncatesVietnameseDescriptionOnRuneBoundary(t *testing.T) {
 	repo := new(MockRepo)
 	payosClient := new(MockPayOS)
-	svc := service.NewService(repo, payosClient)
+	svc := checkoutService(repo, payosClient)
 
 	userID := uuid.New()
 	pkgID := uuid.New()
 	// Byte index 25 falls inside a multi-byte Vietnamese character, so byte slicing corrupts UTF-8.
 	pkgName := "Gói Khởi Nghiệp Ưu Đãi Đặc Biệt Tháng 12"
 	repo.On("GetCoinPackageByID", mock.Anything, pkgID).Return(domain.CoinPackage{
-		ID: pkgID, Name: pkgName, PriceVND: 100000, CoinAmount: 100, IsActive: true,
+		ID: pkgID, Name: pkgName, PriceUSDCents: 100000, CoinAmount: 100, IsActive: true,
 	}, nil)
 	repo.On("InsertTransaction", mock.Anything, mock.Anything, mock.Anything).Return(domain.Transaction{
 		ID: uuid.New(), Amount: 100, Currency: "VND", Status: domain.StatusPending,

@@ -88,9 +88,9 @@ describe("AdminRevenueView", () => {
       name: "Headline figures",
     });
     const revenue = within(kpis).getByRole("group", { name: "Revenue" });
-    expect(revenue).toHaveTextContent("200.000 ₫");
+    expect(revenue).toHaveTextContent("$2,000.00");
     expect(revenue).toHaveTextContent("33%");
-    expect(revenue).toHaveTextContent("+50.000 ₫");
+    expect(revenue).toHaveTextContent("+$500.00");
 
     const payers = within(kpis).getByRole("group", { name: "Paying users" });
     expect(payers).toHaveTextContent("2");
@@ -98,7 +98,7 @@ describe("AdminRevenueView", () => {
 
     expect(
       within(kpis).getByRole("group", { name: "Average order" }),
-    ).toHaveTextContent("−8.334 ₫");
+    ).toHaveTextContent("−$83.34");
     expect(
       within(kpis).getByRole("group", { name: "Payment success" }),
     ).toHaveTextContent("16.7 pts");
@@ -107,7 +107,7 @@ describe("AdminRevenueView", () => {
   it("says New when there is nothing to compare with", async () => {
     respondWith({
       ...octoberReport,
-      comparison: { ...octoberReport.comparison, revenue_vnd: 0 },
+      comparison: { ...octoberReport.comparison, revenue_usd_cents: 0 },
     });
     renderView();
 

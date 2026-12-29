@@ -10,8 +10,8 @@ ON CONFLICT (user_id) DO UPDATE SET balance = wallets.balance
 RETURNING id, user_id, balance;
 
 -- name: InsertTransaction :one
-INSERT INTO public.transactions ("from", "to", amount, currency, description, status, payos_order_code, expected_vnd)
-VALUES (@tx_from, @tx_to, @amount, @currency, @description, @status, @payos_order_code, sqlc.narg(expected_vnd))
+INSERT INTO public.transactions ("from", "to", amount, currency, description, status, payos_order_code, expected_vnd, price_usd_cents)
+VALUES (@tx_from, @tx_to, @amount, @currency, @description, @status, @payos_order_code, sqlc.narg(expected_vnd), sqlc.narg(price_usd_cents))
 RETURNING id, "from", "to", amount, currency, description, status, payos_order_code, created_at;
 
 -- name: GetTransactionByID :one
@@ -89,7 +89,7 @@ WHERE ("from" = @tx_user_id OR "to" = @tx_user_id)
 -- name: ListPendingTopUps :many
 SELECT id, "from", "to", amount, currency, description, status, payos_order_code, created_at
 FROM public.transactions
-WHERE status = 'pending' AND currency = 'VND' AND payos_order_code IS NOT NULL AND created_at < @created_before
+WHERE status = 'pending' AND payos_order_code IS NOT NULL AND created_at < @created_before
 ORDER BY created_at, id
 LIMIT @page_limit;
 

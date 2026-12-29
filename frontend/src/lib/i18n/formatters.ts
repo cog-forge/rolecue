@@ -154,6 +154,14 @@ export function formatVnd(amount: number) {
   return `${formatVndAmount(amount)} ₫`;
 }
 
+// Prices and money are stored in USD cents and read the same in every UI language ("$0.74").
+export function formatUsdCents(cents: number) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+  }).format(cents / 100);
+}
+
 // A salary in US dollars: "$2,000" / "2.000 USD". A range names the currency once in Vietnamese, on the same line as the
 // amount (non-breaking space). Salaries can also be in dong: `lib/salary/salary-range` shows either.
 export function formatUsd(min: number, locale: AppLocale, max = min) {
@@ -239,6 +247,7 @@ export function createFormatters(locale: AppLocale, t: FormatTranslator) {
     // A salary in US dollars, or a range when `max` is given.
     usd: (min: number, max?: number) => formatUsd(min, locale, max),
     // A VND price with the ₫ sign, or just the digits when the page prints its own unit.
+    usdCents: formatUsdCents,
     vnd: formatVnd,
     vndAmount: formatVndAmount,
   };

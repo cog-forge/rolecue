@@ -2,7 +2,7 @@ import { useTranslations } from "next-intl";
 import { PieChart } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { formatVND } from "../lib/format";
+import { formatUSD } from "../lib/format";
 import type { RevenueMixItem } from "../schemas/billing-schema";
 import { ComparisonDelta } from "./comparison-delta";
 
@@ -33,7 +33,7 @@ function MixList({
       ) : (
         <ul className="space-y-3">
           {items.map((item, index) => {
-            const share = total > 0 ? (item.revenue_vnd / total) * 100 : 0;
+            const share = total > 0 ? (item.revenue_usd_cents / total) * 100 : 0;
             return (
               <li key={item.key} className="space-y-1.5">
                 <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -41,7 +41,7 @@ function MixList({
                     {nameOf(item.key)}
                   </span>
                   <span className="shrink-0 font-medium text-foreground tabular-nums">
-                    {formatVND(item.revenue_vnd)}
+                    {formatUSD(item.revenue_usd_cents)}
                   </span>
                 </div>
                 <div className="flex items-center gap-3">
@@ -54,8 +54,8 @@ function MixList({
                   <ComparisonDelta
                     className="shrink-0 text-xs"
                     showAbsolute={false}
-                    current={item.revenue_vnd}
-                    previous={item.comparison_revenue_vnd}
+                    current={item.revenue_usd_cents}
+                    previous={item.comparison_revenue_usd_cents}
                     kind="money"
                   />
                 </div>

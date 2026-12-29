@@ -219,7 +219,7 @@ export function AddCoinsDialog({
               {t("confirmSummary", {
                 name: pendingPackage.name,
                 coins: fmt.coins(pendingPackage.coin_amount),
-                price: fmt.vnd(pendingPackage.price_vnd),
+                price: fmt.usdCents(pendingPackage.price_usd_cents),
               })}
             </p>
           ) : null

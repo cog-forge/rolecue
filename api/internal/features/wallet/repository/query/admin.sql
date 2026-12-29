@@ -1,8 +1,8 @@
 -- Admin billing and revenue read-only queries (KAN-191, KAN-192, KAN-241).
 -- A Marketplace COIN trade (idempotency key in the ledger's own mkt1 namespace, paid to a user) is its own
 -- 'trade' type: it moves coins between two wallets, so it is neither platform spend nor a refund, whatever its
--- description says (that is a seller's listing title), and it carries no VND.
--- paid_vnd is the order's expected_vnd column; the description is display text only.
+-- description says (that is a seller's listing title), and it carries no money.
+-- paid_usd_cents is the order's price_usd_cents column; the description is display text only.
 -- Each query keeps its own copy of the enrichment CTE. Every filtered query applies the same optional
 -- [date_from, date_to) window on t.created_at inside the CTE, before the user and package lookups.
 
@@ -37,7 +37,7 @@ WITH enriched AS (
         (CASE
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
                 COALESCE(
-                    NULLIF(btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\([0-9]+\s*VND\)\s*$', '')), ''),
+                    NULLIF(btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\((\$[0-9.]+|[0-9]+\s*VND)\)\s*$', '')), ''),
                     cp.name,
                     'Coin Top-up'
                 )
@@ -45,9 +45,9 @@ WITH enriched AS (
         END)::text AS package_or_feature,
         (CASE
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
-                COALESCE(t.expected_vnd, 0)
+                COALESCE(t.price_usd_cents, 0)
             ELSE 0::bigint
-        END)::bigint AS paid_vnd,
+        END)::bigint AS paid_usd_cents,
         (CASE
             WHEN COALESCE(t.idempotency_key, '') LIKE 'adj1:%' THEN CASE WHEN lower(t."from") = 'system' THEN abs(t.amount)::bigint ELSE -abs(t.amount)::bigint END
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN t.amount::bigint
@@ -79,12 +79,12 @@ WITH enriched AS (
         FROM public.coin_packages cp_inner
         WHERE t.payos_order_code IS NOT NULL AND t.payos_order_code <> ''
           AND (
-              cp_inner.name = btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\([0-9]+\s*VND\)\s*$', ''))
+              cp_inner.name = btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\((\$[0-9.]+|[0-9]+\s*VND)\)\s*$', ''))
               OR cp_inner.amount = t.amount
           )
         ORDER BY
             CASE
-                WHEN cp_inner.name = btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\([0-9]+\s*VND\)\s*$', '')) THEN 0
+                WHEN cp_inner.name = btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\((\$[0-9.]+|[0-9]+\s*VND)\)\s*$', '')) THEN 0
                 ELSE 1
             END,
             cp_inner.price ASC
@@ -107,7 +107,7 @@ SELECT
     user_name,
     user_email,
     package_or_feature,
-    paid_vnd,
+    paid_usd_cents,
     coin_amount,
     created_at,
     COUNT(*) OVER()::bigint AS total_count
@@ -123,13 +123,13 @@ WHERE (sqlc.narg(search)::text IS NULL OR sqlc.narg(search)::text = '' OR (
   AND (sqlc.narg(status)::text IS NULL OR sqlc.narg(status)::text = '' OR status = sqlc.narg(status)::text)
   AND (sqlc.narg(tx_type)::text IS NULL OR sqlc.narg(tx_type)::text = '' OR tx_type = sqlc.narg(tx_type)::text)
   AND (sqlc.narg(package_name)::text IS NULL OR sqlc.narg(package_name)::text = '' OR package_or_feature ILIKE '%' || sqlc.narg(package_name)::text || '%' ESCAPE '\')
-  AND (sqlc.narg(amount_min)::bigint IS NULL OR (CASE WHEN tx_type = 'topup' THEN paid_vnd ELSE abs(coin_amount) END) >= sqlc.narg(amount_min)::bigint)
-  AND (sqlc.narg(amount_max)::bigint IS NULL OR (CASE WHEN tx_type = 'topup' THEN paid_vnd ELSE abs(coin_amount) END) <= sqlc.narg(amount_max)::bigint)
+  AND (sqlc.narg(amount_min)::bigint IS NULL OR (CASE WHEN tx_type = 'topup' THEN paid_usd_cents ELSE abs(coin_amount) * 100 END) >= sqlc.narg(amount_min)::bigint * 100)
+  AND (sqlc.narg(amount_max)::bigint IS NULL OR (CASE WHEN tx_type = 'topup' THEN paid_usd_cents ELSE abs(coin_amount) * 100 END) <= sqlc.narg(amount_max)::bigint * 100)
 ORDER BY
     CASE WHEN @sort_by::text = 'created_at' AND @sort_order::text = 'asc' THEN created_at END ASC,
     CASE WHEN @sort_by::text = 'created_at' AND @sort_order::text = 'desc' THEN created_at END DESC,
-    CASE WHEN @sort_by::text = 'amount' AND @sort_order::text = 'asc' THEN paid_vnd END ASC,
-    CASE WHEN @sort_by::text = 'amount' AND @sort_order::text = 'desc' THEN paid_vnd END DESC,
+    CASE WHEN @sort_by::text = 'amount' AND @sort_order::text = 'asc' THEN paid_usd_cents END ASC,
+    CASE WHEN @sort_by::text = 'amount' AND @sort_order::text = 'desc' THEN paid_usd_cents END DESC,
     CASE WHEN @sort_by::text = 'coins' AND @sort_order::text = 'asc' THEN coin_amount END ASC,
     CASE WHEN @sort_by::text = 'coins' AND @sort_order::text = 'desc' THEN coin_amount END DESC,
     CASE WHEN @sort_by::text = 'status' AND @sort_order::text = 'asc' THEN status END ASC,
@@ -167,7 +167,7 @@ WITH enriched AS (
         (CASE
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
                 COALESCE(
-                    NULLIF(btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\([0-9]+\s*VND\)\s*$', '')), ''),
+                    NULLIF(btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\((\$[0-9.]+|[0-9]+\s*VND)\)\s*$', '')), ''),
                     cp.name,
                     'Coin Top-up'
                 )
@@ -177,7 +177,7 @@ WITH enriched AS (
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
                 COALESCE(t.expected_vnd, 0)
             ELSE 0::bigint
-        END)::bigint AS paid_vnd,
+        END)::bigint AS paid_usd_cents,
         (CASE
             WHEN COALESCE(t.idempotency_key, '') LIKE 'adj1:%' THEN CASE WHEN lower(t."from") = 'system' THEN abs(t.amount)::bigint ELSE -abs(t.amount)::bigint END
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN t.amount::bigint
@@ -209,12 +209,12 @@ WITH enriched AS (
         FROM public.coin_packages cp_inner
         WHERE t.payos_order_code IS NOT NULL AND t.payos_order_code <> ''
           AND (
-              cp_inner.name = btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\([0-9]+\s*VND\)\s*$', ''))
+              cp_inner.name = btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\((\$[0-9.]+|[0-9]+\s*VND)\)\s*$', ''))
               OR cp_inner.amount = t.amount
           )
         ORDER BY
             CASE
-                WHEN cp_inner.name = btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\([0-9]+\s*VND\)\s*$', '')) THEN 0
+                WHEN cp_inner.name = btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\((\$[0-9.]+|[0-9]+\s*VND)\)\s*$', '')) THEN 0
                 ELSE 1
             END,
             cp_inner.price ASC
@@ -236,8 +236,8 @@ WHERE (sqlc.narg(search)::text IS NULL OR sqlc.narg(search)::text = '' OR (
   AND (sqlc.narg(status)::text IS NULL OR sqlc.narg(status)::text = '' OR status = sqlc.narg(status)::text)
   AND (sqlc.narg(tx_type)::text IS NULL OR sqlc.narg(tx_type)::text = '' OR tx_type = sqlc.narg(tx_type)::text)
   AND (sqlc.narg(package_name)::text IS NULL OR sqlc.narg(package_name)::text = '' OR package_or_feature ILIKE '%' || sqlc.narg(package_name)::text || '%' ESCAPE '\')
-  AND (sqlc.narg(amount_min)::bigint IS NULL OR (CASE WHEN tx_type = 'topup' THEN paid_vnd ELSE abs(coin_amount) END) >= sqlc.narg(amount_min)::bigint)
-  AND (sqlc.narg(amount_max)::bigint IS NULL OR (CASE WHEN tx_type = 'topup' THEN paid_vnd ELSE abs(coin_amount) END) <= sqlc.narg(amount_max)::bigint);
+  AND (sqlc.narg(amount_min)::bigint IS NULL OR (CASE WHEN tx_type = 'topup' THEN paid_usd_cents ELSE abs(coin_amount) * 100 END) >= sqlc.narg(amount_min)::bigint * 100)
+  AND (sqlc.narg(amount_max)::bigint IS NULL OR (CASE WHEN tx_type = 'topup' THEN paid_usd_cents ELSE abs(coin_amount) * 100 END) <= sqlc.narg(amount_max)::bigint * 100);
 
 -- name: GetAdminTransactionByID :one
 SELECT
@@ -268,7 +268,7 @@ SELECT
     (CASE
         WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
             COALESCE(
-                NULLIF(btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\([0-9]+\s*VND\)\s*$', '')), ''),
+                NULLIF(btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\((\$[0-9.]+|[0-9]+\s*VND)\)\s*$', '')), ''),
                 cp.name,
                 'Coin Top-up'
             )
@@ -278,7 +278,7 @@ SELECT
         WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
             COALESCE(t.expected_vnd, 0)
         ELSE 0::bigint
-    END)::bigint AS paid_vnd,
+    END)::bigint AS paid_usd_cents,
     (CASE
         WHEN COALESCE(t.idempotency_key, '') LIKE 'adj1:%' THEN CASE WHEN lower(t."from") = 'system' THEN abs(t.amount)::bigint ELSE -abs(t.amount)::bigint END
         WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN t.amount::bigint
@@ -311,12 +311,12 @@ LEFT JOIN LATERAL (
     FROM public.coin_packages cp_inner
     WHERE t.payos_order_code IS NOT NULL AND t.payos_order_code <> ''
       AND (
-          cp_inner.name = btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\([0-9]+\s*VND\)\s*$', ''))
+          cp_inner.name = btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\((\$[0-9.]+|[0-9]+\s*VND)\)\s*$', ''))
           OR cp_inner.amount = t.amount
       )
     ORDER BY
         CASE
-            WHEN cp_inner.name = btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\([0-9]+\s*VND\)\s*$', '')) THEN 0
+            WHEN cp_inner.name = btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\((\$[0-9.]+|[0-9]+\s*VND)\)\s*$', '')) THEN 0
             ELSE 1
         END,
         cp_inner.price ASC
@@ -351,7 +351,7 @@ WITH enriched AS (
         (CASE
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
                 COALESCE(
-                    NULLIF(btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\([0-9]+\s*VND\)\s*$', '')), ''),
+                    NULLIF(btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\((\$[0-9.]+|[0-9]+\s*VND)\)\s*$', '')), ''),
                     cp.name,
                     'Coin Top-up'
                 )
@@ -361,7 +361,7 @@ WITH enriched AS (
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
                 COALESCE(t.expected_vnd, 0)
             ELSE 0::bigint
-        END)::bigint AS paid_vnd,
+        END)::bigint AS paid_usd_cents,
         (CASE
             WHEN COALESCE(t.idempotency_key, '') LIKE 'adj1:%' THEN CASE WHEN lower(t."from") = 'system' THEN abs(t.amount)::bigint ELSE -abs(t.amount)::bigint END
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN t.amount::bigint
@@ -393,12 +393,12 @@ WITH enriched AS (
         FROM public.coin_packages cp_inner
         WHERE t.payos_order_code IS NOT NULL AND t.payos_order_code <> ''
           AND (
-              cp_inner.name = btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\([0-9]+\s*VND\)\s*$', ''))
+              cp_inner.name = btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\((\$[0-9.]+|[0-9]+\s*VND)\)\s*$', ''))
               OR cp_inner.amount = t.amount
           )
         ORDER BY
             CASE
-                WHEN cp_inner.name = btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\([0-9]+\s*VND\)\s*$', '')) THEN 0
+                WHEN cp_inner.name = btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\((\$[0-9.]+|[0-9]+\s*VND)\)\s*$', '')) THEN 0
                 ELSE 1
             END,
             cp_inner.price ASC
@@ -421,11 +421,11 @@ filtered AS (
       AND (sqlc.narg(status)::text IS NULL OR sqlc.narg(status)::text = '' OR status = sqlc.narg(status)::text)
       AND (sqlc.narg(tx_type)::text IS NULL OR sqlc.narg(tx_type)::text = '' OR tx_type = sqlc.narg(tx_type)::text)
       AND (sqlc.narg(package_name)::text IS NULL OR sqlc.narg(package_name)::text = '' OR package_or_feature ILIKE '%' || sqlc.narg(package_name)::text || '%' ESCAPE '\')
-      AND (sqlc.narg(amount_min)::bigint IS NULL OR (CASE WHEN tx_type = 'topup' THEN paid_vnd ELSE abs(coin_amount) END) >= sqlc.narg(amount_min)::bigint)
-      AND (sqlc.narg(amount_max)::bigint IS NULL OR (CASE WHEN tx_type = 'topup' THEN paid_vnd ELSE abs(coin_amount) END) <= sqlc.narg(amount_max)::bigint)
+      AND (sqlc.narg(amount_min)::bigint IS NULL OR (CASE WHEN tx_type = 'topup' THEN paid_usd_cents ELSE abs(coin_amount) * 100 END) >= sqlc.narg(amount_min)::bigint * 100)
+      AND (sqlc.narg(amount_max)::bigint IS NULL OR (CASE WHEN tx_type = 'topup' THEN paid_usd_cents ELSE abs(coin_amount) * 100 END) <= sqlc.narg(amount_max)::bigint * 100)
 )
 SELECT
-    COALESCE(SUM(paid_vnd) FILTER (WHERE status = 'success' AND tx_type = 'topup'), 0)::bigint AS total_revenue,
+    COALESCE(SUM(paid_usd_cents) FILTER (WHERE status = 'success' AND tx_type = 'topup'), 0)::bigint AS total_revenue,
     COUNT(*) FILTER (WHERE status = 'success' AND tx_type = 'topup')::bigint AS successful_deposits,
     COUNT(*) FILTER (WHERE tx_type = 'topup')::bigint AS total_deposits,
     COUNT(*) FILTER (WHERE status = 'success')::bigint AS success_count,
@@ -468,7 +468,7 @@ WITH enriched AS (
         (CASE
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
                 COALESCE(
-                    NULLIF(btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\([0-9]+\s*VND\)\s*$', '')), ''),
+                    NULLIF(btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\((\$[0-9.]+|[0-9]+\s*VND)\)\s*$', '')), ''),
                     cp.name,
                     'Coin Top-up'
                 )
@@ -478,7 +478,7 @@ WITH enriched AS (
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
                 COALESCE(t.expected_vnd, 0)
             ELSE 0::bigint
-        END)::bigint AS paid_vnd,
+        END)::bigint AS paid_usd_cents,
         (CASE
             WHEN COALESCE(t.idempotency_key, '') LIKE 'adj1:%' THEN CASE WHEN lower(t."from") = 'system' THEN abs(t.amount)::bigint ELSE -abs(t.amount)::bigint END
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN t.amount::bigint
@@ -510,12 +510,12 @@ WITH enriched AS (
         FROM public.coin_packages cp_inner
         WHERE t.payos_order_code IS NOT NULL AND t.payos_order_code <> ''
           AND (
-              cp_inner.name = btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\([0-9]+\s*VND\)\s*$', ''))
+              cp_inner.name = btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\((\$[0-9.]+|[0-9]+\s*VND)\)\s*$', ''))
               OR cp_inner.amount = t.amount
           )
         ORDER BY
             CASE
-                WHEN cp_inner.name = btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\([0-9]+\s*VND\)\s*$', '')) THEN 0
+                WHEN cp_inner.name = btrim(regexp_replace(regexp_replace(COALESCE(t.description, ''), '^Deposit:\s*', ''), '\s*\((\$[0-9.]+|[0-9]+\s*VND)\)\s*$', '')) THEN 0
                 ELSE 1
             END,
             cp_inner.price ASC
@@ -526,7 +526,7 @@ WITH enriched AS (
 )
 SELECT
     package_or_feature AS package_name,
-    COALESCE(SUM(paid_vnd), 0)::bigint AS revenue_vnd,
+    COALESCE(SUM(paid_usd_cents), 0)::bigint AS revenue_usd_cents,
     COUNT(*)::bigint AS deposit_count,
     COALESCE(SUM(coin_amount), 0)::bigint AS coins_sold
 FROM enriched
@@ -541,10 +541,10 @@ WHERE status = 'success'
       OR payos_order_code ILIKE '%' || sqlc.narg(search)::text || '%' ESCAPE '\'
   ))
   AND (sqlc.narg(package_name)::text IS NULL OR sqlc.narg(package_name)::text = '' OR package_or_feature ILIKE '%' || sqlc.narg(package_name)::text || '%' ESCAPE '\')
-  AND (sqlc.narg(amount_min)::bigint IS NULL OR paid_vnd >= sqlc.narg(amount_min)::bigint)
-  AND (sqlc.narg(amount_max)::bigint IS NULL OR paid_vnd <= sqlc.narg(amount_max)::bigint)
+  AND (sqlc.narg(amount_min)::bigint IS NULL OR paid_usd_cents >= sqlc.narg(amount_min)::bigint)
+  AND (sqlc.narg(amount_max)::bigint IS NULL OR paid_usd_cents <= sqlc.narg(amount_max)::bigint)
 GROUP BY package_or_feature
-ORDER BY revenue_vnd DESC, package_name ASC;
+ORDER BY revenue_usd_cents DESC, package_name ASC;
 
 -- name: GetAdminFeatureCoinBreakdown :many
 WITH enriched AS (

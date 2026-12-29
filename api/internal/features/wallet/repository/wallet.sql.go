@@ -225,8 +225,8 @@ func (q *Queries) GetWalletByUserID(ctx context.Context, userID uuid.UUID) (Wall
 }
 
 const insertTransaction = `-- name: InsertTransaction :one
-INSERT INTO public.transactions ("from", "to", amount, currency, description, status, payos_order_code, expected_vnd)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO public.transactions ("from", "to", amount, currency, description, status, payos_order_code, expected_vnd, price_usd_cents)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 RETURNING id, "from", "to", amount, currency, description, status, payos_order_code, created_at
 `
 
@@ -239,6 +239,7 @@ type InsertTransactionParams struct {
 	Status         TransactionStatus
 	PayosOrderCode *string
 	ExpectedVnd    *int64
+	PriceUsdCents  *int64
 }
 
 type InsertTransactionRow struct {
@@ -263,6 +264,7 @@ func (q *Queries) InsertTransaction(ctx context.Context, arg InsertTransactionPa
 		arg.Status,
 		arg.PayosOrderCode,
 		arg.ExpectedVnd,
+		arg.PriceUsdCents,
 	)
 	var i InsertTransactionRow
 	err := row.Scan(
@@ -352,7 +354,7 @@ func (q *Queries) ListPendingDeposits(ctx context.Context, arg ListPendingDeposi
 const listPendingTopUps = `-- name: ListPendingTopUps :many
 SELECT id, "from", "to", amount, currency, description, status, payos_order_code, created_at
 FROM public.transactions
-WHERE status = 'pending' AND currency = 'VND' AND payos_order_code IS NOT NULL AND created_at < $1
+WHERE status = 'pending' AND payos_order_code IS NOT NULL AND created_at < $1
 ORDER BY created_at, id
 LIMIT $2
 `

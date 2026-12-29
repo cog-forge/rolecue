@@ -90,8 +90,8 @@ const overview = {
     ],
   },
   finance: {
-    revenue_vnd: 100000,
-    previous_revenue_vnd: 50000,
+    revenue_usd_cents: 100000,
+    previous_revenue_usd_cents: 50000,
     successful_deposits: 31,
     coins_sold: 32000,
     coins_spent: 33,
@@ -137,7 +137,7 @@ const zeroOverview = {
     evaluation_failed: 0,
   },
   finance: {
-    revenue_vnd: 0,
+    revenue_usd_cents: 0,
     successful_deposits: 0,
     coins_sold: 0,
     coins_spent: 0,

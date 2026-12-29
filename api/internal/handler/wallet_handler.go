@@ -212,7 +212,7 @@ func (h *WalletHandler) ListPackages(c *gin.Context) {
 
 // CreateDepositCheckout godoc
 // @Summary Start a PayOS top-up checkout
-// @Description Candidate/Recruiter only. Creates a pending VND order for an active coin package and returns the PayOS checkout URL. The coins are credited only after PayOS confirms payment (webhook or sync). return_url and cancel_url are optional; when given they must be http(s) URLs on the same origin as the request's trusted Origin header, otherwise VALIDATION_ERROR. The JSON body is strict: unknown fields, trailing data and bodies over 4 KiB are VALIDATION_ERROR.
+// @Description Candidate/Recruiter only. Creates a pending order for an active coin package (priced in USD, collected by PayOS in VND at the current rate) and returns the PayOS checkout URL. The coins are credited only after PayOS confirms payment (webhook or sync). return_url and cancel_url are optional; when given they must be http(s) URLs on the same origin as the request's trusted Origin header, otherwise VALIDATION_ERROR. The JSON body is strict: unknown fields, trailing data and bodies over 4 KiB are VALIDATION_ERROR.
 // @Tags wallet
 // @Accept json
 // @Produce json
@@ -667,7 +667,7 @@ func (h *WalletHandler) AdminExportBillingCSV(c *gin.Context) {
 		"User Email",
 		"Type",
 		"Package / Feature",
-		"Paid (VND)",
+		"Paid (USD)",
 		"Coins",
 		"Status",
 		"From",
@@ -692,7 +692,7 @@ func (h *WalletHandler) AdminExportBillingCSV(c *gin.Context) {
 			sanitizeCSVCell(item.UserEmail),
 			sanitizeCSVCell(item.Type),
 			sanitizeCSVCell(item.PackageOrFeature),
-			strconv.FormatInt(item.PaidVND, 10),
+			fmt.Sprintf("%d.%02d", item.PaidUSDCents/100, item.PaidUSDCents%100),
 			strconv.FormatInt(item.CoinAmount, 10),
 			sanitizeCSVCell(string(item.Status)),
 			sanitizeCSVCell(item.From),

@@ -89,8 +89,8 @@ function overviewFor(days: number) {
       evaluation_failed: 204,
     },
     finance: {
-      revenue_vnd: 100000,
-      previous_revenue_vnd: 50000,
+      revenue_usd_cents: 100000,
+      previous_revenue_usd_cents: 50000,
       successful_deposits: 9,
       coins_sold: 1500,
       coins_spent: 640,

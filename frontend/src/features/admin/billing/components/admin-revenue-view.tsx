@@ -57,22 +57,22 @@ function downloadReport(
   const rows: (string | number)[][] = [
     [t("period"), range, comparisonRange],
     [t("metric"), t("thisPeriod"), t("comparison")],
-    metric(t("revenueVnd"), "revenue_vnd"),
+    metric(t("revenueUsdCents"), "revenue_usd_cents"),
     metric(t("paidTopups"), "successful_topups"),
     metric(t("payosAttempts"), "topup_attempts"),
     metric(t("paymentSuccess"), "payment_success_rate"),
     metric(t("payingUsers"), "paying_users"),
     metric(t("newPayers"), "new_payers"),
-    metric(t("averageOrderVnd"), "average_order_vnd"),
+    metric(t("averageOrderUsdCents"), "average_order_usd_cents"),
     metric(t("coinsSold"), "coins_sold"),
     metric(t("coinsSpent"), "coins_spent"),
     metric(t("coinsRefunded"), "coins_refunded"),
     [],
     [
       t("bucket"),
-      t("revenueVnd"),
+      t("revenueUsdCents"),
       t("comparisonBucket"),
-      t("comparisonRevenueVnd"),
+      t("comparisonRevenueUsdCents"),
     ],
     ...buildTrendRows(report, datesT).map((row) => [
       row.label,
@@ -83,14 +83,14 @@ function downloadReport(
     [],
     [
       t("coinPack"),
-      t("revenueVnd"),
-      t("comparisonRevenueVnd"),
+      t("revenueUsdCents"),
+      t("comparisonRevenueUsdCents"),
       t("paidTopups"),
     ],
     ...report.by_package.map((item) => [
       item.key,
-      item.revenue_vnd,
-      item.comparison_revenue_vnd,
+      item.revenue_usd_cents,
+      item.comparison_revenue_usd_cents,
       item.topups,
     ]),
   ];
@@ -252,7 +252,7 @@ export function AdminRevenueView() {
             <RevenueMix
               byRole={report.by_role}
               byPackage={report.by_package}
-              total={report.current.revenue_vnd}
+              total={report.current.revenue_usd_cents}
             />
           </div>
           <CoinFlow report={report} />

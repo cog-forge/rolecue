@@ -63,7 +63,7 @@ func (f *fakeFinance) Summary(_ context.Context, from, to time.Time) (domain.Ove
 	f.calls++
 	f.windows = append(f.windows, [2]time.Time{from, to})
 	if f.calls == 2 {
-		return domain.OverviewFinance{RevenueVND: f.previousRevenue}, f.err
+		return domain.OverviewFinance{RevenueUSDCents: f.previousRevenue}, f.err
 	}
 	return f.summary, f.err
 }
@@ -174,14 +174,14 @@ func TestGetPassesThroughRepositoryAndFinance(t *testing.T) {
 		applications: domain.OverviewApplications{Pending: 6, SubmittedInWindow: 7},
 		interviews:   domain.OverviewInterviews{PracticeStartedInWindow: 8, EvaluationFailed: 9},
 	}
-	finance := &fakeFinance{summary: domain.OverviewFinance{RevenueVND: 100000, SuccessRate: 0.5}, previousRevenue: 50000}
+	finance := &fakeFinance{summary: domain.OverviewFinance{RevenueUSDCents: 100000, SuccessRate: 0.5}, previousRevenue: 50000}
 	svc := newTestService(t, repo, finance)
 	got, err := svc.Get(context.Background(), "admin", 7)
 	if err != nil {
 		t.Fatal(err)
 	}
 	wantFinance := finance.summary
-	wantFinance.PreviousRevenueVND = finance.previousRevenue
+	wantFinance.PreviousRevenueUSDCents = finance.previousRevenue
 	if got.Accounts != repo.accounts || got.JobPostings != repo.postings ||
 		got.Applications != repo.applications || got.Interviews != repo.interviews ||
 		got.Finance != wantFinance {

@@ -34,11 +34,11 @@ const TOPUP = {
   user_email: "alice@example.com",
   type: "topup",
   package_or_feature: "Starter Pack",
-  paid_vnd: 50000,
+  paid_usd_cents: 50000,
   coin_amount: 1500,
   amount: 1500,
   currency: "VND",
-  description: "Deposit: Starter Pack (50000 VND)",
+  description: "Deposit: Starter Pack ($500.00)",
   status: "success",
   payos_order_code: 123456789,
   created_at: "2026-10-27T06:16:40Z",
@@ -47,8 +47,8 @@ const WAITING = {
   ...TOPUP,
   id: "00000000-0000-0000-0000-000000000003",
   package_or_feature: "Pro",
-  paid_vnd: 100000,
-  description: "Deposit: Pro (100000 VND)",
+  paid_usd_cents: 100000,
+  description: "Deposit: Pro ($1000.00)",
   status: "pending",
   payos_order_code: 987,
 };
@@ -57,7 +57,7 @@ const SPEND = {
   id: "00000000-0000-0000-0000-000000000002",
   type: "spend",
   package_or_feature: "Practice interview charge",
-  paid_vnd: 0,
+  paid_usd_cents: 0,
   coin_amount: -20,
   description: "Practice interview charge",
   payos_order_code: null,
@@ -161,7 +161,7 @@ describe("AdminBillingView in Vietnamese", () => {
     const revenue = await within(summary).findByRole("group", {
       name: "Doanh thu",
     });
-    expect(revenue).toHaveTextContent("50.000 ₫");
+    expect(revenue).toHaveTextContent("$500.00");
     expect(revenue).toHaveTextContent("1.500 lượt nạp xu đã thanh toán");
     expect(
       within(summary).getByRole("group", { name: "Thất bại hoặc đã hủy" }),
@@ -242,7 +242,7 @@ describe("AdminBillingView in Vietnamese", () => {
     ).toBeInTheDocument();
     expect(within(drawer).getByText("+1.500 xu")).toBeInTheDocument();
     expect(
-      within(drawer).getByText("Deposit: Starter Pack (50000 VND)"),
+      within(drawer).getByText("Deposit: Starter Pack ($500.00)"),
     ).toBeInTheDocument();
   });
 

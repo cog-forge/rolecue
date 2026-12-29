@@ -2,7 +2,7 @@ import type { useTranslations } from "next-intl";
 import type { AppLocale } from "@/lib/i18n/config";
 import { formatNumber } from "@/lib/i18n/formatters";
 import { monthName, vietnamParts, type DatesTranslator } from "./dates";
-import { formatCoinAmount, formatVND } from "./format";
+import { formatCoinAmount, formatUSD } from "./format";
 
 // Period comparison for the revenue report. Every metric here is better when it rises. A rate moves
 // in percentage points; a prior zero is "new", never an infinite rise.
@@ -37,7 +37,7 @@ function signed(
 ) {
   const sign = value > 0 ? "+" : MINUS;
   const size = Math.abs(value);
-  if (kind === "money") return `${sign}${formatVND(size)}`;
+  if (kind === "money") return `${sign}${formatUSD(size)}`;
   if (kind === "rate") {
     return `${sign}${t("points", { value: formatNumber(size, locale, oneDecimal) })}`;
   }

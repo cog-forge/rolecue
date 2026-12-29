@@ -122,11 +122,11 @@ func (e *topUpEnv) newUser(t *testing.T) uuid.UUID {
 	return id
 }
 
-func (e *topUpEnv) newPackage(t *testing.T, priceVND, coins int32) uuid.UUID {
+func (e *topUpEnv) newPackage(t *testing.T, priceUSDCents, coins int32) uuid.UUID {
 	t.Helper()
 	id := uuid.New()
 	_, err := e.pool.Exec(e.ctx, `INSERT INTO public.coin_packages (id, name, price, description, amount, currency)
-		VALUES ($1, $2, $3, 'test', $4, 'VND')`, id, "Pack "+id.String()[:8], priceVND, coins)
+		VALUES ($1, $2, $3, 'test', $4, 'VND')`, id, "Pack "+id.String()[:8], priceUSDCents, coins)
 	require.NoError(t, err)
 	return id
 }
@@ -156,11 +156,11 @@ func (e *topUpEnv) onlyOrder(t *testing.T, user uuid.UUID) int64 {
 }
 
 // checkoutPaid runs a checkout that succeeds and has PayOS report the order as paid in full.
-func (e *topUpEnv) checkoutPaid(t *testing.T, user, pkg uuid.UUID, priceVND int) int64 {
+func (e *topUpEnv) checkoutPaid(t *testing.T, user, pkg uuid.UUID, priceUSDCents int) int64 {
 	t.Helper()
 	resp, err := e.svc.CreateDepositCheckout(e.ctx, user, pkg, "https://app/return", "https://app/cancel")
 	require.NoError(t, err)
-	e.payos.settle(resp.OrderCode, payos.PaymentLinkStatusPaid, priceVND)
+	e.payos.settle(resp.OrderCode, payos.PaymentLinkStatusPaid, priceUSDCents)
 	return resp.OrderCode
 }
 
@@ -385,7 +385,7 @@ func TestTopUp_AdminAndHistoryClassificationUnchanged(t *testing.T) {
 	require.Equal(t, "topup", topups.Items[0].Type)
 	require.Equal(t, domain.StatusSuccess, topups.Items[0].Status)
 	require.Equal(t, "VND", topups.Items[0].Currency)
-	require.EqualValues(t, 50000, topups.Items[0].PaidVND)
+	require.EqualValues(t, 50000, topups.Items[0].PaidUSDCents)
 	require.EqualValues(t, 100, topups.Items[0].CoinAmount)
 
 	refunds := list("refund")

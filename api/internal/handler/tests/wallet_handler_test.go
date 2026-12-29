@@ -377,7 +377,7 @@ func TestListPackages_NoAuthRequired(t *testing.T) {
 	r := newRouter(h)
 
 	packages := []walletdomain.CoinPackage{
-		{ID: uuid.New(), Name: "Starter", PriceVND: 20000, CoinAmount: 50},
+		{ID: uuid.New(), Name: "Starter", PriceUSDCents: 20000, CoinAmount: 50},
 	}
 	svc.On("ListPackages", mock.Anything).Return(packages, nil)
 
@@ -671,7 +671,7 @@ func TestAdminExportBillingCSV_SanitizesFormulaInjectionAndAllowsOver20Rows(t *t
 			UserEmail:        "user@example.com",
 			Type:             "topup",
 			PackageOrFeature: "Starter",
-			PaidVND:          50000,
+			PaidUSDCents:          50000,
 			CoinAmount:       100,
 			Amount:           100,
 			Currency:         "VND",

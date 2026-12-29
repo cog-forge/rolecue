@@ -89,7 +89,7 @@ export async function mockMarketplace(
         {
           id: avatarId,
           name: "Starter",
-          price_vnd: 10000,
+          price_usd_cents: 10000,
           coin_amount: 100,
           is_active: true,
         },

@@ -913,7 +913,7 @@
     },
     "transactions": {
       "title": "Giao dịch thanh toán",
-      "subtitle": "Mọi khoản thanh toán PayOS và biến động xu, mới nhất trước. Tiền tính bằng VND; xu được tính riêng.",
+      "subtitle": "Mọi khoản thanh toán PayOS và biến động xu, mới nhất trước. Tiền tính bằng USD; xu được tính riêng.",
       "loadError": {
         "title": "Không thể tải giao dịch",
         "hint": "Vui lòng kiểm tra lại các bộ lọc (như khoảng số tiền) rồi thử lại."
@@ -1048,9 +1048,7 @@
       "trend": {
         "label": "Doanh thu theo thời gian",
         "title": "{granularity, select, month {Doanh thu theo tháng} other {Doanh thu theo ngày}}",
-        "chartLabel": "{granularity, select, month {Doanh thu theo tháng} other {Doanh thu theo ngày}}, {range} so với {comparisonRange}",
-        "axisMillions": "{value}tr",
-        "axisThousands": "{value}k"
+        "chartLabel": "{granularity, select, month {Doanh thu theo tháng} other {Doanh thu theo ngày}}, {range} so với {comparisonRange}"
       },
       "mix": {
         "title": "Doanh thu đến từ đâu",
@@ -1087,19 +1085,19 @@
         "metric": "Chỉ số",
         "thisPeriod": "Kỳ này",
         "comparison": "Kỳ so sánh",
-        "revenueVnd": "Doanh thu (VND)",
+        "revenueUsdCents": "Doanh thu (USD)",
         "paidTopups": "Lượt nạp xu đã thanh toán",
         "payosAttempts": "Lượt thanh toán PayOS",
         "paymentSuccess": "Tỷ lệ thanh toán thành công (%)",
         "payingUsers": "Người dùng đã thanh toán",
         "newPayers": "Người thanh toán mới",
-        "averageOrderVnd": "Giá trị đơn trung bình (VND)",
+        "averageOrderUsdCents": "Giá trị đơn trung bình (USD)",
         "coinsSold": "Xu đã bán",
         "coinsSpent": "Xu đã chi tiêu",
         "coinsRefunded": "Xu đã hoàn",
         "bucket": "Mốc thời gian",
         "comparisonBucket": "Mốc thời gian so sánh",
-        "comparisonRevenueVnd": "Doanh thu kỳ so sánh (VND)",
+        "comparisonRevenueUsdCents": "Doanh thu kỳ so sánh (USD)",
         "coinPack": "Gói xu"
       }
     }

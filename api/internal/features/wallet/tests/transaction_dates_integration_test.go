@@ -124,7 +124,7 @@ func TestAdminBillingQueries_DateWindowIsHalfOpenAndSharedByEveryQuery(t *testin
 	packages, err := q.GetAdminPackageRevenueBreakdown(ctx, repository.GetAdminPackageRevenueBreakdownParams{DateFrom: from, DateTo: to})
 	require.NoError(t, err)
 	require.Equal(t, []repository.GetAdminPackageRevenueBreakdownRow{
-		{PackageName: "Window Starter", RevenueVnd: 50000, DepositCount: 1, CoinsSold: 100},
+		{PackageName: "Window Starter", RevenueUsdCents: 50000, DepositCount: 1, CoinsSold: 100},
 	}, packages)
 
 	features, err := q.GetAdminFeatureCoinBreakdown(ctx, repository.GetAdminFeatureCoinBreakdownParams{DateFrom: from, DateTo: to})

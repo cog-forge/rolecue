@@ -40,7 +40,7 @@ async function walletSession(
             id: "pack",
             name: "Practice Pack",
             coin_amount: 100,
-            price_vnd: 50000,
+            price_usd_cents: 50000,
             is_active: true,
           },
         ]

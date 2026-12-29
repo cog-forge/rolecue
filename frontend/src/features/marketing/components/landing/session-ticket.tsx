@@ -33,7 +33,7 @@ export function SessionTicket() {
           <RoleCueMark alt="" className="size-full object-contain" />
         </span>
         <span className="text-[clamp(34px,3vw,46px)] leading-none font-[850] tracking-[-0.04em] whitespace-nowrap">
-          {fmt.vnd(STARTER_PACK.priceVnd)}
+          {fmt.usdCents(STARTER_PACK.priceUsdCents)}
         </span>
         <span className="mt-1.5 text-xl font-semibold">
           {fmt.coins(STARTER_PACK.coins)}

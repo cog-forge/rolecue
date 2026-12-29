@@ -135,7 +135,7 @@ describe("BillingOverview", () => {
               {
                 id: "33333333-3333-4333-8333-333333333333",
                 name: "Basic Pack",
-                price_vnd: 50000,
+                price_usd_cents: 50000,
                 coin_amount: 100,
                 description: "100 practice coins",
                 currency: "VND",
@@ -241,7 +241,7 @@ describe("BillingOverview", () => {
               {
                 id: "33333333-3333-4333-8333-333333333333",
                 name: "Pro Pack",
-                price_vnd: 100000,
+                price_usd_cents: 100000,
                 coin_amount: 250,
                 is_active: true,
               },
@@ -313,7 +313,7 @@ describe("BillingOverview", () => {
               {
                 id: "33333333-3333-4333-8333-333333333333",
                 name: "Pro Pack",
-                price_vnd: 100000,
+                price_usd_cents: 100000,
                 coin_amount: 250,
                 is_active: true,
               },
