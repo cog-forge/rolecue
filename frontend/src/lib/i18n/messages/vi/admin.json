@@ -63,7 +63,7 @@
       "invalid": "Ngày bắt đầu phải trước hoặc trùng với ngày kết thúc."
     },
     "review": {
-      "back": "Quay lại hàng chờ kiểm duyệt",
+      "back": "Quay lại",
       "loading": "Đang tải tin tuyển dụng…",
       "denied": {
         "title": "Bạn không có quyền truy cập tin tuyển dụng này",

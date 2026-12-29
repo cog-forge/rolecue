@@ -204,7 +204,7 @@ describe("PostingReview", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("$1,500 – $2,500")).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /back to moderation queue/i }),
+      screen.getByRole("link", { name: "Back" }),
     ).toHaveAttribute("href", "/admin/job-postings?status=all");
   });
 
