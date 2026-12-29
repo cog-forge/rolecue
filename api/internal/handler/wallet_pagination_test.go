@@ -22,7 +22,7 @@ type pagingWallet struct {
 	page, pageSize int32
 }
 
-func (w *pagingWallet) ListTransactions(_ context.Context, _ uuid.UUID, page, pageSize int32) ([]walletdomain.Transaction, int64, error) {
+func (w *pagingWallet) ListTransactions(_ context.Context, _ uuid.UUID, _ walletdomain.TransactionFilter, page, pageSize int32) ([]walletdomain.Transaction, int64, error) {
 	w.calls++
 	w.page, w.pageSize = page, pageSize
 	return nil, 0, nil

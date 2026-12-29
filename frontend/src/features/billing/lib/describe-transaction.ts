@@ -28,7 +28,10 @@ export type DescribeTranslator = ReturnType<
 >;
 
 // VND keeps Vietnamese conventions in every language, so only the translator varies.
-export type DescribeFormatters = { vnd: (amount: number) => string };
+export type DescribeFormatters = {
+  vnd: (amount: number) => string;
+  date?: (value: string, format: "calendarDay") => string;
+};
 
 // Callers that render in the active language pass their own translator
 // (`useTranslations("candidate.billing.describe")`) and `useFormatters()`; without them the labels
@@ -107,14 +110,21 @@ export function describeTransaction(
     };
   }
   const qbank =
-    /^Question Bank capacity:\s*(\d+)\s+questions?\s+for\s+\d+\s+coin\(s\)$/i.exec(
+    /^Question Bank capacity:\s*(\d+)\s+questions?\s+for\s+\d+\s+coin\(s\)(?:,\s*until\s+(\d{4}-\d{2}-\d{2}))?$/i.exec(
       text,
     );
   if (qbank) {
     return {
       kind: "question_bank_capacity",
       title: t("questionBankCapacity"),
-      detail: t("questionCount", { count: Number(qbank[1]) }),
+      // Purchases made before the end date was written into the row only show the count.
+      detail: qbank[2]
+        ? t("questionCountUntil", {
+            count: Number(qbank[1]),
+            date:
+              fmt.date?.(`${qbank[2]}T12:00:00Z`, "calendarDay") ?? qbank[2],
+          })
+        : t("questionCount", { count: Number(qbank[1]) }),
     };
   }
   const marketplace = /^Marketplace avatar:\s*(.+)$/i.exec(text);

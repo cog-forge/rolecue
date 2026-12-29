@@ -24,7 +24,7 @@ import (
 
 type WalletService interface {
 	GetWallet(ctx context.Context, userID uuid.UUID) (walletdomain.Wallet, error)
-	ListTransactions(ctx context.Context, userID uuid.UUID, page, pageSize int32) ([]walletdomain.Transaction, int64, error)
+	ListTransactions(ctx context.Context, userID uuid.UUID, filter walletdomain.TransactionFilter, page, pageSize int32) ([]walletdomain.Transaction, int64, error)
 	ListPackages(ctx context.Context) ([]walletdomain.CoinPackage, error)
 	CreateDepositCheckout(ctx context.Context, userID uuid.UUID, packageID uuid.UUID, returnURL, cancelURL string) (walletdomain.DepositCheckoutResponse, error)
 	SyncDepositStatus(ctx context.Context, userID uuid.UUID, orderCode int64) (walletdomain.Transaction, error)
@@ -144,6 +144,8 @@ func (h *WalletHandler) GetWallet(c *gin.Context) {
 // @Security SessionCookie
 // @Param page query int false "Page number" default(1) minimum(1)
 // @Param page_size query int false "Page size" default(20) minimum(1) maximum(100)
+// @Param q query string false "Match the description, transaction ID or PayOS order code" maxlength(100)
+// @Param type query string false "Kind of movement" Enums(topup, spend, trade, in, out)
 // @Success 200 {object} response.Envelope{data=WalletTransactionPage}
 // @Failure 401 {object} response.Envelope
 // @Failure 403 {object} response.Envelope
@@ -175,7 +177,8 @@ func (h *WalletHandler) ListTransactions(c *gin.Context) {
 		pageSize = 20
 	}
 
-	txs, total, err := h.service.ListTransactions(c.Request.Context(), user.ID, int32(page), int32(pageSize))
+	txs, total, err := h.service.ListTransactions(c.Request.Context(), user.ID,
+		walletdomain.TransactionFilter{Search: c.Query("q"), Kind: c.Query("type")}, int32(page), int32(pageSize))
 	if err != nil {
 		response.Error(c, err)
 		return

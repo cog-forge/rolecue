@@ -98,3 +98,15 @@ describe("describeTransaction", () => {
     });
   });
 });
+
+it("says how long a Question Bank purchase lasts when the row records it", () => {
+  expect(
+    describeTransaction(
+      "Question Bank capacity: 100 questions for 1 coin(s), until 2027-01-28",
+    ),
+  ).toEqual({
+    kind: "question_bank_capacity",
+    title: "Question Bank capacity",
+    detail: "100 questions, until 2027-01-28",
+  });
+});

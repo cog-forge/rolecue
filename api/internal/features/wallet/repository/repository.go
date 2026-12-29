@@ -215,9 +215,11 @@ func (r *Repository) UpdateTransactionStatus(ctx context.Context, q *Queries, id
 	return toDomainTransaction(row.ID, row.From, row.To, row.Amount, row.Currency, row.Description, row.Status, row.PayosOrderCode, row.CreatedAt), nil
 }
 
-func (r *Repository) ListTransactionsByUserID(ctx context.Context, userID uuid.UUID, limit, offset int32) ([]domain.Transaction, int64, error) {
+func (r *Repository) ListTransactionsByUserID(ctx context.Context, userID uuid.UUID, filter domain.TransactionFilter, limit, offset int32) ([]domain.Transaction, int64, error) {
 	rows, err := r.queries.ListTransactionsByUserID(ctx, ListTransactionsByUserIDParams{
 		TxUserID:   userID.String(),
+		Search:     filter.Search,
+		Kind:       filter.Kind,
 		PageLimit:  limit,
 		PageOffset: offset,
 	})
@@ -225,7 +227,11 @@ func (r *Repository) ListTransactionsByUserID(ctx context.Context, userID uuid.U
 		return nil, 0, apperror.Wrap(apperror.CodeInternal, "failed to list transactions", err)
 	}
 
-	total, err := r.queries.CountTransactionsByUserID(ctx, userID.String())
+	total, err := r.queries.CountTransactionsByUserID(ctx, CountTransactionsByUserIDParams{
+		TxUserID: userID.String(),
+		Search:   filter.Search,
+		Kind:     filter.Kind,
+	})
 	if err != nil {
 		return nil, 0, apperror.Wrap(apperror.CodeInternal, "failed to count transactions", err)
 	}

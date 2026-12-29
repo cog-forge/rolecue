@@ -3,6 +3,7 @@ package tests
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 	"unicode/utf8"
@@ -69,8 +70,8 @@ func (m *MockRepo) UpdateTransactionStatus(ctx context.Context, q *repository.Qu
 	return args.Get(0).(domain.Transaction), args.Error(1)
 }
 
-func (m *MockRepo) ListTransactionsByUserID(ctx context.Context, userID uuid.UUID, limit, offset int32) ([]domain.Transaction, int64, error) {
-	args := m.Called(ctx, userID, limit, offset)
+func (m *MockRepo) ListTransactionsByUserID(ctx context.Context, userID uuid.UUID, filter domain.TransactionFilter, limit, offset int32) ([]domain.Transaction, int64, error) {
+	args := m.Called(ctx, userID, filter, limit, offset)
 	return args.Get(0).([]domain.Transaction), args.Get(1).(int64), args.Error(2)
 }
 
@@ -778,10 +779,10 @@ func TestListTransactions_Success(t *testing.T) {
 		{ID: uuid.New(), Amount: 50, Status: domain.StatusPending},
 	}
 	// page=1, pageSize=20 → limit=20, offset=0
-	mockRepo.On("ListTransactionsByUserID", mock.Anything, userID, int32(20), int32(0)).
+	mockRepo.On("ListTransactionsByUserID", mock.Anything, userID, domain.TransactionFilter{}, int32(20), int32(0)).
 		Return(txs, int64(2), nil)
 
-	result, total, err := svc.ListTransactions(context.Background(), userID, 1, 20)
+	result, total, err := svc.ListTransactions(context.Background(), userID, domain.TransactionFilter{}, 1, 20)
 	assert.NoError(t, err)
 	assert.Equal(t, int64(2), total)
 	assert.Len(t, result, 2)
@@ -795,10 +796,10 @@ func TestListTransactions_PageClampedToOne(t *testing.T) {
 	svc := service.NewService(mockRepo, mockPayOS)
 
 	userID := uuid.New()
-	mockRepo.On("ListTransactionsByUserID", mock.Anything, userID, int32(20), int32(0)).
+	mockRepo.On("ListTransactionsByUserID", mock.Anything, userID, domain.TransactionFilter{}, int32(20), int32(0)).
 		Return([]domain.Transaction{}, int64(0), nil)
 
-	_, _, err := svc.ListTransactions(context.Background(), userID, 0, 20)
+	_, _, err := svc.ListTransactions(context.Background(), userID, domain.TransactionFilter{}, 0, 20)
 	assert.NoError(t, err)
 	mockRepo.AssertExpectations(t)
 }
@@ -812,17 +813,17 @@ func TestListTransactions_PageSizeClamped(t *testing.T) {
 	userID := uuid.New()
 
 	// pageSize = 0 → defaults to 20
-	mockRepo.On("ListTransactionsByUserID", mock.Anything, userID, int32(20), int32(0)).
+	mockRepo.On("ListTransactionsByUserID", mock.Anything, userID, domain.TransactionFilter{}, int32(20), int32(0)).
 		Return([]domain.Transaction{}, int64(0), nil).Once()
 
-	_, _, err := svc.ListTransactions(context.Background(), userID, 1, 0)
+	_, _, err := svc.ListTransactions(context.Background(), userID, domain.TransactionFilter{}, 1, 0)
 	assert.NoError(t, err)
 
 	// pageSize = 200 → defaults to 20
-	mockRepo.On("ListTransactionsByUserID", mock.Anything, userID, int32(20), int32(0)).
+	mockRepo.On("ListTransactionsByUserID", mock.Anything, userID, domain.TransactionFilter{}, int32(20), int32(0)).
 		Return([]domain.Transaction{}, int64(0), nil).Once()
 
-	_, _, err = svc.ListTransactions(context.Background(), userID, 1, 200)
+	_, _, err = svc.ListTransactions(context.Background(), userID, domain.TransactionFilter{}, 1, 200)
 	assert.NoError(t, err)
 
 	mockRepo.AssertExpectations(t)
@@ -835,10 +836,10 @@ func TestListTransactions_Pagination_PageTwo(t *testing.T) {
 	svc := service.NewService(mockRepo, mockPayOS)
 
 	userID := uuid.New()
-	mockRepo.On("ListTransactionsByUserID", mock.Anything, userID, int32(10), int32(10)).
+	mockRepo.On("ListTransactionsByUserID", mock.Anything, userID, domain.TransactionFilter{}, int32(10), int32(10)).
 		Return([]domain.Transaction{}, int64(15), nil)
 
-	_, total, err := svc.ListTransactions(context.Background(), userID, 2, 10)
+	_, total, err := svc.ListTransactions(context.Background(), userID, domain.TransactionFilter{}, 2, 10)
 	assert.NoError(t, err)
 	assert.Equal(t, int64(15), total)
 	mockRepo.AssertExpectations(t)
@@ -854,14 +855,14 @@ func TestListTransactions_ScopedToOwnUserID(t *testing.T) {
 	userA := uuid.New()
 	userB := uuid.New()
 
-	mockRepo.On("ListTransactionsByUserID", mock.Anything, userA, int32(20), int32(0)).
+	mockRepo.On("ListTransactionsByUserID", mock.Anything, userA, domain.TransactionFilter{}, int32(20), int32(0)).
 		Return([]domain.Transaction{{ID: uuid.New(), Amount: 100}}, int64(1), nil)
 	// userB must get its own separate call — service does not mix IDs.
-	mockRepo.On("ListTransactionsByUserID", mock.Anything, userB, int32(20), int32(0)).
+	mockRepo.On("ListTransactionsByUserID", mock.Anything, userB, domain.TransactionFilter{}, int32(20), int32(0)).
 		Return([]domain.Transaction{}, int64(0), nil)
 
-	resultA, totalA, _ := svc.ListTransactions(context.Background(), userA, 1, 20)
-	resultB, totalB, _ := svc.ListTransactions(context.Background(), userB, 1, 20)
+	resultA, totalA, _ := svc.ListTransactions(context.Background(), userA, domain.TransactionFilter{}, 1, 20)
+	resultB, totalB, _ := svc.ListTransactions(context.Background(), userB, domain.TransactionFilter{}, 1, 20)
 
 	assert.Len(t, resultA, 1)
 	assert.Equal(t, int64(1), totalA)
@@ -877,10 +878,10 @@ func TestListTransactions_RepoError(t *testing.T) {
 
 	userID := uuid.New()
 	dbErr := errors.New("db: timeout")
-	mockRepo.On("ListTransactionsByUserID", mock.Anything, userID, int32(20), int32(0)).
+	mockRepo.On("ListTransactionsByUserID", mock.Anything, userID, domain.TransactionFilter{}, int32(20), int32(0)).
 		Return([]domain.Transaction(nil), int64(0), dbErr)
 
-	_, _, err := svc.ListTransactions(context.Background(), userID, 1, 20)
+	_, _, err := svc.ListTransactions(context.Background(), userID, domain.TransactionFilter{}, 1, 20)
 	assert.Error(t, err)
 	assert.ErrorIs(t, err, dbErr)
 	mockRepo.AssertExpectations(t)
@@ -1385,4 +1386,20 @@ func TestCreateDepositCheckout_TruncatesVietnameseDescriptionOnRuneBoundary(t *t
 	assert.True(t, utf8.ValidString(sentDesc), "PayOS description must remain valid UTF-8: %q", sentDesc)
 	assert.Equal(t, 25, utf8.RuneCountInString(sentDesc))
 	assert.Equal(t, string([]rune(pkgName)[:25]), sentDesc)
+}
+
+func TestListTransactions_FilterIsCheckedAndTrimmed(t *testing.T) {
+	mockRepo := new(MockRepo)
+	svc := service.NewService(mockRepo, nil)
+	userID := uuid.New()
+
+	for _, filter := range []domain.TransactionFilter{{Kind: "everything"}, {Search: strings.Repeat("a", 101)}} {
+		_, _, err := svc.ListTransactions(context.Background(), userID, filter, 1, 20)
+		assert.Error(t, err)
+	}
+	mockRepo.On("ListTransactionsByUserID", mock.Anything, userID, domain.TransactionFilter{Search: "slots", Kind: "out"}, int32(20), int32(0)).
+		Return([]domain.Transaction{}, int64(0), nil)
+	_, _, err := svc.ListTransactions(context.Background(), userID, domain.TransactionFilter{Search: "  slots  ", Kind: "out"}, 1, 20)
+	assert.NoError(t, err)
+	mockRepo.AssertExpectations(t)
 }

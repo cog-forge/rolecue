@@ -270,3 +270,13 @@ type CoinTotals struct {
 	CoinsSold     int64
 	CoinsAdjusted int64
 }
+
+// TransactionFilter narrows a ledger listing. The zero value lists everything.
+type TransactionFilter struct {
+	Search string
+	// Kind is one of TransactionKinds, or empty for every kind.
+	Kind string
+}
+
+// TransactionKinds are the values the kind filter accepts.
+var TransactionKinds = []string{"topup", "spend", "trade", "in", "out"}

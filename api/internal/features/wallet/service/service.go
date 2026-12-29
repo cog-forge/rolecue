@@ -5,8 +5,10 @@ import (
 	"crypto/rand"
 	"fmt"
 	"math/big"
+	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/cog-forge/rolecue/api/internal/features/wallet/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/wallet/payos"
@@ -41,7 +43,7 @@ type WalletRepository interface {
 	GetTransactionByPayOSOrderCode(ctx context.Context, orderCode int64) (domain.Transaction, error)
 	GetTransactionByPayOSOrderCodeForUpdate(ctx context.Context, q *repository.Queries, orderCode int64) (domain.Transaction, error)
 	UpdateTransactionStatus(ctx context.Context, q *repository.Queries, id uuid.UUID, status domain.TransactionStatus) (domain.Transaction, error)
-	ListTransactionsByUserID(ctx context.Context, userID uuid.UUID, limit, offset int32) ([]domain.Transaction, int64, error)
+	ListTransactionsByUserID(ctx context.Context, userID uuid.UUID, filter domain.TransactionFilter, limit, offset int32) ([]domain.Transaction, int64, error)
 	ListCoinPackages(ctx context.Context) ([]domain.CoinPackage, error)
 	GetCoinPackageByID(ctx context.Context, id uuid.UUID) (domain.CoinPackage, error)
 	// Admin read-only methods (KAN-191, KAN-192, KAN-241)
@@ -96,7 +98,14 @@ func (s *Service) GetWallet(ctx context.Context, userID uuid.UUID) (domain.Walle
 	return w, nil
 }
 
-func (s *Service) ListTransactions(ctx context.Context, userID uuid.UUID, page, pageSize int32) ([]domain.Transaction, int64, error) {
+func (s *Service) ListTransactions(ctx context.Context, userID uuid.UUID, filter domain.TransactionFilter, page, pageSize int32) ([]domain.Transaction, int64, error) {
+	filter.Search = strings.TrimSpace(filter.Search)
+	if !utf8.ValidString(filter.Search) || utf8.RuneCountInString(filter.Search) > 100 {
+		return nil, 0, apperror.New(apperror.CodeValidation, "q must be at most 100 characters")
+	}
+	if filter.Kind != "" && !slices.Contains(domain.TransactionKinds, filter.Kind) {
+		return nil, 0, apperror.New(apperror.CodeValidation, "type must be one of "+strings.Join(domain.TransactionKinds, ", "))
+	}
 	if page < 1 {
 		page = 1
 	}
@@ -107,7 +116,7 @@ func (s *Service) ListTransactions(ctx context.Context, userID uuid.UUID, page, 
 		return []domain.Transaction{}, 0, nil
 	}
 	offset := (page - 1) * pageSize
-	return s.repo.ListTransactionsByUserID(ctx, userID, pageSize, offset)
+	return s.repo.ListTransactionsByUserID(ctx, userID, filter, pageSize, offset)
 }
 
 func (s *Service) ListPackages(ctx context.Context) ([]domain.CoinPackage, error) {

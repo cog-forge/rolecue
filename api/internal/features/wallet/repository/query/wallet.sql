@@ -42,14 +42,48 @@ RETURNING id, "from", "to", amount, currency, description, status, payos_order_c
 -- name: ListTransactionsByUserID :many
 SELECT id, "from", "to", amount, currency, description, status, payos_order_code, created_at
 FROM public.transactions
-WHERE "from" = @tx_user_id OR "to" = @tx_user_id
+WHERE ("from" = @tx_user_id OR "to" = @tx_user_id)
+  AND (sqlc.arg(search)::text = ''
+       OR position(lower(sqlc.arg(search)::text) IN lower(COALESCE(description, ''))) > 0
+       OR position(lower(sqlc.arg(search)::text) IN id::text) > 0
+       OR COALESCE(payos_order_code::text, '') = sqlc.arg(search)::text)
+  -- The kinds mirror how the client labels a row: a trade, a top-up, a refund or a spend, and coins in or out.
+  AND CASE sqlc.arg(kind)::text
+        WHEN '' THEN true
+        WHEN 'trade' THEN currency::text = 'COIN' AND COALESCE("from", '') <> '' AND COALESCE("to", '') <> ''
+        WHEN 'topup' THEN payos_order_code IS NOT NULL
+        WHEN 'spend' THEN payos_order_code IS NULL AND COALESCE("from", '') <> ''
+                          AND NOT (currency::text = 'COIN' AND COALESCE("to", '') <> '')
+        WHEN 'in' THEN status::text = 'success' AND amount <> 0 AND COALESCE("to", '') = @tx_user_id
+                       AND COALESCE("from", '') <> @tx_user_id
+        WHEN 'out' THEN status::text = 'success' AND amount <> 0 AND COALESCE("from", '') = @tx_user_id
+                        AND COALESCE("to", '') <> @tx_user_id
+        ELSE false
+      END
 ORDER BY created_at DESC, id DESC
 LIMIT @page_limit OFFSET @page_offset;
 
 -- name: CountTransactionsByUserID :one
 SELECT COUNT(*)
 FROM public.transactions
-WHERE "from" = @tx_user_id OR "to" = @tx_user_id;
+WHERE ("from" = @tx_user_id OR "to" = @tx_user_id)
+  AND (sqlc.arg(search)::text = ''
+       OR position(lower(sqlc.arg(search)::text) IN lower(COALESCE(description, ''))) > 0
+       OR position(lower(sqlc.arg(search)::text) IN id::text) > 0
+       OR COALESCE(payos_order_code::text, '') = sqlc.arg(search)::text)
+  -- The kinds mirror how the client labels a row: a trade, a top-up, a refund or a spend, and coins in or out.
+  AND CASE sqlc.arg(kind)::text
+        WHEN '' THEN true
+        WHEN 'trade' THEN currency::text = 'COIN' AND COALESCE("from", '') <> '' AND COALESCE("to", '') <> ''
+        WHEN 'topup' THEN payos_order_code IS NOT NULL
+        WHEN 'spend' THEN payos_order_code IS NULL AND COALESCE("from", '') <> ''
+                          AND NOT (currency::text = 'COIN' AND COALESCE("to", '') <> '')
+        WHEN 'in' THEN status::text = 'success' AND amount <> 0 AND COALESCE("to", '') = @tx_user_id
+                       AND COALESCE("from", '') <> @tx_user_id
+        WHEN 'out' THEN status::text = 'success' AND amount <> 0 AND COALESCE("from", '') = @tx_user_id
+                        AND COALESCE("to", '') <> @tx_user_id
+        ELSE false
+      END;
 
 -- Top-ups still waiting for payment, oldest first, for the expiry job.
 -- name: ListPendingTopUps :many

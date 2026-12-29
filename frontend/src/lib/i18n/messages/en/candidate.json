@@ -1263,8 +1263,6 @@
       "refresh": "Refresh",
       "refreshing": "Refreshing…",
       "filterLabel": "Filter transactions",
-      "currentPageOnly": "Current page only",
-      "showAllOnPage": "Show all on this page",
       "tabs": {
         "all": "All Transactions",
         "in": "Coins in",
@@ -1286,7 +1284,6 @@
       "emptyTitle": "No transactions found",
       "emptyNone": "You haven't made any coin transactions yet. Top up coins above to get started.",
       "emptyAddCoins": "Add your first coins",
-      "emptyPage": "No transactions on this page. Try another page or refresh.",
       "emptyFiltered": {
         "in": "No incoming coins posted on this page. Check another page for more transactions.",
         "out": "No outgoing coins posted on this page. Check another page for more transactions.",
@@ -1328,7 +1325,10 @@
       "tradeReceived": "Marketplace sale · received",
       "type": "Type",
       "transactionId": "Transaction ID",
-      "count": "{count, plural, one {# transaction} other {# transactions}}"
+      "count": "{count, plural, one {# transaction} other {# transactions}}",
+      "search": "Search transactions",
+      "searchPlaceholder": "Description, ID or order code",
+      "emptySearch": "No transaction matches your search."
     },
     "describe": {
       "pack": "{name} pack",
@@ -1344,7 +1344,8 @@
       "marketplaceAvatar": "Marketplace avatar: {title}",
       "other": "Coin transaction",
       "slotCount": "{count, plural, one {# slot} other {# slots}}",
-      "avatarSlotCount": "{count, plural, one {# slot} other {# slots}}"
+      "avatarSlotCount": "{count, plural, one {# slot} other {# slots}}",
+      "questionCountUntil": "{count, plural, one {# question} other {# questions}}, until {date}"
     },
     "packages": {
       "loadError": "Unable to load coin packages",

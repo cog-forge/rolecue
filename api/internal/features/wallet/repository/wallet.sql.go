@@ -15,11 +15,34 @@ import (
 const countTransactionsByUserID = `-- name: CountTransactionsByUserID :one
 SELECT COUNT(*)
 FROM public.transactions
-WHERE "from" = $1 OR "to" = $1
+WHERE ("from" = $1 OR "to" = $1)
+  AND ($2::text = ''
+       OR position(lower($2::text) IN lower(COALESCE(description, ''))) > 0
+       OR position(lower($2::text) IN id::text) > 0
+       OR COALESCE(payos_order_code::text, '') = $2::text)
+  -- The kinds mirror how the client labels a row: a trade, a top-up, a refund or a spend, and coins in or out.
+  AND CASE $3::text
+        WHEN '' THEN true
+        WHEN 'trade' THEN currency::text = 'COIN' AND COALESCE("from", '') <> '' AND COALESCE("to", '') <> ''
+        WHEN 'topup' THEN payos_order_code IS NOT NULL
+        WHEN 'spend' THEN payos_order_code IS NULL AND COALESCE("from", '') <> ''
+                          AND NOT (currency::text = 'COIN' AND COALESCE("to", '') <> '')
+        WHEN 'in' THEN status::text = 'success' AND amount <> 0 AND COALESCE("to", '') = $1
+                       AND COALESCE("from", '') <> $1
+        WHEN 'out' THEN status::text = 'success' AND amount <> 0 AND COALESCE("from", '') = $1
+                        AND COALESCE("to", '') <> $1
+        ELSE false
+      END
 `
 
-func (q *Queries) CountTransactionsByUserID(ctx context.Context, txUserID string) (int64, error) {
-	row := q.db.QueryRow(ctx, countTransactionsByUserID, txUserID)
+type CountTransactionsByUserIDParams struct {
+	TxUserID string
+	Search   string
+	Kind     string
+}
+
+func (q *Queries) CountTransactionsByUserID(ctx context.Context, arg CountTransactionsByUserIDParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countTransactionsByUserID, arg.TxUserID, arg.Search, arg.Kind)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -385,13 +408,32 @@ func (q *Queries) ListPendingTopUps(ctx context.Context, arg ListPendingTopUpsPa
 const listTransactionsByUserID = `-- name: ListTransactionsByUserID :many
 SELECT id, "from", "to", amount, currency, description, status, payos_order_code, created_at
 FROM public.transactions
-WHERE "from" = $1 OR "to" = $1
+WHERE ("from" = $1 OR "to" = $1)
+  AND ($2::text = ''
+       OR position(lower($2::text) IN lower(COALESCE(description, ''))) > 0
+       OR position(lower($2::text) IN id::text) > 0
+       OR COALESCE(payos_order_code::text, '') = $2::text)
+  -- The kinds mirror how the client labels a row: a trade, a top-up, a refund or a spend, and coins in or out.
+  AND CASE $3::text
+        WHEN '' THEN true
+        WHEN 'trade' THEN currency::text = 'COIN' AND COALESCE("from", '') <> '' AND COALESCE("to", '') <> ''
+        WHEN 'topup' THEN payos_order_code IS NOT NULL
+        WHEN 'spend' THEN payos_order_code IS NULL AND COALESCE("from", '') <> ''
+                          AND NOT (currency::text = 'COIN' AND COALESCE("to", '') <> '')
+        WHEN 'in' THEN status::text = 'success' AND amount <> 0 AND COALESCE("to", '') = $1
+                       AND COALESCE("from", '') <> $1
+        WHEN 'out' THEN status::text = 'success' AND amount <> 0 AND COALESCE("from", '') = $1
+                        AND COALESCE("to", '') <> $1
+        ELSE false
+      END
 ORDER BY created_at DESC, id DESC
-LIMIT $3 OFFSET $2
+LIMIT $5 OFFSET $4
 `
 
 type ListTransactionsByUserIDParams struct {
 	TxUserID   string
+	Search     string
+	Kind       string
 	PageOffset int32
 	PageLimit  int32
 }
@@ -409,7 +451,13 @@ type ListTransactionsByUserIDRow struct {
 }
 
 func (q *Queries) ListTransactionsByUserID(ctx context.Context, arg ListTransactionsByUserIDParams) ([]ListTransactionsByUserIDRow, error) {
-	rows, err := q.db.Query(ctx, listTransactionsByUserID, arg.TxUserID, arg.PageOffset, arg.PageLimit)
+	rows, err := q.db.Query(ctx, listTransactionsByUserID,
+		arg.TxUserID,
+		arg.Search,
+		arg.Kind,
+		arg.PageOffset,
+		arg.PageLimit,
+	)
 	if err != nil {
 		return nil, err
 	}

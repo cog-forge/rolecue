@@ -18,7 +18,7 @@ import {
   PaymentStatusBanner,
   type PaymentReturnEvent,
 } from "./payment-status-banner";
-import { TransactionHistory } from "./transaction-history";
+import { TransactionHistory, type FilterTab } from "./transaction-history";
 import { WalletCsvExport } from "./wallet-csv-export";
 import { AddCoinsDialog } from "./wallet-purchase";
 import { useFormatters } from "@/lib/i18n/use-formatters";
@@ -40,10 +40,16 @@ export function BillingOverview() {
 
   const [page, setPage] = useState(1);
   const [addingCoins, setAddingCoins] = useState(false);
+  const [search, setSearch] = useState("");
+  const [kind, setKind] = useState<FilterTab>("all");
+  const filter = {
+    q: search.trim() || undefined,
+    type: kind === "all" ? undefined : kind,
+  };
   const pageSize = 20;
   const transactionsQuery = useQuery({
-    queryKey: walletKeys.transactions(user.id, page, pageSize),
-    queryFn: ({ signal }) => getTransactions(page, pageSize, signal),
+    queryKey: walletKeys.transactions(user.id, page, pageSize, filter),
+    queryFn: ({ signal }) => getTransactions(page, pageSize, signal, filter),
     enabled: user.role !== "admin",
     staleTime: 15_000,
     placeholderData: (previous, previousQuery) =>
@@ -59,7 +65,7 @@ export function BillingOverview() {
         queryKey: walletKeys.wallet(user.id),
       });
       void queryClient.invalidateQueries({
-        queryKey: walletKeys.transactions(user.id, page, pageSize),
+        queryKey: walletKeys.transactions(user.id, page, pageSize, filter),
       });
     },
   });
@@ -185,6 +191,16 @@ export function BillingOverview() {
         error={transactionsQuery.error}
         page={transactionsQuery.data?.page ?? page}
         onPageChange={setPage}
+        search={search}
+        filter={kind}
+        onSearchChange={(value) => {
+          setSearch(value);
+          setPage(1);
+        }}
+        onFilterChange={(value) => {
+          setKind(value);
+          setPage(1);
+        }}
         onRefresh={() => void transactionsQuery.refetch()}
         onAddCoins={() => setAddingCoins(true)}
         exportAction={

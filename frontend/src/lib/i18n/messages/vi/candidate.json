@@ -1263,8 +1263,6 @@
       "refresh": "Làm mới",
       "refreshing": "Đang làm mới…",
       "filterLabel": "Lọc giao dịch",
-      "currentPageOnly": "Chỉ trang hiện tại",
-      "showAllOnPage": "Hiện tất cả trên trang này",
       "tabs": {
         "all": "Tất cả giao dịch",
         "in": "Xu vào",
@@ -1286,7 +1284,6 @@
       "emptyTitle": "Không tìm thấy giao dịch nào",
       "emptyNone": "Bạn chưa có giao dịch xu nào. Hãy nạp xu ở trên để bắt đầu.",
       "emptyAddCoins": "Nạp xu ngay",
-      "emptyPage": "Không có giao dịch nào trên trang này. Hãy thử trang khác hoặc làm mới.",
       "emptyFiltered": {
         "in": "Trang này chưa có khoản xu nào được cộng. Bạn có thể xem các trang khác.",
         "out": "Trang này chưa có khoản xu nào bị trừ. Bạn có thể xem các trang khác.",
@@ -1328,7 +1325,10 @@
       "tradeReceived": "Bán avatar · đã nhận",
       "type": "Loại",
       "transactionId": "Mã giao dịch",
-      "count": "{count} giao dịch"
+      "count": "{count} giao dịch",
+      "search": "Tìm giao dịch",
+      "searchPlaceholder": "Nội dung, mã giao dịch hoặc mã đơn",
+      "emptySearch": "Không có giao dịch nào khớp từ khóa."
     },
     "describe": {
       "pack": "Gói {name}",
@@ -1344,7 +1344,8 @@
       "marketplaceAvatar": "Avatar chợ giao dịch: {title}",
       "other": "Giao dịch xu",
       "slotCount": "{count} lượt",
-      "avatarSlotCount": "{count} ô"
+      "avatarSlotCount": "{count} ô",
+      "questionCountUntil": "{count} câu hỏi, đến {date}"
     },
     "packages": {
       "loadError": "Không thể tải các gói xu",
