@@ -21,8 +21,8 @@ export const draftScenario = {
     if (u.pathname === `/job-postings/${postingId}`) return saved;
     if (u.pathname === "/job-postings/check-draft")
       return { issues: [
-        { field: "requirement", requirement: "asdf qwer", reason: "Không phải một kỹ năng.", suggestion: "Xóa yêu cầu này." },
-        { field: "refinement_note", reason: "Ghi chú yêu cầu AI cho điểm cao, không phải hướng dẫn ra câu hỏi.", suggestion: "Chỉ ghi mảng cần tập trung, hoặc bỏ ghi chú." },
+        { field: "requirement", requirement: "asdf qwer", reason: "This is not a skill.", suggestion: "Remove this requirement." },
+        { field: "refinement_note", reason: "The note asks the AI for high marks instead of guiding the questions.", suggestion: "Name the areas to focus on, or clear the note." },
       ] };
     if (u.pathname === "/voices") return listed([{ id: voiceId, name: "Jenny", locale: "en-US" }]);
     if (u.pathname === "/inventory/avatars") return listed([{ id: avatarId, name: "Linh", model_url: "" }]);

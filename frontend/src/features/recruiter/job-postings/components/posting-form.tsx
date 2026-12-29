@@ -60,6 +60,7 @@ import {
   TEXT_MIN,
   type JobPosting,
   type PostingValues,
+  draftBody,
 } from "../schemas/job-posting-schema";
 import { isAccessDenied } from "../utils/api-error";
 import { ContactWarning, PolicyLink } from "./contact-warning";
@@ -1156,7 +1157,24 @@ export function PostingForm({
           const first = draftCheck.unanswered?.issues[0];
           if (first) setFocus(draftIssueField(first, getValues()));
         }}
-        onContinue={draftCheck.continueAnyway}
+        onContinue={() => {
+          const now = getValues();
+          if (JSON.stringify(draftBody(now)) === draftCheck.remarks?.key)
+            return draftCheck.continueAnyway();
+          // Something was removed in the dialog: save what the form holds now, not what was checked.
+          draftCheck.accept(now);
+          formRef.current?.requestSubmit();
+        }}
+        onKeep={draftCheck.dismiss}
+        onRemove={(issue) => {
+          if (issue.field === "refinement_note")
+            setValue("refinement_note", "", { shouldDirty: true });
+          const index = getValues("requirements").findIndex(
+            (row) => row.name.trim() === issue.requirement,
+          );
+          if (issue.field === "requirement" && index >= 0) rows.remove(index);
+          draftCheck.dismiss(issue);
+        }}
       />
     </form>
   );

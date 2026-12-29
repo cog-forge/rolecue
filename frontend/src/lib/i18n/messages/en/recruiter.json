@@ -49,7 +49,12 @@
       "differsLevelNoQuote": "The JD describes a {level} role.",
       "differsHint": "Make the two match. An administrator compares them during review.",
       "unavailable": "AI could not check this posting",
-      "unavailableHint": "The posting is still saved. Look over the requirements, seniority and salary yourself."
+      "unavailableHint": "The posting is still saved. Look over the requirements, seniority and salary yourself.",
+      "removeRequirement": "Remove this requirement",
+      "clearNote": "Clear the note",
+      "keep": "Keep it",
+      "saveNow": "Save",
+      "keptIsUsed": "What you keep is used to generate the interview questions."
     },
     "questionImpact": {
       "checking": "AI is checking your questions…",

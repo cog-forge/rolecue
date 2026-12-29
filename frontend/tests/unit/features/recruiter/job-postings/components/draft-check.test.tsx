@@ -238,3 +238,38 @@ describe("the AI check before a save", () => {
     ]);
   });
 });
+
+describe("DraftCheckDialog actions", () => {
+  it("offers to remove or keep a requirement and the note, and nothing for other fields", () => {
+    const onRemove = vi.fn();
+    const onKeep = vi.fn();
+    const found: DraftIssue[] = [
+      { field: "requirement", requirement: "asdf", reason: "Not a skill." },
+      { field: "refinement_note", reason: "It asks for marks." },
+      { field: "location", jd_value: "Hà Nội" },
+    ];
+    renderWithIntl(
+      <DraftCheckDialog
+        open
+        remarks={{ key: "k", values, issues: found }}
+        onBack={vi.fn()}
+        onBackFocus={vi.fn()}
+        onContinue={vi.fn()}
+        onRemove={onRemove}
+        onKeep={onKeep}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove this requirement" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Clear the note" }));
+    expect(onRemove.mock.calls).toEqual([[found[0]], [found[1]]]);
+    const keep = screen.getAllByRole("button", { name: "Keep it" });
+    expect(keep).toHaveLength(2);
+    fireEvent.click(keep[1]);
+    expect(onKeep).toHaveBeenCalledWith(found[1]);
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "What you keep is used to generate the interview questions.",
+    );
+  });
+});

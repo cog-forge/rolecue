@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useWatch, type Control } from "react-hook-form";
 import { gooeyToast } from "@/components/ui/goey-toaster";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -114,6 +114,21 @@ export function useDraftCheck(isRelevant: (issue: DraftIssue) => boolean) {
     run: (values: PostingValues, save: (checked: boolean) => void) =>
       void run(values, save),
     goBack: () => setOpen(false),
+    /** Drops one remark: it was acted on, or the Recruiter keeps what was typed. */
+    dismiss: (issue: DraftIssue) =>
+      setRemarks(
+        (current) =>
+          current && {
+            ...current,
+            issues: current.issues.filter((other) => other !== issue),
+          },
+      ),
+    /** The inputs changed inside the dialog: treat these as the answered ones before saving again. */
+    accept: (values: PostingValues) => {
+      accepted.current = JSON.stringify(draftBody(values));
+      setRemarks(null);
+      setOpen(false);
+    },
     continueAnyway: () => {
       accepted.current = remarks?.key ?? null;
       setContinued(true);
@@ -127,9 +142,12 @@ export function useDraftCheck(isRelevant: (issue: DraftIssue) => boolean) {
 export function DraftIssueList({
   issues,
   values,
+  actions,
 }: {
   issues: DraftIssue[];
   values: PostingValues;
+  /** Buttons under one remark. */
+  actions?: (issue: DraftIssue) => ReactNode;
 }) {
   const t = useTranslations("recruiter.postings.draftCheck");
   const fmt = useFormatters();
@@ -201,6 +219,7 @@ export function DraftIssueList({
                 </span>
               </p>
             )}
+            {actions?.(issue)}
           </li>
         );
       })}
@@ -259,6 +278,8 @@ export function DraftCheckDialog({
   onBack,
   onBackFocus,
   onContinue,
+  onRemove,
+  onKeep,
 }: {
   open: boolean;
   remarks: Remarks | null;
@@ -266,6 +287,9 @@ export function DraftCheckDialog({
   /** Moves the focus to the first field to change, after the dialog has closed. */
   onBackFocus: () => void;
   onContinue: () => void;
+  /** Removes what a remark is about: the requirement, or the note. */
+  onRemove?: (issue: DraftIssue) => void;
+  onKeep?: (issue: DraftIssue) => void;
 }) {
   const t = useTranslations("recruiter.postings.draftCheck");
   return (
@@ -299,9 +323,45 @@ export function DraftCheckDialog({
           aria-label={t("listLabel")}
         >
           {remarks && (
-            <DraftIssueList issues={remarks.issues} values={remarks.values} />
+            <DraftIssueList
+              issues={remarks.issues}
+              values={remarks.values}
+              actions={(issue) =>
+                onRemove &&
+                onKeep &&
+                (issue.field === "requirement" ||
+                  issue.field === "refinement_note") && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="cursor-pointer border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      onClick={() => onRemove(issue)}
+                    >
+                      <Trash2 className="size-3.5" aria-hidden />
+                      {t(
+                        issue.field === "requirement"
+                          ? "removeRequirement"
+                          : "clearNote",
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="cursor-pointer"
+                      onClick={() => onKeep(issue)}
+                    >
+                      {t("keep")}
+                    </Button>
+                  </div>
+                )
+              }
+            />
           )}
         </div>
+        <p className="text-xs text-muted-foreground">{t("keptIsUsed")}</p>
         <DialogFooter className="gap-2 sm:justify-end">
           <Button
             type="button"
@@ -309,7 +369,7 @@ export function DraftCheckDialog({
             className="h-10 cursor-pointer rounded-full px-5"
             onClick={onContinue}
           >
-            {t("continue")}
+            {t(remarks?.issues.length ? "continue" : "saveNow")}
           </Button>
           <Button
             type="button"
