@@ -211,13 +211,13 @@ func validPurchaseKey(key string) bool {
 
 // PurchaseSlot godoc
 // @Summary Purchase inventory slots
-// @Description Candidate/Recruiter only. Buys 1 to 10 slots at the live per-slot coin price configured in business settings (default 1 coin per slot), up to 100 slots in total (INVENTORY_FULL, 409, beyond that). The balance check, the coin debit, its ledger row and the capacity increase commit together. Send an Idempotency-Key header (up to 128 printable ASCII characters, unique per purchase attempt): a repeat of the same key and amount, such as a double click or a retry, debits nothing again and returns the current summary and balance; the same key with another amount is VALIDATION_ERROR. Without the header every request debits. Keys starting with server-reserved prefixes (mkt1:, adj1:, qbank-capacity-) are VALIDATION_ERROR here. Returns the GET /inventory summary after the purchase plus balance, the wallet balance after the debit. An amount outside 1..10 is VALIDATION_ERROR (400); a missing wallet or a balance below the price is INSUFFICIENT_BALANCE (422) and changes nothing.
+// @Description Candidate/Recruiter only. Buys 1 or more slots at the live per-slot coin price configured in business settings (default 1 coin per slot), up to 100 slots in total (INVENTORY_FULL, 409, beyond that). The balance check, the coin debit, its ledger row and the capacity increase commit together. Send an Idempotency-Key header (up to 128 printable ASCII characters, unique per purchase attempt): a repeat of the same key and amount, such as a double click or a retry, debits nothing again and returns the current summary and balance; the same key with another amount is VALIDATION_ERROR. Without the header every request debits. Keys starting with server-reserved prefixes (mkt1:, adj1:, qbank-capacity-) are VALIDATION_ERROR here. Returns the GET /inventory summary after the purchase plus balance, the wallet balance after the debit. An amount below 1 is VALIDATION_ERROR (400); a missing wallet or a balance below the price is INSUFFICIENT_BALANCE (422) and changes nothing.
 // @Tags inventory
 // @Produce json
 // @Security SessionCookie
 // @Accept json
 // @Param Idempotency-Key header string false "Optional. A repeat with the same key and amount charges once; up to 128 characters"
-// @Param request body domain.SlotPurchaseRequest true "Number of slots to purchase, 1 to 10"
+// @Param request body domain.SlotPurchaseRequest true "Number of slots to purchase (at least 1)"
 // @Success 200 {object} response.Envelope{data=domain.SlotPurchase}
 // @Failure 400 {object} response.Envelope
 // @Failure 401 {object} response.Envelope
@@ -248,8 +248,8 @@ func (h *InventoryHandler) PurchaseSlot(c *gin.Context) {
 	var request domain.SlotPurchaseRequest
 	decoder := json.NewDecoder(io.LimitReader(c.Request.Body, 4097))
 	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&request); err != nil || request.Amount < 1 || request.Amount > domain.MaxSlotsPerPurchase {
-		response.Error(c, apperror.New(apperror.CodeValidation, "amount must be between 1 and 10"))
+	if err := decoder.Decode(&request); err != nil || request.Amount < 1 {
+		response.Error(c, apperror.New(apperror.CodeValidation, "amount must be at least 1"))
 		return
 	}
 	var extra any

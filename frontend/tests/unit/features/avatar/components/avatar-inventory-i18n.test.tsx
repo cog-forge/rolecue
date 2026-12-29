@@ -234,20 +234,17 @@ describe("buy slots in Vietnamese", () => {
     return screen.findByRole("dialog", { name: "Mua ô avatar" });
   }
 
-  it("prices slots in xu and totals the capacity after the purchase", async () => {
+  it("prices slots in xu without a 10-slot cap or capacity-after row", async () => {
     const dialog = await openDialog();
     expect(
-      within(dialog).getByText(
-        "Mỗi ô avatar thêm chỗ chứa cho kho avatar của bạn. Mỗi ô có giá 1 xu và được trừ từ ví của bạn.",
-      ),
+      within(dialog).getByText("Mua thêm ô lưu trữ avatar (1 xu/ô)."),
     ).toBeInTheDocument();
     expect(await within(dialog).findByText("5 xu")).toBeInTheDocument();
     expect(
-      within(dialog).getByText("Mỗi lần mua từ 1 đến 10 ô."),
-    ).toBeInTheDocument();
+      within(dialog).queryByText("Sức chứa sau khi mua"),
+    ).not.toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "Thêm một ô" }));
     expect(within(dialog).getByText("2 xu")).toBeInTheDocument();
-    expect(within(dialog).getByText("7 ô")).toBeInTheDocument();
     expect(
       within(dialog).getByRole("button", { name: "Mua với giá 2 xu" }),
     ).toBeEnabled();
@@ -270,12 +267,10 @@ describe("buy slots in Vietnamese", () => {
   it("validates the amount in Vietnamese", async () => {
     const dialog = await openDialog();
     const input = within(dialog).getByLabelText("Số ô");
-    fireEvent.change(input, { target: { value: "11" } });
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: /^Mua với giá/ }),
-    );
+    fireEvent.change(input, { target: { value: "0" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mua ô avatar" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "Mỗi lần chỉ được mua tối đa 10 ô.",
+      "Hãy mua ít nhất 1 ô.",
     );
   });
 

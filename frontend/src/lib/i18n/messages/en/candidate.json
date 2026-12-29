@@ -953,17 +953,14 @@
     },
     "buy": {
       "title": "Buy avatar slots",
-      "description": "Slots add storage space to your avatar inventory. Each slot costs {price} and is paid from your wallet.",
+      "description": "Add avatar storage slots ({price} each).",
       "amountLabel": "Number of slots",
       "fewer": "One slot fewer",
       "more": "One slot more",
-      "hint": "1 to {max} slots per purchase.",
       "total": "Total",
       "balance": "Your balance",
       "balanceChecking": "Checking…",
       "balanceUnavailable": "Unavailable",
-      "capacityAfter": "Capacity after",
-      "capacityAfterValue": "{count, plural, one {{countText} slot} other {{countText} slots}}",
       "needMore": "You need {amount} more. <addCoins>Add coins</addCoins>",
       "addCoins": "Add coins",
       "cancel": "Cancel",
@@ -974,7 +971,7 @@
       "toastDescription": "Your inventory capacity has been updated.",
       "errors": {
         "insufficientBalance": "You don't have enough coins for this purchase. Top up your wallet, then try again.",
-        "validation": "Choose between 1 and {max} slots.",
+        "validation": "Enter a whole number of at least 1 slot.",
         "denied": "Your session can't buy slots right now. Sign in again and retry.",
         "failed": "We couldn't buy slots.",
         "unconfirmed": "We couldn't confirm the purchase. Your capacity and balance were refreshed; check them before buying again."
@@ -987,8 +984,7 @@
       "personalityInvalid": "Personality must be at most {max} characters and contain no null characters.",
       "amountRequired": "Enter a number of slots.",
       "amountInteger": "Enter a whole number of slots.",
-      "amountMin": "Buy at least 1 slot.",
-      "amountMax": "Buy at most {max} slots at once."
+      "amountMin": "Buy at least 1 slot."
     }
   },
   "roleProfiles": {

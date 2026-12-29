@@ -953,17 +953,14 @@
     },
     "buy": {
       "title": "Mua ô avatar",
-      "description": "Mỗi ô avatar thêm chỗ chứa cho kho avatar của bạn. Mỗi ô có giá {price} và được trừ từ ví của bạn.",
+      "description": "Mua thêm ô lưu trữ avatar ({price}/ô).",
       "amountLabel": "Số ô",
       "fewer": "Bớt một ô",
       "more": "Thêm một ô",
-      "hint": "Mỗi lần mua từ 1 đến {max} ô.",
       "total": "Tổng",
       "balance": "Số dư của bạn",
       "balanceChecking": "Đang kiểm tra…",
       "balanceUnavailable": "Không khả dụng",
-      "capacityAfter": "Sức chứa sau khi mua",
-      "capacityAfterValue": "{count, plural, other {{countText} ô}}",
       "needMore": "Bạn cần thêm {amount}. <addCoins>Nạp thêm xu</addCoins>",
       "addCoins": "Nạp thêm xu",
       "cancel": "Hủy",
@@ -974,7 +971,7 @@
       "toastDescription": "Sức chứa kho avatar của bạn đã được cập nhật.",
       "errors": {
         "insufficientBalance": "Bạn không đủ xu cho giao dịch này. Hãy nạp thêm vào ví rồi thử lại.",
-        "validation": "Hãy chọn từ 1 đến {max} ô.",
+        "validation": "Hãy nhập số nguyên từ 1 ô trở lên.",
         "denied": "Phiên đăng nhập của bạn hiện không thể mua ô avatar. Hãy đăng nhập lại rồi thử lại.",
         "failed": "Không thể mua ô avatar.",
         "unconfirmed": "Chúng tôi không thể xác nhận giao dịch mua. Sức chứa và số dư đã được làm mới; hãy kiểm tra lại trước khi mua tiếp."
@@ -987,8 +984,7 @@
       "personalityInvalid": "Tính cách tối đa {max} ký tự và không được chứa ký tự null.",
       "amountRequired": "Hãy nhập số ô.",
       "amountInteger": "Hãy nhập số ô là số nguyên.",
-      "amountMin": "Hãy mua ít nhất 1 ô.",
-      "amountMax": "Mỗi lần chỉ được mua tối đa {max} ô."
+      "amountMin": "Hãy mua ít nhất 1 ô."
     }
   },
   "roleProfiles": {

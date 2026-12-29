@@ -112,9 +112,9 @@ describe("purchaseSlots", () => {
     await expect(purchaseSlots(1, "attempt-1")).rejects.toThrow();
   });
 
-  it("never sends an amount outside 1 to 10", async () => {
-    await expect(purchaseSlots(11, "attempt-1")).rejects.toThrow();
+  it("never sends a non-positive or non-integer amount", async () => {
     await expect(purchaseSlots(0, "attempt-1")).rejects.toThrow();
+    await expect(purchaseSlots(-1, "attempt-1")).rejects.toThrow();
     expect(mocks.post).not.toHaveBeenCalled();
   });
 });
