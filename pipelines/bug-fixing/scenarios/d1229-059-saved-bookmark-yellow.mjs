@@ -7,6 +7,7 @@ export default {
   async prepare(page) {
     await page
       .getByRole("button", { name: /^Save Backend Engineer at Lotus Systems/ })
+      .first()
       .click();
   },
   selector: "ul[aria-label] > li:first-child",
