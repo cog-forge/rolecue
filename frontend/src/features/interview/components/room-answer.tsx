@@ -88,7 +88,7 @@ function Main({ className, ...props }: ComponentProps<typeof Button>) {
       <Button
         type="button"
         className={cn(
-          "h-11 min-w-24 cursor-pointer px-5 max-[26rem]:min-w-16 max-[26rem]:px-4",
+          "h-11 min-w-28 shrink-0 cursor-pointer justify-center px-5 sm:min-w-32 max-[26rem]:min-w-20 max-[26rem]:px-3",
           className,
         )}
         {...props}
@@ -703,7 +703,7 @@ function AnswerTurn({
         </p>
       )}
       {recording && !typing && (
-        <>
+        <div className="mr-auto flex min-w-0 items-center gap-1">
           <span className="sr-only">{t("answer.recording")}</span>
           {timeUp ? (
             <span className="flex items-center gap-2 px-3 text-sm">
@@ -729,25 +729,25 @@ function AnswerTurn({
           <AIVoiceInput
             active={mic.readiness === "ready" && !held}
             level={mic.level}
-            className="h-6 w-14 max-sm:hidden"
+            className="h-6 w-14 shrink-0 max-sm:hidden"
           />
           {paused && (
             <p role="status" className="sr-only">
               {t("answer.paused")}
             </p>
           )}
-        </>
+        </div>
       )}
       {progress && (
         <p
           role="status"
-          className="flex items-center gap-2 px-3 text-sm font-medium"
+          className="mr-auto flex min-w-0 items-center gap-2 px-3 text-sm font-medium"
         >
           <LoaderCircle
             aria-hidden
             className="size-4 shrink-0 motion-safe:animate-spin"
           />
-          {progress}
+          <span className="truncate">{progress}</span>
         </p>
       )}
       <RoomStop view={view} session={session} />
@@ -825,13 +825,15 @@ function AnswerTurn({
           onDone={() => setNotice(session.finishReverse() ? null : "rejected")}
         />
       )}
-      <RoomHelp
-        view={view}
-        session={session}
-        onSkip={
-          view.turn?.kind === "reverse" ? undefined : () => setSkipping(true)
-        }
-      />
+      <div className="flex shrink-0 items-center gap-1 max-sm:gap-0.5 max-[26rem]:gap-0">
+        <RoomHelp
+          view={view}
+          session={session}
+          onSkip={
+            view.turn?.kind === "reverse" ? undefined : () => setSkipping(true)
+          }
+        />
+      </div>
       <RoomSkip
         open={skipping}
         followUp={view.turn?.kind === "follow_up"}
