@@ -95,6 +95,7 @@ import { useEmploymentType } from "@/lib/i18n/employment-type";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useVoiceLabel } from "@/lib/i18n/voice-accent";
 import { salaryCurrencies, type SalaryCurrency } from "@/lib/salary/currency";
+import { InfoTip } from "@/components/ui/info-tip";
 import { isWideSalaryRange } from "@/lib/salary/salary-range";
 import { requiredStar } from "@/components/ui/required-mark";
 
@@ -1035,6 +1036,11 @@ export function PostingForm({
           <TextField
             id="posting-early-stop"
             label={t("interviewer.earlyStop")}
+            info={
+              <InfoTip label={t("interviewer.earlyStopAbout")}>
+                {t("interviewer.earlyStopWhat")}
+              </InfoTip>
+            }
             hint={
               earlyStopOff
                 ? t("interviewer.earlyStopOffHint")
@@ -1192,9 +1198,12 @@ function TextField({
   multiline,
   placeholder,
   required,
+  info,
 }: {
   id: string;
   label: string;
+  /** An (i) beside the label, for what would be too long under the field. */
+  info?: ReactNode;
   required?: boolean;
   hint?: string;
   error?: FieldError;
@@ -1214,12 +1223,15 @@ function TextField({
   };
   return (
     <div className="space-y-2">
-      <label
-        htmlFor={id}
-        className={cn("text-sm font-medium", required && requiredStar)}
-      >
-        {label}
-      </label>
+      <div className="flex items-center gap-1.5">
+        <label
+          htmlFor={id}
+          className={cn("text-sm font-medium", required && requiredStar)}
+        >
+          {label}
+        </label>
+        {info}
+      </div>
       {multiline ? (
         <Textarea rows={3} {...field} />
       ) : (

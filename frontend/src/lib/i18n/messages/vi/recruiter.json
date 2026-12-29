@@ -504,11 +504,13 @@
         "previewError": "Không phát được giọng {name}. Hãy thử lại.",
         "voicePlaceholder": "Chọn một giọng nói",
         "voiceEmpty": "Chưa có giọng nói nào. Quản trị viên sẽ thêm giọng nói vào danh mục.",
-        "earlyStop": "Dừng sớm (số câu trả lời yếu liên tiếp)",
+        "earlyStop": "Dừng sớm",
         "earlyStopPlaceholder": "Mặc định: {default}",
-        "earlyStopHint": "Buổi phỏng vấn kết thúc sớm sau ngần này câu trả lời yếu hoặc lạc đề liên tiếp. Từ 1 đến {max}; để trống để dùng mặc định ({default}).",
+        "earlyStopHint": "Từ 1 đến {max}; để trống để dùng mặc định ({default}).",
         "earlyStopOff": "Không bao giờ dừng phỏng vấn sớm",
-        "earlyStopOffHint": "Mọi ứng viên trả lời hết mọi câu hỏi, dù câu trả lời thế nào."
+        "earlyStopOffHint": "Mọi ứng viên trả lời hết mọi câu hỏi, dù câu trả lời thế nào.",
+        "earlyStopAbout": "Giải thích dừng sớm",
+        "earlyStopWhat": "Kết thúc phỏng vấn sớm sau số câu trả lời yếu liên tiếp này, ví dụ: trả lời không liên quan, sai quá nhiều, trả lời “không biết” hoặc bỏ qua câu hỏi."
       },
       "picker": {
         "loading": "Đang tải các lựa chọn…",

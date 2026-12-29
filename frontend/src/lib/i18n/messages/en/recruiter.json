@@ -504,11 +504,13 @@
         "previewError": "We couldn't play {name}. Try again.",
         "voicePlaceholder": "Choose a voice",
         "voiceEmpty": "No voices are available yet. An administrator adds them to the catalog.",
-        "earlyStop": "Early stop (weak answers in a row)",
+        "earlyStop": "Early stop",
         "earlyStopPlaceholder": "Default: {default}",
-        "earlyStopHint": "The interview ends early after this many weak or off-topic answers in a row. 1 to {max}; leave it empty for the default ({default}).",
+        "earlyStopHint": "1 to {max}; leave empty for the default ({default}).",
         "earlyStopOff": "Never stop the interview early",
-        "earlyStopOffHint": "Every candidate answers every question, however their answers go."
+        "earlyStopOffHint": "Every candidate answers every question, however their answers go.",
+        "earlyStopAbout": "About early stop",
+        "earlyStopWhat": "Ends the interview early after this many poor answers in a row, for example off-topic replies, heavily incorrect answers, saying “I don’t know”, or skipping the question."
       },
       "picker": {
         "loading": "Loading choices…",
