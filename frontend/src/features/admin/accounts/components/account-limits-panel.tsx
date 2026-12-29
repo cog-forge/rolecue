@@ -304,6 +304,10 @@ function OverrideDialog({
     onError: (e) => gooeyToast.error(errorMessage(e)),
   });
 
+  const today = new Date().toISOString().slice(0, 10);
+  const valueValid = isBool || /^\d+$/.test(value.trim());
+  const expiryValid = expires === "" || expires >= today;
+
   return (
     <Dialog
       open
@@ -343,8 +347,11 @@ function OverrideDialog({
                 id="ov-value"
                 type="number"
                 min={0}
+                step={1}
+                inputMode="numeric"
                 value={value}
                 disabled={save.isPending}
+                aria-invalid={value !== "" && !valueValid}
                 onChange={(e) => setValue(e.target.value)}
               />
             )}
@@ -365,8 +372,10 @@ function OverrideDialog({
             <Input
               id="ov-expires"
               type="date"
+              min={today}
               value={expires}
               disabled={save.isPending}
+              aria-invalid={!expiryValid}
               onChange={(e) => setExpires(e.target.value)}
             />
             <p className="text-xs text-muted-foreground">{t("expiryHint")}</p>
@@ -384,7 +393,11 @@ function OverrideDialog({
           <Button
             type="button"
             disabled={
-              reason.trim().length < 3 || value === "" || save.isPending
+              reason.trim().length < 3 ||
+              value === "" ||
+              !valueValid ||
+              !expiryValid ||
+              save.isPending
             }
             aria-busy={save.isPending}
             onClick={() => {

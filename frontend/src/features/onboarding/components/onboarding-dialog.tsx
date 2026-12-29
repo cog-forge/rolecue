@@ -49,6 +49,7 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
   const router = useRouter();
   const signOut = useSignOut();
   const [role, setRole] = useState<OnboardingRole | null>(null);
+  const [confirmingRole, setConfirmingRole] = useState(false);
   const selected = user.onboarding_role_selected;
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -166,7 +167,12 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
                 aria-label={t("choose")}
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (role && !choose.isPending) choose.mutate(role);
+                  if (!role || choose.isPending) return;
+                  if (!confirmingRole) {
+                    setConfirmingRole(true);
+                    return;
+                  }
+                  choose.mutate(role);
                 }}
                 className="space-y-5"
               >
@@ -187,7 +193,10 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
                           name="role"
                           value={value}
                           checked={checked}
-                          onChange={() => setRole(value)}
+                          onChange={() => {
+                            setRole(value);
+                            setConfirmingRole(false);
+                          }}
                         />
                         <span className="flex h-full flex-col rounded-xl border border-border bg-card p-5 text-left transition-[border-color,background-color,box-shadow] duration-(--duration-quick) hover:border-brand-primary/50 hover:bg-muted/40 peer-checked:border-brand-primary peer-checked:bg-accent peer-checked:ring-1 peer-checked:ring-brand-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-card motion-reduce:transition-none">
                           <span className="mb-4 flex items-center justify-between gap-2">
@@ -234,25 +243,65 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
                     </span>
                   </p>
                 )}
-                <div>
-                  <Button
-                    type="submit"
-                    size="lg"
-                    disabled={!role || choose.isPending}
-                    aria-busy={choose.isPending}
-                    className="h-11 w-full text-sm font-semibold"
-                  >
-                    {choose.isPending ? (
-                      <LoaderCircle
-                        className="size-4 animate-spin motion-reduce:animate-none"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <ArrowRight className="size-4" aria-hidden="true" />
-                    )}
-                    {role ? t("continueAs", { role: t(role) }) : t("continue")}
-                  </Button>
-                </div>
+                {confirmingRole && role ? (
+                  <div className="space-y-3 rounded-xl border border-tone-sun/35 bg-tone-sun-soft/60 p-4 text-left">
+                    <div className="space-y-1">
+                      <p className="text-sm font-semibold text-foreground">
+                        {t("confirmRoleTitle")}
+                      </p>
+                      <p className="text-sm leading-relaxed text-muted-foreground">
+                        {t("confirmRoleBody", { role: t(role) })}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={choose.isPending}
+                        onClick={() => setConfirmingRole(false)}
+                        className="h-11 flex-1 text-sm font-semibold"
+                      >
+                        {t("confirmRoleBack")}
+                      </Button>
+                      <Button
+                        type="submit"
+                        disabled={choose.isPending}
+                        aria-busy={choose.isPending}
+                        className="h-11 flex-1 text-sm font-semibold"
+                      >
+                        {choose.isPending ? (
+                          <LoaderCircle
+                            className="size-4 animate-spin motion-reduce:animate-none"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Check className="size-4" aria-hidden="true" />
+                        )}
+                        {t("confirmRoleSubmit", { role: t(role) })}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <Button
+                      type="submit"
+                      size="lg"
+                      disabled={!role || choose.isPending}
+                      aria-busy={choose.isPending}
+                      className="h-11 w-full text-sm font-semibold"
+                    >
+                      {choose.isPending ? (
+                        <LoaderCircle
+                          className="size-4 animate-spin motion-reduce:animate-none"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <ArrowRight className="size-4" aria-hidden="true" />
+                      )}
+                      {role ? t("continueAs", { role: t(role) }) : t("continue")}
+                    </Button>
+                  </div>
+                )}
               </form>
             ) : profile.isPending ? (
               <div role="status" aria-busy="true" className="space-y-5 py-1">

@@ -365,7 +365,7 @@ export function GuidelinesForm({
               </div>
               <div className="rounded-xl bg-muted/60 p-4">
                 <div className="flex items-baseline gap-2">
-                  <span className="text-5xl font-heading font-extrabolder tabular-nums">
+                  <span className="text-5xl font-heading font-extrabold tabular-nums">
                     {effective}
                   </span>
                   <span className="text-xs text-muted-foreground">
