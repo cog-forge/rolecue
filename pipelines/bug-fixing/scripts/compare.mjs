@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Captures the SAME page state on the unfixed app (before) and the fixed app (after) from a scenario file.
 //
-//   node pipelines/ui-fixing/scripts/compare.mjs pipelines/ui-fixing/scenarios/applications-list.mjs \
-//        [--before http://127.0.0.1:3003] [--after http://127.0.0.1:3002] [--out pipelines/ui-fixing/work/<name>]
+//   node pipelines/bug-fixing/scripts/compare.mjs pipelines/bug-fixing/scenarios/applications-list.mjs \
+//        [--before http://127.0.0.1:3003] [--after http://127.0.0.1:3002] [--out pipelines/bug-fixing/work/<name>]
 //
 // A scenario default-exports { name, path, viewport?, dark?, api(url, method, body) -> data | undefined,
 // user?, prepare?(page), selector? }. The API is mocked in the browser (no backend needed), and both captures
@@ -26,7 +26,8 @@ const flag = (name, fallback) => {
   const i = argv.indexOf(`--${name}`);
   return i >= 0 ? argv[i + 1] : fallback;
 };
-const scenarioFile = argv.find((a) => !a.startsWith("--") && argv[argv.indexOf(a) - 1]?.startsWith("--") === false || argv.indexOf(a) === 0);
+// Every flag takes a value, so the scenario is the first argument that is neither a flag nor a flag's value.
+const scenarioFile = argv.find((a, i) => !a.startsWith("--") && !argv[i - 1]?.startsWith("--"));
 if (!scenarioFile) {
   console.error("usage: compare.mjs <scenario.mjs> [--before url] [--after url] [--out dir] [--only before|after]");
   process.exit(2);
@@ -34,7 +35,7 @@ if (!scenarioFile) {
 const scenario = (await import(pathToFileURL(resolve(scenarioFile)).href)).default;
 const bases = { before: flag("before", "http://127.0.0.1:3003"), after: flag("after", "http://127.0.0.1:3002") };
 const only = flag("only", null);
-const out = resolve(flag("out", `pipelines/ui-fixing/work/${scenario.name}`));
+const out = resolve(flag("out", `pipelines/bug-fixing/work/${scenario.name}`));
 mkdirSync(out, { recursive: true });
 
 const apiBase = process.env.API_BASE ?? "http://localhost:8091";

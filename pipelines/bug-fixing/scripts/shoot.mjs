@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Takes one screenshot of a running page, for the before/after pair of a UI bug.
 //
-//   node pipelines/ui-fixing/scripts/shoot.mjs --url http://127.0.0.1:3002/ --out before.png \
+//   node pipelines/bug-fixing/scripts/shoot.mjs --url http://127.0.0.1:3002/ --out before.png \
 //        [--width 1280] [--height 900] [--selector "main section"] [--wait 1500] [--full]
 //
 // Uses playwright-core from frontend/node_modules and a locally installed Edge or Chrome, so nothing is downloaded.

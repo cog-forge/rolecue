@@ -2,23 +2,24 @@
 // Posts ONE UI bug to the results channel as ONE Discord message: what the bug is, then the before and
 // after pictures, each with a short description.
 //
-//   node pipelines/ui-fixing/scripts/post-bug.mjs <bug.json> [--dry-run]
+//   node pipelines/bug-fixing/scripts/post-bug.mjs <bug.json> [--dry-run] [--force]
 //
 // bug.json (see templates/bug.example.json):
 //   { "title", "bug", "cause", "fix", "before": { "image", "caption" }, "after": { "image", "caption" },
 //     "pr": "https://github.com/...", "channel": "<discord channel id>" }
 //
 // The bot token is read from secrets/discord-token.txt (or DISCORD_TOKEN) and never printed.
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "../../..");
-const file = process.argv[2];
+const file = process.argv.slice(2).find((a) => !a.startsWith("--"));
+const force = process.argv.includes("--force");
 const dryRun = process.argv.includes("--dry-run");
 if (!file) {
-  console.error("usage: post-bug.mjs <bug.json> [--dry-run]");
+  console.error("usage: post-bug.mjs <bug.json> [--dry-run] [--force]");
   process.exit(2);
 }
 const specPath = resolve(file);
@@ -69,6 +70,13 @@ if (dryRun) {
   process.exit(0);
 }
 
+// posted.json marks a bug as already sent, so running the command twice does not post it twice.
+const receipt = resolve(base, "posted.json");
+if (existsSync(receipt) && !force) {
+  console.error(`already posted: ${JSON.parse(readFileSync(receipt, "utf8")).link} (use --force to post again)`);
+  process.exit(2);
+}
+
 const token = (process.env.DISCORD_TOKEN ?? readFileSync(resolve(repo, "../secrets/discord-token.txt"), "utf8")).trim();
 const form = new FormData();
 form.append(
@@ -95,4 +103,6 @@ if (!res.ok) {
   console.error(`Discord answered ${res.status}: ${body.message ?? "error"} (code ${body.code ?? "?"})`);
   process.exit(1);
 }
-console.log(`posted message ${body.id} to channel ${channel}`);
+const link = `https://discord.com/channels/1372586485240565821/${channel}/${body.id}`;
+writeFileSync(receipt, JSON.stringify({ link, postedAt: new Date().toISOString() }, null, 2));
+console.log(`posted: ${link}`);

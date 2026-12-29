@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Replies "DONE" to the Discord message that reported a bug, once that bug is finished.
 //
-//   node pipelines/ui-fixing/scripts/reply-done.mjs <bug.json | message link> ... [--dry-run]
+//   node pipelines/bug-fixing/scripts/reply-done.mjs <bug.json | message link> ... [--dry-run]
 //
 // A bug.json names the reports it closes in "source": ["https://discord.com/channels/<guild>/<channel>/<message>"].
 // A message link can be passed directly for a finished item that has no pictures.
