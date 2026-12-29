@@ -24,7 +24,7 @@ WITH enriched AS (
             WHEN COALESCE(t.idempotency_key, '') LIKE 'adj1:%' THEN 'adjustment'
             WHEN COALESCE(t.idempotency_key, '') LIKE 'mkt1:%' AND lower(t."to") <> 'system' THEN 'trade'
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN 'topup'
-            WHEN lower(t."from") = 'system' OR (lower(COALESCE(t.description, '')) LIKE '%refund%' AND COALESCE(t.idempotency_key, '') NOT LIKE 'mkt1:%') THEN 'refund'
+            WHEN lower(t."from") = 'system' THEN 'refund'
             ELSE 'spend'
         END AS tx_type,
         COALESCE(u.id::text,
@@ -53,7 +53,7 @@ WITH enriched AS (
         (CASE
             WHEN COALESCE(t.idempotency_key, '') LIKE 'adj1:%' THEN CASE WHEN lower(t."from") = 'system' THEN abs(t.amount)::bigint ELSE -abs(t.amount)::bigint END
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN t.amount::bigint
-            WHEN lower(t."from") = 'system' OR (lower(COALESCE(t.description, '')) LIKE '%refund%' AND COALESCE(t.idempotency_key, '') NOT LIKE 'mkt1:%') THEN abs(t.amount)::bigint
+            WHEN lower(t."from") = 'system' THEN abs(t.amount)::bigint
             ELSE -abs(t.amount)::bigint
         END)::bigint AS coin_amount
     FROM public.transactions t
@@ -151,7 +151,7 @@ WITH enriched AS (
             WHEN COALESCE(t.idempotency_key, '') LIKE 'adj1:%' THEN 'adjustment'
             WHEN COALESCE(t.idempotency_key, '') LIKE 'mkt1:%' AND lower(t."to") <> 'system' THEN 'trade'
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN 'topup'
-            WHEN lower(t."from") = 'system' OR (lower(COALESCE(t.description, '')) LIKE '%refund%' AND COALESCE(t.idempotency_key, '') NOT LIKE 'mkt1:%') THEN 'refund'
+            WHEN lower(t."from") = 'system' THEN 'refund'
             ELSE 'spend'
         END AS tx_type,
         COALESCE(u.id::text,
@@ -180,7 +180,7 @@ WITH enriched AS (
         (CASE
             WHEN COALESCE(t.idempotency_key, '') LIKE 'adj1:%' THEN CASE WHEN lower(t."from") = 'system' THEN abs(t.amount)::bigint ELSE -abs(t.amount)::bigint END
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN t.amount::bigint
-            WHEN lower(t."from") = 'system' OR (lower(COALESCE(t.description, '')) LIKE '%refund%' AND COALESCE(t.idempotency_key, '') NOT LIKE 'mkt1:%') THEN abs(t.amount)::bigint
+            WHEN lower(t."from") = 'system' THEN abs(t.amount)::bigint
             ELSE -abs(t.amount)::bigint
         END)::bigint AS coin_amount
     FROM public.transactions t
@@ -328,7 +328,7 @@ WITH enriched AS (
             WHEN COALESCE(t.idempotency_key, '') LIKE 'adj1:%' THEN 'adjustment'
             WHEN COALESCE(t.idempotency_key, '') LIKE 'mkt1:%' AND lower(t."to") <> 'system' THEN 'trade'
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN 'topup'
-            WHEN lower(t."from") = 'system' OR (lower(COALESCE(t.description, '')) LIKE '%refund%' AND COALESCE(t.idempotency_key, '') NOT LIKE 'mkt1:%') THEN 'refund'
+            WHEN lower(t."from") = 'system' THEN 'refund'
             ELSE 'spend'
         END AS tx_type,
         COALESCE(u.id::text, t."from")::text AS user_id,
@@ -423,7 +423,7 @@ WITH enriched AS (
             WHEN COALESCE(t.idempotency_key, '') LIKE 'adj1:%' THEN 'adjustment'
             WHEN COALESCE(t.idempotency_key, '') LIKE 'mkt1:%' AND lower(t."to") <> 'system' THEN 'trade'
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN 'topup'
-            WHEN lower(t."from") = 'system' OR (lower(COALESCE(t.description, '')) LIKE '%refund%' AND COALESCE(t.idempotency_key, '') NOT LIKE 'mkt1:%') THEN 'refund'
+            WHEN lower(t."from") = 'system' THEN 'refund'
             ELSE 'spend'
         END AS tx_type,
         COALESCE(u.id::text,
@@ -452,7 +452,7 @@ WITH enriched AS (
         (CASE
             WHEN COALESCE(t.idempotency_key, '') LIKE 'adj1:%' THEN CASE WHEN lower(t."from") = 'system' THEN abs(t.amount)::bigint ELSE -abs(t.amount)::bigint END
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN t.amount::bigint
-            WHEN lower(t."from") = 'system' OR (lower(COALESCE(t.description, '')) LIKE '%refund%' AND COALESCE(t.idempotency_key, '') NOT LIKE 'mkt1:%') THEN abs(t.amount)::bigint
+            WHEN lower(t."from") = 'system' THEN abs(t.amount)::bigint
             ELSE -abs(t.amount)::bigint
         END)::bigint AS coin_amount
     FROM public.transactions t
@@ -579,7 +579,7 @@ SELECT
         WHEN COALESCE(t.idempotency_key, '') LIKE 'adj1:%' THEN 'adjustment'
         WHEN COALESCE(t.idempotency_key, '') LIKE 'mkt1:%' AND lower(t."to") <> 'system' THEN 'trade'
         WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN 'topup'
-        WHEN lower(t."from") = 'system' OR (lower(COALESCE(t.description, '')) LIKE '%refund%' AND COALESCE(t.idempotency_key, '') NOT LIKE 'mkt1:%') THEN 'refund'
+        WHEN lower(t."from") = 'system' THEN 'refund'
         ELSE 'spend'
     END AS tx_type,
     COALESCE(u.id::text,
@@ -608,7 +608,7 @@ SELECT
     (CASE
         WHEN COALESCE(t.idempotency_key, '') LIKE 'adj1:%' THEN CASE WHEN lower(t."from") = 'system' THEN abs(t.amount)::bigint ELSE -abs(t.amount)::bigint END
         WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN t.amount::bigint
-        WHEN lower(t."from") = 'system' OR (lower(COALESCE(t.description, '')) LIKE '%refund%' AND COALESCE(t.idempotency_key, '') NOT LIKE 'mkt1:%') THEN abs(t.amount)::bigint
+        WHEN lower(t."from") = 'system' THEN abs(t.amount)::bigint
         ELSE -abs(t.amount)::bigint
     END)::bigint AS coin_amount,
     t.created_at
@@ -711,7 +711,7 @@ WITH enriched AS (
             WHEN COALESCE(t.idempotency_key, '') LIKE 'adj1:%' THEN 'adjustment'
             WHEN COALESCE(t.idempotency_key, '') LIKE 'mkt1:%' AND lower(t."to") <> 'system' THEN 'trade'
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN 'topup'
-            WHEN lower(t."from") = 'system' OR (lower(COALESCE(t.description, '')) LIKE '%refund%' AND COALESCE(t.idempotency_key, '') NOT LIKE 'mkt1:%') THEN 'refund'
+            WHEN lower(t."from") = 'system' THEN 'refund'
             ELSE 'spend'
         END AS tx_type,
         COALESCE(u.id::text,
@@ -740,7 +740,7 @@ WITH enriched AS (
         (CASE
             WHEN COALESCE(t.idempotency_key, '') LIKE 'adj1:%' THEN CASE WHEN lower(t."from") = 'system' THEN abs(t.amount)::bigint ELSE -abs(t.amount)::bigint END
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN t.amount::bigint
-            WHEN lower(t."from") = 'system' OR (lower(COALESCE(t.description, '')) LIKE '%refund%' AND COALESCE(t.idempotency_key, '') NOT LIKE 'mkt1:%') THEN abs(t.amount)::bigint
+            WHEN lower(t."from") = 'system' THEN abs(t.amount)::bigint
             ELSE -abs(t.amount)::bigint
         END)::bigint AS coin_amount
     FROM public.transactions t
@@ -869,6 +869,8 @@ type ListAdminTransactionsRow struct {
 // A Marketplace COIN trade (idempotency key in the ledger's own mkt1 namespace, paid to a user) is its own
 // 'trade' type: it moves coins between two wallets, so it is neither platform spend nor a refund, whatever its
 // description says (that is a seller's listing title), and it carries no VND.
+// A refund is a coin row the system pays out (ledger.Credit). The description never decides: a slot-funding spend
+// carries the posting title, which can contain the word "refund".
 // paid_vnd is the order's expected_vnd column; the description is display text only.
 // Each query keeps its own copy of the enrichment CTE. Every filtered query applies the same optional
 // [date_from, date_to) window on t.created_at inside the CTE, before the user and package lookups.
