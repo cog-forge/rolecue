@@ -66,20 +66,13 @@ describe("RoleReviewSummary in Vietnamese", () => {
       "href",
       "/role-profiles",
     );
-    expect(
-      screen.getByRole("button", { name: "Từ JD — yêu cầu 1" }),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Từ JD/ })).toBeNull();
   });
 
-  it("includes visible trigger text in the source accordion accessible name (WCAG 2.5.3)", () => {
+  it("omits the From the JD accordion even when evidenceText is present", () => {
     renderWithIntl(<RoleReviewSummary profile={profile} />, { locale: "en" });
-    const trigger = screen.getByRole("button", {
-      name: "From the JD — requirement 1",
-    });
-    expect(trigger).toHaveTextContent("From the JD");
-    expect(trigger.getAttribute("aria-label")).toContain(
-      trigger.textContent?.trim() ?? "",
-    );
+    expect(screen.queryByRole("button", { name: /From the JD/ })).toBeNull();
+    expect(screen.queryByText(/Experience with PostgreSQL/)).toBeNull();
   });
 });
 

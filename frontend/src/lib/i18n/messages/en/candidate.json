@@ -1211,8 +1211,6 @@
     "summary": {
       "requirementsTitle": "Technical requirements",
       "proficiencyLabel": "Proficiency for {name}",
-      "sourceLabel": "From the JD — requirement {number}",
-      "fromJd": "From the JD",
       "savedTitle": "Your role review is saved.",
       "savedStatus": "Your requirements and interview content are saved. Pick an interviewer to start practicing now, or come back to this Role Profile any time.",
       "continue": "Continue to interviewer",

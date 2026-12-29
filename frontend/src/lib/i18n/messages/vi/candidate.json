@@ -1211,8 +1211,6 @@
     "summary": {
       "requirementsTitle": "Yêu cầu kỹ thuật",
       "proficiencyLabel": "Mức thành thạo cho {name}",
-      "sourceLabel": "Từ JD — yêu cầu {number}",
-      "fromJd": "Từ JD",
       "savedTitle": "Bản xem lại vị trí của bạn đã được lưu.",
       "savedStatus": "Các yêu cầu và nội dung phỏng vấn của bạn đã được lưu. Hãy chọn người phỏng vấn để luyện tập ngay, hoặc quay lại hồ sơ vị trí này bất cứ lúc nào.",
       "continue": "Tiếp tục chọn người phỏng vấn",
