@@ -1097,7 +1097,7 @@
       "placeholder": "Paste the role, responsibilities, requirements, technologies, and domain context here.",
       "counter": "{count} / 20,000",
       "draftLink": "Open your saved draft",
-      "submit": "Find requirements",
+      "submit": "Continue",
       "selectPdfHint": "Choose a PDF file above to analyze.",
       "cancel": "Cancel",
       "phase": {

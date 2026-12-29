@@ -221,7 +221,7 @@ test("pasted job description is saved, analyzed and opened for review", async ({
 
   await page.getByLabel("Job description text").fill("Too short");
   await page
-    .getByRole("button", { name: "Find requirements", exact: true })
+    .getByRole("button", { name: "Continue", exact: true })
     .click();
   await expect(
     page.getByText("Paste 100–20,000 characters of job description text."),
@@ -232,7 +232,7 @@ test("pasted job description is saved, analyzed and opened for review", async ({
     .getByLabel("Job description text")
     .fill(roleProfile().rawText.trim());
   await page
-    .getByRole("button", { name: "Find requirements", exact: true })
+    .getByRole("button", { name: "Continue", exact: true })
     .click();
   await expect(
     page.getByRole("button", { name: "Finding requirements…" }),
@@ -519,7 +519,7 @@ test("PDF retries reuse the uploaded file, and the original opens privately", as
   api.completionFailures = 1;
   api.analysisFailures = 1;
   const analyze = page.getByRole("button", {
-    name: "Find requirements",
+    name: "Continue",
     exact: true,
   });
   await analyze.click();
@@ -703,7 +703,7 @@ test("Role Profile screens speak Vietnamese and keep stored content as written",
     page.getByRole("heading", { name: "Tạo hồ sơ vị trí" }),
   ).toBeVisible();
   await page.getByLabel("Nội dung mô tả công việc").fill("Quá ngắn");
-  await page.getByRole("button", { name: "Tìm yêu cầu" }).click();
+  await page.getByRole("button", { name: "Tiếp tục" }).click();
   await expect(
     page.getByText("Hãy dán từ 100 đến 20.000 ký tự văn bản mô tả công việc."),
   ).toBeVisible();
