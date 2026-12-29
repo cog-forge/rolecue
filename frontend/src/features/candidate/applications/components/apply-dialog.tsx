@@ -51,10 +51,12 @@ export function ApplyDialog({
         {created ? (
           <>
             <DialogHeader className="border-b px-6 py-4 pr-14">
-              <span className="mb-1 flex size-10 items-center justify-center rounded-full bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)">
-                <CircleCheck className="size-5" aria-hidden />
-              </span>
-              <DialogTitle>{t("sentTitle")}</DialogTitle>
+              <div className="flex items-center gap-2.5">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)">
+                  <CircleCheck className="size-5" aria-hidden />
+                </span>
+                <DialogTitle>{t("sentTitle")}</DialogTitle>
+              </div>
               <DialogDescription>
                 {t("sentBody", { title: posting.title })}
               </DialogDescription>
