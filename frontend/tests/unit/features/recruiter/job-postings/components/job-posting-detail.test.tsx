@@ -435,14 +435,14 @@ describe("JobPostingDetail", () => {
       "An administrator asked for changes",
       "Rules this posting does not meet yet",
       "Clear salary, location and job type (opens in a new tab)",
-      /then resubmit it from its/,
+      /then resubmit for approval/,
     ],
     [
       "vi",
       "Quản trị viên yêu cầu chỉnh sửa",
       "Quy tắc tin này chưa đáp ứng",
       "Lương, địa điểm, loại hình rõ ràng (mở trong tab mới)",
-      /rồi gửi lại từ/,
+      /rồi gửi duyệt lại/,
     ],
   ] as const)(
     "lists the rules a rejection cites, with the next step, in %s",

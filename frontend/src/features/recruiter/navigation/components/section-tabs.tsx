@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Suspense } from "react";
 import { cn } from "@/lib/utils";
 import {
   isSectionTabActive,
@@ -15,13 +16,32 @@ import {
 // never in the sidebar. Plain links, so every tab is deep-linkable and keyboard reachable; the
 // active tab is marked by weight, an indicator and aria-current rather than colour alone.
 export function SectionTabs({ section }: { section: WorkspaceSection }) {
-  const t = useTranslations("common.shell.sections");
-  const pathname = usePathname() ?? "";
+  // Reading the query needs a boundary, or the static pages that show these tabs fail to build.
+  return (
+    <Suspense fallback={<Tabs section={section} posting={null} />}>
+      <FilteredTabs section={section} />
+    </Suspense>
+  );
+}
+
+function FilteredTabs({ section }: { section: WorkspaceSection }) {
   const searchParams = useSearchParams();
   const posting =
     section === "candidates"
       ? (searchParams.get("posting") ?? searchParams.get("postingId"))
       : null;
+  return <Tabs section={section} posting={posting} />;
+}
+
+function Tabs({
+  section,
+  posting,
+}: {
+  section: WorkspaceSection;
+  posting: string | null;
+}) {
+  const t = useTranslations("common.shell.sections");
+  const pathname = usePathname() ?? "";
   return (
     <nav aria-label={t(`${section}.label`)}>
       <ul className="flex flex-wrap gap-1 border-b border-border">
