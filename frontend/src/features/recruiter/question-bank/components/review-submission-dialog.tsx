@@ -101,6 +101,7 @@ export function ReviewSubmissionDialog({
       open
       tone="primary"
       icon={ClipboardCheck}
+      contentClassName="sm:max-w-xl"
       title={t("title")}
       description={t("description")}
       cancelLabel={tCommon("actions.cancel")}

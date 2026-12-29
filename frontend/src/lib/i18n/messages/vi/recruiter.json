@@ -1210,7 +1210,7 @@
     },
     "review": {
       "title": "Xem lại & gửi duyệt",
-      "description": "Kiểm tra tin tuyển dụng và tiêu chí đánh giá trước khi gửi cho quản trị viên. Việc nạp lượt phỏng vấn diễn ra sau khi được duyệt.",
+      "description": "Kiểm tra lại tin trước khi gửi quản trị viên duyệt.",
       "posting": "Tin tuyển dụng",
       "seniority": "Cấp bậc",
       "bank": "Câu hỏi phỏng vấn",

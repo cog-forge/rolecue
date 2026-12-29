@@ -1210,7 +1210,7 @@
     },
     "review": {
       "title": "Review & submit",
-      "description": "Check the posting and evaluation criteria before sending them to an administrator. Funding comes after approval.",
+      "description": "Review your posting before submitting for admin approval.",
       "posting": "Job posting",
       "seniority": "Seniority",
       "bank": "Interview questions",
