@@ -529,7 +529,7 @@ func (s *Service) Get(ctx context.Context, candidateID uuid.UUID, role string, i
 }
 
 // Resume returns the same session. It has no side effects and never charges; a completed session is
-// refused.
+// refused, and so is a recruitment session whose window closed, as Deliver refuses it.
 func (s *Service) Resume(ctx context.Context, candidateID uuid.UUID, role string, id uuid.UUID) (domain.Session, error) {
 	if role != candidateRole {
 		return domain.Session{}, apperror.New(apperror.CodeForbidden, "only candidates can resume interviews")
@@ -547,6 +547,9 @@ func (s *Service) Resume(ctx context.Context, candidateID uuid.UUID, role string
 			return domain.Session{}, err
 		}
 		return domain.Session{}, domain.ErrInterviewCompleted
+	}
+	if session.WindowClosed {
+		return domain.Session{}, domain.ErrApplicationNotEligible
 	}
 	return presentSession(session), nil
 }

@@ -119,7 +119,7 @@ func (h *InterviewHandler) Create(c *gin.Context) {
 
 // Get godoc
 // @Summary Read one of your interview sessions
-// @Description Candidate only, your own sessions. Returns the session with its question count, answered count and current question (null when every question is answered or the session is completed). Practice sessions also return their answered turns; recruitment sessions never do. Another Candidate's session is not found.
+// @Description Candidate only, your own sessions. Returns the session with its question count, answered count and current question (null when every question is answered, the session is completed or the recruitment window closed). Practice sessions also return their answered turns; recruitment sessions never do. Another Candidate's session is not found.
 // @Tags interviews
 // @Produce json
 // @Security SessionCookie
@@ -146,7 +146,7 @@ func (h *InterviewHandler) Get(c *gin.Context) {
 
 // Resume godoc
 // @Summary Resume an interview session
-// @Description Candidate only. Returns the same session with no side effects and no charge. A completed session is INTERVIEW_COMPLETED.
+// @Description Candidate only. Returns the same session with no side effects and no charge. A completed session is INTERVIEW_COMPLETED and a recruitment session whose window closed is APPLICATION_NOT_ELIGIBLE.
 // @Tags interviews
 // @Produce json
 // @Security SessionCookie

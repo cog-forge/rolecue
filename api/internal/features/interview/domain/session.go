@@ -231,7 +231,11 @@ type Session struct {
 	// AnsweredTurns is every stored answer, follow-ups included: the last answered position. The live
 	// engine's position guard uses it; it is not part of the REST response.
 	AnsweredTurns int32 `json:"-"`
-	// CurrentQuestion is null when every question is answered or the session is completed.
+	// WindowClosed is true for an unfinished recruitment session whose Application no longer accepts the
+	// interview: it was decided or its deadline passed. Such a session shows no question.
+	WindowClosed bool `json:"-"`
+	// CurrentQuestion is null when every question is answered, the session is completed or the recruitment
+	// window closed.
 	CurrentQuestion *CurrentQuestion `json:"current_question"`
 	Turns           *[]Turn          `json:"turns,omitempty"`
 	// TimeLimitMinutes is the interview time limit of a recruitment session: its posting's interview

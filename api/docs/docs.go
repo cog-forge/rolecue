@@ -5435,7 +5435,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Candidate only, your own sessions. Returns the session with its question count, answered count and current question (null when every question is answered or the session is completed). Practice sessions also return their answered turns; recruitment sessions never do. Another Candidate's session is not found.",
+                "description": "Candidate only, your own sessions. Returns the session with its question count, answered count and current question (null when every question is answered, the session is completed or the recruitment window closed). Practice sessions also return their answered turns; recruitment sessions never do. Another Candidate's session is not found.",
                 "produces": [
                     "application/json"
                 ],
@@ -6139,7 +6139,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Candidate only. Returns the same session with no side effects and no charge. A completed session is INTERVIEW_COMPLETED.",
+                "description": "Candidate only. Returns the same session with no side effects and no charge. A completed session is INTERVIEW_COMPLETED and a recruitment session whose window closed is APPLICATION_NOT_ELIGIBLE.",
                 "produces": [
                     "application/json"
                 ],
@@ -23697,7 +23697,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "current_question": {
-                    "description": "CurrentQuestion is null when every question is answered or the session is completed.",
+                    "description": "CurrentQuestion is null when every question is answered, the session is completed or the recruitment\nwindow closed.",
                     "allOf": [
                         {
                             "$ref": "#/definitions/domain.CurrentQuestion"
@@ -24135,16 +24135,16 @@ const docTemplate = `{
         "domain.TurnKind": {
             "type": "string",
             "enum": [
+                "reverse",
                 "core",
                 "follow_up",
-                "greeting",
-                "reverse"
+                "greeting"
             ],
             "x-enum-varnames": [
+                "TurnReverse",
                 "TurnCore",
                 "TurnFollowUp",
-                "TurnGreeting",
-                "TurnReverse"
+                "TurnGreeting"
             ]
         },
         "domain.Type": {

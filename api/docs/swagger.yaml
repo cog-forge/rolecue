@@ -4785,8 +4785,9 @@ definitions:
       current_question:
         allOf:
         - $ref: '#/definitions/domain.CurrentQuestion'
-        description: CurrentQuestion is null when every question is answered or the
-          session is completed.
+        description: |-
+          CurrentQuestion is null when every question is answered, the session is completed or the recruitment
+          window closed.
       deadline:
         description: |-
           Deadline is when the session runs out of time (UTC): TimeLimitMinutes after the first question was
@@ -5096,16 +5097,16 @@ definitions:
     type: object
   domain.TurnKind:
     enum:
+    - reverse
     - core
     - follow_up
     - greeting
-    - reverse
     type: string
     x-enum-varnames:
+    - TurnReverse
     - TurnCore
     - TurnFollowUp
     - TurnGreeting
-    - TurnReverse
   domain.Type:
     enum:
     - practice
@@ -10183,9 +10184,9 @@ paths:
     get:
       description: Candidate only, your own sessions. Returns the session with its
         question count, answered count and current question (null when every question
-        is answered or the session is completed). Practice sessions also return their
-        answered turns; recruitment sessions never do. Another Candidate's session
-        is not found.
+        is answered, the session is completed or the recruitment window closed). Practice
+        sessions also return their answered turns; recruitment sessions never do.
+        Another Candidate's session is not found.
       parameters:
       - description: Interview session ID
         format: uuid
@@ -10694,7 +10695,8 @@ paths:
   /interviews/{id}/resume:
     post:
       description: Candidate only. Returns the same session with no side effects and
-        no charge. A completed session is INTERVIEW_COMPLETED.
+        no charge. A completed session is INTERVIEW_COMPLETED and a recruitment session
+        whose window closed is APPLICATION_NOT_ELIGIBLE.
       parameters:
       - description: Trusted frontend origin
         in: header

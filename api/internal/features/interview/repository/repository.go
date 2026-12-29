@@ -1249,6 +1249,10 @@ func readSession(ctx context.Context, q *Queries, candidateID, id uuid.UUID) (do
 	if row.CompletedAt.Valid {
 		return session, nil
 	}
+	if !row.AcceptsInterview {
+		session.WindowClosed = true
+		return session, nil
+	}
 	slot, ok := domain.NextCore(turns, questionCount)
 	if !ok {
 		return session, nil
