@@ -749,18 +749,8 @@
     "interview": {
       "heading": "Phỏng vấn",
       "score": "Điểm",
-      "started": "Bắt đầu",
-      "completed": "Hoàn tất",
       "notScored": "Chưa có điểm",
       "scoreValue": "{score}/100",
-      "ended": "Cách kết thúc",
-      "endReason": {
-        "completed": "Đã trả lời tất cả câu hỏi",
-        "left": "Ứng viên đã rời phòng sớm",
-        "abandoned": "Kết thúc do không có hoạt động trong thời gian dài",
-        "timed_out": "Kết thúc do hết thời gian phỏng vấn",
-        "stopped_early": "Dừng sớm: quá nhiều câu trả lời liên tiếp yếu hoặc lạc đề"
-      },
       "questionCount": "{count} câu hỏi",
       "duration": "{minutes} phút",
       "answer": "Câu trả lời của ứng viên",

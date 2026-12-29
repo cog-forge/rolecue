@@ -515,21 +515,29 @@ describe("InterviewResult", () => {
     expect(onRefresh).toHaveBeenCalledOnce();
   });
 
-  it("says how the interview ended and that a purged recording was deleted", () => {
+  it("omits end reason and start/end timestamps from Overall score and notes when a purged recording was deleted", async () => {
     mount({ ...completed, end_reason: "left", record_status: "deleted" }, true);
-    expect(screen.getByText("How it ended")).toBeInTheDocument();
-    expect(screen.getByText("The Candidate left early")).toBeInTheDocument();
+    expect(await screen.findByText("2 questions")).toBeInTheDocument();
+    expect(screen.getByText("30 min")).toBeInTheDocument();
+    expect(screen.queryByText("How it ended")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("The Candidate left early"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Answered every question"),
+    ).not.toBeInTheDocument();
+    expect(
+      document.querySelector('time[datetime="2026-10-20T08:00:00Z"]'),
+    ).toBeNull();
+    expect(
+      document.querySelector('time[datetime="2026-10-20T08:30:00Z"]'),
+    ).toBeNull();
     expect(
       screen.getByText("The recording was deleted after the retention period."),
     ).toBeInTheDocument();
     expect(
       screen.queryByLabelText("Recording", { selector: "video" }),
     ).not.toBeInTheDocument();
-  });
-
-  it("shows no end reason for an interview ended before it was recorded", () => {
-    mount({ ...completed, end_reason: null });
-    expect(screen.queryByText("How it ended")).not.toBeInTheDocument();
   });
 
   it("shows the transcript when the result opens", async () => {

@@ -17,7 +17,6 @@ import { useSessionUser } from "@/features/auth/components/session-gate";
 import { applicationKeys, getInterviewReport } from "../api/applications";
 import type { ApplicationInterview } from "../schemas/application-detail-schema";
 import type { InterviewReport } from "../schemas/interview-evidence-schema";
-import { formatDeadline } from "../utils/application-dates";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import {
   GradedQuestionList,
@@ -61,7 +60,7 @@ export function InterviewResult({
       )
     : null;
   const facts = (
-    <div className="min-w-0 space-y-2 text-sm">
+    <div className="min-w-0 text-sm">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-medium tabular-nums">
         {count !== undefined && (
           <span className="inline-flex items-center gap-1.5">
@@ -74,31 +73,6 @@ export function InterviewResult({
             <Clock3 aria-hidden className="size-4 text-rolecue-brand" />
             {t("interview.duration", { minutes })}
           </span>
-        )}
-      </div>
-      {interview.end_reason && (
-        <p
-          className={
-            interview.end_reason === "stopped_early"
-              ? "font-medium text-tone-sun"
-              : ""
-          }
-        >
-          <span className="sr-only">{t("interview.ended")}</span>{" "}
-          {t(`interview.endReason.${interview.end_reason}`)}
-        </p>
-      )}
-      <div className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
-        <time dateTime={interview.started_at}>
-          <span className="sr-only">{t("interview.started")}</span>{" "}
-          {formatDeadline(interview.started_at, fmt)}
-        </time>
-        {interview.completed_at && (
-          <time dateTime={interview.completed_at}>
-            <span aria-hidden>– </span>
-            <span className="sr-only">{t("interview.completed")}</span>{" "}
-            {formatDeadline(interview.completed_at, fmt)}
-          </time>
         )}
       </div>
     </div>
