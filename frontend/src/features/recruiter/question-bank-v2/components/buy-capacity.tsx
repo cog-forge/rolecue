@@ -24,7 +24,7 @@ import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { isAxiosError } from "axios";
 import { invalidateQuestionBankCaches } from "../api/invalidate";
-import { purchaseCapacity } from "../api/qbank2";
+import { purchaseCapacity, qbankKeys } from "../api/qbank2";
 
 // Price of Question Bank capacity: one coin buys this many more questions for CAPACITY_DAYS. The API holds
 // the same numbers (qbank2.QuestionsPerCoin, qbank2.CapacityPeriodDays) and returns them.
@@ -81,6 +81,7 @@ export function BuyCapacityButton({
     onSuccess: (r) => {
       attempt.current = null;
       void invalidateQuestionBankCaches(cache, user.id, "items");
+      void cache.invalidateQueries({ queryKey: qbankKeys.capacity(user.id) });
       void cache.invalidateQueries({ queryKey: walletKeys.all(user.id) });
       setOpen(false);
       setText("1");

@@ -778,9 +778,7 @@
       "open": "Open Question Bank",
       "warningTitle": "Questions will be archived on {date}",
       "warningBody": "Capacity you bought ended on {expired}. Buy again, or make room: {count, plural, one {# newest question} other {# newest questions}} over your limit will be archived, then deleted {days} days later.",
-      "archived": "{count, plural, one {# question was} other {# questions were}} archived because capacity ended. Buy again and restore them before {date}, when deletion starts.",
-      "plansLabel": "Bought capacity",
-      "plan": "+{n} from {from} to {to}"
+      "archived": "{count, plural, one {# question was} other {# questions were}} archived because capacity ended. Buy again and restore them before {date}, when deletion starts."
     },
     "again": "Buy again"
   },
