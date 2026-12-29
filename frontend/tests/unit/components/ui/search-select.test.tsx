@@ -64,4 +64,14 @@ describe("SearchSelect", () => {
     expect(screen.queryByRole("option")).toBeNull();
     expect(screen.getByText("No match.")).toBeInTheDocument();
   });
+
+  it("keeps the combobox trigger stationary without hover or press scaling", () => {
+    render(<Harness />);
+    const trigger = screen.getByRole("combobox", { name: "Voice" });
+    expect(trigger.className).toContain(
+      "motion-safe:hover:not-disabled:scale-100",
+    );
+    expect(trigger.className).not.toContain("scale-[1.02]");
+    expect(trigger.className).not.toContain("scale-[0.97]");
+  });
 });
