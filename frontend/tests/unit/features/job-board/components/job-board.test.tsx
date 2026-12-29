@@ -182,7 +182,7 @@ describe("JobBoard", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("previews the first skills on a card and counts the rest", async () => {
+  it("does not render skill tags on job cards and lets the search bar fill the filter row", async () => {
     mocks.get.mockResolvedValue(
       page([
         posting(0, {
@@ -194,12 +194,14 @@ describe("JobBoard", () => {
     );
     mount();
     await screen.findByRole("link", { name: "Posting 1" });
-    const skills = screen.getByRole("list", { name: "Skills" });
     expect(
-      within(skills)
-        .getAllByRole("listitem")
-        .map((item) => item.textContent),
-    ).toEqual(["AWS", "Docker", "Go", "+4"]);
+      screen.queryByRole("list", { name: "Skills" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen
+        .getByLabelText("Job title, company, or skill")
+        .closest('[data-slot="input-group"]'),
+    ).toHaveClass("sm:max-w-none");
   });
 
   describe("saved jobs", () => {

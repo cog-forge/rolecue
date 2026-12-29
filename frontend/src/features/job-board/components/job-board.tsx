@@ -81,8 +81,6 @@ import { useEmploymentType } from "@/lib/i18n/employment-type";
 
 // The list and the selected posting sit side by side from Tailwind's lg breakpoint.
 const DESKTOP = "(min-width: 1024px)";
-// How many skills a card previews before "+N".
-const SKILLS_ON_CARD = 3;
 
 function subscribeDesktop(onChange: () => void) {
   const media = window.matchMedia(DESKTOP);
@@ -410,8 +408,6 @@ function PostingCard({
   const salary = salaryText(posting, fmt, t);
   const employmentType = useEmploymentType();
   const placeName = usePlaceName();
-  const skills = posting.top_skills?.slice(0, SKILLS_ON_CARD) ?? [];
-  const more = (posting.required_skill_count ?? skills.length) - skills.length;
   const facts = [
     levelText(posting.seniority_level, t),
     posting.employment_type && employmentType(posting.employment_type),
@@ -484,26 +480,6 @@ function PostingCard({
             </li>
           ))}
         </ul>
-        {skills.length > 0 && (
-          <ul
-            aria-label={t("detail.skillsHeading")}
-            className="flex flex-wrap gap-1.5 pt-0.5"
-          >
-            {skills.map((skill) => (
-              <li
-                key={skill}
-                className="max-w-full truncate rounded-full bg-brand-secondary px-2.5 py-0.5 text-xs font-medium text-brand-secondary-foreground"
-              >
-                {skill}
-              </li>
-            ))}
-            {more > 0 && (
-              <li className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-                {t("board.moreSkills", { count: more })}
-              </li>
-            )}
-          </ul>
-        )}
         <p className="flex items-center gap-2 pt-0.5 text-xs text-muted-foreground tabular-nums">
           <time
             dateTime={posting.published_at ?? posting.created_at}
@@ -713,6 +689,7 @@ function FilterForm({
           label: t("search.label"),
           placeholder: t("search.placeholder"),
           error: searchTooLong ? t("tooLong", { max: FILTER_MAX }) : undefined,
+          className: "sm:max-w-none",
         }}
         field={
           <div className="relative">

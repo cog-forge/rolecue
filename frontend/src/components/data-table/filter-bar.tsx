@@ -51,6 +51,7 @@ type SearchProps = {
   disabled?: boolean;
   /** Shown under the bar; it also marks the field invalid. */
   error?: string;
+  className?: string;
 };
 
 type SortProps = {
@@ -112,7 +113,12 @@ export function FilterBar({
       {fields && (
         <div className="flex flex-wrap items-center gap-2">
           {search && (
-            <InputGroup className="h-11 w-full rounded-full bg-card px-1 sm:max-w-md sm:min-w-56 sm:flex-1">
+            <InputGroup
+              className={cn(
+                "h-11 w-full rounded-full bg-card px-1 sm:max-w-md sm:min-w-56 sm:flex-1",
+                search.className,
+              )}
+            >
               <InputGroupAddon>
                 <Search aria-hidden />
               </InputGroupAddon>
