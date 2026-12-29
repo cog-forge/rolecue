@@ -92,9 +92,21 @@ describe("InterviewHistory", () => {
     expect(table).toHaveTextContent("Practice role 1");
     expect(table).toHaveTextContent("72,00 / 100");
     expect(within(table).getByText("Luyện tập")).toBeInTheDocument();
-    expect(
-      within(table).getByRole("heading", { name: "tháng 10 năm 2026" }),
-    ).toBeInTheDocument();
+    expect(within(table).queryByRole("heading")).toBeNull();
+  });
+
+  it("renders interviews across different days as a single flat list with date and time", async () => {
+    mocks.get.mockResolvedValue(
+      envelope([
+        practice(1, { started_at: new Date().toISOString() }),
+        practice(2, { started_at: "2026-10-20T08:00:00Z" }),
+      ]),
+    );
+    renderHistory();
+    const table = await screen.findByRole("group", { name: "Your interviews" });
+    expect(within(table).queryByRole("heading")).toBeNull();
+    expect(within(table).getAllByRole("list")).toHaveLength(1);
+    expect(within(table).getAllByRole("listitem")).toHaveLength(2);
   });
   it("shows a loading state, then each interview with its status and score", async () => {
     mocks.get.mockResolvedValue(

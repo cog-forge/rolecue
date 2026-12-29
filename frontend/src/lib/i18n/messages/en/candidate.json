@@ -137,8 +137,6 @@
       "stopped_early": "Ended early"
     },
     "period": "Period",
-    "today": "Today",
-    "yesterday": "Yesterday",
     "emptyPeriod": "No interviews in this period."
   },
   "interviewHub": {

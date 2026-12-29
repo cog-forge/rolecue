@@ -137,8 +137,6 @@
       "stopped_early": "Kết thúc sớm"
     },
     "period": "Khoảng thời gian",
-    "today": "Hôm nay",
-    "yesterday": "Hôm qua",
     "emptyPeriod": "Không có buổi phỏng vấn nào trong khoảng thời gian này."
   },
   "interviewHub": {
