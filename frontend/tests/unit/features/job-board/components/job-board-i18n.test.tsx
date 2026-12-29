@@ -39,9 +39,9 @@ const posting = (extra: Record<string, unknown> = {}) => ({
   company_name: "Acme Corp",
   location: "Hanoi",
   employment_type: "Full-time",
-  salary_min: 10_000_000,
-  salary_max: 20_000_000,
-  salary_currency: "VND",
+  salary_min: 1_000,
+  salary_max: 2_000,
+  salary_currency: "USD",
   seniority_level: "senior",
   created_at: "2026-10-12T08:00:00Z",
   top_skills: ["Go", "Kafka"],
@@ -129,7 +129,7 @@ describe("JobBoard in Vietnamese", () => {
     expect(card).toHaveTextContent("Toàn thời gian");
     // Labels and numbers follow the language.
     expect(card).toHaveTextContent("Senior");
-    expect(card).toHaveTextContent("10.000.000 – 20.000.000 VND");
+    expect(card).toHaveTextContent("1.000 – 2.000 USD");
     expect(card).toHaveTextContent("Tạo ngày 12 thg 10, 2026");
     expect(
       within(card).queryByRole("list", { name: "Kỹ năng chính" }),
@@ -151,9 +151,9 @@ describe("JobBoard in Vietnamese", () => {
         posting({
           seniority_level: "intern",
           employment_type: "Hợp đồng thời vụ",
-          salary_min: 5_000_000,
+          salary_min: 500,
           salary_max: null,
-          salary_currency: "VND",
+          salary_currency: "USD",
           published_at: "2026-10-12T08:00:00Z",
         }),
       ]),
@@ -164,11 +164,11 @@ describe("JobBoard in Vietnamese", () => {
     ).closest("li") as HTMLElement;
     expect(card).toHaveTextContent("Thực tập sinh");
     expect(card).toHaveTextContent("Hợp đồng thời vụ");
-    expect(card).toHaveTextContent("Từ 5.000.000 VND");
+    expect(card).toHaveTextContent("Từ 500 USD");
     expect(card).toHaveTextContent(/Đăng /);
   });
 
-  it("says that the salary order needs a currency first", async () => {
+  it("offers sorting by highest salary directly", async () => {
     mocks.get.mockResolvedValue(page([posting()]));
     mount();
     await screen.findByRole("link", { name: "Senior Go Engineer" });
@@ -177,9 +177,9 @@ describe("JobBoard in Vietnamese", () => {
     });
     expect(
       await screen.findByRole("option", {
-        name: "Lương cao nhất (chọn loại tiền trước)",
+        name: "Lương cao nhất",
       }),
-    ).toHaveAttribute("aria-disabled", "true");
+    ).not.toHaveAttribute("aria-disabled", "true");
   });
 
   it("explains an empty board and an empty search in Vietnamese", async () => {

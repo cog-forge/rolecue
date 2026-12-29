@@ -36,7 +36,9 @@ func TestCreateNamesTheRefusedField(t *testing.T) {
 			apperror.CodeValidation, apperror.TooLong("refinement_note", maxRefinementNote)},
 		{"unknown currency", func(in *domain.CreateInput) { in.SalaryCurrency = "EUR" },
 			apperror.CodeValidation, apperror.Field("salary_currency", apperror.ReasonInvalid)},
-		{"currency in lower case", func(in *domain.CreateInput) { in.SalaryCurrency = "vnd" },
+		{"VND currency rejected", func(in *domain.CreateInput) { in.SalaryCurrency = "VND" },
+			apperror.CodeValidation, apperror.Field("salary_currency", apperror.ReasonInvalid)},
+		{"currency in lower case", func(in *domain.CreateInput) { in.SalaryCurrency = "usd" },
 			apperror.CodeValidation, apperror.Field("salary_currency", apperror.ReasonInvalid)},
 		{"negative maximum salary", func(in *domain.CreateInput) { in.SalaryMax = ptr(int32(-1)) },
 			apperror.CodeJobPostingSalaryInvalid, apperror.Field("salary_max", apperror.ReasonOutOfRange)},
@@ -74,11 +76,10 @@ func TestCreateNamesEveryMissingSalaryField(t *testing.T) {
 		change func(*domain.CreateInput)
 		want   []apperror.FieldIssue
 	}{
-		{"all", func(in *domain.CreateInput) { in.SalaryMin, in.SalaryMax, in.SalaryCurrency = nil, nil, "" },
-			required("salary_min", "salary_max", "salary_currency")},
+		{"all", func(in *domain.CreateInput) { in.SalaryMin, in.SalaryMax = nil, nil },
+			required("salary_min", "salary_max")},
 		{"minimum", func(in *domain.CreateInput) { in.SalaryMin = nil }, required("salary_min")},
 		{"maximum", func(in *domain.CreateInput) { in.SalaryMax = nil }, required("salary_max")},
-		{"currency", func(in *domain.CreateInput) { in.SalaryCurrency = "" }, required("salary_currency")},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			repo, in := &fakeRepository{}, validCreate(uuid.NewString())
@@ -107,8 +108,12 @@ func TestPatchRefusesToClearTheSalary(t *testing.T) {
 	assertCode(t, err, apperror.CodeValidation)
 	assertFieldIssues(t, err, apperror.Field("salary_currency", apperror.ReasonInvalid))
 
+	_, err = validatePatch(domain.Edit{SalaryCurrency: domain.StringChange{Present: true, Value: ptr("VND")}})
+	assertCode(t, err, apperror.CodeValidation)
+	assertFieldIssues(t, err, apperror.Field("salary_currency", apperror.ReasonInvalid))
+
 	for name, edit := range map[string]domain.Edit{
-		"currency": {SalaryCurrency: domain.StringChange{Present: true, Value: ptr(domain.CurrencyVND)}},
+		"currency": {SalaryCurrency: domain.StringChange{Present: true, Value: ptr(domain.CurrencyUSD)}},
 		"free job": {SalaryMin: domain.Int32Change{Present: true, Value: ptr(int32(0))}},
 		// An older posting without a salary keeps its other fields editable.
 		"no salary field": {Title: domain.StringChange{Present: true, Value: ptr("Backend Engineer")}},

@@ -660,7 +660,6 @@ function FilterForm({
     (value) => !isFilterTooLong(value),
   );
   const searchTooLong = isFilterTooLong(search);
-  const currency = filters.salaryCurrency;
 
   const updateImmediate = (patch: Partial<BoardFilters>) => {
     // A draft over the API limit would be rejected with a 400; keep the last applied value for it.
@@ -736,12 +735,10 @@ function FilterForm({
         sort={{
           label: t("sort.label"),
           value: filters.sort ?? "newest",
-          // Amounts are only put in order within one currency.
-          options: BOARD_SORTS.map((value) =>
-            value === "salary_desc" && !currency
-              ? { value, label: t("sort.needsCurrency"), disabled: true }
-              : { value, label: t(`sort.${value}`) },
-          ),
+          options: BOARD_SORTS.map((value) => ({
+            value,
+            label: t(`sort.${value}`),
+          })),
           onChange: (value) => updateImmediate({ sort: value as BoardSort }),
         }}
       >

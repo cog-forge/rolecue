@@ -19,16 +19,15 @@ const t = tFor("en");
 
 describe("salaryText", () => {
   it.each([
-    [10_000_000, 20_000_000, "VND", "10,000,000 – 20,000,000 VND"],
-    [2_000, 3_500, "USD", "$2,000 – $3,500"],
-    [1500, 1500, "USD", "$1,500"],
-    [1500, null, "USD", "From $1,500"],
-    [null, 2500, "USD", "Up to $2,500"],
-    [null, null, "VND", null],
-  ] as const)("formats %s to %s in %s", (min, max, currency, expected) => {
+    [2_000, 3_500, "$2,000 – $3,500"],
+    [1500, 1500, "$1,500"],
+    [1500, null, "From $1,500"],
+    [null, 2500, "Up to $2,500"],
+    [null, null, null],
+  ] as const)("formats %s to %s in USD", (min, max, expected) => {
     expect(
       salaryText(
-        { salary_min: min, salary_max: max, salary_currency: currency },
+        { salary_min: min, salary_max: max, salary_currency: "USD" },
         fmt,
         t,
       )?.replaceAll("\u00a0", " ") ?? null,

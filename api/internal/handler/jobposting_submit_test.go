@@ -109,10 +109,10 @@ func TestCreatePassesTheSalaryOn(t *testing.T) {
 	}
 	service := &submitService{}
 	if status, envelope := jobPostingRequest(t, service, "/job-postings", "application/json",
-		body(`"salary_min":0,"salary_max":20000000,"salary_currency":"VND",`)); status != http.StatusCreated {
+		body(`"salary_min":0,"salary_max":2000,"salary_currency":"USD",`)); status != http.StatusCreated {
 		t.Fatalf("got %d %+v", status, envelope.Error)
 	}
-	if in := service.created; in.SalaryMin == nil || *in.SalaryMin != 0 || in.SalaryMax == nil || *in.SalaryMax != 20_000_000 || in.SalaryCurrency != domain.CurrencyVND {
+	if in := service.created; in.SalaryMin == nil || *in.SalaryMin != 0 || in.SalaryMax == nil || *in.SalaryMax != 2000 || in.SalaryCurrency != domain.CurrencyUSD {
 		t.Fatalf("salary = %v - %v %q", in.SalaryMin, in.SalaryMax, in.SalaryCurrency)
 	}
 	if status, envelope := jobPostingRequest(t, service, "/job-postings", "application/json", body("")); status != http.StatusCreated {

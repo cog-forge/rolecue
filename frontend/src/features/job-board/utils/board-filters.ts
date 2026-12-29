@@ -1,6 +1,5 @@
 import { routes } from "@/config/routes";
 import { findPlace } from "@/features/locations/places";
-import { salaryCurrencies, type SalaryCurrency } from "@/lib/salary/currency";
 
 // The board filters live in the URL so reload, back and sharing keep them.
 export const BOARD_PAGE_SIZE = 20;
@@ -27,22 +26,17 @@ export const BOARD_EMPLOYMENT_TYPES = [
 export const BOARD_POSTED_WINDOWS = ["today", "7d", "30d"] as const;
 export type BoardPostedWindow = (typeof BOARD_POSTED_WINDOWS)[number] | "";
 
-// The minimum salary slider range in each currency. Amounts are never compared across currencies.
-export const BOARD_SALARY_RANGE: Record<
-  SalaryCurrency,
-  Readonly<{ min: number; max: number; step: number }>
-> = {
-  USD: { min: 0, max: 5_000, step: 500 },
-  VND: { min: 0, max: 50_000_000, step: 5_000_000 },
-};
+// The minimum salary slider range in USD.
+export const BOARD_SALARY_RANGE: Readonly<{
+  min: number;
+  max: number;
+  step: number;
+}> = { min: 0, max: 5_000, step: 500 };
 
-export function isValidBoardSalary(
-  currency: SalaryCurrency,
-  raw: string,
-): boolean {
+export function isValidBoardSalary(raw: string): boolean {
   if (!/^\d+$/.test(raw)) return false;
   const amount = Number(raw);
-  const { min, max, step } = BOARD_SALARY_RANGE[currency];
+  const { min, max, step } = BOARD_SALARY_RANGE;
   return (
     Number.isSafeInteger(amount) &&
     amount > min &&
@@ -59,8 +53,6 @@ export type BoardFilters = Readonly<{
   location: string;
   type: string;
   level?: BoardLevel;
-  // The minimum salary and the salary sort only mean something in one currency: without it both are off.
-  salaryCurrency?: SalaryCurrency | "";
   minSalary?: string;
   posted?: BoardPostedWindow;
   sort?: BoardSort;
@@ -73,7 +65,6 @@ export const defaultBoardFilters: BoardFilters = {
   location: "",
   type: "",
   level: "",
-  salaryCurrency: "",
   minSalary: "",
   posted: "",
   sort: "newest",
@@ -104,26 +95,16 @@ export function parseBoardFilters(params: SearchParams): BoardFilters {
   const posted = (BOARD_POSTED_WINDOWS as readonly string[]).includes(rawPosted)
     ? (rawPosted as BoardPostedWindow)
     : "";
-  const rawCurrency = text(params.salaryCurrency).toUpperCase();
-  const salaryCurrency =
-    salaryCurrencies.find((currency) => currency === rawCurrency) ?? "";
-  // The API refuses a minimum salary or the salary sort without a currency, as in an older saved link.
   const rawSalary = text(params.minSalary);
-  const minSalary =
-    salaryCurrency && isValidBoardSalary(salaryCurrency, rawSalary)
-      ? rawSalary
-      : "";
+  const minSalary = isValidBoardSalary(rawSalary) ? rawSalary : "";
   const sort: BoardSort =
-    salaryCurrency && text(params.sort) === "salary_desc"
-      ? "salary_desc"
-      : "newest";
+    text(params.sort) === "salary_desc" ? "salary_desc" : "newest";
   return {
     search: text(params.q),
     // An older link can hold another spelling ("Hanoi") of a listed place; postings are stored under one name.
     location: findPlace(text(params.location)) ?? text(params.location),
     type: text(params.type),
     level,
-    salaryCurrency,
     minSalary,
     posted,
     sort,
@@ -137,7 +118,6 @@ export function hasTextFilters(filters: BoardFilters) {
     filters.location !== "" ||
     filters.type !== "" ||
     Boolean(filters.level) ||
-    Boolean(filters.salaryCurrency) ||
     Boolean(filters.minSalary) ||
     Boolean(filters.posted) ||
     (Boolean(filters.sort) && filters.sort !== "newest")
@@ -165,8 +145,6 @@ export function boardSearch(filters: BoardFilters, job: string | null = null) {
   if (filters.location) params.set("location", filters.location);
   if (filters.type) params.set("type", filters.type);
   if (filters.level) params.set("level", filters.level);
-  if (filters.salaryCurrency)
-    params.set("salaryCurrency", filters.salaryCurrency);
   if (filters.minSalary) params.set("minSalary", filters.minSalary);
   if (filters.posted) params.set("posted", filters.posted);
   if (filters.sort && filters.sort !== "newest")
@@ -188,18 +166,6 @@ function publishedFromForWindow(window?: BoardPostedWindow): string | null {
   return new Date(now.getTime() - days * 86_400_000).toISOString();
 }
 
-// Another currency starts its amounts again; without one the salary sort is off too.
-export function withSalaryCurrency(
-  filters: BoardFilters,
-  salaryCurrency: SalaryCurrency | "",
-): Pick<BoardFilters, "salaryCurrency" | "minSalary" | "sort"> {
-  return {
-    salaryCurrency,
-    minSalary: "",
-    sort: salaryCurrency ? filters.sort : "newest",
-  };
-}
-
 export function boardApiParams(filters: BoardFilters) {
   const params: Record<string, string | number> = {
     limit: BOARD_PAGE_SIZE,
@@ -209,7 +175,6 @@ export function boardApiParams(filters: BoardFilters) {
   if (filters.location) params.location = filters.location;
   if (filters.type) params.employment_type = filters.type;
   if (filters.level) params.seniority_level = filters.level;
-  if (filters.salaryCurrency) params.salary_currency = filters.salaryCurrency;
   if (filters.minSalary) params.min_salary = Number(filters.minSalary);
   if (filters.sort && filters.sort !== "newest") params.sort = filters.sort;
   const publishedFrom = publishedFromForWindow(filters.posted);

@@ -83,13 +83,12 @@ var requirementTargets = map[string]bool{
 
 func ValidTarget(target string) bool { return requirementTargets[target] }
 
-// The currencies a salary range can use. Amounts are never converted.
+// The currency a salary range uses. All salaries are in USD.
 const (
 	CurrencyUSD = "USD"
-	CurrencyVND = "VND"
 )
 
-func ValidCurrency(currency string) bool { return currency == CurrencyUSD || currency == CurrencyVND }
+func ValidCurrency(currency string) bool { return currency == CurrencyUSD }
 
 // PostingRequirement is one requirement the Recruiter confirmed in review.
 type PostingRequirement struct {
@@ -124,7 +123,7 @@ type JobPosting struct {
 	EmploymentType *string `json:"employment_type"`
 	SalaryMin      *int32  `json:"salary_min"`
 	SalaryMax      *int32  `json:"salary_max"`
-	// SalaryCurrency is USD or VND. Amounts are never converted.
+	// SalaryCurrency is always USD.
 	SalaryCurrency    string `json:"salary_currency"`
 	InterviewDuration *int32 `json:"interview_duration"`
 	// InterviewWindowHours is how long a CV-approved Candidate has to complete the interview.

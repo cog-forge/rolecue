@@ -341,26 +341,24 @@ describe("request bodies", () => {
         ...posting,
         salary_min: null,
         salary_max: null,
-        salary_currency: "VND",
+        salary_currency: "USD",
       }),
-    ).toMatchObject({ salary_min: "", salary_max: "", salary_currency: "VND" });
+    ).toMatchObject({ salary_min: "", salary_max: "", salary_currency: "USD" });
   });
 
-  it("patches the currency only when it changed", () => {
+  it("patches salary amounts without sending salary_currency", () => {
     expect(
       postingPatch(
         {
           ...postingValues(posting),
-          salary_currency: "VND",
-          salary_min: "20000000",
-          salary_max: "30000000",
+          salary_min: "2000",
+          salary_max: "3000",
         },
         posting,
       ),
     ).toEqual({
-      salary_currency: "VND",
-      salary_min: 20_000_000,
-      salary_max: 30_000_000,
+      salary_min: 2000,
+      salary_max: 3000,
     });
     expect(
       postingPatch({ ...postingValues(posting), salary_min: "2000" }, posting),

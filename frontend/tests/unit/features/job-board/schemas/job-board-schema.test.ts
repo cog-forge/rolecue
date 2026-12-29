@@ -39,7 +39,7 @@ describe("job board schemas", () => {
     expect(parsed.data.items[0].title).toBe("Go Backend Engineer");
   });
 
-  it("needs a salary currency it knows", () => {
+  it("only accepts USD salary currency", () => {
     const parse = (salary_currency: unknown) =>
       boardPageEnvelopeSchema.safeParse({
         success: true,
@@ -48,7 +48,8 @@ describe("job board schemas", () => {
           pagination: { limit: 20, offset: 0, total: 1 },
         },
       }).success;
-    expect(parse("VND")).toBe(true);
+    expect(parse("USD")).toBe(true);
+    expect(parse("VND")).toBe(false);
     expect(parse("EUR")).toBe(false);
     expect(parse(undefined)).toBe(false);
   });

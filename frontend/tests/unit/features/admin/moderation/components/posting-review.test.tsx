@@ -527,13 +527,13 @@ describe("PostingReview", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the company website, the salary in its currency, with no policy row and Created last", async () => {
+  it("shows the company website, the USD salary, with no policy row and Created last", async () => {
     mocks.get.mockResolvedValue(
       envelope(
         posting({
-          salary_min: 20_000_000,
-          salary_max: 30_000_000,
-          salary_currency: "VND",
+          salary_min: 2_000,
+          salary_max: 3_000,
+          salary_currency: "USD",
           policy_accepted_version: "1.0",
           policy_accepted_at: "2026-12-25T08:00:00Z",
         }),
@@ -546,7 +546,7 @@ describe("PostingReview", () => {
     expect(website).toHaveAttribute("href", "https://cogforge.example/");
     expect(website).toHaveAttribute("target", "_blank");
     expect(website.getAttribute("rel")).toContain("noopener");
-    expect(screen.getByText("20,000,000 – 30,000,000 VND")).toBeInTheDocument();
+    expect(screen.getByText("$2,000 – $3,000")).toBeInTheDocument();
     expect(screen.queryByText("Policy accepted")).not.toBeInTheDocument();
     expect(screen.queryByText("Version 1.0")).not.toBeInTheDocument();
     const labels = screen

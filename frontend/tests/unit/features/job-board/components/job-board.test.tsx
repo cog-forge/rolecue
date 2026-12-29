@@ -55,9 +55,9 @@ const posting = (i: number, extra: Record<string, unknown> = {}) => ({
   company_name: "Acme",
   location: "Hanoi",
   employment_type: "Full-time",
-  salary_min: 10_000_000,
-  salary_max: 20_000_000,
-  salary_currency: "VND",
+  salary_min: 1_000,
+  salary_max: 2_000,
+  salary_currency: "USD",
   seniority_level: "senior",
   created_at: "2026-10-12T08:00:00Z",
   ...extra,
@@ -162,7 +162,7 @@ describe("JobBoard", () => {
     expect(first).toHaveTextContent("Hanoi");
     expect(first).toHaveTextContent("Full-time");
     expect(first).toHaveTextContent("Senior");
-    expect(first).toHaveTextContent("10,000,000 – 20,000,000 VND");
+    expect(first).toHaveTextContent("$1,000 – $2,000");
     expect(second).toHaveTextContent("Intern");
     expect(second).not.toHaveTextContent("Acme");
     expect(mocks.get).toHaveBeenCalledWith("/job-board", {
@@ -503,7 +503,6 @@ describe("JobBoard", () => {
   describe("salary filter", () => {
     const usd = {
       ...defaultBoardFilters,
-      salaryCurrency: "USD" as const,
       minSalary: "2000",
       sort: "salary_desc" as const,
     };
@@ -514,14 +513,10 @@ describe("JobBoard", () => {
         (option) => option.textContent,
       );
     }
-    // The salary popover holds a currency toggle, a minimum-salary slider, and Reset/Apply actions.
-    async function choose(currency: "USD" | "VND", steps: number) {
+    // The salary popover holds a USD minimum-salary slider and Reset/Apply actions.
+    async function choose(steps: number) {
       fireEvent.click(screen.getByRole("button", { name: /^Salary:/ }));
-      const currencyGroup = await screen.findByRole("group", {
-        name: "Currency",
-      });
-      fireEvent.click(within(currencyGroup).getByRole("button", { name: currency }));
-      const slider = screen.getByRole("slider");
+      const slider = await screen.findByRole("slider");
       for (let i = 0; i < steps; i++) {
         fireEvent.keyDown(slider, { key: "ArrowRight" });
       }
@@ -532,30 +527,22 @@ describe("JobBoard", () => {
       return url;
     }
 
-    it("offers no salary order until a currency is chosen, and says so", async () => {
+    it("offers sorting by highest salary directly without a currency toggle", async () => {
       mocks.get.mockResolvedValue(page([posting(0)]));
       mount();
       await screen.findByRole("link", { name: "Posting 1" });
       await open("Sort by");
       expect(
-        screen.getByRole("option", {
-          name: "Highest salary (choose a currency first)",
-        }),
-      ).toHaveAttribute("aria-disabled", "true");
+        screen.getByRole("option", { name: "Highest salary" }),
+      ).not.toHaveAttribute("aria-disabled", "true");
     });
 
-    it("applies the currency and slider minimum only when Apply is clicked, and supports Reset", async () => {
+    it("applies the USD slider minimum only when Apply is clicked", async () => {
       mocks.get.mockResolvedValue(page([posting(0)]));
       mount({ ...defaultBoardFilters, page: 3 });
       await screen.findByRole("link", { name: "Posting 1" });
       // 4 steps of $500 = $2,000.
-      expect(await choose("USD", 4)).toBe(
-        "/jobs?salaryCurrency=USD&minSalary=2000",
-      );
-      cleanup();
-      mount();
-      await screen.findByRole("link", { name: "Posting 1" });
-      expect(await choose("VND", 0)).toBe("/jobs?salaryCurrency=VND");
+      expect(await choose(4)).toBe("/jobs?minSalary=2000");
     });
 
     it("does not filter when dragging the slider or closing without Apply, and resets on Reset", async () => {
@@ -571,11 +558,11 @@ describe("JobBoard", () => {
       expect(screen.getByText("From $2,500")).toBeInTheDocument();
       // Reset clears the salary filter and closes the popover.
       fireEvent.click(screen.getByRole("button", { name: "Reset" }));
-      expect(push).toHaveBeenCalledWith(null, "", "/jobs");
+      expect(push).toHaveBeenCalledWith(null, "", "/jobs?sort=salary_desc");
       push.mockRestore();
     });
 
-    it("sends the currency, the amount and the salary sort", async () => {
+    it("sends the USD minimum and salary sort", async () => {
       mocks.get.mockResolvedValue(page([posting(0)]));
       mount(usd);
       await screen.findByRole("link", { name: "Posting 1" });
@@ -583,7 +570,6 @@ describe("JobBoard", () => {
         params: {
           limit: 20,
           offset: 0,
-          salary_currency: "USD",
           min_salary: 2000,
           sort: "salary_desc",
         },
@@ -599,7 +585,7 @@ describe("JobBoard", () => {
       push.mockRestore();
     });
 
-    it("keeps the salary order with another currency, and drops it with none", async () => {
+    it("removes minSalary when its clear chip is clicked while keeping sort", async () => {
       mocks.get.mockResolvedValue(page([posting(0)]));
       mount(usd);
       await screen.findByRole("link", { name: "Posting 1" });
@@ -607,25 +593,22 @@ describe("JobBoard", () => {
       fireEvent.click(
         screen.getByRole("button", { name: /^Remove.*From \$2,000/ }),
       );
-      expect(push).toHaveBeenCalledWith(null, "", "/jobs");
+      expect(push).toHaveBeenCalledWith(null, "", "/jobs?sort=salary_desc");
       push.mockRestore();
-      expect(await choose("VND", 0)).toBe(
-        "/jobs?salaryCurrency=VND&sort=salary_desc",
-      );
     });
 
-    it("opens an old link with an amount and no currency on all postings", async () => {
+    it("drops an out-of-range old VND minSalary while keeping valid sort", async () => {
       mocks.get.mockResolvedValue(page([posting(0)]));
       mocks.search = new URLSearchParams("minSalary=10000000&sort=salary_desc");
       mountWithSearch();
       await screen.findByRole("link", { name: "Posting 1" });
       expect(mocks.get).toHaveBeenCalledWith("/job-board", {
-        params: { limit: 20, offset: 0 },
+        params: { limit: 20, offset: 0, sort: "salary_desc" },
         signal: expect.any(AbortSignal),
       });
       expect(
-        screen.queryByRole("button", { name: "Clear filters" }),
-      ).not.toBeInTheDocument();
+        screen.getByRole("button", { name: "Clear filters" }),
+      ).toBeInTheDocument();
     });
   });
 

@@ -169,7 +169,6 @@ export function DraftIssueList({
           {
             salary_min: Number(values.salary_min),
             salary_max: Number(values.salary_max),
-            salary_currency: values.salary_currency,
           },
           fmt,
           { from: (amount) => amount, upTo: (amount) => amount },
@@ -239,7 +238,7 @@ function stillStands(
         (row) => row.name.trim() === issue.requirement,
       );
     case "salary":
-      return (["salary_min", "salary_max", "salary_currency"] as const).every(
+      return (["salary_min", "salary_max"] as const).every(
         (name) => now[name] === before[name],
       );
     default:

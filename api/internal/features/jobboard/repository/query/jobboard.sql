@@ -10,8 +10,7 @@
 
 -- Every filter is optional: a NULL argument disables it. search and location are LIKE patterns the
 -- service has already escaped; employment_type matches the whole value, ignoring case.
--- Amounts are never converted, so the service refuses min_salary and the salary_desc order without a
--- salary_currency: only amounts of one currency are compared.
+-- All salaries are in USD.
 -- top_skills is a preview for the card: the first five required requirements in the same order the
 -- detail lists them; required_skill_count lets the card say how many more there are.
 -- name: ListOpenPostings :many
@@ -38,7 +37,6 @@ WHERE jp.status = 'open' AND jp.interview_slot IS NOT NULL
   AND (sqlc.narg(location)::text IS NULL OR jp.location ILIKE '%' || sqlc.narg(location)::text || '%')
   AND (sqlc.narg(employment_type)::text IS NULL OR lower(jp.employment_type) = lower(sqlc.narg(employment_type)::text))
   AND (sqlc.narg(seniority_level)::text IS NULL OR lower(l.name) = lower(sqlc.narg(seniority_level)::text))
-  AND (sqlc.narg(salary_currency)::text IS NULL OR jp.salary_currency = sqlc.narg(salary_currency)::text)
   AND (sqlc.narg(min_salary)::int IS NULL OR COALESCE(jp.salary_max, jp.salary_min) >= sqlc.narg(min_salary)::int)
 ORDER BY
   CASE WHEN @sort::text = 'salary_desc' THEN COALESCE(jp.salary_max, jp.salary_min) END DESC NULLS LAST,
@@ -63,7 +61,6 @@ WHERE jp.status = 'open' AND jp.interview_slot IS NOT NULL
   AND (sqlc.narg(location)::text IS NULL OR jp.location ILIKE '%' || sqlc.narg(location)::text || '%')
   AND (sqlc.narg(employment_type)::text IS NULL OR lower(jp.employment_type) = lower(sqlc.narg(employment_type)::text))
   AND (sqlc.narg(seniority_level)::text IS NULL OR lower(l.name) = lower(sqlc.narg(seniority_level)::text))
-  AND (sqlc.narg(salary_currency)::text IS NULL OR jp.salary_currency = sqlc.narg(salary_currency)::text)
   AND (sqlc.narg(min_salary)::int IS NULL OR COALESCE(jp.salary_max, jp.salary_min) >= sqlc.narg(min_salary)::int);
 
 -- name: GetOpenPosting :one

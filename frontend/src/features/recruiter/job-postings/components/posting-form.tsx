@@ -90,7 +90,6 @@ import {
 import { useEmploymentType } from "@/lib/i18n/employment-type";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useVoiceLabel } from "@/lib/i18n/voice-accent";
-import { salaryCurrencies, type SalaryCurrency } from "@/lib/salary/currency";
 import { InfoTip } from "@/components/ui/info-tip";
 import { requiredStar } from "@/components/ui/required-mark";
 
@@ -128,11 +127,8 @@ const employmentTypes = [
   ["freelance", "Freelance"],
 ] as const;
 
-// Amounts that read as a monthly salary in each currency, as examples in the empty fields.
-const salaryExamples: Record<SalaryCurrency, { min: number; max: number }> = {
-  USD: { min: 1_000, max: 2_000 },
-  VND: { min: 20_000_000, max: 30_000_000 },
-};
+// Amounts that read as a monthly USD salary, as examples in the empty fields.
+const salaryExamples = { min: 1_000, max: 2_000 } as const;
 
 export type PostingFormLocks = Readonly<{
   textEditable: boolean;
@@ -377,8 +373,7 @@ export function PostingForm({
       dirtyFields.location ||
       dirtyFields.employment_type ||
       dirtyFields.salary_min ||
-      dirtyFields.salary_max ||
-      dirtyFields.salary_currency,
+      dirtyFields.salary_max,
     );
   const busy =
     submitting || draftCheck.checking || extract.isPending || upload.isPending;
@@ -1272,77 +1267,27 @@ function TextField({
 
 type FormControl = Control<PostingValues>;
 
-// The salary range: its currency, then both amounts in that currency.
+// The salary range in USD: minimum and maximum amounts.
 function SalaryFields({
-  form: { control, setValue, clearErrors },
+  form: { control },
   disabled,
 }: {
   form: UseFormReturn<PostingValues>;
   disabled: boolean;
 }) {
   const t = useTranslations("recruiter.postings.form.details");
-  const currency = useWatch({ control, name: "salary_currency" });
   const hintId = "posting-salary-hint";
   return (
     <div
       role="group"
       aria-label={t("salaryRange")}
-      className="grid gap-4 sm:col-span-2 sm:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)]"
+      className="grid gap-4 sm:col-span-2 sm:grid-cols-2"
     >
-      <Controller
-        control={control}
-        name="salary_currency"
-        render={({ field, fieldState: { error } }) => (
-          <div className="space-y-2">
-            <label
-              htmlFor="posting-salary-currency"
-              className={cn("text-sm font-medium", requiredStar)}
-            >
-              {t("salaryCurrency")}
-            </label>
-            <Select
-              value={field.value}
-              disabled={disabled}
-              onValueChange={(next) => {
-                if (!next || next === field.value) return;
-                field.onChange(next);
-                // Amounts are never converted, so 20,000,000 typed as VND must not become USD.
-                setValue("salary_min", "", { shouldDirty: true });
-                setValue("salary_max", "", { shouldDirty: true });
-                clearErrors(["salary_min", "salary_max"]);
-              }}
-            >
-              <SelectTrigger
-                id="posting-salary-currency"
-                ref={field.ref}
-                className="w-full bg-card shadow-none data-[size=default]:h-11"
-                aria-invalid={!!error}
-                aria-describedby={
-                  [hintId, error && "posting-salary-currency-error"]
-                    .filter(Boolean)
-                    .join(" ") || undefined
-                }
-                onBlur={field.onBlur}
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent position="popper" align="start">
-                {salaryCurrencies.map((option) => (
-                  <SelectItem key={option} value={option}>
-                    {option}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <FieldErrorText id="posting-salary-currency" error={error} />
-          </div>
-        )}
-      />
       <SalaryAmountField
         id="posting-salary-min"
         name="salary_min"
         label={t("salaryMin")}
-        example={salaryExamples[currency].min}
+        example={salaryExamples.min}
         control={control}
         disabled={disabled}
       />
@@ -1350,14 +1295,13 @@ function SalaryFields({
         id="posting-salary-max"
         name="salary_max"
         label={t("salaryMax")}
-        example={salaryExamples[currency].max}
+        example={salaryExamples.max}
         control={control}
         disabled={disabled}
       />
-      {/* One line that is always there, tall enough for the longer text: the fields below never move. */}
       <p
         id={hintId}
-        className="-mt-2 text-xs text-muted-foreground sm:col-span-3"
+        className="-mt-2 text-xs text-muted-foreground sm:col-span-2"
       >
         {t("salaryCurrencyHint")}
       </p>

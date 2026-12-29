@@ -129,14 +129,15 @@ func TestListCacheHitAndInvalidation(t *testing.T) {
 		t.Fatalf("ListOpen called %d times after bump, want 2", repo.calls)
 	}
 
-	// The currency is part of the key: a list of one currency is never served for the other.
-	for _, currency := range []string{"USD", "VND"} {
-		filter.SalaryCurrency = &currency
+	// Minimum salary is part of the cache key.
+	for _, minSalary := range []int32{1000, 2000} {
+		v := minSalary
+		filter.MinSalary = &v
 		if _, _, err := svc.List(context.Background(), "candidate", filter); err != nil {
 			t.Fatal(err)
 		}
-		if got := repo.filter.SalaryCurrency; got == nil || *got != currency {
-			t.Fatalf("%s list was served from another filter's cache", currency)
+		if got := repo.filter.MinSalary; got == nil || *got != minSalary {
+			t.Fatalf("min_salary=%d list was served from another filter's cache", minSalary)
 		}
 	}
 }

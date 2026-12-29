@@ -1055,8 +1055,8 @@ describe("JobPostingDetail", () => {
 
   it.each([
     [null, null, "Not set"],
-    [20_000_000, null, "From 20,000,000 VND"],
-    [null, 30_000_000, "Up to 30,000,000 VND"],
+    [2_000, null, "From $2,000"],
+    [null, 3_000, "Up to $3,000"],
   ])(
     "shows an older posting's salary of %s to %s as %s",
     async (salary_min, salary_max, expected) => {
@@ -1065,7 +1065,7 @@ describe("JobPostingDetail", () => {
         status: "open",
         salary_min: salary_min as unknown as number,
         salary_max: salary_max as unknown as number,
-        salary_currency: "VND",
+        salary_currency: "USD",
       });
       mount();
       const label = await screen.findByText("Salary");

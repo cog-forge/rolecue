@@ -242,8 +242,6 @@ function PostingContent({
           {
             label: t("detail.facts.salary"),
             value: salary,
-            // An amount in dong is too long for half of the narrow side card.
-            wide: posting.salary_currency === "VND",
           },
         ]
       : []),

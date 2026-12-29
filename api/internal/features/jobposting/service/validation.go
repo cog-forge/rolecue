@@ -66,11 +66,11 @@ func validateCreate(in domain.CreateInput) (domain.CreateInput, error) {
 		return in, err
 	}
 	missing := domain.MissingAmounts(in.SalaryMin, in.SalaryMax)
-	if in.SalaryCurrency == "" {
-		missing = append(missing, "salary_currency")
-	}
 	if err := domain.SalaryRequired(missing...); err != nil {
 		return in, err
+	}
+	if in.SalaryCurrency == "" {
+		in.SalaryCurrency = domain.CurrencyUSD
 	}
 	if err := checkCurrency(in.SalaryCurrency); err != nil {
 		return in, err
@@ -294,7 +294,7 @@ func checkRequirements(rows []domain.PostingRequirement) ([]domain.PostingRequir
 
 func checkCurrency(currency string) error {
 	if !domain.ValidCurrency(currency) {
-		return refuse("salary_currency must be USD or VND", apperror.Field("salary_currency", apperror.ReasonInvalid))
+		return refuse("salary_currency must be USD", apperror.Field("salary_currency", apperror.ReasonInvalid))
 	}
 	return nil
 }

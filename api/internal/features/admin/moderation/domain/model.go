@@ -218,7 +218,7 @@ type ReviewPosting struct {
 	EmploymentType        *string    `json:"employment_type"`
 	SalaryMin             *int32     `json:"salary_min"`
 	SalaryMax             *int32     `json:"salary_max"`
-	// SalaryCurrency is USD or VND. Amounts are never converted.
+	// SalaryCurrency is always USD.
 	SalaryCurrency       string `json:"salary_currency"`
 	InterviewSlot        *int32 `json:"interview_slot"`
 	InterviewDuration    *int32 `json:"interview_duration"`

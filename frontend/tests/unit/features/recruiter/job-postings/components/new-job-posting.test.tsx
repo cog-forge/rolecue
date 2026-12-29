@@ -860,13 +860,12 @@ describe("NewJobPosting input checks", () => {
   );
 
   it(
-    "puts a refused currency and amounts under their own fields",
+    "puts refused salary amounts under their own fields",
     async () => {
       await readyToSave(() =>
         Promise.reject(
           failure(400, "VALIDATION_ERROR", "invalid salary", {
             fields: [
-              { field: "salary_currency", reason: "invalid" },
               { field: "salary_min", reason: "required" },
               { field: "salary_max", reason: "required" },
             ],
@@ -874,17 +873,18 @@ describe("NewJobPosting input checks", () => {
         ),
       );
       save();
-      const currency = screen.getByRole("combobox", { name: "Currency" });
       await waitFor(() =>
-        expect(currency).toHaveAccessibleDescription(
-          expect.stringContaining("This value isn't valid."),
+        expect(
+          screen.getByLabelText("Minimum salary"),
+        ).toHaveAccessibleDescription(
+          expect.stringContaining("This field is required."),
         ),
       );
-      expect(currency).toHaveAttribute("aria-invalid", "true");
-      for (const label of ["Minimum salary", "Maximum salary"])
-        expect(screen.getByLabelText(label)).toHaveAccessibleDescription(
-          expect.stringContaining("This field is required."),
-        );
+      expect(
+        screen.getByLabelText("Maximum salary"),
+      ).toHaveAccessibleDescription(
+        expect.stringContaining("This field is required."),
+      );
       // Every refused field shows its own message, so there is no banner.
       expect(screen.queryByText(/We couldn't save the posting/)).toBeNull();
     },

@@ -494,7 +494,7 @@
         "salaryRange": "Salary range",
         "salaryCurrency": "Currency",
         "salaryPlaceholder": "e.g. {amount}",
-        "salaryCurrencyHint": "Changing the currency clears both amounts.",
+        "salaryCurrencyHint": "All salaries are in USD.",
         "interviewDuration": "Interview time limit (minutes)",
         "durationRange": "1 to {max} minutes",
         "durationHint": "1 to {max} minutes. The interview ends automatically when this time is used up; an answer in progress is allowed to finish. Leave it empty for no limit.",

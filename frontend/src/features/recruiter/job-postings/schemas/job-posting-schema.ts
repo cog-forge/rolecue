@@ -602,7 +602,7 @@ export function createBody(values: PostingValues) {
     employment_type: detail(values.employment_type),
     salary_min: whole(values.salary_min),
     salary_max: whole(values.salary_max),
-    salary_currency: values.salary_currency,
+    salary_currency: DEFAULT_SALARY_CURRENCY,
     interview_duration: whole(values.interview_duration),
     interview_window_hours: whole(values.interview_window_hours),
     target_question_count: whole(values.target_question_count),
@@ -675,8 +675,6 @@ export function postingPatch(
     patch.salary_min = next.salary_min;
   if (next.salary_max !== null && next.salary_max !== posting.salary_max)
     patch.salary_max = next.salary_max;
-  if (next.salary_currency !== posting.salary_currency)
-    patch.salary_currency = next.salary_currency;
   if (next.interview_duration !== posting.interview_duration)
     patch.interview_duration = next.interview_duration;
   const windowHours = next.interview_window_hours ?? DEFAULT_WINDOW_HOURS;

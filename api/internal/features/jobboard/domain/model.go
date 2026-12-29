@@ -17,7 +17,7 @@ type BoardPosting struct {
 	EmploymentType *string    `json:"employment_type"`
 	SalaryMin      *int32     `json:"salary_min"`
 	SalaryMax      *int32     `json:"salary_max"`
-	SalaryCurrency string     `json:"salary_currency" enums:"USD,VND"`
+	SalaryCurrency string     `json:"salary_currency" enums:"USD"`
 	SeniorityLevel string     `json:"seniority_level" enums:"intern,junior,mid,senior,lead"`
 	CreatedAt      time.Time  `json:"created_at"`
 	PublishedAt    *time.Time `json:"published_at"`
@@ -64,8 +64,7 @@ type BoardRecord struct {
 
 // BoardFilter narrows the job board. A nil field means "no filter". Search and Location are matched
 // as substrings of the title and location; EmploymentType must match the whole value. Case is
-// ignored everywhere. Salary amounts are never converted: MinSalary and the salary_desc order need a
-// SalaryCurrency, so only amounts of one currency are compared.
+// ignored everywhere. All salary amounts are in USD.
 type BoardFilter struct {
 	PublishedFrom  *time.Time
 	PublishedTo    *time.Time
@@ -73,7 +72,6 @@ type BoardFilter struct {
 	Location       *string
 	EmploymentType *string
 	SeniorityLevel *string
-	SalaryCurrency *string
 	MinSalary      *int32
 	Sort           string
 	Limit          int32

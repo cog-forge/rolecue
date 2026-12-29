@@ -76,7 +76,7 @@ type Edit struct {
 	EmploymentType    StringChange       `json:"employment_type" swaggertype:"string" extensions:"x-nullable"`
 	SalaryMin         Int32Change        `json:"salary_min" swaggertype:"integer"`
 	SalaryMax         Int32Change        `json:"salary_max" swaggertype:"integer"`
-	SalaryCurrency    StringChange       `json:"salary_currency" swaggertype:"string" enums:"USD,VND"`
+	SalaryCurrency    StringChange       `json:"salary_currency" swaggertype:"string" enums:"USD"`
 	InterviewDuration Int32Change        `json:"interview_duration" swaggertype:"integer" extensions:"x-nullable"`
 	// InterviewWindowHours: null puts back the default (24).
 	InterviewWindowHours Int32Change `json:"interview_window_hours" swaggertype:"integer" extensions:"x-nullable"`
