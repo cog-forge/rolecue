@@ -190,6 +190,12 @@ type RubricUpdate struct {
 	IsActive          *bool
 }
 
+// WithdrawnPosting is a posting taken out of the Admin queue because the rubric it uses was archived.
+type WithdrawnPosting struct {
+	PostingID   uuid.UUID
+	RecruiterID uuid.UUID
+}
+
 // ContentChange reports whether the update touches anything other than the archive flag.
 func (u RubricUpdate) ContentChange() bool {
 	return u.Name != nil || u.Description != nil || u.QuestionType != nil || u.Criteria != nil

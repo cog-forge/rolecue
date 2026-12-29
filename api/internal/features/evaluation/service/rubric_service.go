@@ -29,7 +29,7 @@ type RubricRepository interface {
 	GetRubric(ctx context.Context, access domain.RubricAccess, id uuid.UUID) (domain.Rubric, error)
 	CreateRubric(ctx context.Context, write domain.RubricWrite) (domain.Rubric, error)
 	CopyRubric(ctx context.Context, access domain.RubricAccess, sourceID uuid.UUID, copy domain.RubricCopy) (domain.Rubric, error)
-	UpdateRubric(ctx context.Context, id uuid.UUID, update domain.RubricUpdate) (domain.Rubric, error)
+	UpdateRubric(ctx context.Context, id uuid.UUID, update domain.RubricUpdate) (domain.Rubric, []domain.WithdrawnPosting, error)
 	DeleteRubric(ctx context.Context, id uuid.UUID) error
 }
 
@@ -56,6 +56,19 @@ func (s *Rubrics) bumpWrite(access domain.RubricAccess) {
 		return
 	}
 	s.cache.Bump(cache.NSRubricsOwner(access.UserID), cache.NSQBankOwner(access.UserID))
+}
+
+// bumpWithdrawn drops the caches that still show a posting archiving the rubric took out of the Admin queue:
+// the Admin queue itself, the owner's postings list and the posting's own detail.
+func (s *Rubrics) bumpWithdrawn(withdrawn []domain.WithdrawnPosting) {
+	if s.cache == nil || len(withdrawn) == 0 {
+		return
+	}
+	namespaces := []string{cache.NSModeration()}
+	for _, posting := range withdrawn {
+		namespaces = append(namespaces, cache.NSJobPostingOwner(posting.RecruiterID), cache.NSPosting(posting.PostingID))
+	}
+	s.cache.Bump(namespaces...)
 }
 
 // NewRubrics builds the rubric management service.
@@ -280,11 +293,12 @@ func (s *Rubrics) Update(ctx context.Context, userID uuid.UUID, role string, id 
 	if err != nil {
 		return domain.Rubric{}, err
 	}
-	rubric, err := s.repository.UpdateRubric(ctx, id, update)
+	rubric, withdrawn, err := s.repository.UpdateRubric(ctx, id, update)
 	if err != nil {
 		return domain.Rubric{}, err
 	}
 	s.bumpWrite(access)
+	s.bumpWithdrawn(withdrawn)
 	return present(access, rubric), nil
 }
 

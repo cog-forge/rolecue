@@ -525,18 +525,39 @@ func (q *Queries) UpdateRubricFields(ctx context.Context, arg UpdateRubricFields
 	return err
 }
 
-const withdrawSubmissionsUsingRubric = `-- name: WithdrawSubmissionsUsingRubric :exec
+const withdrawSubmissionsUsingRubric = `-- name: WithdrawSubmissionsUsingRubric :many
 UPDATE public.job_postings jp
 SET review_submitted = false,
     review_withdrawn_at = statement_timestamp()
 WHERE jp.status = 'pending' AND jp.review_submitted
   AND jp.jd_id IN (SELECT cq.jd_id FROM public.core_questions cq WHERE cq.rubric_id = $1)
+RETURNING jp.id, jp.recruiter_id
 `
+
+type WithdrawSubmissionsUsingRubricRow struct {
+	ID          uuid.UUID
+	RecruiterID uuid.UUID
+}
 
 // Archiving a rubric makes every question that uses it ungradable, and Admin approval refuses a posting with
 // ungradable questions (GRADING_CONFIG_INCOMPLETE). A posting already in the Admin queue that uses the rubric
 // is taken out of it, like a change to a question, so the Admin never meets an approve that cannot succeed.
-func (q *Queries) WithdrawSubmissionsUsingRubric(ctx context.Context, rubricID pgtype.UUID) error {
-	_, err := q.db.Exec(ctx, withdrawSubmissionsUsingRubric, rubricID)
-	return err
+func (q *Queries) WithdrawSubmissionsUsingRubric(ctx context.Context, rubricID pgtype.UUID) ([]WithdrawSubmissionsUsingRubricRow, error) {
+	rows, err := q.db.Query(ctx, withdrawSubmissionsUsingRubric, rubricID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []WithdrawSubmissionsUsingRubricRow
+	for rows.Next() {
+		var i WithdrawSubmissionsUsingRubricRow
+		if err := rows.Scan(&i.ID, &i.RecruiterID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
