@@ -583,6 +583,14 @@ function AnswerTurn({
     view.clarifyLine?.position === view.position && !draft && !view.sending
       ? view.clarifyLine
       : null;
+  // The last repeat line when it carries its own spoken lead-in; avoids duplicating the question text itself.
+  const repeatLine =
+    view.repeatLine?.position === view.position &&
+    view.repeatLine.text !== view.turn?.text &&
+    !draft &&
+    !view.sending
+      ? view.repeatLine
+      : null;
   const micOff = recording && !micReady && mic.stream !== null;
   const recovery =
     view.recovery === "unreceived" && drop.hadInput && hasInput
@@ -604,9 +612,10 @@ function AnswerTurn({
     >
       {device}
     </p>
-  ) : nudgeLine || clarifyLine ? (
+  ) : nudgeLine || clarifyLine || repeatLine ? (
     <div role="status" className="grid gap-1 text-sm text-white/90">
       {clarifyLine && <p>{clarifyLine.text}</p>}
+      {repeatLine && <p>{repeatLine.text}</p>}
       {nudgeLine && <p>{nudgeLine.text}</p>}
       {nudgeLine && nudgeLine.attempt >= MAX_NUDGES && (
         <p className="text-white/75">{t("answer.micHint")}</p>

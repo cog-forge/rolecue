@@ -78,6 +78,8 @@ export interface InterviewSessionView {
   clarifying: boolean;
   /** The last clarification, for its caption; it never replaces the question and is not in the transcript. */
   clarifyLine: { position: number; mode: ClarifyMode; text: string } | null;
+  /** The last repeated line, for its caption; cleared on new turn or clarification. */
+  repeatLine: { position: number; text: string } | null;
   /** Remaining model clarifications for the current question in practice (null before first clarify or recruitment). */
   clarifyRemaining: number | null;
   /** Status of the last clarification request for the current question. */
@@ -178,6 +180,7 @@ const INITIAL: InterviewSessionView = {
   repeat: "idle",
   clarifying: false,
   clarifyLine: null,
+  repeatLine: null,
   clarifyRemaining: null,
   clarifyStatus: "idle",
   voiceInterrupt: false,
@@ -517,6 +520,7 @@ export function createInterviewSession({
           deviceReason: undefined,
           nudgeLine: null,
           clarifyLine: null,
+          repeatLine: null,
           clarifyRemaining: null,
           clarifyStatus: "idle",
           deadlineAt: localDeadline(turn.deadline) ?? view.deadlineAt,
@@ -537,7 +541,11 @@ export function createInterviewSession({
           message.data.audio_status === "ready" ? message.data : view.turn;
         if (!spoken) return;
         // Published first: a turn without audio ends inside play().
-        publish({ repeat: "playing" });
+        publish({
+          repeat: "playing",
+          clarifyLine: null,
+          repeatLine: { position: spoken.position, text: spoken.text },
+        });
         speak(spoken, listenable(spoken), finishSpeaking);
         return;
       }
@@ -554,6 +562,7 @@ export function createInterviewSession({
               : "idle";
         publish({
           clarifyLine: { position, mode, text },
+          repeatLine: null,
           clarifyRemaining,
           clarifyStatus,
         });
@@ -942,7 +951,7 @@ export function createInterviewSession({
       silence();
       cancelNudge();
       repeatId = id;
-      publish({ repeat: "requested" });
+      publish({ repeat: "requested", clarifyLine: null, repeatLine: null });
       return true;
     },
     /** Asks for the open question to be explained: the Candidate did not understand it (KAN-414). `ask` is

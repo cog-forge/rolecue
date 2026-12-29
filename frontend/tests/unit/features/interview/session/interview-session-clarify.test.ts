@@ -263,4 +263,39 @@ describe("clarify", () => {
       clarifyStatus: "idle",
     });
   });
+
+  it("clears the clarification caption and shows the spoken repeat text when Repeat follows Explain", () => {
+    t.toListening(1);
+    t.session.clarifyQuestion();
+    t.transport.emit("interviewer.clarify", clarification(), "id-2");
+    t.done.at(-1)?.();
+    expect(t.view().clarifyLine?.text).toBe(said);
+
+    expect(t.session.repeatQuestion()).toBe(true);
+    expect(t.view().clarifyLine).toBeNull();
+    expect(t.view().repeatLine).toBeNull();
+
+    const repeated = "Sure, let me repeat that. Question 1?";
+    t.transport.emit(
+      "interviewer.repeat",
+      textTurn(1, { ...audible, text: repeated }),
+      "id-3",
+    );
+    expect(t.view().clarifyLine).toBeNull();
+    expect(t.view().repeatLine).toEqual({ position: 1, text: repeated });
+    t.done.at(-1)?.();
+
+    // When TTS fails on repeat and falls back to the turn's audio, repeatLine uses the turn's own text.
+    expect(t.session.repeatQuestion()).toBe(true);
+    t.transport.emit(
+      "interviewer.repeat",
+      textTurn(1, {
+        audio_status: "unavailable",
+        audio: null,
+        text: "Unused lead",
+      }),
+      "id-4",
+    );
+    expect(t.view().repeatLine).toEqual({ position: 1, text: "Question 1?" });
+  });
 });
