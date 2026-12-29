@@ -47,10 +47,10 @@ export function ApplyDialog({
         if (!busy) onOpenChange(next);
       }}
     >
-      <DialogContent className="max-h-[90dvh] min-h-[24rem] w-[min(32rem,92vw)] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="flex max-h-[90dvh] min-h-[24rem] w-[min(32rem,92vw)] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
         {created ? (
           <>
-            <DialogHeader>
+            <DialogHeader className="border-b px-6 py-4 pr-14">
               <span className="mb-1 flex size-10 items-center justify-center rounded-full bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink)">
                 <CircleCheck className="size-5" aria-hidden />
               </span>
@@ -59,11 +59,13 @@ export function ApplyDialog({
                 {t("sentBody", { title: posting.title })}
               </DialogDescription>
             </DialogHeader>
-            <HiringSteps
-              current={0}
-              className="rounded-2xl p-4 bg-card shadow-card ring-1 ring-border/70"
-            />
-            <DialogFooter className="gap-2 sm:justify-between">
+            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+              <HiringSteps
+                current={0}
+                className="rounded-2xl bg-card p-4 shadow-card ring-1 ring-border/70"
+              />
+            </div>
+            <DialogFooter className="m-0 shrink-0 gap-2 px-6 sm:justify-between">
               <Button
                 type="button"
                 variant="outline"
@@ -79,15 +81,17 @@ export function ApplyDialog({
           </>
         ) : (
           <>
-            <DialogHeader>
+            <DialogHeader className="border-b px-6 py-4 pr-14">
               <DialogTitle>{t("title", { title: posting.title })}</DialogTitle>
               <DialogDescription>{t("terms")}</DialogDescription>
             </DialogHeader>
-            <CvApplyForm
-              postingId={posting.id}
-              onApplied={setCreated}
-              onBusyChange={setBusy}
-            />
+            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+              <CvApplyForm
+                postingId={posting.id}
+                onApplied={setCreated}
+                onBusyChange={setBusy}
+              />
+            </div>
           </>
         )}
       </DialogContent>
