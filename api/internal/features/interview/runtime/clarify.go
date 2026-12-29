@@ -47,7 +47,12 @@ func (c *conn) clarify(ctx context.Context, id string, asked Clarify) {
 			// A clarification is performed the same way every time, not by the question's cue rules.
 			turn.Cues = []Cue{{Kind: string(domain.CueEmotion), Name: domain.EmotionFriendly}}
 		}
-		reply := InterviewerClarify{InterviewerTurn: turn, Mode: string(result.Mode)}
+		reply := InterviewerClarify{
+			InterviewerTurn: turn,
+			Mode:            string(result.Mode),
+			Reason:          string(result.Reason),
+			Remaining:       result.Remaining,
+		}
 		return func() {
 			if c.clarifying == pending {
 				c.clarifying = nil

@@ -93,12 +93,31 @@ export function RoomHelp({
         {/* A reverse-question turn (KAN-416) is the interviewer's own reply: nothing to clarify. */}
         {view.turn?.kind !== "reverse" && (
           <DropdownMenuItem
-            className={item}
-            disabled={busy}
+            className={cn(item, "flex-col items-start gap-0.5 py-2")}
+            disabled={busy || view.clarifyStatus === "exhausted"}
             onSelect={() => session.clarifyQuestion()}
           >
-            <Lightbulb aria-hidden />
-            {t("speech.clarify")}
+            <span className="flex items-center gap-3">
+              <Lightbulb aria-hidden />
+              <span>
+                {t("speech.clarify")}
+                {view.clarifyStatus !== "exhausted" &&
+                view.clarifyRemaining !== null &&
+                view.clarifyRemaining > 0
+                  ? ` (${t("speech.clarifyRemaining", { count: view.clarifyRemaining })})`
+                  : null}
+              </span>
+            </span>
+            {view.clarifyStatus === "exhausted" && (
+              <span className="ps-7 text-xs text-(--rolecue-on-dark-muted)">
+                {t("speech.clarifyExhausted")}
+              </span>
+            )}
+            {view.clarifyStatus === "failed" && (
+              <span className="ps-7 text-xs text-amber-200">
+                {t("speech.clarifyFailed")}
+              </span>
+            )}
           </DropdownMenuItem>
         )}
         {onSkip && (

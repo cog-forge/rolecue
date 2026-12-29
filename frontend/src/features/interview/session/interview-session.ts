@@ -78,6 +78,10 @@ export interface InterviewSessionView {
   clarifying: boolean;
   /** The last clarification, for its caption; it never replaces the question and is not in the transcript. */
   clarifyLine: { position: number; mode: ClarifyMode; text: string } | null;
+  /** Remaining model clarifications for the current question in practice (null before first clarify or recruitment). */
+  clarifyRemaining: number | null;
+  /** Status of the last clarification request for the current question. */
+  clarifyStatus: "idle" | "exhausted" | "failed";
   /** KAN-419: the server offers voice interruption for this session (practice, Admin switch, Voice Live). */
   voiceInterrupt: boolean;
   /** The interviewer speech the room may listen over right now: an open core question or follow-up, its
@@ -174,6 +178,8 @@ const INITIAL: InterviewSessionView = {
   repeat: "idle",
   clarifying: false,
   clarifyLine: null,
+  clarifyRemaining: null,
+  clarifyStatus: "idle",
   voiceInterrupt: false,
   voiceTurn: null,
   nudge: "idle",
@@ -511,6 +517,8 @@ export function createInterviewSession({
           deviceReason: undefined,
           nudgeLine: null,
           clarifyLine: null,
+          clarifyRemaining: null,
+          clarifyStatus: "idle",
           deadlineAt: localDeadline(turn.deadline) ?? view.deadlineAt,
           position: turn.position,
           questionNumber: turn.question_number,
@@ -535,8 +543,20 @@ export function createInterviewSession({
       }
       case "interviewer.clarify": {
         if (message.reply_to !== repeatId) return;
-        const { position, mode, text, audio_status } = message.data;
-        publish({ clarifyLine: { position, mode, text } });
+        const { position, mode, text, audio_status, reason, remaining } =
+          message.data;
+        const clarifyRemaining = remaining ?? view.clarifyRemaining;
+        const clarifyStatus =
+          reason === "cap_reached" || remaining === 0
+            ? "exhausted"
+            : reason === "model_unavailable"
+              ? "failed"
+              : "idle";
+        publish({
+          clarifyLine: { position, mode, text },
+          clarifyRemaining,
+          clarifyStatus,
+        });
         if (audio_status !== "ready") {
           // The turn's own audio is no stand-in: it would not say the new words. The text stays shown.
           finishSpeaking();
@@ -939,7 +959,8 @@ export function createInterviewSession({
         view.sending ||
         view.canResend ||
         view.leaving === "submitting" ||
-        view.repeat !== "idle"
+        view.repeat !== "idle" ||
+        view.clarifyStatus === "exhausted"
       )
         return false;
       const id = newId();

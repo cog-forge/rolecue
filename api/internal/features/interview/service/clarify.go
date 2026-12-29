@@ -84,6 +84,8 @@ func (s *Service) VoiceInterruptEnabled(ctx context.Context) bool {
 	return s.live != nil && s.live.Current(ctx).VoiceInterrupt
 }
 
+func intPtr(v int) *int { return &v }
+
 func (s *Service) clarification(ctx context.Context, store ClarifyStore, candidateID, id uuid.UUID, question domain.AskedQuestion, read domain.ClarifyContext, ask string) domain.Clarification {
 	if read.Type == domain.TypeRecruitment {
 		// Recruitment plays only what the recruiter approved, for a core question; no model text reaches it.
@@ -92,18 +94,27 @@ func (s *Service) clarification(ctx context.Context, store ClarifyStore, candida
 		}
 		return domain.Clarification{Mode: domain.ClarifyOriginal, Reason: domain.ClarifyNoText}
 	}
-	replay := func(fallback domain.ClarifyReason) domain.Clarification {
-		if n := len(read.Earlier); n > 0 {
-			return domain.Clarification{Mode: domain.ClarifyRephrased, Text: read.Earlier[n-1]}
-		}
-		return domain.Clarification{Mode: domain.ClarifyOriginal, Reason: fallback}
-	}
 	perQuestion, perSession := s.clarifyCaps(ctx)
+	remBefore := domain.ClarifyRemaining(len(read.Earlier), read.InSession, perQuestion, perSession)
+	replay := func(reason domain.ClarifyReason, rem int) domain.Clarification {
+		if n := len(read.Earlier); n > 0 {
+			return domain.Clarification{
+				Mode:      domain.ClarifyRephrased,
+				Reason:    reason,
+				Text:      read.Earlier[n-1],
+				Remaining: intPtr(rem),
+			}
+		}
+		return domain.Clarification{Mode: domain.ClarifyOriginal, Reason: reason, Remaining: intPtr(rem)}
+	}
 	if !domain.ClarifyRephraseAllowed(len(read.Earlier), read.InSession, perQuestion, perSession) {
-		return replay(domain.ClarifyNoText)
+		if len(read.Earlier) > 0 {
+			return replay(domain.ClarifyCapReached, 0)
+		}
+		return domain.Clarification{Mode: domain.ClarifyOriginal, Reason: domain.ClarifyNoText, Remaining: intPtr(0)}
 	}
 	if s.clarifier == nil {
-		return replay(domain.ClarifyModelUnavailable)
+		return replay(domain.ClarifyModelUnavailable, remBefore)
 	}
 	work, cancel := context.WithTimeout(ctx, clarifyTimeout)
 	defer cancel()
@@ -116,24 +127,30 @@ func (s *Service) clarification(ctx context.Context, store ClarifyStore, candida
 			level = logger.FromContext(ctx).Info
 		}
 		level("interview clarification failed", logger.Op("interview.clarify"), logger.Cause(err))
-		return replay(domain.ClarifyModelUnavailable)
+		return replay(domain.ClarifyModelUnavailable, remBefore)
 	}
 	if reply.OffTopic {
 		// Not about the question: the interviewer finishes it. Nothing is stored, so it costs no count.
-		return domain.Clarification{Mode: domain.ClarifyOriginal, Reason: domain.ClarifyOffTopic}
+		return domain.Clarification{Mode: domain.ClarifyOriginal, Reason: domain.ClarifyOffTopic, Remaining: intPtr(remBefore)}
 	}
 	text := reply.Text
 	texts, stored, err := store.AppendRephrase(ctx, candidateID, id, question.Position, text, perQuestion, perSession)
 	switch {
 	case err != nil:
 		logger.FromContext(ctx).Warn("interview clarification not stored", logger.Op("interview.clarify"), logger.Cause(err))
-		return replay(domain.ClarifyModelUnavailable)
+		return replay(domain.ClarifyModelUnavailable, remBefore)
 	case !stored:
 		// A cap was reached by another request under the session lock: the stored text answers.
 		if n := len(texts); n > 0 {
-			return domain.Clarification{Mode: domain.ClarifyRephrased, Text: texts[n-1]}
+			return domain.Clarification{
+				Mode:      domain.ClarifyRephrased,
+				Reason:    domain.ClarifyCapReached,
+				Text:      texts[n-1],
+				Remaining: intPtr(0),
+			}
 		}
-		return domain.Clarification{Mode: domain.ClarifyOriginal, Reason: domain.ClarifyNoText}
+		return domain.Clarification{Mode: domain.ClarifyOriginal, Reason: domain.ClarifyNoText, Remaining: intPtr(0)}
 	}
-	return domain.Clarification{Mode: domain.ClarifyRephrased, Text: text}
+	remAfter := domain.ClarifyRemaining(len(texts), read.InSession+1, perQuestion, perSession)
+	return domain.Clarification{Mode: domain.ClarifyRephrased, Text: text, Remaining: intPtr(remAfter)}
 }

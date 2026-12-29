@@ -561,6 +561,9 @@
     "speech": {
       "repeat": "Nhắc lại câu hỏi",
       "clarify": "Giải thích câu hỏi",
+      "clarifyRemaining": "còn {count} lượt",
+      "clarifyExhausted": "Đã hết lượt giải thích cho câu hỏi này",
+      "clarifyFailed": "Không thể diễn đạt lại, hãy thử lại",
       "stop": "Dừng phát",
       "voiceInterrupt": "Ngắt lời bằng giọng nói",
       "help": "Trợ giúp cho câu này",

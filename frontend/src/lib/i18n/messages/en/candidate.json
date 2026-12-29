@@ -561,6 +561,9 @@
     "speech": {
       "repeat": "Repeat question",
       "clarify": "Explain the question",
+      "clarifyRemaining": "{count} left",
+      "clarifyExhausted": "No more explanations for this question",
+      "clarifyFailed": "Couldn't rephrase, try again",
       "stop": "Stop",
       "voiceInterrupt": "Interrupt by voice",
       "help": "Help with this question",
