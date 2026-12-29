@@ -826,7 +826,7 @@
       "finishingAnswer": "Time is up · finishing after this answer"
     },
     "skip": {
-      "action": "I don't know",
+      "action": "Skip",
       "title": "Skip this question?",
       "description": "It is recorded as skipped and counts as 0. You can't come back to it.",
       "followUp": "It is recorded as skipped. Your answer to the main question is kept. You can't come back to it.",

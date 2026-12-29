@@ -18,8 +18,7 @@ export async function openConversation(page: Page) {
   await page.getByRole("switch", { name: "Conversation" }).click();
   await page.keyboard.press("Escape");
 }
-/** Picks from the menu for a hard question. */
+/** Clicks one of the question-help toolbar actions (Repeat / Explain / Skip). */
 export async function askForHelp(page: Page, action: string) {
-  await page.getByRole("button", { name: "Help with this question" }).click();
-  await page.getByRole("menuitem", { name: action }).click();
+  await page.getByRole("button", { name: action }).click();
 }

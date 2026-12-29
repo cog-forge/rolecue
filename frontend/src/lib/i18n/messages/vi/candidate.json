@@ -826,7 +826,7 @@
       "finishingAnswer": "Đã hết giờ · kết thúc sau câu trả lời này"
     },
     "skip": {
-      "action": "Tôi không biết",
+      "action": "Bỏ qua",
       "title": "Bỏ qua câu này?",
       "description": "Câu này được ghi là bỏ qua và tính 0 điểm. Bạn không thể quay lại.",
       "followUp": "Câu này được ghi là bỏ qua. Câu trả lời cho câu hỏi chính vẫn được giữ. Bạn không thể quay lại.",

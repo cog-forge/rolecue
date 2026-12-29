@@ -1,31 +1,77 @@
 "use client";
 import {
-  CircleHelp,
   CircleStop,
   Lightbulb,
   Loader2,
   Repeat2,
   SkipForward,
+  type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Toolbar } from "radix-ui";
 import { Button } from "@/components/ui/button";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useInterviewerPlaybackStatus } from "../playback/interviewer-playback";
 import type {
   InterviewSession,
   InterviewSessionView,
 } from "../session/interview-session";
-import { roomGlass, roomIconButton } from "./room-control-button";
+import { roomIconButton } from "./room-control-button";
 
-const item =
-  "min-h-11 cursor-pointer gap-3 rounded-xl px-3 text-sm text-(--rolecue-on-dark) focus:bg-white/12 focus:text-(--rolecue-on-dark) [&_svg]:text-(--rolecue-on-dark-muted)";
+function HelpIconButton({
+  icon: Icon,
+  label,
+  tooltip = label,
+  disabled,
+  spinning = false,
+  onClick,
+}: {
+  icon: LucideIcon;
+  label: string;
+  tooltip?: string;
+  disabled?: boolean;
+  spinning?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Toolbar.Button asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            disabled={disabled}
+            aria-label={label}
+            className={roomIconButton}
+            onClick={onClick}
+          >
+            <Icon
+              aria-hidden
+              className={cn(
+                "size-[45%]",
+                spinning && "motion-safe:animate-spin",
+              )}
+              strokeWidth={1.6}
+            />
+          </Button>
+        </Toolbar.Button>
+      </TooltipTrigger>
+      <TooltipContent
+        className="motion-reduce:animate-none!"
+        side="top"
+        sideOffset={12}
+      >
+        {tooltip}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 /** Everything to do with a question that is hard: hear it again, have it explained, or pass it. */
 export function RoomHelp({
@@ -52,86 +98,42 @@ export function RoomHelp({
     view.sending ||
     view.canResend ||
     view.connection !== "connected";
-  const Icon = waiting ? Loader2 : CircleHelp;
+  const clarifyTooltip =
+    view.clarifyStatus === "exhausted"
+      ? t("speech.clarifyExhausted")
+      : view.clarifyStatus === "failed"
+        ? `${t("speech.clarify")} — ${t("speech.clarifyFailed")}`
+        : view.clarifyRemaining !== null && view.clarifyRemaining > 0
+          ? `${t("speech.clarify")} (${t("speech.clarifyRemaining", { count: view.clarifyRemaining })})`
+          : t("speech.clarify");
   return (
-    <DropdownMenu>
-      <Toolbar.Button asChild>
-        <DropdownMenuTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className={cn(roomIconButton, "data-[state=open]:bg-white/15")}
-            aria-label={t("speech.help")}
-            title={t("speech.help")}
-          >
-            <Icon
-              aria-hidden
-              className={cn(
-                "size-[45%]",
-                waiting && "motion-safe:animate-spin",
-              )}
-              strokeWidth={1.6}
-            />
-          </Button>
-        </DropdownMenuTrigger>
-      </Toolbar.Button>
-      <DropdownMenuContent
-        side="top"
-        sideOffset={14}
-        collisionPadding={12}
-        className={cn("w-60 rounded-2xl p-1.5", roomGlass)}
-      >
-        <DropdownMenuItem
-          className={item}
-          disabled={busy}
-          onSelect={() => session.repeatQuestion()}
-        >
-          <Repeat2 aria-hidden />
-          {t("speech.repeat")}
-        </DropdownMenuItem>
-        {/* A reverse-question turn (KAN-416) is the interviewer's own reply: nothing to clarify. */}
-        {view.turn?.kind !== "reverse" && (
-          <DropdownMenuItem
-            className={cn(item, "flex-col items-start gap-0.5 py-2")}
-            disabled={busy || view.clarifyStatus === "exhausted"}
-            onSelect={() => session.clarifyQuestion()}
-          >
-            <span className="flex items-center gap-3">
-              <Lightbulb aria-hidden />
-              <span>
-                {t("speech.clarify")}
-                {view.clarifyStatus !== "exhausted" &&
-                view.clarifyRemaining !== null &&
-                view.clarifyRemaining > 0
-                  ? ` (${t("speech.clarifyRemaining", { count: view.clarifyRemaining })})`
-                  : null}
-              </span>
-            </span>
-            {view.clarifyStatus === "exhausted" && (
-              <span className="ps-7 text-xs text-(--rolecue-on-dark-muted)">
-                {t("speech.clarifyExhausted")}
-              </span>
-            )}
-            {view.clarifyStatus === "failed" && (
-              <span className="ps-7 text-xs text-amber-200">
-                {t("speech.clarifyFailed")}
-              </span>
-            )}
-          </DropdownMenuItem>
-        )}
-        {onSkip && (
-          <DropdownMenuItem
-            className={item}
-            disabled={busy || view.phase !== "LISTENING"}
-            onSelect={onSkip}
-          >
-            <SkipForward aria-hidden />
-            {t("skip.action")}
-          </DropdownMenuItem>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      <HelpIconButton
+        icon={Repeat2}
+        label={t("speech.repeat")}
+        disabled={busy}
+        onClick={() => session.repeatQuestion()}
+      />
+      {/* A reverse-question turn (KAN-416) is the interviewer's own reply: nothing to clarify. */}
+      {view.turn?.kind !== "reverse" && (
+        <HelpIconButton
+          icon={waiting ? Loader2 : Lightbulb}
+          label={t("speech.clarify")}
+          tooltip={clarifyTooltip}
+          disabled={busy || view.clarifyStatus === "exhausted"}
+          spinning={waiting}
+          onClick={() => session.clarifyQuestion()}
+        />
+      )}
+      {onSkip && (
+        <HelpIconButton
+          icon={SkipForward}
+          label={t("skip.action")}
+          disabled={busy || view.phase !== "LISTENING"}
+          onClick={onSkip}
+        />
+      )}
+    </>
   );
 }
 
