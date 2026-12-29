@@ -4,7 +4,7 @@ import {
   QueryClientProvider,
   isServer,
 } from "@tanstack/react-query";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 const Devtools =
   process.env.NODE_ENV === "development"
     ? lazy(() =>
@@ -27,10 +27,14 @@ function getQueryClient() {
   return (browserQueryClient ??= createQueryClient());
 }
 export function QueryProvider({ children }: { children: React.ReactNode }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   return (
     <QueryClientProvider client={getQueryClient()}>
       {children}
-      {Devtools && (
+      {mounted && Devtools && (
         <Suspense fallback={null}>
           <Devtools initialIsOpen={false} />
         </Suspense>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   GooeyToaster as GooeyToasterPrimitive,
@@ -50,9 +50,14 @@ export function GooeyToaster({ spring }: { spring: boolean }) {
   const done = t("done");
   const failed = t("failed");
   const notice = t("notice");
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   useEffect(() => {
     Object.assign(lines, { done, failed, notice });
   }, [done, failed, notice]);
+  if (!mounted) return null;
   return (
     <GooeyToasterPrimitive
       position="bottom-right"
