@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@tests/helpers/intl";
 import {
   FilterBar,
+  FilterDropdown,
   FilterMenu,
   FilterSelect,
   SEARCH_DELAY_MS,
@@ -15,6 +16,78 @@ const levels = [
   { value: "all", label: "All levels" },
   { value: "senior", label: "Senior" },
 ] as const;
+
+describe("FilterDropdown", () => {
+  const statusOptions = [
+    { id: "all", label: "All", dot: "bg-foreground/50" },
+    { id: "pending", label: "Awaiting CV review", dot: "bg-brand-primary" },
+    { id: "approved", label: "Approved", dot: "bg-tone-mint" },
+  ] as const;
+
+  it("shows the active choice with its colour dot, lists all options in the menu, and selects a new value", () => {
+    const change = vi.fn();
+    renderWithIntl(
+      <FilterDropdown
+        label="Status"
+        rest="all"
+        value="pending"
+        options={statusOptions}
+        onChange={change}
+      />,
+    );
+    const trigger = screen.getByRole("button", {
+      name: "Status: Awaiting CV review",
+    });
+    expect(trigger).toHaveTextContent("Awaiting CV review");
+    expect(trigger.querySelector('[data-slot="status-dot"]')).toHaveClass(
+      "bg-brand-primary",
+    );
+
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+    const items = screen.getAllByRole("menuitemradio");
+    expect(items).toHaveLength(3);
+    expect(items[1]).toHaveAttribute("aria-checked", "true");
+    expect(items[2].querySelector('[data-slot="status-dot"]')).toHaveClass(
+      "bg-tone-mint",
+    );
+
+    fireEvent.click(items[2]);
+    expect(change).toHaveBeenCalledWith("approved");
+  });
+
+  it("places segments, count, and sort in one header row inside FilterBar", () => {
+    renderWithIntl(
+      <FilterBar
+        label="Filter applications"
+        segments={
+          <FilterDropdown
+            label="Status"
+            rest="all"
+            value="all"
+            options={statusOptions}
+            onChange={() => {}}
+          />
+        }
+        count="1 application"
+        sort={{
+          label: "Sort",
+          value: "newest",
+          options: [{ value: "newest", label: "Newest first" }],
+          onChange: () => {},
+        }}
+      />,
+    );
+    const trigger = screen.getByRole("button", { name: "Status: All" });
+    const count = screen.getByText("1 application");
+    const sort = screen.getByRole("combobox", { name: "Sort" });
+    expect(
+      trigger.compareDocumentPosition(count) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      count.compareDocumentPosition(sort) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+});
 
 describe("FilterSelect", () => {
   it("offers a way out only while the filter is in force", () => {

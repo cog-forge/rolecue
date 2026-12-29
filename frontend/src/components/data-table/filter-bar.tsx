@@ -14,6 +14,8 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -60,8 +62,8 @@ type SortProps = {
 };
 
 /**
- * The one filter bar of every list. Search first, then the filters, then the list's own actions on the far side; under them
- * how many results there are, "clear", and the order of the list. A filter in force turns into a chip in place.
+ * The one filter bar of every list. Search and secondary filters sit on top when present; below them (or as the only row)
+ * sits the list header: status/category dropdown first, then the result count and "clear", and sort/actions on the far right.
  */
 export function FilterBar({
   label,
@@ -78,7 +80,7 @@ export function FilterBar({
 }: {
   /** Names the search region. */
   label: string;
-  /** The main split of the list as chips (`FilterChips`), when it has at most about six parts. */
+  /** The main split of the list (typically `FilterDropdown`), shown at the start of the list header row. */
   segments?: ReactNode;
   search?: SearchProps;
   searchRef?: Ref<HTMLInputElement>;
@@ -95,7 +97,10 @@ export function FilterBar({
   className?: string;
 }) {
   const t = useTranslations("common.filters");
-  const fields = Boolean(search || children);
+  const fields = Boolean(search || field || children);
+  const headerRow = Boolean(
+    segments || count !== undefined || sort || (!fields && actions),
+  );
   const errorId = search?.error ? `${search.id ?? "filter"}-error` : undefined;
   return (
     <div
@@ -104,13 +109,7 @@ export function FilterBar({
       data-slot="filter-bar"
       className={cn("w-full min-w-0 space-y-3", className)}
     >
-      {segments && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {segments}
-          {!fields && actions}
-        </div>
-      )}
-      {(fields || (!segments && actions)) && (
+      {fields && (
         <div className="flex flex-wrap items-center gap-2">
           {search && (
             <InputGroup className="h-11 w-full rounded-full bg-card px-1 sm:max-w-md sm:min-w-56 sm:flex-1">
@@ -150,15 +149,18 @@ export function FilterBar({
           {search.error}
         </p>
       )}
-      {(count !== undefined || sort) && (
+      {headerRow && (
         <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-            <p
-              aria-live="polite"
-              className="font-heading text-lg leading-tight font-bold tabular-nums"
-            >
-              {count}
-            </p>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+            {segments}
+            {count !== undefined && (
+              <p
+                aria-live="polite"
+                className="font-heading text-lg leading-tight font-bold tabular-nums"
+              >
+                {count}
+              </p>
+            )}
             {onClear && (
               <Button
                 type="button"
@@ -172,35 +174,133 @@ export function FilterBar({
               </Button>
             )}
           </div>
-          {sort && (
-            <Select value={sort.value} onValueChange={sort.onChange}>
-              <SelectTrigger
-                aria-label={sort.label}
-                className={cn(pill, "w-auto max-w-full gap-2")}
-              >
-                <ArrowUpDown
-                  className="size-4 text-muted-foreground"
-                  aria-hidden
-                />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent position="popper" align="end">
-                {sort.options.map((option) => (
-                  <SelectItem
-                    key={option.value}
-                    value={option.value}
-                    disabled={option.disabled}
-                    className="data-disabled:opacity-70"
+          {(sort || (!fields && actions)) && (
+            <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+              {!fields && actions}
+              {sort && (
+                <Select value={sort.value} onValueChange={sort.onChange}>
+                  <SelectTrigger
+                    aria-label={sort.label}
+                    className={cn(pill, "w-auto max-w-full gap-2")}
                   >
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                    <ArrowUpDown
+                      className="size-4 text-muted-foreground"
+                      aria-hidden
+                    />
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent position="popper" align="end">
+                    {sort.options.map((option) => (
+                      <SelectItem
+                        key={option.value}
+                        value={option.value}
+                        disabled={option.disabled}
+                        className="data-disabled:opacity-70"
+                      >
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
           )}
         </div>
       )}
     </div>
+  );
+}
+
+export type FilterDropdownOption<T extends string = string> = {
+  id: T;
+  label: string;
+  /** Optional colour dot class (e.g. `bg-tone-mint`), shown on the button and in the menu. */
+  dot?: string;
+};
+
+/**
+ * Single-choice filter button that opens a dropdown menu. Shows the current choice (with its colour dot),
+ * lists every option with its dot in the menu, and marks the selected one.
+ */
+export function FilterDropdown<T extends string>({
+  label,
+  options,
+  value,
+  rest,
+  disabled,
+  onChange,
+  className,
+}: {
+  label: string;
+  options: readonly FilterDropdownOption<T>[];
+  value: T;
+  /** Value that means "no filter" (e.g. `"all"`). When another choice is active, the button is tinted. */
+  rest?: T;
+  disabled?: boolean;
+  onChange: (value: T) => void;
+  className?: string;
+}) {
+  const selected = options.find((option) => option.id === value);
+  const active = rest !== undefined && value !== rest;
+  const hasDots = options.some((option) => Boolean(option.dot));
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={disabled}
+          aria-label={selected ? `${label}: ${selected.label}` : label}
+          className={cn(
+            "group/filter-dropdown",
+            pill,
+            "w-auto max-w-full justify-between gap-2 disabled:cursor-not-allowed disabled:opacity-60",
+            active &&
+              "border-brand-primary/40 bg-brand-secondary/60 text-brand-secondary-foreground hover:bg-brand-secondary",
+            className,
+          )}
+        >
+          {selected?.dot && (
+            <span
+              aria-hidden
+              data-slot="status-dot"
+              className={cn("size-2 shrink-0 rounded-full", selected.dot)}
+            />
+          )}
+          <span className="truncate">{selected?.label ?? label}</span>
+          <ChevronDown
+            className="size-4 shrink-0 text-muted-foreground transition-transform duration-(--duration-fast) ease-(--ease-smooth-out) group-data-[state=open]/filter-dropdown:rotate-180 motion-reduce:transition-none"
+            aria-hidden
+          />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-auto min-w-52">
+        <DropdownMenuRadioGroup
+          value={value}
+          onValueChange={(next) => onChange(next as T)}
+        >
+          {options.map((option) => (
+            <DropdownMenuRadioItem
+              key={option.id}
+              value={option.id}
+              className="min-h-10 cursor-pointer gap-2 py-2 pr-9 pl-3"
+            >
+              {hasDots && (
+                <span
+                  aria-hidden
+                  data-slot="status-dot"
+                  className={cn(
+                    "size-2 shrink-0 rounded-full",
+                    option.dot ?? "bg-foreground/40",
+                  )}
+                />
+              )}
+              <span className="truncate">{option.label}</span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
