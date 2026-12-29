@@ -280,6 +280,7 @@ describe("BillingOverview", () => {
       name: "Buy Pro Pack with PayOS",
     });
     fireEvent.click(buyButton);
+    fireEvent.click(await screen.findByRole("button", { name: "Buy now" }));
 
     await waitFor(() => {
       expect(mocks.post).toHaveBeenCalledWith("/wallet/deposit/checkout", {

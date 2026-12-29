@@ -35,6 +35,7 @@ async function buy() {
   fireEvent.click(
     await screen.findByRole("button", { name: "Buy Pro Pack with PayOS" }),
   );
+  fireEvent.click(await screen.findByRole("button", { name: "Buy now" }));
   await waitFor(() => expect(mocks.post).toHaveBeenCalled());
   return mocks.post.mock.calls[0][1];
 }
@@ -87,6 +88,27 @@ function checkoutResponse(checkout_url: string) {
   };
 }
 
+it("asks for confirmation before creating a PayOS order and cancels cleanly", async () => {
+  renderDialog();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Buy Pro Pack with PayOS" }),
+  );
+  expect(
+    await screen.findByText("Are you sure you want to buy this package?"),
+  ).toBeInTheDocument();
+  expect(screen.getByText(/Pro Pack: 250 coins/)).toBeInTheDocument();
+  expect(screen.getByText("You will be redirected to PayOS.")).toBeInTheDocument();
+  expect(mocks.post).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  await waitFor(() =>
+    expect(
+      screen.queryByText("Are you sure you want to buy this package?"),
+    ).not.toBeInTheDocument(),
+  );
+  expect(mocks.post).not.toHaveBeenCalled();
+});
+
 it("follows the checkout URL when it is on the PayOS host", async () => {
   renderDialog();
   await buy();
@@ -105,9 +127,7 @@ it.each([
   renderDialog();
   await buy();
   await waitFor(() =>
-    expect(
-      screen.getAllByRole("button", { name: "Buy Pro Pack with PayOS" })[0],
-    ).toBeEnabled(),
+    expect(screen.getByRole("button", { name: "Buy now" })).toBeEnabled(),
   );
   expect(window.location.href).toBe("");
 });

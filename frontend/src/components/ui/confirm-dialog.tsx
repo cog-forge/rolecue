@@ -40,6 +40,8 @@ export function ConfirmDialog({
   onConfirm,
   body,
   children,
+  overlayClassName,
+  contentClassName,
 }: {
   open: boolean;
   title: string;
@@ -57,6 +59,8 @@ export function ConfirmDialog({
   /** Extra content between the text and the buttons, for example a short summary. */
   body?: ReactNode;
   children?: ReactNode;
+  overlayClassName?: string;
+  contentClassName?: string;
 }) {
   const Glyph = Icon ?? (tone === "primary" ? CircleHelp : AlertTriangle);
   return (
@@ -66,7 +70,10 @@ export function ConfirmDialog({
         if (!next && !pending) onCancel();
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent
+        overlayClassName={overlayClassName}
+        className={cn("sm:max-w-md", contentClassName)}
+      >
         <DialogHeader className="flex-row items-start gap-3 pr-8">
           <span
             className={cn(

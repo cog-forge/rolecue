@@ -1363,7 +1363,13 @@
       "tooltipUnavailable": "Balance unavailable · Add coins",
       "dialogTitle": "Add coins",
       "dialogDescription": "One-time payment · PayOS",
-      "viewTransactions": "View transactions"
+      "viewTransactions": "View transactions",
+      "confirmTitle": "Are you sure you want to buy this package?",
+      "confirmSummary": "{name}: {coins} · {price}",
+      "confirmRedirect": "You will be redirected to PayOS.",
+      "confirmCancel": "Cancel",
+      "confirmBuy": "Buy now",
+      "confirmPending": "Preparing…"
     },
     "paymentBanner": {
       "verifyingTitle": "Verifying Payment",
