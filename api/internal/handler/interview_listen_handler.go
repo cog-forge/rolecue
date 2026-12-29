@@ -3,12 +3,15 @@ package handler
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"sync"
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/interview/domain"
+	"github.com/cog-forge/rolecue/api/internal/features/interview/runtime"
 	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
+	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/voicelive"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/cog-forge/rolecue/api/pkg/response"
@@ -27,6 +30,7 @@ const (
 	// defaultListenAudioLimit is 15 minutes of audio per socket.
 	defaultListenAudioLimit = 15 * 60 * listenBytesPerSecond
 	defaultListenRecheck    = 30 * time.Second
+	listenVerifyTimeout     = 10 * time.Second
 	listenWriteTimeout      = 10 * time.Second
 	closeListenProtocol     = 4000
 	closeListenSuperseded   = 4001
@@ -40,7 +44,7 @@ type ListenSession interface {
 }
 
 // ListenConfig turns the listen socket on. Enabled is the Admin switch with a configured Voice Live, read at each
-// handshake; Dial opens a Voice Live connection.
+// handshake and at every recheck of an open socket; Dial opens a Voice Live connection.
 type ListenConfig struct {
 	Enabled func(ctx context.Context) bool
 	Dial    func(ctx context.Context) (ListenSession, error)
@@ -111,10 +115,42 @@ func (h *InterviewLiveHandler) Listen(c *gin.Context) {
 	defer h.unregister(id, lc)
 	// Every Voice Live connection of this socket is billed to the interview in the usage ledger (KAN-396).
 	ctx = aiusage.WithInterview(aiusage.WithTask(ctx, "interview_listen"), id)
-	lc.serve(ctx, func(ctx context.Context) bool {
-		s, err := h.sessions.Get(ctx, user.ID, user.Role, id)
-		return err == nil && s.CompletedAt == nil
+	verify := h.verifier(c.Request, user.ID)
+	lc.serve(ctx, func(ctx context.Context) error {
+		if s, err := h.sessions.Get(ctx, user.ID, user.Role, id); err != nil || s.CompletedAt != nil {
+			return errListenEnded
+		}
+		if !h.listen.Enabled(ctx) {
+			return errListenOff
+		}
+		return listenLogin(ctx, verify)
 	})
+}
+
+// Why a recheck closes an open listen socket. The text is the close reason the browser gets.
+var (
+	errListenEnded = errors.New("the interview ended")
+	errListenOff   = errors.New("voice interruption was turned off")
+	errListenLogin = errors.New("the login is no longer valid")
+)
+
+// listenLogin authenticates the socket's login again, as the live engine does: only a rejection ends the
+// socket, and a failure of the check itself is retried at the next interval.
+func listenLogin(ctx context.Context, verify func(context.Context) error) error {
+	if verify == nil {
+		return nil
+	}
+	vctx, cancel := context.WithTimeout(ctx, listenVerifyTimeout)
+	defer cancel()
+	err := verify(vctx)
+	if errors.Is(err, runtime.ErrSessionInvalid) {
+		return errListenLogin
+	}
+	if err != nil && ctx.Err() == nil {
+		logger.FromContext(ctx).Warn("listen socket login re-check failed; keeping the socket",
+			logger.Op("interview.listen"), logger.Cause(err))
+	}
+	return nil
 }
 
 // register makes lc the session's listen socket and closes the one it replaces.
@@ -163,11 +199,11 @@ type listenMessage struct {
 	Position int32  `json:"position"`
 }
 
-func (lc *listenConn) serve(ctx context.Context, open func(context.Context) bool) {
+func (lc *listenConn) serve(ctx context.Context, check func(context.Context) error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	lc.ws.SetReadLimit(listenFrameLimit)
-	go lc.recheck(ctx, open)
+	go lc.recheck(ctx, check)
 	defer lc.shutdown()
 	for {
 		kind, data, err := lc.ws.ReadMessage()
@@ -193,8 +229,8 @@ func (lc *listenConn) serve(ctx context.Context, open func(context.Context) bool
 	}
 }
 
-// recheck closes the socket once the interview is no longer open.
-func (lc *listenConn) recheck(ctx context.Context, open func(context.Context) bool) {
+// recheck closes the socket once check refuses it. The read loop then ends and closes Voice Live too.
+func (lc *listenConn) recheck(ctx context.Context, check func(context.Context) error) {
 	ticker := time.NewTicker(lc.h.listenRecheck)
 	defer ticker.Stop()
 	for {
@@ -202,8 +238,12 @@ func (lc *listenConn) recheck(ctx context.Context, open func(context.Context) bo
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			if !open(ctx) {
-				lc.closeWith(websocket.CloseNormalClosure, "the interview ended")
+			if err := check(ctx); err != nil {
+				code := websocket.CloseNormalClosure
+				if errors.Is(err, errListenLogin) {
+					code = runtime.CloseSessionInvalid
+				}
+				lc.closeWith(code, err.Error())
 				return
 			}
 		}
