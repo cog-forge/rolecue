@@ -723,3 +723,36 @@ func TestSellerSavesAndHealsThePreviewOfTheirListing(t *testing.T) {
 	w.exec(`DELETE FROM public.avatars WHERE inventory_id IN (SELECT id FROM public.inventories WHERE user_id = $1)`, seller)
 	wantCode(t, func() error { _, err := w.svc.PreviewSourceAvatar(w.ctx, seller, l.ID); return err }(), apperror.CodeMarketplaceListingNotFound)
 }
+
+// The preview is stored per asset. One asset has one listing, so a seller cannot reach the image under review
+// through a second listing of the same model, not even one made from another avatar of it.
+func TestThePreviewUnderReviewHasNoOtherListingToReplaceItThrough(t *testing.T) {
+	w := newWorld(t)
+	bucket := &previewBucket{}
+	w.svc.SetPreviewWriter(bucket)
+	seller := w.user("candidate")
+	avatar, asset := w.avatar(seller)
+	l := w.draft(seller, avatar, "Under review", 10)
+	reviewed := append([]byte("RIFF\x1a\x00\x00\x00WEBPVP8 \x0e\x00\x00\x00"), make([]byte, 14)...)
+	if err := w.svc.SavePreview(w.ctx, seller, l.ID, reviewed); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.svc.Submit(w.ctx, seller, l.ID, l.UpdatedAt, true); err != nil {
+		t.Fatal(err)
+	}
+
+	wantCode(t, w.svc.SavePreview(w.ctx, seller, l.ID, append(reviewed, 1)), apperror.CodeMarketplaceInvalidTransition)
+	second := w.copyOf(seller, asset)
+	eligible, err := w.svc.EligibleAvatars(w.ctx, seller)
+	if err != nil || len(eligible) != 0 {
+		t.Fatalf("eligible avatars = %+v, %v; want none for a listed asset", eligible, err)
+	}
+	for _, source := range []uuid.UUID{avatar, second} {
+		if _, err := w.svc.Create(w.ctx, seller, source, payload("Second listing", 10)); err == nil {
+			t.Fatal("a second listing of the asset was created")
+		}
+	}
+	if got := bucket.objects[domain.PreviewKey(asset)]; len(got) != len(reviewed) {
+		t.Fatalf("the preview under review was replaced: %d bytes", len(got))
+	}
+}

@@ -155,10 +155,10 @@ func (w headWriter) Head(context.Context, string) (storage.ObjectInfo, error) {
 	return storage.ObjectInfo{}, storage.ErrNotFound
 }
 
-// An approved listing's preview is what the Admin saw: the seller can fill a missing one, never replace it.
-func TestSavePreviewCannotReplaceTheImageOfAPublishedListing(t *testing.T) {
+// The preview of a submitted listing is what the Admin sees: the seller can fill a missing one, never replace it.
+func TestSavePreviewCannotReplaceTheImageOfASubmittedListing(t *testing.T) {
 	seller := uuid.New()
-	for _, status := range []domain.Status{domain.StatusActive, domain.StatusDelisted, domain.StatusSuspended} {
+	for _, status := range []domain.Status{domain.StatusPending, domain.StatusActive, domain.StatusDelisted, domain.StatusSuspended} {
 		listing := domain.Listing{ID: uuid.New(), SellerID: seller, AssetID: uuid.New(), Status: status}
 		writer := &previewWriter{}
 		svc := service.New(previewRepo{listing: listing, found: true}, nil)
@@ -171,13 +171,13 @@ func TestSavePreviewCannotReplaceTheImageOfAPublishedListing(t *testing.T) {
 			t.Fatalf("%s with no preview: err = %v, writes = %d, want the missing preview filled", status, err, writer.calls)
 		}
 	}
-	for _, status := range []domain.Status{domain.StatusDraft, domain.StatusPending, domain.StatusRejected} {
+	for _, status := range []domain.Status{domain.StatusDraft, domain.StatusRejected} {
 		listing := domain.Listing{ID: uuid.New(), SellerID: seller, AssetID: uuid.New(), Status: status}
 		writer := &previewWriter{}
 		svc := service.New(previewRepo{listing: listing, found: true}, nil)
 		svc.SetPreviewWriter(headWriter{writer, true})
 		if err := svc.SavePreview(context.Background(), seller, listing.ID, webp(0)); err != nil || writer.calls != 1 {
-			t.Fatalf("%s: err = %v, writes = %d, want the preview replaced before approval", status, err, writer.calls)
+			t.Fatalf("%s: err = %v, writes = %d, want the preview replaced before it is submitted", status, err, writer.calls)
 		}
 	}
 }
