@@ -1331,7 +1331,6 @@
       "saveUnsavedToBankTitle": "{already}/{total} câu đã có sẵn trong Ngân hàng câu hỏi",
       "savedInBankBadge": "Đã lưu trong Ngân hàng",
       "adminCommentLabel": "Nhận xét từ quản trị viên",
-      "pendingLockNotice": "Thêm hoặc nhập câu hỏi đầu tiên sẽ khóa yêu cầu JD và cấp bậc của tin tuyển dụng này.",
       "withdrawnBannerTitle": "Đã rút yêu cầu duyệt",
       "withdrawnBannerBody": "Tin tuyển dụng không còn trong hàng chờ duyệt: bạn đã rút, hoặc câu hỏi/trọng số đã thay đổi. Hãy kiểm tra lại và gửi duyệt khi sẵn sàng.",
       "withdrawnSubmitAgain": "Gửi duyệt lại",

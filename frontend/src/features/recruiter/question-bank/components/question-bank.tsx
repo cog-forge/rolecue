@@ -958,14 +958,6 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                   )}
                 </div>
 
-                {bank.editable &&
-                  current === 0 &&
-                  bank.posting_status === "pending" && (
-                    <p className="text-xs text-muted-foreground">
-                      {th("pendingLockNotice")}
-                    </p>
-                  )}
-
                 {bank.editable && targetReached && target != null && (
                   <p className="text-xs font-medium text-tone-mint">
                     {th("targetReachedHint", { current, target })}

@@ -1331,7 +1331,6 @@
       "saveUnsavedToBankTitle": "{already} of {total} questions are already in your Question Bank",
       "savedInBankBadge": "Saved in Bank",
       "adminCommentLabel": "Admin review comment",
-      "pendingLockNotice": "Adding or importing the first question locks this posting's JD requirements and seniority.",
       "withdrawnBannerTitle": "Submission withdrawn",
       "withdrawnBannerBody": "Your posting is not in the admin review queue: you withdrew it, or its questions or weights changed. Review everything and submit again when ready.",
       "withdrawnSubmitAgain": "Submit again",
