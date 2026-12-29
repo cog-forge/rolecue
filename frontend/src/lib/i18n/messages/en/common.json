@@ -296,7 +296,8 @@
       "signedInVerify": "Verify your email to open your dashboard.",
       "signedInWelcome": "Welcome back. Ready to practise?",
       "verifiedTitle": "Email verified",
-      "verifiedDescription": "Your account is ready. Welcome to RoleCue."
+      "verifiedDescription": "Your account is ready. Welcome to RoleCue.",
+      "accountLocked": "This account is locked. Sign out to use another account, or contact support."
     },
     "breadcrumb": "Breadcrumb",
     "crumbs": {

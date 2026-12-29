@@ -17,6 +17,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { ShellSkeleton } from "@/components/layout/shell-skeleton";
 import { authClient } from "@/lib/auth/client";
 import { VerificationNotice } from "./verification-notice";
+import { SignOutButton } from "./sign-out-button";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 
 const SessionContext = createContext<SessionUser | null>(null);
@@ -170,8 +171,18 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
         checking={session.isFetching || account.isFetching}
       />
     );
+  // A refused account must still be able to leave, to sign in as someone else.
   if (forbidden && !account.error)
-    return <ErrorState statusCode={403} description={t("noAccess")} />;
+    return (
+      <ErrorState
+        statusCode={403}
+        description={
+          account.data?.user.banned ? t("accountLocked") : t("noAccess")
+        }
+      >
+        <SignOutButton />
+      </ErrorState>
+    );
   // An old successful result must never render protected content after a failed recheck.
   if (session.error || recovering)
     return (
