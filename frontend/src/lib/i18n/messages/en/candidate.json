@@ -2129,7 +2129,6 @@
     },
     "blockers": {
       "title": "Before you can start",
-      "description": "Fix these to turn on Start.",
       "messages": {
         "role_profile_not_confirmed": "Confirm your Role Profile before you start.",
         "question_bank_not_ready": "The questions for this role are still being prepared.",

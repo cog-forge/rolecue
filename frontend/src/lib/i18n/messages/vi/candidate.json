@@ -2129,7 +2129,6 @@
     },
     "blockers": {
       "title": "Trước khi bạn có thể bắt đầu",
-      "description": "Hãy xử lý các mục này để bật nút Bắt đầu.",
       "messages": {
         "role_profile_not_confirmed": "Hãy xác nhận hồ sơ vị trí trước khi bắt đầu.",
         "question_bank_not_ready": "Các câu hỏi cho vị trí này vẫn đang được chuẩn bị.",
