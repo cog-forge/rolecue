@@ -245,11 +245,11 @@ type gradingPlan struct {
 	unanswered int
 }
 
-// countsUnanswered reports whether a question nothing answered scores 0. Leaving and the early stop after weak
-// answers are the Candidate's own doing, so they must not beat skipping. Time running out or a session lost
-// to inactivity leaves the question out instead.
+// countsUnanswered reports whether a question nothing answered scores 0. Leaving, the early stop after weak
+// answers and running out of time are the Candidate's own doing, so they must not beat skipping. A session
+// lost to inactivity may be a lost connection and leaves the question out instead.
 func countsUnanswered(endReason string) bool {
-	return endReason == domain.EndReasonLeft || endReason == domain.EndReasonStoppedEarly
+	return endReason == domain.EndReasonLeft || endReason == domain.EndReasonStoppedEarly || endReason == domain.EndReasonTimedOut
 }
 
 func endReason(record domain.InterviewRecord) string {

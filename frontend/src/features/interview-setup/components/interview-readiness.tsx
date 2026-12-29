@@ -739,6 +739,14 @@ function RecruitmentReadiness({
           </span>
         </p>
       )}
+      {/* Said before the start: the clock affects the score. */}
+      {!blocked && data.posting?.interview_duration && (
+        <p className="text-sm text-muted-foreground">
+          {t("readiness.recruitment.timeRule", {
+            minutes: data.posting.interview_duration,
+          })}
+        </p>
+      )}
       {blocked ? side : <DeviceNotice />}
       {!inProgress && !blocked && (
         <RecruitmentEnvironment applicationId={applicationId} setup={setup} />

@@ -37,7 +37,8 @@ func TestEvaluateUnansweredQuestionsByEndReason(t *testing.T) {
 		// Practice weighs every catalog metric, which this rubric does not cover, so only the zero itself shows.
 		{name: "practice left", record: completedPracticeRecord(), endReason: "left", outcome: domain.RubricWithheld, reason: domain.WithheldMissingCoverage, notAsked: true},
 		{name: "stopped early", record: completedRecruitmentRecord(), endReason: "stopped_early", overall: &zeroed, outcome: domain.RubricComplete, notAsked: true},
-		{name: "time limit", record: completedRecruitmentRecord(), endReason: "timed_out", overall: &covered, outcome: domain.RubricPartial},
+		{name: "time limit", record: completedRecruitmentRecord(), endReason: "timed_out", overall: &zeroed, outcome: domain.RubricComplete, notAsked: true},
+		{name: "recording failed then timed out", record: completedRecruitmentRecord(), endReason: "timed_out", delivered: true, recordingFailed: true, overall: &covered, outcome: domain.RubricPartial},
 		{name: "recording failed then left", record: completedRecruitmentRecord(), endReason: "left", delivered: true, recordingFailed: true, overall: &covered, outcome: domain.RubricPartial},
 		{name: "recruitment abandoned", record: completedRecruitmentRecord(), endReason: "abandoned", outcome: domain.RubricWithheld, reason: domain.WithheldPartialSession},
 		{name: "recruitment abandoned after a recording failure", record: completedRecruitmentRecord(), endReason: "abandoned", delivered: true, recordingFailed: true, overall: &covered, outcome: domain.RubricPartial},
