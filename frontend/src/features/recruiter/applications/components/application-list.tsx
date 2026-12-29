@@ -24,9 +24,9 @@ import { Briefcase, Check, ChevronDown, Inbox, Layers } from "lucide-react";
 import {
   ClearFilter,
   FilterBar,
+  FilterDropdown,
   useTypedFilter,
 } from "@/components/data-table/filter-bar";
-import { FilterChips } from "@/components/data-table/panel-controls";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -270,8 +270,9 @@ export function ApplicationToolbar({
     <FilterBar
       label={t("toolbar.searchLabel")}
       segments={
-        <FilterChips<ApplicationStatusFilter>
+        <FilterDropdown<ApplicationStatusFilter>
           label={t("toolbar.statusFilter")}
+          rest={first}
           value={filters.status}
           onChange={(status) => pushUrl(href({ ...filters, status, page: 1 }))}
           options={statuses.map((status) => ({
