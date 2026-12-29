@@ -39,3 +39,15 @@ it("leaves a disabled button inert", () => {
   expect(classes).toContain("disabled:pointer-events-none");
   expect(classes).toContain("disabled:opacity-50");
 });
+
+it("does not scale combobox buttons on hover or press", () => {
+  render(
+    <Button variant="outline" role="combobox" aria-label="Location">
+      Location
+    </Button>,
+  );
+  const classes = screen.getByRole("combobox", { name: "Location" }).className;
+  expect(classes).toContain("motion-safe:hover:not-disabled:scale-100");
+  expect(classes).not.toContain("scale-[1.02]");
+  expect(classes).not.toContain("scale-[0.97]");
+});

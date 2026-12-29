@@ -58,7 +58,11 @@ function Button({
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(
+        buttonVariants({ variant, size, className }),
+        props.role === "combobox" &&
+          "motion-safe:hover:not-disabled:scale-100 motion-safe:active:not-aria-[haspopup]:scale-100",
+      )}
       {...props}
     />
   );
