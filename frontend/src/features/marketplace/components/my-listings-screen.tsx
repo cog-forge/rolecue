@@ -37,15 +37,6 @@ export function MyListingsScreen() {
   });
   return (
     <MarketplaceShell own>
-      <div className="flex justify-end">
-        <Link
-          href={user.role === "recruiter" ? "/recruiter/billing" : "/billing"}
-          className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md px-2 text-sm font-medium text-brand-primary-ink underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {t("history")}
-          <ArrowUpRight aria-hidden className="size-4" />
-        </Link>
-      </div>
       {listings.isPending ? (
         <MarketplaceLoading variant="list" />
       ) : listings.isError ? (
