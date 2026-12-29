@@ -31,8 +31,7 @@
     "draftCheck": {
       "checking": "AI is checking…",
       "checkingHint": "This usually takes a few seconds. The posting is saved right after.",
-      "title": "{count, plural, one {AI suggests another look at # point} other {AI suggests another look at # points}}",
-      "description": "These are only suggestions and AI can be wrong. You decide what to change.",
+      "title": "{count, plural, one {Review # item before saving} other {Review # items before saving}}",
       "listLabel": "Points AI suggests you look at",
       "back": "Go back and edit",
       "continue": "Continue anyway",

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useWatch, type Control } from "react-hook-form";
 import { gooeyToast } from "@/components/ui/goey-toaster";
-import { Sparkles } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -170,18 +170,19 @@ export function DraftIssueList({
     return jd_value ? t("differs", { value: jd_value }) : t("differsNoQuote");
   };
   return (
-    <ul className="space-y-2">
+    <ul className="divide-y rounded-xl border bg-card">
       {issues.map((issue) => {
         const value = entered(issue);
         return (
           <li
             key={`${issue.field}-${issue.requirement ?? ""}`}
-            className="space-y-1 rounded-xl border border-tone-sun/25 bg-tone-sun-soft px-3.5 py-3 text-sm leading-relaxed [overflow-wrap:anywhere]"
+            className="space-y-1.5 px-3.5 py-3 text-sm leading-relaxed [overflow-wrap:anywhere]"
           >
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span aria-hidden className="size-2 rounded-full bg-tone-sun" />
               <span className="font-semibold">{t(`field.${issue.field}`)}</span>
               {value && (
-                <span className="rounded-md bg-card/70 px-1.5 py-0.5 text-xs font-medium text-tone-sun">
+                <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium">
                   {value}
                 </span>
               )}
@@ -190,8 +191,14 @@ export function DraftIssueList({
               {issue.reason ?? differs(issue)}
             </p>
             {(!issue.reason || issue.suggestion) && (
-              <p className="text-muted-foreground first-letter:uppercase">
-                {issue.reason ? issue.suggestion : t("differsHint")}
+              <p className="flex items-start gap-1.5 text-muted-foreground">
+                <ArrowRight
+                  className="mt-1 size-3.5 shrink-0 text-brand-primary-ink"
+                  aria-hidden
+                />
+                <span className="first-letter:uppercase">
+                  {issue.reason ? issue.suggestion : t("differsHint")}
+                </span>
               </p>
             )}
           </li>
@@ -279,8 +286,8 @@ export function DraftCheckDialog({
               <DialogTitle className="text-base leading-snug font-semibold">
                 {t("title", { count: remarks?.issues.length ?? 0 })}
               </DialogTitle>
-              <DialogDescription className="text-sm leading-relaxed">
-                {t("description")}
+              <DialogDescription className="sr-only">
+                {t("listLabel")}
               </DialogDescription>
             </div>
           </div>

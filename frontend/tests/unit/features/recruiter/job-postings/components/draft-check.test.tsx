@@ -125,7 +125,7 @@ describe("the AI check before a save", () => {
     renderWithIntl(<Form />, { locale: "vi" });
     await press("Save");
     const dialog = await screen.findByRole("dialog", {
-      name: "AI gợi ý xem lại 5 điểm",
+      name: "Xem lại 5 mục trước khi lưu",
     });
     for (const text of [
       "Thực tập sinh",
@@ -158,7 +158,7 @@ describe("the AI check before a save", () => {
     expect(save).not.toHaveBeenCalled();
     expect(
       screen.getByRole("heading", {
-        name: "AI suggests another look at 5 points",
+        name: "Review 5 items before saving",
       }),
     ).toBeInTheDocument();
     // Unchanged input: the same remarks, without another request.
@@ -169,7 +169,7 @@ describe("the AI check before a save", () => {
     await press("Fix two");
     expect(
       await screen.findByRole("heading", {
-        name: "AI suggests another look at 3 points",
+        name: "Review 3 items before saving",
       }),
     ).toBeInTheDocument();
     mocks.post.mockResolvedValue(answer([]));

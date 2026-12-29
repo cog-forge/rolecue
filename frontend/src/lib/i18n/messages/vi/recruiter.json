@@ -31,8 +31,7 @@
     "draftCheck": {
       "checking": "AI đang kiểm tra…",
       "checkingHint": "Thường mất vài giây. Tin sẽ được lưu ngay sau đó.",
-      "title": "AI gợi ý xem lại {count} điểm",
-      "description": "Đây chỉ là gợi ý và AI có thể nhầm. Bạn quyết định sửa hay giữ nguyên.",
+      "title": "Xem lại {count} mục trước khi lưu",
       "listLabel": "Các điểm AI gợi ý xem lại",
       "back": "Quay lại sửa",
       "continue": "Vẫn tiếp tục",
