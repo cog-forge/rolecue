@@ -1912,6 +1912,17 @@
       },
       "back": "Quay lại hồ sơ vị trí",
       "continue": "Tiếp tục kiểm tra trước",
+      "missing": {
+        "avatar": "Chọn người phỏng vấn để tiếp tục",
+        "voice": "Chọn giọng nói để tiếp tục",
+        "environment": "Chọn phòng để tiếp tục",
+        "multiple": "Chọn {items} để tiếp tục",
+        "items": {
+          "avatar": "người phỏng vấn",
+          "voice": "giọng nói",
+          "environment": "phòng"
+        }
+      },
       "loadSaved": {
         "loading": "Đang tải thiết lập đã lưu của bạn…",
         "error": "Không thể tải thiết lập đã lưu của bạn."

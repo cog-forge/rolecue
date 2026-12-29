@@ -313,6 +313,7 @@ function InterviewerChoices({
 
   const submit = form.handleSubmit(async () => {
     const draft = current();
+    if (!draft.avatarId || !draft.voiceId || !draft.environment) return;
     try {
       await save.mutateAsync(draft);
     } catch {
@@ -358,6 +359,20 @@ function InterviewerChoices({
   const chosenRoom = roomBackgrounds.find(
     (item) => item.id === environmentValue,
   );
+  const missing: SetupTab[] = [];
+  if (!avatarValue || avatarGone(avatarValue)) missing.push("avatar");
+  if (!voiceValue || voiceGone(voiceValue)) missing.push("voice");
+  if (!environmentValue) missing.push("environment");
+  const missingHint =
+    missing.length === 1
+      ? t(`interviewer.missing.${missing[0]}`)
+      : missing.length > 1
+        ? t("interviewer.missing.multiple", {
+            items: missing
+              .map((item) => t(`interviewer.missing.items.${item}`))
+              .join(", "),
+          })
+        : null;
 
   // Every tab keeps showing what is chosen in it, so the whole setup can be read without opening each
   // one, and a tab that still needs a choice says so.
@@ -647,20 +662,33 @@ function InterviewerChoices({
             <ArrowLeft aria-hidden="true" /> {t("interviewer.back")}
           </Link>
         </Button>
-        <Button
-          type="submit"
-          disabled={form.formState.isSubmitting}
-          className="h-auto min-h-11 whitespace-normal py-2"
-        >
-          {form.formState.isSubmitting && (
-            <LoaderCircle
-              aria-hidden="true"
-              className="size-4 motion-safe:animate-spin"
-            />
+        <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+          {missingHint && (
+            <button
+              id={`${ids}-missing`}
+              type="button"
+              onClick={() => setTab(missing[0])}
+              className="cursor-pointer rounded-sm text-left text-sm font-medium text-brand-primary-ink underline underline-offset-4 outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:text-right"
+            >
+              {missingHint}
+            </button>
           )}
-          {t("interviewer.continue")}{" "}
-          {!form.formState.isSubmitting && <ArrowRight aria-hidden="true" />}
-        </Button>
+          <Button
+            type="submit"
+            disabled={form.formState.isSubmitting || missing.length > 0}
+            aria-describedby={missingHint ? `${ids}-missing` : undefined}
+            className="h-auto min-h-11 whitespace-normal py-2 disabled:cursor-not-allowed"
+          >
+            {form.formState.isSubmitting && (
+              <LoaderCircle
+                aria-hidden="true"
+                className="size-4 motion-safe:animate-spin"
+              />
+            )}
+            {t("interviewer.continue")}{" "}
+            {!form.formState.isSubmitting && <ArrowRight aria-hidden="true" />}
+          </Button>
+        </div>
       </div>
     </form>
   );

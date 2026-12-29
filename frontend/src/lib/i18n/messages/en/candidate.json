@@ -1912,6 +1912,17 @@
       },
       "back": "Back to Role Profile",
       "continue": "Continue to preflight",
+      "missing": {
+        "avatar": "Choose an interviewer to continue",
+        "voice": "Choose a voice to continue",
+        "environment": "Choose a room to continue",
+        "multiple": "Choose {items} to continue",
+        "items": {
+          "avatar": "an interviewer",
+          "voice": "a voice",
+          "environment": "a room"
+        }
+      },
       "loadSaved": {
         "loading": "Loading your saved setup…",
         "error": "We couldn't load your saved setup."
