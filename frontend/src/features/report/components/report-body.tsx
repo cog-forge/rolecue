@@ -8,6 +8,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   CheckCircle2,
+  ChevronRight,
   CircleAlert,
   Clock,
   FileText,
@@ -188,16 +189,37 @@ export function ReportBody({
                       />
                       <TurnDetails item={core} />
                       {followUps.length > 0 && (
-                        <ol className="space-y-4 rounded-xl bg-muted p-4">
+                        <ol className="space-y-2">
                           {followUps.map((item) => (
-                            <li key={item.position} className="space-y-2">
-                              <h4 className="text-sm font-medium wrap-anywhere">
-                                <Badge variant="secondary" className="me-2">
-                                  {t("followUp")}
-                                </Badge>
-                                {item.question}
-                              </h4>
-                              <TurnDetails item={item} />
+                            <li key={item.position}>
+                              <details
+                                className="group rounded-xl bg-muted"
+                                data-testid="question-followup"
+                              >
+                                <summary className="flex min-h-11 cursor-pointer list-none items-start gap-2.5 rounded-xl px-3 py-2.5 text-sm transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+                                  <ChevronRight
+                                    aria-hidden="true"
+                                    className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none"
+                                  />
+                                  <span className="min-w-0 [overflow-wrap:anywhere]">
+                                    <span className="font-medium text-muted-foreground">
+                                      {t("followUp")}
+                                    </span>
+                                    <span
+                                      aria-hidden="true"
+                                      className="mx-1.5 text-muted-foreground"
+                                    >
+                                      ·
+                                    </span>
+                                    <span className="font-medium text-foreground">
+                                      {item.question}
+                                    </span>
+                                  </span>
+                                </summary>
+                                <div className="border-t px-3 py-3">
+                                  <TurnDetails item={item} />
+                                </div>
+                              </details>
                             </li>
                           ))}
                         </ol>
@@ -347,29 +369,18 @@ function GradingOf({
   return item ? <QuestionGrading question={item} /> : null;
 }
 
-// The Candidate's answer to one question and its feedback once evaluated.
+// The Candidate's answer to one question.
 function TurnDetails({ item }: { item: ReportQuestion }) {
   const t = useTranslations("candidate.report");
+  if (item.skipped) return null;
   return (
     <dl className="space-y-3 text-sm leading-relaxed">
-      {!item.skipped && (
-        <div className="space-y-1">
-          <dt className="font-semibold">{t("answer")}</dt>
-          <dd className="wrap-anywhere whitespace-pre-line text-muted-foreground">
-            {item.answer ?? t("noAnswer")}
-          </dd>
-        </div>
-      )}
-      {item.feedback && (
-        <div className="space-y-1 rounded-xl bg-brand-secondary/60 px-4 py-3">
-          <dt className="font-semibold text-brand-primary-ink">
-            {t("feedback")}
-          </dt>
-          <dd className="wrap-anywhere whitespace-pre-line text-muted-foreground">
-            {item.feedback}
-          </dd>
-        </div>
-      )}
+      <div className="space-y-1">
+        <dt className="font-semibold">{t("answer")}</dt>
+        <dd className="wrap-anywhere whitespace-pre-line text-muted-foreground">
+          {item.answer ?? t("noAnswer")}
+        </dd>
+      </div>
     </dl>
   );
 }

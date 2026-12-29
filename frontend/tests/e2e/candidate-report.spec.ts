@@ -253,7 +253,7 @@ test("a completed practice report shows the score, the breakdown and each questi
   await expect(
     page.getByRole("heading", { name: /Describe a hard bug you fixed/ }),
   ).toBeVisible();
-  await expect(page.getByText("Good root-cause analysis.")).toBeVisible();
+  await expect(page.getByText("Good root-cause analysis.")).toHaveCount(0);
   await expect(page.getByText("No answer recorded.")).toBeVisible();
 });
 

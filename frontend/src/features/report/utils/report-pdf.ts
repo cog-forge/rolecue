@@ -61,7 +61,7 @@ export function reportPrintDocument(
       t("answer") +
         " " +
         (item.skipped ? t("skipped") : (item.answer ?? t("noAnswer"))),
-    ) + (item.feedback ? paragraph(t("feedback") + " " + item.feedback) : "");
+    );
   const scoring = report.scoring;
   const breakdown = report.breakdown ?? [];
   const formula = overallFormula(report, number);

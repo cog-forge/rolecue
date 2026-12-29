@@ -197,7 +197,7 @@ describe("ReportOverview", () => {
 
     expect(screen.getByText("Tell me about a project.")).toBeInTheDocument();
     expect(screen.getByText("I built an API.")).toBeInTheDocument();
-    expect(screen.getByText("Name the impact.")).toBeInTheDocument();
+    expect(screen.queryByText("Name the impact.")).not.toBeInTheDocument();
     expect(screen.getByText("No answer recorded.")).toBeInTheDocument();
 
     expect(mocks.get).toHaveBeenCalledWith(`/interviews/${INTERVIEW}/report`, {
@@ -351,10 +351,18 @@ describe("ReportOverview", () => {
     const core = (
       await screen.findByText("How would you design a rate limiter?")
     ).closest("li") as HTMLElement;
-    const followUp = within(core).getByText("How do bursts refill?");
-    expect(within(core).getByText("Follow-up")).toBeInTheDocument();
-    expect(within(core).getByText("Clear refill rule.")).toBeInTheDocument();
+    const followUp = within(core).getByTestId("question-followup");
+    expect(followUp).not.toHaveAttribute("open");
+    expect(within(followUp).getByText("Follow-up")).toBeInTheDocument();
+    expect(
+      within(followUp).getByText("How do bursts refill?"),
+    ).toBeInTheDocument();
+    expect(within(core).queryByText("Good start.")).not.toBeInTheDocument();
+    expect(
+      within(core).queryByText("Clear refill rule."),
+    ).not.toBeInTheDocument();
     expect(followUp.closest("li")).not.toBe(core);
+    expect(within(followUp).getByText("At a fixed rate.")).toBeInTheDocument();
     const second = screen
       .getByText("How do you test it?")
       .closest("li") as HTMLElement;

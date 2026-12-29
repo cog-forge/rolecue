@@ -165,11 +165,13 @@ describe("ReportOverview in Vietnamese", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Tell me about a project.")).toBeInTheDocument();
     expect(screen.getByText("I built an API.")).toBeInTheDocument();
-    expect(screen.getByText("Name the impact.")).toBeInTheDocument();
+    expect(screen.queryByText("Name the impact.")).not.toBeInTheDocument();
     expect(screen.getAllByText("Câu trả lời:", { exact: false })).toHaveLength(
       2,
     );
-    expect(screen.getByText("Nhận xét:", { exact: false })).toBeInTheDocument();
+    expect(
+      screen.queryByText("Nhận xét:", { exact: false }),
+    ).not.toBeInTheDocument();
     expect(screen.getByText("Chưa ghi nhận câu trả lời.")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Quay lại lịch sử phỏng vấn" }),
