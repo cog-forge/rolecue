@@ -167,9 +167,7 @@ describe("InterviewHistory", () => {
     await screen.findByRole("group", { name: "Your interviews" });
     const trigger = screen.getByRole("button", { name: /Practice/ });
     fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
-    fireEvent.click(
-      screen.getByRole("menuitemradio", { name: "Recruitment" }),
-    );
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Recruitment" }));
     expect(mocks.push).toHaveBeenLastCalledWith(
       null,
       "",
@@ -349,7 +347,7 @@ describe("InterviewHistory", () => {
     expect(screen.queryByRole("link", { name: /Practice role/ })).toBeNull();
   });
 
-  it("offers a primary Start practice action and renders failed status with destructive badge", async () => {
+  it("has no Start practice button in the header and renders failed status with destructive badge", async () => {
     mocks.get.mockResolvedValue(
       envelope([
         practice(1, {
@@ -360,9 +358,7 @@ describe("InterviewHistory", () => {
       ]),
     );
     renderHistory();
-    expect(
-      screen.getByRole("link", { name: "Start practice" }),
-    ).toHaveAttribute("href", "/interviews");
+    expect(screen.queryByRole("link", { name: "Start practice" })).toBeNull();
     const badge = await screen.findByText("Evaluation failed");
     expect(badge).toHaveAttribute("data-variant", "destructive");
     expect(badge.querySelector("svg")).not.toBeNull();

@@ -83,17 +83,7 @@ export function InterviewHistory() {
 
   return (
     <section className="w-full space-y-6">
-      <PageHeader
-        title={t("heading")}
-        actions={
-          <Button asChild className="h-10 cursor-pointer gap-2 font-medium">
-            <Link href={routes.interviews.root}>
-              <Play className="size-4" aria-hidden="true" />
-              {t("startPractice")}
-            </Link>
-          </Button>
-        }
-      />
+      <PageHeader title={t("heading")} />
 
       {denied ? (
         <ErrorState
