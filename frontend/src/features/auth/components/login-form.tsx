@@ -65,6 +65,7 @@ export function LoginForm({
   oauthFailed = false,
   oauthError,
   sessionEnded = false,
+  guest = false,
   returnTo,
   enabledProviders = [],
 }: {
@@ -72,6 +73,8 @@ export function LoginForm({
   oauthFailed?: boolean;
   oauthError?: string;
   sessionEnded?: boolean;
+  /** Never signed in here: nothing may say "sign in again". */
+  guest?: boolean;
   returnTo?: string;
   enabledProviders?: readonly SocialProvider[];
 }) {
@@ -179,7 +182,7 @@ export function LoginForm({
         </h1>
       </header>
 
-      {securityDestination && (
+      {securityDestination && !guest && (
         <div
           role="status"
           className="mb-4 flex items-start gap-2.5 rounded-xl border border-border bg-muted/50 p-3 text-sm text-muted-foreground"

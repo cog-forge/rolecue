@@ -8,7 +8,11 @@ import { useTranslations } from "next-intl";
 import { meSchema, type SessionUser } from "../schemas/session-schema";
 export type { SessionUser } from "../schemas/session-schema";
 import { apiClient } from "@/lib/api/client";
-import { sessionExpiredHref } from "../utils/auth-navigation";
+import {
+  reauthenticationHref,
+  sessionExpiredHref,
+} from "../utils/auth-navigation";
+import { hadSignIn, rememberSignIn } from "../utils/session-memory";
 import { ErrorState } from "@/components/ui/error-state";
 import { ShellSkeleton } from "@/components/layout/shell-skeleton";
 import { authClient } from "@/lib/auth/client";
@@ -39,8 +43,13 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
   const cache = useQueryClient();
   const session = useQuery({
     queryKey: ["auth", "me"],
-    queryFn: async ({ signal }) =>
-      meSchema.parse((await apiClient.get("/auth/me", { signal })).data).data,
+    queryFn: async ({ signal }) => {
+      const me = meSchema.parse(
+        (await apiClient.get("/auth/me", { signal })).data,
+      ).data;
+      rememberSignIn();
+      return me;
+    },
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
@@ -85,8 +94,12 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
   };
   useEffect(() => {
     if (unauthorized) {
+      const { pathname, search } = window.location;
+      // A guest has no session to lose: send them to sign in without saying one ended.
       router.replace(
-        sessionExpiredHref(window.location.pathname, window.location.search),
+        hadSignIn()
+          ? sessionExpiredHref(pathname, search)
+          : reauthenticationHref(`${pathname}${search}`),
       );
     }
   }, [router, unauthorized]);

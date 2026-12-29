@@ -85,7 +85,8 @@ async function capture(label) {
       "access-control-allow-headers": "Content-Type, Idempotency-Key",
     };
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
-    if (url.pathname === "/auth/me")
+    // `user: null` is a signed-out visitor: the scenario answers /auth/me itself.
+    if (url.pathname === "/auth/me" && scenario.user !== null)
       return route.fulfill({ headers, json: { success: true, data: { ...defaultUser, ...(scenario.user ?? {}) } } });
     let body = null;
     try {

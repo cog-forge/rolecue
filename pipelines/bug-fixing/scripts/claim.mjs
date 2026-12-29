@@ -19,26 +19,37 @@ const HEARTS = /[❤♥🧡💛💚💙💜🖤🤍🤎🩷🩵🩶💖💗💓�
 
 const dryRun = process.argv.includes("--dry-run");
 const link = process.argv.slice(2).find((a) => !a.startsWith("--"));
-const match = /^https:\/\/discord\.com\/channels\/\d+\/(\d+)\/(\d+)$/.exec(link ?? "");
+const match = /^https:\/\/discord\.com\/channels\/\d+\/(\d+)\/(\d+)$/.exec(
+  link ?? "",
+);
 if (!match) {
   console.error("usage: claim.mjs <message link> [--dry-run]");
   process.exit(2);
 }
 const [, channel, message] = match;
-const token = (process.env.DISCORD_TOKEN ?? readFileSync(resolve(repo, "../secrets/discord-token.txt"), "utf8")).trim();
+const token = (
+  process.env.DISCORD_TOKEN ??
+  readFileSync(resolve(repo, "../secrets/discord-token.txt"), "utf8")
+).trim();
 
 async function api(path, init = {}) {
   for (;;) {
     const res = await fetch(`https://discord.com/api/v10${path}`, {
       ...init,
-      headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bot ${token}`,
+        "Content-Type": "application/json",
+      },
     });
     const body = res.status === 204 ? {} : await res.json().catch(() => ({}));
     if (res.status === 429) {
       await new Promise((r) => setTimeout(r, (body.retry_after ?? 1) * 1000));
       continue;
     }
-    if (!res.ok) throw new Error(`Discord answered ${res.status}: ${body.message ?? "error"} (code ${body.code ?? "?"})`);
+    if (!res.ok)
+      throw new Error(
+        `Discord answered ${res.status}: ${body.message ?? "error"} (code ${body.code ?? "?"})`,
+      );
     return body;
   }
 }
@@ -46,18 +57,33 @@ async function api(path, init = {}) {
 async function hasDoneReply() {
   let after = message;
   for (;;) {
-    const page = await api(`/channels/${channel}/messages?after=${after}&limit=100`);
-    if (page.some((m) => m.content.trim().toUpperCase() === "DONE" && m.message_reference?.message_id === message))
+    const page = await api(
+      `/channels/${channel}/messages?after=${after}&limit=100`,
+    );
+    if (
+      page.some(
+        (m) =>
+          m.content.trim().toUpperCase() === "DONE" &&
+          m.message_reference?.message_id === message,
+      )
+    )
       return true;
     if (page.length < 100) return false;
-    after = page.reduce((max, m) => (BigInt(m.id) > BigInt(max) ? m.id : max), after);
+    after = page.reduce(
+      (max, m) => (BigInt(m.id) > BigInt(max) ? m.id : max),
+      after,
+    );
   }
 }
 
 const hearts = async () =>
-  ((await api(`/channels/${channel}/messages/${message}`)).reactions ?? []).filter((r) => HEARTS.test(r.emoji.name));
+  (
+    (await api(`/channels/${channel}/messages/${message}`)).reactions ?? []
+  ).filter((r) => HEARTS.test(r.emoji.name));
 
-const ledger = existsSync(ledgerPath) ? JSON.parse(readFileSync(ledgerPath, "utf8")) : {};
+const ledger = existsSync(ledgerPath)
+  ? JSON.parse(readFileSync(ledgerPath, "utf8"))
+  : {};
 try {
   if (ledger[message]) {
     console.log(`already claimed here: ${link}`);
