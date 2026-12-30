@@ -18,7 +18,7 @@ const (
 	StatusRejected          ApplicationStatus = "rejected"
 )
 
-// InterviewWindow is how long a CV-approved Candidate has to complete the recruitment interview.
+// InterviewWindow is how long, by default, a CV-approved Candidate has to complete the recruitment interview.
 // The deadline itself is computed by the database clock (see ApproveCV in the queries).
 const InterviewWindow = 24 * time.Hour
 
@@ -46,7 +46,7 @@ type Screening struct {
 	// JobPostingStatus is the posting status after the decision. An approval that takes the last
 	// interview slot makes it intake_closed in the same transaction (R9).
 	JobPostingStatus string `json:"job_posting_status"`
-	// InterviewDeadline is set on CV approval: approval time + 24 hours.
+	// InterviewDeadline is set on CV approval: approval time + the posting's window.
 	InterviewDeadline *time.Time `json:"interview_deadline"`
 	RejectReason      *string    `json:"reject_reason"`
 	UpdatedAt         time.Time  `json:"updated_at"`
@@ -84,7 +84,7 @@ type ListItem struct {
 	Status          ApplicationStatus `json:"status"`
 	SubmittedAt     time.Time         `json:"submitted_at"`
 	Candidate       ListCandidate     `json:"candidate"`
-	// InterviewEligible is true while the Candidate is CV-approved and the 24-hour deadline has not passed.
+	// InterviewEligible is true while the Candidate is CV-approved and the interview deadline has not passed.
 	InterviewEligible bool       `json:"interview_eligible"`
 	InterviewDeadline *time.Time `json:"interview_deadline"`
 	RejectReason      *string    `json:"reject_reason"`
@@ -98,8 +98,10 @@ type DetailRecord struct {
 	CVPath        *string
 	PostingStatus string
 	InterviewSlot *int32
-	CVApprovals   int64
-	Interview     *InterviewSummary
+	// InterviewWindowHours is the posting's window after CV approval.
+	InterviewWindowHours int32
+	CVApprovals          int64
+	Interview            *InterviewSummary
 	// OpensAt is the posting's latest interview deadline (FinalReview.OpensAt), nil when none.
 	OpensAt *time.Time
 	// InterviewsAwaiting counts the posting's Applications that are still interview_eligible.
@@ -117,6 +119,8 @@ type DetailJobPosting struct {
 	Status        string    `json:"status"`
 	InterviewSlot *int32    `json:"interview_slot"`
 	CVApprovals   int64     `json:"cv_approvals"`
+	// InterviewWindowHours is what approving this CV gives the Candidate.
+	InterviewWindowHours int32 `json:"interview_window_hours"`
 }
 
 // DetailCV is a short-lived link to the Application's CV. It is null when no CV is stored.

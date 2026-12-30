@@ -134,6 +134,39 @@ type FieldComparison struct {
 	Result       string `json:"result"`
 }
 
+// Verdicts of one item of the posting against the JD and the policy.
+const (
+	VerdictSupported     = "supported"
+	VerdictNotInJD       = "not_in_jd"
+	VerdictContradictsJD = "contradicts_jd"
+	VerdictBreaksPolicy  = "breaks_policy"
+	VerdictUnclear       = "unclear"
+	// VerdictUnchecked: the model returned no usable result for the item. It never counts as a pass.
+	VerdictUnchecked = "unchecked"
+)
+
+// Kinds of item the second pass of the AI review judges.
+const (
+	ItemRequirement = "requirement"
+	ItemNote        = "refinement_note"
+	ItemQuestion    = "question"
+	ItemAnswer      = "answer"
+)
+
+// ItemCheck is the verdict on one thing the Recruiter created for the posting.
+type ItemCheck struct {
+	Kind string `json:"kind"`
+	// Label is the requirement name, or the question a question or answer verdict is about.
+	Label      string     `json:"label,omitempty"`
+	Number     int        `json:"number,omitempty"`
+	QuestionID *uuid.UUID `json:"question_id,omitempty"`
+	Verdict    string     `json:"verdict"`
+	RuleID     string     `json:"rule_id,omitempty"`
+	Quote      string     `json:"quote,omitempty"`
+	JDQuote    string     `json:"jd_quote,omitempty"`
+	Reason     string     `json:"reason,omitempty"`
+}
+
 // AIReviewTimeout bounds one AI review, fallback providers included. The Admin waits for it on the page.
 const AIReviewTimeout = 90 * time.Second
 
@@ -150,6 +183,10 @@ type AIReviewSummary struct {
 	FieldComparison []FieldComparison `json:"field_comparison"`
 	// JDTruncated is true when the JD is longer than the part the AI read; the Admin reads the rest.
 	JDTruncated bool `json:"jd_truncated"`
+	// ItemChecks holds one verdict per requirement, note, question and reference answer; MissingRequirements the
+	// main requirements of the JD that nothing covers. Both are empty on a review stored before they existed.
+	ItemChecks          []ItemCheck `json:"item_checks,omitempty"`
+	MissingRequirements []string    `json:"missing_requirements,omitempty"`
 	// CreatedAt is set when the review is stored.
 	CreatedAt time.Time `json:"created_at"`
 }
@@ -181,10 +218,11 @@ type ReviewPosting struct {
 	EmploymentType        *string    `json:"employment_type"`
 	SalaryMin             *int32     `json:"salary_min"`
 	SalaryMax             *int32     `json:"salary_max"`
-	// SalaryCurrency is USD or VND. Amounts are never converted.
-	SalaryCurrency    string `json:"salary_currency"`
-	InterviewSlot     *int32 `json:"interview_slot"`
-	InterviewDuration *int32 `json:"interview_duration"`
+	// SalaryCurrency is always USD.
+	SalaryCurrency       string `json:"salary_currency"`
+	InterviewSlot        *int32 `json:"interview_slot"`
+	InterviewDuration    *int32 `json:"interview_duration"`
+	InterviewWindowHours int32  `json:"interview_window_hours"`
 	// EarlyStopRun is the Recruiter's early stop: null for the default (3), -1 for off.
 	EarlyStopRun   *int32    `json:"early_stop_run"`
 	RequiredAvatar *NamedRef `json:"required_avatar"`

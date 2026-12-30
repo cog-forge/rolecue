@@ -216,13 +216,11 @@ test("pasted job description is saved, analyzed and opened for review", async ({
   ).toBeVisible();
   await page.getByRole("link", { name: "Add Role Profile" }).click();
   await expect(
-    page.getByRole("heading", { name: "Add a Job Description" }),
+    page.getByRole("heading", { name: "Create Role Profile" }),
   ).toBeVisible();
 
   await page.getByLabel("Job description text").fill("Too short");
-  await page
-    .getByRole("button", { name: "Find requirements", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(
     page.getByText("Paste 100–20,000 characters of job description text."),
   ).toBeVisible();
@@ -231,16 +229,12 @@ test("pasted job description is saved, analyzed and opened for review", async ({
   await page
     .getByLabel("Job description text")
     .fill(roleProfile().rawText.trim());
-  await page
-    .getByRole("button", { name: "Find requirements", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Finding requirements…" }),
+    page.getByRole("button", { name: "Analyzing requirements…" }),
   ).toBeDisabled();
   await expect(
-    page.getByText(
-      "Reading the job description and finding its technical requirements.",
-    ),
+    page.getByText("Analyzing requirements", { exact: true }),
   ).toBeVisible();
   analysis.open();
 
@@ -296,7 +290,9 @@ test("confirmation saves review edits and opens the roadmap when it is ready", a
   await page.getByRole("option", { name: "Unspecified", exact: true }).click();
   await details.click();
 
-  await page.getByRole("button", { name: "Add requirement" }).click();
+  await page
+    .getByRole("button", { name: "Add requirement", exact: true })
+    .click();
   await page.getByLabel("Requirement 02", { exact: true }).fill("Docker");
   await page
     .getByLabel("Proficiency for requirement 2", { exact: true })
@@ -308,14 +304,13 @@ test("confirmation saves review edits and opens the roadmap when it is ready", a
   await page.getByRole("combobox", { name: "Priority" }).click();
   await page.getByRole("option", { name: "Preferred", exact: true }).click();
 
-  await page.getByRole("button", { name: "Add requirement" }).click();
+  await page
+    .getByRole("button", { name: "Add requirement", exact: true })
+    .click();
   await page.getByRole("button", { name: "Remove requirement 3" }).click();
   await expect(page.getByLabel("Requirement 03", { exact: true })).toHaveCount(
     0,
   );
-  await page
-    .getByLabel("What should we focus on?")
-    .fill("Focus on caching and concurrency");
 
   await page.getByRole("button", { name: "Build my roadmap" }).click();
   const waitingHeading = page.getByRole("heading", {
@@ -341,7 +336,6 @@ test("confirmation saves review edits and opens the roadmap when it is ready", a
     `POST /role-profiles/${id}/confirm`,
   ]);
   expect(api.profile).toMatchObject({
-    refinementNote: "Focus on caching and concurrency",
     requirements: [
       {
         name: "Go",
@@ -519,7 +513,7 @@ test("PDF retries reuse the uploaded file, and the original opens privately", as
   api.completionFailures = 1;
   api.analysisFailures = 1;
   const analyze = page.getByRole("button", {
-    name: "Find requirements",
+    name: "Continue",
     exact: true,
   });
   await analyze.click();
@@ -541,13 +535,13 @@ test("PDF retries reuse the uploaded file, and the original opens privately", as
     `POST /role-profiles/${id}/analyze`,
   ]);
 
-  // The original opens beside the requirements, straight from its private link.
+  // The original opens under the requirements, straight from its private link.
   const [pdfRequest] = await Promise.all([
     page.waitForRequest("https://storage.example.test/original.pdf"),
-    page.getByRole("tab", { name: "PDF" }).click(),
+    page.getByRole("button", { name: "Uploaded document" }).click(),
   ]);
   await expect(
-    page.getByRole("link", { name: "Open the PDF in a new tab" }),
+    page.getByRole("link", { name: "Open in new tab" }),
   ).toHaveAttribute("href", "https://storage.example.test/original.pdf");
   expect(pdfRequest.method()).toBe("GET");
   expect(api.errors).toEqual([]);
@@ -700,10 +694,10 @@ test("Role Profile screens speak Vietnamese and keep stored content as written",
 
   await page.goto("/role-profiles/new");
   await expect(
-    page.getByRole("heading", { name: "Thêm mô tả công việc" }),
+    page.getByRole("heading", { name: "Tạo hồ sơ vị trí" }),
   ).toBeVisible();
   await page.getByLabel("Nội dung mô tả công việc").fill("Quá ngắn");
-  await page.getByRole("button", { name: "Tìm yêu cầu" }).click();
+  await page.getByRole("button", { name: "Tiếp tục" }).click();
   await expect(
     page.getByText("Hãy dán từ 100 đến 20.000 ký tự văn bản mô tả công việc."),
   ).toBeVisible();

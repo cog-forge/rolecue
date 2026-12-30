@@ -62,8 +62,8 @@ export const overviewSchema = z.object({
     })
     .optional(),
   finance: z.object({
-    revenue_vnd: z.number(),
-    previous_revenue_vnd: z.number().optional(),
+    revenue_usd_cents: z.number(),
+    previous_revenue_usd_cents: z.number().optional(),
     successful_deposits: count,
     coins_sold: count,
     coins_spent: count,

@@ -99,6 +99,9 @@ describe("OnboardingDialog", () => {
     fireEvent.click(
       screen.getByRole("button", { name: /Tiếp tục với vai trò ứng viên/i }),
     );
+    fireEvent.click(
+      screen.getByRole("button", { name: /Xác nhận vai trò ứng viên/i }),
+    );
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(
         "Không thể lưu thông tin của bạn. Vui lòng thử lại.",

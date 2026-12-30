@@ -65,6 +65,7 @@ export function LoginForm({
   oauthFailed = false,
   oauthError,
   sessionEnded = false,
+  guest = false,
   returnTo,
   enabledProviders = [],
 }: {
@@ -72,6 +73,8 @@ export function LoginForm({
   oauthFailed?: boolean;
   oauthError?: string;
   sessionEnded?: boolean;
+  /** Never signed in here: nothing may say "sign in again". */
+  guest?: boolean;
   returnTo?: string;
   enabledProviders?: readonly SocialProvider[];
 }) {
@@ -111,10 +114,13 @@ export function LoginForm({
       : ""
   }`;
 
+  // The provider's failure from the URL is old news once the user tries again.
+  const [retried, setRetried] = useState(false);
   const submit = async (values: LoginFormValues) => {
     setLocked(false);
     setFormError("");
     setVerificationEmail("");
+    setRetried(true);
     try {
       const { data, error } = await authClient.signIn.email({
         ...values,
@@ -130,7 +136,8 @@ export function LoginForm({
       const accountLocked = isAccountLockedError(error);
       setLocked(accountLocked);
       // The reason shows right under the fields the user just typed in, not in a corner toast.
-      if (!accountLocked) {
+      // An unverified address has its own box below; a second error box would only repeat it.
+      if (!accountLocked && !isEmailVerificationError(error)) {
         setFormError(getAuthErrorMessage(error, t("fallback"), te));
       }
       if (isEmailVerificationError(error)) setVerificationEmail(values.email);
@@ -173,13 +180,19 @@ export function LoginForm({
   return (
     <div className="w-full">
       <header className="mb-7 text-center">
-        <RoleCueMark className="mx-auto size-32 object-contain" priority />
+        <Link
+          href={routes.home}
+          aria-label={t("home")}
+          className="mx-auto block w-fit rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <RoleCueMark className="size-32 object-contain" priority />
+        </Link>
         <h1 className="mt-2 text-3xl leading-tight font-extrabold text-foreground">
           {t("heading")}
         </h1>
       </header>
 
-      {securityDestination && (
+      {securityDestination && !guest && (
         <div
           role="status"
           className="mb-4 flex items-start gap-2.5 rounded-xl border border-border bg-muted/50 p-3 text-sm text-muted-foreground"
@@ -207,7 +220,7 @@ export function LoginForm({
             {te("auth.accountLocked")}
           </p>
         </div>
-      ) : oauthFailed ? (
+      ) : oauthFailed && !retried ? (
         <div
           role="alert"
           className="mb-4 flex items-start gap-2.5 rounded-xl bg-tone-rose-soft p-3 text-sm text-foreground"

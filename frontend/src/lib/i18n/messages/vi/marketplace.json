@@ -50,6 +50,7 @@
   "noDescription": "Người tạo chưa thêm mô tả.",
   "buy": "Mua với {price}",
   "coinsOnly": "Thanh toán bằng xu. Mua rồi thì không hoàn xu, và xu không đổi thành tiền mặt.",
+  "sellerDraftHint": "Bạn có thể lưu bản nháp bất cứ lúc nào rồi gửi quản trị viên duyệt. Doanh thu sẽ được cộng bằng xu khi người dùng mua avatar của bạn.",
   "inventory": "Mở bộ sưu tập",
   "capacity": "Chỗ trống trong kho",
   "balance": "Số dư xu",
@@ -161,7 +162,8 @@
   "suspended": "Đã đình chỉ tin bán",
   "required": "Chọn avatar đủ điều kiện.",
   "titleLength": "Nhập tiêu đề từ 1 đến 100 ký tự.",
-  "textLength": "Nhập từ 1 đến 2.000 ký tự (mô tả có thể để trống).",
+  "textLength": "Nhập từ 1 đến 2.000 ký tự.",
+  "descriptionLength": "Nhập tối đa 2.000 ký tự.",
   "priceInvalid": "Nhập số xu nguyên từ {min, number} đến {max, number}.",
   "statusLabels": {
     "draft": "Bản nháp",

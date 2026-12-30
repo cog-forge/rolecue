@@ -1,8 +1,6 @@
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { ArrowRight } from "lucide-react";
-import { routes } from "@/config/routes";
 import { PricingArticles } from "./pricing-articles";
+import { PricingAccountCta } from "./public-account-cta";
 import { PublicPageShell } from "./public-page-shell";
 
 export async function PricingPage() {
@@ -42,16 +40,7 @@ export async function PricingPage() {
           <p className="py-8 text-(--rolecue-ink-muted)">
             {t("catalogSignIn")}
           </p>
-          <Link
-            href={routes.login}
-            className="group inline-flex min-h-12 max-w-full cursor-pointer items-center gap-3 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition-colors duration-(--duration-quick) hover:bg-primary/90 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(color:--ring) motion-reduce:transition-none"
-          >
-            {t("accountCta")}{" "}
-            <ArrowRight
-              aria-hidden="true"
-              className="size-4 shrink-0 transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
-            />
-          </Link>
+          <PricingAccountCta guestLabel={t("accountCta")} />
         </section>
         <section className="grid gap-10 py-14 sm:py-24 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
           <div>

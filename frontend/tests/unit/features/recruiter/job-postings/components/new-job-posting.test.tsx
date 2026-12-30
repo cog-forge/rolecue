@@ -89,6 +89,7 @@ const created = {
   salary_max: null,
   salary_currency: "USD",
   interview_duration: null,
+  interview_window_hours: 24,
   interview_slot: null,
   required_avatar: { id: avatarId, name: "Linh" },
   required_voice: { id: voiceId, name: "Ava" },
@@ -358,6 +359,7 @@ describe("NewJobPosting", () => {
           salary_max: 5000,
           salary_currency: "USD",
           interview_duration: 45,
+          interview_window_hours: 24,
           target_question_count: 20,
           early_stop_run: null,
           required_avatar_id: avatarId,
@@ -858,13 +860,12 @@ describe("NewJobPosting input checks", () => {
   );
 
   it(
-    "puts a refused currency and amounts under their own fields",
+    "puts refused salary amounts under their own fields",
     async () => {
       await readyToSave(() =>
         Promise.reject(
           failure(400, "VALIDATION_ERROR", "invalid salary", {
             fields: [
-              { field: "salary_currency", reason: "invalid" },
               { field: "salary_min", reason: "required" },
               { field: "salary_max", reason: "required" },
             ],
@@ -872,17 +873,18 @@ describe("NewJobPosting input checks", () => {
         ),
       );
       save();
-      const currency = screen.getByRole("combobox", { name: "Currency" });
       await waitFor(() =>
-        expect(currency).toHaveAccessibleDescription(
-          expect.stringContaining("This value isn't valid."),
+        expect(
+          screen.getByLabelText("Minimum salary"),
+        ).toHaveAccessibleDescription(
+          expect.stringContaining("This field is required."),
         ),
       );
-      expect(currency).toHaveAttribute("aria-invalid", "true");
-      for (const label of ["Minimum salary", "Maximum salary"])
-        expect(screen.getByLabelText(label)).toHaveAccessibleDescription(
-          expect.stringContaining("This field is required."),
-        );
+      expect(
+        screen.getByLabelText("Maximum salary"),
+      ).toHaveAccessibleDescription(
+        expect.stringContaining("This field is required."),
+      );
       // Every refused field shows its own message, so there is no banner.
       expect(screen.queryByText(/We couldn't save the posting/)).toBeNull();
     },

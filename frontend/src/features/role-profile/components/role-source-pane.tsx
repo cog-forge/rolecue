@@ -1,9 +1,17 @@
 "use client";
 
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, FileText, FileType2 } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  ExternalLink,
+  FileText,
+  FileType2,
+  LoaderCircle,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingTabs } from "@/components/ui/sliding-tabs";
@@ -17,13 +25,17 @@ import type { RoleProfile } from "../schemas/role-profile-schema";
 type Requirements = Parameters<typeof markEvidence>[1];
 
 /**
- * The job description beside its requirements. What was found is marked in the text: the words of a requirement are bold, the
- * sentence that proves it is tinted, and the requirement being looked at stands out.
+ * Collapsible source document pane below the requirements. When a PDF was uploaded, it opens to the
+ * PDF by default (with #navpanes=0) and keeps the Text tab with highlighted requirement evidence.
  */
 export function RoleSourcePane({
   profile,
   requirements,
   active,
+  open,
+  onOpenChange,
+  view,
+  onViewChange,
   onPick,
   className,
 }: {
@@ -31,13 +43,49 @@ export function RoleSourcePane({
   requirements: Requirements;
   /** The requirement being looked at, by index. */
   active: number | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  view: "text" | "pdf";
+  onViewChange: (view: "text" | "pdf") => void;
   /** A marked piece of text was chosen. */
   onPick: (index: number) => void;
   className?: string;
 }) {
   const t = useTranslations("candidate.roleProfiles.source");
-  const [view, setView] = useState("text");
+  const panelId = useId();
+  const user = useSessionUser();
+  const [openingTab, setOpeningTab] = useState(false);
+  const file = useQuery({
+    queryKey: [...roleProfileKeys.detail(user.id, profile.id), "document"],
+    queryFn: () => getOriginalDocument(profile.id),
+    enabled: profile.hasOriginalDocument && open,
+    // The link is signed for a few minutes; a reader who comes back later gets a new one.
+    staleTime: 60_000,
+    gcTime: 60_000,
+    retry: false,
+  });
+
+  const openInNewTab = async () => {
+    const tab = window.open("about:blank", "_blank");
+    if (!tab) return;
+    setOpeningTab(true);
+    try {
+      const result = await file.refetch();
+      if (result.data && !tab.closed) {
+        tab.opener = null;
+        tab.location.replace(result.data);
+      } else {
+        tab.close();
+      }
+    } catch {
+      tab.close();
+    } finally {
+      setOpeningTab(false);
+    }
+  };
+
   const pdf = view === "pdf" && profile.hasOriginalDocument;
+
   return (
     <section
       aria-label={t("label")}
@@ -46,48 +94,125 @@ export function RoleSourcePane({
         className,
       )}
     >
-      <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-b px-4 py-2 sm:px-5">
-        <h2 className="text-lg leading-tight font-bold">{t("title")}</h2>
-        {profile.hasOriginalDocument && (
-          <SlidingTabs
-            variant="pill"
-            value={view}
-            onValueChange={setView}
-            aria-label={t("view")}
-            listClassName="h-auto! items-stretch rounded-full bg-muted p-1"
-            triggerClassName="h-auto min-h-9 rounded-full px-3 [&>span[aria-hidden=true]]:rounded-full"
-            tabs={[
-              {
-                value: "text",
-                label: (
-                  <>
-                    <FileText aria-hidden /> {t("text")}
-                  </>
-                ),
-              },
-              {
-                value: "pdf",
-                label: (
-                  <>
-                    <FileType2 aria-hidden /> {t("pdf")}
-                  </>
-                ),
-              },
-            ]}
-          />
+      <div
+        className={cn(
+          "flex min-h-14 flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-5",
+          open && "border-b",
         )}
+      >
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => onOpenChange(!open)}
+          className="inline-flex min-h-10 flex-1 cursor-pointer items-center gap-2 rounded-lg text-left text-base font-bold transition-colors duration-(--duration-quick) outline-none hover:text-rolecue-brand focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {open ? (
+            <ChevronDown
+              className="size-4 shrink-0 text-muted-foreground"
+              aria-hidden
+            />
+          ) : (
+            <ChevronRight
+              className="size-4 shrink-0 text-muted-foreground"
+              aria-hidden
+            />
+          )}
+          <FileText
+            className="size-4 shrink-0 text-rolecue-brand"
+            aria-hidden
+          />
+          <span>{t("title")}</span>
+        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {open && profile.hasOriginalDocument && (
+            <SlidingTabs
+              variant="pill"
+              value={view}
+              onValueChange={(next) =>
+                onViewChange(next === "pdf" ? "pdf" : "text")
+              }
+              aria-label={t("view")}
+              listClassName="h-auto! items-stretch rounded-full bg-muted p-1"
+              triggerClassName="h-auto min-h-8 rounded-full px-3 text-xs [&>span[aria-hidden=true]]:rounded-full"
+              tabs={[
+                {
+                  value: "text",
+                  label: (
+                    <>
+                      <FileText aria-hidden /> {t("text")}
+                    </>
+                  ),
+                },
+                {
+                  value: "pdf",
+                  label: (
+                    <>
+                      <FileType2 aria-hidden /> {t("pdf")}
+                    </>
+                  ),
+                },
+              ]}
+            />
+          )}
+          {profile.hasOriginalDocument &&
+            (file.data ? (
+              <Button
+                asChild
+                size="sm"
+                variant="outline"
+                className="h-8 shrink-0 px-3 text-xs"
+              >
+                <a href={file.data} target="_blank" rel="noopener noreferrer">
+                  {t("openPdf")}
+                  <ExternalLink className="size-3.5" aria-hidden />
+                </a>
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-8 shrink-0 px-3 text-xs"
+                disabled={openingTab}
+                onClick={() => void openInNewTab()}
+              >
+                {openingTab ? (
+                  <LoaderCircle
+                    className="size-3.5 motion-safe:animate-spin"
+                    aria-hidden
+                  />
+                ) : (
+                  <ExternalLink className="size-3.5" aria-hidden />
+                )}
+                {t("openPdf")}
+              </Button>
+            ))}
+        </div>
       </div>
-      {pdf ? (
-        <OriginalPdf profile={profile} />
-      ) : profile.rawText ? (
-        <EvidenceText
-          text={profile.rawText}
-          requirements={requirements}
-          active={active}
-          onPick={onPick}
-        />
-      ) : (
-        <p className="p-5 text-sm text-muted-foreground">{t("missing")}</p>
+      {open && (
+        <div id={panelId} className="min-h-0">
+          {pdf ? (
+            <OriginalPdf
+              profile={profile}
+              url={file.data}
+              isPending={file.isPending}
+              isError={file.isError}
+              error={file.error}
+              isFetching={file.isFetching}
+              onRetry={() => void file.refetch()}
+            />
+          ) : profile.rawText ? (
+            <EvidenceText
+              text={profile.rawText}
+              requirements={requirements}
+              active={active}
+              onPick={onPick}
+            />
+          ) : (
+            <p className="p-5 text-sm text-muted-foreground">{t("missing")}</p>
+          )}
+        </div>
       )}
     </section>
   );
@@ -144,7 +269,7 @@ const EvidenceText = memo(function EvidenceText({
       tabIndex={0}
       role="group"
       aria-label={t("text")}
-      className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 text-sm leading-7 wrap-anywhere whitespace-pre-wrap outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset sm:px-5"
+      className="max-h-[32rem] overflow-y-auto overscroll-contain px-4 py-4 text-sm leading-7 wrap-anywhere whitespace-pre-wrap outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset sm:px-5"
     >
       {pieces.map((piece, position) => {
         const found = [...piece.names, ...piece.evidence];
@@ -171,50 +296,61 @@ const EvidenceText = memo(function EvidenceText({
   );
 });
 
-function OriginalPdf({ profile }: { profile: RoleProfile }) {
+// The frame keeps the link it first loaded: a loaded PDF stays readable after the link expires, and
+// swapping in a refreshed link would reload it and lose the reader's place.
+function OriginalPdfFrame({ url, title }: { url: string; title: string }) {
+  const [frameUrl] = useState(url);
+  return (
+    <div className="p-4 sm:p-5">
+      <iframe
+        src={`${frameUrl.split("#")[0]}#navpanes=0`}
+        title={title}
+        referrerPolicy="no-referrer"
+        className="h-[72dvh] min-h-[28rem] w-full rounded-xl bg-muted"
+      />
+    </div>
+  );
+}
+
+function OriginalPdf({
+  profile,
+  url,
+  isPending,
+  isError,
+  error,
+  isFetching,
+  onRetry,
+}: {
+  profile: RoleProfile;
+  url: string | undefined;
+  isPending: boolean;
+  isError: boolean;
+  error: unknown;
+  isFetching: boolean;
+  onRetry: () => void;
+}) {
   const t = useTranslations("candidate.roleProfiles.source");
   const roleError = useRoleError();
-  const user = useSessionUser();
-  const file = useQuery({
-    queryKey: [...roleProfileKeys.detail(user.id, profile.id), "document"],
-    queryFn: () => getOriginalDocument(profile.id),
-    // The link is signed for a few minutes; a reader who comes back later gets a new one.
-    staleTime: 60_000,
-    gcTime: 60_000,
-    retry: false,
-  });
-  if (file.isPending)
+  if (isPending)
     return (
-      <div role="status" aria-label={t("loadingPdf")} className="flex-1 p-4">
-        <Skeleton className="h-full min-h-96 rounded-xl" />
+      <div role="status" aria-label={t("loadingPdf")} className="p-4 sm:p-5">
+        <Skeleton className="h-[72dvh] min-h-[28rem] rounded-xl" />
       </div>
     );
-  if (file.isError)
+  if (isError || !url)
     return (
       <ErrorState
         variant="inline"
-        description={roleError(file.error)}
-        onRetry={() => void file.refetch()}
-        isRetrying={file.isFetching}
+        description={roleError(error)}
+        onRetry={onRetry}
+        isRetrying={isFetching}
       />
     );
   return (
-    <>
-      <iframe
-        src={file.data}
-        title={t("pdfTitle", { title: profile.title })}
-        referrerPolicy="no-referrer"
-        className="min-h-96 w-full flex-1 bg-muted"
-      />
-      <a
-        href={file.data}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex min-h-11 items-center justify-center gap-1.5 border-t text-sm font-medium text-brand-primary-ink underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
-      >
-        {t("openPdf")}
-        <ExternalLink className="size-3.5" aria-hidden />
-      </a>
-    </>
+    <OriginalPdfFrame
+      key={profile.id}
+      url={url}
+      title={t("pdfTitle", { title: profile.title })}
+    />
   );
 }

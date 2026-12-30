@@ -44,6 +44,7 @@ it("follows the analysis by itself, with no button to refresh the status", async
     </QueryClientProvider>,
   );
   await screen.findByRole("heading", { level: 1 });
+  expect(screen.queryByText("Analyzing")).toBeNull();
   expect(screen.queryByText("Review form")).toBeNull();
   expect(screen.queryByRole("button", { name: /refresh/i })).toBeNull();
   await act(() => vi.advanceTimersByTimeAsync(4_100));

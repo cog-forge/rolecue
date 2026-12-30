@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { UseQueryResult } from "@tanstack/react-query";
@@ -47,19 +47,7 @@ export function RoadmapOverviewRow({
 }) {
   const t = useTranslations("candidate.roadmapOverview");
   const errorMessage = useApiErrorMessage();
-  const timers = useRef<{
-    enter?: ReturnType<typeof setTimeout>;
-    leave?: ReturnType<typeof setTimeout>;
-  }>({});
-  const hovered = useRef(false);
   const trigger = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    const current = timers.current;
-    return () => {
-      clearTimeout(current.enter);
-      clearTimeout(current.leave);
-    };
-  }, []);
   const data = query?.data;
   const ready = data?.generation_status === "ready";
   const canPreview = ready && data.items.length > 0;
@@ -124,8 +112,6 @@ export function RoadmapOverviewRow({
       collapsible
       value={open ? "preview" : ""}
       onValueChange={(value) => {
-        clearTimeout(timers.current.enter);
-        clearTimeout(timers.current.leave);
         onOpenChange(value === "preview");
       }}
     >
@@ -136,37 +122,10 @@ export function RoadmapOverviewRow({
       >
         <article
           data-roadmap-preview
-          onPointerEnter={(event) => {
-            if (event.pointerType !== "mouse" || !canPreview) return;
-            hovered.current = true;
-            clearTimeout(timers.current.leave);
-            const focusedRow = document.activeElement?.closest(
-              "[data-roadmap-preview]",
-            );
-            if (focusedRow && focusedRow !== event.currentTarget) return;
-            clearTimeout(timers.current.enter);
-            timers.current.enter = setTimeout(() => onOpenChange(true), 120);
-          }}
-          onPointerLeave={(event) => {
-            if (event.pointerType !== "mouse") return;
-            hovered.current = false;
-            clearTimeout(timers.current.enter);
-            if (event.currentTarget.contains(document.activeElement)) return;
-            timers.current.leave = setTimeout(() => onOpenChange(false), 180);
-          }}
-          onBlur={(event) => {
-            if (
-              !event.currentTarget.contains(event.relatedTarget) &&
-              !hovered.current
-            )
-              onOpenChange(false);
-          }}
           onKeyDown={(event) => {
             if (event.key === "Escape" && open) {
               event.preventDefault();
               event.stopPropagation();
-              clearTimeout(timers.current.enter);
-              clearTimeout(timers.current.leave);
               onOpenChange(false);
               trigger.current?.focus();
             }

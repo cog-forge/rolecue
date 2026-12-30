@@ -37,17 +37,19 @@ type Transaction struct {
 	CreatedAt      time.Time         `json:"created_at"`
 	// ExpectedVND is the VND a PayOS order asks for; nil on COIN rows. Only settlement reads it.
 	ExpectedVND *int64 `json:"-"`
+	// PriceUSDCents is the price the buyer was shown for a top-up; nil on COIN rows.
+	PriceUSDCents *int64 `json:"-"`
 }
 
 // CoinPackage represents a top-up package.
 type CoinPackage struct {
-	ID          uuid.UUID `json:"id"`
-	Name        string    `json:"name"`
-	PriceVND    int32     `json:"price_vnd"`
-	Description string    `json:"description,omitempty"`
-	CoinAmount  int32     `json:"coin_amount"`
-	Currency    string    `json:"currency"`
-	IsActive    bool      `json:"is_active"`
+	ID            uuid.UUID `json:"id"`
+	Name          string    `json:"name"`
+	PriceUSDCents int32     `json:"price_usd_cents"`
+	Description   string    `json:"description,omitempty"`
+	CoinAmount    int32     `json:"coin_amount"`
+	Currency      string    `json:"currency"`
+	IsActive      bool      `json:"is_active"`
 }
 
 // DepositCheckoutResponse contains the PayOS checkout URL and details.
@@ -87,7 +89,7 @@ type AdminTransactionItem struct {
 	UserEmail        string            `json:"user_email"`
 	Type             string            `json:"type"`
 	PackageOrFeature string            `json:"package_or_feature"`
-	PaidVND          int64             `json:"paid_vnd"`
+	PaidUSDCents     int64             `json:"paid_usd_cents"`
 	CoinAmount       int64             `json:"coin_amount"`
 	Amount           int32             `json:"amount"`
 	Currency         string            `json:"currency"`
@@ -107,10 +109,10 @@ type AdminTransactionPage struct {
 
 // PackageRevenueItem represents actual PayOS deposit revenue grouped by package name.
 type PackageRevenueItem struct {
-	PackageName  string `json:"package_name"`
-	RevenueVND   int64  `json:"revenue_vnd"`
-	DepositCount int64  `json:"deposit_count"`
-	CoinsSold    int64  `json:"coins_sold"`
+	PackageName     string `json:"package_name"`
+	RevenueUSDCents int64  `json:"revenue_usd_cents"`
+	DepositCount    int64  `json:"deposit_count"`
+	CoinsSold       int64  `json:"coins_sold"`
 }
 
 // FeatureCoinItem represents actual internal coin consumption grouped by feature description.
@@ -180,34 +182,34 @@ type RevenueWindow struct {
 
 // RevenuePeriodMetrics are the headline figures of one window.
 type RevenuePeriodMetrics struct {
-	RevenueVND         int64   `json:"revenue_vnd"`
-	SuccessfulTopups   int64   `json:"successful_topups"`
-	TopupAttempts      int64   `json:"topup_attempts"`       // settled PayOS attempts: paid, failed or cancelled
-	PaymentSuccessRate float64 `json:"payment_success_rate"` // percent of settled PayOS attempts that were paid
-	PayingUsers        int64   `json:"paying_users"`
-	NewPayers          int64   `json:"new_payers"` // paying users whose first ever successful top-up is in the window
-	AverageOrderVND    int64   `json:"average_order_vnd"`
-	CoinsSold          int64   `json:"coins_sold"`
-	CoinsSpent         int64   `json:"coins_spent"`
-	CoinsRefunded      int64   `json:"coins_refunded"`
-	CoinsAdjusted      int64   `json:"coins_adjusted"`
-	CoinsTraded        int64   `json:"coins_traded"`
+	RevenueUSDCents      int64   `json:"revenue_usd_cents"`
+	SuccessfulTopups     int64   `json:"successful_topups"`
+	TopupAttempts        int64   `json:"topup_attempts"`       // settled PayOS attempts: paid, failed or cancelled
+	PaymentSuccessRate   float64 `json:"payment_success_rate"` // percent of settled PayOS attempts that were paid
+	PayingUsers          int64   `json:"paying_users"`
+	NewPayers            int64   `json:"new_payers"` // paying users whose first ever successful top-up is in the window
+	AverageOrderUSDCents int64   `json:"average_order_usd_cents"`
+	CoinsSold            int64   `json:"coins_sold"`
+	CoinsSpent           int64   `json:"coins_spent"`
+	CoinsRefunded        int64   `json:"coins_refunded"`
+	CoinsAdjusted        int64   `json:"coins_adjusted"`
+	CoinsTraded          int64   `json:"coins_traded"`
 }
 
 // RevenueSeriesPoint is one bucket of the window and the bucket at the same index of the comparison.
 type RevenueSeriesPoint struct {
-	Start                time.Time `json:"start"`
-	ComparisonStart      time.Time `json:"comparison_start"`
-	RevenueVND           int64     `json:"revenue_vnd"`
-	ComparisonRevenueVND int64     `json:"comparison_revenue_vnd"`
+	Start                     time.Time `json:"start"`
+	ComparisonStart           time.Time `json:"comparison_start"`
+	RevenueUSDCents           int64     `json:"revenue_usd_cents"`
+	ComparisonRevenueUSDCents int64     `json:"comparison_revenue_usd_cents"`
 }
 
 // RevenueMixItem is revenue from one role or one package in both windows.
 type RevenueMixItem struct {
-	Key                  string `json:"key"`
-	RevenueVND           int64  `json:"revenue_vnd"`
-	ComparisonRevenueVND int64  `json:"comparison_revenue_vnd"`
-	Topups               int64  `json:"topups"`
+	Key                       string `json:"key"`
+	RevenueUSDCents           int64  `json:"revenue_usd_cents"`
+	ComparisonRevenueUSDCents int64  `json:"comparison_revenue_usd_cents"`
+	Topups                    int64  `json:"topups"`
 }
 
 // CoinFeatureItem is coins spent on one feature in both windows.
@@ -235,16 +237,16 @@ type RevenueReport struct {
 	SeriesTruncated bool `json:"series_truncated"`
 	// Coins users hold now: prepaid, not yet used, and not revenue. Its VND value uses the average price
 	// paid per coin over all time; coins an Admin granted for free are left out of the value.
-	OutstandingCoins    int64 `json:"outstanding_coins"`
-	OutstandingValueVND int64 `json:"outstanding_value_vnd"`
+	OutstandingCoins         int64 `json:"outstanding_coins"`
+	OutstandingValueUSDCents int64 `json:"outstanding_value_usd_cents"`
 }
 
 // RevenueTopup is one successful PayOS top-up as the revenue report reads it.
 type RevenueTopup struct {
-	CreatedAt   time.Time
-	UserRole    string // candidate, recruiter or "" when the user is unknown
-	PackageName string
-	PaidVND     int64
+	CreatedAt    time.Time
+	UserRole     string // candidate, recruiter or "" when the user is unknown
+	PackageName  string
+	PaidUSDCents int64
 }
 
 // RevenuePeriodData is what the repository returns for one window.
@@ -265,8 +267,18 @@ type Contact struct {
 
 // CoinTotals is what the revenue report needs to value the coins users hold.
 type CoinTotals struct {
-	Outstanding   int64
-	RevenueVND    int64
-	CoinsSold     int64
-	CoinsAdjusted int64
+	Outstanding     int64
+	RevenueUSDCents int64
+	CoinsSold       int64
+	CoinsAdjusted   int64
 }
+
+// TransactionFilter narrows a ledger listing. The zero value lists everything.
+type TransactionFilter struct {
+	Search string
+	// Kind is one of TransactionKinds, or empty for every kind.
+	Kind string
+}
+
+// TransactionKinds are the values the kind filter accepts.
+var TransactionKinds = []string{"topup", "spend", "trade", "in", "out"}

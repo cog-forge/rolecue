@@ -501,7 +501,7 @@ function ListingEditor({
                 : snapshot &&
                     ["delisted", "suspended"].includes(snapshot.status)
                   ? t("terminalHint")
-                  : t("coinsOnly")}
+                  : t("sellerDraftHint")}
           </p>
           {snapshot?.can_delist && (
             <Button

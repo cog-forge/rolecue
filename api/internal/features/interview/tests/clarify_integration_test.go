@@ -119,7 +119,7 @@ func TestConcurrentRephrasingsNeverPassTheCap(t *testing.T) {
 	}
 }
 
-func TestClarifyContextCarriesTheApprovedTextAndTheGuardMaterialOfARecruitmentQuestion(t *testing.T) {
+func TestClarifyContextCarriesTheGuardMaterialOfARecruitmentQuestion(t *testing.T) {
 	ctx, pool := openPool(t)
 	s := newSeed(t, ctx, pool)
 	svc, _ := lifecycleService(t, pool, 2)
@@ -131,17 +131,13 @@ func TestClarifyContextCarriesTheApprovedTextAndTheGuardMaterialOfARecruitmentQu
 	}
 	question := *delivery.Question
 	read, err := repo.ClarifyContext(ctx, candidate, interview, question)
-	if err != nil || read.Type != domain.TypeRecruitment || read.Approved != "" {
+	if err != nil || read.Type != domain.TypeRecruitment {
 		t.Fatalf("before: %+v, %v", read, err)
 	}
-	s.exec(`UPDATE public.core_questions SET clarification = 'We ask what the service keeps.', expected_answer = 'A reference answer.'
+	s.exec(`UPDATE public.core_questions SET expected_answer = 'A reference answer.'
 		WHERE id = (SELECT core_question_id FROM public.interview_questions WHERE interview_id = $1 AND position = $2)`, interview, question.QuestionNumber)
 	read, err = repo.ClarifyContext(ctx, candidate, interview, question)
-	if err != nil || read.Approved != "We ask what the service keeps." || len(read.Guard) == 0 || read.Guard[0] != "A reference answer." {
+	if err != nil || len(read.Guard) == 0 || read.Guard[0] != "A reference answer." {
 		t.Fatalf("after: %+v, %v", read, err)
-	}
-	// The snapshot has a database limit of 600 characters.
-	if _, err := pool.Exec(ctx, `UPDATE public.core_questions SET clarification = repeat('x', 601) WHERE id = (SELECT core_question_id FROM public.interview_questions WHERE interview_id = $1 LIMIT 1)`, interview); err == nil {
-		t.Fatal("601 characters were accepted")
 	}
 }

@@ -280,47 +280,48 @@ func (r *RoleProfileRepository) CompleteAnalysis(ctx context.Context, user, id u
 	return profile, err
 }
 
-func (r *RoleProfileRepository) DeleteProfile(ctx context.Context, user, id uuid.UUID) error {
+func (r *RoleProfileRepository) DeleteProfile(ctx context.Context, user, id uuid.UUID) (string, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
-		return rolePersistenceError(err)
+		return "", rolePersistenceError(err)
 	}
 	defer func() { _ = tx.Rollback(context.Background()) }()
 	q := r.queries.WithTx(tx)
 	if _, err = q.LockOwnedProfile(ctx, LockOwnedProfileParams{ID: id, CandidateID: user}); err != nil {
-		return rolePersistenceError(err)
+		return "", rolePersistenceError(err)
 	}
 	profile, _, err := readProfile(ctx, q, user, id)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if profile.Status == domain.Analyzing {
 		logConflict(ctx, "roleprofile.delete", id, string(profile.Status))
-		return conflict("Wait for the current operation before deleting.")
+		return "", conflict("Wait for the current operation before deleting.")
 	}
 	used, err := q.ProfileHasInterviews(ctx, id)
 	if err != nil {
-		return rolePersistenceError(err)
+		return "", rolePersistenceError(err)
 	}
 	if used {
 		logConflict(ctx, "roleprofile.delete", id, string(profile.Status))
-		return apperror.New(apperror.CodeJDInUse, "This Role Profile has interviews and cannot be deleted.")
+		return "", apperror.New(apperror.CodeJDInUse, "This Role Profile has interviews and cannot be deleted.")
 	}
 	for _, remove := range []func(context.Context, uuid.UUID) error{q.DeleteProfileQuestions, q.DeleteProfileRequirements} {
 		if err = remove(ctx, profile.JDID); err != nil {
-			return rolePersistenceError(err)
+			return "", rolePersistenceError(err)
 		}
 	}
 	if err = q.DeleteOwnedRoleProfile(ctx, DeleteOwnedRoleProfileParams{ID: id, CandidateID: user}); err != nil {
-		return rolePersistenceError(err)
+		return "", rolePersistenceError(err)
 	}
 	if err = q.DeleteProfileJD(ctx, profile.JDID); err != nil {
-		return rolePersistenceError(err)
+		return "", rolePersistenceError(err)
 	}
 	err = rolePersistenceError(tx.Commit(ctx))
-	if err == nil {
-		logger.FromContext(ctx).Info("role profile deleted", logger.Op("roleprofile.delete"), logger.String("profile_id", id.String()),
-			logger.String("from_status", string(profile.Status)))
+	if err != nil {
+		return "", err
 	}
-	return err
+	logger.FromContext(ctx).Info("role profile deleted", logger.Op("roleprofile.delete"), logger.String("profile_id", id.String()),
+		logger.String("from_status", string(profile.Status)))
+	return profile.ContentPath, nil
 }

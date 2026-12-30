@@ -41,6 +41,8 @@ type InterviewRepository interface {
 	GradingQuestions(ctx context.Context, interviewID uuid.UUID) ([]domain.GradingQuestion, error)
 	// UnansweredQuestion is the delivered core question without an answer, nil when there is none.
 	UnansweredQuestion(ctx context.Context, interviewID uuid.UUID) (*domain.UnansweredQuestion, error)
+	// AssignedQuestions is the text of every core question of the session.
+	AssignedQuestions(ctx context.Context, interviewID uuid.UUID) ([]domain.AssignedQuestion, error)
 	InterviewResults(ctx context.Context, interviewID uuid.UUID) (domain.StoredResults, error)
 	SaveInterviewEvaluation(ctx context.Context, interviewID uuid.UUID, evaluation domain.Evaluation) error
 	MarkInterviewEvaluationFailed(ctx context.Context, interviewID uuid.UUID) error
@@ -245,11 +247,11 @@ type gradingPlan struct {
 	unanswered int
 }
 
-// countsUnanswered reports whether a question nothing answered scores 0. Leaving and the early stop after weak
-// answers are the Candidate's own doing, so they must not beat skipping. Time running out or a session lost
-// to inactivity leaves the question out instead.
+// countsUnanswered reports whether a question nothing answered scores 0. Leaving, the early stop after weak
+// answers and running out of time are the Candidate's own doing, so they must not beat skipping. A session
+// lost to inactivity may be a lost connection and leaves the question out instead.
 func countsUnanswered(endReason string) bool {
-	return endReason == domain.EndReasonLeft || endReason == domain.EndReasonStoppedEarly
+	return endReason == domain.EndReasonLeft || endReason == domain.EndReasonStoppedEarly || endReason == domain.EndReasonTimedOut
 }
 
 func endReason(record domain.InterviewRecord) string {
@@ -301,14 +303,15 @@ func planGrading(turns []domain.TurnRecord, questions []domain.GradingQuestion, 
 		})
 	}
 	for _, q := range questions {
+		// One test for both paths: a question that could not be graded when answered is not a zero when skipped.
+		gradable := q.RubricID != nil && len(q.Criteria) > 0 && strings.TrimSpace(q.ExpectedAnswer) != ""
 		if skipped[q.Position] {
-			if q.RubricID != nil && len(q.Criteria) > 0 {
+			if gradable {
 				plan.zeros = append(plan.zeros, skippedGrade(q))
 			}
 			continue
 		}
 		answered := answers[q.Position]
-		gradable := q.RubricID != nil && len(q.Criteria) > 0 && strings.TrimSpace(q.ExpectedAnswer) != ""
 		if len(answered) == 0 {
 			// A recording that could not be transcribed is our failure, never a zero.
 			switch {
@@ -335,7 +338,7 @@ func planGrading(turns []domain.TurnRecord, questions []domain.GradingQuestion, 
 		}
 		plan.inputs = append(plan.inputs, domain.QuestionGradeInput{
 			QuestionPosition: q.Position, RubricName: q.RubricName, RubricDescription: q.RubricDescription,
-			ExpectedAnswer: q.ExpectedAnswer, Criteria: criteria, Turns: answered, RedactNames: redact,
+			ExpectedAnswer: q.ExpectedAnswer, Probes: q.Probes, RedFlags: q.RedFlags, Criteria: criteria, Turns: answered, RedactNames: redact,
 		})
 	}
 	return plan, nil

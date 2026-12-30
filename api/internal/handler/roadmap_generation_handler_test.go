@@ -28,23 +28,14 @@ func (f *fakeRoadmapGeneration) Retry(_ context.Context, _ uuid.UUID, role strin
 	return f.roadmap, f.err
 }
 
-func (f *fakeRoadmapGeneration) Regenerate(_ context.Context, _ uuid.UUID, role string, profile uuid.UUID) (roadmapdomain.Roadmap, error) {
-	f.calls, f.role, f.profile = append(f.calls, "regenerate"), role, profile
-	return f.roadmap, f.err
-}
-
-func roadmapRequest(t *testing.T, h *RoleProfileHandler, operation string, id string) (*deadlineWriter, time.Time, time.Time) {
+func roadmapRequest(t *testing.T, h *RoleProfileHandler, id string) (*deadlineWriter, time.Time, time.Time) {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
 	r.Use(func(c *gin.Context) {
 		c.Set("auth.middleware.currentUser", authdomain.User{ID: uuid.New(), Role: "candidate"})
 	})
-	handle := h.RetryRoadmap
-	if operation == "regenerate" {
-		handle = h.RegenerateRoadmap
-	}
-	r.POST("/:id", handle)
+	r.POST("/:id", h.RetryRoadmap)
 	w := &deadlineWriter{ResponseRecorder: httptest.NewRecorder()}
 	start := time.Now()
 	r.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/"+id, nil))
@@ -52,31 +43,27 @@ func roadmapRequest(t *testing.T, h *RoleProfileHandler, operation string, id st
 }
 
 func TestRoadmapRoutesCallTheServiceAndReturnTheStatusInSnakeCase(t *testing.T) {
-	for _, operation := range []string{"retry", "regenerate"} {
-		t.Run(operation, func(t *testing.T) {
-			profile := uuid.New()
-			fake := &fakeRoadmapGeneration{roadmap: roadmapdomain.Roadmap{ID: uuid.New(), RoleProfileID: profile, GenerationStatus: roadmapdomain.StatusReady}}
-			h := NewRoleProfileHandler(&deadlineService{}, nil).WithRoadmap(fake)
-			w, start, end := roadmapRequest(t, h, operation, profile.String())
-			if w.Code != http.StatusOK || len(fake.calls) != 1 || fake.calls[0] != operation || fake.profile != profile || fake.role != "candidate" {
-				t.Fatalf("status=%d calls=%v profile=%s role=%s", w.Code, fake.calls, fake.profile, fake.role)
-			}
-			if w.deadline.Before(start.Add(roadmapWriteDeadline)) || w.deadline.After(end.Add(roadmapWriteDeadline)) {
-				t.Fatalf("deadline %v: a generation needs the two-model-step window", w.deadline)
-			}
-			var body struct {
-				Data map[string]any `json:"data"`
-			}
-			if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
-				t.Fatal(err)
-			}
-			if body.Data["generation_status"] != "ready" || body.Data["roadmap_id"] != fake.roadmap.ID.String() || body.Data["role_profile_id"] != profile.String() {
-				t.Fatalf("data = %v", body.Data)
-			}
-			if _, leaked := body.Data["questions"]; leaked || len(body.Data) != 3 {
-				t.Fatalf("the response must carry the status only: %v", body.Data)
-			}
-		})
+	profile := uuid.New()
+	fake := &fakeRoadmapGeneration{roadmap: roadmapdomain.Roadmap{ID: uuid.New(), RoleProfileID: profile, GenerationStatus: roadmapdomain.StatusReady}}
+	h := NewRoleProfileHandler(&deadlineService{}, nil).WithRoadmap(fake)
+	w, start, end := roadmapRequest(t, h, profile.String())
+	if w.Code != http.StatusOK || len(fake.calls) != 1 || fake.calls[0] != "retry" || fake.profile != profile || fake.role != "candidate" {
+		t.Fatalf("status=%d calls=%v profile=%s role=%s", w.Code, fake.calls, fake.profile, fake.role)
+	}
+	if w.deadline.Before(start.Add(roadmapWriteDeadline)) || w.deadline.After(end.Add(roadmapWriteDeadline)) {
+		t.Fatalf("deadline %v: a generation needs the two-model-step window", w.deadline)
+	}
+	var body struct {
+		Data map[string]any `json:"data"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if body.Data["generation_status"] != "ready" || body.Data["roadmap_id"] != fake.roadmap.ID.String() || body.Data["role_profile_id"] != profile.String() {
+		t.Fatalf("data = %v", body.Data)
+	}
+	if _, leaked := body.Data["questions"]; leaked || len(body.Data) != 3 {
+		t.Fatalf("the response must carry the status only: %v", body.Data)
 	}
 }
 
@@ -92,7 +79,7 @@ func TestRoadmapRoutesMapDomainErrorsToTheirStatuses(t *testing.T) {
 	for code, status := range cases {
 		fake := &fakeRoadmapGeneration{err: apperror.New(code, "x")}
 		h := NewRoleProfileHandler(&deadlineService{}, nil).WithRoadmap(fake)
-		if w, _, _ := roadmapRequest(t, h, "retry", uuid.NewString()); w.Code != status {
+		if w, _, _ := roadmapRequest(t, h, uuid.NewString()); w.Code != status {
 			t.Errorf("%s -> %d, want %d", code, w.Code, status)
 		}
 	}
@@ -101,11 +88,11 @@ func TestRoadmapRoutesMapDomainErrorsToTheirStatuses(t *testing.T) {
 func TestRoadmapRoutesRejectABadIDAndAMissingServiceBeforeAnyWork(t *testing.T) {
 	fake := &fakeRoadmapGeneration{}
 	h := NewRoleProfileHandler(&deadlineService{}, nil).WithRoadmap(fake)
-	if w, _, _ := roadmapRequest(t, h, "regenerate", "not-a-uuid"); w.Code != http.StatusBadRequest || len(fake.calls) != 0 {
+	if w, _, _ := roadmapRequest(t, h, "not-a-uuid"); w.Code != http.StatusBadRequest || len(fake.calls) != 0 {
 		t.Fatalf("status=%d calls=%v", w.Code, fake.calls)
 	}
 	bare := NewRoleProfileHandler(&deadlineService{}, nil)
-	if w, _, _ := roadmapRequest(t, bare, "retry", uuid.NewString()); w.Code != http.StatusInternalServerError {
+	if w, _, _ := roadmapRequest(t, bare, uuid.NewString()); w.Code != http.StatusInternalServerError {
 		t.Fatalf("status=%d, want 500 when generation is not wired", w.Code)
 	}
 }

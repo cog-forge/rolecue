@@ -9,6 +9,7 @@ import (
 
 	"github.com/cog-forge/rolecue/api/internal/features/analytics/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/analytics/repository"
+	"github.com/cog-forge/rolecue/api/internal/features/qbank2"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 )
@@ -49,13 +50,37 @@ type Store interface {
 	RecordVideoAnalysisAccess(ctx context.Context, recruiterID, applicationID, interviewID uuid.UUID) error
 }
 
+// EntitlementReader resolves effective per-account entitlements (overrides, account config,
+// system defaults, and active purchased capacity).
+type EntitlementReader interface {
+	Int(ctx context.Context, userID uuid.UUID, key string) (int64, string, error)
+}
+
 type Service struct {
-	store Store
-	now   func() time.Time
+	store        Store
+	entitlements EntitlementReader
+	now          func() time.Time
 }
 
 func NewService(store Store) *Service {
 	return &Service{store: store, now: func() time.Time { return time.Now().UTC() }}
+}
+
+func (s *Service) SetEntitlementReader(r EntitlementReader) {
+	s.entitlements = r
+}
+
+func (s *Service) resolveQuotaState(ctx context.Context, userID uuid.UUID) (repository.QuotaState, error) {
+	quotas, err := s.store.QuotaState(ctx, userID)
+	if err != nil {
+		return quotas, err
+	}
+	if s.entitlements != nil {
+		if limit, _, err := s.entitlements.Int(ctx, userID, qbank2.KeyMaxActive); err == nil && limit > 0 {
+			quotas.ReusableQuestionsLimit = limit
+		}
+	}
+	return quotas, nil
 }
 
 // --- Candidate Goals & Insights ---
@@ -404,7 +429,7 @@ func pickFocusTopic(topics []domain.RoadmapTopicGap, targetScore float64) *domai
 	}
 	candidates := make([]domain.RoadmapTopicGap, 0, len(topics))
 	for _, t := range topics {
-		if t.Status != "achieved" && (t.AvgScore == nil || *t.AvgScore < targetScore) {
+		if t.Status != "achieved" {
 			candidates = append(candidates, t)
 		}
 	}
@@ -768,7 +793,7 @@ func (s *Service) AccountUsage(ctx context.Context, userID uuid.UUID, role strin
 			return domain.AccountUsage{}, apperror.New(apperror.CodeValidation, fmt.Sprintf("from must be before to, at most %d days apart", MaxUsageDays))
 		}
 	}
-	quotas, err := s.store.QuotaState(ctx, userID)
+	quotas, err := s.resolveQuotaState(ctx, userID)
 	if err != nil {
 		return domain.AccountUsage{}, err
 	}
@@ -801,7 +826,7 @@ func (s *Service) AdminAccountUsage(ctx context.Context, targetUserID uuid.UUID,
 	if err != nil {
 		return domain.AdminAccountUsage{}, err
 	}
-	quotas, err := s.store.QuotaState(ctx, targetUserID)
+	quotas, err := s.resolveQuotaState(ctx, targetUserID)
 	if err != nil {
 		return domain.AdminAccountUsage{}, err
 	}

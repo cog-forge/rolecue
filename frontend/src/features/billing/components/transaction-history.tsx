@@ -1,9 +1,7 @@
 "use client";
 
-import { useId, useState, type ComponentProps, type ReactNode } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
   Ban,
   CircleAlert,
   CircleCheck,
@@ -16,7 +14,11 @@ import {
 import { useTranslations } from "next-intl";
 import { LiquidDots } from "@/components/amicro/liquid-dots";
 import { PanelPagination } from "@/components/data-table/data-panel";
-import { FilterBar, FilterSelect } from "@/components/data-table/filter-bar";
+import {
+  FilterBar,
+  FilterSelect,
+  useTypedFilter,
+} from "@/components/data-table/filter-bar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -45,7 +47,7 @@ import type {
 
 // The kinds come before "in" and "out": when two filters would list the same rows, the name that says more stays.
 const filters = ["all", "topup", "spend", "trade", "in", "out"] as const;
-type FilterTab = (typeof filters)[number];
+export type FilterTab = (typeof filters)[number];
 
 const statusStyles: Record<
   TransactionStatus,
@@ -77,6 +79,10 @@ interface TransactionHistoryProps {
   error: Error | null;
   page: number;
   onPageChange: (newPage: number) => void;
+  search: string;
+  onSearchChange: (value: string) => void;
+  filter: FilterTab;
+  onFilterChange: (value: FilterTab) => void;
   onRefresh: () => void;
   onAddCoins?: () => void;
   exportAction?: ReactNode;
@@ -90,6 +96,10 @@ export function TransactionHistory({
   error,
   page,
   onPageChange,
+  search,
+  onSearchChange,
+  filter: activeTab,
+  onFilterChange,
   onRefresh,
   onAddCoins,
   exportAction,
@@ -98,17 +108,16 @@ export function TransactionHistory({
   const errorsT = useTranslations("errors");
   const t = useTranslations("candidate.billing.transactions");
   const describeT = useTranslations("candidate.billing.describe");
-  const [activeTab, setActiveTab] = useState<FilterTab>("all");
+  const [typed, setTyped] = useTypedFilter(search, onSearchChange);
   const id = useId();
 
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
   const pageSize = data?.page_size ?? 20;
-  const filtering = activeTab !== "all";
   const hasMultiplePages = total > pageSize;
   const busy = isLoading || isFetching;
 
-  const allRows = items.map((tx) => {
+  const rows = items.map((tx) => {
     const { kind, positive } = classifyTransaction(tx, currentUserId);
     return {
       tx,
@@ -117,26 +126,6 @@ export function TransactionHistory({
       coinDelta: postedCoinDelta(tx, currentUserId),
     };
   });
-  const rowsOf = (tab: FilterTab) =>
-    allRows.filter(
-      ({ kind, coinDelta }) =>
-        tab === "all" ||
-        kind === tab ||
-        (tab === "in" && coinDelta > 0) ||
-        (tab === "out" && coinDelta < 0),
-    );
-  const rows = rowsOf(activeTab);
-  // A filter that lists exactly the rows of an earlier one adds nothing, so it is left out. The chosen one stays.
-  const seen = new Set<string>();
-  const options = filters.filter((tab) => {
-    const key = rowsOf(tab)
-      .map((row) => row.tx.id)
-      .join("|");
-    const repeats = key !== "" && seen.has(key);
-    seen.add(key);
-    return tab === activeTab || !repeats;
-  });
-
   const formatDate = (date?: string) =>
     !date || date.startsWith("0001-01-01")
       ? "—"
@@ -149,16 +138,14 @@ export function TransactionHistory({
       </h2>
       <FilterBar
         label={t("filterLabel")}
-        count={
-          isLoading || error ? null : (
-            <span className="flex flex-wrap items-center gap-2">
-              {t("count", { count: filtering ? rows.length : total })}
-              {hasMultiplePages && filtering && (
-                <Badge variant="secondary">{t("currentPageOnly")}</Badge>
-              )}
-            </span>
-          )
-        }
+        search={{
+          value: typed,
+          onChange: setTyped,
+          label: t("search"),
+          placeholder: t("searchPlaceholder"),
+          maxLength: 100,
+        }}
+        count={isLoading || error ? null : t("count", { count: total })}
         actions={
           <>
             {exportAction}
@@ -188,11 +175,11 @@ export function TransactionHistory({
           label={t("type")}
           value={activeTab}
           rest="all"
-          options={options.map((tab) => ({
+          options={filters.map((tab) => ({
             value: tab,
             label: t(`tabs.${tab}`),
           }))}
-          onChange={setActiveTab}
+          onChange={onFilterChange}
         />
       </FilterBar>
 
@@ -217,14 +204,14 @@ export function TransactionHistory({
             icons={[Receipt]}
             title={t("emptyTitle")}
             description={
-              activeTab === "all"
-                ? total === 0
+              search
+                ? t("emptySearch")
+                : activeTab === "all"
                   ? t("emptyNone")
-                  : t("emptyPage")
-                : t(`emptyFiltered.${activeTab}`)
+                  : t(`emptyFiltered.${activeTab}`)
             }
             action={
-              activeTab === "all" && total === 0 && onAddCoins
+              activeTab === "all" && !search && onAddCoins
                 ? {
                     label: t("emptyAddCoins"),
                     onClick: onAddCoins,
@@ -232,19 +219,7 @@ export function TransactionHistory({
                   }
                 : undefined
             }
-          >
-            {activeTab !== "all" && items.length > 0 && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="mt-4 cursor-pointer"
-                onClick={() => setActiveTab("all")}
-              >
-                {t("showAllOnPage")}
-              </Button>
-            )}
-          </EmptyState>
+          />
         ) : (
           <div className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70">
             <Table aria-label={t("tableLabel")} className="table-fixed">
@@ -374,23 +349,12 @@ export function TransactionHistory({
                         {coinDelta !== 0 ? (
                           <div
                             className={cn(
-                              "flex items-center justify-end gap-1 text-base font-semibold",
+                              "text-base font-semibold",
                               coinDelta > 0
                                 ? "text-tone-mint" // gate-ignore: coins in read as a gain (UI-RULES §1b)
                                 : "text-tone-rose", // gate-ignore: coins out read as a spend, distinct from coins in (UI-RULES §1b)
                             )}
                           >
-                            {coinDelta > 0 ? (
-                              <ArrowDownLeft
-                                className="size-3 shrink-0"
-                                aria-hidden="true"
-                              />
-                            ) : (
-                              <ArrowUpRight
-                                className="size-3 shrink-0"
-                                aria-hidden="true"
-                              />
-                            )}
                             {signedCoins}
                           </div>
                         ) : pending ? (

@@ -2,7 +2,6 @@ import {
   CatmullRomCurve3,
   MathUtils,
   PerspectiveCamera,
-  Vector2,
   Vector3,
   type Camera,
 } from "three";
@@ -55,9 +54,6 @@ const EYES = 1.6;
 
 /** The eyes of the Candidate: from the corridor through the door to the chair, and then at rest. */
 export class Walk {
-  /** Where the mouse is, from -1 to 1. */
-  readonly pointer = new Vector2();
-  private readonly lean = new Vector2();
   private readonly path: CatmullRomCurve3;
   private readonly gaze = new Vector3();
   private readonly aim = new Vector3();
@@ -121,13 +117,6 @@ export class Walk {
     aim.sub(here).normalize();
     gaze.lerp(aim, snap || still ? 1 : 1 - Math.exp(-dt * 7.5)).normalize();
 
-    this.lean.lerp(this.pointer, snap || still ? 1 : 1 - Math.exp(-dt * 3));
-    const free = smooth(time, duration - 1, duration);
-    if (!still) {
-      // As if the Candidate moved in the chair. It shows that the room is deep.
-      here.z -= this.lean.x * 0.045 * free;
-      here.y -= this.lean.y * 0.02 * free;
-    }
     camera.position.copy(here);
     camera.lookAt(here.add(gaze));
     if (!(camera instanceof PerspectiveCamera)) return;

@@ -218,9 +218,9 @@ func TestAdminBillingSQLCQueries_RevenueAndFilters(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, pkgRows, 2)
 	require.Equal(t, "Test Pro Pack", pkgRows[0].PackageName)
-	require.Equal(t, int64(100000), pkgRows[0].RevenueVnd)
+	require.Equal(t, int64(100000), pkgRows[0].RevenueUsdCents)
 	require.Equal(t, "Test Starter Pack", pkgRows[1].PackageName)
-	require.Equal(t, int64(50000), pkgRows[1].RevenueVnd)
+	require.Equal(t, int64(50000), pkgRows[1].RevenueUsdCents)
 
 	// Verify Feature Breakdown
 	featRows, err := q.GetAdminFeatureCoinBreakdown(ctx, repository.GetAdminFeatureCoinBreakdownParams{})
@@ -248,7 +248,7 @@ func TestAdminBillingSQLCQueries_RevenueAndFilters(t *testing.T) {
 	detail, err := q.GetAdminTransactionByID(ctx, tx1.ID)
 	require.NoError(t, err)
 	require.Equal(t, "Alice Billing", detail.UserName)
-	require.Equal(t, int64(50000), detail.PaidVnd)
+	require.Equal(t, int64(50000), detail.PaidUsdCents)
 	require.Equal(t, int64(100), detail.CoinAmount)
 }
 
@@ -334,19 +334,19 @@ func TestAdminBillingSQLCQueries_MixedPackageInferenceAndWildcardEscape(t *testi
 	gotRenamed, err := q.GetAdminTransactionByID(ctx, txRenamed.ID)
 	require.NoError(t, err)
 	require.Equal(t, "Legacy Starter Pack", gotRenamed.PackageOrFeature)
-	require.Equal(t, int64(40000), gotRenamed.PaidVnd)
+	require.Equal(t, int64(40000), gotRenamed.PaidUsdCents)
 	require.Equal(t, int64(100), gotRenamed.CoinAmount)
 
 	gotNoSuffix, err := q.GetAdminTransactionByID(ctx, txNoSuffix.ID)
 	require.NoError(t, err)
 	require.Equal(t, "Starter Pack v2", gotNoSuffix.PackageOrFeature)
-	require.Equal(t, int64(55000), gotNoSuffix.PaidVnd)
+	require.Equal(t, int64(55000), gotNoSuffix.PaidUsdCents)
 	require.Equal(t, int64(100), gotNoSuffix.CoinAmount)
 
 	gotCollision, err := q.GetAdminTransactionByID(ctx, txCollision.ID)
 	require.NoError(t, err)
 	require.Equal(t, "Retired 1000-Coin Pack", gotCollision.PackageOrFeature)
-	require.Equal(t, int64(500000), gotCollision.PaidVnd)
+	require.Equal(t, int64(500000), gotCollision.PaidUsdCents)
 	require.Equal(t, int64(1000), gotCollision.CoinAmount, "coin amount must not be overwritten by Micro Trial Pack's 2 coins")
 
 	// Total revenue across the 3 deposits: 40,000 + 55,000 + 500,000 = 595,000 VND
@@ -362,22 +362,22 @@ func TestAdminBillingSQLCQueries_MixedPackageInferenceAndWildcardEscape(t *testi
 	require.NoError(t, err)
 	require.Len(t, pkgBreakdown, 3)
 	require.Equal(t, repository.GetAdminPackageRevenueBreakdownRow{
-		PackageName:  "Retired 1000-Coin Pack",
-		RevenueVnd:   500000,
-		DepositCount: 1,
-		CoinsSold:    1000,
+		PackageName:     "Retired 1000-Coin Pack",
+		RevenueUsdCents: 500000,
+		DepositCount:    1,
+		CoinsSold:       1000,
 	}, pkgBreakdown[0])
 	require.Equal(t, repository.GetAdminPackageRevenueBreakdownRow{
-		PackageName:  "Starter Pack v2",
-		RevenueVnd:   55000,
-		DepositCount: 1,
-		CoinsSold:    100,
+		PackageName:     "Starter Pack v2",
+		RevenueUsdCents: 55000,
+		DepositCount:    1,
+		CoinsSold:       100,
 	}, pkgBreakdown[1])
 	require.Equal(t, repository.GetAdminPackageRevenueBreakdownRow{
-		PackageName:  "Legacy Starter Pack",
-		RevenueVnd:   40000,
-		DepositCount: 1,
-		CoinsSold:    100,
+		PackageName:     "Legacy Starter Pack",
+		RevenueUsdCents: 40000,
+		DepositCount:    1,
+		CoinsSold:       100,
 	}, pkgBreakdown[2])
 
 	// Escaped wildcard search: literal `100\%` must match "Carol 100% User_1", whereas `999\%` must match nothing.

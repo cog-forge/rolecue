@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/utils";
 import { useEffect, useId, useRef, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -341,7 +342,12 @@ export function PreflightCheck({
             {speech.supported && (
               <MorphButton
                 variant="outline"
-                className="min-w-0 basis-full"
+                // A heard sentence reads as success: green, at the same size.
+                className={cn(
+                  "min-w-0 basis-full",
+                  speech.state === "ok" &&
+                    "border-tone-mint/40 bg-tone-mint-soft text-tone-mint hover:bg-tone-mint-soft hover:text-tone-mint",
+                )}
                 icon={AudioLines}
                 label={failedSpeech ? t("speech.retry") : t("speech.button")}
                 busyLabel={

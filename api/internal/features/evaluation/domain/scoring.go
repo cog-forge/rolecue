@@ -105,7 +105,10 @@ type GradingQuestion struct {
 	RubricName        string
 	RubricDescription string
 	ExpectedAnswer    string
-	Criteria          []GradingCriterion
+	// Probes and RedFlags are the posting's own copy of the question's grading hints.
+	Probes   []string
+	RedFlags []string
+	Criteria []GradingCriterion
 	// Delivered is true when the question was shown to the Candidate (interview_questions.asked_at);
 	// RecordingFailed when a recording of it could not be turned into text.
 	Delivered       bool

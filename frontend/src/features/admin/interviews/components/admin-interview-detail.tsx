@@ -144,7 +144,9 @@ function InterviewDetailFields({ interview }: { interview: InterviewDetail }) {
     [
       fields("score"),
       interview.score === null
-        ? values("notScored")
+        ? interview.type === "recruitment"
+          ? values("privateScore")
+          : values("notScored")
         : fmt.number(interview.score),
     ],
     [fields("questions"), fmt.number(interview.question_count)],

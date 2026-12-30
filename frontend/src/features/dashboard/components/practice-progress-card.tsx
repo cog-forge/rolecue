@@ -80,7 +80,13 @@ export function PracticeProgressCard({ className }: { className?: string }) {
             <div>
               <p className="text-sm text-muted-foreground">{t("latest")}</p>
               <p className="mt-1 font-heading text-5xl leading-none font-extrabold tabular-nums sm:text-6xl">
-                {latest ? formatScore(latest.score, fmt.number) : "—"}
+                {latest ? (
+                  formatScore(latest.score, fmt.number)
+                ) : (
+                  <span className="font-sans text-3xl font-normal text-muted-foreground sm:text-4xl">
+                    —
+                  </span>
+                )}
                 <span className="ml-2 font-sans text-lg font-medium text-muted-foreground">
                   / 100
                 </span>
@@ -101,7 +107,13 @@ export function PracticeProgressCard({ className }: { className?: string }) {
               <div>
                 <dt className="text-muted-foreground">{t("best")}</dt>
                 <dd className="mt-1 font-heading text-2xl leading-tight font-bold tabular-nums">
-                  {best !== null ? formatScore(best, fmt.number) : "—"}
+                  {best !== null ? (
+                    formatScore(best, fmt.number)
+                  ) : (
+                    <span className="font-sans font-normal text-muted-foreground">
+                      —
+                    </span>
+                  )}
                 </dd>
               </div>
             </dl>

@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { FilterBar, FilterSelect } from "@/components/data-table/filter-bar";
-import { FilterChips } from "@/components/data-table/panel-controls";
+import {
+  FilterBar,
+  FilterDropdown,
+  FilterSelect,
+} from "@/components/data-table/filter-bar";
 import {
   accountRoleFilters,
   type AccountQuery,
@@ -44,8 +47,9 @@ export function AccountsToolbar({
     <FilterBar
       label={t("label")}
       segments={
-        <FilterChips<AccountRoleFilter>
+        <FilterDropdown<AccountRoleFilter>
           label={t("roleFilterLabel")}
+          rest="all"
           value={query.role}
           disabled={disabled}
           onChange={(role) => apply({ role })}

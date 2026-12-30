@@ -92,9 +92,21 @@ describe("InterviewHistory", () => {
     expect(table).toHaveTextContent("Practice role 1");
     expect(table).toHaveTextContent("72,00 / 100");
     expect(within(table).getByText("Luyện tập")).toBeInTheDocument();
-    expect(
-      within(table).getByRole("heading", { name: "tháng 10 năm 2026" }),
-    ).toBeInTheDocument();
+    expect(within(table).queryByRole("heading")).toBeNull();
+  });
+
+  it("renders interviews across different days as a single flat list with date and time", async () => {
+    mocks.get.mockResolvedValue(
+      envelope([
+        practice(1, { started_at: new Date().toISOString() }),
+        practice(2, { started_at: "2026-10-20T08:00:00Z" }),
+      ]),
+    );
+    renderHistory();
+    const table = await screen.findByRole("group", { name: "Your interviews" });
+    expect(within(table).queryByRole("heading")).toBeNull();
+    expect(within(table).getAllByRole("list")).toHaveLength(1);
+    expect(within(table).getAllByRole("listitem")).toHaveLength(2);
   });
   it("shows a loading state, then each interview with its status and score", async () => {
     mocks.get.mockResolvedValue(
@@ -147,8 +159,17 @@ describe("InterviewHistory", () => {
       params: { type: "recruitment", page: 1, page_size: 20 },
       signal: expect.any(AbortSignal),
     });
-    expect(screen.getByRole("radio", { name: "Recruitment" })).toBeChecked();
-    expect(screen.getByRole("radio", { name: "Practice" })).not.toBeChecked();
+    const trigger = screen.getByRole("button", {
+      name: /Recruitment/,
+    });
+    expect(trigger).toHaveTextContent("Recruitment");
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+    expect(
+      screen.getByRole("menuitemradio", { name: "Recruitment" }),
+    ).toHaveAttribute("aria-checked", "true");
+    expect(
+      screen.getByRole("menuitemradio", { name: "Practice" }),
+    ).toHaveAttribute("aria-checked", "false");
   });
 
   it("changes the type through the URL and goes back to the first page", async () => {
@@ -156,13 +177,18 @@ describe("InterviewHistory", () => {
     mocks.get.mockResolvedValue(envelope([practice(1)], 45, 3));
     renderHistory();
     await screen.findByRole("group", { name: "Your interviews" });
-    fireEvent.click(screen.getByRole("radio", { name: "Recruitment" }));
+    const trigger = screen.getByRole("button", { name: /Practice/ });
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Recruitment" }));
     expect(mocks.push).toHaveBeenLastCalledWith(
       null,
       "",
       "/history?type=recruitment",
     );
-    fireEvent.click(screen.getByRole("radio", { name: "All interviews" }));
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+    fireEvent.click(
+      screen.getByRole("menuitemradio", { name: "All interviews" }),
+    );
     expect(mocks.push).toHaveBeenLastCalledWith(null, "", "/history");
   });
 
@@ -333,7 +359,7 @@ describe("InterviewHistory", () => {
     expect(screen.queryByRole("link", { name: /Practice role/ })).toBeNull();
   });
 
-  it("offers a primary Start practice action and renders failed status with destructive badge", async () => {
+  it("has no Start practice button in the header and renders failed status with destructive badge", async () => {
     mocks.get.mockResolvedValue(
       envelope([
         practice(1, {
@@ -344,9 +370,7 @@ describe("InterviewHistory", () => {
       ]),
     );
     renderHistory();
-    expect(
-      screen.getByRole("link", { name: "Start practice" }),
-    ).toHaveAttribute("href", "/interviews");
+    expect(screen.queryByRole("link", { name: "Start practice" })).toBeNull();
     const badge = await screen.findByText("Evaluation failed");
     expect(badge).toHaveAttribute("data-variant", "destructive");
     expect(badge.querySelector("svg")).not.toBeNull();

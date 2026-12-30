@@ -6,8 +6,11 @@ export const utcDay = (value: string | number | Date) =>
 export const monthStart = (value: string | number | Date) =>
   utcDay(value).slice(0, 7) + "-01";
 
-// A moment in the viewer's time zone, named ("Dec 1, 2026, 4:33 AM GMT+7"). Spend days stay UTC days.
-export const utcTime = (value: string) => formatDate(value, "en", "moment");
+// A UTC instant matching the "Dates use UTC" filter notice and "Sent (UTC)" column.
+export const utcTime = (value: string) => {
+  const formatted = formatDate(value, "en", "calendarDayTime");
+  return formatted ? `${formatted} UTC` : "";
+};
 
 export const dateTick = (value: string) =>
   formatDate(value, "en", "utcShortDate");

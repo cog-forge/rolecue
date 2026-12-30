@@ -142,7 +142,7 @@ describe("ReceivedApplications review inbox", () => {
     const panel = await screen.findByRole("region", { name: "Candidate 1" });
     expect(within(panel).getByTitle("CV of Candidate 1")).toHaveAttribute(
       "src",
-      "https://cv.example.test/1.pdf",
+      "https://cv.example.test/1.pdf#navpanes=0",
     );
     expect(within(panel).getByText("1 of 3")).toBeInTheDocument();
     expect(within(panel).getByText("1 of 5 approved")).toBeInTheDocument();

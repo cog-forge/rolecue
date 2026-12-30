@@ -15,16 +15,12 @@ func TestClarifyLeadRotatesPerModeAndFallback(t *testing.T) {
 			t.Fatalf("rephrased lead %d = %q, want %q", n, got, line)
 		}
 	}
-	approved := ClarifyLead(Clarification{Mode: ClarifyApproved}, 0)
-	if approved == "" || approved == ClarifyLead(Clarification{Mode: ClarifyRephrased}, 0) {
-		t.Fatalf("approved lead = %q", approved)
-	}
 	unavailable := ClarifyLead(Clarification{Mode: ClarifyOriginal, Reason: ClarifyModelUnavailable}, 0)
 	none := ClarifyLead(Clarification{Mode: ClarifyOriginal, Reason: ClarifyNoText}, 0)
 	if unavailable == none || !strings.Contains(unavailable, "another way") || !strings.Contains(none, "more to add") {
 		t.Fatalf("original leads = %q / %q", unavailable, none)
 	}
-	for _, line := range []string{approved, unavailable, none} {
+	for _, line := range []string{unavailable, none} {
 		if !strings.HasSuffix(line, ".") {
 			t.Fatalf("lead %q must end a sentence, the words follow it", line)
 		}
@@ -99,5 +95,22 @@ func TestClarifyLeadOffTopic(t *testing.T) {
 	}
 	if got := c.Spoken("How would you scale a queue?", 0); got != "Let me finish the question first. How would you scale a queue?" {
 		t.Fatalf("Spoken = %q", got)
+	}
+}
+
+func TestClarifyLeadNeverUsesAnotherWayWhenReplaying(t *testing.T) {
+	capLead := ClarifyLead(Clarification{Mode: ClarifyRephrased, Reason: ClarifyCapReached, Text: "old"}, 1)
+	if strings.Contains(capLead, "here is another way") {
+		t.Fatalf("cap replay lead = %q, must not claim another way", capLead)
+	}
+	errLead := ClarifyLead(Clarification{Mode: ClarifyRephrased, Reason: ClarifyModelUnavailable, Text: "old"}, 1)
+	if !strings.Contains(errLead, "could not") {
+		t.Fatalf("model error replay lead = %q, want unavailable phrasing", errLead)
+	}
+	if got := ClarifyRemaining(1, 3, 2, 8); got != 1 {
+		t.Fatalf("ClarifyRemaining = %d, want 1", got)
+	}
+	if got := ClarifyRemaining(2, 3, 2, 8); got != 0 {
+		t.Fatalf("ClarifyRemaining at cap = %d, want 0", got)
 	}
 }

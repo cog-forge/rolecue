@@ -50,12 +50,23 @@ WHERE iq.interview_id = @interview_id AND iq.asked_at IS NOT NULL
 ORDER BY iq.position
 LIMIT 1;
 
+-- Every core question of a session with its text, for the report: a question with no turn still has to be
+-- named when it counts 0.
+-- name: ListAssignedQuestions :many
+SELECT iq.position, COALESCE(iq.spoken_text, cq.content)::text AS question,
+       (iq.asked_at IS NOT NULL)::bool AS delivered
+FROM public.interview_questions iq
+JOIN public.core_questions cq ON cq.id = iq.core_question_id
+WHERE iq.interview_id = @interview_id
+ORDER BY iq.position;
+
 -- The core questions assigned to a session with their grading configuration. An archived rubric still
 -- grades the questions that already use it (archiving only stops new assignments). The expected answer is
 -- read only by the grader and is never returned to a client.
 -- name: ListGradingQuestions :many
 SELECT iq.position, cq.rubric_id, cq.expected_answer, r.name AS rubric_name, r.description AS rubric_description,
-       (iq.asked_at IS NOT NULL)::bool AS delivered, (iq.stt_failed_at IS NOT NULL)::bool AS recording_failed
+       (iq.asked_at IS NOT NULL)::bool AS delivered, (iq.stt_failed_at IS NOT NULL)::bool AS recording_failed,
+       cq.follow_up_probes, cq.red_flags
 FROM public.interview_questions iq
 JOIN public.core_questions cq ON cq.id = iq.core_question_id
 LEFT JOIN public.rubrics r ON r.id = cq.rubric_id

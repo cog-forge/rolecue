@@ -300,7 +300,7 @@ func TestUpdate(t *testing.T) {
 		Title:             domain.StringChange{Present: true, Value: ptr("Senior Backend Engineer")},
 		Location:          domain.StringChange{Present: true},
 		SalaryMax:         domain.Int32Change{Present: true, Value: ptr(int32(3000))},
-		SalaryCurrency:    domain.StringChange{Present: true, Value: ptr(domain.CurrencyVND)},
+		SalaryCurrency:    domain.StringChange{Present: true, Value: ptr(domain.CurrencyUSD)},
 		SeniorityLevel:    domain.StringChange{Present: true, Value: ptr("lead")},
 		RequiredVoiceID:   domain.UUIDChange{Present: true, Value: &newVoice},
 		InterviewDuration: domain.Int32Change{Present: true, Value: ptr(int32(45))},
@@ -329,7 +329,7 @@ func TestUpdate(t *testing.T) {
 	if err := f.repo.Update(ctx, f.recruiter, id, domain.Edit{}, nil); err != nil {
 		t.Fatalf("empty edit: %v", err)
 	}
-	if got, err := f.repo.Get(ctx, f.recruiter, id); err != nil || got.SalaryCurrency != domain.CurrencyVND || *got.SalaryMin != 1000 {
+	if got, err := f.repo.Get(ctx, f.recruiter, id); err != nil || got.SalaryCurrency != domain.CurrencyUSD || *got.SalaryMin != 1000 {
 		t.Fatalf("salary after an empty edit = %v %s, %v", got.SalaryMin, got.SalaryCurrency, err)
 	}
 }
@@ -400,7 +400,7 @@ func TestUpdateGuards(t *testing.T) {
 func TestCreateReturnsStoredPosting(t *testing.T) {
 	ctx, f := newFixture(t)
 	record, err := f.repo.Create(ctx, f.recruiter, domain.NewPosting{ContentPath: f.grant(t, ctx, f.recruiter), CreateInput: domain.CreateInput{
-		Title: "Returned", SeniorityLevel: domain.Junior, SalaryCurrency: domain.CurrencyVND, RequiredAvatarID: f.avatar, RequiredVoiceID: f.voice,
+		Title: "Returned", SeniorityLevel: domain.Junior, SalaryCurrency: domain.CurrencyUSD, RequiredAvatarID: f.avatar, RequiredVoiceID: f.voice,
 		Requirements: []domain.PostingRequirement{{Name: "Go", Target: "tool", Type: domain.Required}},
 	}})
 	if err != nil {
@@ -409,7 +409,7 @@ func TestCreateReturnsStoredPosting(t *testing.T) {
 	f.seed.track(record.ID)
 	if record.Status != domain.StatusPending || record.CreatedAt.IsZero() || record.RequiredAvatar.Name == nil ||
 		*record.RequiredAvatar.Name != "Ava" || record.RequiredVoice.Name == nil ||
-		record.SalaryCurrency != domain.CurrencyVND || record.RejectRuleIDs == nil {
+		record.SalaryCurrency != domain.CurrencyUSD || record.RejectRuleIDs == nil {
 		t.Fatalf("record = %+v", record.JobPosting)
 	}
 }

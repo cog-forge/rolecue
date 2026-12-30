@@ -384,7 +384,7 @@ func TestServiceDeleteDoesNotTouchStorageWhenTheAvatarIsNotTheCallers(t *testing
 }
 
 func TestServicePurchaseSlot(t *testing.T) {
-	for _, amount := range []int32{1, domain.MaxSlotsPerPurchase} {
+	for _, amount := range []int32{1, 10, 25} {
 		user := inventoryUser()
 		want := domain.SlotPurchase{Capacity: domain.Capacity{Capacity: 3 + amount, Used: 1, Available: int64(2 + amount)}, Balance: 7}
 		repo := &fakeRepository{purchase: want}
@@ -413,7 +413,7 @@ func TestServicePurchaseSlotPassesTheIdempotencyKey(t *testing.T) {
 }
 
 func TestServicePurchaseSlotRejectsInvalidAmounts(t *testing.T) {
-	for _, amount := range []int32{0, -1, domain.MaxSlotsPerPurchase + 1, 1 << 30} {
+	for _, amount := range []int32{0, -1} {
 		repo := &fakeRepository{}
 		got, err := NewService(repo, nil).PurchaseSlot(context.Background(), inventoryUser(), amount, "")
 		if !apperror.IsCode(err, apperror.CodeValidation) {

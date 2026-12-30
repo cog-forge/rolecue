@@ -289,7 +289,7 @@ function ApplicationItem({
         )}
       </div>
       <ApplicationProgress application={application} />
-      <div className="flex flex-col gap-1 md:items-end">
+      <div className="flex flex-col gap-2.5 md:items-end">
         {application.can_start_interview && !passed ? (
           <>
             <ArrowButton

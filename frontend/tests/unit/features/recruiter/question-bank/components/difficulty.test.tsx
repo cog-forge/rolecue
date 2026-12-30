@@ -3,7 +3,6 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { GradingEditor } from "@/features/recruiter/question-bank/components/grading-editor";
-import { DifficultyGaps } from "@/features/recruiter/question-bank/components/difficulty-gaps";
 import { bankSchema } from "@/features/recruiter/question-bank/schemas/question-bank-schema";
 
 const api = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn(), post: vi.fn() }));
@@ -131,29 +130,5 @@ describe("question difficulty", () => {
     );
     expect(screen.getByText("Easy")).toBeInTheDocument();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-  });
-
-  it("names each evaluation area that misses a difficulty, in both languages", () => {
-    const gaps = [
-      {
-        metric_id: "44444444-4444-4444-8444-444444444444",
-        metric_name: "Problem Solving",
-        missing: ["easy" as const, "hard" as const],
-      },
-    ];
-    const { unmount } = mount(<DifficultyGaps gaps={gaps} />);
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Problem Solving: no Easy or Hard question",
-    );
-    unmount();
-    mount(<DifficultyGaps gaps={gaps} />, "vi");
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Problem Solving: chưa có câu mức Dễ hoặc Khó",
-    );
-  });
-
-  it("renders nothing without gaps", () => {
-    const { container } = mount(<DifficultyGaps gaps={[]} />);
-    expect(container).toBeEmptyDOMElement();
   });
 });

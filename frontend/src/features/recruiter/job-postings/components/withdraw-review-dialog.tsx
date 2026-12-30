@@ -16,12 +16,15 @@ export function WithdrawReviewDialog({
   open,
   pending = false,
   inconsistentQuestionCount = 0,
+  onlyIfUncovered = false,
   onCancel,
   onConfirm,
 }: {
   open: boolean;
   pending?: boolean;
   inconsistentQuestionCount?: number;
+  // A weight change withdraws the posting only when a metric is left without enough questions.
+  onlyIfUncovered?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -40,17 +43,17 @@ export function WithdrawReviewDialog({
               <AlertTriangle className="size-5" aria-hidden />
             </div>
             <div className="space-y-1.5 text-left">
-              <DialogTitle className="text-base leading-snug font-semibold">
+              <DialogTitle className=" leading-snug font-semibold">
                 {t("title")}
               </DialogTitle>
               <DialogDescription className="text-sm leading-relaxed">
-                {t("description")}
+                {t(onlyIfUncovered ? "weights.description" : "description")}
               </DialogDescription>
             </div>
           </div>
         </DialogHeader>
         <div className="space-y-1.5 rounded-xl border border-tone-sun/25 bg-tone-sun-soft px-3.5 py-2.5 text-xs leading-relaxed text-tone-sun">
-          <p>{t("statusNote")}</p>
+          <p>{t(onlyIfUncovered ? "weights.statusNote" : "statusNote")}</p>
           {inconsistentQuestionCount > 0 && (
             <p className="font-medium">
               {t("inconsistentNote", { count: inconsistentQuestionCount })}
@@ -70,10 +73,12 @@ export function WithdrawReviewDialog({
           <Button
             type="button"
             disabled={pending}
-            className="h-10 rounded-full bg-tone-sun px-5 text-background hover:bg-tone-sun/90"
+            className="h-10 rounded-full bg-tone-sun px-5 text-background shadow-none hover:bg-tone-sun/90"
             onClick={onConfirm}
           >
-            {pending ? t("confirming") : t("confirm")}
+            {pending
+              ? t("confirming")
+              : t(onlyIfUncovered ? "weights.confirm" : "confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>

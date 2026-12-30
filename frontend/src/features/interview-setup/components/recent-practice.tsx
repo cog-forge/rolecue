@@ -103,7 +103,11 @@ export function RecentPractice({ userId }: { userId: string }) {
                         {fmt.date(item.started_at, "dayMonthYear")}
                       </time>
                       {" · "}
-                      {history(`status.${item.status}`)}
+                      {item.status === "completed" &&
+                      item.end_reason &&
+                      item.end_reason !== "completed"
+                        ? history(`endReason.${item.end_reason}`)
+                        : history(`status.${item.status}`)}
                     </span>
                   </span>
                   <span className="flex shrink-0 items-center gap-2 text-sm sm:gap-3">

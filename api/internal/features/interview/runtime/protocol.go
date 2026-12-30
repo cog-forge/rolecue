@@ -315,7 +315,9 @@ func (c Clarify) validAsk() bool {
 // question again, word for word).
 type InterviewerClarify struct {
 	InterviewerTurn
-	Mode string `json:"mode"`
+	Mode      string `json:"mode"`
+	Reason    string `json:"reason,omitempty"`
+	Remaining *int   `json:"remaining,omitempty"`
 }
 
 // Nudge asks for a silence prompt (empty reason) or a fixed device reminder.

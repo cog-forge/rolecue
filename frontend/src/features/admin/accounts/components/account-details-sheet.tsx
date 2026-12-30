@@ -3,7 +3,8 @@
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { BookOpen, Coins, History, SlidersHorizontal } from "lucide-react";
+import { BookOpen, History, SlidersHorizontal } from "lucide-react";
+import { CoinIcon } from "@/components/icons/coin-icon";
 import {
   Sheet,
   SheetContent,
@@ -157,7 +158,7 @@ export function AccountDetailsSheet({
                 {user.role !== "admin" && (
                   <div className="flex flex-wrap items-center gap-2 border-t pt-3 text-xs">
                     <span className="inline-flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-1 font-semibold text-foreground tabular-nums">
-                      <Coins className="size-3.5 text-tone-sun" aria-hidden />{" "}
+                      <CoinIcon className="size-3.5" />{" "}
                       {/* gate-ignore: semantic coin icon */}
                       {t("details.kpi.coinsUnit", {
                         count: fmt.number(user.coinBalance),

@@ -432,9 +432,6 @@ describe("a recruitment interview", () => {
       },
     });
     renderPanel(recruitment);
-    expect(
-      screen.getByText("Free for you. The company covers this interview."),
-    ).toBeInTheDocument();
     expect(screen.queryByText(/coins/)).not.toBeInTheDocument();
     expect(startButton()).toHaveAccessibleName("Start interview");
     fireEvent.click(startButton());
@@ -496,7 +493,7 @@ describe("a recruitment interview", () => {
     const view = renderWithIntl(panel(false));
     expect(startButton()).toBeDisabled();
     expect(
-      screen.getByText(/Tick all three consent boxes to start/),
+      screen.getByText(/Agree to the recording policy to start/),
     ).toBeInTheDocument();
     view.rerender(panel(true));
     expect(startButton()).toBeEnabled();

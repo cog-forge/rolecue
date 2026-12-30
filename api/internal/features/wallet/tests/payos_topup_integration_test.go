@@ -78,6 +78,17 @@ type topUpEnv struct {
 	payos *fakePayOS
 }
 
+// parityRate makes one USD cent cost one dong, so package prices and PayOS amounts stay the same numbers.
+type parityRate struct{}
+
+func (parityRate) VNDPerUSD(context.Context) (float64, error) { return 100, nil }
+
+func checkoutAtParity(repo service.WalletRepository, gateway service.PayOSClient) *service.Service {
+	svc := service.NewService(repo, gateway)
+	svc.SetRates(parityRate{})
+	return svc
+}
+
 func newTopUpEnv(t *testing.T) *topUpEnv {
 	t.Helper()
 	ctx, pool := openIsolatedPool(t)
@@ -87,7 +98,7 @@ func newTopUpEnv(t *testing.T) *topUpEnv {
 func topUpEnvWithPool(ctx context.Context, pool *pgxpool.Pool) *topUpEnv {
 	repo := repository.NewRepository(pool)
 	fake := &fakePayOS{links: map[int64]*payos.PaymentLink{}}
-	return &topUpEnv{ctx: ctx, pool: pool, repo: repo, svc: service.NewService(repo, fake), payos: fake}
+	return &topUpEnv{ctx: ctx, pool: pool, repo: repo, svc: checkoutAtParity(repo, fake), payos: fake}
 }
 
 func TestNFR5_TopUpSettlement(t *testing.T) {
@@ -122,11 +133,11 @@ func (e *topUpEnv) newUser(t *testing.T) uuid.UUID {
 	return id
 }
 
-func (e *topUpEnv) newPackage(t *testing.T, priceVND, coins int32) uuid.UUID {
+func (e *topUpEnv) newPackage(t *testing.T, priceUSDCents, coins int32) uuid.UUID {
 	t.Helper()
 	id := uuid.New()
 	_, err := e.pool.Exec(e.ctx, `INSERT INTO public.coin_packages (id, name, price, description, amount, currency)
-		VALUES ($1, $2, $3, 'test', $4, 'VND')`, id, "Pack "+id.String()[:8], priceVND, coins)
+		VALUES ($1, $2, $3, 'test', $4, 'VND')`, id, "Pack "+id.String()[:8], priceUSDCents, coins)
 	require.NoError(t, err)
 	return id
 }
@@ -156,11 +167,11 @@ func (e *topUpEnv) onlyOrder(t *testing.T, user uuid.UUID) int64 {
 }
 
 // checkoutPaid runs a checkout that succeeds and has PayOS report the order as paid in full.
-func (e *topUpEnv) checkoutPaid(t *testing.T, user, pkg uuid.UUID, priceVND int) int64 {
+func (e *topUpEnv) checkoutPaid(t *testing.T, user, pkg uuid.UUID, priceUSDCents int) int64 {
 	t.Helper()
 	resp, err := e.svc.CreateDepositCheckout(e.ctx, user, pkg, "https://app/return", "https://app/cancel")
 	require.NoError(t, err)
-	e.payos.settle(resp.OrderCode, payos.PaymentLinkStatusPaid, priceVND)
+	e.payos.settle(resp.OrderCode, payos.PaymentLinkStatusPaid, priceUSDCents)
 	return resp.OrderCode
 }
 
@@ -353,7 +364,7 @@ func TestTopUp_BalanceReconcilesWithRows(t *testing.T) {
 	var fromRows int64
 	require.NoError(t, e.pool.QueryRow(e.ctx, `
 		SELECT COALESCE(SUM(CASE
-			WHEN currency = 'VND' AND status = 'success' AND "to" = $1 THEN amount
+			WHEN currency = 'USD' AND status = 'success' AND "to" = $1 THEN amount
 			WHEN currency = 'COIN' AND "to" = $1 THEN amount
 			WHEN currency = 'COIN' AND "from" = $1 THEN -amount
 			ELSE 0 END), 0)
@@ -384,8 +395,8 @@ func TestTopUp_AdminAndHistoryClassificationUnchanged(t *testing.T) {
 	require.EqualValues(t, 1, topups.Total)
 	require.Equal(t, "topup", topups.Items[0].Type)
 	require.Equal(t, domain.StatusSuccess, topups.Items[0].Status)
-	require.Equal(t, "VND", topups.Items[0].Currency)
-	require.EqualValues(t, 50000, topups.Items[0].PaidVND)
+	require.Equal(t, "USD", topups.Items[0].Currency)
+	require.EqualValues(t, 50000, topups.Items[0].PaidUSDCents)
 	require.EqualValues(t, 100, topups.Items[0].CoinAmount)
 
 	refunds := list("refund")
@@ -400,12 +411,12 @@ func TestTopUp_AdminAndHistoryClassificationUnchanged(t *testing.T) {
 	require.EqualValues(t, 7, summary.CoinsRefunded)
 	require.EqualValues(t, 3, summary.CoinsSpent)
 
-	history, total, err := e.svc.ListTransactions(e.ctx, user, 1, 20)
+	history, total, err := e.svc.ListTransactions(e.ctx, user, domain.TransactionFilter{}, 1, 20)
 	require.NoError(t, err)
 	require.EqualValues(t, 3, total)
 	var topup *domain.Transaction
 	for i := range history {
-		if history[i].Currency == "VND" {
+		if history[i].Currency == "USD" {
 			topup = &history[i]
 		}
 	}
@@ -453,7 +464,7 @@ func TestTopUp_PayOSOrderCodeIsUnique(t *testing.T) {
 
 	insert := func(code any) error {
 		_, err := e.pool.Exec(e.ctx, `INSERT INTO public.transactions ("from", "to", amount, currency, status, payos_order_code)
-			VALUES ('system', $1, 10, 'VND', 'pending', $2)`, user.String(), code)
+			VALUES ('system', $1, 10, 'USD', 'pending', $2)`, user.String(), code)
 		return err
 	}
 	require.NoError(t, insert("123456789012"))

@@ -117,7 +117,7 @@ func BuildRevenueReport(req domain.RevenueReportRequest, current, comparison dom
 	}
 	// Coins an Admin granted for free are not money the platform holds.
 	if prepaid := totals.Outstanding - max(totals.CoinsAdjusted, 0); prepaid > 0 && totals.CoinsSold > 0 {
-		report.OutstandingValueVND = prepaid * totals.RevenueVND / totals.CoinsSold
+		report.OutstandingValueUSDCents = prepaid * totals.RevenueUSDCents / totals.CoinsSold
 	}
 
 	starts := bucketStarts(req.From, req.To, granularity)
@@ -131,12 +131,12 @@ func BuildRevenueReport(req domain.RevenueReportRequest, current, comparison dom
 	}
 	for _, topup := range current.Topups {
 		if i := bucketIndex(starts, topup.CreatedAt, granularity); i >= 0 {
-			report.Series[i].RevenueVND += topup.PaidVND
+			report.Series[i].RevenueUSDCents += topup.PaidUSDCents
 		}
 	}
 	for _, topup := range comparison.Topups {
 		if i := bucketIndex(compStarts, topup.CreatedAt, granularity); i >= 0 && i < len(starts) {
-			report.Series[i].ComparisonRevenueVND += topup.PaidVND
+			report.Series[i].ComparisonRevenueUSDCents += topup.PaidUSDCents
 		}
 	}
 	return report
@@ -146,7 +146,7 @@ func periodMetrics(data domain.RevenuePeriodData) domain.RevenuePeriodMetrics {
 	s := data.Summary
 	settled := max(s.TotalDeposits-s.PendingCount, 0)
 	metrics := domain.RevenuePeriodMetrics{
-		RevenueVND:         s.TotalRevenue,
+		RevenueUSDCents:    s.TotalRevenue,
 		SuccessfulTopups:   s.SuccessfulDeposits,
 		TopupAttempts:      settled,
 		PaymentSuccessRate: domain.DepositSuccessRate(s.SuccessfulDeposits, s.TotalDeposits, s.PendingCount),
@@ -159,7 +159,7 @@ func periodMetrics(data domain.RevenuePeriodData) domain.RevenuePeriodMetrics {
 		CoinsTraded:        s.CoinsTraded,
 	}
 	if s.SuccessfulDeposits > 0 {
-		metrics.AverageOrderVND = s.TotalRevenue / s.SuccessfulDeposits
+		metrics.AverageOrderUSDCents = s.TotalRevenue / s.SuccessfulDeposits
 	}
 	return metrics
 }
@@ -206,14 +206,14 @@ type mixTotals struct{ revenue, comparison, topups int64 }
 func sortedMix(totals map[string]*mixTotals) []domain.RevenueMixItem {
 	items := make([]domain.RevenueMixItem, 0, len(totals))
 	for key, t := range totals {
-		items = append(items, domain.RevenueMixItem{Key: key, RevenueVND: t.revenue, ComparisonRevenueVND: t.comparison, Topups: t.topups})
+		items = append(items, domain.RevenueMixItem{Key: key, RevenueUSDCents: t.revenue, ComparisonRevenueUSDCents: t.comparison, Topups: t.topups})
 	}
 	sort.Slice(items, func(i, j int) bool {
-		if items[i].RevenueVND != items[j].RevenueVND {
-			return items[i].RevenueVND > items[j].RevenueVND
+		if items[i].RevenueUSDCents != items[j].RevenueUSDCents {
+			return items[i].RevenueUSDCents > items[j].RevenueUSDCents
 		}
-		if items[i].ComparisonRevenueVND != items[j].ComparisonRevenueVND {
-			return items[i].ComparisonRevenueVND > items[j].ComparisonRevenueVND
+		if items[i].ComparisonRevenueUSDCents != items[j].ComparisonRevenueUSDCents {
+			return items[i].ComparisonRevenueUSDCents > items[j].ComparisonRevenueUSDCents
 		}
 		return items[i].Key < items[j].Key
 	})
@@ -233,11 +233,11 @@ func roleMix(current, comparison []domain.RevenueTopup) []domain.RevenueMixItem 
 	}
 	for _, t := range current {
 		m := at(t.UserRole)
-		m.revenue += t.PaidVND
+		m.revenue += t.PaidUSDCents
 		m.topups++
 	}
 	for _, t := range comparison {
-		at(t.UserRole).comparison += t.PaidVND
+		at(t.UserRole).comparison += t.PaidUSDCents
 	}
 	return sortedMix(totals)
 }
@@ -252,11 +252,11 @@ func packageMix(current, comparison []domain.PackageRevenueItem) []domain.Revenu
 	}
 	for _, p := range current {
 		m := at(p.PackageName)
-		m.revenue += p.RevenueVND
+		m.revenue += p.RevenueUSDCents
 		m.topups += p.DepositCount
 	}
 	for _, p := range comparison {
-		at(p.PackageName).comparison += p.RevenueVND
+		at(p.PackageName).comparison += p.RevenueUSDCents
 	}
 	return sortedMix(totals)
 }

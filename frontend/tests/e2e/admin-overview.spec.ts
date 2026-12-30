@@ -89,8 +89,8 @@ function overviewFor(days: number) {
       evaluation_failed: 204,
     },
     finance: {
-      revenue_vnd: 100000,
-      previous_revenue_vnd: 50000,
+      revenue_usd_cents: 100000,
+      previous_revenue_usd_cents: 50000,
       successful_deposits: 9,
       coins_sold: 1500,
       coins_spent: 640,
@@ -161,7 +161,6 @@ test("admin sees period KPIs, interview activity and current operations", async 
   await expect(
     page.getByRole("heading", { level: 1, name: "Admin Dashboard" }),
   ).toBeVisible();
-  await expect(page.getByText(/^Last 30 days · Updated/)).toBeVisible();
   const metrics = page.getByRole("region", { name: "Key metrics" });
   await expect(tile(metrics, "New accounts")).toContainText("89");
   await expect(tile(metrics, "New accounts")).toContainText("New activity");

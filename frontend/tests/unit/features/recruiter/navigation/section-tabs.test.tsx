@@ -4,7 +4,10 @@ import { renderWithIntl } from "@tests/helpers/intl";
 import { SectionTabs } from "@/features/recruiter/navigation/components/section-tabs";
 
 const mocks = vi.hoisted(() => ({ pathname: "/recruiter/applications" }));
-vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => mocks.pathname,
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 describe("SectionTabs", () => {
   beforeEach(() => {

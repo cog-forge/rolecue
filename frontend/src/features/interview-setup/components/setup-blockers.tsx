@@ -24,11 +24,10 @@ export function SetupBlockers({
       aria-label={t("title")}
       className="space-y-3 rounded-xl border border-destructive/30 bg-card p-5 text-sm shadow-card"
     >
-      <h2 className="flex items-center gap-2 font-bold">
-        <TriangleAlert aria-hidden="true" className="size-4 text-destructive" />
+      <h2 className="flex items-center gap-2 font-heading text-xl leading-tight font-bold">
+        <TriangleAlert aria-hidden="true" className="size-5 text-destructive" />
         {t("title")}
       </h2>
-      <p className="text-muted-foreground">{t("description")}</p>
       <ul className="divide-y">
         {blockers.map((blocker) => {
           const fix = blockerHref(blocker, target, params);

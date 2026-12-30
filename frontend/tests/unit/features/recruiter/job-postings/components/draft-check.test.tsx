@@ -125,7 +125,7 @@ describe("the AI check before a save", () => {
     renderWithIntl(<Form />, { locale: "vi" });
     await press("Save");
     const dialog = await screen.findByRole("dialog", {
-      name: "AI gợi ý xem lại 5 điểm",
+      name: "Xem lại 5 mục trước khi lưu",
     });
     for (const text of [
       "Thực tập sinh",
@@ -158,7 +158,7 @@ describe("the AI check before a save", () => {
     expect(save).not.toHaveBeenCalled();
     expect(
       screen.getByRole("heading", {
-        name: "AI suggests another look at 5 points",
+        name: "Review 5 items before saving",
       }),
     ).toBeInTheDocument();
     // Unchanged input: the same remarks, without another request.
@@ -169,7 +169,7 @@ describe("the AI check before a save", () => {
     await press("Fix two");
     expect(
       await screen.findByRole("heading", {
-        name: "AI suggests another look at 3 points",
+        name: "Review 3 items before saving",
       }),
     ).toBeInTheDocument();
     mocks.post.mockResolvedValue(answer([]));
@@ -236,5 +236,40 @@ describe("the AI check before a save", () => {
       "salary_min",
       "employment_type",
     ]);
+  });
+});
+
+describe("DraftCheckDialog actions", () => {
+  it("offers to remove or keep a requirement and the note, and nothing for other fields", () => {
+    const onRemove = vi.fn();
+    const onKeep = vi.fn();
+    const found: DraftIssue[] = [
+      { field: "requirement", requirement: "asdf", reason: "Not a skill." },
+      { field: "refinement_note", reason: "It asks for marks." },
+      { field: "location", jd_value: "Hà Nội" },
+    ];
+    renderWithIntl(
+      <DraftCheckDialog
+        open
+        remarks={{ key: "k", values, issues: found }}
+        onBack={vi.fn()}
+        onBackFocus={vi.fn()}
+        onContinue={vi.fn()}
+        onRemove={onRemove}
+        onKeep={onKeep}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove this requirement" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Clear the note" }));
+    expect(onRemove.mock.calls).toEqual([[found[0]], [found[1]]]);
+    const keep = screen.getAllByRole("button", { name: "Keep it" });
+    expect(keep).toHaveLength(2);
+    fireEvent.click(keep[1]);
+    expect(onKeep).toHaveBeenCalledWith(found[1]);
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "What you keep is used to generate the interview questions.",
+    );
   });
 });

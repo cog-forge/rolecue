@@ -14,10 +14,6 @@ func (h *harness) retry(role string) (domain.Roadmap, error) {
 	return h.svc.Retry(context.Background(), uuid.New(), role, uuid.New())
 }
 
-func (h *harness) regenerate(role string) (domain.Roadmap, error) {
-	return h.svc.Regenerate(context.Background(), uuid.New(), role, uuid.New())
-}
-
 func (h *harness) noModelCalls(t *testing.T) {
 	t.Helper()
 	if h.topics.calls+h.bank.calls+h.store.claims != 0 {
@@ -25,37 +21,28 @@ func (h *harness) noModelCalls(t *testing.T) {
 	}
 }
 
-func TestRetryAndRegenerateAreForCandidatesOnly(t *testing.T) {
+func TestRetryIsForCandidatesOnly(t *testing.T) {
 	h := newHarness(t, domain.StatusFailed, 1, confirmed(), valid())
 	if _, err := h.retry("recruiter"); !apperror.IsCode(err, apperror.CodeForbidden) {
 		t.Fatalf("retry by a recruiter: %v, want FORBIDDEN", err)
 	}
-	if _, err := h.regenerate("admin"); !apperror.IsCode(err, apperror.CodeForbidden) {
-		t.Fatalf("regenerate by an admin: %v, want FORBIDDEN", err)
-	}
 	h.noModelCalls(t)
 }
 
-func TestRetryAndRegenerateHideAForeignProfile(t *testing.T) {
+func TestRetryHidesAForeignProfile(t *testing.T) {
 	h := newHarness(t, domain.StatusFailed, 1, confirmed(), valid())
 	h.store.stateErr = apperror.New(apperror.CodeJDNotFound, "Role Profile not found.")
 	if _, err := h.retry("candidate"); !apperror.IsCode(err, apperror.CodeJDNotFound) {
 		t.Fatalf("retry: %v, want JD_NOT_FOUND", err)
 	}
-	if _, err := h.regenerate("candidate"); !apperror.IsCode(err, apperror.CodeJDNotFound) {
-		t.Fatalf("regenerate: %v, want JD_NOT_FOUND", err)
-	}
 	h.noModelCalls(t)
 }
 
-func TestRetryAndRegenerateNeedConfirmedRequirements(t *testing.T) {
+func TestRetryNeedsConfirmedRequirements(t *testing.T) {
 	h := newHarness(t, domain.StatusPending, 1, confirmed(), valid())
 	h.store.state.Confirmed = false
 	if _, err := h.retry("candidate"); !apperror.IsCode(err, apperror.CodeRequirementsNotConfirmed) {
 		t.Fatalf("retry: %v, want REQUIREMENTS_NOT_CONFIRMED", err)
-	}
-	if _, err := h.regenerate("candidate"); !apperror.IsCode(err, apperror.CodeRequirementsNotConfirmed) {
-		t.Fatalf("regenerate: %v, want REQUIREMENTS_NOT_CONFIRMED", err)
 	}
 	h.noModelCalls(t)
 }
@@ -102,51 +89,4 @@ func TestRetryOfAProfileWithSessionsIsRefusedBeforeAnyModelCall(t *testing.T) {
 		t.Fatalf("retry: %v, want ROADMAP_NOT_RETRYABLE", err)
 	}
 	h.noModelCalls(t)
-}
-
-func TestRegenerateIsRefusedAfterAnySession(t *testing.T) {
-	h := newHarness(t, domain.StatusReady, 1, confirmed(), valid())
-	h.store.state.HasSessions = true // even a finished or abandoned session counts
-	if _, err := h.regenerate("candidate"); !apperror.IsCode(err, apperror.CodeRoadmapRegenerateNotAllowed) {
-		t.Fatalf("regenerate: %v, want ROADMAP_REGENERATE_NOT_ALLOWED", err)
-	}
-	h.noModelCalls(t)
-}
-
-func TestRegenerateOfAReadyRoadmapReplacesItInOnePublish(t *testing.T) {
-	h := newHarness(t, domain.StatusReady, 1, confirmed(), valid())
-	if _, err := h.regenerate("candidate"); err != nil {
-		t.Fatal(err)
-	}
-	if h.store.previous != domain.StatusReady || len(h.store.published) != 1 || h.bank.storeCalls != 1 {
-		t.Fatalf("previous=%s published=%d stored=%d", h.store.previous, len(h.store.published), h.bank.storeCalls)
-	}
-	allowed := map[domain.GenerationStatus]bool{}
-	for _, status := range h.store.allowedFrom {
-		allowed[status] = true
-	}
-	if !allowed[domain.StatusReady] || !allowed[domain.StatusFailed] || !allowed[domain.StatusPending] {
-		t.Fatalf("regenerate claims from %v, want ready, failed and pending", h.store.allowedFrom)
-	}
-}
-
-func TestAFailedRegenerationPutsTheReadyRoadmapBackAndKeepsTheOldSet(t *testing.T) {
-	h := newHarness(t, domain.StatusReady, 0, confirmed(), unusable())
-	if _, err := h.regenerate("candidate"); !apperror.IsCode(err, apperror.CodeInvalidRoadmapGenerationOutput) {
-		t.Fatalf("regenerate: %v, want INVALID_ROADMAP_GENERATION_OUTPUT", err)
-	}
-	if h.store.restores != 1 || h.store.fails != 0 || len(h.store.published) != 0 || h.bank.storeCalls != 0 {
-		t.Fatalf("restores=%d fails=%d published=%d stored=%d: the old set must stay and the roadmap return to ready",
-			h.store.restores, h.store.fails, len(h.store.published), h.bank.storeCalls)
-	}
-}
-
-func TestAFailedRegenerationOfAFailedRoadmapStaysFailed(t *testing.T) {
-	h := newHarness(t, domain.StatusFailed, 0, confirmed(), unusable())
-	if _, err := h.regenerate("candidate"); err == nil {
-		t.Fatal("want an error")
-	}
-	if h.store.fails != 1 || h.store.restores != 0 {
-		t.Fatalf("fails=%d restores=%d, want the roadmap left failed for a retry", h.store.fails, h.store.restores)
-	}
 }

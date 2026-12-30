@@ -13,7 +13,7 @@ const trade: Transaction = {
 describe("structured wallet classification", () => {
   it.each([
     "Refund Bot",
-    "Deposit: Pack (10000 VND)",
+    "Deposit: Pack ($100.00)",
     "spend refund deposit",
     null,
   ])(

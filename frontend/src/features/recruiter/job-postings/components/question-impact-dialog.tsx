@@ -76,7 +76,7 @@ export function QuestionImpactDialog({
               <ListChecks className="size-5" aria-hidden />
             </div>
             <div className="space-y-1.5 text-left">
-              <DialogTitle className="text-base leading-snug font-semibold">
+              <DialogTitle className=" leading-snug font-semibold">
                 {t(impact === undefined ? "checking" : "title")}
               </DialogTitle>
               <DialogDescription className="text-sm leading-relaxed">

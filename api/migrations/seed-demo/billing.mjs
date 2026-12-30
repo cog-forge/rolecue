@@ -2,14 +2,19 @@ import { id, day, hour } from "./core.mjs";
 import { users, workspaces, edge, poolUsers } from "./accounts.mjs";
 import { packages } from "./catalog.mjs";
 
+// Catalog prices are written in VND (what PayOS collects); the database keeps them in USD cents at this rate.
+const VND_PER_USD = 25_585;
+const cents = (vnd) => Math.round((vnd * 100) / VND_PER_USD);
+const usd = (vnd) => `$${(cents(vnd) / 100).toFixed(2)}`;
+
 export function billingFixtures(add, transaction, time) {
   for (const [name, coins, vnd, active] of packages) {
     add("coin_packages", {
       id: id("coin-package", name),
       name,
-      price: vnd,
+      price: cents(vnd),
       amount: coins,
-      currency: "VND",
+      currency: "USD",
       description: `${coins} coins for RoleCue interviews and avatar features.`,
       is_active: active,
     });
@@ -48,13 +53,14 @@ export function billingFixtures(add, transaction, time) {
         "system",
         owner.id,
         coins,
-        `Deposit: ${name} (${vnd} VND)`,
+        `Deposit: ${name} (${usd(vnd)})`,
         time(-(daysAgo + (i % 3)) * day - (i % 7) * hour),
         {
-          currency: "VND",
+          currency: "USD",
           status,
           orderCode: String(++orderCode),
           expectedVnd: vnd,
+          priceUsdCents: cents(vnd),
         },
       );
     }
@@ -67,8 +73,14 @@ export function billingFixtures(add, transaction, time) {
     "system",
     users.candidate[0].id,
     pendingCoins,
-    `Deposit: ${pendingName} (${pendingVnd} VND)`,
+    `Deposit: ${pendingName} (${usd(pendingVnd)})`,
     time(-2 * 60_000),
-    { currency: "VND", status: "pending", orderCode: String(++orderCode), expectedVnd: pendingVnd },
+    {
+      currency: "USD",
+      status: "pending",
+      orderCode: String(++orderCode),
+      expectedVnd: pendingVnd,
+      priceUsdCents: cents(pendingVnd),
+    },
   );
 }

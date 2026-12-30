@@ -5,7 +5,6 @@ import {
   defaultBoardFilters,
   hasTextFilters,
   parseBoardFilters,
-  withSalaryCurrency,
 } from "@/features/job-board/utils/board-filters";
 
 describe("board filters", () => {
@@ -34,14 +33,12 @@ describe("board filters", () => {
     expect(
       parseBoardFilters({
         level: "Senior",
-        salaryCurrency: "usd",
         minSalary: "1000",
         posted: "7d",
         sort: "salary_desc",
       }),
     ).toMatchObject({
       level: "senior",
-      salaryCurrency: "USD",
       minSalary: "1000",
       posted: "7d",
       sort: "salary_desc",
@@ -49,7 +46,6 @@ describe("board filters", () => {
     expect(
       parseBoardFilters({
         level: "boss",
-        salaryCurrency: "EUR",
         minSalary: "-5",
         posted: "1y",
         sort: "oldest",
@@ -57,51 +53,43 @@ describe("board filters", () => {
     ).toEqual(defaultBoardFilters);
   });
 
-  it("drops the salary filter and sort of an old link that names no currency", () => {
+  it("drops an out-of-range old VND minSalary while keeping valid sort", () => {
     const old = parseBoardFilters({
       q: "Go",
       minSalary: "10000000",
       sort: "salary_desc",
     });
-    expect(old).toEqual({ ...defaultBoardFilters, search: "Go" });
-    expect(boardApiParams(old)).toEqual({ limit: 20, offset: 0, search: "Go" });
-    expect(boardSearch(old)).toBe("?q=Go");
-  });
-
-  it("only takes an amount offered in the chosen currency", () => {
-    const minSalary = (salaryCurrency: string, amount: string) =>
-      parseBoardFilters({ salaryCurrency, minSalary: amount }).minSalary;
-    expect(minSalary("USD", "2000")).toBe("2000");
-    expect(minSalary("VND", "20000000")).toBe("20000000");
-    // The other currency's amount, and "Salary disclosed" (1), which no longer exists.
-    expect(minSalary("USD", "20000000")).toBe("");
-    expect(minSalary("VND", "1")).toBe("");
-  });
-
-  it("starts the amount again in another currency and turns the salary sort off without one", () => {
-    const filters = {
+    expect(old).toEqual({
       ...defaultBoardFilters,
-      salaryCurrency: "USD" as const,
-      minSalary: "2000",
-      sort: "salary_desc" as const,
-    };
-    expect(withSalaryCurrency(filters, "VND")).toEqual({
-      salaryCurrency: "VND",
-      minSalary: "",
+      search: "Go",
       sort: "salary_desc",
     });
-    expect(withSalaryCurrency(filters, "")).toEqual({
-      salaryCurrency: "",
-      minSalary: "",
-      sort: "newest",
+    expect(boardApiParams(old)).toEqual({
+      limit: 20,
+      offset: 0,
+      search: "Go",
+      sort: "salary_desc",
     });
+    expect(boardSearch(old)).toBe("?q=Go&sort=salary_desc");
   });
 
-  it("counts a currency on its own as a filter", () => {
+  it("only takes an amount within the USD range and step", () => {
+    const minSalary = (amount: string) =>
+      parseBoardFilters({ minSalary: amount }).minSalary;
+    expect(minSalary("500")).toBe("500");
+    expect(minSalary("2000")).toBe("2000");
+    expect(minSalary("2500")).toBe("2500");
+    // Out-of-range, off-step, or zero.
+    expect(minSalary("0")).toBe("");
+    expect(minSalary("20000000")).toBe("");
+    expect(minSalary("750")).toBe("");
+  });
+
+  it("counts minSalary as an active filter", () => {
     expect(hasTextFilters(defaultBoardFilters)).toBe(false);
-    expect(
-      hasTextFilters({ ...defaultBoardFilters, salaryCurrency: "VND" }),
-    ).toBe(true);
+    expect(hasTextFilters({ ...defaultBoardFilters, minSalary: "1500" })).toBe(
+      true,
+    );
   });
 
   it.each([
@@ -135,14 +123,13 @@ describe("board filters", () => {
       search: "Go dev",
       location: "Hà Nội",
       type: "Full-time",
-      salaryCurrency: "VND" as const,
-      minSalary: "20000000",
+      minSalary: "2000",
       sort: "salary_desc" as const,
       page: 2,
     };
     const query = boardSearch(filters);
     expect(query).toBe(
-      "?q=Go+dev&location=H%C3%A0+N%E1%BB%99i&type=Full-time&salaryCurrency=VND&minSalary=20000000&sort=salary_desc&page=2",
+      "?q=Go+dev&location=H%C3%A0+N%E1%BB%99i&type=Full-time&minSalary=2000&sort=salary_desc&page=2",
     );
     expect(
       parseBoardFilters(Object.fromEntries(new URLSearchParams(query))),
@@ -160,7 +147,6 @@ describe("board filters", () => {
         search: "Go",
         location: "Hà Nội",
         type: "Full-time",
-        salaryCurrency: "USD",
         minSalary: "3000",
         sort: "salary_desc",
         page: 3,
@@ -171,7 +157,6 @@ describe("board filters", () => {
       search: "Go",
       location: "Hà Nội",
       employment_type: "Full-time",
-      salary_currency: "USD",
       min_salary: 3000,
       sort: "salary_desc",
     });

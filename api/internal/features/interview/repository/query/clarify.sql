@@ -1,12 +1,11 @@
 -- Clarifying a question (KAN-414, spec/SPEC-KAN-414-clarify-question.md).
 
 -- What the open question needs: the session type and the role title; for the core question the position belongs
--- to, the approved explanation snapshot and the material the leak guard compares a rephrasing with (the
+-- to, the material the leak guard compares a rephrasing with (the
 -- reference answer, and the Question Bank probes and red flags). A question that did not come from the bank has
 -- no probes or red flags. Nothing here is ever sent to the model.
 -- name: GetClarifyBase :one
 SELECT i.type::text AS type, COALESCE(rp.title, '')::text AS role_title,
-       COALESCE(cq.clarification, '')::text AS approved,
        COALESCE(cq.expected_answer, '')::text AS expected_answer,
        COALESCE(rq.follow_up_probes, '{}')::text[] AS probes,
        COALESCE(rq.red_flags, '{}')::text[] AS red_flags

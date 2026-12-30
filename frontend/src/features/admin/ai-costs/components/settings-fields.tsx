@@ -1,4 +1,5 @@
 import { useId, type ComponentProps, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import {
   useMutation,
   useQueryClient,
@@ -119,10 +120,11 @@ export function MutationNotice({
   error: unknown;
   success?: ReactNode;
 }) {
+  const t = useTranslations("admin.aiCosts.settings");
   if (error)
     return (
       <p role="alert" className="text-sm text-destructive">
-        {costError(error, "Couldn’t save the change. Try again.")}
+        {costError(error, t("saveError"))}
       </p>
     );
   return (
@@ -141,12 +143,13 @@ export function SettingsData<T>({
   label: string;
   children: (data: T) => ReactNode;
 }) {
+  const t = useTranslations("admin.aiCosts.settings");
   if (query.isPending)
-    return <CostLoading label={`Loading ${label}`} className="h-14" />;
+    return <CostLoading label={t("loading", { label })} className="h-14" />;
   if (query.isError)
     return (
       <CostError
-        title={`Couldn’t load ${label}`}
+        title={t("loadError", { label })}
         retry={() => void query.refetch()}
       />
     );

@@ -294,28 +294,48 @@ func (r *Repository) ListTopics(ctx context.Context, ownerID uuid.UUID) ([]domai
 	return out, nil
 }
 
-// CreateCustomSubtopic creates a Recruiter-scoped Level 4 Subtopic under an existing Level 3 Technology node.
-func (r *Repository) CreateCustomSubtopic(ctx context.Context, ownerID, parentID uuid.UUID, name, slug string) (domain.Topic, error) {
-	parent, err := r.queries.GetTopicForOwner(ctx, GetTopicForOwnerParams{ID: parentID, OwnerID: ownerID})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return domain.Topic{}, apperror.New(apperror.CodeValidation, "parent technology topic not found")
+// CreateCustomSubtopic creates a Recruiter-scoped topic: a root topic (depth 1) when parentID is nil,
+// or a subtopic under an existing system or own topic, up to 8 levels deep.
+func (r *Repository) CreateCustomSubtopic(ctx context.Context, ownerID uuid.UUID, parentID *uuid.UUID, name, slug string) (domain.Topic, error) {
+	var depth int16 = 1
+	fullPath := "/" + slug
+	if parentID != nil {
+		parent, err := r.queries.GetTopicForOwner(ctx, GetTopicForOwnerParams{ID: *parentID, OwnerID: ownerID})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domain.Topic{}, apperror.New(apperror.CodeValidation, "parent topic not found")
+		}
+		if err != nil {
+			return domain.Topic{}, persistenceError(err)
+		}
+		if parent.Depth >= 8 {
+			return domain.Topic{}, apperror.New(apperror.CodeQuestionTopicDepthLimit, "topics can be nested at most 8 levels deep")
+		}
+		depth = parent.Depth + 1
+		fullPath = parent.Path + "/" + slug
 	}
+	exists, err := r.queries.TopicPathExistsForOwner(ctx, TopicPathExistsForOwnerParams{
+		Path:    fullPath,
+		OwnerID: ownerID,
+	})
 	if err != nil {
 		return domain.Topic{}, persistenceError(err)
 	}
-	if parent.Depth >= 8 {
-		return domain.Topic{}, apperror.New(apperror.CodeQuestionTopicDepthLimit, "topics can be nested at most 8 levels deep")
+	if exists {
+		return domain.Topic{}, apperror.New(apperror.CodeValidation, "a topic with this name already exists here").WithFields(apperror.Field("name", apperror.ReasonDuplicate))
 	}
-	fullPath := parent.Path + "/" + slug
 	row, err := r.queries.InsertCustomSubtopic(ctx, InsertCustomSubtopicParams{
-		ParentID: parent.ID,
+		ParentID: parentID,
 		OwnerID:  ownerID,
-		Depth:    parent.Depth + 1,
+		Depth:    depth,
 		Slug:     slug,
 		Name:     name,
 		Path:     fullPath,
 	})
 	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == pgUniqueViolation {
+			return domain.Topic{}, apperror.New(apperror.CodeValidation, "a topic with this name already exists here").WithFields(apperror.Field("name", apperror.ReasonDuplicate))
+		}
 		return domain.Topic{}, persistenceError(err)
 	}
 	return domain.Topic{

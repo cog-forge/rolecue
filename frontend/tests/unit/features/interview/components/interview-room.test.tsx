@@ -74,16 +74,9 @@ function mount(locale: AppLocale = "en", fresh = false) {
     </QueryClientProvider>,
   );
 }
-/** Opens the menu for a hard question, and picks one of its actions. */
+/** Clicks one of the direct question-help toolbar actions (Repeat / Explain / Skip). */
 function ask(action: string) {
-  openHelp();
-  fireEvent.click(screen.getByRole("menuitem", { name: action }));
-}
-function openHelp() {
-  fireEvent.keyDown(
-    screen.getByRole("button", { name: "Help with this question" }),
-    { key: "Enter" },
-  );
+  fireEvent.click(screen.getByRole("button", { name: action }));
 }
 /** Typing is behind "More". */
 function typeInstead() {
@@ -680,15 +673,15 @@ it("asks before leaving, then submits at once and opens the report", async () =>
 
   fireEvent.click(screen.getByRole("button", { name: "Leave" }));
   const dialog = await screen.findByRole("dialog", {
-    name: "Leave and end this interview?",
+    name: "End this interview?",
   });
-  expect(dialog).toHaveTextContent("It is not a pause");
+  expect(dialog).toHaveTextContent(
+    "You won't be able to resume this session once you leave.",
+  );
   // The line waits for this Candidate's practice price, read when Leave opens; this mock answers every GET
   // with the session, so the price read fails and the default (paid) price keeps the line.
   await waitFor(() =>
-    expect(dialog).toHaveTextContent(
-      "The coins for this practice are not refunded.",
-    ),
+    expect(dialog).toHaveTextContent("Practice coins are not refunded."),
   );
   fireEvent.click(screen.getByRole("button", { name: "Keep interviewing" }));
   expect(mocks.post).not.toHaveBeenCalled();
@@ -777,11 +770,9 @@ it("pauses the recording while the question is repeated, and Stop resumes it", a
   ask("Repeat question");
   expect(sent(socket, "repeat")).toHaveLength(1);
   await waitFor(() => expect(calls).toEqual(["start", "pause"]));
-  openHelp();
   expect(
-    screen.getByRole("menuitem", { name: "Repeat question" }),
-  ).toHaveAttribute("aria-disabled", "true");
-  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    screen.getByRole("button", { name: "Repeat question" }),
+  ).toBeDisabled();
   expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
 
   // A word, not only an icon: a crossed-out speaker reads as "sound is off".
@@ -1093,7 +1084,7 @@ it("skips only after confirming, and drops the recording", async () => {
   await listening(socket);
   await waitFor(() => expect(calls).toEqual(["start"]));
 
-  ask("I don't know");
+  ask("Skip");
   const dialog = await screen.findByRole("dialog", {
     name: "Skip this question?",
   });
@@ -1103,7 +1094,7 @@ it("skips only after confirming, and drops the recording", async () => {
   expect(sent(socket, "answer.skip")).toHaveLength(0);
   expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
 
-  ask("I don't know");
+  ask("Skip");
   fireEvent.click(await screen.findByRole("button", { name: "Skip question" }));
   await waitFor(() => expect(sent(socket, "answer.skip")).toHaveLength(1));
   expect(sent(socket, "answer.audio")).toHaveLength(0);
@@ -1116,7 +1107,7 @@ it("records nothing behind the skip dialog", async () => {
   mount();
   const socket = await connected();
   await listening(socket);
-  ask("I don't know");
+  ask("Skip");
   await screen.findByRole("dialog", { name: "Skip this question?" });
   // The microphone becomes ready while the dialog is open.
   fireEvent.click(
@@ -1363,7 +1354,7 @@ describe("thinking time and silence", { timeout: 20_000 }, () => {
   it("stays paused after the skip dialog is closed", async () => {
     const { calls } = await recording();
     click("Pause timer");
-    ask("I don't know");
+    ask("Skip");
     await screen.findByRole("dialog", { name: "Skip this question?" });
     click("Keep answering");
     await wait(1_000);
@@ -1375,7 +1366,7 @@ describe("thinking time and silence", { timeout: 20_000 }, () => {
 
   it("sends no nudge while the skip dialog is open", async () => {
     const { socket } = await recording();
-    ask("I don't know");
+    ask("Skip");
     await screen.findByRole("dialog", { name: "Skip this question?" });
     await wait(40_000);
     expect(sent(socket, "nudge")).toHaveLength(0);

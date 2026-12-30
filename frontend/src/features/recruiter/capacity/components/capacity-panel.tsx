@@ -295,6 +295,11 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
                     )
                   : null
               }
+              showBuyCoinsOnError={
+                fund.isError &&
+                (apiError(fund.error).code === "INSUFFICIENT_BALANCE" ||
+                  apiError(fund.error).status === 402)
+              }
               onBuyCoins={
                 user.role === "recruiter" || user.role === "candidate"
                   ? () => setAddingCoins(true)

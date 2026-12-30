@@ -12,6 +12,28 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const assetHasBlockingListing = `-- name: AssetHasBlockingListing :one
+SELECT EXISTS (
+  SELECT 1 FROM public.avatar_listings l
+  WHERE l.asset_id = $1
+    AND l.seller_id = $2
+    AND l.status IN ('draft', 'pending', 'active', 'rejected')
+)
+`
+
+type AssetHasBlockingListingParams struct {
+	AssetID  uuid.UUID
+	SellerID uuid.UUID
+}
+
+// Whether the seller still has a non-terminal marketplace listing referencing this asset.
+func (q *Queries) AssetHasBlockingListing(ctx context.Context, arg AssetHasBlockingListingParams) (bool, error) {
+	row := q.db.QueryRow(ctx, assetHasBlockingListing, arg.AssetID, arg.SellerID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const countInventoryAvatars = `-- name: CountInventoryAvatars :one
 SELECT count(*)::bigint FROM public.avatars a
 JOIN public.inventories i ON i.id = a.inventory_id

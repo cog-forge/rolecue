@@ -11,12 +11,10 @@ import {
   Trash2,
   ArchiveRestore,
   CircleHelp,
-  Copy,
   Ellipsis,
   ExternalLink,
   Flag,
   ListChecks,
-  MessageCircleQuestionMark,
   MessageSquareText,
   Plus,
   StickyNote,
@@ -87,12 +85,7 @@ type Props = {
 
 // One work item: used by the full page and the side peek, so both edit through the same contract.
 // Fields this page shows with their own message, by their API name.
-const detailFields = new Set([
-  "content",
-  "expected_answer",
-  "clarification",
-  "private_notes",
-]);
+const detailFields = new Set(["content", "expected_answer", "private_notes"]);
 
 export function QuestionDetail({ questionRef, mode, onClose, header }: Props) {
   const t = useTranslations("qbank.detail");
@@ -252,23 +245,10 @@ function DetailBody({
                 {t("openFull")}
               </Link>
             </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t("copyLink")}
-              onClick={() => {
-                void navigator.clipboard?.writeText(
-                  `${window.location.origin}/recruiter/question-bank/${item.key}`,
-                );
-                gooeyToast.success(t("linkCopied"));
-              }}
-            >
-              <Copy className="size-4" />
-            </Button>
             {archived ? (
               <Button
                 size="sm"
-                className="cursor-pointer gap-1.5 bg-tone-mint text-background hover:bg-tone-mint/90"
+                className="cursor-pointer gap-1.5 bg-tone-mint text-background shadow-none hover:bg-tone-mint/90"
                 onClick={() => restore.run()}
                 disabled={restore.pending}
               >
@@ -298,7 +278,7 @@ function DetailBody({
               {tDel("action")}
             </Button>
           </div>
-          <h1 className="mt-1 line-clamp-2 basis-full text-lg leading-tight font-extrabold text-balance">
+          <h1 className="mt-1 line-clamp-2 basis-full text-2xl leading-tight font-extrabold text-balance">
             {item.content}
           </h1>
         </header>
@@ -437,20 +417,6 @@ function DetailBody({
               error={fieldErrors.errors.expected_answer}
               onSave={(v) =>
                 save({ expected_answer: v.trim() === "" ? null : v })
-              }
-            />
-            <TextBlock
-              icon={MessageCircleQuestionMark}
-              tone="sky"
-              label={t("clarification")}
-              hint={t("clarificationHint")}
-              value={item.clarification ?? ""}
-              rows={3}
-              max={600}
-              disabled={archived}
-              error={fieldErrors.errors.clarification}
-              onSave={(v) =>
-                save({ clarification: v.trim() === "" ? null : v })
               }
             />
             <ScoringSection

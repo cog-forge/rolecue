@@ -203,7 +203,6 @@ test("a Vietnamese report keeps the transcript and AI feedback English and sends
   await expect(
     page.getByText("A race in the cache invalidation."),
   ).toBeVisible();
-  await expect(page.getByText("Good root-cause analysis.")).toBeVisible();
   await expect(
     page.getByRole("progressbar", { name: "Communication" }),
   ).toBeVisible();

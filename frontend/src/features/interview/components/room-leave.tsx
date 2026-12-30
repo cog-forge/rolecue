@@ -79,14 +79,16 @@ export function RoomLeave({
         {submitting ? t("leaveDialog.submitting") : t("leave")}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{t("leaveDialog.title")}</DialogTitle>
+            <DialogTitle className="text-lg">
+              {t("leaveDialog.title")}
+            </DialogTitle>
             <DialogDescription>
               {t("leaveDialog.description")}
             </DialogDescription>
           </DialogHeader>
-          <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
+          <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground">
             <li>{t("leaveDialog.answers")}</li>
             {sessionType === "practice" && practicePaid && (
               <li>{t("leaveDialog.practice")}</li>
@@ -94,7 +96,6 @@ export function RoomLeave({
             {sessionType === "recruitment" && (
               <li>{t("leaveDialog.recruitment")}</li>
             )}
-            <li>{t("leaveDialog.disconnect")}</li>
           </ul>
           <DialogFooter>
             <DialogClose asChild>

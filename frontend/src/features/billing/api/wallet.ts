@@ -10,12 +10,26 @@ import {
   type DepositCheckoutRequest,
 } from "../schemas/wallet-schema";
 
+// What the ledger is narrowed by; the API searches every page, not just the one shown.
+export type TransactionFilter = { q?: string; type?: string };
+
 export const walletKeys = {
   all: (userId: string) => ["wallet", userId] as const,
   wallet: (userId: string) => [...walletKeys.all(userId), "detail"] as const,
   packages: () => ["wallet", "packages"] as const,
-  transactions: (userId: string, page: number, pageSize: number) =>
-    [...walletKeys.all(userId), "transactions", page, pageSize] as const,
+  transactions: (
+    userId: string,
+    page: number,
+    pageSize: number,
+    filter: TransactionFilter = {},
+  ) =>
+    [
+      ...walletKeys.all(userId),
+      "transactions",
+      page,
+      pageSize,
+      filter,
+    ] as const,
 };
 
 export async function getWallet(signal?: AbortSignal) {
@@ -32,9 +46,15 @@ export async function getTransactions(
   page = 1,
   pageSize = 20,
   signal?: AbortSignal,
+  filter: TransactionFilter = {},
 ) {
   const response = await apiClient.get<unknown>("/wallet/transactions", {
-    params: { page, page_size: pageSize },
+    params: {
+      page,
+      page_size: pageSize,
+      ...(filter.q ? { q: filter.q } : {}),
+      ...(filter.type ? { type: filter.type } : {}),
+    },
     signal,
   });
   return transactionPageEnvelopeSchema.parse(response.data).data;

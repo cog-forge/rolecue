@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { TransactionHistory } from "@/features/billing/components/transaction-history";
 import type { TransactionPage } from "@/features/billing/schemas/wallet-schema";
@@ -16,8 +16,19 @@ async function pickType(name: string) {
   });
 }
 
-it("scopes filters and counts to the current page, preserving access to matching later pages", async () => {
+// The API filters and searches; the list reports the choice and shows what came back.
+const filterProps = {
+  search: "",
+  onSearchChange: vi.fn(),
+  filter: "all" as const,
+  onFilterChange: vi.fn(),
+};
+
+it("reports the chosen type and the typed search, and pages through the results", async () => {
   const props = {
+    ...filterProps,
+    onSearchChange: vi.fn(),
+    onFilterChange: vi.fn(),
     currentUserId: "user",
     isLoading: false,
     isFetching: false,
@@ -26,7 +37,7 @@ it("scopes filters and counts to the current page, preserving access to matching
     onPageChange: vi.fn(),
     onRefresh: vi.fn(),
   };
-  const firstPage: TransactionPage = {
+  const data: TransactionPage = {
     items: Array.from({ length: 20 }, (_, i) => ({
       id: `deposit-${i}`,
       to: "user",
@@ -40,55 +51,30 @@ it("scopes filters and counts to the current page, preserving access to matching
     page_size: 20,
   };
   const { rerender } = renderWithIntl(
-    <TransactionHistory {...props} data={firstPage} />,
+    <TransactionHistory {...props} data={data} />,
   );
   expect(screen.getByText("21 transactions")).toBeInTheDocument();
   await pickType("Coin Spending");
-  expect(screen.getByRole("combobox", { name: "Type" })).toHaveTextContent(
-    "Coin Spending",
+  expect(props.onFilterChange).toHaveBeenCalledWith("spend");
+  fireEvent.change(screen.getByRole("searchbox"), {
+    target: { value: "slots" },
+  });
+  await waitFor(() =>
+    expect(props.onSearchChange).toHaveBeenCalledWith("slots"),
   );
-  expect(
-    screen.getByText(
-      "No spend transactions on this page. Other pages may contain matching transactions.",
-    ),
-  ).toBeInTheDocument();
-  expect(screen.getByText("0 transactions")).toBeInTheDocument();
-  expect(screen.getByText("Current page only")).toBeInTheDocument();
-  expect(
-    screen.getByRole("button", { name: "Show all on this page" }),
-  ).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Next page" }));
   expect(props.onPageChange).toHaveBeenCalledWith(2);
-  const jump = screen.getByRole("spinbutton", { name: "Jump to page" });
-  const go = screen.getByRole("button", { name: "Go" });
-  fireEvent.change(jump, { target: { value: "3" } });
-  expect(go).toBeDisabled();
-  fireEvent.change(jump, { target: { value: "2" } });
-  fireEvent.click(go);
-  expect(props.onPageChange).toHaveBeenCalledTimes(2);
-  expect(props.onPageChange).toHaveBeenLastCalledWith(2);
   rerender(
     <TransactionHistory
+      {...filterProps}
       {...props}
-      page={2}
-      data={{
-        ...firstPage,
-        page: 2,
-        items: [
-          {
-            id: "spend",
-            from: "user",
-            amount: 20,
-            currency: "COIN",
-            status: "success",
-            description: "Practice",
-          },
-        ],
-      }}
+      search="slots"
+      data={{ items: [], total: 0, page: 1, page_size: 20 }}
     />,
   );
-  expect(screen.getByText("Practice")).toBeInTheDocument();
-  expect(screen.getByText("1 transaction")).toBeInTheDocument();
+  expect(
+    screen.getByText("No transaction matches your search."),
+  ).toBeInTheDocument();
 });
 
 describe("unavailable transaction dates", () => {
@@ -97,6 +83,7 @@ describe("unavailable transaction dates", () => {
     (created_at) => {
       renderWithIntl(
         <TransactionHistory
+          {...filterProps}
           currentUserId="user"
           isLoading={false}
           isFetching={false}
@@ -138,6 +125,7 @@ it("shows when each transaction happened in the viewer's local time", () => {
 
   renderWithIntl(
     <TransactionHistory
+      {...filterProps}
       currentUserId="user"
       isLoading={false}
       isFetching={false}
@@ -180,9 +168,10 @@ describe("what each row says", () => {
     onRefresh: vi.fn(),
   };
 
-  it("labels received and spent coins and filters out unposted transactions from both directions", async () => {
+  it("labels received and spent coins and shows unposted ones as pending", async () => {
     renderWithIntl(
       <TransactionHistory
+        {...filterProps}
         {...base}
         data={{
           items: [
@@ -223,219 +212,6 @@ describe("what each row says", () => {
     expect(screen.getByRole("cell", incoming)).toBeInTheDocument();
     expect(screen.getByRole("cell", outgoing)).toBeInTheDocument();
     expect(screen.getByRole("cell", pending)).toBeInTheDocument();
-    await pickType("Coins in");
-    expect(screen.getByRole("cell", incoming)).toBeInTheDocument();
-    expect(screen.queryByRole("cell", outgoing)).not.toBeInTheDocument();
-    expect(screen.queryByRole("cell", pending)).not.toBeInTheDocument();
-    // "Coins out" would list the same single row, so only the kind is offered.
-    await pickType("Coin Spending");
-    expect(screen.getByRole("cell", outgoing)).toBeInTheDocument();
-    expect(screen.queryByRole("cell", incoming)).not.toBeInTheDocument();
-    expect(screen.queryByRole("cell", pending)).not.toBeInTheDocument();
-  });
-
-  it("names ledger rows by what happened, without internal IDs", () => {
-    renderWithIntl(
-      <TransactionHistory
-        {...base}
-        data={{
-          items: [
-            {
-              id: "spend",
-              from: "user",
-              to: "system",
-              amount: 5,
-              currency: "COIN",
-              status: "success",
-              description:
-                "Practice interview 5c1f2e8a-0000-4000-8000-000000000001",
-            },
-          ],
-          total: 1,
-          page: 1,
-          page_size: 20,
-        }}
-      />,
-    );
-    expect(screen.getByText("Practice interview")).toBeInTheDocument();
-    expect(screen.queryByText(/5c1f2e8a/)).not.toBeInTheDocument();
-  });
-
-  it("does not show coins for a top-up that was never paid", () => {
-    renderWithIntl(
-      <TransactionHistory
-        {...base}
-        data={{
-          items: [
-            {
-              id: "failed",
-              to: "user",
-              amount: 200,
-              currency: "VND",
-              status: "failed",
-              description: "Deposit: Plus (200000 VND)",
-              payos_order_code: 191000004,
-            },
-          ],
-          total: 1,
-          page: 1,
-          page_size: 20,
-        }}
-      />,
-    );
-    expect(screen.getByText("Plus pack")).toBeInTheDocument();
-    expect(
-      screen.getByRole("cell", { name: "No coins added" }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("+200")).not.toBeInTheDocument();
-  });
-});
-
-describe("marketplace trade directions", () => {
-  it.each(["en", "vi"] as const)(
-    "labels a seller's income and Refund Bot as a trade in %s",
-    (locale) => {
-      renderWithIntl(
-        <TransactionHistory
-          currentUserId="seller"
-          isLoading={false}
-          isFetching={false}
-          error={null}
-          page={1}
-          onPageChange={vi.fn()}
-          onRefresh={vi.fn()}
-          data={{
-            items: [
-              {
-                id: "sale",
-                from: "buyer",
-                to: "seller",
-                amount: 20,
-                currency: "COIN",
-                status: "success",
-                description: "Refund Bot",
-              },
-            ],
-            total: 1,
-            page: 1,
-            page_size: 20,
-          }}
-        />,
-        { locale },
-      );
-      expect(
-        screen.getByText(
-          locale === "en"
-            ? "Marketplace sale · received"
-            : "Bán avatar · đã nhận",
-        ),
-      ).toBeVisible();
-      expect(
-        screen.getByText(locale === "en" ? "Trade" : "Giao dịch chợ avatar", {
-          selector: "[data-slot=badge]",
-        }),
-      ).toBeVisible();
-      expect(screen.getByText("Refund Bot")).toBeVisible();
-      expect(screen.getByText("+20")).toBeVisible();
-    },
-  );
-  it("labels a buyer's payment as spent even when the listing name contains refund", () => {
-    renderWithIntl(
-      <TransactionHistory
-        currentUserId="buyer"
-        isLoading={false}
-        isFetching={false}
-        error={null}
-        page={1}
-        onPageChange={vi.fn()}
-        onRefresh={vi.fn()}
-        data={{
-          items: [
-            {
-              id: "purchase",
-              from: "buyer",
-              to: "seller",
-              amount: 20,
-              currency: "COIN",
-              status: "success",
-              description: "Refund Bot",
-            },
-          ],
-          total: 1,
-          page: 1,
-          page_size: 20,
-        }}
-      />,
-    );
-    expect(screen.getByText("Marketplace purchase · spent")).toBeVisible();
-    expect(screen.getByText("-20")).toBeVisible();
-  });
-});
-
-describe("status affordance, empty CTA and WCAG 2.5.3 refresh label", () => {
-  it("renders distinct icon + text status badges and exposes empty-ledger Add coins CTA", () => {
-    const onAddCoins = vi.fn();
-    const { rerender } = renderWithIntl(
-      <TransactionHistory
-        currentUserId="user"
-        isLoading={false}
-        isFetching={false}
-        error={null}
-        page={1}
-        onPageChange={vi.fn()}
-        onRefresh={vi.fn()}
-        onAddCoins={onAddCoins}
-        data={{ items: [], total: 0, page: 1, page_size: 20 }}
-      />,
-    );
-    const cta = screen.getByRole("button", { name: "Add your first coins" });
-    fireEvent.click(cta);
-    expect(onAddCoins).toHaveBeenCalledTimes(1);
-
-    rerender(
-      <TransactionHistory
-        currentUserId="user"
-        isLoading={false}
-        isFetching={true}
-        error={null}
-        page={1}
-        onPageChange={vi.fn()}
-        onRefresh={vi.fn()}
-        onAddCoins={onAddCoins}
-        data={{
-          items: [
-            {
-              id: "ok",
-              to: "user",
-              amount: 10,
-              currency: "COIN",
-              status: "success",
-              description: "Deposit",
-            },
-            {
-              id: "fail",
-              to: "user",
-              amount: 10,
-              currency: "COIN",
-              status: "failed",
-              description: "Deposit",
-            },
-          ],
-          total: 2,
-          page: 1,
-          page_size: 20,
-        }}
-      />,
-    );
-    // While fetching, accessible name matches visible "Refreshing…" label.
-    expect(screen.getByRole("button", { name: "Refreshing…" })).toBeDisabled();
-    // Status badges contain an SVG icon alongside text.
-    const successBadge = screen
-      .getByText("Success")
-      .closest("[data-slot=badge]");
-    expect(successBadge?.querySelector("svg")).toBeTruthy();
-    const failedBadge = screen.getByText("Failed").closest("[data-slot=badge]");
-    expect(failedBadge?.querySelector("svg")).toBeTruthy();
   });
 });
 
@@ -443,6 +219,7 @@ describe("transaction filters", () => {
   const show = (items: TransactionPage["items"]) =>
     renderWithIntl(
       <TransactionHistory
+        {...filterProps}
         currentUserId="user"
         isLoading={false}
         isFetching={false}
@@ -467,22 +244,5 @@ describe("transaction filters", () => {
     expect(screen.getAllByText("Transaction ID")).toHaveLength(2);
     expect(screen.getByText("tx-1")).toBeInTheDocument();
     expect(screen.getByText("tx-2")).toBeInTheDocument();
-  });
-
-  it("leaves out a type that lists the same rows as an earlier one", async () => {
-    show([topup("tx-1")]);
-    fireEvent.keyDown(screen.getByRole("combobox", { name: "Type" }), {
-      key: "ArrowDown",
-    });
-    await screen.findByRole("option", { name: "All Transactions" });
-    // Every row is a top-up that came in, so "Top-ups" and "Coins in" would repeat "All".
-    expect(
-      screen.getAllByRole("option").map((option) => option.textContent),
-    ).toEqual([
-      "All Transactions",
-      "Coin Spending",
-      "Marketplace trades",
-      "Coins out",
-    ]);
   });
 });

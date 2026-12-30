@@ -51,10 +51,10 @@ test("full inventory at 390 px offers delete and buy without overflow", async ({
     0,
   );
   await expect(page.getByText("1 coin per slot")).toBeVisible();
-  // Upload VRM is still there, off, with the reason in view.
+  // Upload VRM is still there, off, with the full hint in the capacity panel.
   await expect(page.getByRole("button", { name: "Upload VRM" })).toBeDisabled();
   await expect(
-    page.getByText("No free slot — buy slots or delete an avatar"),
+    page.getByRole("heading", { level: 2, name: "Avatar slots" }),
   ).toBeVisible();
   await expect(
     page.getByRole("list", { name: /^Avatar slots/ }).getByRole("listitem"),

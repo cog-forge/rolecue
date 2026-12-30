@@ -79,6 +79,15 @@ RETURNING a.asset_id;
 -- name: LockAvatarAsset :one
 SELECT id FROM public.avatar_assets WHERE id = $1 FOR UPDATE;
 
+-- Whether the seller still has a non-terminal marketplace listing referencing this asset.
+-- name: AssetHasBlockingListing :one
+SELECT EXISTS (
+  SELECT 1 FROM public.avatar_listings l
+  WHERE l.asset_id = sqlc.arg(asset_id)
+    AND l.seller_id = sqlc.arg(seller_id)
+    AND l.status IN ('draft', 'pending', 'active', 'rejected')
+);
+
 -- Deletes the asset only when no avatar and no listing uses it; the stored key comes back so the service can
 -- decide about the object. Zero rows: the asset is still in use (or already gone).
 -- name: DeleteUnreferencedAsset :one

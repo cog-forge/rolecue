@@ -1,7 +1,8 @@
-import { AudioLines, LoaderCircle, RotateCcw, Trash2 } from "lucide-react";
+import { AudioLines, Ban, LoaderCircle, RotateCcw, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { UserAvatar } from "@/components/account/user-avatar";
 import { Button } from "@/components/ui/button";
+import { VoicePreviewButton } from "@/features/recruiter/job-postings/components/voice-preview-button";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import type { Voice } from "../schemas/voice-schema";
 import { useGenderLabel, useVoiceUsage } from "../utils/voice-labels";
@@ -92,7 +93,8 @@ export function VoiceDetails({
         {voice.in_use ? t("hintInUse") : t("hintUnused")}
       </p>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <VoicePreviewButton voiceId={voice.id} name={voice.name} />
         {!voice.is_active && (
           <Button
             variant="outline"
@@ -128,7 +130,7 @@ export function VoiceDetails({
             }
             onClick={() => onRemove(voice)}
           >
-            <Trash2 aria-hidden />
+            {voice.in_use ? <Ban aria-hidden /> : <Trash2 aria-hidden />}
             {voice.in_use ? t("deactivate") : t("remove")}
           </Button>
         )}

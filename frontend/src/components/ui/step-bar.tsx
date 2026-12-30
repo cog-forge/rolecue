@@ -24,7 +24,7 @@ export type StepItem = {
 };
 
 const track: Record<StepState, string> = {
-  done: "bg-brand-primary",
+  done: "bg-chart-2",
   current: "bg-muted",
   upcoming: "bg-muted",
   blocked: "bg-destructive",
@@ -95,7 +95,7 @@ export function StepBar({
                 {step.state === "done" ? (
                   <Check
                     aria-hidden
-                    className="size-3.5 shrink-0 stroke-[2.5]"
+                    className="size-3.5 shrink-0 stroke-[2.5] text-tone-mint"
                   />
                 ) : step.state === "blocked" ? (
                   <AlertTriangle aria-hidden className="size-3.5 shrink-0" />

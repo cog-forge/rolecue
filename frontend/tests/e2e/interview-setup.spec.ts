@@ -130,6 +130,9 @@ async function mockApi(page: Page, options: Options = {}) {
     if (method === "OPTIONS")
       return route.fulfill({ status: 204, headers: corsHeaders(route) });
     if (path === "/auth/me") return reply(route, candidate);
+    // The speech check sends audio, not JSON.
+    if (path === "/interviews/speech-check")
+      return reply(route, { status: "ok", text: "hello" });
     const saved = setup.handle(path, method, request.postDataJSON());
     if (saved) return reply(route, saved.data, saved.status);
     if (path === "/wallet")
@@ -355,7 +358,9 @@ test("practice: choose a Role Profile, an avatar and a voice, check the micropho
   await page
     .getByRole("radio", { name: "Executive Prestige (3D room)" })
     .click();
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await expect
+    .poll(() => setup.puts.at(-1))
+    .toMatchObject({ environment: "executive-3d" });
   await page.getByRole("button", { name: /continue to preflight/i }).click();
 
   await expect(page).toHaveURL(
@@ -572,9 +577,6 @@ test("recruitment: start from the Application with the company's interviewer, fo
     page.getByRole("navigation", { name: "Interview creation steps" }),
   ).toHaveCount(0);
   await expect(page.getByText("Acme interviewer")).toBeVisible();
-  await expect(
-    page.getByText("Free for you. The company covers this interview."),
-  ).toBeVisible();
   await expect(page.getByText("Voice: Ava – English")).toBeVisible();
   await expect(
     page.getByText(/A 2D interviewer remains available/),
@@ -591,33 +593,29 @@ test("recruitment: start from the Application with the company's interviewer, fo
   await page
     .getByRole("radio", { name: "Executive Prestige (3D room)" })
     .click();
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
-  expect(setup.puts).toEqual([{ environment: "executive-3d" }]);
+  await expect
+    .poll(() => setup.puts)
+    .toEqual([{ environment: "executive-3d" }]);
   // The interview is recorded: Start waits for the camera, next to the disclosure.
   await expect(start).toBeDisabled();
   await expect(
     page.getByText("Turn on your camera to start. This interview is recorded."),
   ).toBeVisible();
+  await page.getByRole("button", { name: "policy", exact: true }).click();
+  const policy = page.getByRole("dialog", { name: "Recording and AI Policy" });
   await expect(
-    page.getByRole("heading", { name: "This interview is recorded" }),
+    policy.getByText("Deleted 90 days after the hiring decision."),
   ).toBeVisible();
-  await expect(
-    page.getByText("It is deleted 90 days after the hiring decision.", {
-      exact: true,
-    }),
-  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(policy).toHaveCount(0);
   await page.getByRole("button", { name: "Test camera" }).click();
   await expect(page.getByText("Your camera is ready.")).toBeVisible();
   await expect(page.getByLabel("Camera preview")).toBeVisible();
-  // Start also waits for all three consent boxes.
-  for (const name of [
-    /I consent to this interview being recorded/,
-    /I understand that the interviewer is AI/,
-    /I understand that AI may analyze the recording/,
-  ]) {
-    await expect(start).toBeDisabled();
-    await page.getByRole("checkbox", { name }).check();
-  }
+  // Start also waits for the consent; reading the policy does not tick it.
+  await expect(start).toBeDisabled();
+  await page
+    .getByRole("checkbox", { name: /I have reviewed and agreed/ })
+    .check();
   await start.click();
   // Next.js announces the page title in an alert of its own.
   await expect(page.locator("[data-slot=alert]")).toContainText(
@@ -691,7 +689,7 @@ test("vi: the setup steps speak Vietnamese and keep stored names as they are", a
 test("practice: a saved setup is restored after a reload, and a blocker is explained with a link to its step", async ({
   page,
 }) => {
-  const { starts } = await mockApi(page, {
+  const { starts, setup } = await mockApi(page, {
     ready: true,
     inactiveVoices: [avaId],
   });
@@ -730,7 +728,7 @@ test("practice: a saved setup is restored after a reload, and a blocker is expla
     "true",
   );
   await page.getByRole("radio", { name: "Minh – Vietnamese" }).click();
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await expect.poll(() => setup.puts.length).toBeGreaterThan(0);
   expect(starts).toEqual([]);
 });
 

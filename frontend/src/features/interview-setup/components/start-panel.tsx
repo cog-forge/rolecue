@@ -454,7 +454,6 @@ export function StartPanel({
   return (
     <>
       {notices}
-      {children}
       {paid && wallet.isError && (
         <ErrorState
           description={t("balanceFailed")}
@@ -511,9 +510,8 @@ export function StartPanel({
             <span />
           )
         ) : (
-          <p className="text-sm text-muted-foreground">
-            {t("recruitmentNote")}
-          </p>
+          // Recruitment: the deadline sits in the same card as the one action it limits.
+          <div className="grid min-w-0 gap-3">{children}</div>
         ),
       )}
 

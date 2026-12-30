@@ -92,6 +92,11 @@ SET status = 'delisted', updated_at = now()
 WHERE id = sqlc.arg(id) AND seller_id = sqlc.arg(seller_id) AND status = 'active' AND updated_at = sqlc.arg(expected_updated_at)
 RETURNING id;
 
+-- name: DeleteSellerListing :one
+DELETE FROM public.avatar_listings
+WHERE id = sqlc.arg(id) AND seller_id = sqlc.arg(seller_id) AND status IN ('draft', 'rejected')
+RETURNING id;
+
 -- name: ListAdminListings :many
 SELECT sqlc.embed(l), a.status AS asset_status, u.name AS seller_name
 FROM public.avatar_listings l

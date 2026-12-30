@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { ArrowRight, FileText, History, Plus, Zap } from "lucide-react";
@@ -30,7 +30,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { IconTile } from "@/components/ui/icon-tile";
 import { SectionHeading } from "@/components/ui/section-heading";
 
-const SHORTCUT_COUNT = 3;
+const QUICK_START_POOL = 20;
 
 export function InterviewHub() {
   const t = useTranslations("candidate.interviewHub");
@@ -145,18 +145,22 @@ function QuickStart({
   const t = useTranslations("candidate.interviewHub");
   const errors = useTranslations("errors");
   const seniority = useTranslations("candidate.setup.roleProfile.seniority");
+  const [randomSeed] = useState(() => Math.random());
   const profiles = useQuery({
     queryKey: roleProfileKeys.confirmed(userId),
-    // Extra profiles beyond the shown ones cover those hidden because a practice is unfinished.
+    // Extra profiles cover those hidden because a practice is unfinished and supply the random pick.
     queryFn: ({ signal }) =>
-      listConfirmedRoleProfiles(signal, SHORTCUT_COUNT + 20),
+      listConfirmedRoleProfiles(signal, QUICK_START_POOL),
     refetchOnMount: "always",
     retry: false,
   });
-  const shortcuts = (profiles.data?.items ?? [])
-    .filter((profile) => !unfinished?.has(profile.id))
-    .slice(0, SHORTCUT_COUNT);
-  const [first, ...otherProfiles] = shortcuts;
+  const eligible = (profiles.data?.items ?? []).filter(
+    (profile) => !unfinished?.has(profile.id),
+  );
+  const featured =
+    eligible.length > 0
+      ? eligible[Math.floor(randomSeed * eligible.length)]
+      : undefined;
 
   return (
     <section
@@ -186,59 +190,26 @@ function QuickStart({
           retryLabel={t("retry")}
           isRetrying={profiles.isFetching}
         />
-      ) : first ? (
-        <>
-          <CometCard rotateDepth={5} translateDepth={3}>
-            <div className="space-y-5 rounded-2xl bg-hero p-5 text-hero-foreground sm:p-6">
-              <div className="space-y-1.5">
-                <h3 className="text-3xl leading-tight font-bold text-pretty [overflow-wrap:anywhere]">
-                  {first.title}
-                </h3>
-                <p className="text-sm text-hero-muted">
-                  {seniority(first.seniorityLevel ?? "notSet")}
-                </p>
-              </div>
-              <ArrowButton
-                variant="outline"
-                href={interviewerHref(first)}
-                aria-label={t("profiles.startLabel", { title: first.title })}
-                label={t("profiles.startInterview")}
-                className="h-11"
-              />
+      ) : featured ? (
+        <CometCard rotateDepth={5} translateDepth={3}>
+          <div className="space-y-5 rounded-2xl bg-hero p-5 text-hero-foreground sm:p-6">
+            <div className="space-y-1.5">
+              <h3 className="text-3xl leading-tight font-bold text-pretty [overflow-wrap:anywhere]">
+                {featured.title}
+              </h3>
+              <p className="text-sm text-hero-muted">
+                {seniority(featured.seniorityLevel ?? "notSet")}
+              </p>
             </div>
-          </CometCard>
-          {otherProfiles.length > 0 && (
-            <ul className="divide-y">
-              {otherProfiles.map((profile) => (
-                <li key={profile.id}>
-                  <Link
-                    href={interviewerHref(profile)}
-                    aria-label={t("profiles.startLabel", {
-                      title: profile.title,
-                    })}
-                    className="group flex min-h-12 items-center justify-between gap-3 rounded-sm py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  >
-                    <span className="min-w-0">
-                      <span className="block text-sm font-medium [overflow-wrap:anywhere] group-hover:underline group-hover:underline-offset-4">
-                        {profile.title}
-                      </span>
-                      <span className="mt-0.5 block text-xs text-muted-foreground">
-                        {seniority(profile.seniorityLevel ?? "notSet")}
-                      </span>
-                    </span>
-                    <span className="inline-flex shrink-0 items-center gap-2 text-sm font-medium text-rolecue-brand">
-                      {t("profiles.start")}
-                      <ArrowRight
-                        aria-hidden
-                        className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
-                      />
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
+            <ArrowButton
+              variant="outline"
+              href={interviewerHref(featured)}
+              aria-label={t("profiles.startLabel", { title: featured.title })}
+              label={t("profiles.startInterview")}
+              className="h-11"
+            />
+          </div>
+        </CometCard>
       ) : (
         <EmptyState
           variant="card"

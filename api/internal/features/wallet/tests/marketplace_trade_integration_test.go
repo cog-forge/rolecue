@@ -56,12 +56,12 @@ func TestMarketplaceTradeInHistoryAndAdminFinance(t *testing.T) {
 
 	t.Run("buyer and seller see one row each way, a stranger none", func(t *testing.T) {
 		for who, want := range map[uuid.UUID]int64{buyer: 2, seller: 1, stranger: 0} { // buyer also has the top-up
-			rows, total, err := repository.NewRepositoryWithDB(tx).ListTransactionsByUserID(ctx, who, 20, 0)
+			rows, total, err := repository.NewRepositoryWithDB(tx).ListTransactionsByUserID(ctx, who, domain.TransactionFilter{}, 20, 0)
 			require.NoError(t, err)
 			require.Equal(t, want, total)
 			require.Len(t, rows, int(want))
 		}
-		rows, _, err := repository.NewRepositoryWithDB(tx).ListTransactionsByUserID(ctx, seller, 20, 0)
+		rows, _, err := repository.NewRepositoryWithDB(tx).ListTransactionsByUserID(ctx, seller, domain.TransactionFilter{}, 20, 0)
 		require.NoError(t, err)
 		row := rows[0]
 		require.NotNil(t, row.From)
@@ -102,7 +102,7 @@ func TestMarketplaceTradeInHistoryAndAdminFinance(t *testing.T) {
 		require.Len(t, page, 1)
 		require.Equal(t, buyer.String(), page[0].TxFrom)
 		require.Equal(t, seller.String(), page[0].TxTo)
-		require.Equal(t, int64(0), page[0].PaidVnd, "a COIN trade carries no VND")
+		require.Equal(t, int64(0), page[0].PaidUsdCents, "a COIN trade carries no VND")
 		require.Equal(t, int64(-30), page[0].CoinAmount)
 	})
 

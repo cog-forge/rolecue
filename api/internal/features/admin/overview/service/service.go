@@ -87,7 +87,7 @@ func (s *Service) Get(ctx context.Context, role string, days int) (domain.Overvi
 		if err != nil {
 			return domain.Overview{}, err
 		}
-		finance.PreviousRevenueVND = previousFinance.RevenueVND
+		finance.PreviousRevenueUSDCents = previousFinance.RevenueUSDCents
 		return domain.Overview{
 			GeneratedAt:       now,
 			Window:            window,

@@ -52,7 +52,7 @@ func TestRoleProfileLifecycle(t *testing.T) {
 	var profile domain.RoleProfile
 	defer func() {
 		if profile.ID != uuid.Nil {
-			_ = repo.DeleteProfile(context.Background(), user, profile.ID)
+			_, _ = repo.DeleteProfile(context.Background(), user, profile.ID)
 		}
 		_, _ = pool.Exec(context.Background(), `DELETE FROM users WHERE id=$1`, user)
 	}()
@@ -79,7 +79,7 @@ func TestRoleProfileLifecycle(t *testing.T) {
 	if err != nil || !pdfProfile.HasOriginalDocument || pdfProfile.ContentPath != pdfKey {
 		t.Fatal("PDF path persistence", err)
 	}
-	defer func() { _ = repo.DeleteProfile(context.Background(), user, pdfProfile.ID) }()
+	defer func() { _, _ = repo.DeleteProfile(context.Background(), user, pdfProfile.ID) }()
 	pdfRetry, err := repo.CreatePDFProfile(ctx, user, raw, pdfKey)
 	if err != nil || pdfRetry.ID != pdfProfile.ID {
 		t.Fatal("PDF completion retry duplicated the profile", err)

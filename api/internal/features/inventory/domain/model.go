@@ -19,9 +19,6 @@ const PricePerSlot int32 = 1
 // 000023 holds the same number, and UpdateInventorySlot refuses a purchase that would pass it.
 const MaxInventorySlots int32 = 100
 
-// MaxSlotsPerPurchase bounds the slots one purchase request may buy.
-const MaxSlotsPerPurchase int32 = 10
-
 type Capacity struct {
 	Capacity  int32 `json:"capacity"`
 	Used      int64 `json:"used"`
@@ -165,7 +162,7 @@ type AvatarDetail struct {
 }
 
 type SlotPurchaseRequest struct {
-	Amount int32 `json:"amount" minimum:"1" maximum:"10"`
+	Amount int32 `json:"amount" minimum:"1"`
 }
 
 // SlotPurchase is the inventory summary after a slot purchase, in the fields of GET /inventory, with

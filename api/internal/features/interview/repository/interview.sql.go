@@ -419,10 +419,9 @@ func (q *Queries) GetInterviewQuestion(ctx context.Context, arg GetInterviewQues
 }
 
 const getInterviewQuestionHints = `-- name: GetInterviewQuestionHints :one
-SELECT COALESCE(rq.follow_up_probes, '{}')::text[] AS probes, COALESCE(rq.red_flags, '{}')::text[] AS red_flags
+SELECT cq.follow_up_probes AS probes, cq.red_flags
 FROM public.interview_questions iq
 JOIN public.core_questions cq ON cq.id = iq.core_question_id
-JOIN public.reusable_questions rq ON rq.id = cq.source_bank_question_id
 WHERE iq.interview_id = $1 AND iq.position = $2
 `
 

@@ -607,6 +607,7 @@ function WeightsForm({
         )}
       </div>
       <WithdrawReviewDialog
+        onlyIfUncovered
         open={pendingWithdrawBody !== null}
         pending={save.isPending}
         onCancel={() => setPendingWithdrawBody(null)}

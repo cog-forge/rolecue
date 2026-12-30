@@ -44,20 +44,36 @@ RETURNING id, job_posting_id, status::text AS status, created_at;
 
 -- The Candidate's own Applications, prioritizing those that can start an interview now.
 -- Each group is newest first. The interview columns carry only session id, completion and state.
+-- An Application reads as rejected before the expiry worker runs only by the rule of expiry.sql: its deadline
+-- is strictly before now and no interview of it has completed or holds a stored answer or draft. One that
+-- does is closed and evaluated by the interview timeout job, so it stays interview_eligible until then.
 -- name: ListCandidateApplications :many
 SELECT a.id, a.job_posting_id, jp.title AS job_posting_title, u.company_name, jp.location AS job_posting_location,
        a.status::text AS status, a.reject_reason, a.interview_deadline, a.created_at, a.updated_at,
        (jp.status NOT IN ('open', 'intake_closed') OR jp.interview_slot IS NULL OR (jp.status = 'intake_closed' AND a.status = 'pending'))::boolean AS posting_unavailable,
        statement_timestamp()::timestamptz AS read_at,
        i.id AS interview_id, i.completed_at AS interview_completed_at,
-       i.evaluation_status AS interview_evaluation_status, i.end_reason AS interview_end_reason
+       i.evaluation_status AS interview_evaluation_status, i.end_reason AS interview_end_reason,
+       EXISTS (
+           SELECT 1 FROM public.interviews ri
+           WHERE ri.application_id = a.id
+             AND (ri.completed_at IS NOT NULL
+                  OR EXISTS (SELECT 1 FROM public.conversation_turns ct WHERE ct.interview_id = ri.id)
+                  OR EXISTS (SELECT 1 FROM public.answer_drafts d WHERE d.interview_id = ri.id))
+       )::boolean AS interview_has_result
 FROM public.applications a
 JOIN public.job_postings jp ON jp.id = a.job_posting_id
 JOIN public.users u ON u.id = jp.recruiter_id
 LEFT JOIN public.interviews i ON i.application_id = a.id
 WHERE a.candidate_id = @candidate_id
   AND (cardinality(@statuses::text[]) = 0
-       OR (CASE WHEN a.status = 'interview_eligible' AND a.interview_deadline <= statement_timestamp()
+       OR (CASE WHEN a.status = 'interview_eligible' AND a.interview_deadline < statement_timestamp()
+                     AND NOT EXISTS (
+                         SELECT 1 FROM public.interviews ri
+                         WHERE ri.application_id = a.id
+                           AND (ri.completed_at IS NOT NULL
+                                OR EXISTS (SELECT 1 FROM public.conversation_turns ct WHERE ct.interview_id = ri.id)
+                                OR EXISTS (SELECT 1 FROM public.answer_drafts d WHERE d.interview_id = ri.id)))
                  THEN 'rejected' ELSE a.status::text END) = ANY(@statuses::text[]))
 ORDER BY CASE WHEN @sort::text = 'updated_desc' THEN a.updated_at END DESC,
          CASE WHEN @sort::text = 'updated_asc' THEN a.updated_at END ASC,
@@ -73,7 +89,13 @@ LIMIT @page_limit OFFSET @page_offset;
 SELECT count(*) FROM public.applications a
 WHERE a.candidate_id = @candidate_id
   AND (cardinality(@statuses::text[]) = 0
-       OR (CASE WHEN a.status = 'interview_eligible' AND a.interview_deadline <= statement_timestamp()
+       OR (CASE WHEN a.status = 'interview_eligible' AND a.interview_deadline < statement_timestamp()
+                     AND NOT EXISTS (
+                         SELECT 1 FROM public.interviews ri
+                         WHERE ri.application_id = a.id
+                           AND (ri.completed_at IS NOT NULL
+                                OR EXISTS (SELECT 1 FROM public.conversation_turns ct WHERE ct.interview_id = ri.id)
+                                OR EXISTS (SELECT 1 FROM public.answer_drafts d WHERE d.interview_id = ri.id)))
                  THEN 'rejected' ELSE a.status::text END) = ANY(@statuses::text[]));
 
 -- name: GetCandidateApplication :one
@@ -82,7 +104,15 @@ SELECT a.id, a.job_posting_id, jp.title AS job_posting_title, u.company_name, jp
        (jp.status NOT IN ('open', 'intake_closed') OR jp.interview_slot IS NULL OR (jp.status = 'intake_closed' AND a.status = 'pending'))::boolean AS posting_unavailable,
        statement_timestamp()::timestamptz AS read_at,
        i.id AS interview_id, i.completed_at AS interview_completed_at,
-       i.evaluation_status AS interview_evaluation_status, i.end_reason AS interview_end_reason
+       i.evaluation_status AS interview_evaluation_status, i.end_reason AS interview_end_reason,
+       EXISTS (
+           SELECT 1 FROM public.interviews ri
+           WHERE ri.application_id = a.id
+             AND (ri.completed_at IS NOT NULL
+                  OR EXISTS (SELECT 1 FROM public.conversation_turns ct WHERE ct.interview_id = ri.id)
+                  OR EXISTS (SELECT 1 FROM public.answer_drafts d WHERE d.interview_id = ri.id))
+       )::boolean AS interview_has_result,
+       a.cv_path
 FROM public.applications a
 JOIN public.job_postings jp ON jp.id = a.job_posting_id
 JOIN public.users u ON u.id = jp.recruiter_id
@@ -92,7 +122,7 @@ WHERE a.id = @id AND a.candidate_id = @candidate_id;
 -- What the posting published, for the Candidate who applied to it. It is read through their Application,
 -- so it stays readable after intake closes and the posting leaves the job board.
 -- name: GetCandidatePosting :one
-SELECT jp.jd_id, jp.interview_duration, jd.raw_text, jd.content_path
+SELECT jp.jd_id, jp.interview_duration, jp.interview_window_hours, jd.raw_text, jd.content_path
 FROM public.applications a
 JOIN public.job_postings jp ON jp.id = a.job_posting_id
 JOIN public.job_descriptions jd ON jd.id = jp.jd_id

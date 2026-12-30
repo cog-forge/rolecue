@@ -118,7 +118,8 @@ describe("ApplicationDetail", () => {
     await screen.findByRole("heading", { level: 1, name: "Linh Tran" });
     expect(screen.getByRole("button", { name: "Approve CV" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Reject CV" })).toBeEnabled();
-    expect(screen.getByText("1 of 5 approved")).toBeInTheDocument();
+    // Slot numbers belong to the posting, not to one Application.
+    expect(screen.queryByText("Interview slots")).not.toBeInTheDocument();
     expect(screen.getByTestId("application-detail-layout")).toHaveClass(
       "lg:grid-cols-[minmax(0,1.5fr)_minmax(20rem,1fr)]",
     );
@@ -137,7 +138,6 @@ describe("ApplicationDetail", () => {
     mount();
     await screen.findByRole("heading", { level: 1, name: "Linh Tran" });
     expect(screen.getByRole("button", { name: "Approve CV" })).toBeDisabled();
-    expect(screen.getByText("Not funded")).toBeInTheDocument();
     expect(
       screen.getByText(/Interview capacity is not funded/),
     ).toBeInTheDocument();

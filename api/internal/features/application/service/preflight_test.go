@@ -39,3 +39,26 @@ func TestCandidatePreflightUsesDatabaseClockAndBlockers(t *testing.T) {
 		})
 	}
 }
+
+// An Application whose interview already holds an answer or draft is closed and evaluated by the interview
+// timeout job, not rejected (expiry.sql). The read must not report rejected and then flip to interviewed.
+func TestCandidatePreflightKeepsExpiredInterviewWithResultEligible(t *testing.T) {
+	now := time.Now()
+	past := now.Add(-time.Hour)
+	for _, tc := range []struct {
+		name       string
+		hasResult  bool
+		wantStatus domain.ApplicationStatus
+	}{
+		{"nothing answered is rejected", false, domain.StatusRejected},
+		{"answer or draft waits for evaluation", true, domain.StatusInterviewEligible},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := domain.CandidateApplication{Status: domain.StatusInterviewEligible, InterviewDeadline: &past, InterviewHasResult: tc.hasResult, ReadAt: now}
+			candidatePreflight(&a, now)
+			if a.Status != tc.wantStatus || a.CanStartInterview || a.Blocker == nil || *a.Blocker != "deadline_expired" {
+				t.Fatalf("unexpected preflight: %+v", a)
+			}
+		})
+	}
+}

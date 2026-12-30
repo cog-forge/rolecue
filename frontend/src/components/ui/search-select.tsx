@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type Ref } from "react";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -117,7 +117,7 @@ export function SearchSelect({
               </span>
             )}
           </span>
-          <ChevronsUpDown
+          <ChevronDown
             className="size-4 shrink-0 text-muted-foreground"
             aria-hidden
           />

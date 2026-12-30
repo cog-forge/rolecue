@@ -667,7 +667,7 @@ function LiveRoom({
                 : undefined
             }
           />
-          <div className="pointer-events-none absolute inset-x-3 top-20 bottom-24 z-30 flex flex-col justify-between gap-3 *:pointer-events-auto md:left-auto md:w-88 lg:right-5 lg:bottom-5">
+          <div className="pointer-events-none absolute inset-x-3 top-20 bottom-24 max-sm:bottom-36 z-30 flex flex-col justify-between gap-3 *:pointer-events-auto md:left-auto md:w-88 lg:right-5 lg:bottom-5">
             {/* Kept while hidden, so it can follow new messages. */}
             <div
               id="room-transcript"

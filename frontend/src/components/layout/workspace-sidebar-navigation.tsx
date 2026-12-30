@@ -47,7 +47,7 @@ export function WorkspaceSidebarNavigation({
   const t = useTranslations("common.shell");
   const navGroupId = useId();
   const labels = useNavigationLabels();
-  const { overview, groups, transactions } = workspaceNavigation[role];
+  const { overview, groups } = workspaceNavigation[role];
   const active = getActiveNavigation(role, pathname);
   const currentGroup =
     active && groups.find((group) => group.items.includes(active));
@@ -118,15 +118,6 @@ export function WorkspaceSidebarNavigation({
             </li>
           ))}
         </ul>
-        {transactions && (
-          <ul
-            className={
-              collapsed ? "mt-1 border-t border-sidebar-border pt-1" : undefined
-            }
-          >
-            {renderItem(transactions)}
-          </ul>
-        )}
       </nav>
     </LayoutGroup>
   );

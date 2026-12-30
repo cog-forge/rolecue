@@ -65,14 +65,14 @@ func TestCreateDepositCheckoutStoresTheExpectedPrice(t *testing.T) {
 	repo, gateway := new(MockRepo), new(MockPayOS)
 	packageID := uuid.New()
 	repo.On("GetCoinPackageByID", mock.Anything, packageID).Return(domain.CoinPackage{
-		ID: packageID, Name: "Starter", PriceVND: 50000, CoinAmount: 100, IsActive: true,
+		ID: packageID, Name: "Starter", PriceUSDCents: 200, CoinAmount: 100, IsActive: true,
 	}, nil)
 	repo.On("InsertTransaction", mock.Anything, (*repository.Queries)(nil), mock.MatchedBy(func(tx domain.Transaction) bool {
-		return tx.ExpectedVND != nil && *tx.ExpectedVND == 50000 && tx.Amount == 100
+		return tx.ExpectedVND != nil && *tx.ExpectedVND == 50000 && *tx.PriceUSDCents == 200 && tx.Amount == 100
 	})).Return(domain.Transaction{ID: uuid.New()}, nil).Once()
 	gateway.On("CreatePaymentLink", mock.Anything, mock.Anything).Return(payos.CreateLinkResponse{CheckoutURL: "https://pay.test"}, nil)
 
-	_, err := service.NewService(repo, gateway).CreateDepositCheckout(context.Background(), uuid.New(), packageID, "", "")
+	_, err := checkoutService(repo, gateway).CreateDepositCheckout(context.Background(), uuid.New(), packageID, "", "")
 
 	require.NoError(t, err)
 	repo.AssertExpectations(t)
@@ -83,10 +83,10 @@ func TestOutstandingValueLeavesOutCoinsAnAdminGranted(t *testing.T) {
 	current := domain.RevenuePeriodData{Summary: domain.BillingSummary{CoinsAdjusted: 200, CoinsTraded: 30}}
 
 	report := service.BuildRevenueReport(req, current, domain.RevenuePeriodData{},
-		domain.CoinTotals{Outstanding: 300, RevenueVND: 100000, CoinsSold: 100, CoinsAdjusted: 200})
+		domain.CoinTotals{Outstanding: 300, RevenueUSDCents: 100000, CoinsSold: 100, CoinsAdjusted: 200})
 
 	assert.Equal(t, int64(300), report.OutstandingCoins)
-	assert.Equal(t, int64(100000), report.OutstandingValueVND, "200 of the 300 coins were free")
+	assert.Equal(t, int64(100000), report.OutstandingValueUSDCents, "200 of the 300 coins were free")
 	assert.Equal(t, int64(200), report.Current.CoinsAdjusted)
 	assert.Equal(t, int64(30), report.Current.CoinsTraded)
 }

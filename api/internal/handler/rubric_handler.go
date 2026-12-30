@@ -132,7 +132,7 @@ func rubricListQuery(c *gin.Context) (domain.RubricListQuery, bool) {
 		}
 		return values[0], true, len(values) == 1
 	}
-	for name, target := range map[string]*string{"scope": &query.Scope, "question_type": &query.QuestionType, "status": &query.Status} {
+	for name, target := range map[string]*string{"scope": &query.Scope, "question_type": &query.QuestionType, "status": &query.Status, "search": &query.Search} {
 		value, exists, once := single(name)
 		if exists && !once {
 			return bad("invalid " + name + " filter")
@@ -166,6 +166,7 @@ func rubricListQuery(c *gin.Context) (domain.RubricListQuery, bool) {
 // @Param scope query string false "system or own" Enums(system, own)
 // @Param question_type query string false "Question type slug, for example concept_explanation"
 // @Param status query string false "Default active" Enums(active, archived, all)
+// @Param search query string false "Part of the name, description or question type"
 // @Param limit query int false "Page size (1-100)" default(20)
 // @Param offset query int false "Items to skip" default(0)
 // @Success 200 {object} response.Envelope{data=response.Page[domain.Rubric]}

@@ -42,7 +42,7 @@ const difficulties = ["easy", "medium", "hard"];
 const requirementKinds = ["technology", "skill", "technology", "domain_knowledge", "technology"];
 const requirementCategories = ["programming_language", "framework", "database", "tool", "technology", "other"];
 
-// extend(question, n) may add columns to the nth question of the bank (clarification, admin comments).
+// extend(question, n) may add columns to the nth question of the bank (admin comments).
 export function questionBank(add, jdId, track, rubrics, topics = null, extend = null) {
   let n = 0;
   const prompts = topics ? questionPrompts : recruiterQuestionPrompts;

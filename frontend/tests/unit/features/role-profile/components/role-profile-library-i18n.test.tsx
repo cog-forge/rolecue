@@ -109,7 +109,7 @@ describe("RoleProfileLibrary in Vietnamese", () => {
     ).toBeInTheDocument();
     expect(
       within(dialog).getByText(
-        /^Senior Backend Engineer \(Go\) và các yêu cầu/,
+        "Xóa “Senior Backend Engineer (Go)” và các yêu cầu đã lưu? Thao tác này không thể hoàn tác.",
       ),
     ).toBeInTheDocument();
     expect(

@@ -35,10 +35,10 @@ describe("avatar metadata", () => {
 });
 
 describe("slot purchase amount", () => {
-  it.each([1, 10])("accepts %i", (amount) => {
+  it.each([1, 10, 25])("accepts %i", (amount) => {
     expect(purchaseFormSchema.safeParse({ amount }).success).toBe(true);
   });
-  it.each([0, 11, 1.5, Number.NaN])("rejects %s", (amount) => {
+  it.each([0, -1, 1.5, Number.NaN])("rejects %s", (amount) => {
     expect(purchaseFormSchema.safeParse({ amount }).success).toBe(false);
   });
 });

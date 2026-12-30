@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { Coins, Gauge } from "lucide-react";
+import { Gauge } from "lucide-react";
+import { CoinIcon } from "@/components/icons/coin-icon";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { StatTile } from "@/components/ui/stat-tile";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
@@ -122,12 +123,10 @@ export function AccountUsageCard() {
         <dl className={figures}>
           <StatTile
             label={t("sessions")}
-            value={
-              <>
-                {data.candidate.practice_sessions_completed} /{" "}
-                {data.candidate.practice_sessions_total}
-              </>
-            }
+            value={t("sessionsCompleted", {
+              completed: data.candidate.practice_sessions_completed,
+              total: data.candidate.practice_sessions_total,
+            })}
           />
           <StatTile
             label={t("questions")}
@@ -158,7 +157,7 @@ export function AccountUsageCard() {
           <StatTile
             label={
               <span className="inline-flex items-center gap-1">
-                <Coins className="size-3 text-tone-sun" aria-hidden />
+                <CoinIcon className="size-3" />
                 {t("perQualified")}
               </span>
             }

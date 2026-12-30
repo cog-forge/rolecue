@@ -14,7 +14,6 @@ import (
 // RoadmapGeneration is the part of the Roadmap generation service the Role Profile routes call.
 type RoadmapGeneration interface {
 	Retry(ctx context.Context, candidate uuid.UUID, role string, profile uuid.UUID) (roadmapdomain.Roadmap, error)
-	Regenerate(ctx context.Context, candidate uuid.UUID, role string, profile uuid.UUID) (roadmapdomain.Roadmap, error)
 }
 
 // RoadmapGenerationResult is what a finished retry or regeneration returns: which Roadmap, and its status.
@@ -70,34 +69,5 @@ func (h *RoleProfileHandler) RetryRoadmap(c *gin.Context) {
 		return
 	}
 	roadmap, err := h.roadmap.Retry(c.Request.Context(), user.ID, user.Role, id)
-	h.roadmapResult(c, roadmap, err)
-}
-
-// RegenerateRoadmap godoc
-// @Summary Regenerate the learning roadmap before the first practice session
-// @Description Replaces the topics and the question bank of a confirmed Role Profile that has no interview at
-// @Description all (a finished or abandoned session counts). The roadmap keeps its id. Synchronous and atomic:
-// @Description the old topics and bank stay until the new ones are valid and are replaced in one transaction;
-// @Description a failure leaves them in place. Regeneration and a practice start exclude each other.
-// @Tags role-profiles
-// @Produce json
-// @Security SessionCookie
-// @Param id path string true "Role Profile UUID"
-// @Success 200 {object} response.Envelope{data=RoadmapGenerationResult}
-// @Failure 400,401,403,404,409,429,500,502 {object} response.Envelope
-// @Router /role-profiles/{id}/roadmap/regenerate [post]
-func (h *RoleProfileHandler) RegenerateRoadmap(c *gin.Context) {
-	user, id, ok := roleResource(c)
-	if !ok {
-		return
-	}
-	if h.roadmap == nil {
-		response.Error(c, apperror.New(apperror.CodeInternal, "Roadmap generation is not available."))
-		return
-	}
-	if !roleWriteDeadline(c, roadmapWriteDeadline) {
-		return
-	}
-	roadmap, err := h.roadmap.Regenerate(c.Request.Context(), user.ID, user.Role, id)
 	h.roadmapResult(c, roadmap, err)
 }

@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
@@ -23,7 +24,11 @@ import {
 } from "@/components/ui/select";
 import { aiCosts, costError, exportCosts } from "../api/ai-costs";
 import { dayMs, monthStart, utcDay, utcTime } from "../lib/dates";
-import type { Currency } from "../lib/money";
+import {
+  formatBreakdownKey,
+  formatProviderLabel,
+  formatTaskLabel,
+} from "../lib/labels";
 import type {
   BucketSize,
   CallItem,
@@ -44,20 +49,15 @@ import {
 } from "./cost-ui";
 import { SpendChart } from "./spend-chart";
 
-const groupLabels = {
-  provider: "Provider",
-  model: "Model / deployment",
-  task: "Task",
-  interview: "Interview",
-  meter: "Meter",
-} satisfies Record<GroupBy, string>;
-const periods = {
-  today: "Today",
-  week: "Last 7 days",
-  month: "This month",
-  custom: "Custom range",
-};
-type Period = keyof typeof periods;
+const groupKeys: readonly GroupBy[] = [
+  "provider",
+  "model",
+  "task",
+  "interview",
+  "meter",
+];
+const periodKeys = ["today", "week", "month", "custom"] as const;
+type Period = (typeof periodKeys)[number];
 type Draft = {
   period: Period;
   from: string;
@@ -68,12 +68,7 @@ type Draft = {
   interview_id: string;
 };
 
-const filterFields = {
-  provider: "Provider",
-  model: "Model / deployment",
-  task: "Task",
-  interview_id: "Interview ID",
-} as const;
+const filterFieldKeys = ["provider", "model", "task", "interview_id"] as const;
 
 const ALL_OPTIONS = "__all__";
 
@@ -133,16 +128,16 @@ function initialDraft(from?: string, to?: string, task = ""): Draft {
 }
 
 export function Analysis({
-  currency,
   from,
   to,
   task,
 }: {
-  currency: Currency;
   from?: string;
   to?: string;
   task?: string;
 }) {
+  const t = useTranslations("admin.aiCosts.analysis");
+  const tOverview = useTranslations("admin.aiCosts.overview");
   const [today] = useState(() => utcDay(Date.now()));
   const [draft, setDraft] = useState(() => initialDraft(from, to, task));
   const [filter, setFilter] = useState<CostFilter>(() => ({
@@ -183,14 +178,12 @@ export function Analysis({
         ? customRange(draft.from, draft.to)
         : presetRange(draft.period);
     if (!range) {
-      setInvalid(
-        "Choose a UTC date range ending today or earlier, up to 366 days.",
-      );
+      setInvalid(t("invalidRange"));
       return;
     }
     const interview = draft.interview_id.trim();
     if (interview && !z.guid().safeParse(interview).success) {
-      setInvalid("Enter a valid interview ID.");
+      setInvalid(t("invalidInterviewId"));
       return;
     }
     changeFilter({
@@ -241,14 +234,21 @@ export function Analysis({
     ),
   );
 
+  const filterFieldLabels: Record<(typeof filterFieldKeys)[number], string> = {
+    provider: t("provider"),
+    model: t("model"),
+    task: t("task"),
+    interview_id: t("interviewId"),
+  };
+
   return (
     <div className="grid min-w-0 gap-4 sm:gap-5">
       <Card className="min-w-0 gap-4">
         <CardHeader>
           <SectionHeading
             icon={Filter}
-            title="Report filters"
-            hint="Choose which provider calls to include. Dates use UTC."
+            title={t("filtersTitle")}
+            hint={t("filtersHint")}
           />
         </CardHeader>
         <CardContent className="space-y-3">
@@ -257,7 +257,7 @@ export function Analysis({
             onSubmit={apply}
           >
             <div className="min-w-0 space-y-2">
-              <Label htmlFor={fieldPrefix + "period"}>Time range</Label>
+              <Label htmlFor={fieldPrefix + "period"}>{t("timeRange")}</Label>
               <Select
                 value={draft.period}
                 onValueChange={(value) => {
@@ -277,9 +277,9 @@ export function Analysis({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {Object.entries(periods).map(([value, label]) => (
+                  {periodKeys.map((value) => (
                     <SelectItem key={value} value={value}>
-                      {label}
+                      {t(`periods.${value}`)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -289,9 +289,7 @@ export function Analysis({
               (["from", "to"] as const).map((field) => (
                 <div className="min-w-0 space-y-2" key={field}>
                   <Label htmlFor={fieldPrefix + field}>
-                    {field === "from"
-                      ? "Start date (UTC)"
-                      : "End date (UTC, inclusive)"}
+                    {field === "from" ? t("startDate") : t("endDate")}
                   </Label>
                   <Input
                     id={fieldPrefix + field}
@@ -306,79 +304,79 @@ export function Analysis({
                   />
                 </div>
               ))}
-            {(Object.keys(filterFields) as (keyof typeof filterFields)[]).map(
-              (field) => (
-                <div className="min-w-0 space-y-2" key={field}>
-                  <Label htmlFor={fieldPrefix + field}>
-                    {filterFields[field]}
-                  </Label>
-                  {field === "provider" || field === "model" ? (
-                    <Select
-                      value={draft[field] || ALL_OPTIONS}
-                      onValueChange={(value) =>
-                        setDraft({
-                          ...draft,
-                          [field]: value === ALL_OPTIONS ? "" : value,
-                        })
-                      }
-                    >
-                      <SelectTrigger
-                        id={fieldPrefix + field}
-                        className="min-h-11 w-full"
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={ALL_OPTIONS}>All</SelectItem>
-                        {facetOptions(
-                          facets[field].data?.rows.map((row) => row.key),
-                          draft[field],
-                        ).map((option) => (
-                          <SelectItem key={option} value={option}>
-                            {option}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : field === "task" ? (
-                    <>
-                      <Input
-                        id={fieldPrefix + field}
-                        type="search"
-                        list={fieldPrefix + "task-options"}
-                        className="min-h-11 w-full"
-                        value={draft.task}
-                        placeholder="Search task (e.g. video_analysis)"
-                        onChange={(event) =>
-                          setDraft({ ...draft, task: event.target.value })
-                        }
-                      />
-                      <datalist id={fieldPrefix + "task-options"}>
-                        {facetOptions(
-                          facets.task.data?.rows.map((row) => row.key),
-                          draft.task,
-                        ).map((option) => (
-                          <option key={option} value={option} />
-                        ))}
-                      </datalist>
-                    </>
-                  ) : (
-                    <Input
+            {filterFieldKeys.map((field) => (
+              <div className="min-w-0 space-y-2" key={field}>
+                <Label htmlFor={fieldPrefix + field}>
+                  {filterFieldLabels[field]}
+                </Label>
+                {field === "provider" || field === "model" ? (
+                  <Select
+                    value={draft[field] || ALL_OPTIONS}
+                    onValueChange={(value) =>
+                      setDraft({
+                        ...draft,
+                        [field]: value === ALL_OPTIONS ? "" : value,
+                      })
+                    }
+                  >
+                    <SelectTrigger
                       id={fieldPrefix + field}
                       className="min-h-11 w-full"
-                      value={draft[field]}
-                      placeholder="Any interview"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={ALL_OPTIONS}>{t("all")}</SelectItem>
+                      {facetOptions(
+                        facets[field].data?.rows.map((row) => row.key),
+                        draft[field],
+                      ).map((option) => (
+                        <SelectItem key={option} value={option}>
+                          {field === "provider"
+                            ? formatProviderLabel(option)
+                            : option}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : field === "task" ? (
+                  <>
+                    <Input
+                      id={fieldPrefix + field}
+                      type="search"
+                      list={fieldPrefix + "task-options"}
+                      className="min-h-11 w-full"
+                      value={draft.task}
+                      placeholder={t("taskPlaceholder")}
                       onChange={(event) =>
-                        setDraft({ ...draft, [field]: event.target.value })
+                        setDraft({ ...draft, task: event.target.value })
                       }
                     />
-                  )}
-                </div>
-              ),
-            )}
+                    <datalist id={fieldPrefix + "task-options"}>
+                      {facetOptions(
+                        facets.task.data?.rows.map((row) => row.key),
+                        draft.task,
+                      ).map((option) => (
+                        <option key={option} value={option} />
+                      ))}
+                    </datalist>
+                  </>
+                ) : (
+                  <Input
+                    id={fieldPrefix + field}
+                    className="min-h-11 w-full"
+                    value={draft[field]}
+                    placeholder={t("interviewPlaceholder")}
+                    onChange={(event) =>
+                      setDraft({ ...draft, [field]: event.target.value })
+                    }
+                  />
+                )}
+              </div>
+            ))}
             <div className="col-span-full flex flex-wrap items-end gap-2">
               <Button type="submit" className="min-h-11">
-                Apply filters
+                {t("applyFilters")}
               </Button>
               <Button
                 type="button"
@@ -389,7 +387,7 @@ export function Analysis({
                   changeFilter(presetRange("month"));
                 }}
               >
-                Reset filters
+                {t("resetFilters")}
               </Button>
             </div>
           </form>
@@ -402,8 +400,10 @@ export function Analysis({
             <p className="text-xs text-muted-foreground">
               {filter.from && filter.to && (
                 <>
-                  Showing {utcTime(new Date(filter.from).toISOString())} to{" "}
-                  {utcTime(filter.to)}
+                  {t("showingRange", {
+                    from: utcTime(new Date(filter.from).toISOString()),
+                    to: utcTime(filter.to),
+                  })}
                 </>
               )}
             </p>
@@ -415,20 +415,22 @@ export function Analysis({
               onClick={() => csv.mutate(filter)}
             >
               <Download aria-hidden />
-              {csv.isPending ? "Exporting…" : "Export CSV"}
+              {csv.isPending ? t("exporting") : t("exportCsv")}
             </Button>
           </div>
           {csv.isError && (
             <p role="alert" className="text-sm text-destructive">
-              {costError(csv.error, "Couldn’t export the calls. Try again.")}
+              {costError(csv.error, t("exportError"))}
             </p>
           )}
         </CardContent>
       </Card>
-      {summaryQuery.isPending && <CostLoading label="Loading filtered spend" />}
+      {summaryQuery.isPending && (
+        <CostLoading label={t("loadingFilteredSpend")} />
+      )}
       {summaryQuery.isError && (
         <CostError
-          title="Couldn’t load filtered spend"
+          title={t("filteredSpendError")}
           retry={() => void summaryQuery.refetch()}
         />
       )}
@@ -442,25 +444,20 @@ export function Analysis({
                 </div>
                 <div>
                   <p className="text-xs font-medium text-muted-foreground">
-                    Recorded spend in this range
+                    {t("recordedSpendInRange")}
                   </p>
                   <p className="text-xl font-semibold tracking-tight">
                     {summary.counts.calls === 0 ? (
-                      "No matching AI calls"
+                      t("noMatchingCalls")
                     ) : Number(summary.total_usd) === 0 &&
                       summary.counts.pending +
                         summary.counts.unknown +
                         summary.counts.missing_usage +
                         summary.counts.unpriced >
                         0 ? (
-                      "No priced spend recorded"
+                      t("noPricedSpendRecorded")
                     ) : (
-                      <Money
-                        usd={summary.total_usd}
-                        vnd={summary.total_vnd}
-                        currency={currency}
-                        both
-                      />
+                      <Money usd={summary.total_usd} />
                     )}
                   </p>
                 </div>
@@ -469,9 +466,12 @@ export function Analysis({
                 <Comparison summary={summary} />
                 {summary.top_driver && (
                   <span>
-                    Top driver:{" "}
+                    {tOverview("topDriver")}{" "}
                     <strong className="font-medium text-foreground">
-                      {summary.top_driver.key}
+                      {formatBreakdownKey(
+                        summary.top_driver.kind,
+                        summary.top_driver.key,
+                      )}
                     </strong>{" "}
                     (+
                     <Money usd={summary.top_driver.delta_usd} />)
@@ -484,7 +484,6 @@ export function Analysis({
             <SpendChart
               filter={filter}
               summary={summary}
-              currency={currency}
               onPeriod={drillPeriod}
             />
           )}
@@ -494,8 +493,8 @@ export function Analysis({
         <CardHeader className="flex flex-wrap items-center justify-between gap-3">
           <SectionHeading
             icon={ChartPie}
-            title="Cost breakdown"
-            hint="Ranked by recorded USD spend."
+            title={t("breakdownTitle")}
+            hint={t("breakdownHint")}
           />
           <Select
             value={group}
@@ -512,39 +511,37 @@ export function Analysis({
           >
             <SelectTrigger
               className="min-h-11 w-full sm:w-auto"
-              aria-label="Group costs by"
+              aria-label={t("groupByAria")}
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {Object.entries(groupLabels).map(([value, label]) => (
+              {groupKeys.map((value) => (
                 <SelectItem key={value} value={value}>
-                  By {label.toLowerCase()}
+                  {t(`byGroup.${value}`)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </CardHeader>
         <CardContent>
-          {breakdown.isPending && (
-            <CostLoading label="Loading cost breakdown" />
-          )}
+          {breakdown.isPending && <CostLoading label={t("loadingBreakdown")} />}
           {breakdown.isError && (
             <CostError
-              title="Couldn’t load the cost breakdown"
+              title={t("breakdownError")}
               retry={() => void breakdown.refetch()}
             />
           )}
           {breakdown.data && (
             <CostTable
-              label="Cost breakdown"
+              label={t("breakdownTitle")}
               headers={[
-                groupLabels[group],
-                "Recorded spend",
-                "Calls",
-                ...(group === "meter" ? ["Quantity"] : []),
+                t(`groups.${group}`),
+                t("recordedSpend"),
+                t("calls"),
+                ...(group === "meter" ? [t("quantity")] : []),
               ]}
-              empty="No costs match these filters."
+              empty={t("breakdownEmpty")}
               emptyAction={
                 <Button
                   type="button"
@@ -555,7 +552,7 @@ export function Analysis({
                     changeFilter(presetRange("month"));
                   }}
                 >
-                  Reset filters
+                  {t("resetFilters")}
                 </Button>
               }
               rows={breakdown.data.rows.map((row) => ({
@@ -567,11 +564,11 @@ export function Analysis({
                       className="h-auto min-h-11 whitespace-normal px-0 text-left [overflow-wrap:anywhere]"
                       onClick={() => drillInto(row.key)}
                     >
-                      {row.key}
+                      {formatBreakdownKey(group, row.key)}
                       <ArrowRight aria-hidden />
                     </Button>
                   ) : (
-                    row.key || "No interview"
+                    formatBreakdownKey(group, row.key) || t("noInterview")
                   ),
                   <Money
                     key="cost"
@@ -580,8 +577,6 @@ export function Analysis({
                         ? null
                         : row.usd
                     }
-                    vnd={row.vnd}
-                    currency={currency}
                   />,
                   row.calls,
                   ...(group === "meter" ? [row.quantity] : []),
@@ -595,30 +590,30 @@ export function Analysis({
         <CardHeader>
           <SectionHeading
             icon={Phone}
-            title="Provider calls"
-            hint="Retries and fallbacks share an operation ID. Each row is one attempt."
+            title={t("providerCallsTitle")}
+            hint={t("providerCallsHint")}
           />
         </CardHeader>
         <CardContent className="space-y-3">
-          {calls.isPending && <CostLoading label="Loading provider calls" />}
+          {calls.isPending && <CostLoading label={t("loadingCalls")} />}
           {calls.isError && (
             <CostError
-              title="Couldn’t load provider calls"
+              title={t("callsError")}
               retry={() => void calls.refetch()}
             />
           )}
           {pageData && (
             <>
               <CostTable
-                label="Provider calls"
+                label={t("providerCallsTitle")}
                 headers={[
-                  "Provider / model",
-                  "Sent (UTC)",
-                  "Task / operation",
-                  "Status",
-                  "Recorded spend",
+                  t("providerModelHeader"),
+                  t("sentUtcHeader"),
+                  t("taskOperationHeader"),
+                  t("statusHeader"),
+                  t("recordedSpend"),
                 ]}
-                empty="No provider calls match these filters."
+                empty={t("callsEmpty")}
                 emptyAction={
                   <Button
                     type="button"
@@ -629,7 +624,7 @@ export function Analysis({
                       changeFilter(presetRange("month"));
                     }}
                   >
-                    Reset filters
+                    {t("resetFilters")}
                   </Button>
                 }
                 rows={pageData.items.map((call: CallItem) => ({
@@ -638,7 +633,11 @@ export function Analysis({
                     <Button
                       key="open"
                       variant="link"
-                      aria-label={`${call.provider} ${call.model} — View call at ${utcTime(call.sent_at)}`}
+                      aria-label={t("viewCallAria", {
+                        provider: formatProviderLabel(call.provider),
+                        model: call.model,
+                        time: utcTime(call.sent_at),
+                      })}
                       className="h-auto min-h-11 gap-1.5 whitespace-normal px-0 text-left [overflow-wrap:anywhere]"
                       onClick={(event) => {
                         dialogTrigger.current = event.currentTarget;
@@ -646,7 +645,7 @@ export function Analysis({
                       }}
                     >
                       <span>
-                        {call.provider}
+                        {formatProviderLabel(call.provider)}
                         <span className="block text-xs text-muted-foreground">
                           {call.model}
                         </span>
@@ -655,29 +654,30 @@ export function Analysis({
                     </Button>,
                     utcTime(call.sent_at),
                     <div key="operation">
-                      {call.task}
+                      {formatTaskLabel(call.task)}
                       <p className="font-mono text-xs text-muted-foreground">
                         {call.operation_id}
                       </p>
                       {(operationCounts.get(call.operation_id) ?? 0) > 1 && (
                         <p className="text-xs font-medium">
-                          {operationCounts.get(call.operation_id)} attempts on
-                          this page
+                          {t("attemptsOnPage", {
+                            count: operationCounts.get(call.operation_id) ?? 0,
+                          })}
                         </p>
                       )}
                     </div>,
                     <CallStatusBadge key="status" call={call} />,
-                    <CallCost key="amount" call={call} currency={currency} />,
+                    <CallCost key="amount" call={call} />,
                   ],
                 }))}
               />
               {maxPage > 1 && (
                 <nav
-                  aria-label="Provider calls pages"
+                  aria-label={t("pagesAria")}
                   className="flex flex-wrap items-center justify-between gap-2"
                 >
                   <p className="text-xs text-muted-foreground">
-                    Page {page} of {maxPage} · {pageData.total} calls
+                    {t("pageSummary", { page, maxPage, total: pageData.total })}
                   </p>
                   <div className="flex gap-2">
                     <Button
@@ -686,7 +686,7 @@ export function Analysis({
                       disabled={page <= 1}
                       onClick={() => setPage(page - 1)}
                     >
-                      Previous
+                      {t("previous")}
                     </Button>
                     <Button
                       variant="outline"
@@ -694,7 +694,7 @@ export function Analysis({
                       disabled={page >= maxPage}
                       onClick={() => setPage(page + 1)}
                     >
-                      Next
+                      {t("next")}
                     </Button>
                   </div>
                 </nav>
@@ -705,7 +705,6 @@ export function Analysis({
       </Card>
       <CallDetailSheet
         id={selected}
-        currency={currency}
         onClose={() => setSelected(null)}
         restoreFocus={() => dialogTrigger.current?.focus()}
       />

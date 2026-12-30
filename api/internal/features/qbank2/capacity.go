@@ -35,13 +35,13 @@ type CapacityPurchase struct {
 	ExpiresAt        time.Time `json:"expires_at"`
 }
 
-// PurchaseCapacity buys coins * QuestionsPerCoin more active questions for CapacityPeriodDays. The period starts
-// now, or with renew after the last block the account already has.
+// PurchaseCapacity buys coins * QuestionsPerCoin more active questions for CapacityPeriodDays, starting now. Each
+// purchase is its own block with its own end date.
 //
 // The purchase row and the wallet debit commit together: the row is inserted first (a repeated idempotency key
 // matches it and returns the earlier purchase without charging again), then the wallet is debited, so a low balance
 // (INSUFFICIENT_BALANCE) rolls the row back too. Bought capacity is not refundable.
-func (s *Service) PurchaseCapacity(ctx context.Context, owner uuid.UUID, role string, coins int, idempotencyKey string, renew bool) (CapacityPurchase, error) {
+func (s *Service) PurchaseCapacity(ctx context.Context, owner uuid.UUID, role string, coins int, idempotencyKey string) (CapacityPurchase, error) {
 	if err := requireRecruiter(role); err != nil {
 		return CapacityPurchase{}, err
 	}
@@ -62,14 +62,14 @@ func (s *Service) PurchaseCapacity(ctx context.Context, owner uuid.UUID, role st
 
 	var id uuid.UUID
 	err = tx.QueryRow(ctx, `INSERT INTO public.bank_capacity_purchases (owner_id, coins, questions, idempotency_key, starts_at, expires_at)
-		SELECT $1, $2, $3, $4, p.start, p.start + make_interval(days => $6)
-		FROM (SELECT CASE WHEN $5 THEN GREATEST(now(), COALESCE((SELECT max(expires_at) FROM public.bank_capacity_purchases
-		             WHERE owner_id = $1), now())) ELSE now() END AS start) AS p
+		VALUES ($1, $2, $3, $4, now(), now() + make_interval(days => $5))
 		ON CONFLICT (owner_id, idempotency_key) DO NOTHING RETURNING id, starts_at, expires_at`,
-		owner, coins, questions, idempotencyKey, renew, CapacityPeriodDays).Scan(&id, &out.StartsAt, &out.ExpiresAt)
+		owner, coins, questions, idempotencyKey, CapacityPeriodDays).Scan(&id, &out.StartsAt, &out.ExpiresAt)
 	switch {
 	case err == nil:
-		description := fmt.Sprintf("Question Bank capacity: %d questions for %d coin(s)", questions, coins)
+		// The end date is written into the ledger row, so the purchase history says how long each block lasts.
+		description := fmt.Sprintf("Question Bank capacity: %d questions for %d coin(s), until %s",
+			questions, coins, out.ExpiresAt.UTC().Format(time.DateOnly))
 		if err := ledger.DebitKeyed(ctx, tx, owner, int32(coins), description, "qbank-capacity-"+idempotencyKey); err != nil {
 			return CapacityPurchase{}, err
 		}

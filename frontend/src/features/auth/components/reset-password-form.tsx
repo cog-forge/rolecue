@@ -9,6 +9,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, CircleCheck, LoaderCircle } from "lucide-react";
 import { PasswordVisibilityIcon } from "@/components/icons/password-visibility-icon";
 import Link from "next/link";
+import { getAuthErrorMessage } from "../utils/get-auth-error-message";
 import { useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { gooeyToast } from "@/components/ui/goey-toaster";
@@ -22,6 +23,7 @@ import { useTranslations } from "next-intl";
 export function ResetPasswordForm({ token }: { token?: string }) {
   const t = useTranslations("auth.resetPassword");
   const v = useTranslations("validation");
+  const te = useTranslations("errors");
   const resetPasswordSchema = useMemo(() => createResetPasswordSchema(v), [v]);
   const [complete, setComplete] = useState(false);
   const [message, setMessage] = useState("");
@@ -34,6 +36,8 @@ export function ResetPasswordForm({ token }: { token?: string }) {
     formState: { errors, isSubmitting, submitCount },
   } = useForm<ResetPasswordValues>({
     resolver: zodResolver(resetPasswordSchema),
+    // A mismatch shows on leaving the field, not only after submitting.
+    mode: "onTouched",
   });
   useShakeInvalidFields(formRef, submitCount);
   const submit = async ({ password }: ResetPasswordValues) => {
@@ -44,10 +48,9 @@ export function ResetPasswordForm({ token }: { token?: string }) {
         token,
       });
       if (result.error) {
-        setMessage(t("invalid"));
-        gooeyToast.error(t("failed"), {
-          description: t("invalidToast"),
-        });
+        const reason = getAuthErrorMessage(result.error, t("invalid"), te);
+        setMessage(reason);
+        gooeyToast.error(t("failed"), { description: reason });
         return;
       }
       setComplete(true);

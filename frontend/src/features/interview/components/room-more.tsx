@@ -140,7 +140,7 @@ export function RoomMore({
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent position="popper" sideOffset={4} align="start">
               <SelectItem value="default">
                 {t("audioSettings.systemDefault")}
               </SelectItem>
