@@ -5,6 +5,7 @@
   "emailRequired": "Email address is required",
   "emailInvalid": "Please enter a valid email address",
   "passwordRequired": "Password is required",
+  "passwordMix": "Use at least one letter and one number.",
   "passwordMin": "Use at least {min} characters",
   "passwordTooLong": "Password is too long",
   "confirmPasswordRequired": "Please confirm your password",

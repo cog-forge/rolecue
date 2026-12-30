@@ -6,8 +6,8 @@ import { authOptions } from "../../src/options";
 import { createBeforeHooks } from "../../src/auth";
 
 const base = "http://localhost:3000/api/auth";
-const password = "RoleCue-Test-Password";
-const newPassword = "RoleCue-Next-Password";
+const password = "RoleCue-Test-Password-1";
+const newPassword = "RoleCue-Next-Password-2";
 
 function createTestAuth() {
   return betterAuth({
