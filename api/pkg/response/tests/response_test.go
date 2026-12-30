@@ -49,6 +49,7 @@ func TestError(t *testing.T) {
 		{"invalid output", apperror.CodeInvalidExtractionOutput, http.StatusBadGateway},
 		{"not a job description", apperror.CodeNotJobDescription, http.StatusUnprocessableEntity},
 		{"unsupported role", apperror.CodeUnsupportedRole, http.StatusUnprocessableEntity},
+		{"unchanged posting", apperror.CodeJobPostingUnchanged, http.StatusConflict},
 		{"posting missing", apperror.CodeJobPostingNotFound, http.StatusNotFound},
 		{"voice missing", apperror.CodeVoiceNotFound, http.StatusNotFound},
 		{"question missing", apperror.CodeCoreQuestionNotFound, http.StatusNotFound},

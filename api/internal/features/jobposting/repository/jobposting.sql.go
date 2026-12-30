@@ -323,6 +323,37 @@ func (q *Queries) GetOwnedPosting(ctx context.Context, arg GetOwnedPostingParams
 	return i, err
 }
 
+const getPostingFingerprint = `-- name: GetPostingFingerprint :one
+SELECT md5(concat_ws('|',
+         jp.title, jp.location, jp.employment_type, jp.salary_min, jp.salary_max,
+         jp.interview_duration, jp.interview_window_hours, jp.target_question_count, jp.early_stop_run,
+         jp.required_avatar_id, jp.required_voice_id,
+         jd.content_path, jd.raw_text, jd.refinement_note,
+         (SELECT string_agg(concat_ws('|', r.name, r.target, r.type), ';' ORDER BY r.name, r.target)
+            FROM public.requirements r WHERE r.jd_id = jp.jd_id),
+         (SELECT string_agg((to_jsonb(cq) - 'admin_comment')::text, ';' ORDER BY cq.id)
+            FROM public.core_questions cq WHERE cq.jd_id = jp.jd_id)
+       ))::text AS current,
+       COALESCE(jp.submitted_fingerprint, '')::text AS submitted
+FROM public.job_postings jp
+JOIN public.job_descriptions jd ON jd.id = jp.jd_id
+WHERE jp.id = $1
+`
+
+type GetPostingFingerprintRow struct {
+	Current   string
+	Submitted string
+}
+
+// Everything an Admin judges in a posting, as one hash, with the hash of the last submission beside it.
+// Admin comments are the Admin's words, not the posting's, so they are left out.
+func (q *Queries) GetPostingFingerprint(ctx context.Context, id uuid.UUID) (GetPostingFingerprintRow, error) {
+	row := q.db.QueryRow(ctx, getPostingFingerprint, id)
+	var i GetPostingFingerprintRow
+	err := row.Scan(&i.Current, &i.Submitted)
+	return i, err
+}
+
 const getSubmissionContext = `-- name: GetSubmissionContext :one
 SELECT jp.title, u.name AS recruiter_name
 FROM public.job_postings jp
@@ -744,12 +775,14 @@ SET status = 'pending',
     policy_accepted_version = $1::text,
     review_submitted = true,
     review_withdrawn_at = NULL,
-    submission_count = submission_count + 1
-WHERE id = $2 AND recruiter_id = $3
+    submission_count = submission_count + 1,
+    submitted_fingerprint = $2::text
+WHERE id = $3 AND recruiter_id = $4
 `
 
 type SubmitPostingParams struct {
 	PolicyVersion string
+	Fingerprint   string
 	ID            uuid.UUID
 	RecruiterID   uuid.UUID
 }
@@ -759,7 +792,12 @@ type SubmitPostingParams struct {
 // records the version of the Job Posting Policy the Recruiter accepted with it.
 // Called only after LockOwnedPosting and the bank and presentation checks.
 func (q *Queries) SubmitPosting(ctx context.Context, arg SubmitPostingParams) error {
-	_, err := q.db.Exec(ctx, submitPosting, arg.PolicyVersion, arg.ID, arg.RecruiterID)
+	_, err := q.db.Exec(ctx, submitPosting,
+		arg.PolicyVersion,
+		arg.Fingerprint,
+		arg.ID,
+		arg.RecruiterID,
+	)
 	return err
 }
 

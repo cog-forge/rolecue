@@ -56,6 +56,7 @@
     "INVALID_EXTRACTION_OUTPUT": "The requirements came back in an unexpected form. Try again.",
     "NOT_A_JOB_DESCRIPTION": "This text does not look like a job description. Paste the description of the position.",
     "UNSUPPORTED_ROLE": "Only software engineering roles are supported.",
+    "JOB_POSTING_UNCHANGED": "Make the requested changes before sending this posting again.",
     "JOB_POSTING_NOT_FOUND": "This job posting is no longer available.",
     "VOICE_NOT_FOUND": "This interviewer voice is no longer available.",
     "VOICE_SYNC_FAILED": "The voice provider couldn't be reached or sent an invalid list.",

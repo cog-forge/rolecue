@@ -181,8 +181,27 @@ SET status = 'pending',
     policy_accepted_version = @policy_version::text,
     review_submitted = true,
     review_withdrawn_at = NULL,
-    submission_count = submission_count + 1
+    submission_count = submission_count + 1,
+    submitted_fingerprint = @fingerprint::text
 WHERE id = @id AND recruiter_id = @recruiter_id;
+
+-- Everything an Admin judges in a posting, as one hash, with the hash of the last submission beside it.
+-- Admin comments are the Admin's words, not the posting's, so they are left out.
+-- name: GetPostingFingerprint :one
+SELECT md5(concat_ws('|',
+         jp.title, jp.location, jp.employment_type, jp.salary_min, jp.salary_max,
+         jp.interview_duration, jp.interview_window_hours, jp.target_question_count, jp.early_stop_run,
+         jp.required_avatar_id, jp.required_voice_id,
+         jd.content_path, jd.raw_text, jd.refinement_note,
+         (SELECT string_agg(concat_ws('|', r.name, r.target, r.type), ';' ORDER BY r.name, r.target)
+            FROM public.requirements r WHERE r.jd_id = jp.jd_id),
+         (SELECT string_agg((to_jsonb(cq) - 'admin_comment')::text, ';' ORDER BY cq.id)
+            FROM public.core_questions cq WHERE cq.jd_id = jp.jd_id)
+       ))::text AS current,
+       COALESCE(jp.submitted_fingerprint, '')::text AS submitted
+FROM public.job_postings jp
+JOIN public.job_descriptions jd ON jd.id = jp.jd_id
+WHERE jp.id = @id;
 
 -- The Recruiter takes a posting back out of the Admin queue. Called only after LockOwnedPosting.
 -- name: WithdrawPosting :exec
