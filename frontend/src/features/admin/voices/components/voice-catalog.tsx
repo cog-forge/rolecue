@@ -318,7 +318,12 @@ export function VoiceCatalog({ filters }: { filters: VoiceFilters }) {
                 ? t("empty.none")
                 : t("empty.byStatus", { status: filters.status })
           }
-          description={t("empty.hint", { action: t("sync.action") })}
+          // Syncing cannot fill the inactive list, so that tab explains itself instead.
+          description={
+            filters.status === "inactive" && !filters.q
+              ? t("empty.inactiveHint")
+              : t("empty.hint", { action: t("sync.action") })
+          }
           onClearSearch={
             filters.q
               ? () =>

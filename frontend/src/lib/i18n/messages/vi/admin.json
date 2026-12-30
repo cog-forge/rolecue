@@ -815,6 +815,7 @@
       "none": "Danh mục chưa có giọng nói nào.",
       "byStatus": "{status, select, active {Không có giọng nói nào đang hoạt động.} inactive {Không có giọng nói nào đã ngừng hoạt động.} other {Không có giọng nói nào.}}",
       "hint": "Dùng “{action}” để thêm giọng nói từ nhà cung cấp dịch vụ chuyển văn bản thành giọng nói.",
+      "inactiveHint": "Giọng nói chuyển sang ngừng hoạt động khi bạn vô hiệu một giọng đang được buổi phỏng vấn hoặc tin tuyển dụng sử dụng, hoặc khi đồng bộ thấy nhà cung cấp đã bỏ giọng đó.",
       "syncNow": "Đồng bộ giọng nói ngay"
     },
     "usage": {

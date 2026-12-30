@@ -815,6 +815,7 @@
       "none": "There are no voices in the catalog yet.",
       "byStatus": "{status, select, active {There are no active voices.} inactive {There are no inactive voices.} other {There are no voices.}}",
       "hint": "Use “{action}” to add voices from the text-to-speech provider.",
+      "inactiveHint": "A voice becomes inactive when you deactivate one that interviews or postings use, or when a sync finds the provider dropped it.",
       "syncNow": "Sync voices now"
     },
     "usage": {
