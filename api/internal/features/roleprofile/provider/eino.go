@@ -44,6 +44,13 @@ framework, database, tool, technology or other. Requirement may be required or
 preferred only when explicitly supported; otherwise omit requirement. Categorize Go as
 programming_language, PostgreSQL as database, Docker as tool, Kafka as technology,
 Spring Boot as framework, and API design or automated testing as other. Names must be nonblank.
+Read the whole JD, including tables and lists of topics to study or discuss. Every concept the JD says a
+candidate should know, understand or be comfortable discussing (for example collections, exception
+handling, memory management, concurrency, dependency injection, transactions) goes in domainKnowledge
+with its own entry, named after the subject itself ("Exception handling", "JVM memory"), never after a
+table row label such as "Errors" or "Runtime", however far down the JD it appears. These matter more than the names of small
+tools: list tools that serve one purpose as one entry (for example "Maven or Gradle",
+"Swagger/OpenAPI") so the list stays short.
 Put every named language, framework, database or tool that the JD expects something of in skills,
 because only skills can carry a proficiency target. Use technologies only for stack mentions with no
 expectation attached, and never repeat a skill there.
