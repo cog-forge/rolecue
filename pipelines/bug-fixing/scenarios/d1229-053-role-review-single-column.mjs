@@ -1,7 +1,11 @@
 // Role Profile review step: single-column layout with Technical requirements full width and Uploaded document collapsed below.
 import { id } from "./_batch-1216.mjs";
 
-const candidate = { full_name: "Alex Rivera", email: "alex@example.com", role: "candidate" };
+const candidate = {
+  full_name: "Alex Rivera",
+  email: "alex@example.com",
+  role: "candidate",
+};
 const pid = id(53, "e");
 
 export default {
@@ -34,7 +38,8 @@ export default {
           },
         ],
         refinementNote: "",
-        rawText: "Operate multi-cluster Kubernetes workloads and instrument services with OpenTelemetry.",
+        rawText:
+          "Operate multi-cluster Kubernetes workloads and instrument services with OpenTelemetry.",
         hasOriginalDocument: true,
         status: "review",
         createdAt: "2026-12-28T09:00:00Z",

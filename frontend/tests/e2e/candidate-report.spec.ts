@@ -293,9 +293,9 @@ test("a pending practice report says it is being evaluated and Check again shows
   await expect(
     page.getByRole("heading", { name: "Overall score" }),
   ).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Check again" }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Check again" })).toHaveCount(
+    0,
+  );
 
   await expect(
     page.getByRole("heading", { name: "Overall score" }),

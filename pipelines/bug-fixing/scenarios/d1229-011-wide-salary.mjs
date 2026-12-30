@@ -9,7 +9,9 @@ export default {
     await page.getByLabel("Minimum salary").fill("500");
     await page.getByLabel("Maximum salary").fill("5000");
     await page.getByLabel("Maximum salary").blur();
-    await page.getByLabel("Maximum salary").evaluate((e) => e.scrollIntoView({ block: "center" }));
+    await page
+      .getByLabel("Maximum salary")
+      .evaluate((e) => e.scrollIntoView({ block: "center" }));
     await page.waitForTimeout(800);
   },
   selector: undefined,

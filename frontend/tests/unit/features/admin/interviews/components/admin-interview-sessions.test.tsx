@@ -145,12 +145,11 @@ describe("AdminInterviewSessions", () => {
     expect(trigger).toHaveTextContent("All");
 
     fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
-    expect(
-      screen.getByRole("menuitemradio", { name: "All" }),
-    ).toHaveAttribute("aria-checked", "true");
-    fireEvent.click(
-      screen.getByRole("menuitemradio", { name: "Recruitment" }),
+    expect(screen.getByRole("menuitemradio", { name: "All" })).toHaveAttribute(
+      "aria-checked",
+      "true",
     );
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Recruitment" }));
 
     await waitFor(() =>
       expect(mocks.list).toHaveBeenLastCalledWith({

@@ -127,9 +127,7 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
       {
         id: "other",
         icon: Ellipsis,
-        items: [
-          { label: "Transactions", href: routes.billing, icon: Wallet },
-        ],
+        items: [{ label: "Transactions", href: routes.billing, icon: Wallet }],
       },
     ],
   },

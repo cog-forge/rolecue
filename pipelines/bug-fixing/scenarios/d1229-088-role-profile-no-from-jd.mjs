@@ -57,7 +57,13 @@ export default {
       };
     }
     if (u.pathname === `/role-profiles/${profileId}/roadmap`) {
-      return { __status: 404, body: { success: false, error: { code: "NOT_FOUND", message: "no roadmap" } } };
+      return {
+        __status: 404,
+        body: {
+          success: false,
+          error: { code: "NOT_FOUND", message: "no roadmap" },
+        },
+      };
     }
     if (u.pathname === "/interviews") {
       return { items: [], total: 0, page: 1, page_size: 100 };

@@ -423,9 +423,7 @@ describe("InterviewResult", () => {
     expect(
       within(criterion).getByText("Names the worker but not the retry policy."),
     ).toBeInTheDocument();
-    expect(
-      within(criterion).queryByText("I built a queue worker."),
-    ).toBeNull();
+    expect(within(criterion).queryByText("I built a queue worker.")).toBeNull();
   });
 
   it("explains a withheld overall without inventing a score", async () => {
@@ -635,7 +633,9 @@ describe("InterviewResult", () => {
 
     // Graded question (7 / 10 = 70%) uses the recruiter's custom #15803D band.
     const graded = await screen.findByTestId("question-grading");
-    const gradedPill = (await within(graded).findAllByTestId("grade-points"))[0];
+    const gradedPill = (
+      await within(graded).findAllByTestId("grade-points")
+    )[0];
     expect(gradedPill).toHaveAttribute("data-grade-color", "#15803D");
     expect(gradedPill).toHaveTextContent("Strong");
 

@@ -1,7 +1,11 @@
 // Report question Grading disclosure: clean criterion list with name, points and explanation only (no per-question metrics formula, Evidence quote or Why prefix).
 import { id } from "./_batch-1216.mjs";
 
-const candidate = { full_name: "Alex Rivera", email: "alex@example.com", role: "candidate" };
+const candidate = {
+  full_name: "Alex Rivera",
+  email: "alex@example.com",
+  role: "candidate",
+};
 const reportId = id(49, "b");
 const metricProblem = id(1, "a");
 const metricTech = id(2, "a");
@@ -14,7 +18,8 @@ const report = {
   started_at: "2026-12-28T09:00:00Z",
   completed_at: "2026-12-28T09:25:00Z",
   end_reason: "completed",
-  summary: "Reproducing the issue is a solid first step; add a concrete hypothesis and verification plan.",
+  summary:
+    "Reproducing the issue is a solid first step; add a concrete hypothesis and verification plan.",
   scoring: {
     method: "rubric",
     outcome: "complete",
@@ -25,8 +30,20 @@ const report = {
     decimals: 2,
   },
   breakdown: [
-    { metric_id: metricProblem, name: "Problem-Solving & Approach", score: 50, weight: 50, question_count: 1 },
-    { metric_id: metricTech, name: "Technical Accuracy", score: 54, weight: 50, question_count: 1 },
+    {
+      metric_id: metricProblem,
+      name: "Problem-Solving & Approach",
+      score: 50,
+      weight: 50,
+      question_count: 1,
+    },
+    {
+      metric_id: metricTech,
+      name: "Technical Accuracy",
+      score: 54,
+      weight: 50,
+      question_count: 1,
+    },
   ],
   graded_questions: [
     {
@@ -38,8 +55,20 @@ const report = {
       earned: 6,
       max: 12,
       metrics: [
-        { metric_id: metricProblem, name: "Problem-Solving & Approach", earned: 3, max: 6, score: 50 },
-        { metric_id: metricTech, name: "Technical Accuracy", earned: 3, max: 6, score: 50 },
+        {
+          metric_id: metricProblem,
+          name: "Problem-Solving & Approach",
+          earned: 3,
+          max: 6,
+          score: 50,
+        },
+        {
+          metric_id: metricTech,
+          name: "Technical Accuracy",
+          earned: 3,
+          max: 6,
+          score: 50,
+        },
       ],
       criteria: [
         {
@@ -49,9 +78,11 @@ const report = {
           metric_name: "Problem-Solving & Approach",
           points: 2,
           max_points: 4,
-          evidence: "I would reproduce the issue in a small example before choosing an approach.",
+          evidence:
+            "I would reproduce the issue in a small example before choosing an approach.",
           evidence_position: 1,
-          feedback: "You start by reproducing the issue, but give no next steps to narrow down the cause.",
+          feedback:
+            "You start by reproducing the issue, but give no next steps to narrow down the cause.",
         },
         {
           criterion_id: id(2, "c"),
@@ -60,9 +91,11 @@ const report = {
           metric_name: "Technical Accuracy",
           points: 2,
           max_points: 3,
-          evidence: "I would reproduce the issue in a small example before choosing an approach.",
+          evidence:
+            "I would reproduce the issue in a small example before choosing an approach.",
           evidence_position: 1,
-          feedback: "Reproducing is a sound start, but you name no likely cause and no fix.",
+          feedback:
+            "Reproducing is a sound start, but you name no likely cause and no fix.",
         },
         {
           criterion_id: id(3, "c"),
@@ -71,9 +104,11 @@ const report = {
           metric_name: "Technical Accuracy",
           points: 1,
           max_points: 2,
-          evidence: "I would reproduce the issue in a small example before choosing an approach.",
+          evidence:
+            "I would reproduce the issue in a small example before choosing an approach.",
           evidence_position: 1,
-          feedback: "You do not say how to check side effects or stop it happening again.",
+          feedback:
+            "You do not say how to check side effects or stop it happening again.",
         },
         {
           criterion_id: id(4, "c"),
@@ -84,7 +119,8 @@ const report = {
           max_points: 1,
           evidence: "",
           evidence_position: null,
-          feedback: "The answer is a single action, so there are no ordered steps.",
+          feedback:
+            "The answer is a single action, so there are no ordered steps.",
         },
         {
           criterion_id: id(5, "c"),
@@ -93,9 +129,11 @@ const report = {
           metric_name: "Problem-Solving & Approach",
           points: 1,
           max_points: 2,
-          evidence: "I would reproduce the issue in a small example before choosing an approach.",
+          evidence:
+            "I would reproduce the issue in a small example before choosing an approach.",
           evidence_position: 1,
-          feedback: "The approach is generic and not tied to the scenario asked.",
+          feedback:
+            "The approach is generic and not tied to the scenario asked.",
         },
       ],
     },
@@ -105,8 +143,10 @@ const report = {
       position: 1,
       question_number: 1,
       kind: "core",
-      question: "A cache invalidation bug causes stale reads under load. How would you diagnose and fix it?",
-      answer: "I would reproduce the issue in a small example before choosing an approach.",
+      question:
+        "A cache invalidation bug causes stale reads under load. How would you diagnose and fix it?",
+      answer:
+        "I would reproduce the issue in a small example before choosing an approach.",
       feedback: null,
     },
   ],

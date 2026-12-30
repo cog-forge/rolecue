@@ -14,16 +14,16 @@ import (
 )
 
 type fakeRepo struct {
-	listResult   domain.ListResult
-	tags         []string
-	summary      domain.Summary
-	exactByHash  map[string]*domain.ExistingSummary
-	nearCands    []domain.NearDupCandidate
-	postingItems map[uuid.UUID]domain.PostingSourceQuestion
-	createdIn    domain.CreateInput
-	updatedPatch domain.UpdatePatch
-	confirmIn    domain.BulkSaveConfirmInput
-	confirmOut   domain.BulkSaveConfirmResult
+	listResult     domain.ListResult
+	tags           []string
+	summary        domain.Summary
+	exactByHash    map[string]*domain.ExistingSummary
+	nearCands      []domain.NearDupCandidate
+	postingItems   map[uuid.UUID]domain.PostingSourceQuestion
+	createdIn      domain.CreateInput
+	updatedPatch   domain.UpdatePatch
+	confirmIn      domain.BulkSaveConfirmInput
+	confirmOut     domain.BulkSaveConfirmResult
 	createErr      error
 	updateErr      error
 	deleteErr      error

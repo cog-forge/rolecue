@@ -33,7 +33,8 @@ export default {
         interview_window_hours: 48,
         raw_text:
           "NORTHSTAR SYSTEMS / PEOPLE & CULTURE\nENGINEERING CAREERS\nBuild reliable backend services.",
-        jd_document_url: "https://storage.example.test/job-postings/java-backend.pdf",
+        jd_document_url:
+          "https://storage.example.test/job-postings/java-backend.pdf",
         requirements: [
           { name: "Java", target: "programming_language", type: "required" },
           { name: "Spring Boot", target: "framework", type: "required" },

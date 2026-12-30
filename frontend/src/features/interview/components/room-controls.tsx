@@ -197,7 +197,10 @@ export function RoomDock({
               }}
             />
           )}
-          <span aria-hidden className="mx-1 h-6 w-px bg-white/20 max-sm:hidden" />
+          <span
+            aria-hidden
+            className="mx-1 h-6 w-px bg-white/20 max-sm:hidden"
+          />
         </div>
         <div className="flex min-w-0 flex-1 items-center justify-end gap-1 max-sm:gap-0.5 max-[26rem]:gap-0">
           {answer?.(above)}

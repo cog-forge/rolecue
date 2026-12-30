@@ -87,9 +87,9 @@ describe("board filters", () => {
 
   it("counts minSalary as an active filter", () => {
     expect(hasTextFilters(defaultBoardFilters)).toBe(false);
-    expect(
-      hasTextFilters({ ...defaultBoardFilters, minSalary: "1500" }),
-    ).toBe(true);
+    expect(hasTextFilters({ ...defaultBoardFilters, minSalary: "1500" })).toBe(
+      true,
+    );
   });
 
   it.each([

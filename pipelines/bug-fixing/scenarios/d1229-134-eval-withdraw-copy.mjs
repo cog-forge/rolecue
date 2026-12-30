@@ -45,7 +45,10 @@ export default {
     const inputs = page.locator("input[type='number']");
     await inputs.nth(0).fill("55");
     await inputs.nth(1).fill("45");
-    await page.getByRole("button", { name: /Save weights|Save/i }).first().click();
+    await page
+      .getByRole("button", { name: /Save weights|Save/i })
+      .first()
+      .click();
     await page.getByRole("dialog").waitFor({ state: "visible", timeout: 5000 });
     await page.waitForTimeout(300);
   },

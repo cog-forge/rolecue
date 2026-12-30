@@ -303,11 +303,7 @@ function InterviewerChoices({
     };
   };
   const persist = (patch: Partial<SetupDraft>) => save.mutate(current(patch));
-  const saveState = save.isPending
-    ? "saving"
-    : save.isError
-      ? "error"
-      : "idle";
+  const saveState = save.isPending ? "saving" : save.isError ? "error" : "idle";
 
   const submit = form.handleSubmit(async () => {
     const draft = current();

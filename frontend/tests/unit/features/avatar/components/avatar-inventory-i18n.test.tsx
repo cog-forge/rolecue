@@ -268,7 +268,9 @@ describe("buy slots in Vietnamese", () => {
     const dialog = await openDialog();
     const input = within(dialog).getByLabelText("Số ô");
     fireEvent.change(input, { target: { value: "0" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Mua ô avatar" }));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Mua ô avatar" }),
+    );
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
       "Hãy mua ít nhất 1 ô.",
     );

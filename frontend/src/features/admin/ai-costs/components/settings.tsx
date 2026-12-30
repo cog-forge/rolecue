@@ -447,9 +447,7 @@ const sectionIds = [
 type SectionId = (typeof sectionIds)[number];
 
 function sectionFromHash(hash: string): SectionId {
-  return (
-    sectionIds.find((value) => "#" + value === hash) ?? "threshold"
-  );
+  return sectionIds.find((value) => "#" + value === hash) ?? "threshold";
 }
 
 function subscribeHash(onChange: () => void) {

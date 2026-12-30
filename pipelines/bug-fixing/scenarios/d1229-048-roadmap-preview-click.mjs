@@ -9,5 +9,6 @@ export default {
     await row.hover();
     await page.waitForTimeout(400);
   },
-  selector: "section[aria-labelledby='all-roadmaps'], ul[aria-label='All roadmaps'], main",
+  selector:
+    "section[aria-labelledby='all-roadmaps'], ul[aria-label='All roadmaps'], main",
 };

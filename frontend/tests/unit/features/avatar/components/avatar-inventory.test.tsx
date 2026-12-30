@@ -356,7 +356,9 @@ describe("buy slots", () => {
       within(dialog).getByRole("button", { name: "One slot more" }),
     );
     expect(within(dialog).getByText("2 coins")).toBeInTheDocument();
-    expect(within(dialog).queryByText("Capacity after")).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByText("Capacity after"),
+    ).not.toBeInTheDocument();
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Buy for 2 coins" }),
     );

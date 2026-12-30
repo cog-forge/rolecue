@@ -1,10 +1,21 @@
 // Candidate interview history filtered to the last 7 days: flat list with dates on every row instead of Today / month headings.
 import { id, paged } from "./_batch-1216.mjs";
 
-const candidate = { full_name: "Alex Rivera", email: "alex@example.com", role: "candidate" };
+const candidate = {
+  full_name: "Alex Rivera",
+  email: "alex@example.com",
+  role: "candidate",
+};
 const now = new Date();
 const isoDaysAgo = (days, hour) => {
-  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - days, hour, 30, 0);
+  const d = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() - days,
+    hour,
+    30,
+    0,
+  );
   return d.toISOString();
 };
 const day = (days) => {

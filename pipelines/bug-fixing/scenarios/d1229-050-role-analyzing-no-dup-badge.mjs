@@ -1,7 +1,11 @@
 // Role Profile detail while analyzing: duplicate Analyzing badge under the header is hidden, keeping only the status card below.
 import { id } from "./_batch-1216.mjs";
 
-const candidate = { full_name: "Alex Rivera", email: "alex@example.com", role: "candidate" };
+const candidate = {
+  full_name: "Alex Rivera",
+  email: "alex@example.com",
+  role: "candidate",
+};
 const pid = id(50, "e");
 
 export default {
@@ -17,7 +21,8 @@ export default {
         seniorityLevel: "senior",
         requirements: [],
         refinementNote: "",
-        rawText: "We are looking for a Senior Backend Engineer experienced with Go, PostgreSQL, Redis, and distributed systems.",
+        rawText:
+          "We are looking for a Senior Backend Engineer experienced with Go, PostgreSQL, Redis, and distributed systems.",
         hasOriginalDocument: false,
         status: "analyzing",
         createdAt: "2026-12-28T09:00:00Z",

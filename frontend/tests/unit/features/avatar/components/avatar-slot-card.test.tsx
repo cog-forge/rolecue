@@ -84,7 +84,9 @@ it("renders a ready portrait immediately without the blur-skeleton overlay", () 
       </ul>
     </QueryClientProvider>,
   );
-  const img = container.querySelector('img[src="blob:http://localhost/portrait-1"]');
+  const img = container.querySelector(
+    'img[src="blob:http://localhost/portrait-1"]',
+  );
   expect(img).not.toBeNull();
   expect(container.querySelector(".t-skel-content")).toBeNull();
 });

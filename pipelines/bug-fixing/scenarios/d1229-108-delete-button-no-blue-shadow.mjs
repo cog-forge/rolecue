@@ -22,7 +22,10 @@ export default {
     return qbankApi(u, m, b);
   },
   async prepare(page) {
-    await page.getByRole("button", { name: /^Delete$/i }).first().click();
+    await page
+      .getByRole("button", { name: /^Delete$/i })
+      .first()
+      .click();
     await page.waitForSelector("[role='dialog']", { timeout: 5000 });
     await page.waitForTimeout(1500);
   },

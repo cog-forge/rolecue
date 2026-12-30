@@ -21,5 +21,6 @@ export default {
       await page.waitForTimeout(300);
     }
   },
-  selector: "xpath=(//main//*[self::section or self::div][.//*[contains(.,'Buy coins')]])[last()]",
+  selector:
+    "xpath=(//main//*[self::section or self::div][.//*[contains(.,'Buy coins')]])[last()]",
 };

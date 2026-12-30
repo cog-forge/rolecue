@@ -28,9 +28,7 @@ describe("SelectContent", () => {
     const content = document.querySelector('[data-slot="select-content"]');
     expect(content).not.toBeNull();
     expect(content).toHaveAttribute("data-align-trigger", "false");
-    expect(
-      document.querySelector('[data-position="popper"]'),
-    ).not.toBeNull();
+    expect(document.querySelector('[data-position="popper"]')).not.toBeNull();
     expect(screen.getAllByText("Alpha").length).toBeGreaterThan(0);
   });
 

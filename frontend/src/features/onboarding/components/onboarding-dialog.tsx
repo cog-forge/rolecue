@@ -298,7 +298,9 @@ export function OnboardingDialog({ user }: { user: SessionUser }) {
                       ) : (
                         <ArrowRight className="size-4" aria-hidden="true" />
                       )}
-                      {role ? t("continueAs", { role: t(role) }) : t("continue")}
+                      {role
+                        ? t("continueAs", { role: t(role) })
+                        : t("continue")}
                     </Button>
                   </div>
                 )}

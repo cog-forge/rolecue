@@ -17,7 +17,11 @@ export default {
   path: `/applications/${id}`,
   viewport: { width: 1280, height: 1100 },
   wait: 6000,
-  user: { role: "candidate", full_name: "Cam Candidate", email: "cam@example.com" },
+  user: {
+    role: "candidate",
+    full_name: "Cam Candidate",
+    email: "cam@example.com",
+  },
   api(url) {
     if (url.pathname === `/applications/${id}`)
       return {
@@ -32,8 +36,15 @@ export default {
         can_start_interview: false,
         blocker: "awaiting_cv_review",
         created_at: "2026-12-20T08:00:00Z",
-        cv: { url: `http://127.0.0.1:${files.address().port}/cv.html`, expires_at: "2099-01-01T00:00:00Z" },
-        posting: { interview_duration: 30, raw_text: "We build reliable APIs in Java.", requirements: [] },
+        cv: {
+          url: `http://127.0.0.1:${files.address().port}/cv.html`,
+          expires_at: "2099-01-01T00:00:00Z",
+        },
+        posting: {
+          interview_duration: 30,
+          raw_text: "We build reliable APIs in Java.",
+          requirements: [],
+        },
       };
   },
 };

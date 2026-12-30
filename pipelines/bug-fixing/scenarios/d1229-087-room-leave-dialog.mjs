@@ -1,7 +1,11 @@
 // Interview room Leave confirmation dialog: concise heading and copy without the disconnect paragraph.
 import { id } from "./_batch-1216.mjs";
 
-const candidate = { full_name: "Alex Rivera", email: "alex@example.com", role: "candidate" };
+const candidate = {
+  full_name: "Alex Rivera",
+  email: "alex@example.com",
+  role: "candidate",
+};
 const interviewId = id(87, "d");
 
 export default {

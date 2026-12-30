@@ -1,7 +1,11 @@
 // StepBar on Role Profile review: completed step 1 uses green bar and green checkmark distinct from the blue current step.
 import { id } from "./_batch-1216.mjs";
 
-const candidate = { full_name: "Alex Rivera", email: "alex@example.com", role: "candidate" };
+const candidate = {
+  full_name: "Alex Rivera",
+  email: "alex@example.com",
+  role: "candidate",
+};
 const pid = id(55, "e");
 
 export default {

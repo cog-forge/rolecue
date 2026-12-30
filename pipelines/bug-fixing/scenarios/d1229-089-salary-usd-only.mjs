@@ -18,9 +18,18 @@ const p = (n, title, company, loc, min, max, skills) => ({
 });
 
 const items = [
-  p(1, "Backend Engineer", "Lotus Systems", "Hồ Chí Minh", 1800, 2800, ["Go", "PostgreSQL"]),
-  p(2, "Platform Engineer", "Lotus Systems", "Đà Nẵng", 2200, 3400, ["Docker", "Terraform"]),
-  p(3, "Frontend Engineer", "Lotus Systems", "Hà Nội", 1500, 2400, ["React", "TypeScript"]),
+  p(1, "Backend Engineer", "Lotus Systems", "Hồ Chí Minh", 1800, 2800, [
+    "Go",
+    "PostgreSQL",
+  ]),
+  p(2, "Platform Engineer", "Lotus Systems", "Đà Nẵng", 2200, 3400, [
+    "Docker",
+    "Terraform",
+  ]),
+  p(3, "Frontend Engineer", "Lotus Systems", "Hà Nội", 1500, 2400, [
+    "React",
+    "TypeScript",
+  ]),
 ];
 
 export default {
@@ -30,7 +39,10 @@ export default {
   user: candidate,
   api(u) {
     if (u.pathname.startsWith("/job-board"))
-      return { items, pagination: { limit: 20, offset: 0, total: items.length } };
+      return {
+        items,
+        pagination: { limit: 20, offset: 0, total: items.length },
+      };
   },
   async prepare(page) {
     await page.getByRole("button", { name: /^Salary:/ }).click();

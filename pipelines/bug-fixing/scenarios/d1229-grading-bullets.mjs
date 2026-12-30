@@ -6,5 +6,6 @@ export default {
   viewport: { width: 1100, height: 900 },
   wait: 6000,
   api: postingBankApi,
-  selector: "xpath=//*[@id='grading-readiness']/ancestor::div[contains(@class,'overflow-hidden')][1]",
+  selector:
+    "xpath=//*[@id='grading-readiness']/ancestor::div[contains(@class,'overflow-hidden')][1]",
 };

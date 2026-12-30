@@ -1,7 +1,11 @@
 // New Role Profile submission: analyzing status copy shortened to "Analyzing requirements".
 import { id } from "./_batch-1216.mjs";
 
-const candidate = { full_name: "Alex Rivera", email: "alex@example.com", role: "candidate" };
+const candidate = {
+  full_name: "Alex Rivera",
+  email: "alex@example.com",
+  role: "candidate",
+};
 const pid = id(65, "e");
 const draft = {
   id: pid,
@@ -9,7 +13,8 @@ const draft = {
   seniorityLevel: null,
   requirements: [],
   refinementNote: "",
-  rawText: "We are hiring a Senior Backend Engineer with experience in Go, PostgreSQL, Redis, Kubernetes, and distributed systems.",
+  rawText:
+    "We are hiring a Senior Backend Engineer with experience in Go, PostgreSQL, Redis, Kubernetes, and distributed systems.",
   hasOriginalDocument: false,
   status: "draft",
   createdAt: "2026-12-29T09:00:00Z",

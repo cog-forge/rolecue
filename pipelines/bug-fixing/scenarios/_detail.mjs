@@ -20,14 +20,20 @@ const item = (i, name, email) => ({
   job_posting_title: "Backend Engineer",
   status: "pending",
   submitted_at: "2026-12-10T08:00:00Z",
-  candidate: { id: `55555555-5555-4555-8555-${String(i).padStart(12, "0")}`, name, email, image: null },
+  candidate: {
+    id: `55555555-5555-4555-8555-${String(i).padStart(12, "0")}`,
+    name,
+    email,
+    image: null,
+  },
   interview_eligible: false,
   interview_deadline: null,
   reject_reason: null,
   updated_at: "2026-12-11T08:00:00Z",
 });
-const items = ["Alex Carter", "Sam Rivera", "Jordan Lee", "Taylor Brooks"].map((name, i) =>
-  item(i + 1, name, `${name.split(" ")[0].toLowerCase()}@example.com`),
+const items = ["Alex Carter", "Sam Rivera", "Jordan Lee", "Taylor Brooks"].map(
+  (name, i) =>
+    item(i + 1, name, `${name.split(" ")[0].toLowerCase()}@example.com`),
 );
 
 export function api(url) {
@@ -36,8 +42,17 @@ export function api(url) {
   if (url.pathname.endsWith(`/applications/${applicationId}`))
     return {
       ...items[0],
-      job_posting: { id: postingId, title: "Backend Engineer", status: "open", interview_slot: 8, cv_approvals: 2 },
-      cv: { url: `http://127.0.0.1:${files.address().port}/cv.html`, expires_at: "2099-01-01T00:00:00Z" },
+      job_posting: {
+        id: postingId,
+        title: "Backend Engineer",
+        status: "open",
+        interview_slot: 8,
+        cv_approvals: 2,
+      },
+      cv: {
+        url: `http://127.0.0.1:${files.address().port}/cv.html`,
+        expires_at: "2099-01-01T00:00:00Z",
+      },
       interview: null,
       final_review: null,
     };

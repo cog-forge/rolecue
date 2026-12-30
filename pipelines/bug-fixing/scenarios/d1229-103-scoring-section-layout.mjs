@@ -66,7 +66,10 @@ export default {
       return { fields: [] };
     if (u.pathname === `/rubrics/${rubricId}`) return rubric;
     if (u.pathname === "/rubrics")
-      return { items: [rubric], pagination: { limit: 100, offset: 0, total: 1 } };
+      return {
+        items: [rubric],
+        pagination: { limit: 100, offset: 0, total: 1 },
+      };
     return qbankApi(u, m, b);
   },
   async prepare(page) {

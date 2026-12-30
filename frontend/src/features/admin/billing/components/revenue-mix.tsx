@@ -33,7 +33,8 @@ function MixList({
       ) : (
         <ul className="space-y-3">
           {items.map((item, index) => {
-            const share = total > 0 ? (item.revenue_usd_cents / total) * 100 : 0;
+            const share =
+              total > 0 ? (item.revenue_usd_cents / total) * 100 : 0;
             return (
               <li key={item.key} className="space-y-1.5">
                 <div className="flex items-baseline justify-between gap-3 text-sm">

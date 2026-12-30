@@ -1,7 +1,11 @@
 // Technical requirements list: thinner 1px focus ring on requirement name input and increased row spacing so the ring never overlaps the type label below.
 import { id } from "./_batch-1216.mjs";
 
-const candidate = { full_name: "Alex Rivera", email: "alex@example.com", role: "candidate" };
+const candidate = {
+  full_name: "Alex Rivera",
+  email: "alex@example.com",
+  role: "candidate",
+};
 const pid = id(64, "e");
 
 export default {
@@ -34,7 +38,8 @@ export default {
           },
         ],
         refinementNote: "",
-        rawText: "Instrument distributed services with OpenTelemetry and operate high-throughput PostgreSQL clusters.",
+        rawText:
+          "Instrument distributed services with OpenTelemetry and operate high-throughput PostgreSQL clusters.",
         hasOriginalDocument: false,
         status: "review",
         createdAt: "2026-12-28T09:00:00Z",

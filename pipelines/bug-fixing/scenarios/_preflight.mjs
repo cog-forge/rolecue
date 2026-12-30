@@ -2,14 +2,24 @@
 // `options.prepare` runs after load. Uses a fake microphone and camera.
 const id = "77777777-7777-4777-8777-777777777777";
 
-export const preflight = (name, { blocked = false, height = 1500, prepare } = {}) => ({
+export const preflight = (
+  name,
+  { blocked = false, height = 1500, prepare } = {},
+) => ({
   name,
   path: `/interviews/new/preflight?applicationId=${id}`,
   viewport: { width: 1280, height },
   wait: 6000,
-  user: { role: "candidate", full_name: "Cam Candidate", email: "cam@example.com" },
+  user: {
+    role: "candidate",
+    full_name: "Cam Candidate",
+    email: "cam@example.com",
+  },
   permissions: ["microphone", "camera"],
-  launchArgs: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
+  launchArgs: [
+    "--use-fake-device-for-media-stream",
+    "--use-fake-ui-for-media-stream",
+  ],
   prepare,
   api(url) {
     if (url.pathname === `/applications/${id}`)
@@ -32,12 +42,17 @@ export const preflight = (name, { blocked = false, height = 1500, prepare } = {}
         mode: "recruitment",
         application_id: id,
         target_title: "Senior Java Backend Engineer",
-        avatar: { id: "88888888-8888-4888-8888-888888888888", name: "Company interviewer" },
+        avatar: {
+          id: "88888888-8888-4888-8888-888888888888",
+          name: "Company interviewer",
+        },
         voice: { id: "99999999-9999-4999-8999-999999999999", name: "Voice" },
         environment: blocked ? null : "executive-3d",
         saved: true,
         ready: !blocked,
-        blockers: blocked ? [{ code: "environment_required", field: "environment" }] : [],
+        blockers: blocked
+          ? [{ code: "environment_required", field: "environment" }]
+          : [],
       };
   },
 });

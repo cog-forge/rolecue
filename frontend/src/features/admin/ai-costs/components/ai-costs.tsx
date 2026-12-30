@@ -60,10 +60,7 @@ export function AiCosts() {
         className="t-panel-slide motion-reduce:!transform-none motion-reduce:!opacity-100 motion-reduce:!filter-none motion-reduce:!pointer-events-auto"
         data-open={entered}
       >
-        <PageHeader
-          title={t("title")}
-          description={t("description")}
-        />
+        <PageHeader title={t("title")} description={t("description")} />
       </div>
       <Tabs
         value={tab}

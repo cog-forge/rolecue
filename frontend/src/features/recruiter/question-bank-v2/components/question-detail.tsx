@@ -85,11 +85,7 @@ type Props = {
 
 // One work item: used by the full page and the side peek, so both edit through the same contract.
 // Fields this page shows with their own message, by their API name.
-const detailFields = new Set([
-  "content",
-  "expected_answer",
-  "private_notes",
-]);
+const detailFields = new Set(["content", "expected_answer", "private_notes"]);
 
 export function QuestionDetail({ questionRef, mode, onClose, header }: Props) {
   const t = useTranslations("qbank.detail");

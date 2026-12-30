@@ -1,7 +1,11 @@
 // Interview report in Evaluating (pending) state: auto-refresh notice shown without the redundant Check again button.
 import { id } from "./_batch-1216.mjs";
 
-const candidate = { full_name: "Alex Rivera", email: "alex@example.com", role: "candidate" };
+const candidate = {
+  full_name: "Alex Rivera",
+  email: "alex@example.com",
+  role: "candidate",
+};
 const reportId = id(86, "b");
 
 const pendingReport = {

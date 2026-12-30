@@ -28,7 +28,10 @@ export default {
       return { items: [], pagination: { page: 1, page_size: 20, total: 0 } };
   },
   async prepare(page) {
-    await page.getByRole("button", { name: /add coins/i }).first().click();
+    await page
+      .getByRole("button", { name: /add coins/i })
+      .first()
+      .click();
     await page.waitForTimeout(1200);
   },
   selector: "[role='dialog']",

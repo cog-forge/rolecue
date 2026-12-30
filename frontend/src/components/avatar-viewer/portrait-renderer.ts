@@ -41,14 +41,14 @@ function sharedRenderer() {
   return renderer;
 }
 
-export async function renderPortrait(
-  access: ModelAccess,
-  signal: AbortSignal,
-) {
+export async function renderPortrait(access: ModelAccess, signal: AbortSignal) {
   // Download VRM bytes in parallel across cards; only the shared WebGL render is serialized.
   const bytes = await (access.readBytes?.() ?? downloadVrm(access, signal));
   signal.throwIfAborted();
-  const cached: ModelAccess = { ...access, readBytes: () => Promise.resolve(bytes) };
+  const cached: ModelAccess = {
+    ...access,
+    readBytes: () => Promise.resolve(bytes),
+  };
   const run = queue.then(() => draw(cached, signal));
   queue = run.catch(() => undefined);
   return run;

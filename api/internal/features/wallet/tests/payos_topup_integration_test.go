@@ -400,7 +400,7 @@ func TestTopUp_AdminAndHistoryClassificationUnchanged(t *testing.T) {
 	require.EqualValues(t, 7, summary.CoinsRefunded)
 	require.EqualValues(t, 3, summary.CoinsSpent)
 
-	history, total, err := e.svc.ListTransactions(e.ctx, user, 1, 20)
+	history, total, err := e.svc.ListTransactions(e.ctx, user, domain.TransactionFilter{}, 1, 20)
 	require.NoError(t, err)
 	require.EqualValues(t, 3, total)
 	var topup *domain.Transaction

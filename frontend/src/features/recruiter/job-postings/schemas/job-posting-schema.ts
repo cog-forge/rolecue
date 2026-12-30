@@ -460,8 +460,9 @@ export const createPostingFormSchema = (
   // Zod v4 skips object-level superRefine when any child field already failed.
   // Intersecting with an independent schema ensures cross-field rules (salary order,
   // early stop, duplicate requirements) always run alongside field-level errors.
-  const crossFieldSchema = z.custom<z.infer<typeof base>>(() => true).superRefine(
-    (values, ctx) => {
+  const crossFieldSchema = z
+    .custom<z.infer<typeof base>>(() => true)
+    .superRefine((values, ctx) => {
       if (!values || typeof values !== "object") return;
       // Blank uses the default run; with the early stop off the number is not used.
       const run =
@@ -517,8 +518,7 @@ export const createPostingFormSchema = (
           path: ["salary_max"],
           message: t("salaryOrder"),
         });
-    },
-  );
+    });
 
   return z.intersection(base, crossFieldSchema);
 };

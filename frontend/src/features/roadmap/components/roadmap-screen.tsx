@@ -93,10 +93,7 @@ export function RoadmapScreen({ profileId }: { profileId: string }) {
     prepare.isPending ||
     (data?.generation_status === "generating" && !query.generationTimedOut);
   const canPrepare =
-    profile.data?.status === "confirmed" &&
-    !legacy &&
-    !denied &&
-    !missing;
+    profile.data?.status === "confirmed" && !legacy && !denied && !missing;
   return (
     <section className="w-full space-y-7 pb-8">
       <PageHeader

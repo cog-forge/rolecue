@@ -1,7 +1,11 @@
 // Report question card: Feedback box removed and Follow-up rendered as a collapsible disclosure matching Grading.
 import { id } from "./_batch-1216.mjs";
 
-const candidate = { full_name: "Alex Rivera", email: "alex@example.com", role: "candidate" };
+const candidate = {
+  full_name: "Alex Rivera",
+  email: "alex@example.com",
+  role: "candidate",
+};
 const reportId = id(51, "b");
 const metricTech = id(1, "a");
 
@@ -13,7 +17,8 @@ const report = {
   started_at: "2026-12-28T10:00:00Z",
   completed_at: "2026-12-28T10:22:00Z",
   end_reason: "completed",
-  summary: "Sound diagnostic instinct; expand on verification and rollout checks.",
+  summary:
+    "Sound diagnostic instinct; expand on verification and rollout checks.",
   scoring: {
     method: "rubric",
     outcome: "complete",
@@ -24,7 +29,13 @@ const report = {
     decimals: 2,
   },
   breakdown: [
-    { metric_id: metricTech, name: "Technical Accuracy", score: 68, weight: 100, question_count: 1 },
+    {
+      metric_id: metricTech,
+      name: "Technical Accuracy",
+      score: 68,
+      weight: 100,
+      question_count: 1,
+    },
   ],
   graded_questions: [
     {
@@ -35,7 +46,15 @@ const report = {
       total: 67,
       earned: 8,
       max: 12,
-      metrics: [{ metric_id: metricTech, name: "Technical Accuracy", earned: 8, max: 12, score: 66.67 }],
+      metrics: [
+        {
+          metric_id: metricTech,
+          name: "Technical Accuracy",
+          earned: 8,
+          max: 12,
+          score: 66.67,
+        },
+      ],
       criteria: [
         {
           criterion_id: id(1, "c"),
@@ -44,9 +63,11 @@ const report = {
           metric_name: "Technical Accuracy",
           points: 3,
           max_points: 4,
-          evidence: "I would reproduce the issue in a small example before choosing an approach.",
+          evidence:
+            "I would reproduce the issue in a small example before choosing an approach.",
           evidence_position: 1,
-          feedback: "Reproduces the issue and checks a regression test before shipping.",
+          feedback:
+            "Reproduces the issue and checks a regression test before shipping.",
         },
       ],
     },
@@ -56,8 +77,10 @@ const report = {
       position: 1,
       question_number: 1,
       kind: "core",
-      question: "A deployment causes intermittent 502 errors on one endpoint. How do you investigate?",
-      answer: "I would reproduce the issue in a small example before choosing an approach.",
+      question:
+        "A deployment causes intermittent 502 errors on one endpoint. How do you investigate?",
+      answer:
+        "I would reproduce the issue in a small example before choosing an approach.",
       feedback: "Explain how you would verify the result.",
     },
     {
@@ -65,7 +88,8 @@ const report = {
       question_number: 1,
       kind: "follow_up",
       question: "What would you verify before shipping that change?",
-      answer: "I would run a focused regression test and check the relevant metric after rollout.",
+      answer:
+        "I would run a focused regression test and check the relevant metric after rollout.",
       feedback: "Good verification plan.",
     },
   ],

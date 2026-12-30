@@ -184,7 +184,8 @@ describe("ScoringSection", () => {
             metric_name: "Technical Accuracy",
             name: "Finds the root cause",
             max_points: 5,
-            scoring_guide: "0 = Missed cause; 3 = Partial cause; 5 = Exact root cause",
+            scoring_guide:
+              "0 = Missed cause; 3 = Partial cause; 5 = Exact root cause",
           },
           {
             id: "c2",
@@ -203,9 +204,7 @@ describe("ScoringSection", () => {
     // Guide header block (name, Built-in/Yours, total points, description) is omitted.
     expect(screen.queryByText("Debugging guide")).toBeNull();
     expect(screen.queryByText("8 points")).toBeNull();
-    expect(
-      screen.queryByText("How to grade a debugging answer"),
-    ).toBeNull();
+    expect(screen.queryByText("How to grade a debugging answer")).toBeNull();
     expect(screen.getByText("5 pts")).toBeInTheDocument();
     expect(first).toHaveAttribute("aria-expanded", "false");
     expect(second).toHaveAttribute("aria-expanded", "false");

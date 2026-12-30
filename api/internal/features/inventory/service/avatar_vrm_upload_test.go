@@ -19,11 +19,11 @@ import (
 )
 
 type vrmRepo struct {
-	capacity       domain.Capacity
-	created        []vrmCreated
-	err            error
-	keyReferenced  bool
-	keyRefErr      error
+	capacity      domain.Capacity
+	created       []vrmCreated
+	err           error
+	keyReferenced bool
+	keyRefErr     error
 }
 
 type vrmCreated struct {

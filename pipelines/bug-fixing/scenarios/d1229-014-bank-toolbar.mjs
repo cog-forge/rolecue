@@ -6,8 +6,10 @@ export default {
   viewport: { width: 1280, height: 900 },
   wait: 6000,
   api(u, m, b) {
-    if (u.pathname === `/job-postings/${postingId}/questions`) return { ...bank, target_question_count: 10 };
+    if (u.pathname === `/job-postings/${postingId}/questions`)
+      return { ...bank, target_question_count: 10 };
     return postingBankApi(u, m, b);
   },
-  selector: "xpath=//*[@id='pool-target-inline']/ancestor::div[contains(@class,'shadow-card')][1]",
+  selector:
+    "xpath=//*[@id='pool-target-inline']/ancestor::div[contains(@class,'shadow-card')][1]",
 };

@@ -671,7 +671,7 @@ func TestAdminExportBillingCSV_SanitizesFormulaInjectionAndAllowsOver20Rows(t *t
 			UserEmail:        "user@example.com",
 			Type:             "topup",
 			PackageOrFeature: "Starter",
-			PaidUSDCents:          50000,
+			PaidUSDCents:     50000,
 			CoinAmount:       100,
 			Amount:           100,
 			Currency:         "VND",

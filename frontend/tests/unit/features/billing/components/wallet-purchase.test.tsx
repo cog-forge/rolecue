@@ -97,7 +97,9 @@ it("asks for confirmation before creating a PayOS order and cancels cleanly", as
     await screen.findByText("Are you sure you want to buy this package?"),
   ).toBeInTheDocument();
   expect(screen.getByText(/Pro Pack: 250 coins/)).toBeInTheDocument();
-  expect(screen.getByText("You will be redirected to PayOS.")).toBeInTheDocument();
+  expect(
+    screen.getByText("You will be redirected to PayOS."),
+  ).toBeInTheDocument();
   expect(mocks.post).not.toHaveBeenCalled();
 
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));

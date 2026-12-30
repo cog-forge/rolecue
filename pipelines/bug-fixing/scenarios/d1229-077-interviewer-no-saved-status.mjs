@@ -78,9 +78,7 @@ export default {
   },
   async prepare(page) {
     await page.getByRole("tab", { name: /Room/ }).click();
-    await page
-      .locator('button[role="radio"][value="executive-3d"]')
-      .click();
+    await page.locator('button[role="radio"][value="executive-3d"]').click();
   },
   selector: "main",
 };

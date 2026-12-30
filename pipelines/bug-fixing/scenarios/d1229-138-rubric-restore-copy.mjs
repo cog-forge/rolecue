@@ -35,9 +35,15 @@ export default {
     }
   },
   async prepare(page) {
-    await page.getByRole("button", { name: /^archived/i }).first().click();
+    await page
+      .getByRole("button", { name: /^archived/i })
+      .first()
+      .click();
     await page.waitForTimeout(500);
-    await page.getByRole("button", { name: /restore/i }).first().click();
+    await page
+      .getByRole("button", { name: /restore/i })
+      .first()
+      .click();
     await page.getByRole("dialog").waitFor({ timeout: 5000 });
     await page.waitForTimeout(300);
   },

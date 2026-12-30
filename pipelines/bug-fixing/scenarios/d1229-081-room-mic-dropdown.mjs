@@ -1,7 +1,11 @@
 // Interview room More settings popover: Microphone input Select opens cleanly as a popper below the trigger instead of overlapping it.
 import { id } from "./_batch-1216.mjs";
 
-const candidate = { full_name: "Alex Rivera", email: "alex@example.com", role: "candidate" };
+const candidate = {
+  full_name: "Alex Rivera",
+  email: "alex@example.com",
+  role: "candidate",
+};
 const interviewId = id(81, "d");
 
 export default {
@@ -10,7 +14,10 @@ export default {
   viewport: { width: 1280, height: 800 },
   user: candidate,
   permissions: ["microphone"],
-  launchArgs: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
+  launchArgs: [
+    "--use-fake-device-for-media-stream",
+    "--use-fake-ui-for-media-stream",
+  ],
   api(url) {
     if (url.pathname === `/interviews/${interviewId}`)
       return {

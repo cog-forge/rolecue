@@ -92,7 +92,8 @@ export default {
             kind: "core",
             question:
               "What is the difference between Maven and Gradle as build tools for Java projects?",
-            answer: "Gradle uses an incremental build cache and Groovy/Kotlin DSL.",
+            answer:
+              "Gradle uses an incremental build cache and Groovy/Kotlin DSL.",
             feedback: null,
           },
           {
@@ -159,5 +160,6 @@ export default {
       return { turns: [] };
     }
   },
-  selector: "xpath=//section[.//*[@data-testid='question-skipped']] | //div[.//h2[contains(.,'Grading by question')] or .//h3[contains(.,'Grading by question')]][.//*[@data-testid='question-skipped']][last()]",
+  selector:
+    "xpath=//section[.//*[@data-testid='question-skipped']] | //div[.//h2[contains(.,'Grading by question')] or .//h3[contains(.,'Grading by question')]][.//*[@data-testid='question-skipped']][last()]",
 };

@@ -5,7 +5,8 @@ const profileId = id(1, "e");
 const item = (n, title) => ({
   id: id(n, "f"),
   title,
-  description: "Study the core services and practise explaining the trade-offs.",
+  description:
+    "Study the core services and practise explaining the trade-offs.",
   position: n,
   score: null,
   evidence_question_count: 0,

@@ -10,10 +10,7 @@ export type SalaryRange = {
 };
 
 // "$1,000" / "1.000 USD".
-export function salaryAmount(
-  amount: number,
-  fmt: Pick<Formatters, "usd">,
-) {
+export function salaryAmount(amount: number, fmt: Pick<Formatters, "usd">) {
   return fmt.usd(amount);
 }
 

@@ -11,7 +11,13 @@ export default {
     if (u.pathname === "/recruiter/overview") {
       calls[label] = (calls[label] ?? 0) + 1;
       if (calls[label] > 1) {
-        return { __status: 500, body: { success: false, error: { code: "INTERNAL", message: "server error" } } };
+        return {
+          __status: 500,
+          body: {
+            success: false,
+            error: { code: "INTERNAL", message: "server error" },
+          },
+        };
       }
     }
     return base.api(u);

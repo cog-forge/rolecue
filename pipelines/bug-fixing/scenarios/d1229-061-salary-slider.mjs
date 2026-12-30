@@ -8,7 +8,9 @@ export default {
   viewport: { width: 1280, height: 760 },
   async prepare(page) {
     await page.getByRole("button", { name: /^Salary:/ }).click();
-    await page.locator("[data-slot='popover-content']").waitFor({ state: "visible" });
+    await page
+      .locator("[data-slot='popover-content']")
+      .waitFor({ state: "visible" });
   },
   selector: "[data-slot='popover-content']",
 };

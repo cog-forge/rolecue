@@ -91,9 +91,7 @@ export function AdminUnitEconomicsPanel() {
           </p>
         </div>
         <div className="rounded-xl bg-muted p-3.5">
-          <p className="text-xs text-muted-foreground">
-            {t("recruitmentAvg")}
-          </p>
+          <p className="text-xs text-muted-foreground">{t("recruitmentAvg")}</p>
           <p className="mt-1 text-xl font-heading font-bold tabular-nums">
             $
             {recruitment

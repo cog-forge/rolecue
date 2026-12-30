@@ -16,7 +16,10 @@ export default {
         status: "open",
         interview_slot: null,
       };
-    if (u.pathname === `/job-postings/${postingId}/interview-capacity` && m === "GET")
+    if (
+      u.pathname === `/job-postings/${postingId}/interview-capacity` &&
+      m === "GET"
+    )
       return {
         interview_slot: null,
         funded: false,
@@ -28,16 +31,26 @@ export default {
         posting_status: "open",
         refunded: null,
       };
-    if (u.pathname === `/job-postings/${postingId}/interview-capacity` && m === "POST")
+    if (
+      u.pathname === `/job-postings/${postingId}/interview-capacity` &&
+      m === "POST"
+    )
       return {
         __status: 500,
         body: {
           success: false,
-          error: { code: "INTERNAL_ERROR", message: "Service temporarily unavailable" },
+          error: {
+            code: "INTERNAL_ERROR",
+            message: "Service temporarily unavailable",
+          },
         },
       };
     if (u.pathname === "/wallet")
-      return { balance: 500, currency: "COIN", updated_at: "2026-12-20T08:00:00Z" };
+      return {
+        balance: 500,
+        currency: "COIN",
+        updated_at: "2026-12-20T08:00:00Z",
+      };
     if (u.pathname === "/voices") return listed([]);
     if (u.pathname === "/inventory/avatars") return listed([]);
     if (u.pathname.endsWith("/applications"))
@@ -45,14 +58,25 @@ export default {
     return postingBankApi(u, m, b);
   },
   async prepare(page) {
-    const input = page.locator("#interview-capacity input[type='number']").first();
+    const input = page
+      .locator("#interview-capacity input[type='number']")
+      .first();
     await input.waitFor({ timeout: 15000 });
     await input.fill("5");
-    await page.locator("#interview-capacity button[type='submit']").first().click();
+    await page
+      .locator("#interview-capacity button[type='submit']")
+      .first()
+      .click();
     const dialog = page.getByRole("dialog");
     await dialog.waitFor({ timeout: 5000 });
-    await dialog.getByRole("button", { name: /fund|confirm|buy|pay/i }).last().click();
-    await page.locator("#interview-capacity [role='alert']").first().waitFor({ timeout: 8000 });
+    await dialog
+      .getByRole("button", { name: /fund|confirm|buy|pay/i })
+      .last()
+      .click();
+    await page
+      .locator("#interview-capacity [role='alert']")
+      .first()
+      .waitFor({ timeout: 8000 });
     await page.waitForTimeout(400);
   },
   selector: "#interview-capacity",

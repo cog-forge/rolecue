@@ -165,7 +165,9 @@ describe("InterviewHub", () => {
         await screen.findByRole("heading", { name: "Platform Engineer" }),
       ).toBeInTheDocument();
       expect(screen.queryByText("Backend Engineer")).not.toBeInTheDocument();
-      expect(screen.getAllByRole("link", { name: /^Start interview:/ })).toHaveLength(1);
+      expect(
+        screen.getAllByRole("link", { name: /^Start interview:/ }),
+      ).toHaveLength(1);
     } finally {
       randomSpy.mockRestore();
     }

@@ -7,10 +7,22 @@ export default {
   wait: 6000,
   api(u, m, b) {
     if (u.pathname === `/job-postings/${postingId}/questions`)
-      return { ...bank, target_question_count: 10, difficulty_gaps: [
-        { metric_id: "bbbbbbbb-bbbb-4bbb-8bbb-000000000001", metric_name: "Technical depth", missing: ["medium", "hard"] },
-        { metric_id: "bbbbbbbb-bbbb-4bbb-8bbb-000000000002", metric_name: "Communication", missing: ["hard"] },
-      ] };
+      return {
+        ...bank,
+        target_question_count: 10,
+        difficulty_gaps: [
+          {
+            metric_id: "bbbbbbbb-bbbb-4bbb-8bbb-000000000001",
+            metric_name: "Technical depth",
+            missing: ["medium", "hard"],
+          },
+          {
+            metric_id: "bbbbbbbb-bbbb-4bbb-8bbb-000000000002",
+            metric_name: "Communication",
+            missing: ["hard"],
+          },
+        ],
+      };
     return postingBankApi(u, m, b);
   },
 };

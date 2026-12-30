@@ -24,7 +24,11 @@ export const scenario = (name, { sent = false } = {}) => ({
   path: `/jobs/${postingId}`,
   viewport: { width: 1000, height: 800 },
   wait: 6000,
-  user: { role: "candidate", full_name: "Cam Candidate", email: "cam@example.com" },
+  user: {
+    role: "candidate",
+    full_name: "Cam Candidate",
+    email: "cam@example.com",
+  },
   api(url, method) {
     if (url.pathname === `/job-board/${postingId}`) return posting;
     if (url.pathname.endsWith("/applications/cv-uploads"))
@@ -38,13 +42,27 @@ export const scenario = (name, { sent = false } = {}) => ({
         },
       };
     if (url.pathname.startsWith("/cv-storage/")) return {};
-    if (url.pathname === `/job-board/${postingId}/applications` && method === "POST")
-      return { id: applicationId, job_posting_id: postingId, status: "pending", created_at: "2026-12-20T08:00:00Z" };
+    if (
+      url.pathname === `/job-board/${postingId}/applications` &&
+      method === "POST"
+    )
+      return {
+        id: applicationId,
+        job_posting_id: postingId,
+        status: "pending",
+        created_at: "2026-12-20T08:00:00Z",
+      };
   },
   async prepare(page) {
     await page.getByRole("button", { name: /apply/i }).first().click();
     if (!sent) return;
-    await page.locator("#cv-file").setInputFiles({ name: "cv.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 sample") });
+    await page
+      .locator("#cv-file")
+      .setInputFiles({
+        name: "cv.pdf",
+        mimeType: "application/pdf",
+        buffer: Buffer.from("%PDF-1.4 sample"),
+      });
     await page.getByRole("button", { name: /send application/i }).click();
     await page.getByText("Application sent").waitFor();
   },

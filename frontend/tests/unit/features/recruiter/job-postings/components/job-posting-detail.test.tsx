@@ -390,7 +390,10 @@ describe("JobPostingDetail", () => {
     serve(base);
     mount();
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Backend Engineer" }),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Backend Engineer",
+      }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Add requirement" }),
@@ -1315,9 +1318,7 @@ describe("JobPostingDetail", () => {
       }),
     );
     await deleteAllQuestions();
-    await waitFor(() =>
-      expect(screen.getByText("Go")).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.getByText("Go")).toBeInTheDocument());
     expect(screen.queryByText("Golang")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", {

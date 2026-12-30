@@ -10,5 +10,6 @@ export default {
     await field.hover();
     await page.waitForTimeout(300);
   },
-  selector: "xpath=//button[@role='combobox' and contains(.,'province or city')]/parent::div/parent::div",
+  selector:
+    "xpath=//button[@role='combobox' and contains(.,'province or city')]/parent::div/parent::div",
 };

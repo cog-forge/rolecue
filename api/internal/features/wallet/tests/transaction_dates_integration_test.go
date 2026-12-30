@@ -201,7 +201,7 @@ func TestListTransactionsByUserID_NewestFirstWithCreatedAt(t *testing.T) {
 	aliceID, atStartID := seedOctober(ctx, t, tx)
 	repo := repository.NewRepositoryWithDB(tx)
 
-	items, total, err := repo.ListTransactionsByUserID(ctx, aliceID, 20, 0)
+	items, total, err := repo.ListTransactionsByUserID(ctx, aliceID, domain.TransactionFilter{}, 20, 0)
 	require.NoError(t, err)
 	require.Equal(t, int64(5), total)
 	require.Len(t, items, 5)

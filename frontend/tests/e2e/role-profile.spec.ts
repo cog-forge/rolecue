@@ -220,9 +220,7 @@ test("pasted job description is saved, analyzed and opened for review", async ({
   ).toBeVisible();
 
   await page.getByLabel("Job description text").fill("Too short");
-  await page
-    .getByRole("button", { name: "Continue", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(
     page.getByText("Paste 100–20,000 characters of job description text."),
   ).toBeVisible();
@@ -231,17 +229,11 @@ test("pasted job description is saved, analyzed and opened for review", async ({
   await page
     .getByLabel("Job description text")
     .fill(roleProfile().rawText.trim());
-  await page
-    .getByRole("button", { name: "Continue", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Analyzing requirements…" }),
   ).toBeDisabled();
-  await expect(
-    page.getByText(
-      "Analyzing requirements",
-    ),
-  ).toBeVisible();
+  await expect(page.getByText("Analyzing requirements")).toBeVisible();
   analysis.open();
 
   await expect(page).toHaveURL(new RegExp(`/role-profiles/${id}$`));

@@ -8,15 +8,33 @@ export default {
   user: null,
   api(u) {
     if (u.pathname === "/auth/me")
-      return { __status: 403, body: { success: false, error: { code: "FORBIDDEN", message: "account is locked" } } };
+      return {
+        __status: 403,
+        body: {
+          success: false,
+          error: { code: "FORBIDDEN", message: "account is locked" },
+        },
+      };
   },
   async prepare(page) {
     // The account check goes to the app's own auth route, not the mocked API.
     await page.route("**/api/auth/get-session**", (r) =>
       r.fulfill({
         json: {
-          session: { id: "s1", userId: "u1", token: "t", expiresAt: "2027-01-01T00:00:00Z" },
-          user: { id: "u1", name: "Minh Khang", email: "khang@example.com", emailVerified: true, banned: true, role: "user" },
+          session: {
+            id: "s1",
+            userId: "u1",
+            token: "t",
+            expiresAt: "2027-01-01T00:00:00Z",
+          },
+          user: {
+            id: "u1",
+            name: "Minh Khang",
+            email: "khang@example.com",
+            emailVerified: true,
+            banned: true,
+            role: "user",
+          },
         },
       }),
     );

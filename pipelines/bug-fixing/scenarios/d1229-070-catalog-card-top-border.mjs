@@ -55,7 +55,10 @@ export default {
     if (u.pathname.endsWith("/preview"))
       return { __file: preview, contentType: "image/svg+xml" };
     if (u.pathname === "/marketplace/listings")
-      return { items, pagination: { limit: 12, offset: 0, total: items.length } };
+      return {
+        items,
+        pagination: { limit: 12, offset: 0, total: items.length },
+      };
   },
   selector: "main",
 };

@@ -51,7 +51,7 @@ func TestDeletingAProfileWithRoadmapRowsStillWorks(t *testing.T) {
 	items := e.publish(t, roadmap.ID, "SQL", "Go")
 	e.question(t, profile.JDID, items[0].ID)
 
-	if err := e.profiles.DeleteProfile(e.ctx, owner, profile.ID); err != nil {
+	if _, err := e.profiles.DeleteProfile(e.ctx, owner, profile.ID); err != nil {
 		t.Fatal("delete profile", err)
 	}
 	if n := e.count(t, `SELECT (SELECT count(*) FROM roadmaps WHERE id=$1)+(SELECT count(*) FROM roadmap_items WHERE roadmap_id=$1)`, roadmap.ID); n != 0 {
@@ -65,7 +65,7 @@ func TestDeletingAProfileWithInterviewsIsStillRefused(t *testing.T) {
 	profile := e.profile(t, owner)
 	items := e.publish(t, e.roadmap(t, owner, profile.ID).ID, "SQL")
 	e.interview(t, profile.ID, e.question(t, profile.JDID, items[0].ID), items[0].ID)
-	if err := e.profiles.DeleteProfile(e.ctx, owner, profile.ID); !apperror.IsCode(err, apperror.CodeJDInUse) {
+	if _, err := e.profiles.DeleteProfile(e.ctx, owner, profile.ID); !apperror.IsCode(err, apperror.CodeJDInUse) {
 		t.Fatalf("delete = %v, want JD_IN_USE", err)
 	}
 }

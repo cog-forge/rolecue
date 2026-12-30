@@ -4,7 +4,8 @@ export default {
   path: "/recruiter/job-postings/new",
   viewport: { width: 1280, height: 1100 },
   api(u) {
-    if (u.pathname === "/recruiter/applications/pending-count") return { count: 0 };
+    if (u.pathname === "/recruiter/applications/pending-count")
+      return { count: 0 };
     if (u.pathname === "/avatars")
       return { items: [], pagination: { limit: 20, offset: 0, total: 0 } };
     if (u.pathname === "/voices") return { items: [] };

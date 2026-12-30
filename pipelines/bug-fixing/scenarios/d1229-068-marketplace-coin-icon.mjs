@@ -27,7 +27,10 @@ export default {
   user: candidate,
   api(u) {
     if (u.pathname === "/marketplace/my-listings")
-      return { items: [listing], pagination: { limit: 12, offset: 0, total: 1 } };
+      return {
+        items: [listing],
+        pagination: { limit: 12, offset: 0, total: 1 },
+      };
   },
   selector: "main",
 };

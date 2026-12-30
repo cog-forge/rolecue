@@ -453,10 +453,10 @@ func TestSalaryFiltersCompareUSD(t *testing.T) {
 		filter domain.BoardFilter
 		want   []uuid.UUID
 	}{
-		"all postings":          {domain.BoardFilter{}, []uuid.UUID{usdLow, usdNone, usdHigh}},
-		"USD minimum":           {domain.BoardFilter{MinSalary: ptr(int32(1500))}, []uuid.UUID{usdHigh}},
-		"highest salary first":  {domain.BoardFilter{Sort: "salary_desc"}, []uuid.UUID{usdHigh, usdLow, usdNone}},
-		"minimum nobody pays":   {domain.BoardFilter{MinSalary: ptr(int32(10_000_000))}, nil},
+		"all postings":         {domain.BoardFilter{}, []uuid.UUID{usdLow, usdNone, usdHigh}},
+		"USD minimum":          {domain.BoardFilter{MinSalary: ptr(int32(1500))}, []uuid.UUID{usdHigh}},
+		"highest salary first": {domain.BoardFilter{Sort: "salary_desc"}, []uuid.UUID{usdHigh, usdLow, usdNone}},
+		"minimum nobody pays":  {domain.BoardFilter{MinSalary: ptr(int32(10_000_000))}, nil},
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := tc.filter
@@ -484,6 +484,10 @@ func TestSalaryFiltersCompareUSD(t *testing.T) {
 }
 
 type noTexts struct{}
+
+func (noTexts) PresignGet(context.Context, string, time.Duration) (storage.SignedRequest, error) {
+	return storage.SignedRequest{}, errors.New("not used")
+}
 
 func (noTexts) Download(context.Context, string) (storage.Object, error) {
 	return storage.Object{}, errors.New("not used")

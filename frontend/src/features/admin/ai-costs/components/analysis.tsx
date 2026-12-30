@@ -525,9 +525,7 @@ export function Analysis({
           </Select>
         </CardHeader>
         <CardContent>
-          {breakdown.isPending && (
-            <CostLoading label={t("loadingBreakdown")} />
-          )}
+          {breakdown.isPending && <CostLoading label={t("loadingBreakdown")} />}
           {breakdown.isError && (
             <CostError
               title={t("breakdownError")}

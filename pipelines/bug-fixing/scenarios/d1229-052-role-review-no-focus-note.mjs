@@ -1,7 +1,11 @@
 // Role Profile review step: "What should we focus on?" chips and textarea removed; Save/Build actions follow Technical requirements directly.
 import { id } from "./_batch-1216.mjs";
 
-const candidate = { full_name: "Alex Rivera", email: "alex@example.com", role: "candidate" };
+const candidate = {
+  full_name: "Alex Rivera",
+  email: "alex@example.com",
+  role: "candidate",
+};
 const pid = id(52, "e");
 
 export default {
@@ -30,18 +34,23 @@ export default {
             kind: "skill",
             category: "database",
             type: "required",
-            evidenceText: "Strong PostgreSQL indexing and query tuning experience",
+            evidenceText:
+              "Strong PostgreSQL indexing and query tuning experience",
           },
         ],
         refinementNote: "",
-        rawText: "5+ years building production services in Go. Strong PostgreSQL indexing and query tuning experience.",
+        rawText:
+          "5+ years building production services in Go. Strong PostgreSQL indexing and query tuning experience.",
         hasOriginalDocument: false,
         status: "review",
         createdAt: "2026-12-28T09:00:00Z",
       };
   },
   async prepare(page) {
-    await page.locator("button[type='submit']").first().scrollIntoViewIfNeeded();
+    await page
+      .locator("button[type='submit']")
+      .first()
+      .scrollIntoViewIfNeeded();
     await page.waitForTimeout(300);
   },
   selector: "form",

@@ -1,7 +1,11 @@
 // Interview room control bar: fixed width with mic/camera pinned left and More pinned right so controls never shift across states.
 import { id } from "./_batch-1216.mjs";
 
-const candidate = { full_name: "Alex Rivera", email: "alex@example.com", role: "candidate" };
+const candidate = {
+  full_name: "Alex Rivera",
+  email: "alex@example.com",
+  role: "candidate",
+};
 const interviewId = id(84, "d");
 
 export default {

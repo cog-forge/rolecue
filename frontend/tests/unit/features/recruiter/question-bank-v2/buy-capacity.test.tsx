@@ -79,9 +79,7 @@ describe("recruiter: buy Question Bank capacity with coins", () => {
       target: { value: "2" },
     });
     await within(dialog).findByText("5 coins");
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: "Buy now" }),
-    );
+    fireEvent.click(within(dialog).getByRole("button", { name: "Buy now" }));
     await waitFor(() => expect(mocks.buy).toHaveBeenCalledTimes(1));
     expect(mocks.buy).toHaveBeenCalledWith(2, expect.any(String));
     expect(String(mocks.buy.mock.calls[0][1]).length).toBeGreaterThanOrEqual(8);

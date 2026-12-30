@@ -232,10 +232,7 @@ export function TopicPicker({
             )}
             <span className="truncate">{selectedLabel ?? placeholder}</span>
           </span>
-          <ChevronDown
-            className="size-3.5 shrink-0 opacity-50"
-            aria-hidden
-          />
+          <ChevronDown className="size-3.5 shrink-0 opacity-50" aria-hidden />
         </Button>
       </PopoverTrigger>
       <PopoverContent

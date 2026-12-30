@@ -13,7 +13,13 @@ const summary = {
     total_usd: "1.35",
     has_data: true,
   },
-  counts: { calls: 1811, pending: 0, unknown: 0, missing_usage: 0, unpriced: 0 },
+  counts: {
+    calls: 1811,
+    pending: 0,
+    unknown: 0,
+    missing_usage: 0,
+    unpriced: 0,
+  },
   top_driver: { kind: "task", key: "video_analysis", delta_usd: "6.70" },
   fx: {
     vnd_per_usd: "25584",

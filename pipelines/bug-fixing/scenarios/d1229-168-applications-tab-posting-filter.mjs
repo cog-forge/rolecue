@@ -27,7 +27,10 @@ const scenario = {
         items: [item],
         pagination: { limit: 20, offset: 0, total: 1 },
       };
-    if (u.pathname === `/recruiter/job-postings/${postingId}/applications/${appId}`)
+    if (
+      u.pathname ===
+      `/recruiter/job-postings/${postingId}/applications/${appId}`
+    )
       return item;
     if (u.pathname === `/recruiter/job-postings/${postingId}`)
       return {

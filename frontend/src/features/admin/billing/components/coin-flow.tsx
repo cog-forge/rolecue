@@ -108,7 +108,9 @@ export function OutstandingCoins({ report }: { report: RevenueReport }) {
             {formatCoins(report.outstanding_coins, fmt)}
           </p>
           <p className="text-sm text-muted-foreground">
-            {t("value", { amount: formatUSD(report.outstanding_value_usd_cents) })}
+            {t("value", {
+              amount: formatUSD(report.outstanding_value_usd_cents),
+            })}
           </p>
           <p className="text-xs text-muted-foreground">{t("note")}</p>
         </CardContent>

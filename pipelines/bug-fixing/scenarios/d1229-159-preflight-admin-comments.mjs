@@ -58,7 +58,8 @@ export default {
       };
     if (u.pathname === "/voices") return listed([]);
     if (u.pathname === "/inventory/avatars") return listed([]);
-    if (u.pathname === "/recruiter/applications/pending-count") return { count: 0 };
+    if (u.pathname === "/recruiter/applications/pending-count")
+      return { count: 0 };
     return postingBankApi(u, m, b);
   },
 };

@@ -363,9 +363,7 @@ describe("ScreeningActions", () => {
 
   it("omits the redundant interview slots held explanation under Approve CV", () => {
     mount();
-    expect(
-      screen.queryByText(/interview slots held/i),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/interview slots held/i)).not.toBeInTheDocument();
   });
 
   it("disables Reject CV while Approve CV is pending", async () => {

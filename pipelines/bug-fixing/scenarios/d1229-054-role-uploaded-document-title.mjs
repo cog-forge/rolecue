@@ -1,7 +1,11 @@
 // Role Profile review step: source document pane heading renamed from "Job description" to "Uploaded document".
 import { id } from "./_batch-1216.mjs";
 
-const candidate = { full_name: "Alex Rivera", email: "alex@example.com", role: "candidate" };
+const candidate = {
+  full_name: "Alex Rivera",
+  email: "alex@example.com",
+  role: "candidate",
+};
 const pid = id(54, "e");
 
 export default {
