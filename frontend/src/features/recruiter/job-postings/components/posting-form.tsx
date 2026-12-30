@@ -1178,7 +1178,17 @@ export function PostingForm({
           onRetry={() => void voices.refetch()}
           options={(voices.data?.items ?? []).map((voice) => ({
             value: voice.id,
-            label: voiceLabel(voice.name, voice.locale),
+            // The model list does not say who is a man or a woman, so the voices do.
+            label: [
+              voiceLabel(voice.name, voice.locale),
+              /^(female|male)$/i.test(voice.gender ?? "")
+                ? t(
+                    `interviewer.gender.${voice.gender!.toLowerCase() as "female" | "male"}`,
+                  )
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" · "),
           }))}
           current={posting?.required_voice ?? null}
           emptyText={t("interviewer.voiceEmpty")}

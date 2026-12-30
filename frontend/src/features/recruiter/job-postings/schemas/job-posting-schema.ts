@@ -235,6 +235,7 @@ export const voiceSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   locale: z.string().nullish(),
+  gender: z.string().nullish(),
 });
 export type Voice = z.infer<typeof voiceSchema>;
 

@@ -513,6 +513,7 @@
         "modelPlaceholder": "Choose a model",
         "modelEmpty": "You don't have an interviewer model yet. <studio>Create one in Personal Avatar Studio</studio>",
         "modelHint": "Create or manage models in <studio>Personal Avatar Studio</studio>.",
+        "gender": { "female": "Female", "male": "Male" },
         "voiceLabel": "Interviewer voice",
         "previewShort": "Listen",
         "previewStopShort": "Stop",
