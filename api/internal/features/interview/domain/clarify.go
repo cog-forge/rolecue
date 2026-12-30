@@ -48,11 +48,6 @@ var (
 		"Of course, here is another way to say it.",
 		"No problem, let me say it differently.",
 	}
-	approvedLeads = []string{
-		"Sure, let me explain what we are asking.",
-		"Of course, here is a bit more about the question.",
-		"No problem, let me explain it.",
-	}
 	replayedCapLead         = "I do not have another way to put it, so here is that explanation again."
 	replayedUnavailableLead = "Sorry, I could not put it another way just now. Here is the last explanation again."
 	unavailableLead         = "Sorry, I could not put it another way just now. Here is the question again."
