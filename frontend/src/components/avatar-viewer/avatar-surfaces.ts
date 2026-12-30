@@ -235,6 +235,9 @@ export function prepareAvatarSurfaces(
       )
         continue;
       tune(material, role);
+      // Cut-out hair gets soft strand edges from the antialiasing samples instead of stair steps.
+      if (role === "v1:hair" && material.alphaTest > 0)
+        material.alphaToCoverage = true;
       if (role === "v1:skin" || role === "v1:face") enhanced.add(scene);
     }
   });

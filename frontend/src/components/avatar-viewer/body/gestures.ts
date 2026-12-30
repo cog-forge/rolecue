@@ -332,12 +332,19 @@ function handAt(keys: Key[], rest: HandPose, progress: number) {
 }
 
 /** Both hands at a moment of a gesture. It begins and ends exactly where the hands wait. */
-export function handsAt(name: GestureName, rest: Hands, seconds: number) {
+export function handsAt(
+  name: GestureName,
+  rest: Hands,
+  seconds: number,
+  size = 1,
+) {
   const { left, right, length }: Gesture = gestures[name];
   const progress = Math.min(1, Math.max(0, seconds / length));
+  const moved = (keys: Key[] | undefined, at: HandPose) =>
+    keys ? between(at, handAt(keys, at, progress), size) : at;
   return {
-    left: left ? handAt(left, rest.left, progress) : rest.left,
-    right: right ? handAt(right, rest.right, progress) : rest.right,
+    left: moved(left, rest.left),
+    right: moved(right, rest.right),
   };
 }
 

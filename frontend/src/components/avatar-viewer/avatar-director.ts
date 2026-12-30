@@ -584,6 +584,17 @@ export class AvatarDirector {
       const smile = speechSmile(sample, this.emotionWeights.get("happy") ?? 0);
       if (smile > 0) manager?.setValue("mouthSmile", smile);
     }
+    // A resting face is never still: the lips ease into a trace of a smile and out again.
+    if (
+      this.expressive &&
+      !reducedMotion &&
+      !mouthActive &&
+      this.mouthNames.includes("mouthSmile")
+    )
+      manager?.setValue(
+        "mouthSmile",
+        0.05 + 0.04 * Math.sin(this.time * 0.47) * Math.sin(this.time * 0.19),
+      );
     const brow =
       this.expressive && !reducedMotion && !speaking
         ? Math.sin(Math.PI * this.browPulse) ** 2 *

@@ -40,6 +40,18 @@ export type Seat = {
   paper: Vector3;
 };
 
+/** How quickly each part of a hand pose follows, compared with where the hand is. */
+const PACE: HandPose = {
+  out: 1,
+  up: 1.1,
+  ahead: 0.9,
+  turn: 0.75,
+  tilt: 0.65,
+  roll: 0.7,
+  curl: 0.5,
+  spread: 0.5,
+};
+
 /** Seconds. */
 const NOTE = 4.2;
 const NOTE_GAP = [9, 16] as const;
@@ -76,12 +88,22 @@ export class SeatedBody {
   };
   private rest: RestName = "folded";
   private restSince = 0;
-  private gesture: { name: GestureName; since: number } | null = null;
+  private gesture: {
+    name: GestureName;
+    since: number;
+    /** Nobody makes the same movement twice: how large this one is. */
+    size: number;
+  } | null = null;
+  private readonly clavicle = { left: new Spring(0), right: new Spring(0) };
 
   /** Degrees, and degrees for the shoulders. */
   private readonly body = springs({ lean: 3, turn: 0, tilt: 0, shoulders: 0 });
   private readonly head = springs({ pitch: 0, yaw: 0, roll: 0 });
   private readonly grip = new Spring(0);
+  /** How the head is held just now. People never keep one angle for long. */
+  private readonly poise = springs({ yaw: 0, roll: 0 });
+  private poiseGoal = { yaw: 0, roll: 0 };
+  private poiseUntil = 0;
   private lookAt: "eyes" | "paper" | "aside" = "eyes";
   private lookUntil = 0;
   private flick = new Vector3();
@@ -106,6 +128,7 @@ export class SeatedBody {
     | undefined;
   /** For a voice without word times. */
   private nextFree = 0;
+  private rambled: GestureName | undefined;
 
   constructor(
     private readonly vrm: VRM,
@@ -150,7 +173,12 @@ export class SeatedBody {
 
   /** Plays a gesture now, for example the hand that says hello. */
   play(name: GestureName) {
-    if (!this.still) this.gesture = { name, since: this.time };
+    if (!this.still)
+      this.gesture = {
+        name,
+        since: this.time,
+        size: 0.7 + this.random() * 0.3,
+      };
   }
 
   /** One friendly nod. */
@@ -240,8 +268,15 @@ export class SeatedBody {
   /** Hands of somebody whose words we do not know. */
   private ramble() {
     if (this.still || this.time < this.nextFree) return;
-    const free: GestureName[] = ["explain", "open", "offer", "explainLeft"];
-    this.play(free[Math.floor(this.random() * free.length)]);
+    const all: GestureName[] = ["explain", "open", "offer", "explainLeft"];
+    // Never the same one twice in a row, and the left hand alone only after the right one: people
+    // lead with the hand they write with.
+    const free = all.filter(
+      (name) =>
+        name !== this.rambled && (name !== "explainLeft" || this.rambled),
+    );
+    this.rambled = free[Math.floor(this.random() * free.length)];
+    this.play(this.rambled);
     this.nextFree = this.time + this.between([3.6, 6]);
   }
 
@@ -353,18 +388,18 @@ export class SeatedBody {
     const chest = new Vector3(0, 0.42, 0);
     const aside = radToDeg(Math.atan2(looking.x, looking.z));
     const lean = body.lean.follow(
-      attentive + moving.lean + drift(t * 0.35, 1) * 1.1 * lively,
+      attentive + moving.lean + drift(t * 0.35, 1) * 1.8 * lively,
       2.6,
       dt,
     );
     const turn = body.turn.follow(
       moving.turn +
         Math.sign(aside) * clamp(Math.abs(aside) - 28, 0, 90) * 0.42 +
-        drift(t * 0.3, 2) * 1.6 * lively,
+        drift(t * 0.3, 2) * 2.8 * lively,
       3,
       dt,
     );
-    const tilt = body.tilt.follow(drift(t * 0.26, 3) * 1.2 * lively, 2.4, dt);
+    const tilt = body.tilt.follow(drift(t * 0.26, 3) * 1.8 * lively, 2.4, dt);
 
     // Breathing in takes less time than breathing out.
     const phase = (t / 4.1) % 1;
@@ -389,9 +424,12 @@ export class SeatedBody {
       tilt * 0.15,
     );
     // These figures are made with raised arms. Arms on a desk let the shoulders down.
-    const lift = breath * 0.55 + body.shoulders.value - 7;
-    this.turnBone("leftShoulder", 0, 0, lift);
-    this.turnBone("rightShoulder", 0, 0, -lift);
+    const lift = breath * 0.55 + body.shoulders.value * 0.4 - 7;
+    // The shoulder of a raised hand rises and comes forward with it, or the jacket stays a box.
+    const left = this.clavicle.left.value;
+    const right = this.clavicle.right.value;
+    this.turnBone("leftShoulder", 0, -left * 0.7, lift + left);
+    this.turnBone("rightShoulder", 0, right * 0.7, -lift - right);
 
     // The head goes part of the way to what the eyes look at, and stays level above the body.
     const neck = this.bone("neck") ?? this.bone("head");
@@ -418,18 +456,35 @@ export class SeatedBody {
       2.6,
       dt,
     );
+    if (t > this.poiseUntil) {
+      this.poiseUntil = t + this.between([1.6, 4.2]);
+      const much = mood === "speaking" ? 1 : mood === "writing" ? 0.2 : 0.7;
+      this.poiseGoal = {
+        yaw: (this.random() - 0.5) * 8 * much,
+        roll: (this.random() - 0.5) * 9 * much,
+      };
+    }
+    const poseYaw = this.poise.yaw.follow(this.poiseGoal.yaw * lively, 3.2, dt);
+    const poseRoll = this.poise.roll.follow(
+      this.poiseGoal.roll * lively,
+      2.8,
+      dt,
+    );
     const x =
       down +
       nodding +
+      // The head goes along with the words the hands stress.
+      beat * 1.8 * lively +
       radToDeg(speech?.pitch ?? 0) * 1.3 +
       drift(t * 0.8, 6) * 0.7 * lively -
       lean;
     const y =
       across +
       radToDeg(speech?.yaw ?? 0) +
-      drift(t * 0.7, 7) * 0.9 * lively -
+      drift(t * 0.7, 7) * 0.9 * lively +
+      poseYaw -
       turn;
-    const z = askew + radToDeg(speech?.roll ?? 0) * 1.4 - tilt;
+    const z = askew + radToDeg(speech?.roll ?? 0) * 1.4 + poseRoll - tilt;
     this.turnBone("neck", x * 0.42, y * 0.42, z * 0.4);
     this.turnBone("head", x * 0.58, y * 0.58, z * 0.6);
 
@@ -440,7 +495,7 @@ export class SeatedBody {
     const { time: t, gesture, desk } = this;
     const rest = rests[this.rest];
     const goal = gesture
-      ? handsAt(gesture.name, rest, t - gesture.since)
+      ? handsAt(gesture.name, rest, t - gesture.since, gesture.size)
       : rest;
     this.bone("hips")!.updateWorldMatrix(true, true);
     let raised = 0;
@@ -451,29 +506,49 @@ export class SeatedBody {
       if (!arm) continue;
       // From one rest to another at the pace of a person, along a gesture right behind it.
       const pose = { ...goal[side] };
+      const before = { ...this.hands[side] };
+      const from = { out: before.out.value, ahead: before.ahead.value };
+      // The arm leads, the wrist follows and the fingers arrive last.
       for (const key of Object.keys(pose) as (keyof HandPose)[])
         pose[key] = this.hands[side][key].follow(
           pose[key],
-          gesture ? 13 : 6.5,
+          (gesture ? 10 : 5.5) * PACE[key],
           dt,
         );
       const out = side === "left" ? 1 : -1;
       const free = clamp((pose.up - 0.05) / 0.05, 0, 1);
+      // A hand that travels goes over an arc, not along a ruler.
+      const speed =
+        dt > 0
+          ? Math.hypot(pose.out - from.out, pose.ahead - from.ahead) / dt
+          : 0;
+      const arc = Math.min(0.03, speed * 0.09) * lively;
+      this.clavicle[side].follow(
+        clamp((pose.up - 0.05) * 45 + (pose.ahead - 0.12) * 30, 0, 8),
+        4,
+        dt,
+      );
       const wrist = new Vector3(
         desk.x + pose.out * out * arm.reach,
         desk.y +
-          pose.up -
+          pose.up +
+          arc -
           beat * 0.022 * free +
           drift(t * 0.9, side === "left" ? 8 : 9) * 0.0035 * free * lively,
         desk.z + pose.ahead,
       );
       const stroke = new Vector3();
       if (side === "right" && held > 0.5) wrist.add(this.write(stroke));
-      arm.solve(wrist, {
-        ...pose,
-        tilt: pose.tilt - beat * 9 * free,
-        curl: pose.curl + drift(t * 0.5, out + 11) * 0.03 * lively,
-      });
+      arm.solve(
+        wrist,
+        {
+          ...pose,
+          tilt: pose.tilt - beat * 9 * free,
+          curl: pose.curl + drift(t * 0.5, out + 11) * 0.03 * lively,
+        },
+        // Each finger has a life of its own.
+        (finger) => drift(t * 1.3, finger * 2.3 + out * 5) * 0.07 * lively,
+      );
       if (side === "right") this.hold(arm, held, stroke);
       raised += free * 0.9;
     }

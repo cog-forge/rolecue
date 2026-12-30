@@ -6,6 +6,8 @@ import type { Figure } from "./figure";
 export type Side = "left" | "right";
 const { degToRad } = MathUtils;
 const UP = new Vector3(0, 1, 0);
+/** A relaxed arm is never quite straight: how far of its length a hand goes. */
+const EASY = 0.9;
 const AHEAD = new Vector3(0, 0, 1);
 
 /** The turn that takes one pair of directions to another. The second one only has to be close. */
@@ -66,9 +68,18 @@ export function createArm(vrm: VRM, figure: Figure, side: Side) {
     /** Where the index finger leaves the hand. */
     knuckle: () => at(fingers[0].joints[0] ?? hand),
     /** Puts the wrist at a place and turns the hand. */
-    solve(wrist: Vector3, { turn, tilt, roll, curl, spread }: HandPose) {
+    solve(
+      wrist: Vector3,
+      { turn, tilt, roll, curl, spread }: HandPose,
+      fidget: (finger: number) => number = () => 0,
+    ) {
       const shoulder = at(upper);
       const line = wrist.clone().sub(shoulder);
+      // Somebody with short arms keeps the hands nearer instead of locking the elbows.
+      const easy = (upperLength + lowerLength) * EASY;
+      const beside = line.x ** 2 + line.y ** 2;
+      if (line.z > 0 && line.length() > easy)
+        line.z = Math.min(line.z, Math.sqrt(Math.max(0, easy ** 2 - beside)));
       const distance = MathUtils.clamp(
         line.length(),
         Math.abs(upperLength - lowerLength) + 0.01,
@@ -76,7 +87,7 @@ export function createArm(vrm: VRM, figure: Figure, side: Side) {
       );
       line.normalize();
       // An elbow hangs down and a little outwards, unless the hand is high.
-      const pole = new Vector3(0.55 * out, -1, -0.25);
+      const pole = new Vector3(0.45 * out, -1, -0.4);
       pole.addScaledVector(line, -pole.dot(line)).normalize();
       const along =
         (distance ** 2 + upperLength ** 2 - lowerLength ** 2) / (2 * distance);
@@ -118,8 +129,8 @@ export function createArm(vrm: VRM, figure: Figure, side: Side) {
       face(hand, grip);
 
       for (const { index, joints } of fingers) {
-        // The little finger closes most.
-        const share = curl * (0.86 + index * 0.1);
+        // The little finger closes most, the index stays a little open.
+        const share = curl * (0.72 + index * 0.19) + fidget(index);
         const [near, middle, far] = joints;
         bend(near, 0, (1.5 - index) * 7 * spread * -out, -62 * share * out);
         bend(middle, 0, 0, -74 * share * out);
