@@ -29,7 +29,7 @@ export const coinPackageSchema = z.object({
   price_usd_cents: z.number().int(),
   description: z.string().nullable().optional(),
   coin_amount: z.number().int(),
-  currency: z.string().default("VND"),
+  currency: z.string().default("USD"),
   is_active: z.boolean().default(true),
   created_at: z.string().optional(),
   updated_at: z.string().optional(),

@@ -5,10 +5,13 @@ export default {
   ...preflight("d1229-119-select-popper", {
     height: 900,
     async prepare(page) {
-      await page.getByRole("combobox").first().click();
+      const box = page.getByRole("combobox").first();
+      await box.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(200);
+      await box.click();
       await page.getByRole("listbox").waitFor({ state: "visible" });
       await page.mouse.move(0, 0);
+      await page.waitForTimeout(200);
     },
   }),
-  selector: "body",
 };

@@ -1,7 +1,7 @@
 // Confirmed Role Profile: requirements list omits the redundant "From the JD" accordion under each requirement.
 import { candidate, id } from "./_batch-1216.mjs";
 
-const profileId = id(1, "h");
+const profileId = id(1, "a");
 
 export default {
   name: "d1229-088-role-profile-no-from-jd",

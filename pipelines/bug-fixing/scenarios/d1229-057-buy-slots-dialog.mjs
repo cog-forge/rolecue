@@ -12,8 +12,8 @@ export default {
       return { items: [], pagination: { limit: 12, offset: 0, total: 0 } };
     if (u.pathname === "/wallet")
       return {
-        id: "w-1",
-        user_id: candidate.id,
+        id: "11111111-1111-4111-8111-111111111111",
+        user_id: "22222222-2222-4222-8222-222222222222",
         balance: 1181,
       };
     if (u.pathname === "/public/pricing")

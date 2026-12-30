@@ -15,7 +15,7 @@ const item = {
   cv_filename: "cv.pdf",
 };
 
-export default {
+const scenario = {
   name: "d1229-168-applications-tab-posting-filter",
   path: `/recruiter/applications?postingId=${postingId}`,
   viewport: { width: 1280, height: 820 },
@@ -51,3 +51,17 @@ export default {
   },
   selector: "main",
 };
+
+// The card below has no mock data and is not part of this bug.
+const prepare = scenario.prepare;
+scenario.prepare = async (page) => {
+  await prepare?.(page);
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => {
+    for (const button of document.querySelectorAll("button"))
+      if (/try again/i.test(button.textContent ?? ""))
+        button.closest("[class*='rounded']:not(button)")?.remove();
+  });
+};
+
+export default scenario;

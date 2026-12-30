@@ -152,15 +152,12 @@ export default {
         ],
       };
     }
-    if (u.pathname === `/interviews/${interviewId}/recording`) {
+    if (u.pathname.endsWith("/recording")) {
       return { record_status: "deleted", url: null, expires_at: null };
     }
-    if (u.pathname === `/interviews/${interviewId}/transcript`) {
+    if (u.pathname.endsWith("/transcript")) {
       return { turns: [] };
     }
   },
-  async prepare(page) {
-    await page.getByTestId("question-skipped").scrollIntoViewIfNeeded();
-  },
-  selector: "xpath=(//h3[contains(.,'Grading by question')]|//h2[contains(.,'Grading by question')])/ancestor::*[.//ol][1]",
+  selector: "xpath=//section[.//*[@data-testid='question-skipped']] | //div[.//h2[contains(.,'Grading by question')] or .//h3[contains(.,'Grading by question')]][.//*[@data-testid='question-skipped']][last()]",
 };

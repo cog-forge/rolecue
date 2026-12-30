@@ -17,8 +17,8 @@ const defaults = {
   daily_ai_actions_limit: 100,
   clarifications_per_question: 2,
   clarifications_per_session: 5,
-  early_stop_enabled: true,
-  voice_interruption_enabled: true,
+  adaptive_interview: true,
+  voice_interrupt_enabled: false,
 };
 
 const bounds = Object.fromEntries(
@@ -29,7 +29,7 @@ const bounds = Object.fromEntries(
 
 export default {
   name: "d1229-142-admin-business-settings",
-  path: "/admin/settings/business",
+  path: "/admin/business-settings",
   viewport: { width: 1280, height: 900 },
   user: { role: "admin", full_name: "Ada Admin", email: "admin@example.com" },
   api(u) {
@@ -37,7 +37,7 @@ export default {
       return {
         version: 3,
         updated_at: "2026-12-20T09:00:00Z",
-        updated_by: "Ada Admin",
+        updated_by_name: "Ada Admin",
         values: { ...defaults, practice_price_coins: 10 },
         defaults,
         bounds,
@@ -48,5 +48,5 @@ export default {
     await input.fill("12");
     await page.waitForTimeout(400);
   },
-  selector: "main section",
+  selector: "main form",
 };

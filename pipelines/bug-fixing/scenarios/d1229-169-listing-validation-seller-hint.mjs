@@ -5,6 +5,8 @@ export default {
   viewport: { width: 1280, height: 960 },
   user: { role: "candidate", full_name: "Alex Doe" },
   api(u) {
+    if (u.pathname === "/marketplace/eligible-avatars")
+      return [{ avatar_id: "11111111-1111-4111-8111-111111111111", name: "Nam" }];
     if (u.pathname === "/avatars")
       return {
         items: [

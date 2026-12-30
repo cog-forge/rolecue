@@ -1,34 +1,36 @@
-// Needs-revision job posting: Checks before review shows "Needs attention" when administrator comments remain, and revision banner matches the top-of-page Resubmit button.
-const id = "99cc01f8-5d77-8347-9896-793e06c48be2";
+// Needs-revision job posting: revision banner copy aligns with top-of-page Resubmit button.
+import { postingBankApi, postingId, posting } from "./_posting-bank.mjs";
+import { listed } from "./_batch-1216.mjs";
 
 export default {
   name: "d1229-159-preflight-admin-comments",
-  path: `/recruiter/job-postings/${id}`,
-  viewport: { width: 1280, height: 1100 },
-  api(u) {
-    if (u.pathname === `/recruiter/job-postings/${id}`)
+  path: `/recruiter/job-postings/${postingId}`,
+  viewport: { width: 1280, height: 680 },
+  api(u, m, b) {
+    if (u.pathname === `/job-postings/${postingId}`)
       return {
-        id,
+        ...posting,
+        id: postingId,
         title: "Platform Engineer",
-        company_name: "Lotus Systems",
         status: "rejected",
         rejection_reason: "Clarify two questions before resubmitting.",
-        seniority_level: "senior",
-        location: "Ho Chi Minh City",
-        employment_type: "full_time",
-        salary_currency: "USD",
-        salary_min: 2500,
-        salary_max: 4000,
-        interview_duration_minutes: 30,
-        target_question_count: 6,
         core_question_count: 6,
-        requirements: [{ text: "Kubernetes", required: true }],
-        created_at: "2026-12-20T08:00:00Z",
-        updated_at: "2026-12-28T08:00:00Z",
       };
-    if (u.pathname === `/job-postings/${id}/preflight`)
+    if (u.pathname === `/job-postings/${postingId}/interview-capacity`)
       return {
-        job_posting_id: id,
+        interview_slot: null,
+        funded: false,
+        price_per_slot: 20,
+        cv_approvals: 0,
+        consumed: 0,
+        available_to_approve: 0,
+        refundable: 0,
+        posting_status: "rejected",
+        refunded: null,
+      };
+    if (u.pathname === `/job-postings/${postingId}/preflight`)
+      return {
+        job_posting_id: postingId,
         readiness_score: 70,
         ready_to_submit: true,
         submission_count: 1,
@@ -54,9 +56,9 @@ export default {
           },
         ],
       };
-    if (u.pathname === `/recruiter/job-postings/${id}/question-bank`)
-      return { items: [], total: 0, grading_ready: true, coverage_blocked: false };
+    if (u.pathname === "/voices") return listed([]);
+    if (u.pathname === "/inventory/avatars") return listed([]);
     if (u.pathname === "/recruiter/applications/pending-count") return { count: 0 };
+    return postingBankApi(u, m, b);
   },
-  selector: "main",
 };

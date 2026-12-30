@@ -1,9 +1,9 @@
 // Choose your interviewer: selecting a choice no longer renders a "Saved" status row or empty gap below the tabs.
 import { candidate, id } from "./_batch-1216.mjs";
 
-const profileId = id(1, "g");
-const avatarId = id(2, "g");
-const voiceId = id(3, "g");
+const profileId = id(1, "c");
+const avatarId = id(2, "c");
+const voiceId = id(3, "c");
 
 export default {
   name: "d1229-077-interviewer-no-saved-status",
@@ -73,6 +73,7 @@ export default {
             is_active: true,
           },
         ],
+        pagination: { total: 1 },
       };
   },
   async prepare(page) {

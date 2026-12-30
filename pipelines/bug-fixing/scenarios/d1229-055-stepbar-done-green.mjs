@@ -32,5 +32,5 @@ export default {
         createdAt: "2026-12-28T09:00:00Z",
       };
   },
-  selector: "nav[aria-label]",
+  selector: "main ol[aria-label]",
 };

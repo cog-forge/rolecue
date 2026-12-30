@@ -90,6 +90,7 @@ export default {
             unknown: 0,
             unpriced: 0,
             quantity: "0",
+            meter: null,
           },
           {
             key: "azure_speech",
@@ -99,6 +100,7 @@ export default {
             unknown: 0,
             unpriced: 0,
             quantity: "0",
+            meter: null,
           },
         ],
       };

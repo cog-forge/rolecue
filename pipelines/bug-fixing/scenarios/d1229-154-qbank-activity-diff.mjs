@@ -1,5 +1,5 @@
 // Question Bank Detail Activity tab: format custom field changes as human-readable diffs instead of raw JSON.
-import { qbankApi } from "./_qbank.mjs";
+import { qbankApi, item } from "./_qbank.mjs";
 
 const QUESTION_ID = "11111111-1111-4111-8111-111111111111";
 
@@ -9,10 +9,12 @@ export default {
   viewport: { width: 1280, height: 900 },
   api(u, m, b) {
     if (
-      u.pathname === `/recruiter/question-bank/items/${QUESTION_ID}/events` ||
-      u.pathname === "/recruiter/question-bank/items/QB-1/events" ||
-      u.pathname.endsWith("/events")
+      u.pathname === "/recruiter/question-bank/QB-1" ||
+      u.pathname === `/recruiter/question-bank/${QUESTION_ID}`
     ) {
+      return item(1, { id: QUESTION_ID, key: "QB-1" });
+    }
+    if (u.pathname.endsWith("/events")) {
       return {
         events: [
           {
@@ -49,7 +51,20 @@ export default {
         ],
       };
     }
+    if (u.pathname.endsWith("/versions")) return { versions: [] };
+    if (u.pathname.endsWith("/performance"))
+      return { times_asked: 0, postings: 0, avg_score: null, skip_rate: null };
+    if (u.pathname.endsWith("/links")) return { links: [] };
     return qbankApi(u, m, b);
   },
-  selector: 'ol[aria-label="Activity"], main',
+  async prepare(page) {
+    const tab = page.getByRole("tab", { name: /activity/i }).first();
+    if (await tab.isVisible().catch(() => false)) {
+      await tab.click();
+      await page.waitForTimeout(500);
+    }
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(300);
+  },
+  selector: '[role="tabpanel"]',
 };

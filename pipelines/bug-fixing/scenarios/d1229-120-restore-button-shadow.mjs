@@ -12,12 +12,16 @@ const archived = item(27, {
 
 export default {
   name: "d1229-120-restore-button-shadow",
-  path: "/recruiter/question-bank/QB-27",
-  viewport: { width: 1100, height: 600 },
+  path: "/recruiter/question-bank?peek=QB-27",
+  viewport: { width: 1280, height: 700 },
   user,
   api(u, m, b) {
     if (u.pathname === "/recruiter/question-bank/QB-27") return archived;
     return basePageApi(u, m, b);
   },
-  selector: "main",
+  async prepare(page) {
+    await page.waitForSelector("[role='dialog'] header", { timeout: 10000 });
+    await page.waitForTimeout(300);
+  },
+  selector: "[role='dialog'] header",
 };

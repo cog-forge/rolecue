@@ -58,10 +58,11 @@ export default {
             is_active: true,
           },
         ],
+        pagination: { total: 1 },
       };
   },
   async prepare(page) {
     await page.getByRole("tab", { name: /Voice/ }).click();
   },
-  selector: "xpath=(//*[contains(text(),'Continue to preflight')]/ancestor::div[.//*[contains(text(),'Back to Role Profile')]])[last()]",
+  selector: "main",
 };

@@ -7,46 +7,60 @@ export default {
   viewport: { width: 1280, height: 1100 },
   user: { role: "candidate", full_name: "Alex Doe" },
   api(u) {
-    if (u.pathname === "/interviews/history")
+    if (u.pathname === "/interviews")
       return {
         items: [
           {
             id: sessionId,
             type: "practice",
             status: "completed",
+            evaluation_status: "completed",
             score: 88,
             score_outcome: "complete",
             started_at: "2026-12-28T08:00:00Z",
             completed_at: "2026-12-28T08:30:00Z",
-            role_profile_id: "22222222-2222-4222-8222-222222222222",
             role_profile_title: "Backend Engineer",
+            job_posting_title: null,
+            application_id: null,
           },
         ],
         total: 1,
+        page: 1,
+        page_size: 20,
       };
     if (u.pathname === `/interviews/${sessionId}/report`)
       return {
-        id: sessionId,
+        interview_id: sessionId,
         type: "practice",
         status: "completed",
-        score: 88,
+        overall_score: 88,
+        started_at: "2026-12-28T08:00:00Z",
+        completed_at: "2026-12-28T08:30:00Z",
+        summary: "Solid technical session.",
         breakdown: [
-          { metric_id: "m1", name: "System Design", score: 74, weight: 0.4 },
           {
-            metric_id: "m2",
+            metric_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+            name: "System Design",
+            score: 74,
+            weight: 0.4,
+          },
+          {
+            metric_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
             name: "Depth of Understanding",
             score: 82,
             weight: 0.3,
           },
           {
-            metric_id: "m3",
+            metric_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3",
             name: "Communication Clarity",
             score: 100,
             weight: 0.3,
           },
         ],
+        questions: [],
+        graded_questions: [],
       };
-    if (u.pathname === "/analytics/account-usage")
+    if (u.pathname === "/account/usage")
       return {
         quotas: [
           { key: "daily_ai_actions", label: "AI actions", used: 3, limit: 100 },
@@ -60,16 +74,11 @@ export default {
         },
         recruiter: null,
       };
-    if (u.pathname === "/role-profiles") return { items: [], total: 0 };
-    if (u.pathname === "/candidate/applications")
-      return { items: [], total: 0 };
-    if (u.pathname === "/analytics/practice-progress")
-      return {
-        points: [],
-        latest_complete_score: 88,
-        best_score: 88,
-        sessions_count: 5,
-      };
+    if (u.pathname === "/role-profiles")
+      return { items: [], pagination: { limit: 10, offset: 0, total: 0 } };
+    if (u.pathname === "/applications")
+      return { items: [], total: 0, page: 1, page_size: 20 };
   },
+  fullPage: true,
   selector: "main",
 };

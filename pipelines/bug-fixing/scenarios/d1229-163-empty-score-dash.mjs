@@ -5,11 +5,13 @@ export default {
   viewport: { width: 1280, height: 820 },
   user: { role: "candidate", full_name: "New Candidate" },
   api(u) {
-    if (u.pathname === "/interviews/history") return { items: [], total: 0 };
-    if (u.pathname === "/role-profiles") return { items: [], total: 0 };
-    if (u.pathname === "/candidate/applications")
-      return { items: [], total: 0 };
-    if (u.pathname === "/analytics/account-usage")
+    if (u.pathname === "/interviews")
+      return { items: [], total: 0, page: 1, page_size: 20 };
+    if (u.pathname === "/role-profiles")
+      return { items: [], pagination: { limit: 10, offset: 0, total: 0 } };
+    if (u.pathname === "/applications")
+      return { items: [], total: 0, page: 1, page_size: 20 };
+    if (u.pathname === "/account/usage")
       return {
         quotas: [],
         candidate: {

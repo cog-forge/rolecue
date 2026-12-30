@@ -9,6 +9,8 @@ export default {
   path: `/interviews/${interviewId}/room`,
   viewport: { width: 1280, height: 800 },
   user: candidate,
+  permissions: ["camera", "microphone"],
+  launchArgs: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
   api(url) {
     if (url.pathname === `/interviews/${interviewId}`)
       return {
@@ -22,10 +24,12 @@ export default {
       };
   },
   async prepare(page) {
+    await page.getByRole("button", { name: /camera/i }).first().click();
+    await page.waitForTimeout(500);
     await page.getByRole("button", { name: "More" }).click();
     await page.getByRole("switch", { name: "Conversation" }).click();
     await page.keyboard.press("Escape");
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(400);
   },
   selector: "div:has(> #room-transcript)",
 };

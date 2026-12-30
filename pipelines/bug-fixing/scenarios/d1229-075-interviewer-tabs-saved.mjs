@@ -57,10 +57,11 @@ export default {
             is_active: true,
           },
         ],
+        pagination: { total: 1 },
       };
   },
   async prepare(page) {
     await page.getByRole("tab", { name: /Voice/ }).click();
   },
-  selector: "[role=tablist]",
+  selector: "main",
 };

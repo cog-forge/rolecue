@@ -57,7 +57,9 @@ export default {
             },
           },
         ],
-        pagination: { limit: 20, offset: 0, total: 2 },
+        total: 2,
+        page: 1,
+        page_size: 20,
       };
   },
   selector: "main",

@@ -5,6 +5,7 @@ export default {
   name: "d1229-102-no-approve-slot-hint",
   path: `/recruiter/job-postings/${postingId}/applications/${applicationId}`,
   viewport: { width: 1280, height: 1000 },
+  wait: 5000,
   api,
-  selector: "aside",
+  selector: "main",
 };

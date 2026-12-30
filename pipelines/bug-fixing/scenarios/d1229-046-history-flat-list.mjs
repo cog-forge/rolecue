@@ -15,7 +15,7 @@ const day = (days) => {
 
 const items = [
   {
-    id: id(1, "h"),
+    id: id(1, "a"),
     type: "practice",
     started_at: isoDaysAgo(0, 10),
     completed_at: isoDaysAgo(0, 11),
@@ -29,7 +29,7 @@ const items = [
     end_reason: "completed",
   },
   {
-    id: id(2, "h"),
+    id: id(2, "a"),
     type: "practice",
     started_at: isoDaysAgo(3, 14),
     completed_at: isoDaysAgo(3, 15),
@@ -43,7 +43,7 @@ const items = [
     end_reason: "completed",
   },
   {
-    id: id(3, "h"),
+    id: id(3, "a"),
     type: "recruitment",
     started_at: isoDaysAgo(5, 9),
     completed_at: isoDaysAgo(5, 10),

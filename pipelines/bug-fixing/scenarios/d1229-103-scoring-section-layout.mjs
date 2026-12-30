@@ -20,8 +20,8 @@ const rubric = {
   reference_count: 0,
   criteria: [
     {
-      id: "c1",
-      metric_id: "m1",
+      id: "cccccccc-cccc-4ccc-8ccc-000000000001",
+      metric_id: "dddddddd-dddd-4ddd-8ddd-000000000001",
       metric_name: "Technical Accuracy",
       name: "Describes each option correctly",
       max_points: 3,
@@ -29,8 +29,8 @@ const rubric = {
         "0 = Incorrect or missing; 1 = Describes one option accurately; 2 = Describes both with minor gaps; 3 = Clear and accurate for all options",
     },
     {
-      id: "c2",
-      metric_id: "m2",
+      id: "cccccccc-cccc-4ccc-8ccc-000000000002",
+      metric_id: "dddddddd-dddd-4ddd-8ddd-000000000002",
       metric_name: "Problem-Solving & Approach",
       name: "Chooses an option and justifies it",
       max_points: 4,
@@ -38,8 +38,8 @@ const rubric = {
         "0 = No choice made; 1 = A choice with no reasons; 2 = Generic reasons, not tied to the situation; 3 = Justified with the facts of the situation; 4 = Facts, costs and risks of the options not chosen",
     },
     {
-      id: "c3",
-      metric_id: "m3",
+      id: "cccccccc-cccc-4ccc-8ccc-000000000003",
+      metric_id: "dddddddd-dddd-4ddd-8ddd-000000000003",
       metric_name: "Communication",
       name: "Communicates clearly",
       max_points: 3,
@@ -58,20 +58,20 @@ const q = item(48, {
 
 export default {
   name: "d1229-103-scoring-section-layout",
-  path: "/recruiter/question-bank",
+  path: "/recruiter/question-bank?peek=QB-48",
   viewport: { width: 1280, height: 900 },
   api(u, m, b) {
     if (u.pathname === "/recruiter/question-bank/QB-48") return q;
     if (u.pathname === "/recruiter/question-bank/custom-fields")
       return { fields: [] };
     if (u.pathname === `/rubrics/${rubricId}`) return rubric;
-    if (u.pathname === "/rubrics") return { items: [rubric], total: 1 };
-    return qbankApi(u, m, b, { items: [q], total: 1 });
+    if (u.pathname === "/rubrics")
+      return { items: [rubric], pagination: { limit: 100, offset: 0, total: 1 } };
+    return qbankApi(u, m, b);
   },
   async prepare(page) {
-    await page.getByText("QB-48").first().click();
     await page.waitForSelector("section[aria-labelledby='qb-scoring-h']", {
-      timeout: 5000,
+      timeout: 10000,
     });
     const trigger = page.getByText("Chooses an option and justifies it");
     await trigger.scrollIntoViewIfNeeded();

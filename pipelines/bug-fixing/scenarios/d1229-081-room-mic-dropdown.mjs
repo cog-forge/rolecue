@@ -28,5 +28,4 @@ export default {
     await page.locator("#room-microphone-input").click();
     await page.waitForTimeout(300);
   },
-  selector: "[aria-label='More']",
 };
