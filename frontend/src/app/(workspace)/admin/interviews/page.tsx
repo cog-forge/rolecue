@@ -1,5 +1,10 @@
+import { Suspense } from "react";
 import { AdminInterviewSessions } from "@/features/admin/interviews/components/admin-interview-sessions";
 
 export default function Page() {
-  return <AdminInterviewSessions />;
+  return (
+    <Suspense>
+      <AdminInterviewSessions />
+    </Suspense>
+  );
 }
