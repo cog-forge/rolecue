@@ -37,7 +37,6 @@ import {
 import type { RoleProfile } from "../schemas/role-profile-schema";
 import type { UploadTicket } from "../schemas/upload-schema";
 import { DocumentUploadPanel } from "./document-upload-panel";
-import { RoleAnalysisStatus } from "./role-analysis-status";
 import { RoleProfileSteps } from "./role-profile-steps";
 import { useRoleError } from "../lib/use-role-error";
 import { useFieldMessages } from "@/lib/i18n/use-api-error-message";
@@ -321,10 +320,11 @@ export function RoleProfileEntry({
             ]}
           />
         </fieldset>
-        <div className="grid gap-3 border-t p-4 sm:px-6 [&>[role=status]:empty]:absolute">
-          <RoleAnalysisStatus>
+        <div className="grid gap-3 border-t p-4 sm:px-6">
+          {/* The button shows the step; this only says it to a screen reader. */}
+          <p role="status" className="sr-only">
             {busy ? t(`entry.phase.${currentPhase}.status`) : null}
-          </RoleAnalysisStatus>
+          </p>
           {mutation.error && serverFields.length === 0 && (
             <ErrorState
               variant="compact"
