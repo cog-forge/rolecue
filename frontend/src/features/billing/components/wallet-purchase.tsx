@@ -181,9 +181,7 @@ export function AddCoinsDialog({
         >
           <DialogHeader className="shrink-0 border-b px-6 py-4 pr-14">
             <DialogTitle>{t("dialogTitle")}</DialogTitle>
-            <DialogDescription className="sr-only">
-              {t("dialogDescription")}
-            </DialogDescription>
+            <DialogDescription>{t("dialogDescription")}</DialogDescription>
           </DialogHeader>
           <div className="min-h-0 overflow-y-auto overscroll-contain px-6 py-5">
             <PackageGrid
