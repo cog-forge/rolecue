@@ -1,7 +1,9 @@
 package service
 
 import (
+	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 	"net/url"
+	"regexp"
 	"strings"
 	"unicode/utf8"
 
@@ -41,6 +43,8 @@ func validatePatch(p *domain.Patch, role string, imageHosts []string) error {
 			refuse("full_name must contain 1 to 100 characters", apperror.Field("full_name", apperror.ReasonRequired))
 		} else if n > 100 {
 			refuse("full_name must contain 1 to 100 characters", apperror.TooLong("full_name", 100))
+		} else if !plainName(*p.FullName.Value) {
+			refuse("full_name must be a name", apperror.Field("full_name", apperror.ReasonInvalid))
 		}
 	}
 	if p.CompanyName.Value != nil {
@@ -48,6 +52,8 @@ func validatePatch(p *domain.Patch, role string, imageHosts []string) error {
 			p.CompanyName.Value = nil
 		} else if utf8.RuneCountInString(*p.CompanyName.Value) > 200 {
 			refuse("company_name must contain at most 200 characters", apperror.TooLong("company_name", 200))
+		} else if !plainName(*p.CompanyName.Value) {
+			refuse("company_name must be a name", apperror.Field("company_name", apperror.ReasonInvalid))
 		}
 	}
 	if p.CompanyWebsite.Value != nil && *p.CompanyWebsite.Value == "" {
@@ -56,13 +62,29 @@ func validatePatch(p *domain.Patch, role string, imageHosts []string) error {
 	if p.Image.Value != nil && (!validURL(*p.Image.Value) || !allowedImageHost(*p.Image.Value, imageHosts)) {
 		refuse("image must be an HTTPS URL on an allowed image host, at most 2048 characters", apperror.Field("image", apperror.ReasonInvalid))
 	}
-	if p.CompanyWebsite.Value != nil && !validURL(*p.CompanyWebsite.Value) {
+	if p.CompanyWebsite.Value != nil && (!validURL(*p.CompanyWebsite.Value) || !hasDomain(*p.CompanyWebsite.Value)) {
 		refuse("company_website must be an HTTPS URL without credentials, at most 2048 characters", apperror.Field("company_website", ReasonHTTPSURL))
 	}
 	if len(issues) > 0 {
 		return apperror.Invalid(strings.Join(messages, "; "), issues...)
 	}
 	return nil
+}
+
+// plainName accepts what could be the name of a person or a company: letters in it, no markup, and not a
+// script address.
+func plainName(value string) bool {
+	return textsafe.Meaningful(value, 2) && !strings.ContainsAny(value, "<>") && !scriptAddress.MatchString(value)
+}
+
+var scriptAddress = regexp.MustCompile(`(?i)^\s*(javascript|data|vbscript|file):`)
+
+// hostWithDomain is a host that ends in a top-level domain, so "https://." is not a website.
+var hostWithDomain = regexp.MustCompile(`(?i)^[^.\s]+(\.[^.\s]+)*\.(\p{L}{2,}|xn--[a-z0-9-]+)\.?$`)
+
+func hasDomain(address string) bool {
+	u, err := url.Parse(address)
+	return err == nil && hostWithDomain.MatchString(u.Hostname())
 }
 
 // ReasonHTTPSURL: a link must be an https:// address.
