@@ -1,5 +1,3 @@
-import { ease } from "./maths";
-
 /**
  * One hand, as somebody at the table would describe it. Lengths are metres for an arm of average
  * length, angles are degrees. Both hands are described the same way: the figure mirrors them.
@@ -264,6 +262,19 @@ export const gestures = {
       },
     ],
   },
+  /** The fingers let go of each other and find a new hold. */
+  regrip: {
+    length: 2.4,
+    lean: 1,
+    left: [
+      { at: 0.32, out: 0.125, up: 0.052, turn: 50, roll: 34, curl: 0.16 },
+      { at: 0.66, out: 0.1, up: 0.045, turn: 60, roll: 22, curl: 0.46 },
+    ],
+    right: [
+      { at: 0.36, out: 0.12, up: 0.085, turn: 42, roll: 36, curl: 0.18 },
+      { at: 0.7, out: 0.08, up: 0.075, turn: 54, roll: 18, curl: 0.5 },
+    ],
+  },
   /** Only a new way to sit. */
   settle: { length: 2.4, turn: 1.5, lean: -1.5 },
   /** Nearer to the Candidate, with the whole upper body. */
@@ -319,16 +330,42 @@ export function between(a: HandPose, b: HandPose, share: number): HandPose {
   return mixed;
 }
 
+/**
+ * The speed through a waypoint, from the slopes before and after it. Where the hand turns back it is
+ * zero, so nothing swings past a waypoint.
+ */
+const through = (before: number, after: number) =>
+  before * after > 0 ? (2 * before * after) / (before + after) : 0;
+
+/** A hand flows through its waypoints. It only starts and ends at rest. */
 function handAt(keys: Key[], rest: HandPose, progress: number) {
-  let from: HandPose = rest;
-  let start = 0;
-  for (const { at, ...change } of keys) {
-    const to = { ...rest, ...change };
-    if (progress < at)
-      return between(from, to, ease((progress - start) / (at - start)));
-    [from, start] = [to, at];
+  const path = [
+    { at: 0, pose: rest },
+    ...keys.map(({ at, ...change }) => ({ at, pose: { ...rest, ...change } })),
+    { at: 1, pose: rest },
+  ];
+  const next = path.findIndex(({ at }, i) => i > 0 && progress < at);
+  if (next < 0) return { ...rest };
+  const a = path[next - 1];
+  const b = path[next];
+  const span = b.at - a.at;
+  const t = (progress - a.at) / span;
+  const mixed = { ...rest };
+  for (const key of LENGTHS) {
+    const slope = (from: number, to: number) =>
+      (path[to].pose[key] - path[from].pose[key]) /
+      (path[to].at - path[from].at);
+    const at = (i: number) =>
+      i === 0 || i === path.length - 1
+        ? 0
+        : through(slope(i - 1, i), slope(i, i + 1));
+    mixed[key] =
+      (2 * t ** 3 - 3 * t ** 2 + 1) * a.pose[key] +
+      (t ** 3 - 2 * t ** 2 + t) * span * at(next - 1) +
+      (-2 * t ** 3 + 3 * t ** 2) * b.pose[key] +
+      (t ** 3 - t ** 2) * span * at(next);
   }
-  return between(from, rest, ease((progress - start) / (1 - start)));
+  return mixed;
 }
 
 /** Both hands at a moment of a gesture. It begins and ends exactly where the hands wait. */

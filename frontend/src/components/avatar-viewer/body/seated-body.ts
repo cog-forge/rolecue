@@ -19,7 +19,7 @@ import {
   type RestName,
 } from "./gestures";
 import { createListener } from "./reactions";
-import { approach, clamp, drift, ease, plateau, pulse, Spring } from "./maths";
+import { approach, clamp, drift, ease, plateau, pulse, Soft } from "./maths";
 import { beatAt, planGestures, type GesturePlan } from "./speech-gestures";
 
 const { degToRad, radToDeg } = MathUtils;
@@ -60,10 +60,10 @@ const NOTE_GAP = [9, 16] as const;
 /** Degrees that the neck turns at most. The body and the eyes do the rest. */
 const NECK = 58;
 
-type Springs<T> = { [Key in keyof T]: Spring };
+type Springs<T> = { [Key in keyof T]: Soft };
 const springs = <T extends Record<string, number>>(values: T) =>
   Object.fromEntries(
-    Object.entries(values).map(([key, value]) => [key, new Spring(value)]),
+    Object.entries(values).map(([key, value]) => [key, new Soft(value)]),
   ) as Springs<T>;
 
 /**
@@ -96,12 +96,17 @@ export class SeatedBody {
     /** Nobody makes the same movement twice: how large this one is. */
     size: number;
   } | null = null;
-  private readonly clavicle = { left: new Spring(0), right: new Spring(0) };
+  private readonly clavicle = { left: new Soft(0), right: new Soft(0) };
 
   /** Degrees, and degrees for the shoulders. */
   private readonly body = springs({ lean: 3, turn: 0, tilt: 0, shoulders: 0 });
   private readonly head = springs({ pitch: 0, yaw: 0, roll: 0 });
-  private readonly grip = new Spring(0);
+  private readonly grip = new Soft(0);
+  /** 1 while words are heard: talking hands do not lie on the desk. */
+  private readonly talk = new Soft(0);
+  private talking = false;
+  /** When somebody who only listens moves next. */
+  private fidgetAt = 4;
   /** How the head is held just now. People never keep one angle for long. */
   private readonly poise = springs({ yaw: 0, roll: 0 });
   private poiseGoal = { yaw: 0, roll: 0 };
@@ -187,7 +192,7 @@ export class SeatedBody {
       this.gesture = {
         name,
         since: this.time,
-        size: 0.7 + this.random() * 0.3,
+        size: 0.9 + this.random() * 0.3,
       };
   }
 
@@ -204,7 +209,14 @@ export class SeatedBody {
     this.time += dt;
     const ms = this.follow(input, dt);
     const now = mood ?? this.react(input, this.moodOf(input, dt), dt);
-    if (!this.still) this.settleHands(now);
+    this.talking =
+      !this.still &&
+      input.state === "speaking" &&
+      (ms !== null || !input.speech);
+    if (!this.still) {
+      this.settleHands(now);
+      this.fidget(now);
+    }
     const speech =
       this.line && ms !== null
         ? sampleSpeechMotion(this.line.motion, ms, this.still ? 0.3 : 1)
@@ -287,7 +299,7 @@ export class SeatedBody {
     );
     this.rambled = free[Math.floor(this.random() * free.length)];
     this.play(this.rambled);
-    this.nextFree = this.time + this.between([3.6, 6]);
+    this.nextFree = this.time + this.between([2.4, 3.6]);
   }
 
   /** Takes the words of the Candidate in, and answers them with the face and the body. */
@@ -347,7 +359,7 @@ export class SeatedBody {
       }
     }
     // Somebody who talks without a pause still gets an answer.
-    if (this.heard > 6) {
+    if (this.heard > 4) {
       this.nod(0.5 + this.random() * 0.4);
       this.heard = 1.7;
     }
@@ -356,6 +368,18 @@ export class SeatedBody {
       this.noteUntil = this.time + NOTE;
     }
     return this.time < this.noteUntil ? "writing" : "listening";
+  }
+
+  /** Nobody who listens or waits holds one position for long. */
+  private fidget(mood: Mood) {
+    if (mood !== "listening" && mood !== "waiting") {
+      this.fidgetAt = this.time + this.between([2.5, 4.5]);
+      return;
+    }
+    if (this.gesture || this.time < this.fidgetAt) return;
+    const chance = this.random();
+    this.play(chance < 0.45 ? "regrip" : chance < 0.75 ? "settle" : "lean");
+    this.fidgetAt = this.time + this.between([3, 5.5]);
   }
 
   private settleHands(mood: Mood) {
@@ -431,18 +455,18 @@ export class SeatedBody {
     const chest = new Vector3(0, 0.42, 0);
     const aside = radToDeg(Math.atan2(looking.x, looking.z));
     const lean = body.lean.follow(
-      attentive + moving.lean + drift(t * 0.35, 1) * 1.8 * lively,
+      attentive + moving.lean + drift(t * 0.7, 1) * 3.8 * lively,
       2.6,
       dt,
     );
     const turn = body.turn.follow(
       moving.turn +
         Math.sign(aside) * clamp(Math.abs(aside) - 28, 0, 90) * 0.42 +
-        drift(t * 0.3, 2) * 2.8 * lively,
+        drift(t * 0.62, 2) * 7 * lively,
       3,
       dt,
     );
-    const tilt = body.tilt.follow(drift(t * 0.26, 3) * 1.8 * lively, 2.4, dt);
+    const tilt = body.tilt.follow(drift(t * 0.55, 3) * 4 * lively, 2.4, dt);
 
     // Breathing in takes less time than breathing out.
     const phase = (t / 4.1) % 1;
@@ -490,21 +514,22 @@ export class SeatedBody {
       (still ? 0.3 : 1);
     const across = head.yaw.follow(
       clamp((yaw - turn) * 0.7, -NECK, NECK) + turn,
-      9,
+      6.5,
       dt,
     );
-    const down = head.pitch.follow(clamp(pitch * 0.66, -18, 30), 9, dt);
+    const down = head.pitch.follow(clamp(pitch * 0.66, -18, 30), 6.5, dt);
     const askew = head.roll.follow(
       (mood === "listening" ? 2.8 : 0.6) * drift(t * 0.21, 5) * lively,
       2.6,
       dt,
     );
     if (t > this.poiseUntil) {
-      this.poiseUntil = t + this.between([1.6, 4.2]);
+      this.poiseUntil =
+        t + this.between(mood === "speaking" ? [1, 2.6] : [1.6, 3.8]);
       const much = mood === "speaking" ? 1 : mood === "writing" ? 0.2 : 0.7;
       this.poiseGoal = {
-        yaw: (this.random() - 0.5) * 8 * much,
-        roll: (this.random() - 0.5) * 9 * much,
+        yaw: (this.random() - 0.5) * 17 * much,
+        roll: (this.random() - 0.5) * 14 * much,
       };
     }
     const poseYaw = this.poise.yaw.follow(this.poiseGoal.yaw * lively, 3.2, dt);
@@ -522,12 +547,12 @@ export class SeatedBody {
       // The head goes along with the words the hands stress.
       beat * 1.8 * lively +
       radToDeg(speech?.pitch ?? 0) * 1.3 +
-      drift(t * 0.8, 6) * 0.7 * lively -
+      drift(t * 1.25, 6) * 2 * lively -
       lean;
     const y =
       across +
       radToDeg(speech?.yaw ?? 0) +
-      drift(t * 0.7, 7) * 0.9 * lively +
+      drift(t * 1, 7) * 3.5 * lively +
       poseYaw -
       turn;
     const z = askew + radToDeg(speech?.roll ?? 0) * 1.4 + poseRoll - tilt;
@@ -547,6 +572,13 @@ export class SeatedBody {
     let raised = 0;
     const writes = this.rest === "writing" && !gesture && lively > 0;
     const held = this.grip.follow(writes ? 1 : 0, writes ? 7 : 11, dt);
+    const talk = this.talk.follow(this.talking ? 1 : 0, 3, dt);
+    // Folded hands travel together, or one would pass through the other.
+    const busy = lively * (1 - held);
+    const sway = {
+      out: drift(t * 1.5, 21) * 0.022 * busy,
+      ahead: drift(t * 1.3, 22) * 0.028 * busy,
+    };
     for (const side of ["left", "right"] as const) {
       const arm = this.arms[side];
       if (!arm) continue;
@@ -562,7 +594,12 @@ export class SeatedBody {
           dt,
         );
       const out = side === "left" ? 1 : -1;
+      const own = side === "left" ? 31 : 41;
+      const wander = (pace: number, seed: number) =>
+        drift(t * pace, own + seed) * busy;
       const free = clamp((pose.up - 0.05) / 0.05, 0, 1);
+      // A talking hand draws small loops in the air; a silent one only shifts.
+      const loop = talk * (0.5 + 0.5 * free);
       // A hand that travels goes over an arc, not along a ruler.
       const speed =
         dt > 0
@@ -575,25 +612,38 @@ export class SeatedBody {
         dt,
       );
       const wrist = new Vector3(
-        desk.x + pose.out * out * arm.reach,
+        desk.x +
+          (pose.out + sway.out + (wander(2.4, 1) * 0.038 + 0.014) * loop) *
+            out *
+            arm.reach,
         desk.y +
           pose.up +
           arc -
-          beat * 0.022 * free +
-          drift(t * 0.9, side === "left" ? 8 : 9) * 0.0035 * free * lively,
-        desk.z + pose.ahead,
+          beat * 0.048 * Math.max(free, talk * 0.5) +
+          loop * (0.035 + wander(2.7, 2) * 0.025) +
+          // Never below where the hand rests.
+          (wander(1.5, 3) + 1) * 0.004,
+        desk.z +
+          pose.ahead +
+          sway.ahead +
+          wander(2.1, 4) * 0.038 * loop +
+          beat * 0.022 * talk,
       );
       const stroke = new Vector3();
-      if (side === "right" && held > 0.5) wrist.add(this.write(stroke));
+      // The strokes grow in as the fingers close on the pen, or the wrist would jump.
+      if (side === "right" && held > 0.5)
+        wrist.add(this.write(stroke).multiplyScalar(ease((held - 0.5) * 2)));
       arm.solve(
         wrist,
         {
           ...pose,
-          tilt: pose.tilt - beat * 9 * free,
-          curl: pose.curl + drift(t * 0.5, out + 11) * 0.03 * lively,
+          turn: pose.turn + wander(1.6, 5) * (8 + 14 * loop),
+          tilt: pose.tilt - beat * 11 * free + wander(1.9, 6) * (5 + 15 * loop),
+          roll: pose.roll + wander(1.4, 7) * (10 + 22 * loop) + 22 * loop,
+          curl: pose.curl + wander(1.4, 8) * 0.07 - 0.03 * loop,
         },
         // Each finger has a life of its own.
-        (finger) => drift(t * 1.3, finger * 2.3 + out * 5) * 0.07 * lively,
+        (finger) => drift(t * 1.7, finger * 2.3 + out * 5) * 0.08 * lively,
       );
       if (side === "right") this.hold(arm, held, stroke);
       raised += free * 0.9;
