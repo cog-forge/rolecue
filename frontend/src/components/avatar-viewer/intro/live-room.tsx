@@ -72,7 +72,7 @@ export default function LiveRoom({
       director={director}
       performance={performance}
       farewell={entrance.farewell}
-      fov={close ? 27 : 36}
+      fov={close ? 24 : 30}
       onDirectorReady={onDirectorReady}
     />
   );

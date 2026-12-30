@@ -37,6 +37,10 @@ export function createArm(vrm: VRM, figure: Figure, side: Side) {
   const rest = new Vector3(out, 0, 0);
   const hinge = new Vector3(0, -out, 0);
   const palm = new Vector3(0, -1, 0);
+  // Not every model rests in an exact T: some keep the forearm a little forward, and solving as if it
+  // were straight puts the wrist on the other side of the body.
+  const upperRest = at(lower).sub(at(upper)).normalize();
+  const lowerRest = at(hand).sub(at(lower)).normalize();
 
   const fingers = (["Index", "Middle", "Ring", "Little"] as const).map(
     (name, index) => ({
@@ -85,7 +89,7 @@ export function createArm(vrm: VRM, figure: Figure, side: Side) {
       const first = elbow.clone().sub(shoulder).normalize();
       const second = end.sub(elbow).normalize();
       const axis = first.clone().cross(second).normalize();
-      face(upper, turnOf([rest, hinge], [first, axis]));
+      face(upper, turnOf([upperRest, hinge], [first, axis]));
 
       // Where the fingers point and the palm looks.
       const pointing = AHEAD.clone()
@@ -98,12 +102,17 @@ export function createArm(vrm: VRM, figure: Figure, side: Side) {
       const grip = turnOf([rest, palm], [pointing, looking]);
 
       // The forearm takes half of the twist, or the wrist would look like a wrung cloth.
-      const straight = turnOf([rest, hinge], [second, axis]);
+      const straight = turnOf([lowerRest, hinge], [second, axis]);
       const twist = straight.clone().invert().multiply(grip);
-      const about = 2 * Math.atan2(twist.x * out, twist.w);
+      const about =
+        2 *
+        Math.atan2(
+          new Vector3(twist.x, twist.y, twist.z).dot(lowerRest),
+          twist.w,
+        );
       const half = MathUtils.euclideanModulo(about + Math.PI, Math.PI * 2);
       straight.multiply(
-        new Quaternion().setFromAxisAngle(rest, (half - Math.PI) * 0.5),
+        new Quaternion().setFromAxisAngle(lowerRest, (half - Math.PI) * 0.5),
       );
       face(lower, straight);
       face(hand, grip);

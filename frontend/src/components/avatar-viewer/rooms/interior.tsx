@@ -85,6 +85,14 @@ export function Interior({ room }: { room: Room }) {
         shadow-radius={5}
       />
       <directionalLight {...pack.back} target={target} />
+      {/* A soft light from the Candidate's side, for the face and a glint in the eyes. The room is
+          painted with its own light and does not take this one. */}
+      <directionalLight
+        position={[seat.x + 2.6, 1.75, seat.z + 0.7]}
+        color="#fff1e6"
+        intensity={0.55}
+        target={target}
+      />
       {/* The room is painted with its light, so what the hands take away is drawn on top of it. */}
       <mesh
         rotation-x={-Math.PI / 2}

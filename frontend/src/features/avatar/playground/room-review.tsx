@@ -144,7 +144,7 @@ export function RoomReview() {
                 director={director}
                 performance={performance}
                 farewell={mood === "farewell"}
-                fov={close ? 27 : 36}
+                fov={close ? 24 : 30}
               />
               <Clock director={director} report={setTime} frame={time} />
             </Suspense>
