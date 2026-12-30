@@ -1483,7 +1483,6 @@
       "reason": "Reason: {reason}",
       "result": {
         "completed": "Completed",
-        "unavailable": "Not available",
         "evaluating": "Being evaluated",
         "inProgress": "In progress"
       },

@@ -64,7 +64,7 @@ func (t NoticeTemplates) forStatus(status domain.TransactionStatus) string {
 	return ""
 }
 
-// notifyDeposit emails the owner of a top-up that just left pending. The caller runs it after the transaction
+// notifyDeposit emails the owner of a top-up whose status just changed. The caller runs it after the transaction
 // committed and only for the call that settled the top-up, so a replayed webhook or a repeated sync sends
 // nothing. It never returns an error or panics: a failed lookup is logged and the settlement stands.
 func (s *Service) notifyDeposit(ctx context.Context, tx domain.Transaction, payment *payos.PaymentLink) {

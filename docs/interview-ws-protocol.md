@@ -791,8 +791,9 @@ Sec-WebSocket-Protocol: rolecue.listen.v1
 - Server to client: `{"type":"speech.started"}`, `{"type":"speech.stopped"}`, `{"type":"transcript","text":"…"}`,
   and `{"type":"unavailable","reason":"quota|auth|service|limit"}` after which nothing more is relayed.
 - The API holds one Azure Voice Live session per socket as a listener (no reply, voice or visemes), reopens it
-  once when it drops, and stops after 15 minutes of audio (`limit`). The socket closes with `1000` when the
-  interview ends. Audio and transcripts are never stored or logged; the audio seconds are billed to the
+  once when it drops, and stops after 15 minutes of audio (`limit`). The API checks an open socket again every
+  30 seconds: it closes with `1000` when the interview ended or an Admin turned the feature off, and with `4002`
+  when the login is no longer valid (logged out, revoked or locked; an auth outage keeps the socket). Audio and transcripts are never stored or logged; the audio seconds are billed to the
   interview in the AI cost ledger as `interview_listen`.
 - The browser decides with fixed rules (echo of the interviewer, fillers, a repeat request, otherwise an ask)
   and sends `repeat` or `clarify` with `ask` on the main socket. RoleCue keeps the open question, the stored

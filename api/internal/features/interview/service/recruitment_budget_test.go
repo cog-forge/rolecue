@@ -61,14 +61,15 @@ func TestRecruitmentFollowUpIsDecidedWithoutChargingTheBudget(t *testing.T) {
 
 func TestRecruitmentEvaluationRetryIsNotChargedOrRefused(t *testing.T) {
 	evaluator := newFakeEvaluator()
-	repo := &fakeRepository{completeSession: recruitmentSession(), completeFirst: true, completeAttemptNo: 2}
+	repo := &fakeRepository{completeSession: recruitmentSession(), completeFirst: true, completeAttemptNo: 2,
+		retryRefs: []domain.SessionRef{{ID: sessionID, CandidateID: candidateID}}}
 	svc := newTestService(t, repo, Settings{})
 	svc.SetEvaluator(evaluator)
 	budget := &stubBudget{left: 0}
 	svc.SetLLMBudget(budget)
 
-	if _, err := svc.Complete(context.Background(), candidateID, "candidate", sessionID); err != nil {
-		t.Fatalf("Complete: %v; a recruitment retry must not be refused by the candidate's budget", err)
+	if _, err := svc.RetryEvaluations(context.Background(), time.Now()); err != nil {
+		t.Fatalf("RetryEvaluations: %v; a recruitment retry must not be refused by the candidate's budget", err)
 	}
 	select {
 	case <-evaluator.calls:

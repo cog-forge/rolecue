@@ -450,6 +450,8 @@ SELECT i.id, i.type::text AS type, i.role_profile_id, i.application_id, i.avatar
        jp.interview_duration AS time_limit_minutes,
        jp.early_stop_run,
        a.interview_deadline AS window_ends_at,
+       (i.application_id IS NULL
+        OR COALESCE(a.status = 'interview_eligible' AND a.interview_deadline > statement_timestamp(), false))::boolean AS accepts_interview,
        (SELECT min(iq.asked_at) FROM public.interview_questions iq WHERE iq.interview_id = i.id)::timestamptz AS first_asked_at
 FROM public.interviews i
 LEFT JOIN public.role_profiles rp ON rp.id = i.role_profile_id
@@ -478,12 +480,14 @@ type GetOwnedInterviewRow struct {
 	TimeLimitMinutes *int32
 	EarlyStopRun     *int32
 	WindowEndsAt     pgtype.Timestamptz
+	AcceptsInterview bool
 	FirstAskedAt     pgtype.Timestamptz
 }
 
 // time_limit_minutes is the interview time limit of a recruitment session (its posting's interview duration),
 // NULL for practice; early_stop_run is its posting's early stop run (NULL: the default, -1: off), NULL for
 // practice; first_asked_at is when the interviewer delivered the first question, which starts the clock.
+// accepts_interview is the rule of ApplicationAcceptsInterview, read without its lock; always true for practice.
 func (q *Queries) GetOwnedInterview(ctx context.Context, arg GetOwnedInterviewParams) (GetOwnedInterviewRow, error) {
 	row := q.db.QueryRow(ctx, getOwnedInterview, arg.ID, arg.CandidateID)
 	var i GetOwnedInterviewRow
@@ -502,6 +506,7 @@ func (q *Queries) GetOwnedInterview(ctx context.Context, arg GetOwnedInterviewPa
 		&i.TimeLimitMinutes,
 		&i.EarlyStopRun,
 		&i.WindowEndsAt,
+		&i.AcceptsInterview,
 		&i.FirstAskedAt,
 	)
 	return i, err

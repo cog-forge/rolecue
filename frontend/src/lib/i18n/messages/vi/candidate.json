@@ -1483,7 +1483,6 @@
       "reason": "Lý do: {reason}",
       "result": {
         "completed": "Đã hoàn thành",
-        "unavailable": "Không có",
         "evaluating": "Đang được đánh giá",
         "inProgress": "Đang diễn ra"
       },

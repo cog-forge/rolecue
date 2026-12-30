@@ -4852,8 +4852,9 @@ definitions:
       current_question:
         allOf:
         - $ref: '#/definitions/domain.CurrentQuestion'
-        description: CurrentQuestion is null when every question is answered or the
-          session is completed.
+        description: |-
+          CurrentQuestion is null when every question is answered, the session is completed or the recruitment
+          window closed.
       deadline:
         description: |-
           Deadline is when the session runs out of time (UTC): TimeLimitMinutes after the first question was
@@ -10257,9 +10258,9 @@ paths:
     get:
       description: Candidate only, your own sessions. Returns the session with its
         question count, answered count and current question (null when every question
-        is answered or the session is completed). Practice sessions also return their
-        answered turns; recruitment sessions never do. Another Candidate's session
-        is not found.
+        is answered, the session is completed or the recruitment window closed). Practice
+        sessions also return their answered turns; recruitment sessions never do.
+        Another Candidate's session is not found.
       parameters:
       - description: Interview session ID
         format: uuid
@@ -10316,10 +10317,11 @@ paths:
         or consumed again. An open live socket of the session receives session.completed
         and closes with 1000. The evaluation starts in the background after the first
         ending. A recruitment session whose window closed is APPLICATION_NOT_ELIGIBLE.
-        A failed evaluation is retried by a repeated call at most 3 times in all;
-        after that the call answers EVALUATION_ATTEMPTS_EXCEEDED (409). Each user
-        may call this endpoint a limited number of times per minute (429 RATE_LIMITED,
-        with Retry-After).'
+        A failed evaluation of a practice session is retried by a repeated call at
+        most 3 times in all; after that the call answers EVALUATION_ATTEMPTS_EXCEEDED
+        (409). A repeated call on a recruitment session never retries its evaluation
+        and shows a failed one as completed. Each user may call this endpoint a limited
+        number of times per minute (429 RATE_LIMITED, with Retry-After).'
       parameters:
       - description: Trusted frontend origin
         in: header
@@ -10767,7 +10769,8 @@ paths:
   /interviews/{id}/resume:
     post:
       description: Candidate only. Returns the same session with no side effects and
-        no charge. A completed session is INTERVIEW_COMPLETED.
+        no charge. A completed session is INTERVIEW_COMPLETED and a recruitment session
+        whose window closed is APPLICATION_NOT_ELIGIBLE.
       parameters:
       - description: Trusted frontend origin
         in: header

@@ -119,7 +119,7 @@ func (h *InterviewHandler) Create(c *gin.Context) {
 
 // Get godoc
 // @Summary Read one of your interview sessions
-// @Description Candidate only, your own sessions. Returns the session with its question count, answered count and current question (null when every question is answered or the session is completed). Practice sessions also return their answered turns; recruitment sessions never do. Another Candidate's session is not found.
+// @Description Candidate only, your own sessions. Returns the session with its question count, answered count and current question (null when every question is answered, the session is completed or the recruitment window closed). Practice sessions also return their answered turns; recruitment sessions never do. Another Candidate's session is not found.
 // @Tags interviews
 // @Produce json
 // @Security SessionCookie
@@ -146,7 +146,7 @@ func (h *InterviewHandler) Get(c *gin.Context) {
 
 // Resume godoc
 // @Summary Resume an interview session
-// @Description Candidate only. Returns the same session with no side effects and no charge. A completed session is INTERVIEW_COMPLETED.
+// @Description Candidate only. Returns the same session with no side effects and no charge. A completed session is INTERVIEW_COMPLETED and a recruitment session whose window closed is APPLICATION_NOT_ELIGIBLE.
 // @Tags interviews
 // @Produce json
 // @Security SessionCookie
@@ -214,7 +214,7 @@ func (h *InterviewHandler) AppendTurn(c *gin.Context) {
 
 // Complete godoc
 // @Summary Complete or leave an interview session
-// @Description Candidate only. Ends the session through the one end path shared with the live socket and the abandoned-session job. Called before every core question is answered it is the room's Leave: the session ends with end_reason left and is evaluated on what was answered; unanswered questions have no turn. Idempotent: the first call sets completed_at and end_reason, and later calls (a double click, a second tab) return the session as it is. A recruitment session also moves its Application to interviewed; nothing is charged, refunded or consumed again. An open live socket of the session receives session.completed and closes with 1000. The evaluation starts in the background after the first ending. A recruitment session whose window closed is APPLICATION_NOT_ELIGIBLE. A failed evaluation is retried by a repeated call at most 3 times in all; after that the call answers EVALUATION_ATTEMPTS_EXCEEDED (409). Each user may call this endpoint a limited number of times per minute (429 RATE_LIMITED, with Retry-After).
+// @Description Candidate only. Ends the session through the one end path shared with the live socket and the abandoned-session job. Called before every core question is answered it is the room's Leave: the session ends with end_reason left and is evaluated on what was answered; unanswered questions have no turn. Idempotent: the first call sets completed_at and end_reason, and later calls (a double click, a second tab) return the session as it is. A recruitment session also moves its Application to interviewed; nothing is charged, refunded or consumed again. An open live socket of the session receives session.completed and closes with 1000. The evaluation starts in the background after the first ending. A recruitment session whose window closed is APPLICATION_NOT_ELIGIBLE. A failed evaluation of a practice session is retried by a repeated call at most 3 times in all; after that the call answers EVALUATION_ATTEMPTS_EXCEEDED (409). A repeated call on a recruitment session never retries its evaluation and shows a failed one as completed. Each user may call this endpoint a limited number of times per minute (429 RATE_LIMITED, with Retry-After).
 // @Tags interviews
 // @Produce json
 // @Security SessionCookie

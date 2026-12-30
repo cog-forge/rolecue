@@ -202,7 +202,7 @@ func (r *Repository) AdminUnitEconomicsData(ctx context.Context, windowDays int)
 		coins_by_user AS (
 			SELECT "from"::uuid AS user_id, COALESCE(SUM(amount), 0)::bigint AS coins_spent
 			FROM public.transactions
-			WHERE status = 'success' AND currency = 'COIN' AND created_at >= $1
+			WHERE `+platformSpend+` AND created_at >= $1
 			  AND "from" ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
 			GROUP BY "from"::uuid
 		),
@@ -259,7 +259,7 @@ func (r *Repository) AdminUnitEconomicsData(ctx context.Context, windowDays int)
 		coins_by_user AS (
 			SELECT "from"::uuid AS user_id, COALESCE(SUM(amount), 0)::bigint AS coins_spent
 			FROM public.transactions
-			WHERE status = 'success' AND currency = 'COIN' AND created_at >= $1
+			WHERE `+platformSpend+` AND created_at >= $1
 			  AND "from" ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
 			GROUP BY "from"::uuid
 		)

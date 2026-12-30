@@ -104,7 +104,7 @@ func isWebP(b []byte) bool {
 
 // SavePreview stores the preview image of one of the seller's own listings at the
 // convention key previews/<asset_id>.webp. The key is built from the listing, never taken from the client.
-// Before the listing is approved the seller may replace it; afterwards only a missing preview can be filled.
+// Before the listing is submitted the seller may replace it; afterwards only a missing preview can be filled.
 func (s *Service) SavePreview(ctx context.Context, seller, id uuid.UUID, image []byte) error {
 	l, err := s.MyListing(ctx, seller, id)
 	if err != nil {
@@ -116,13 +116,14 @@ func (s *Service) SavePreview(ctx context.Context, seller, id uuid.UUID, image [
 	if s.writer == nil {
 		return apperror.New(apperror.CodeInternal, "preview storage is not configured")
 	}
-	// The preview is public and shared by every listing of the asset. Once a listing has been approved the
-	// image an Admin saw must not be swapped, so the seller can only fill in a preview that is missing.
-	if l.Status == domain.StatusActive || l.Status == domain.StatusDelisted || l.Status == domain.StatusSuspended {
+	// The preview is public. From the submission on, the image an Admin reviews or reviewed must not be swapped,
+	// so the seller can only fill in a preview that is missing. The key is per asset, and an asset has one
+	// listing (avatar_listings_asset_key), so no other listing reaches it.
+	if l.Status == domain.StatusPending || l.Status == domain.StatusActive || l.Status == domain.StatusDelisted || l.Status == domain.StatusSuspended {
 		_, err := s.writer.Head(ctx, domain.PreviewKey(l.AssetID))
 		switch {
 		case err == nil:
-			return apperror.New(apperror.CodeMarketplaceInvalidTransition, "the preview of a published listing cannot be replaced")
+			return apperror.New(apperror.CodeMarketplaceInvalidTransition, "the preview of a submitted listing cannot be replaced")
 		case !errors.Is(err, storage.ErrNotFound):
 			return apperror.Wrap(apperror.CodeInternal, "unable to check the preview", err)
 		}

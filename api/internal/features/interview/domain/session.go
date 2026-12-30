@@ -24,6 +24,15 @@ const (
 	EvaluationFailed    EvaluationStatus = "failed"
 )
 
+// ForCandidate is the evaluation state the Candidate may see. A failed evaluation of a recruitment interview
+// is the Recruiter's and the System Handler's concern, so the Candidate sees the interview as completed.
+func (s EvaluationStatus) ForCandidate(t Type) EvaluationStatus {
+	if t == TypeRecruitment && s == EvaluationFailed {
+		return EvaluationCompleted
+	}
+	return s
+}
+
 // RecordStatus is the state of a recruitment recording. Only the recording feature writes it.
 type RecordStatus string
 
@@ -222,7 +231,11 @@ type Session struct {
 	// AnsweredTurns is every stored answer, follow-ups included: the last answered position. The live
 	// engine's position guard uses it; it is not part of the REST response.
 	AnsweredTurns int32 `json:"-"`
-	// CurrentQuestion is null when every question is answered or the session is completed.
+	// WindowClosed is true for an unfinished recruitment session whose Application no longer accepts the
+	// interview: it was decided or its deadline passed. Such a session shows no question.
+	WindowClosed bool `json:"-"`
+	// CurrentQuestion is null when every question is answered, the session is completed or the recruitment
+	// window closed.
 	CurrentQuestion *CurrentQuestion `json:"current_question"`
 	Turns           *[]Turn          `json:"turns,omitempty"`
 	// TimeLimitMinutes is the interview time limit of a recruitment session: its posting's interview
@@ -245,6 +258,10 @@ type EndParams struct {
 	ID          uuid.UUID
 	Cause       EndCause
 	IdleBefore  *time.Time
+	// RetryEvaluation lets a repeated end of a recruitment session run its evaluation again. Only the System
+	// Handler sets it: a Candidate must not see or restart a failed recruitment evaluation. A repeated end of
+	// a practice session may always retry.
+	RetryEvaluation bool
 }
 
 // EvaluationMaxAttempts caps how many times one interview's evaluation may be claimed (the first run and

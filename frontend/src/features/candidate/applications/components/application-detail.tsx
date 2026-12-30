@@ -355,8 +355,9 @@ function interviewResultText(
   interview: NonNullable<CandidateApplication["interview"]>,
   t: DetailTranslator,
 ): string {
-  if (interview.status === "completed") return t("result.completed");
-  if (interview.status === "failed") return t("result.unavailable");
+  // Nor is a failed evaluation: for the Candidate the interview is done.
+  if (interview.status === "completed" || interview.status === "failed")
+    return t("result.completed");
   if (interview.status === "pending") return t("result.evaluating");
   return t("result.inProgress");
 }

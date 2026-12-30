@@ -127,6 +127,24 @@ func TestReportPracticeCandidateSeesTheExplanationButNoPrivateRubricText(t *test
 	}
 }
 
+// A failed evaluation of a recruitment interview is the Recruiter's to handle: the Candidate only learns that the
+// interview was submitted.
+func TestReportHidesAFailedEvaluationFromTheRecruitmentCandidateOnly(t *testing.T) {
+	failed := func(record *domain.InterviewRecord) *fakeInterviewRepository {
+		record.EvaluationStatus = domain.EvaluationFailed
+		return &fakeInterviewRepository{record: record, turns: answeredTurns()}
+	}
+	if got := reportFor(t, failed(completedRecruitmentRecord()), scoringCandidateID, candidateRole); got.Status != domain.EvaluationCompleted {
+		t.Errorf("recruitment Candidate status = %q, want completed", got.Status)
+	}
+	if got := reportFor(t, failed(completedRecruitmentRecord()), scoringRecruiterID, recruiterRole); got.Status != domain.EvaluationFailed {
+		t.Errorf("Recruiter status = %q, want failed", got.Status)
+	}
+	if got := reportFor(t, failed(completedPracticeRecord()), scoringCandidateID, candidateRole); got.Status != domain.EvaluationFailed {
+		t.Errorf("practice Candidate status = %q, want failed", got.Status)
+	}
+}
+
 func TestReportRecruitmentCandidateSeesOnlyStatus(t *testing.T) {
 	repo := evaluatedRepository(evaluatedRecord(completedRecruitmentRecord(), ptr(62.0), "complete", nil))
 	report := reportFor(t, repo, scoringCandidateID, candidateRole)

@@ -20,6 +20,7 @@ import {
   reportKeys,
   retryInterviewEvaluation,
 } from "../api/report";
+import type { Report } from "../schemas/report-schema";
 import { apiStatus, isAccessDenied } from "../utils/api-status";
 import { GradeColoursProvider } from "./grade-colours-provider";
 import { ReportBody } from "./report-body";
@@ -58,6 +59,14 @@ export function ReportOverview({ reportId }: { reportId: string }) {
       reportPollInterval(current.state.data?.status, current.state),
     retry: false,
   });
+  // Whether a recruitment interview could be evaluated is not the Candidate's to see or to retry: for
+  // them it is submitted.
+  const report: Report | undefined =
+    query.data?.type === "recruitment" &&
+    query.data.status === "failed" &&
+    user.role === "candidate"
+      ? { ...query.data, status: "completed" }
+      : query.data;
   const denied = isAccessDenied(query.error);
   useEffect(() => {
     if (denied) void cache.invalidateQueries({ queryKey: ["auth", "me"] });
@@ -162,7 +171,7 @@ export function ReportOverview({ reportId }: { reportId: string }) {
             <Link href={routes.history}>{t("openHistory")}</Link>
           </Button>
         </ErrorState>
-      ) : query.isError ? (
+      ) : query.isError || !report ? (
         <ErrorState
           headingLevel={1}
           title={t("errorTitle")}
@@ -172,10 +181,10 @@ export function ReportOverview({ reportId }: { reportId: string }) {
           isRetrying={query.isFetching}
         ></ErrorState>
       ) : (
-        <MotionFade key={query.data.status} className="space-y-5">
+        <MotionFade key={report.status} className="space-y-5">
           <GradeColoursProvider>
             <ReportBody
-              report={query.data}
+              report={report}
               checking={query.isFetching}
               onCheckAgain={() => void query.refetch()}
               onRetryEvaluation={
@@ -184,16 +193,15 @@ export function ReportOverview({ reportId }: { reportId: string }) {
               retryingEvaluation={retryEvaluation.isPending}
               retryEvaluationError={retryErrorMessage}
               next={
-                query.data.type === "practice" &&
-                !query.data.injection_flagged ? (
+                report.type === "practice" && !report.injection_flagged ? (
                   <NextPractice sessionId={reportId} />
                 ) : undefined
               }
             />
           </GradeColoursProvider>
-          {query.data.type === "practice" &&
-            query.data.status === "completed" &&
-            !query.data.injection_flagged && (
+          {report.type === "practice" &&
+            report.status === "completed" &&
+            !report.injection_flagged && (
               <SessionRoadmapResult sessionId={reportId} />
             )}
         </MotionFade>

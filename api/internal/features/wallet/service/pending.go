@@ -105,7 +105,7 @@ func (s *Service) expireTopUp(ctx context.Context, orderCode int64, age time.Dur
 		return false, err
 	}
 	if settled {
-		logDepositSettled(ctx, opPendingExpiry, updated, payment)
+		logDepositSettled(ctx, opPendingExpiry, domain.StatusPending, updated, payment)
 		s.notifyDeposit(ctx, updated, payment)
 	}
 	return settled, nil

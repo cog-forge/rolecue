@@ -21,15 +21,19 @@ func recruiterInterview(id *uuid.UUID, startedAt, completedAt pgtype.Timestamptz
 }
 
 // candidateInterview maps the interview columns of the Candidate's own Application:
-// the state only, never a score.
+// the state only, never a score. A failed evaluation is not shown to them: the interview reads as completed.
 func candidateInterview(id *uuid.UUID, completedAt pgtype.Timestamptz, evaluation, endReason *string) *domain.CandidateInterview {
 	if id == nil {
 		return nil
 	}
 	completed := timePtr(completedAt)
+	status := domain.InterviewStatus(completed, derefString(evaluation))
+	if status == "failed" {
+		status = "completed"
+	}
 	return &domain.CandidateInterview{
 		ID: *id, CompletedAt: completed,
-		Status:    domain.InterviewStatus(completed, derefString(evaluation)),
+		Status:    status,
 		EndReason: endReason,
 	}
 }

@@ -7,15 +7,18 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/config"
 	authdomain "github.com/cog-forge/rolecue/api/internal/features/auth/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/interview/domain"
+	"github.com/cog-forge/rolecue/api/internal/features/interview/runtime"
 	"github.com/cog-forge/rolecue/api/internal/middleware"
 	"github.com/cog-forge/rolecue/api/internal/pkg/aiusage"
 	"github.com/cog-forge/rolecue/api/internal/pkg/voicelive"
+	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
@@ -121,15 +124,18 @@ type listenFixture struct {
 	sessions *listenSessions
 	dials    *listenDials
 	id       uuid.UUID
+	user     authdomain.User
+	enabled  atomic.Bool
 }
 
 func newListenFixture(t *testing.T, kind domain.Type, enabled bool) *listenFixture {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	user := authdomain.User{ID: uuid.New(), Role: "candidate", OnboardingCompleted: true}
-	f := &listenFixture{t: t, sessions: &listenSessions{session: domain.Session{Type: kind}}, dials: newListenDials(), id: uuid.New()}
+	f := &listenFixture{t: t, sessions: &listenSessions{session: domain.Session{Type: kind}}, dials: newListenDials(), id: uuid.New(), user: user}
+	f.enabled.Store(enabled)
 	f.handler = NewInterviewLiveHandler(f.sessions, &liveEngine{}, []string{liveOrigin}).WithListener(ListenConfig{
-		Enabled: func(context.Context) bool { return enabled },
+		Enabled: func(context.Context) bool { return f.enabled.Load() },
 		Dial:    f.dials.dial,
 	})
 	r := gin.New()
@@ -326,6 +332,83 @@ func TestListenClosesWhenSessionEnds(t *testing.T) {
 	_, _, err := ws.ReadMessage()
 	if !websocket.IsCloseError(err, websocket.CloseNormalClosure) {
 		t.Fatalf("read = %v, want close 1000", err)
+	}
+}
+
+// recheckAuth is the login behind an open listen socket; the test changes its answer while the socket streams.
+type recheckAuth struct {
+	mu    sync.Mutex
+	user  authdomain.User
+	err   error
+	calls int
+}
+
+func (a *recheckAuth) Authenticate(context.Context, *http.Request) (authdomain.User, []string, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.calls++
+	return a.user, nil, a.err
+}
+
+func (a *recheckAuth) set(user authdomain.User, err error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.user, a.err = user, err
+}
+
+func (a *recheckAuth) count() int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.calls
+}
+
+// A socket that stays open is paid Azure streaming, so losing the login or the Admin switch ends both sides.
+func TestListenRecheckEndsBothSides(t *testing.T) {
+	for name, tc := range map[string]struct {
+		lose func(f *listenFixture, auth *recheckAuth)
+		code int
+	}{
+		"logged out": {func(_ *listenFixture, a *recheckAuth) { a.set(authdomain.User{}, authdomain.ErrInvalidSession) }, runtime.CloseSessionInvalid},
+		"locked account": {func(_ *listenFixture, a *recheckAuth) {
+			a.set(authdomain.User{}, apperror.New(apperror.CodeForbidden, "account is locked"))
+		}, runtime.CloseSessionInvalid},
+		"someone else's login":     {func(_ *listenFixture, a *recheckAuth) { a.set(authdomain.User{ID: uuid.New()}, nil) }, runtime.CloseSessionInvalid},
+		"switched off by an Admin": {func(f *listenFixture, _ *recheckAuth) { f.enabled.Store(false) }, websocket.CloseNormalClosure},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newListenFixture(t, domain.TypePractice, true)
+			f.handler.listenRecheck = 20 * time.Millisecond
+			auth := &recheckAuth{user: f.user}
+			f.handler.WithAuthenticator(auth)
+			ws := f.open()
+			start(t, ws)
+			vl := f.dials.next(t)
+			tc.lose(f, auth)
+			_ = ws.SetReadDeadline(time.Now().Add(2 * time.Second))
+			if _, _, err := ws.ReadMessage(); !websocket.IsCloseError(err, tc.code) {
+				t.Fatalf("read = %v, want close %d", err, tc.code)
+			}
+			eventually(t, func() bool {
+				vl.mu.Lock()
+				defer vl.mu.Unlock()
+				return vl.closed
+			})
+		})
+	}
+}
+
+func TestListenSurvivesAnAuthOutage(t *testing.T) {
+	f := newListenFixture(t, domain.TypePractice, true)
+	f.handler.listenRecheck = 10 * time.Millisecond
+	auth := &recheckAuth{user: f.user, err: authdomain.ErrUnavailable}
+	f.handler.WithAuthenticator(auth)
+	ws := f.open()
+	start(t, ws)
+	vl := f.dials.next(t)
+	eventually(t, func() bool { return auth.count() >= 3 })
+	vl.events <- voicelive.Event{Kind: voicelive.SpeechStarted}
+	if got := readListen(t, ws); got["type"] != "speech.started" {
+		t.Fatalf("event = %v, want the socket still relaying", got)
 	}
 }
 

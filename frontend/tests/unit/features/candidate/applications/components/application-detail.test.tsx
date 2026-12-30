@@ -114,6 +114,22 @@ describe("CandidateApplicationDetail", () => {
     expect(screen.queryByText(/transcript|recording/i)).not.toBeInTheDocument();
   });
 
+  it("does not tell the Candidate that the evaluation failed", async () => {
+    mocks.get.mockResolvedValue(
+      application({
+        status: "interviewed",
+        interview: {
+          id: "55555555-5555-4555-8555-555555555555",
+          completed_at: "2026-10-24T09:00:00Z",
+          status: "failed",
+        },
+      }),
+    );
+    renderDetail();
+    expect(await screen.findByText("Interview result")).toBeInTheDocument();
+    expect(screen.getByText("Completed")).toBeInTheDocument();
+  });
+
   it("says the interview ended because time ran out", async () => {
     mocks.get.mockResolvedValue(
       application({

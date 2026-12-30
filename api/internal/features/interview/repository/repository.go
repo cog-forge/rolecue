@@ -668,8 +668,10 @@ const evaluationStaleAfter = 3 * time.Minute
 // reporting ended false, when the session was active at or after IdleBefore: an answer stored while the
 // System Handler was deciding keeps the session alive.
 //
-// The bool startEvaluation is true only for the one call that claimed the evaluation (the first ending, a
-// failed evaluation, or a pending one whose run died), so the caller starts it once.
+// StartEvaluation is true only for the one call that claimed the evaluation (the first ending, a
+// failed evaluation, or a pending one whose run died), so the caller starts it once. A repeated end of a
+// recruitment session claims nothing and reports no exhaustion unless params.RetryEvaluation is set: the
+// System Handler retries those, and the Candidate must not learn that the evaluation failed.
 func (r *Repository) End(ctx context.Context, params domain.EndParams) (result domain.EndResult, err error) {
 	err = pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		q := r.queries.WithTx(tx)
@@ -727,16 +729,20 @@ func (r *Repository) End(ctx context.Context, params domain.EndParams) (result d
 			}
 			result.Ended = true
 		}
-		attempt, err := q.ClaimInterviewEvaluation(ctx, ClaimInterviewEvaluationParams{
-			ID: params.ID, StaleSeconds: evaluationStaleAfter.Seconds(), MaxAttempts: domain.EvaluationMaxAttempts,
-		})
-		claimed := err == nil
-		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-			return internal(err)
-		}
-		if claimed {
-			result.StartEvaluation = true
-			result.EvaluationAttempt = attempt
+		mayEvaluate := result.Ended || params.RetryEvaluation || domain.Type(header.Type) != domain.TypeRecruitment
+		claimed := false
+		if mayEvaluate {
+			attempt, err := q.ClaimInterviewEvaluation(ctx, ClaimInterviewEvaluationParams{
+				ID: params.ID, StaleSeconds: evaluationStaleAfter.Seconds(), MaxAttempts: domain.EvaluationMaxAttempts,
+			})
+			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return internal(err)
+			}
+			if err == nil {
+				claimed = true
+				result.StartEvaluation = true
+				result.EvaluationAttempt = attempt
+			}
 		}
 		if !claimed {
 			// The last allowed claim may have gone stale mid-run: nothing can ever finish it, so persist
@@ -752,7 +758,7 @@ func (r *Repository) End(ctx context.Context, params domain.EndParams) (result d
 			if err != nil {
 				return internal(err)
 			}
-			result.EvaluationExhausted = exhausted
+			result.EvaluationExhausted = exhausted && mayEvaluate
 		}
 		result.Session, err = readSession(ctx, q, params.CandidateID, params.ID)
 		return err
@@ -1241,6 +1247,10 @@ func readSession(ctx context.Context, q *Queries, candidateID, id uuid.UUID) (do
 		EarlyStopRun: row.EarlyStopRun,
 	}
 	if row.CompletedAt.Valid {
+		return session, nil
+	}
+	if !row.AcceptsInterview {
+		session.WindowClosed = true
 		return session, nil
 	}
 	slot, ok := domain.NextCore(turns, questionCount)

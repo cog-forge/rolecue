@@ -44,7 +44,7 @@ func (s *Service) reconcileOrder(ctx context.Context, orderCode int64, now time.
 	if err != nil {
 		return false, err
 	}
-	updated, err := s.settlePending(ctx, opReconcile, orderCode, payment)
+	updated, err := s.settleOrder(ctx, opReconcile, orderCode, payment)
 	if err != nil {
 		return false, err
 	}
