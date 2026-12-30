@@ -278,6 +278,8 @@ export const TEXT_MIN = 100;
 export const TEXT_MAX = 20_000;
 export const PDF_MAX_BYTES = 5 * 1024 * 1024;
 export const TITLE_MAX = 200;
+export const TITLE_MIN = 3;
+export const SALARY_MAX = 1_000_000;
 export const DETAIL_MAX = 200;
 export const NAME_MAX = 200;
 export const REQUIREMENTS_MAX = 100;
@@ -371,6 +373,12 @@ export const createPostingFormSchema = (
       .string()
       .refine((value) => trimmedLength(value) > 0, t("titleRequired"))
       .refine(
+        (value) =>
+          trimmedLength(value) === 0 ||
+          (trimmedLength(value) >= TITLE_MIN && /\p{L}/u.test(value)),
+        t("titleShort", { min: TITLE_MIN }),
+      )
+      .refine(
         (value) => trimmedLength(value) <= TITLE_MAX,
         t("titleMax", { max: TITLE_MAX }),
       ),
@@ -424,13 +432,13 @@ export const createPostingFormSchema = (
     salary_min: optionalWhole(
       t("salaryMin"),
       0,
-      INT32_MAX,
+      SALARY_MAX,
       t("salaryLimit"),
     ).refine((value) => value.trim() !== "", t("salaryMinRequired")),
     salary_max: optionalWhole(
       t("salaryMax"),
       0,
-      INT32_MAX,
+      SALARY_MAX,
       t("salaryLimit"),
     ).refine((value) => value.trim() !== "", t("salaryMaxRequired")),
     salary_currency: salaryCurrencySchema,

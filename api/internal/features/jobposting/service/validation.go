@@ -20,6 +20,8 @@ const (
 	MaxTextLength      = 20_000
 	maxStoredTextBytes = 4 * MaxTextLength
 	maxTitleLength     = 200
+	minTitleLength     = 3
+	maxSalary          = 1_000_000
 	maxDetailLength    = 200
 	maxNameLength      = 200
 	maxRequirements    = 100
@@ -45,7 +47,7 @@ const seniorityMessage = "seniority_level must be a built-in level (intern, juni
 
 func validateCreate(in domain.CreateInput) (domain.CreateInput, error) {
 	var err error
-	if in.Title, err = requiredText(in.Title, apperror.FieldIssue{Field: "title"}, maxTitleLength); err != nil {
+	if in.Title, err = postingTitle(in.Title); err != nil {
 		return in, err
 	}
 	if in.RawText, err = checkJDSource(in.DocumentID, in.RawText, in.RawText != ""); err != nil {
@@ -108,7 +110,7 @@ func validatePatch(p domain.Edit) (domain.Edit, error) {
 		if p.Title.Value == nil {
 			return p, refuse("title cannot be null", apperror.Field("title", apperror.ReasonRequired))
 		}
-		title, err := requiredText(*p.Title.Value, apperror.FieldIssue{Field: "title"}, maxTitleLength)
+		title, err := postingTitle(*p.Title.Value)
 		if err != nil {
 			return p, err
 		}
@@ -342,6 +344,10 @@ func checkNumbers(salaryMin, salaryMax, duration *int32) error {
 		field string
 		value *int32
 	}{{"salary_min", salaryMin}, {"salary_max", salaryMax}} {
+		if salary.value != nil && *salary.value > maxSalary {
+			return apperror.New(apperror.CodeJobPostingSalaryInvalid, "enter a salary of at most 1,000,000 USD").
+				WithFields(apperror.Field(salary.field, apperror.ReasonOutOfRange))
+		}
 		if salary.value != nil && *salary.value < 0 {
 			return apperror.New(apperror.CodeJobPostingSalaryInvalid, "enter the salary as a whole number, 0 or more").
 				WithFields(apperror.Field(salary.field, apperror.ReasonOutOfRange))
@@ -359,6 +365,19 @@ func checkTargetQuestionCount(target *int32) error {
 			apperror.OutOfRange("target_question_count", domain.MinTargetQuestionCount, domain.MaxTargetQuestionCount))
 	}
 	return nil
+}
+
+// postingTitle refuses a title nobody could read: one or two characters, or no letter at all.
+func postingTitle(value string) (string, error) {
+	title, err := requiredText(value, apperror.FieldIssue{Field: "title"}, maxTitleLength)
+	if err != nil {
+		return "", err
+	}
+	if utf8.RuneCountInString(title) < minTitleLength || strings.IndexFunc(title, unicode.IsLetter) < 0 {
+		return "", refuse("title must be at least 3 characters and contain a letter",
+			apperror.FieldIssue{Field: "title", Reason: apperror.ReasonTooShort})
+	}
+	return title, nil
 }
 
 // requiredText trims a required text field; at names the field (and list item) an error refers to.
