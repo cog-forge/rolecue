@@ -241,6 +241,8 @@
       "approveDescription": "<emphasis>{title}</emphasis> will be approved. Candidates can find it once the recruiter funds interview slots.",
       "rejectDescription": "<emphasis>{title}</emphasis> won't be published. The recruiter will see the rules and your reason.",
       "approveForm": "Approve posting",
+      "violationsTitle": "The AI review says {count, plural, one {# required rule is} other {# required rules are}} broken:",
+      "violationsConfirm": "I checked these and approve anyway",
       "rejectForm": "Reject posting",
       "reasonLabel": "Reason for the recruiter",
       "required": "(required)",

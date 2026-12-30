@@ -243,3 +243,37 @@ describe("a refused request", () => {
     expect(screen.queryByText("backend english")).not.toBeInTheDocument();
   });
 });
+
+describe("approving over broken rules", () => {
+  const approve = (value: AIReviewSummary | null) => {
+    const onApprove = vi.fn();
+    renderWithIntl(
+      <DecisionDialog
+        decision="approve"
+        title="Go Backend Engineer"
+        review={value}
+        pending={false}
+        error={null}
+        onCancel={() => {}}
+        onApprove={onApprove}
+        onReject={() => {}}
+      />,
+    );
+    return onApprove;
+  };
+  const button = () => screen.getByRole("button", { name: "Approve posting" });
+
+  it("waits for the Admin to say the violations were checked", () => {
+    const onApprove = approve(review);
+    expect(button()).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: /approve anyway/ }));
+    fireEvent.click(button());
+    expect(onApprove).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks nothing more when no required rule is broken", () => {
+    approve(null);
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(button()).toBeEnabled();
+  });
+});

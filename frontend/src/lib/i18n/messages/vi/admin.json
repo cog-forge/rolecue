@@ -241,6 +241,8 @@
       "approveDescription": "<emphasis>{title}</emphasis> sẽ được duyệt. Ứng viên có thể tìm thấy tin sau khi nhà tuyển dụng nạp lượt phỏng vấn.",
       "rejectDescription": "<emphasis>{title}</emphasis> sẽ không được đăng. Nhà tuyển dụng sẽ xem được các quy tắc và lý do bạn đưa ra.",
       "approveForm": "Duyệt tin tuyển dụng",
+      "violationsTitle": "Đánh giá AI cho biết {count, plural, other {# quy tắc bắt buộc}} đang bị vi phạm:",
+      "violationsConfirm": "Tôi đã kiểm tra và vẫn duyệt",
       "rejectForm": "Từ chối tin tuyển dụng",
       "reasonLabel": "Lý do gửi nhà tuyển dụng",
       "required": "(bắt buộc)",
