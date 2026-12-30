@@ -426,9 +426,19 @@ for (const width of [360, 390])
     const bar = page.getByRole("toolbar", { name: "Interview controls" });
     const outer = (await bar.boundingBox())!;
     const buttons = await bar.getByRole("button").all();
-    expect(buttons).toHaveLength(7);
+    expect(buttons).toHaveLength(9);
+    const boxes = [];
     for (const button of buttons) {
       const box = (await button.boundingBox())!;
+      // Two buttons on one spot would take each other's taps. A hovered button grows by a pixel.
+      for (const other of boxes)
+        expect(
+          box.x >= other.x + other.width - 2 ||
+            other.x >= box.x + box.width - 2 ||
+            box.y >= other.y + other.height - 2 ||
+            other.y >= box.y + box.height - 2,
+        ).toBe(true);
+      boxes.push(box);
       expect(box.x).toBeGreaterThanOrEqual(outer.x);
       expect(box.x + box.width).toBeLessThanOrEqual(outer.x + outer.width);
       expect(box.width).toBeGreaterThanOrEqual(44);

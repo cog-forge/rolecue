@@ -126,7 +126,8 @@ test("admin sees interview sessions and filters them by type", async ({
   await expect(page.getByText("2 interview sessions")).toBeVisible();
   expect(listTypes[0]).toBeNull();
 
-  await page.getByRole("radio", { name: "Practice" }).click();
+  await page.getByRole("button", { name: /: All/ }).click();
+  await page.getByRole("menuitemradio", { name: "Practice" }).click();
 
   await expect(page.getByText("1 matching interview session")).toBeVisible();
   await expect(table.getByRole("row", { name: /Riley Candidate/ })).toHaveCount(

@@ -106,13 +106,20 @@ for (const role of ["candidate", "recruiter"] as const) {
     await dialog
       .getByRole("button", { name: "Buy Practice Pack with PayOS" })
       .click();
+    await page.getByRole("button", { name: "Buy now", exact: true }).click();
     const request = await requestPromise;
     expect(request.postDataJSON()).toEqual({
       package_id: "pack",
       return_url: `http://127.0.0.1:3100${path}?status=success`,
       cancel_url: `http://127.0.0.1:3100${path}?cancel=true`,
     });
-    await expect(dialog.getByRole("alert")).toBeVisible();
+    const confirm = page.getByRole("dialog", {
+      name: "Are you sure you want to buy this package?",
+    });
+    await expect(confirm.getByRole("alert")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(confirm).toHaveCount(0);
+    await expect(dialog).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
     await expect(trigger).toBeFocused();

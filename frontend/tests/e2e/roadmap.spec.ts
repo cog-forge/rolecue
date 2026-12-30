@@ -549,7 +549,7 @@ test("overview supports Vietnamese, narrow screens and reduced motion", async ({
   }
 });
 
-test("overview hover reveals the rail, retains selection context and closes with Escape", async ({
+test("overview preview opens on click, not on hover, retains selection context and closes with Escape", async ({
   page,
 }) => {
   const state = await mockApi(page);
@@ -562,6 +562,8 @@ test("overview hover reveals the rail, retains selection context and closes with
   await row
     .getByRole("heading", { name: "Backend Engineer", exact: true })
     .hover();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(
     row.getByRole("button", { name: "View topic: SQL & data modelling" }),
@@ -569,7 +571,7 @@ test("overview hover reveals the rail, retains selection context and closes with
   await expect(
     row.getByRole("button", { name: "View topic: Go concurrency" }),
   ).not.toContainText("Achieved");
-  await page.getByRole("heading", { level: 1 }).hover();
+  await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await toggle.focus();
   await toggle.press("Enter");

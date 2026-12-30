@@ -75,6 +75,7 @@ test("candidate: mandatory dialog, Peek, completion and reload", async ({
   ).toHaveCount(0);
   await page.getByRole("radio", { name: /^candidate /i }).press("Space");
   await page.getByRole("button", { name: "Continue as candidate" }).click();
+  await page.getByRole("button", { name: "Confirm as candidate" }).click();
   await page.getByLabel("Display name").fill("Alex Candidate");
   await expect(page.getByText(/Peek avatar is ready/)).toBeVisible();
   await page.getByRole("button", { name: "Open my workspace" }).click();
@@ -148,6 +149,7 @@ test("profile page waits for onboarding instead of fetching behind the dialog", 
   ).toHaveCount(0);
   await page.getByRole("radio", { name: /^candidate /i }).press("Space");
   await page.getByRole("button", { name: "Continue as candidate" }).click();
+  await page.getByRole("button", { name: "Confirm as candidate" }).click();
   await page.getByLabel("Display name").fill("Alex Candidate");
   expect(state().profileGetCalls).toBe(1);
   await page.getByRole("button", { name: "Open my workspace" }).click();
@@ -267,6 +269,7 @@ for (const theme of ["light", "dark"] as const) {
     });
     await dialog.getByRole("radio", { name: /^recruiter /i }).press("Space");
     await dialog.getByRole("button", { name: "Continue as recruiter" }).click();
+    await dialog.getByRole("button", { name: "Confirm as recruiter" }).click();
     const name = dialog.getByLabel("Display name");
     await name.fill("Riley Recruiter");
     await expectReadableText(name, name);
@@ -305,5 +308,6 @@ test("onboarding follows the selected Vietnamese language", async ({
   await page
     .getByRole("button", { name: "Tiếp tục với vai trò ứng viên" })
     .click();
+  await page.getByRole("button", { name: "Xác nhận vai trò ứng viên" }).click();
   await expect(page.getByLabel("Tên hiển thị")).toBeVisible();
 });

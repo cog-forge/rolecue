@@ -235,7 +235,7 @@ test("admin reviews a pending posting and rejects it with a rule and a reason", 
     { reject_reason: "Salary range is missing.", rule_ids: ["JP-08"] },
   ]);
 
-  await page.getByRole("link", { name: "Back to moderation queue" }).click();
+  await page.getByRole("link", { name: "Back", exact: true }).click();
   await expect(
     page.getByText("No postings are waiting for review."),
   ).toBeVisible();

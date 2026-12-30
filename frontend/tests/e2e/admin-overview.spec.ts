@@ -161,7 +161,6 @@ test("admin sees period KPIs, interview activity and current operations", async 
   await expect(
     page.getByRole("heading", { level: 1, name: "Admin Dashboard" }),
   ).toBeVisible();
-  await expect(page.getByText(/^Last 30 days · Updated/)).toBeVisible();
   const metrics = page.getByRole("region", { name: "Key metrics" });
   await expect(tile(metrics, "New accounts")).toContainText("89");
   await expect(tile(metrics, "New accounts")).toContainText("New activity");

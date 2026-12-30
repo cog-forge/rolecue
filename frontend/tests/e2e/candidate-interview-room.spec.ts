@@ -251,8 +251,9 @@ for (const viewport of [
       .boundingBox();
     expect(dock!.x).toBeGreaterThanOrEqual(0);
     expect(dock!.x + dock!.width).toBeLessThanOrEqual(viewport.width);
-    // One row of controls, whatever the width.
-    expect(dock!.height).toBeLessThan(64);
+    // One row of controls; on a phone the answer and help buttons may take a second one.
+    expect(dock!.height).toBeLessThan(viewport.width < 640 ? 112 : 64);
+    await page.screenshot({});
     const more = page.getByRole("button", { name: "More", exact: true });
     await more.press("Enter");
     const settings = page.getByRole("dialog", { name: "More" });

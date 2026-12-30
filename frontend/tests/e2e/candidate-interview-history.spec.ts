@@ -121,18 +121,17 @@ test("the type filter asks the server for that type and keeps the view in the UR
   const { requests } = await mockHistory(page, [practiceRow, recruitmentRow]);
   await page.goto("/history");
 
-  const filter = page.getByRole("radiogroup", {
-    name: "Filter interviews by type",
+  const filter = page.getByRole("button", {
+    name: /^Filter interviews by type:/,
   });
-  const recruitmentFilter = filter.getByRole("radio", {
-    name: "Recruitment",
-    exact: true,
-  });
-  await expect(recruitmentFilter).not.toBeChecked();
-  await recruitmentFilter.click();
+  await expect(filter).not.toContainText("Recruitment");
+  await filter.click();
+  await page
+    .getByRole("menuitemradio", { name: "Recruitment", exact: true })
+    .click();
 
   await expect(page).toHaveURL(/\/history\?type=recruitment$/);
-  await expect(recruitmentFilter).toBeChecked();
+  await expect(filter).toContainText("Recruitment");
   const list = page.getByRole("group", { name: "Your interviews" });
   await expect(list.getByRole("listitem")).toHaveCount(1);
   await expect(
