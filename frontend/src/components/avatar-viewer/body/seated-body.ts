@@ -54,6 +54,14 @@ const PACE: HandPose = {
   spread: 0.5,
 };
 
+/** Metres up and aside from the middle of the Candidate's eyes. */
+const FIXATIONS = [
+  [0, 0.07],
+  [0, -0.07],
+  [-0.11, 0],
+  [0.015, 0.02],
+] as const;
+
 /** Seconds. */
 const NOTE = 4.2;
 const NOTE_GAP = [9, 16] as const;
@@ -113,6 +121,7 @@ export class SeatedBody {
   private poiseUntil = 0;
   private lookAt: "eyes" | "paper" | "aside" = "eyes";
   private lookUntil = 0;
+  private wrote = false;
   private flick = new Vector3();
   private flickUntil = 0;
 
@@ -121,6 +130,10 @@ export class SeatedBody {
   private feelingUntil = 0;
   private readonly listener = createListener();
   private was: AvatarPerformance["state"] = "idle";
+  /** The Candidate has begun to answer. */
+  private answering = false;
+  /** Until the next small "go on" of the head. */
+  private goOn = 2;
   /** Until then an answer that just ended is taken in, before the note is written. */
   private takingIn = 0;
 
@@ -312,6 +325,18 @@ export class SeatedBody {
       this.feel("friendly", 1.5);
       this.nod(1.1);
     }
+    // The question is asked: an open hand gives the floor to the Candidate.
+    if (this.was === "speaking" && state === "listening") {
+      this.play(this.random() < 0.7 ? "offer" : "offerLeft");
+      this.nod(0.7);
+    }
+    // Their first words bring the interviewer nearer.
+    if (state !== "listening") this.answering = false;
+    else if (input.candidateSpeaking && !this.answering) {
+      this.answering = true;
+      this.play("lean");
+      this.nod(0.6);
+    }
     if (state === "speaking") this.listener.reset();
     this.was = state;
     if (state === "listening") {
@@ -350,6 +375,12 @@ export class SeatedBody {
       this.heard += dt;
       this.quiet = 0;
       this.untilNote -= dt;
+      // Small nods that say "go on", without waiting for a pause.
+      this.goOn -= dt;
+      if (this.goOn <= 0) {
+        this.goOn = this.between([1.8, 3.4]);
+        this.nod(0.25 + this.random() * 0.2);
+      }
     } else {
       this.quiet += dt;
       // People nod when the other one pauses, not in the middle of a word.
@@ -378,8 +409,16 @@ export class SeatedBody {
     }
     if (this.gesture || this.time < this.fidgetAt) return;
     const chance = this.random();
-    this.play(chance < 0.45 ? "regrip" : chance < 0.75 ? "settle" : "lean");
-    this.fidgetAt = this.time + this.between([3, 5.5]);
+    this.play(
+      chance < 0.3
+        ? "steeple"
+        : chance < 0.65
+          ? "regrip"
+          : chance < 0.8
+            ? "settle"
+            : "lean",
+    );
+    this.fidgetAt = this.time + this.between([2.5, 4.5]);
   }
 
   private settleHands(mood: Mood) {
@@ -394,20 +433,27 @@ export class SeatedBody {
       this.restSince = this.time;
     }
     // Nobody keeps their hands in one place for minutes.
-    if (!writing && !this.gesture && this.time - this.restSince > 13) {
-      this.restSince = this.time - this.random() * 6;
+    if (!writing && !this.gesture && this.time - this.restSince > 8) {
+      this.restSince = this.time - this.random() * 3;
       this.rest = this.rest === "folded" ? "apart" : "folded";
     }
   }
 
   /** Where the eyes rest. They jump, as eyes do, and the head follows more slowly. */
   private watch(mood: Mood, dt: number, eye: Vector3, glance: number) {
+    // The eyes go to the paper with the pen, and stay there for the first words.
+    if (mood === "writing" && !this.wrote) {
+      this.lookAt = "paper";
+      this.lookUntil = this.time + this.between([2.2, 4]);
+    }
+    this.wrote = mood === "writing";
     if (this.time > this.lookUntil) {
       const chance = this.random();
       if (mood === "writing") this.lookAt = chance < 0.82 ? "paper" : "eyes";
       else if (mood === "listening")
         this.lookAt = chance < 0.92 ? "eyes" : "aside";
-      else this.lookAt = chance < 0.93 ? "eyes" : "aside";
+      // Somebody who puts a question together looks away now and then.
+      else this.lookAt = chance < 0.84 ? "eyes" : "aside";
       const away = this.lookAt === "aside";
       this.lookUntil = this.time + this.between(away ? [0.6, 1.3] : [2.2, 5]);
     }
@@ -415,13 +461,16 @@ export class SeatedBody {
     if (mood !== "writing" && this.lookAt === "paper") this.lookUntil = 0;
     if (mood === "writing" && this.lookAt === "aside") this.lookUntil = 0;
     if (this.time > this.flickUntil) {
-      this.flickUntil = this.time + this.between([0.5, 2.1]);
-      this.flick.set(0, this.random() - 0.5, this.random() - 0.5);
+      this.flickUntil = this.time + this.between([0.5, 1.7]);
+      // One eye, the other eye, the mouth: eyes on a face never rest on one point.
+      const [down, side] =
+        FIXATIONS[Math.floor(this.random() * FIXATIONS.length)];
+      this.flick.set(0, down, side);
     }
     const goal = eye.clone();
     if (!this.still) {
       // From one eye of the Candidate to the other.
-      goal.addScaledVector(this.flick, 0.06);
+      goal.add(this.flick);
       if (this.lookAt === "paper")
         goal.copy(this.figure.toWorld(this.paper.clone()));
       if (this.lookAt === "aside") goal.add(new Vector3(0, 0.26, 0.7));
@@ -455,14 +504,14 @@ export class SeatedBody {
     const chest = new Vector3(0, 0.42, 0);
     const aside = radToDeg(Math.atan2(looking.x, looking.z));
     const lean = body.lean.follow(
-      attentive + moving.lean + drift(t * 0.7, 1) * 3.8 * lively,
+      attentive + moving.lean + drift(t * 0.75, 1) * 4.5 * lively,
       2.6,
       dt,
     );
     const turn = body.turn.follow(
       moving.turn +
         Math.sign(aside) * clamp(Math.abs(aside) - 28, 0, 90) * 0.42 +
-        drift(t * 0.62, 2) * 7 * lively,
+        drift(t * 0.68, 2) * 8.5 * lively,
       3,
       dt,
     );
@@ -528,7 +577,7 @@ export class SeatedBody {
         t + this.between(mood === "speaking" ? [1, 2.6] : [1.6, 3.8]);
       const much = mood === "speaking" ? 1 : mood === "writing" ? 0.2 : 0.7;
       this.poiseGoal = {
-        yaw: (this.random() - 0.5) * 17 * much,
+        yaw: (this.random() - 0.5) * 19 * much,
         roll: (this.random() - 0.5) * 14 * much,
       };
     }

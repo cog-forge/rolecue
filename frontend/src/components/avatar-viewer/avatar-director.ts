@@ -20,6 +20,7 @@ import {
   createVRMAnimationClip,
   type VRMAnimation,
 } from "@pixiv/three-vrm-animation";
+import { createWarmth } from "./body/warmth";
 import { rightArm } from "./motions/limb-ik";
 import { hasAvatarSurfaces } from "./avatar-surfaces";
 import type { InterviewerTimelines } from "./lipsync/timelines";
@@ -186,6 +187,9 @@ export class AvatarDirector {
   private gazeGoalX = 0;
   private gazeGoalY = 0;
   private browPulse = 0;
+  private readonly warmth: ReturnType<typeof createWarmth>;
+  /** How much of a smile the seated interviewer has on, eased. */
+  private smile = 0;
   private gazeTime = 0;
   private gazeX = 0;
   private gazeY = 0;
@@ -237,6 +241,7 @@ export class AvatarDirector {
     this.expressive = hasAvatarSurfaces(vrm.scene);
     this.mixer = new AnimationMixer(vrm.scene);
     this.blink = new BlinkScheduler(random);
+    this.warmth = createWarmth(random);
     this.basePose = vrm.humanoid.getNormalizedPose();
     this.previousLookAt = vrm.lookAt?.target;
     if (vrm.lookAt) vrm.lookAt.target = this.gaze;
@@ -537,6 +542,12 @@ export class AvatarDirector {
     if (!reducedMotion) this.trackGaze(dt, input);
     this.gaze.position.copy(look);
     this.gaze.updateMatrixWorld();
+    const warm = reducedMotion
+      ? 0
+      : this.warmth(dt, input.state, cues.emotion ?? feeling);
+    // A smile comes faster than it goes.
+    this.smile +=
+      (warm - this.smile) * (1 - Math.exp(-dt * (warm > this.smile ? 4 : 2)));
     this.updateFace(dt, input, reducedMotion, cues.emotion ?? feeling, speech);
   }
   private nodDue(dt: number) {
@@ -566,7 +577,12 @@ export class AvatarDirector {
       expression.overrideMouth = speaking
         ? "none"
         : (this.overrides.get(name)?.mouth ?? "none");
-      const target = clamp(preset.expressions[name] ?? 0);
+      const target = clamp(
+        Math.max(
+          preset.expressions[name] ?? 0,
+          name === "happy" ? this.smile * 0.6 : 0,
+        ),
+      );
       const previous = this.emotionWeights.get(name) ?? 0;
       const weight = previous + (target - previous) * smoothing;
       this.emotionWeights.set(name, weight);
@@ -600,15 +616,23 @@ export class AvatarDirector {
     )
       manager?.setValue(
         "mouthSmile",
-        0.05 + 0.04 * Math.sin(this.time * 0.47) * Math.sin(this.time * 0.19),
+        0.05 +
+          0.04 * Math.sin(this.time * 0.47) * Math.sin(this.time * 0.19) +
+          this.smile * 0.28,
       );
     const brow =
       this.expressive && !reducedMotion && !speaking
         ? Math.sin(Math.PI * this.browPulse) ** 2 *
-          (this.listening ? 0.13 : 0.065)
+          (this.listening ? 0.28 : 0.12)
         : 0;
     for (const name of this.accentNames) {
-      const target = clamp(preset.accents[name] ?? 0);
+      // A real smile reaches the eyes.
+      const target = clamp(
+        Math.max(
+          preset.accents[name] ?? 0,
+          name.startsWith("cheekSquint") ? this.smile * 0.25 : 0,
+        ),
+      );
       const previous = this.accentWeights.get(name) ?? 0;
       const accent = previous + (target - previous) * smoothing;
       this.accentWeights.set(name, accent);
