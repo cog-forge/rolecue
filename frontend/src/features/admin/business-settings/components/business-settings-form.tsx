@@ -86,9 +86,11 @@ export function BusinessSettingsForm({
     settingGroups[0].id,
   );
   // Close the save confirmation dialog if the server version changed underneath (e.g. 409 conflict).
-  useEffect(() => {
+  const [seenVersion, setSeenVersion] = useState(settings.version);
+  if (seenVersion !== settings.version) {
+    setSeenVersion(settings.version);
     setConfirming(false);
-  }, [settings.version]);
+  }
   useEffect(() => {
     const fromHash = () => {
       const id = window.location.hash.replace("#settings-", "");

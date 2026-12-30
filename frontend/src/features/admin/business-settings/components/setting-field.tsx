@@ -61,10 +61,6 @@ export function SettingField({
   const count = /^\d+$/.test(value.trim()) ? Number(value) : 0;
   const formatThousands =
     settingUnits[name] === "coins" || settingUnits[name] === "count";
-  const displayValue =
-    formatThousands && /^\d+$/.test(value.trim())
-      ? Number(value.trim()).toLocaleString("en-US")
-      : value;
   return (
     <div className="grid gap-3 py-4 @min-[35rem]/section:grid-cols-[minmax(0,1fr)_12rem] @min-[35rem]/section:gap-6 @min-[45rem]/section:grid-cols-[minmax(0,1fr)_14rem]">
       <div className="min-w-0 space-y-1.5">

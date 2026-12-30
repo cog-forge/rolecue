@@ -353,7 +353,6 @@ function Cell({
   if (syncedFrom !== serialized) {
     setSyncedFrom(serialized);
     setDraft(serialized);
-    committedRef.current = false;
   }
 
   const revert = () => {

@@ -14,22 +14,12 @@ import {
 import { formatUSD } from "../lib/format";
 import { buildTrendRows, type TrendRow } from "../lib/revenue-chart";
 import type { RevenueReport } from "../schemas/billing-schema";
-import type { Formatters } from "@/lib/i18n/formatters";
+import { formatUsdCentsCompact, type Formatters } from "@/lib/i18n/formatters";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 
 const CURRENT = "var(--rolecue-brand-blue)";
 const COMPARISON =
   "color-mix(in oklch, var(--rolecue-ink-subtle) 45%, transparent)";
-
-// The axis works in cents; "$1.5K" keeps it narrow.
-function compactUSD(cents: number) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    notation: "compact",
-    maximumFractionDigits: 1,
-  }).format(cents / 100);
-}
 
 // This period as solid bars beside the comparison as grey bars on one axis, the reporting
 // convention for actuals against the prior year.
@@ -116,7 +106,7 @@ export function RevenueTrendChart({
                 tickLine={false}
                 axisLine={false}
                 width={40}
-                tickFormatter={(value: number) => compactUSD(value)}
+                tickFormatter={(value: number) => formatUsdCentsCompact(value)}
                 allowDecimals={false}
               />
               <ChartTooltip

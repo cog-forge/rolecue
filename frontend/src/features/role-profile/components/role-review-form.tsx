@@ -6,7 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
-  type Ref,
+  type RefObject,
 } from "react";
 import { useTranslations } from "next-intl";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
@@ -71,7 +71,7 @@ export function RoleReviewForm({
   profile: RoleProfile;
   busy: boolean;
   /** Lets the first step of the bar bring the job description back into view. */
-  sourceRef?: Ref<HTMLDivElement>;
+  sourceRef?: RefObject<HTMLDivElement | null>;
   sourceOpen?: boolean;
   onSourceOpenChange?: (open: boolean) => void;
   onSave: (review: RoleReview) => Promise<RoleProfile>;
@@ -112,16 +112,8 @@ export function RoleReviewForm({
   const [sourceView, setSourceView] = useState<"text" | "pdf">(
     profile.hasOriginalDocument ? "pdf" : "text",
   );
-  const sourceContainerRef = useRef<HTMLDivElement>(null);
-  const setSourceElement = useCallback(
-    (node: HTMLDivElement | null) => {
-      sourceContainerRef.current = node;
-      if (typeof sourceRef === "function") sourceRef(node);
-      else if (sourceRef && "current" in sourceRef)
-        (sourceRef as { current: HTMLDivElement | null }).current = node;
-    },
-    [sourceRef],
-  );
+  const ownSourceRef = useRef<HTMLDivElement>(null);
+  const sourceContainerRef = sourceRef ?? ownSourceRef;
   const { remove } = rows;
   const removeRow = useCallback(
     (index: number) => {
@@ -148,7 +140,7 @@ export function RoleReviewForm({
         });
       });
     },
-    [setSourceOpen],
+    [setSourceOpen, sourceContainerRef],
   );
   const lock = useRef(false);
   const [saving, setSaving] = useState(false);
@@ -348,7 +340,7 @@ export function RoleReviewForm({
             )}
           </section>
         </fieldset>
-        <div ref={setSourceElement} className="min-w-0 scroll-mt-20">
+        <div ref={sourceContainerRef} className="min-w-0 scroll-mt-20">
           <RoleSourcePane
             profile={profile}
             requirements={requirements}

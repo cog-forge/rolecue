@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import {
   GooeyToaster as GooeyToasterPrimitive,
   gooeyToast as show,
   type GooeyToastOptions,
 } from "goey-toast";
+import { useHydrated } from "@/lib/use-hydrated";
 
 // What Cue says when the caller gives one line only. The toaster fills these in, in the reader's language.
 const lines: Partial<Record<"done" | "failed" | "notice", string>> = {};
@@ -50,14 +51,11 @@ export function GooeyToaster({ spring }: { spring: boolean }) {
   const done = t("done");
   const failed = t("failed");
   const notice = t("notice");
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const hydrated = useHydrated();
   useEffect(() => {
     Object.assign(lines, { done, failed, notice });
   }, [done, failed, notice]);
-  if (!mounted) return null;
+  if (!hydrated) return null;
   return (
     <GooeyToasterPrimitive
       position="bottom-right"

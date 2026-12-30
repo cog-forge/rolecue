@@ -162,6 +162,16 @@ export function formatUsdCents(cents: number) {
   }).format(cents / 100);
 }
 
+// The same money on a chart axis, where "$1.5K" keeps the axis narrow.
+export function formatUsdCentsCompact(cents: number) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(cents / 100);
+}
+
 // A salary in US dollars: "$2,000" / "2.000 USD". A range names the currency once in Vietnamese, on the same line as the
 // amount (non-breaking space). Salaries can also be in dong: `lib/salary/salary-range` shows either.
 export function formatUsd(min: number, locale: AppLocale, max = min) {
