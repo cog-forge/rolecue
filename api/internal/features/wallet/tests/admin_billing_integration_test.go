@@ -108,7 +108,7 @@ func TestAdminBillingSQLCQueries_RevenueAndFilters(t *testing.T) {
 	descSpend := "Practice interview charge"
 	descRefund := "Interview capacity refund"
 
-	// 1. Successful PayOS top-up #1 (50,000 VND, 100 coins)
+	// 1. Successful PayOS top-up #1 ($1.99 / 50,000 VND, 100 coins)
 	tx1, err := q.InsertTransaction(ctx, repository.InsertTransactionParams{
 		TxFrom:         "",
 		TxTo:           aliceID.String(),
@@ -118,10 +118,11 @@ func TestAdminBillingSQLCQueries_RevenueAndFilters(t *testing.T) {
 		Status:         repository.TransactionStatusSuccess,
 		PayosOrderCode: &orderSuccess1,
 		ExpectedVnd:    vnd(50000),
+		PriceUsdCents:  usdCents(199),
 	})
 	require.NoError(t, err)
 
-	// 2. Successful PayOS top-up #2 (100,000 VND, 200 coins)
+	// 2. Successful PayOS top-up #2 ($3.99 / 100,000 VND, 200 coins)
 	_, err = q.InsertTransaction(ctx, repository.InsertTransactionParams{
 		TxFrom:         "",
 		TxTo:           bobID.String(),
@@ -131,6 +132,7 @@ func TestAdminBillingSQLCQueries_RevenueAndFilters(t *testing.T) {
 		Status:         repository.TransactionStatusSuccess,
 		PayosOrderCode: &orderSuccess2,
 		ExpectedVnd:    vnd(100000),
+		PriceUsdCents:  usdCents(399),
 	})
 	require.NoError(t, err)
 
@@ -144,6 +146,7 @@ func TestAdminBillingSQLCQueries_RevenueAndFilters(t *testing.T) {
 		Status:         repository.TransactionStatusPending,
 		PayosOrderCode: &orderPending,
 		ExpectedVnd:    vnd(100000),
+		PriceUsdCents:  usdCents(399),
 	})
 	require.NoError(t, err)
 
@@ -157,6 +160,7 @@ func TestAdminBillingSQLCQueries_RevenueAndFilters(t *testing.T) {
 		Status:         repository.TransactionStatusFailed,
 		PayosOrderCode: &orderFailed,
 		ExpectedVnd:    vnd(50000),
+		PriceUsdCents:  usdCents(199),
 	})
 	require.NoError(t, err)
 
@@ -170,6 +174,7 @@ func TestAdminBillingSQLCQueries_RevenueAndFilters(t *testing.T) {
 		Status:         repository.TransactionStatusCancelled,
 		PayosOrderCode: &orderCancelled,
 		ExpectedVnd:    vnd(50000),
+		PriceUsdCents:  usdCents(199),
 	})
 	require.NoError(t, err)
 
@@ -200,7 +205,7 @@ func TestAdminBillingSQLCQueries_RevenueAndFilters(t *testing.T) {
 	// Verify Summary (KAN-192)
 	summary, err := q.GetAdminBillingSummary(ctx, repository.GetAdminBillingSummaryParams{})
 	require.NoError(t, err)
-	require.Equal(t, int64(150000), summary.TotalRevenue, "revenue must only sum success PayOS top-ups")
+	require.Equal(t, int64(598), summary.TotalRevenue, "revenue must sum price_usd_cents of success PayOS top-ups only")
 	require.Equal(t, int64(2), summary.SuccessfulDeposits, "successful_deposits must only count success PayOS top-ups")
 	require.Equal(t, int64(5), summary.TotalDeposits, "total_deposits counts every PayOS top-up attempt and no internal coin rows")
 	require.Equal(t, int64(4), summary.SuccessCount, "2 top-ups + 1 spend + 1 refund")
@@ -218,9 +223,9 @@ func TestAdminBillingSQLCQueries_RevenueAndFilters(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, pkgRows, 2)
 	require.Equal(t, "Test Pro Pack", pkgRows[0].PackageName)
-	require.Equal(t, int64(100000), pkgRows[0].RevenueUsdCents)
+	require.Equal(t, int64(399), pkgRows[0].RevenueUsdCents)
 	require.Equal(t, "Test Starter Pack", pkgRows[1].PackageName)
-	require.Equal(t, int64(50000), pkgRows[1].RevenueUsdCents)
+	require.Equal(t, int64(199), pkgRows[1].RevenueUsdCents)
 
 	// Verify Feature Breakdown
 	featRows, err := q.GetAdminFeatureCoinBreakdown(ctx, repository.GetAdminFeatureCoinBreakdownParams{})
@@ -248,7 +253,7 @@ func TestAdminBillingSQLCQueries_RevenueAndFilters(t *testing.T) {
 	detail, err := q.GetAdminTransactionByID(ctx, tx1.ID)
 	require.NoError(t, err)
 	require.Equal(t, "Alice Billing", detail.UserName)
-	require.Equal(t, int64(50000), detail.PaidUsdCents)
+	require.Equal(t, int64(199), detail.PaidUsdCents)
 	require.Equal(t, int64(100), detail.CoinAmount)
 }
 
@@ -296,11 +301,12 @@ func TestAdminBillingSQLCQueries_MixedPackageInferenceAndWildcardEscape(t *testi
 		Status:         repository.TransactionStatusSuccess,
 		PayosOrderCode: &order1,
 		ExpectedVnd:    vnd(40000),
+		PriceUsdCents:  usdCents(159),
 	})
 	require.NoError(t, err)
 
-	// Case 2: a description without the "(N VND)" suffix. The stored price (55,000) wins over the package's
-	// current one (60,000): revenue is read from expected_vnd, never from the text or the price list.
+	// Case 2: a description without the "(N VND)" suffix. The stored price ($2.19) wins over the package's
+	// current one: revenue is read from price_usd_cents, never from expected_vnd, the text, or the price list.
 	order2 := "800002"
 	descNoSuffix := "Deposit: Starter Pack v2"
 	txNoSuffix, err := q.InsertTransaction(ctx, repository.InsertTransactionParams{
@@ -312,6 +318,7 @@ func TestAdminBillingSQLCQueries_MixedPackageInferenceAndWildcardEscape(t *testi
 		Status:         repository.TransactionStatusSuccess,
 		PayosOrderCode: &order2,
 		ExpectedVnd:    vnd(55000),
+		PriceUsdCents:  usdCents(219),
 	})
 	require.NoError(t, err)
 
@@ -328,54 +335,55 @@ func TestAdminBillingSQLCQueries_MixedPackageInferenceAndWildcardEscape(t *testi
 		Status:         repository.TransactionStatusSuccess,
 		PayosOrderCode: &order3,
 		ExpectedVnd:    vnd(500000),
+		PriceUsdCents:  usdCents(1999),
 	})
 	require.NoError(t, err)
 
 	gotRenamed, err := q.GetAdminTransactionByID(ctx, txRenamed.ID)
 	require.NoError(t, err)
 	require.Equal(t, "Legacy Starter Pack", gotRenamed.PackageOrFeature)
-	require.Equal(t, int64(40000), gotRenamed.PaidUsdCents)
+	require.Equal(t, int64(159), gotRenamed.PaidUsdCents)
 	require.Equal(t, int64(100), gotRenamed.CoinAmount)
 
 	gotNoSuffix, err := q.GetAdminTransactionByID(ctx, txNoSuffix.ID)
 	require.NoError(t, err)
 	require.Equal(t, "Starter Pack v2", gotNoSuffix.PackageOrFeature)
-	require.Equal(t, int64(55000), gotNoSuffix.PaidUsdCents)
+	require.Equal(t, int64(219), gotNoSuffix.PaidUsdCents)
 	require.Equal(t, int64(100), gotNoSuffix.CoinAmount)
 
 	gotCollision, err := q.GetAdminTransactionByID(ctx, txCollision.ID)
 	require.NoError(t, err)
 	require.Equal(t, "Retired 1000-Coin Pack", gotCollision.PackageOrFeature)
-	require.Equal(t, int64(500000), gotCollision.PaidUsdCents)
+	require.Equal(t, int64(1999), gotCollision.PaidUsdCents)
 	require.Equal(t, int64(1000), gotCollision.CoinAmount, "coin amount must not be overwritten by Micro Trial Pack's 2 coins")
 
-	// Total revenue across the 3 deposits: 40,000 + 55,000 + 500,000 = 595,000 VND
+	// Total revenue across the 3 deposits: 159 + 219 + 1999 = 2377 USD cents
 	// Total coins sold across the 3 deposits: 100 + 100 + 1,000 = 1,200 coins
 	summary, err := q.GetAdminBillingSummary(ctx, repository.GetAdminBillingSummaryParams{})
 	require.NoError(t, err)
-	require.Equal(t, int64(595000), summary.TotalRevenue)
+	require.Equal(t, int64(2377), summary.TotalRevenue)
 	require.Equal(t, int64(3), summary.SuccessfulDeposits)
 	require.Equal(t, int64(1200), summary.CoinsSold)
 
-	// Per-package revenue and coin totals must also preserve each package's distinct VND price and coin amount
+	// Per-package revenue and coin totals must also preserve each package's distinct USD price and coin amount
 	pkgBreakdown, err := q.GetAdminPackageRevenueBreakdown(ctx, repository.GetAdminPackageRevenueBreakdownParams{})
 	require.NoError(t, err)
 	require.Len(t, pkgBreakdown, 3)
 	require.Equal(t, repository.GetAdminPackageRevenueBreakdownRow{
 		PackageName:     "Retired 1000-Coin Pack",
-		RevenueUsdCents: 500000,
+		RevenueUsdCents: 1999,
 		DepositCount:    1,
 		CoinsSold:       1000,
 	}, pkgBreakdown[0])
 	require.Equal(t, repository.GetAdminPackageRevenueBreakdownRow{
 		PackageName:     "Starter Pack v2",
-		RevenueUsdCents: 55000,
+		RevenueUsdCents: 219,
 		DepositCount:    1,
 		CoinsSold:       100,
 	}, pkgBreakdown[1])
 	require.Equal(t, repository.GetAdminPackageRevenueBreakdownRow{
 		PackageName:     "Legacy Starter Pack",
-		RevenueUsdCents: 40000,
+		RevenueUsdCents: 159,
 		DepositCount:    1,
 		CoinsSold:       100,
 	}, pkgBreakdown[2])
@@ -402,5 +410,8 @@ func TestAdminBillingSQLCQueries_MixedPackageInferenceAndWildcardEscape(t *testi
 	require.Empty(t, rowsMiss)
 }
 
-// vnd is an order price for a fixture row.
+// vnd is a PayOS VND amount for a fixture row.
 func vnd(amount int64) *int64 { return &amount }
+
+// usdCents is a USD cents price for a fixture row.
+func usdCents(amount int64) *int64 { return &amount }

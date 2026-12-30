@@ -35,11 +35,11 @@ func TestMarketplaceTradeInHistoryAndAdminFinance(t *testing.T) {
 	require.NoError(t, tx.QueryRow(ctx, `INSERT INTO public.avatar_listings (seller_id, asset_id, title, default_personality, price_coins, status, rights_note)
 		VALUES ($1, $2, 'Refund Bot', 'calm', 30, 'active', 'mine') RETURNING id`, seller, asset).Scan(&listing))
 
-	// A VND top-up is the only revenue.
+	// A PayOS top-up is the only revenue.
 	q := repository.New(tx)
-	order, topup := "910001", "Deposit: Trade Pack (50000 VND)"
-	_, err = q.InsertTransaction(ctx, repository.InsertTransactionParams{TxTo: buyer.String(), Amount: 100, Currency: "VND",
-		Description: &topup, Status: repository.TransactionStatusSuccess, PayosOrderCode: &order, ExpectedVnd: vnd(50000)})
+	order, topup := "910001", "Deposit: Trade Pack ($1.99)"
+	_, err = q.InsertTransaction(ctx, repository.InsertTransactionParams{TxTo: buyer.String(), Amount: 100, Currency: "USD",
+		Description: &topup, Status: repository.TransactionStatusSuccess, PayosOrderCode: &order, ExpectedVnd: vnd(50000), PriceUsdCents: usdCents(199)})
 	require.NoError(t, err)
 
 	// The title deliberately contains "refund": a description must never decide what a trade is.
@@ -78,7 +78,7 @@ func TestMarketplaceTradeInHistoryAndAdminFinance(t *testing.T) {
 	t.Run("admin revenue is the VND top-up only and the trade is no refund", func(t *testing.T) {
 		summary, err := q.GetAdminBillingSummary(ctx, repository.GetAdminBillingSummaryParams{})
 		require.NoError(t, err)
-		require.Equal(t, int64(50000), summary.TotalRevenue)
+		require.Equal(t, int64(199), summary.TotalRevenue)
 		require.Equal(t, int64(1), summary.SuccessfulDeposits)
 		require.Equal(t, int64(1), summary.TotalDeposits)
 		require.Equal(t, int64(1), summary.UniquePayers)

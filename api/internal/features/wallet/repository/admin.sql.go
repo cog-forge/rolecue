@@ -47,7 +47,7 @@ WITH enriched AS (
         END)::text AS package_or_feature,
         (CASE
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
-                COALESCE(t.expected_vnd, 0)
+                COALESCE(t.price_usd_cents, 0)
             ELSE 0::bigint
         END)::bigint AS paid_usd_cents,
         (CASE
@@ -174,7 +174,7 @@ WITH enriched AS (
         END)::text AS package_or_feature,
         (CASE
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
-                COALESCE(t.expected_vnd, 0)
+                COALESCE(t.price_usd_cents, 0)
             ELSE 0::bigint
         END)::bigint AS paid_usd_cents,
         (CASE
@@ -446,7 +446,7 @@ WITH enriched AS (
         END)::text AS package_or_feature,
         (CASE
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
-                COALESCE(t.expected_vnd, 0)
+                COALESCE(t.price_usd_cents, 0)
             ELSE 0::bigint
         END)::bigint AS paid_usd_cents,
         (CASE
@@ -511,8 +511,8 @@ WHERE status = 'success'
       OR payos_order_code ILIKE '%' || $1::text || '%' ESCAPE '\'
   ))
   AND ($2::text IS NULL OR $2::text = '' OR package_or_feature ILIKE '%' || $2::text || '%' ESCAPE '\')
-  AND ($3::bigint IS NULL OR paid_usd_cents >= $3::bigint)
-  AND ($4::bigint IS NULL OR paid_usd_cents <= $4::bigint)
+  AND ($3::bigint IS NULL OR paid_usd_cents >= $3::bigint * 100)
+  AND ($4::bigint IS NULL OR paid_usd_cents <= $4::bigint * 100)
 GROUP BY package_or_feature
 ORDER BY revenue_usd_cents DESC, package_name ASC
 `
@@ -602,7 +602,7 @@ SELECT
     END)::text AS package_or_feature,
     (CASE
         WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
-            COALESCE(t.expected_vnd, 0)
+            COALESCE(t.price_usd_cents, 0)
         ELSE 0::bigint
     END)::bigint AS paid_usd_cents,
     (CASE

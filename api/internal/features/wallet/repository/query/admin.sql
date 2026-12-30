@@ -177,7 +177,7 @@ WITH enriched AS (
         END)::text AS package_or_feature,
         (CASE
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
-                COALESCE(t.expected_vnd, 0)
+                COALESCE(t.price_usd_cents, 0)
             ELSE 0::bigint
         END)::bigint AS paid_usd_cents,
         (CASE
@@ -278,7 +278,7 @@ SELECT
     END)::text AS package_or_feature,
     (CASE
         WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
-            COALESCE(t.expected_vnd, 0)
+            COALESCE(t.price_usd_cents, 0)
         ELSE 0::bigint
     END)::bigint AS paid_usd_cents,
     (CASE
@@ -361,7 +361,7 @@ WITH enriched AS (
         END)::text AS package_or_feature,
         (CASE
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
-                COALESCE(t.expected_vnd, 0)
+                COALESCE(t.price_usd_cents, 0)
             ELSE 0::bigint
         END)::bigint AS paid_usd_cents,
         (CASE
@@ -478,7 +478,7 @@ WITH enriched AS (
         END)::text AS package_or_feature,
         (CASE
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
-                COALESCE(t.expected_vnd, 0)
+                COALESCE(t.price_usd_cents, 0)
             ELSE 0::bigint
         END)::bigint AS paid_usd_cents,
         (CASE
@@ -543,8 +543,8 @@ WHERE status = 'success'
       OR payos_order_code ILIKE '%' || sqlc.narg(search)::text || '%' ESCAPE '\'
   ))
   AND (sqlc.narg(package_name)::text IS NULL OR sqlc.narg(package_name)::text = '' OR package_or_feature ILIKE '%' || sqlc.narg(package_name)::text || '%' ESCAPE '\')
-  AND (sqlc.narg(amount_min)::bigint IS NULL OR paid_usd_cents >= sqlc.narg(amount_min)::bigint)
-  AND (sqlc.narg(amount_max)::bigint IS NULL OR paid_usd_cents <= sqlc.narg(amount_max)::bigint)
+  AND (sqlc.narg(amount_min)::bigint IS NULL OR paid_usd_cents >= sqlc.narg(amount_min)::bigint * 100)
+  AND (sqlc.narg(amount_max)::bigint IS NULL OR paid_usd_cents <= sqlc.narg(amount_max)::bigint * 100)
 GROUP BY package_or_feature
 ORDER BY revenue_usd_cents DESC, package_name ASC;
 
