@@ -396,9 +396,9 @@ func TestUpdateValidationAndConcurrencyToken(t *testing.T) {
 
 	// Repository conflicts keep their stable codes.
 	repo.updateErr = domain.ErrRubricStale
-	wantCode(t, update(domain.RubricPatch{UpdatedAt: refOf(mine.UpdatedAt), Name: refOf("x")}), apperror.CodeRubricStale)
+	wantCode(t, update(domain.RubricPatch{UpdatedAt: refOf(mine.UpdatedAt), Name: refOf("API design")}), apperror.CodeRubricStale)
 	repo.updateErr = domain.ErrRubricLocked
-	wantCode(t, update(domain.RubricPatch{UpdatedAt: refOf(mine.UpdatedAt), Name: refOf("x")}), apperror.CodeRubricLocked)
+	wantCode(t, update(domain.RubricPatch{UpdatedAt: refOf(mine.UpdatedAt), Name: refOf("API design")}), apperror.CodeRubricLocked)
 }
 
 func TestArchivingNeedsNoContentValidation(t *testing.T) {

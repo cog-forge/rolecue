@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 	"regexp"
 	"strings"
 	"time"
@@ -363,6 +364,12 @@ func defaultCopyName(source string) string {
 
 // cleanText checks one text field and returns it trimmed. It must be valid UTF-8 without control characters
 // (line breaks and tabs are allowed only when multiline) and within max runes; required text may not be blank.
+// An AI grades by these words, so a dot is not a guide.
+const (
+	minRubricNameRunes   = 3
+	minScoringGuideRunes = 20
+)
+
 func cleanText(field, value string, max int, required, multiline bool) (string, error) {
 	if !utf8.ValidString(value) {
 		return "", validationError("%s must be valid UTF-8 text", field)
@@ -394,6 +401,9 @@ func buildRubricWrite(in domain.RubricCreate, metrics map[uuid.UUID]bool) (domai
 	name, err := requiredText("name", in.Name, domain.MaxRubricNameRunes, false)
 	if err != nil {
 		return domain.RubricWrite{}, err
+	}
+	if !textsafe.Meaningful(name, minRubricNameRunes) {
+		return domain.RubricWrite{}, validationError("name must be at least %d characters and contain a letter", minRubricNameRunes)
 	}
 	description := ""
 	if in.Description != nil {
@@ -431,6 +441,9 @@ func buildRubricUpdate(patch domain.RubricPatch, metrics map[uuid.UUID]bool) (do
 		name, err := requiredText("name", patch.Name, domain.MaxRubricNameRunes, false)
 		if err != nil {
 			return domain.RubricUpdate{}, err
+		}
+		if !textsafe.Meaningful(name, minRubricNameRunes) {
+			return domain.RubricUpdate{}, validationError("name must be at least %d characters and contain a letter", minRubricNameRunes)
 		}
 		update.Name = &name
 	}
@@ -495,10 +508,16 @@ func buildCriteria(inputs []domain.CriterionInput, metrics map[uuid.UUID]bool, a
 		}
 		write.MaxPoints = *in.MaxPoints
 		var err error
-		if write.Name, err = requiredText(label+".name", in.Name, domain.MaxCriterionNameRunes, false); err != nil {
+		if write.Name, err = requiredText(label+".name", in.Name, domain.MaxCriterionNameRunes, false); err == nil && !textsafe.Meaningful(write.Name, minRubricNameRunes) {
+			err = validationError("%s.name must be at least %d characters and contain a letter", label, minRubricNameRunes)
+		}
+		if err != nil {
 			return nil, err
 		}
-		if write.ScoringGuide, err = requiredText(label+".scoring_guide", in.ScoringGuide, domain.MaxScoringGuideRunes, true); err != nil {
+		if write.ScoringGuide, err = requiredText(label+".scoring_guide", in.ScoringGuide, domain.MaxScoringGuideRunes, true); err == nil && !textsafe.Meaningful(write.ScoringGuide, minScoringGuideRunes) {
+			err = validationError("%s.scoring_guide must say how to score, in at least %d characters", label, minScoringGuideRunes)
+		}
+		if err != nil {
 			return nil, err
 		}
 		out = append(out, write)
