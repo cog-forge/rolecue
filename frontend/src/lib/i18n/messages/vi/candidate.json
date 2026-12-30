@@ -1489,7 +1489,7 @@
       "resumeNote": "Tiếp tục từ chỗ bạn đã dừng. Việc tiếp tục không tốn thêm lượt phỏng vấn mới.",
       "startNote": "Miễn phí cho bạn.",
       "endReason": {
-        "completed": "Đã trả lời mọi câu hỏi",
+        "completed": "Đã đến câu cuối",
         "left": "Bạn đã rời sớm",
         "abandoned": "Kết thúc do không có hoạt động",
         "timed_out": "Kết thúc do hết giờ",

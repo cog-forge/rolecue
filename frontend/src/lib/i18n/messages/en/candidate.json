@@ -1489,7 +1489,7 @@
       "resumeNote": "Pick up where you left off. Resuming uses no new interview slot.",
       "startNote": "Free for you.",
       "endReason": {
-        "completed": "Every question answered",
+        "completed": "Reached the last question",
         "left": "You left early",
         "abandoned": "Ended after a period without activity",
         "timed_out": "Ended when the time ran out",
