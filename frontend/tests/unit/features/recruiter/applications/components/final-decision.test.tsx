@@ -64,6 +64,16 @@ const application = (
   },
   cv: null,
   final_review: { opens_at: "2099-01-01T08:00:00Z", can_decide: false },
+  interview: {
+    id: "66666666-6666-4666-8666-666666666666",
+    started_at: "2026-10-20T09:00:00Z",
+    completed_at: "2026-10-20T09:30:00Z",
+    status: "completed",
+    score: 82,
+    score_outcome: "complete",
+    record_status: "ready",
+    end_reason: "completed",
+  },
   ...over,
 });
 
@@ -368,5 +378,26 @@ describe("FinalDecision", () => {
     expect(
       screen.queryByRole("button", { name: "Approve application" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("approving without a score", () => {
+  it("waits for the Recruiter to say the evidence was reviewed", async () => {
+    mocks.post.mockResolvedValue(decided("approved"));
+    mount(
+      application({
+        final_review: { opens_at: "2026-10-21T08:00:00Z", can_decide: true },
+        interview: null,
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Approve application" }),
+    );
+    const confirm = await screen.findByRole("button", {
+      name: "Confirm approval",
+    });
+    expect(confirm).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: /recording/ }));
+    expect(confirm).toBeEnabled();
   });
 });
