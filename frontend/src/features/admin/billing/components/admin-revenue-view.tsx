@@ -41,6 +41,8 @@ type CsvTranslator = ReturnType<
   typeof useTranslations<"admin.billing.revenue.csv">
 >;
 
+const usdDollars = (cents: number) => (cents / 100).toFixed(2);
+
 function downloadReport(
   report: RevenueReport,
   range: string,
@@ -54,16 +56,24 @@ function downloadReport(
     report.current[key],
     report.comparison[key],
   ];
+  const moneyMetric = (
+    label: string,
+    key: "revenue_usd_cents" | "average_order_usd_cents",
+  ) => [
+    label,
+    usdDollars(report.current[key]),
+    usdDollars(report.comparison[key]),
+  ];
   const rows: (string | number)[][] = [
     [t("period"), range, comparisonRange],
     [t("metric"), t("thisPeriod"), t("comparison")],
-    metric(t("revenueUsdCents"), "revenue_usd_cents"),
+    moneyMetric(t("revenueUsdCents"), "revenue_usd_cents"),
     metric(t("paidTopups"), "successful_topups"),
     metric(t("payosAttempts"), "topup_attempts"),
     metric(t("paymentSuccess"), "payment_success_rate"),
     metric(t("payingUsers"), "paying_users"),
     metric(t("newPayers"), "new_payers"),
-    metric(t("averageOrderUsdCents"), "average_order_usd_cents"),
+    moneyMetric(t("averageOrderUsdCents"), "average_order_usd_cents"),
     metric(t("coinsSold"), "coins_sold"),
     metric(t("coinsSpent"), "coins_spent"),
     metric(t("coinsRefunded"), "coins_refunded"),
@@ -76,9 +86,9 @@ function downloadReport(
     ],
     ...buildTrendRows(report, datesT).map((row) => [
       row.label,
-      row.current,
+      usdDollars(row.current),
       row.comparisonLabel,
-      row.comparison,
+      usdDollars(row.comparison),
     ]),
     [],
     [
@@ -89,8 +99,8 @@ function downloadReport(
     ],
     ...report.by_package.map((item) => [
       item.key,
-      item.revenue_usd_cents,
-      item.comparison_revenue_usd_cents,
+      usdDollars(item.revenue_usd_cents),
+      usdDollars(item.comparison_revenue_usd_cents),
       item.topups,
     ]),
   ];

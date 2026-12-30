@@ -256,8 +256,9 @@ export function createFormatters(locale: AppLocale, t: FormatTranslator) {
     coins: (value: number) => t("coins", { count: value }),
     // A salary in US dollars, or a range when `max` is given.
     usd: (min: number, max?: number) => formatUsd(min, locale, max),
-    // A VND price with the ₫ sign, or just the digits when the page prints its own unit.
+    // USD cents formatted as "$0.74" in every UI language.
     usdCents: formatUsdCents,
+    // Legacy VND formatters kept for reference.
     vnd: formatVnd,
     vndAmount: formatVndAmount,
   };

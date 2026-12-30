@@ -6,7 +6,6 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
-	"math/big"
 	"net/http"
 	"strconv"
 	"strings"
@@ -295,14 +294,14 @@ func (h *AdminAICostHandler) Export(c *gin.Context) {
 	}
 	var buffer bytes.Buffer
 	w := csv.NewWriter(&buffer)
-	_ = w.Write([]string{"sent_at", "task", "provider", "model", "status", "cost_usd", "cost_vnd", "vnd_per_usd", "fx_source", "basis", "interview_id"})
+	_ = w.Write([]string{"sent_at", "task", "provider", "model", "status", "cost_usd", "basis", "interview_id"})
 	for _, row := range rows {
 		interview := ""
 		if row.InterviewID != nil {
 			interview = row.InterviewID.String()
 		}
 		_ = w.Write([]string{row.SentAt.UTC().Format(time.RFC3339), csvText(row.Task), csvText(row.Provider), csvText(row.Model), row.Status,
-			deref(row.CostUSD), csvVND(row), row.VNDPerUSD, csvText(row.FXSource), row.Basis, interview})
+			deref(row.CostUSD), row.Basis, interview})
 	}
 	w.Flush()
 	if err := w.Error(); err != nil {
@@ -318,19 +317,6 @@ func deref(v *string) string {
 		return ""
 	}
 	return *v
-}
-
-// csvVND is the row's VND, computed from its rate when the report did not carry it.
-func csvVND(row domain.ExportRow) string {
-	if row.CostVND != nil {
-		return *row.CostVND
-	}
-	usd, okUSD := new(big.Rat).SetString(deref(row.CostUSD))
-	rate, okRate := new(big.Rat).SetString(row.VNDPerUSD)
-	if !okUSD || !okRate {
-		return ""
-	}
-	return new(big.Rat).Mul(usd, rate).FloatString(10)
 }
 
 // Forecast godoc

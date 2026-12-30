@@ -720,7 +720,7 @@ func (h *WalletHandler) AdminExportBillingCSV(c *gin.Context) {
 
 // AdminGetRevenueReport godoc
 // @Summary Get the admin revenue report with a period comparison
-// @Description Admin only. Read-only. Revenue is the VND of successful PayOS top-ups in [date_from, date_to); coin movements are not revenue. Compares the window with the same dates one year earlier (default) or with the period of the same length just before it. The series is by day for windows up to 62 days and by month otherwise, in Vietnam time (UTC+07:00). Outstanding coins are what users hold now, valued at the all-time average price per coin.
+// @Description Admin only. Read-only. Revenue is the USD cents of successful PayOS top-ups in [date_from, date_to); coin movements are not revenue. Compares the window with the same dates one year earlier (default) or with the period of the same length just before it. The series is by day for windows up to 62 days and by month otherwise, in Vietnam time (UTC+07:00). Outstanding coins are what users hold now, valued at the all-time average price per coin.
 // @Tags admin-billing
 // @Produce json
 // @Security SessionCookie

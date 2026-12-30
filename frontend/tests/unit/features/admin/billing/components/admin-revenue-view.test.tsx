@@ -167,4 +167,41 @@ describe("AdminRevenueView", () => {
     expect(trend.querySelector('[role="application"]')).toBeNull();
     expect(trend.querySelector('svg[tabindex="0"]')).toBeNull();
   });
+
+  it("exports revenue, average order, trend, and coin packs in USD dollars rather than raw cents", async () => {
+    let exportedBlob: Blob | null = null;
+    const createObjectURL = vi.fn((blob: Blob) => {
+      exportedBlob = blob;
+      return "blob:revenue-csv";
+    });
+    const revokeObjectURL = vi.fn();
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
+    const originalCreate = URL.createObjectURL;
+    const originalRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = createObjectURL;
+    URL.revokeObjectURL = revokeObjectURL;
+
+    try {
+      renderView();
+      await screen.findByRole("region", { name: "Headline figures" });
+
+      fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+
+      expect(exportedBlob).not.toBeNull();
+      const csv = await exportedBlob!.text();
+      expect(csv).toContain('"Revenue (USD)","2000.00","1500.00"');
+      expect(csv).toContain('"Average order (USD)","666.66","750.00"');
+      expect(csv).toContain('"5 Oct 2026","1000.00","5 Oct 2025","0.00"');
+      expect(csv).toContain('"Standard","1000.00","1000.00","1"');
+      expect(csv).toContain('"Starter","1000.00","500.00","2"');
+      expect(csv).not.toContain("200000");
+      expect(csv).not.toContain("66666");
+    } finally {
+      clickSpy.mockRestore();
+      URL.createObjectURL = originalCreate;
+      URL.revokeObjectURL = originalRevoke;
+    }
+  });
 });

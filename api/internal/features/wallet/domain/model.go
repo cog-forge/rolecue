@@ -235,7 +235,7 @@ type RevenueReport struct {
 	// SeriesTruncated is true when a window had more top-ups than the report reads, so the series and
 	// by_role are partial while the summary totals (current, comparison, by_package) stay complete.
 	SeriesTruncated bool `json:"series_truncated"`
-	// Coins users hold now: prepaid, not yet used, and not revenue. Its VND value uses the average price
+	// Coins users hold now: prepaid, not yet used, and not revenue. Its USD value uses the average price
 	// paid per coin over all time; coins an Admin granted for free are left out of the value.
 	OutstandingCoins         int64 `json:"outstanding_coins"`
 	OutstandingValueUSDCents int64 `json:"outstanding_value_usd_cents"`

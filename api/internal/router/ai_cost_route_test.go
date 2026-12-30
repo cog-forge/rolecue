@@ -51,8 +51,8 @@ func (s *costStub) Export(_ context.Context, f aicost.Query) ([]aicost.ExportRow
 	interview := uuid.MustParse("00000000-0000-4000-8000-0000000000e1")
 	return []aicost.ExportRow{{
 		CallItem: aicost.CallItem{SentAt: time.Date(2026, 12, 10, 8, 0, 0, 0, time.UTC), Task: "evaluation", Provider: "groq",
-			Model: "m", Status: "succeeded", CostUSD: &cost, InterviewID: &interview},
-		FXSource: "=HYPERLINK(1)", Basis: "estimated",
+			Model: "=HYPERLINK(1)", Status: "succeeded", CostUSD: &cost, InterviewID: &interview},
+		Basis: "estimated",
 	}}, nil
 }
 
@@ -153,8 +153,8 @@ func TestAICostCSV(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	header := []string{"sent_at", "task", "provider", "model", "status", "cost_usd", "cost_vnd", "vnd_per_usd", "fx_source", "basis", "interview_id"}
-	want := []string{"2026-12-10T08:00:00Z", "evaluation", "groq", "m", "succeeded", "0.1500000000", "", "", "'=HYPERLINK(1)", "estimated", "00000000-0000-4000-8000-0000000000e1"}
+	header := []string{"sent_at", "task", "provider", "model", "status", "cost_usd", "basis", "interview_id"}
+	want := []string{"2026-12-10T08:00:00Z", "evaluation", "groq", "'=HYPERLINK(1)", "succeeded", "0.1500000000", "estimated", "00000000-0000-4000-8000-0000000000e1"}
 	if len(rows) != 2 || !slices.Equal(rows[0], header) || !slices.Equal(rows[1], want) {
 		t.Fatalf("%v", rows)
 	}
