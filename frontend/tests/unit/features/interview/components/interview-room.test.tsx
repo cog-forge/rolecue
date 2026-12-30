@@ -408,10 +408,7 @@ it("announces completion and opens the report", async () => {
   serve(socket, "session.completed", { evaluation_status: "pending" });
   act(() => socket.drop(1000));
   expect(screen.getByText("Interview complete")).toBeVisible();
-  expect(screen.getByRole("link", { name: "View report" })).toHaveAttribute(
-    "href",
-    `/reports/${id}`,
-  );
+  expect(screen.getByText(/evaluating your answers/)).toBeVisible();
   await waitFor(
     () => expect(mocks.replace).toHaveBeenCalledWith(`/reports/${id}`),
     { timeout: 3000 },

@@ -586,6 +586,7 @@
     "invalidLink": "This interview room link is invalid.",
     "retryInterviewer": "Retry interviewer",
     "status": {
+      "evaluating": "We are evaluating your answers…",
       "connecting": "Connecting to your interviewer…",
       "reconnecting": "Connection lost. Reconnecting…",
       "loading": "Preparing the question…",

@@ -586,6 +586,7 @@
     "invalidLink": "Liên kết phòng phỏng vấn này không hợp lệ.",
     "retryInterviewer": "Tải lại người phỏng vấn",
     "status": {
+      "evaluating": "Đang đánh giá câu trả lời của bạn…",
       "connecting": "Đang kết nối với người phỏng vấn…",
       "reconnecting": "Mất kết nối. Đang kết nối lại…",
       "loading": "Đang chuẩn bị câu hỏi…",

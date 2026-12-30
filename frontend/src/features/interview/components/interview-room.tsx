@@ -593,7 +593,6 @@ function LiveRoom({
                         ? view
                         : { ...view, endReason }
                     }
-                    interviewId={interviewId}
                     exitHref={exitHref}
                     exitLabel={
                       sessionType === "recruitment"

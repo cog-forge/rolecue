@@ -28,7 +28,6 @@ const endCopy: Record<
  * A recruitment room passes `completion`: its recording upload replaces the report banner. */
 export function RoomStatus({
   view,
-  interviewId,
   exitHref = routes.history,
   exitLabel,
   playback,
@@ -37,7 +36,6 @@ export function RoomStatus({
   completion,
 }: {
   view: InterviewSessionView;
-  interviewId: string;
   exitHref?: string;
   exitLabel?: string;
   playback: PlaybackStatus;
@@ -47,7 +45,6 @@ export function RoomStatus({
 }) {
   const t = useTranslations("candidate.interviewRoom");
   const end = view.end ? endCopy[view.end.reason] : null;
-  const reportHref = routes.reports.detail(interviewId);
 
   if (view.leaving === "submitting")
     return (
@@ -76,11 +73,7 @@ export function RoomStatus({
                   : "status.timedOutText",
             )}
           </p>
-          {!completion && (
-            <Button asChild variant="secondary">
-              <Link href={reportHref}>{t("status.viewReport")}</Link>
-            </Button>
-          )}
+          {!completion && <Evaluating />}
         </Banner>
         {completion}
       </>
@@ -91,11 +84,7 @@ export function RoomStatus({
       <>
         <Banner role="status" title={t("status.stoppedEarlyTitle")}>
           <p>{t("status.stoppedEarlyText")}</p>
-          {!completion && (
-            <Button asChild variant="secondary">
-              <Link href={reportHref}>{t("status.viewReport")}</Link>
-            </Button>
-          )}
+          {!completion && <Evaluating />}
         </Banner>
         {completion}
       </>
@@ -121,9 +110,7 @@ export function RoomStatus({
       <Banner role="status" title={t("status.completedTitle")}>
         {stored && <p>{t(`recovery.${stored}`)}</p>}
         <p>{t("status.completedText")}</p>
-        <Button asChild variant="secondary">
-          <Link href={reportHref}>{t("status.viewReport")}</Link>
-        </Button>
+        <Evaluating />
       </Banner>
     );
   if (end)
@@ -204,5 +191,19 @@ export function Banner({
       {title && <h2 className="font-medium">{title}</h2>}
       {children}
     </div>
+  );
+}
+
+/** The report opens on its own a moment later, so there is nothing to press. */
+function Evaluating() {
+  const t = useTranslations("candidate.interviewRoom");
+  return (
+    <p className="flex items-center gap-2">
+      <LoaderCircle
+        className="size-4 animate-spin motion-reduce:animate-none"
+        aria-hidden
+      />
+      {t("status.evaluating")}
+    </p>
   );
 }
