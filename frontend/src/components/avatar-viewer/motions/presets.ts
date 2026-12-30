@@ -44,3 +44,31 @@ export const EMOTION_PRESETS: Readonly<Record<CueEmotion, EmotionPreset>> = {
     accents: { browDownLeft: 0.3, browDownRight: 0.3, browInnerUp: 0.1 },
   },
 };
+
+/**
+ * The same emotions on somebody who listens. A face that is not talking has to move more to be read
+ * at the other side of a desk; while speaking the mouth carries it and EMOTION_PRESETS stay small.
+ */
+export const LISTENING_PRESETS: Readonly<Record<CueEmotion, EmotionPreset>> = {
+  ...EMOTION_PRESETS,
+  friendly: {
+    expressions: { happy: 0.95 },
+    accents: { cheekSquintLeft: 0.3, cheekSquintRight: 0.3 },
+  },
+  curious: {
+    expressions: { surprised: 0.2 },
+    accents: {
+      browInnerUp: 0.85,
+      browOuterUpLeft: 0.7,
+      browOuterUpRight: 0.45,
+    },
+  },
+  encouraging: {
+    expressions: { happy: 0.75, relaxed: 0.25 },
+    accents: {
+      browInnerUp: 0.5,
+      cheekSquintLeft: 0.25,
+      cheekSquintRight: 0.25,
+    },
+  },
+};

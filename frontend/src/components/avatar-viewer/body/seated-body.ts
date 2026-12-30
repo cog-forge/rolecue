@@ -1,6 +1,7 @@
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
 import { MathUtils, Quaternion, Vector3 } from "three";
 import type { AvatarPerformance } from "../avatar-director";
+import type { CueEmotion } from "../motions/vocabulary";
 import {
   planSpeechMotion,
   sampleSpeechMotion,
@@ -17,6 +18,7 @@ import {
   type HandPose,
   type RestName,
 } from "./gestures";
+import { createListener } from "./reactions";
 import { approach, clamp, drift, ease, plateau, pulse, Spring } from "./maths";
 import { beatAt, planGestures, type GesturePlan } from "./speech-gestures";
 
@@ -109,6 +111,14 @@ export class SeatedBody {
   private flick = new Vector3();
   private flickUntil = 0;
 
+  /** What the face shows because of what was just said; the AvatarDirector reads it. */
+  feeling: CueEmotion | null = null;
+  private feelingUntil = 0;
+  private readonly listener = createListener();
+  private was: AvatarPerformance["state"] = "idle";
+  /** Until then an answer that just ended is taken in, before the note is written. */
+  private takingIn = 0;
+
   private nodAt = Number.NEGATIVE_INFINITY;
   private nodMuch = 1;
   /** Seconds that the Candidate has spoken, and has been quiet since. */
@@ -193,7 +203,7 @@ export class SeatedBody {
     const dt = clamp(Number.isFinite(seconds) ? seconds : 0, 0, 0.1);
     this.time += dt;
     const ms = this.follow(input, dt);
-    const now = mood ?? this.moodOf(input, dt);
+    const now = mood ?? this.react(input, this.moodOf(input, dt), dt);
     if (!this.still) this.settleHands(now);
     const speech =
       this.line && ms !== null
@@ -278,6 +288,39 @@ export class SeatedBody {
     this.rambled = free[Math.floor(this.random() * free.length)];
     this.play(this.rambled);
     this.nextFree = this.time + this.between([3.6, 6]);
+  }
+
+  /** Takes the words of the Candidate in, and answers them with the face and the body. */
+  private react(input: AvatarPerformance, mood: Mood, dt: number): Mood {
+    const { state } = input;
+    if (this.still) return mood;
+    if (this.was === "listening" && state === "processing") {
+      // "Right, thank you": a nod and a look up, and only then the pen.
+      this.takingIn = this.time + 1.5;
+      this.feel("friendly", 1.5);
+      this.nod(1.1);
+    }
+    if (state === "speaking") this.listener.reset();
+    this.was = state;
+    if (state === "listening") {
+      const reaction = this.listener.listen(
+        input.heard?.() ?? "",
+        input.candidateSpeaking === true,
+        dt,
+      );
+      if (reaction) {
+        this.feel(reaction.feel, 2.4);
+        if (reaction.nod) this.nod(reaction.nod);
+        if (reaction.lean && !this.gesture) this.play("lean");
+      }
+    }
+    if (this.time > this.feelingUntil) this.feeling = null;
+    return this.time < this.takingIn ? "listening" : mood;
+  }
+
+  private feel(name: CueEmotion, seconds: number) {
+    this.feeling = name;
+    this.feelingUntil = this.time + seconds;
   }
 
   /** Also decides when to nod and when to take a note: when the Candidate pauses. */
@@ -465,8 +508,11 @@ export class SeatedBody {
       };
     }
     const poseYaw = this.poise.yaw.follow(this.poiseGoal.yaw * lively, 3.2, dt);
+    // A head on one side is the clearest sign of somebody who is taking something in.
+    const tipped =
+      this.feeling === "curious" ? 8 : this.feeling === "encouraging" ? -7 : 0;
     const poseRoll = this.poise.roll.follow(
-      this.poiseGoal.roll * lively,
+      (this.poiseGoal.roll + tipped) * lively,
       2.8,
       dt,
     );

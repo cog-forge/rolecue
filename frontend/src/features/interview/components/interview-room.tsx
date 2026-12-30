@@ -1,6 +1,6 @@
 "use client";
 import { RoomLoading } from "./room-loading";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -245,10 +245,15 @@ function LiveRoom({
   const spokenTurn =
     playback.turn?.audio_status === "ready" ? playback.turn : null;
   const { mouth, speech } = useInterviewerSpeech(playback.audio, spokenTurn);
+  const heard = useRef("");
+  const onHeard = useCallback((words: string) => {
+    heard.current = words;
+  }, []);
   const livePerformance = useMemo<AvatarPerformance>(
     () => ({
       state,
       candidateSpeaking,
+      heard: () => heard.current,
       emotion: state === "speaking" ? { happy: 0.15 } : INTERVIEW_REST,
       mouth,
       speech,
@@ -622,6 +627,7 @@ function LiveRoom({
               validId
                 ? (above) => (
                     <RoomAnswer
+                      onHeard={onHeard}
                       above={above}
                       quiet={transcriptOpen}
                       typing={typing}

@@ -34,7 +34,11 @@ import {
   sharedMotionLibrary,
   type MotionLibrary,
 } from "./motions/motion-library";
-import { EMOTION_PRESETS, type PresetEmotion } from "./motions/presets";
+import {
+  EMOTION_PRESETS,
+  LISTENING_PRESETS,
+  type PresetEmotion,
+} from "./motions/presets";
 import {
   MOTION_CLIPS,
   MOTION_NAMES,
@@ -69,6 +73,8 @@ export interface SpeechPerformance {
 export interface AvatarPerformance {
   state: PerformanceState;
   candidateSpeaking?: boolean;
+  /** The words of the answer being given, as far as they are heard; read once per frame. */
+  heard?: () => string;
   /** Baseline preset weights, used when no cue or state decides the emotion. */
   emotion?: Partial<Record<Emotion, number>>;
   mouth?: MouthSource;
@@ -518,6 +524,7 @@ export class AvatarDirector {
     input: AvatarPerformance,
     reducedMotion: boolean,
     look: Vector3,
+    feeling: CueEmotion | null = null,
   ) {
     if (this.disposed) return;
     this.time += dt;
@@ -530,7 +537,7 @@ export class AvatarDirector {
     if (!reducedMotion) this.trackGaze(dt, input);
     this.gaze.position.copy(look);
     this.gaze.updateMatrixWorld();
-    this.updateFace(dt, input, reducedMotion, cues.emotion, speech);
+    this.updateFace(dt, input, reducedMotion, cues.emotion ?? feeling, speech);
   }
   private nodDue(dt: number) {
     this.listenClock += dt;
@@ -723,7 +730,10 @@ export class AvatarDirector {
     expressions: Partial<Record<Emotion, number>>;
     accents: Readonly<Record<string, number>>;
   } {
-    if (cue) return EMOTION_PRESETS[cue];
+    if (cue)
+      return input.state === "speaking"
+        ? EMOTION_PRESETS[cue]
+        : LISTENING_PRESETS[cue];
     if (input.state === "processing") return EMOTION_PRESETS.thinking;
     if (input.emotion) return { expressions: input.emotion, accents: {} };
     return EMOTION_PRESETS.neutral;
