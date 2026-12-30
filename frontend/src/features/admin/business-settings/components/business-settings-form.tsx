@@ -331,7 +331,12 @@ export function BusinessSettingsForm({
                       defaultValue={settings.defaults[key]}
                       bound={settings.bounds[key]}
                       changed={changed.includes(key)}
-                      error={showErrors ? errors[key] : undefined}
+                      // A number outside the range is said at once; the rest waits for Save.
+                      error={
+                        showErrors || errors[key]?.code === "range"
+                          ? errors[key]
+                          : undefined
+                      }
                       disabled={saving}
                       warningKey={warnedKey(key)}
                       groupId={group.id}

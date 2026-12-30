@@ -124,7 +124,7 @@ describe("validateForm", () => {
       ["", "required"],
       ["   ", "required"],
       ["4.5", "integer"],
-      ["-3", "integer"],
+      ["-3", "range"],
       ["+3", "integer"],
       ["1e2", "integer"],
       ["abc", "integer"],

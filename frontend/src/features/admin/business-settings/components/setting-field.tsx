@@ -124,6 +124,7 @@ export function SettingField({
             inputMode="numeric"
             autoComplete="off"
             value={value}
+            placeholder={t("field.default", { value: defaultValue })}
             disabled={disabled}
             aria-invalid={error ? true : undefined}
             aria-describedby={`${helpId} ${unitId} ${rangeId}${error ? ` ${errorId}` : ""}`}
@@ -147,7 +148,6 @@ export function SettingField({
           id={rangeId}
           className="flex flex-col gap-0.5 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
         >
-          <span>{t("field.default", { value: defaultValue })}</span>
           {bound && (
             <span>{t("field.range", { min: bound.min, max: bound.max })}</span>
           )}
