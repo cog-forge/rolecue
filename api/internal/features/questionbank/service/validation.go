@@ -20,6 +20,9 @@ func refuse(message, field, reason string) error {
 	return apperror.Invalid(message, apperror.Field(field, reason))
 }
 
+// Low on purpose: generated questions pass here too. It only refuses a dot or a number.
+const minQuestionRunes = 2
+
 // normalizeContent validates a question written by a Recruiter.
 func normalizeContent(content string) (string, error) {
 	content = strings.TrimSpace(content)
@@ -36,6 +39,9 @@ func normalizeContent(content string) (string, error) {
 			issue = apperror.Field("content", apperror.ReasonRequired)
 		}
 		return "", apperror.New(apperror.CodeQuestionContentLength, "content must contain 1 to 1000 characters").WithFields(issue)
+	}
+	if !textsafe.Meaningful(content, minQuestionRunes) {
+		return "", refuse("content must be a question", "content", apperror.ReasonTooShort)
 	}
 	return content, nil
 }
