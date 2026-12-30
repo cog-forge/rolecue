@@ -165,6 +165,17 @@ export async function approveApplicationCv(
   return screeningEnvelopeSchema.parse(response.data).data;
 }
 
+// Queues a failed evaluation again; the server grades it shortly after.
+export async function retryEvaluation(
+  postingId: string,
+  applicationId: string,
+) {
+  await apiClient.post(
+    `${applicationPath(postingId, applicationId)}/evaluation/retry`,
+    {},
+  );
+}
+
 // The reason is optional; an empty body rejects without one (RejectCVRequest.reject_reason).
 export async function rejectApplicationCv(
   postingId: string,

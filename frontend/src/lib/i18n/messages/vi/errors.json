@@ -56,6 +56,7 @@
     "INVALID_EXTRACTION_OUTPUT": "Kết quả trích xuất yêu cầu không đúng định dạng. Vui lòng thử lại.",
     "NOT_A_JOB_DESCRIPTION": "Văn bản này không giống mô tả công việc. Hãy dán mô tả của vị trí tuyển dụng.",
     "UNSUPPORTED_ROLE": "Chỉ hỗ trợ các vị trí kỹ thuật phần mềm.",
+    "EVALUATION_NOT_RETRYABLE": "Không có lần chấm điểm thất bại nào để thử lại.",
     "JOB_POSTING_UNCHANGED": "Hãy sửa theo yêu cầu trước khi gửi lại tin này.",
     "JOB_POSTING_NOT_FOUND": "Tin tuyển dụng này không còn khả dụng.",
     "VOICE_NOT_FOUND": "Giọng nói này không còn khả dụng.",

@@ -50,6 +50,7 @@ func TestError(t *testing.T) {
 		{"not a job description", apperror.CodeNotJobDescription, http.StatusUnprocessableEntity},
 		{"unsupported role", apperror.CodeUnsupportedRole, http.StatusUnprocessableEntity},
 		{"unchanged posting", apperror.CodeJobPostingUnchanged, http.StatusConflict},
+		{"nothing to retry", apperror.CodeEvaluationNotRetryable, http.StatusConflict},
 		{"posting missing", apperror.CodeJobPostingNotFound, http.StatusNotFound},
 		{"voice missing", apperror.CodeVoiceNotFound, http.StatusNotFound},
 		{"question missing", apperror.CodeCoreQuestionNotFound, http.StatusNotFound},

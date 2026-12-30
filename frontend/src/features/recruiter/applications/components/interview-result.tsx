@@ -2,7 +2,11 @@
 import { LoadingMorph } from "@/components/ui/loading-morph";
 import { ErrorState } from "@/components/ui/error-state";
 
-import { useQuery, type UseQueryResult } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  type UseQueryResult,
+} from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import {
   LoaderCircle,
@@ -14,7 +18,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSessionUser } from "@/features/auth/components/session-gate";
-import { applicationKeys, getInterviewReport } from "../api/applications";
+import {
+  applicationKeys,
+  getInterviewReport,
+  retryEvaluation,
+} from "../api/applications";
+import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import type { ApplicationInterview } from "../schemas/application-detail-schema";
 import type { InterviewReport } from "../schemas/interview-evidence-schema";
 import { useFormatters } from "@/lib/i18n/use-formatters";
@@ -29,7 +38,10 @@ export function InterviewResult({
   interview,
   onRefresh,
   isRefreshing,
+  target,
 }: {
+  /** Where this interview belongs, for grading it again after a failure. */
+  target?: { postingId: string; applicationId: string };
   interview: ApplicationInterview;
   onRefresh: () => void;
   isRefreshing: boolean;
@@ -148,6 +160,8 @@ export function InterviewResult({
               {t("interview.checkAgain")}
             </Button>
           </div>
+        ) : interview.status === "failed" && target ? (
+          <RetryEvaluation target={target} onQueued={onRefresh} />
         ) : (
           <p className="text-sm text-muted-foreground">
             {t(
@@ -159,6 +173,50 @@ export function InterviewResult({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function RetryEvaluation({
+  target,
+  onQueued,
+}: {
+  target: { postingId: string; applicationId: string };
+  onQueued: () => void;
+}) {
+  const t = useTranslations("recruiter.applications.interview");
+  const errorMessage = useApiErrorMessage();
+  const retry = useMutation({
+    mutationFn: () => retryEvaluation(target.postingId, target.applicationId),
+    onSuccess: onQueued,
+  });
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">{t("noBreakdownFailed")}</p>
+      <Button
+        className="h-11"
+        disabled={retry.isPending || retry.isSuccess}
+        aria-busy={retry.isPending}
+        onClick={() => retry.mutate()}
+      >
+        {retry.isPending && (
+          <LoaderCircle
+            className="size-4 animate-spin motion-reduce:animate-none"
+            aria-hidden
+          />
+        )}
+        {t("retryEvaluation")}
+      </Button>
+      {retry.isSuccess && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t("retryQueued")}
+        </p>
+      )}
+      {retry.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {errorMessage(retry.error, t("retryFailed"))}
+        </p>
+      )}
+    </div>
   );
 }
 

@@ -711,6 +711,31 @@ func (q *Queries) ReleaseInterviewReminders(ctx context.Context, ids []uuid.UUID
 	return err
 }
 
+const resetFailedEvaluation = `-- name: ResetFailedEvaluation :execrows
+UPDATE public.interviews i
+SET evaluation_attempts = 0, evaluation_claimed_at = NULL
+FROM public.applications a
+JOIN public.job_postings jp ON jp.id = a.job_posting_id
+WHERE i.application_id = a.id AND a.id = $1 AND jp.id = $2
+  AND jp.recruiter_id = $3 AND i.completed_at IS NOT NULL AND i.evaluation_status = 'failed'
+`
+
+type ResetFailedEvaluationParams struct {
+	ApplicationID uuid.UUID
+	PostingID     uuid.UUID
+	RecruiterID   uuid.UUID
+}
+
+// Gives a failed evaluation of the Recruiter's own posting its attempts back, so the System Handler grades
+// it again. No row: nothing failed, or the posting is somebody else's.
+func (q *Queries) ResetFailedEvaluation(ctx context.Context, arg ResetFailedEvaluationParams) (int64, error) {
+	result, err := q.db.Exec(ctx, resetFailedEvaluation, arg.ApplicationID, arg.PostingID, arg.RecruiterID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const setApplicationDecision = `-- name: SetApplicationDecision :execrows
 UPDATE public.applications
 SET status = $1::text::public.application_status,

@@ -65,6 +65,7 @@ var httpStatusByCode = map[apperror.Code]int{
 	apperror.CodeExtractionFailed:                 http.StatusBadGateway,
 	apperror.CodeInvalidExtractionOutput:          http.StatusBadGateway,
 	apperror.CodeNotJobDescription:                http.StatusUnprocessableEntity,
+	apperror.CodeEvaluationNotRetryable:           http.StatusConflict,
 	apperror.CodeJobPostingUnchanged:              http.StatusConflict,
 	apperror.CodeUnsupportedRole:                  http.StatusUnprocessableEntity,
 	apperror.CodeJobPostingNotFound:               http.StatusNotFound,

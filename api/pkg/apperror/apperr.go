@@ -44,6 +44,7 @@ const (
 	CodeExtractionFailed           Code = "EXTRACTION_FAILED"
 	CodeInvalidExtractionOutput    Code = "INVALID_EXTRACTION_OUTPUT"
 	CodeJobPostingUnchanged        Code = "JOB_POSTING_UNCHANGED"
+	CodeEvaluationNotRetryable     Code = "EVALUATION_NOT_RETRYABLE"
 	CodeNotJobDescription          Code = "NOT_A_JOB_DESCRIPTION"
 	CodeUnsupportedRole            Code = "UNSUPPORTED_ROLE"
 

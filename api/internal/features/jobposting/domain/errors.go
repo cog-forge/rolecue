@@ -22,7 +22,7 @@ var (
 	ErrPolicyNotAccepted = apperror.New(apperror.CodeJobPostingPolicyNotAccepted, "Read and accept the current Job Posting Policy before submitting.")
 
 	ErrUnchangedSinceRejection = apperror.New(apperror.CodeJobPostingUnchanged, "Make the requested changes before sending this posting again.")
-	ErrNotRejected = apperror.New(apperror.CodeJobPostingNotRejected, "only a rejected job posting can be sent for review again")
+	ErrNotRejected             = apperror.New(apperror.CodeJobPostingNotRejected, "only a rejected job posting can be sent for review again")
 
 	ErrResubmitRequired = apperror.New(apperror.CodeJobPostingNotPending, "a rejected job posting is sent for review again with resubmit")
 

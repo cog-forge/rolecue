@@ -242,3 +242,13 @@ RETURNING a.id;
 UPDATE public.applications
 SET interview_reminder_sent_at = NULL
 WHERE id = ANY(@ids::uuid[]);
+
+-- Gives a failed evaluation of the Recruiter's own posting its attempts back, so the System Handler grades
+-- it again. No row: nothing failed, or the posting is somebody else's.
+-- name: ResetFailedEvaluation :execrows
+UPDATE public.interviews i
+SET evaluation_attempts = 0, evaluation_claimed_at = NULL
+FROM public.applications a
+JOIN public.job_postings jp ON jp.id = a.job_posting_id
+WHERE i.application_id = a.id AND a.id = @application_id AND jp.id = @posting_id
+  AND jp.recruiter_id = @recruiter_id AND i.completed_at IS NOT NULL AND i.evaluation_status = 'failed';

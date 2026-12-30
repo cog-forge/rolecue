@@ -373,6 +373,7 @@ func (r *Router) Setup() *gin.Engine {
 	// transcript below conceal existence from every non-owner (including wrong roles) with 404, so this group
 	// carries no RequireRole middleware.
 	jobPostings.POST("/:id/applications/:applicationId/decision", r.applicationHandler.Decide)
+	jobPostings.POST("/:id/applications/:applicationId/evaluation/retry", with(limits.llmRateOnly, r.applicationHandler.RetryEvaluation)...)
 	// AI hiring advice, on the Recruiter's request only (403 for non-recruiters, 404 for non-owning recruiters).
 	// Asking runs two models, so it shares the LLM rate limit; the service charges the daily budget itself, after
 	// its cache and ownership checks, so the route must not charge it a second time.

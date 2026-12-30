@@ -28,14 +28,15 @@ const (
 	gradeCacheMax = 4096
 )
 
-// defaultGradeRetry is the per-call retry policy of grading (KAN-383): only transient provider failures, with
-// a short capped backoff. An invalid grade is not repeated here: the route already retries or falls back on it.
+// defaultGradeRetry is the per-call retry policy of grading (KAN-383): transient provider failures and replies
+// that could not be read, with a short capped backoff. One badly formed reply must not throw away the whole
+// interview, and a fresh sample usually reads fine.
 func defaultGradeRetry() llmerr.Policy {
 	return llmerr.Policy{
 		MaxRetries:   gradeRetries,
 		Backoff:      llmerr.Exponential(time.Second, 4*time.Second),
 		MinRemaining: gradeMinRemaining,
-		Retryable:    llmerr.Transient,
+		Retryable:    llmerr.TransientOrInvalid,
 	}
 }
 
