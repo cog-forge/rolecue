@@ -1055,7 +1055,7 @@
     "closeDialog": {
       "title": "Đóng nhận đơn cho tin tuyển dụng này?",
       "description": "Các đơn ứng tuyển đang chờ sẽ bị từ chối. Ứng viên đã được duyệt phỏng vấn vẫn giữ lượt và vẫn có thể phỏng vấn. Sẽ không nhận thêm đơn ứng tuyển mới.",
-      "descriptionUnfunded": "Tin tuyển dụng này chưa nạp lượt phỏng vấn. Đóng nhận đơn sẽ ngừng nhận đơn mới và không có khoản hoàn xu nào.",
+      "descriptionUnfunded": "Tin này sẽ không bao giờ được đăng. Không thể hoàn tác.",
       "summaryLabel": "Tóm tắt ảnh hưởng khi đóng",
       "fundedSlots": "Lượt đã nạp",
       "approvedCvs": "Ứng viên đã duyệt",

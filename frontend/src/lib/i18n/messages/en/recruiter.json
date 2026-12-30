@@ -1055,7 +1055,7 @@
     "closeDialog": {
       "title": "Close intake for this posting?",
       "description": "Applications still pending will be rejected. Candidates already approved for an interview keep their place and can still interview. No new applications will be accepted.",
-      "descriptionUnfunded": "This posting has no funded interview slots. Closing intake stops new applications with no coin refund.",
+      "descriptionUnfunded": "This posting will never go live. You can't undo this.",
       "summaryLabel": "Closing impact summary",
       "fundedSlots": "Funded slots",
       "approvedCvs": "Approved candidates",
