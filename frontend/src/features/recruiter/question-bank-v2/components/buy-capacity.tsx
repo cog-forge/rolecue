@@ -4,7 +4,6 @@ import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { gooeyToast } from "@/components/ui/goey-toaster";
-import { cn } from "@/lib/utils";
 import { Coins, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,8 +24,7 @@ import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { isAxiosError } from "axios";
 import { invalidateQuestionBankCaches } from "../api/invalidate";
-import { purchaseCapacity } from "../api/qbank2";
-import { useCapacityStatus } from "./capacity-notice";
+import { purchaseCapacity, qbankKeys } from "../api/qbank2";
 
 // Price of Question Bank capacity: one coin buys this many more questions for CAPACITY_DAYS. The API holds
 // the same numbers (qbank2.QuestionsPerCoin, qbank2.CapacityPeriodDays) and returns them.
@@ -71,30 +69,19 @@ export function BuyCapacityButton({
   const balance = wallet.data?.balance;
   const short = valid && balance !== undefined && coins > balance;
 
-  // Renewing starts the new period where the running one ends, so no paid day is lost.
-  const capacity = useCapacityStatus();
-  const until = capacity.data?.blocks.reduce<string | null>(
-    (latest, block) =>
-      !latest || block.expires_at > latest ? block.expires_at : latest,
-    null,
-  );
-  const [renewChosen, setRenewChosen] = useState(false);
-  const renew = renewChosen && !!until;
-
   // One key per attempt: a retry after a lost response reuses it, so the API charges once.
   const attempt = useRef<{ choice: string; key: string } | null>(null);
   const buy = useMutation({
     mutationFn: () => {
-      const choice = `${coins}:${renew}`;
+      const choice = String(coins);
       if (attempt.current?.choice !== choice)
         attempt.current = { choice, key: crypto.randomUUID() };
-      return renew
-        ? purchaseCapacity(coins, attempt.current.key, true)
-        : purchaseCapacity(coins, attempt.current.key);
+      return purchaseCapacity(coins, attempt.current.key);
     },
     onSuccess: (r) => {
       attempt.current = null;
       void invalidateQuestionBankCaches(cache, user.id, "items");
+      void cache.invalidateQueries({ queryKey: qbankKeys.capacity(user.id) });
       void cache.invalidateQueries({ queryKey: walletKeys.all(user.id) });
       setOpen(false);
       setText("1");
@@ -152,7 +139,6 @@ export function BuyCapacityButton({
             <DialogDescription>
               {t("description", {
                 perCoin: QUESTIONS_PER_COIN,
-                price: fmt.coins(1),
                 days: CAPACITY_DAYS,
               })}
             </DialogDescription>
@@ -186,7 +172,10 @@ export function BuyCapacityButton({
                 inputMode="numeric"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                aria-describedby="cap-coins-hint"
+                aria-invalid={text !== "" && !valid}
+                aria-describedby={
+                  text !== "" && !valid ? "cap-coins-error" : undefined
+                }
                 className="text-center tabular-nums"
               />
               <Button
@@ -202,51 +191,16 @@ export function BuyCapacityButton({
                 <Plus className="size-4" aria-hidden />
               </Button>
             </div>
-            <p
-              id="cap-coins-hint"
-              role={text !== "" && !valid ? "alert" : undefined}
-              className={
-                text !== "" && !valid
-                  ? "text-xs text-destructive"
-                  : "text-xs text-muted-foreground"
-              }
-            >
-              {t("coinsHint", { max: MAX_COINS_PER_PURCHASE })}
-            </p>
+            {text !== "" && !valid && (
+              <p
+                id="cap-coins-error"
+                role="alert"
+                className="text-xs text-destructive"
+              >
+                {t("coinsError", { max: MAX_COINS_PER_PURCHASE })}
+              </p>
+            )}
           </div>
-
-          {until && (
-            <fieldset className="space-y-1.5">
-              <legend className="text-sm font-medium">{t("when")}</legend>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {[false, true].map((later) => (
-                  <label
-                    key={String(later)}
-                    className={cn(
-                      "flex cursor-pointer items-start gap-2 rounded-lg border p-2.5 text-sm",
-                      renew === later &&
-                        "border-brand-primary bg-brand-primary/10",
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      name="cap-when"
-                      className="mt-0.5 cursor-pointer accent-brand-primary"
-                      checked={renew === later}
-                      onChange={() => setRenewChosen(later)}
-                    />
-                    <span>
-                      {later
-                        ? t("renewFrom", {
-                            date: fmt.date(until, "calendarDay"),
-                          })
-                        : t("startNow")}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          )}
 
           <dl className="space-y-1.5 rounded-xl bg-muted p-3 text-sm">
             <div className="flex justify-between gap-3">
@@ -256,12 +210,9 @@ export function BuyCapacityButton({
               </dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-muted-foreground">
-                {t(renew ? "currentLimit" : "newLimit")}
-              </dt>
+              <dt className="text-muted-foreground">{t("newLimit")}</dt>
               <dd className="font-medium tabular-nums">
-                {/* A renewal starts later, so paying now does not raise the limit yet. */}
-                {renew ? limit : valid ? limit + questions : "—"}
+                {valid ? limit + questions : "—"}
               </dd>
             </div>
             <div className="flex justify-between gap-3">
@@ -290,7 +241,11 @@ export function BuyCapacityButton({
             </p>
           )}
           <p className="text-xs text-muted-foreground">
-            {t("expiryRule", { grace: GRACE_DAYS, purge: PURGE_DAYS })}
+            {t("expiryRule", {
+              days: CAPACITY_DAYS,
+              grace: GRACE_DAYS,
+              purge: PURGE_DAYS,
+            })}
           </p>
 
           <DialogFooter>
@@ -307,7 +262,7 @@ export function BuyCapacityButton({
               disabled={!valid || short || buy.isPending}
               className="cursor-pointer bg-brand-primary text-brand-primary-foreground hover:bg-brand-primary/90"
             >
-              {valid ? t("confirm", { coins }) : t("confirmEmpty")}
+              {t("confirm")}
             </Button>
           </DialogFooter>
         </form>

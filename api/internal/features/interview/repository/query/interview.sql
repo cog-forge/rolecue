@@ -507,8 +507,7 @@ ORDER BY rc.position;
 -- Interviewer-only hints of a Question Bank question (spec Question Bank 2.0, probes and red flags). A core question
 -- that did not come from the Bank, or whose Bank question is gone, has none.
 -- name: GetInterviewQuestionHints :one
-SELECT COALESCE(rq.follow_up_probes, '{}')::text[] AS probes, COALESCE(rq.red_flags, '{}')::text[] AS red_flags
+SELECT cq.follow_up_probes AS probes, cq.red_flags
 FROM public.interview_questions iq
 JOIN public.core_questions cq ON cq.id = iq.core_question_id
-JOIN public.reusable_questions rq ON rq.id = cq.source_bank_question_id
 WHERE iq.interview_id = @interview_id AND iq.position = @position;

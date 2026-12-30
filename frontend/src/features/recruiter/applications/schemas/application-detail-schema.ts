@@ -64,6 +64,7 @@ export const applicationDetailSchema = applicationSchema.extend({
     status: z.string(),
     interview_slot: z.number().int().nullable(),
     cv_approvals: z.number().int(),
+    interview_window_hours: z.number().int().default(24),
   }),
   cv: z
     .object({

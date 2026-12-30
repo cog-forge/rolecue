@@ -36,6 +36,7 @@ import {
   getEvents,
   getLinks,
   getVersions,
+  listCustomFields,
   qbankKeys,
   removeLink,
   revertVersion,
@@ -65,8 +66,70 @@ const KIND_OF_FIELD: Record<string, OptionKind> = {
 
 function show(v: unknown): string {
   if (v == null) return "—";
+  if (typeof v === "boolean") return v ? "Yes" : "No";
+  if (typeof v === "number") return String(v);
   if (typeof v === "string") return v.length > 80 ? `${v.slice(0, 80)}…` : v;
+  if (Array.isArray(v)) {
+    if (v.length === 0) return "—";
+    return v.map((item) => show(item)).join(", ");
+  }
   return JSON.stringify(v);
+}
+
+function asRecord(v: unknown): Record<string, unknown> | null {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  return v as Record<string, unknown>;
+}
+
+function isEmptyFieldValue(v: unknown): boolean {
+  if (v == null || v === "") return true;
+  if (Array.isArray(v)) return v.length === 0;
+  return false;
+}
+
+function humanizeFieldKey(key: string): string {
+  const words = key.trim().split(/[_-]+/).filter(Boolean);
+  if (!words.length) return key;
+  return words
+    .map((w, i) => (i === 0 ? w.charAt(0).toUpperCase() + w.slice(1) : w))
+    .join(" ");
+}
+
+export type CustomFieldDiff = {
+  kind: "added" | "removed" | "changed";
+  label: string;
+  from: string;
+  to: string;
+};
+
+export function diffCustomFields(
+  oldValue: unknown,
+  newValue: unknown,
+  labels: Record<string, string> = {},
+): CustomFieldDiff[] {
+  const prev = asRecord(oldValue) ?? {};
+  const next = asRecord(newValue) ?? {};
+  const keys = Array.from(
+    new Set([...Object.keys(prev), ...Object.keys(next)]),
+  ).sort((a, b) => a.localeCompare(b));
+  const diffs: CustomFieldDiff[] = [];
+  for (const key of keys) {
+    const a = prev[key];
+    const b = next[key];
+    if (JSON.stringify(a ?? null) === JSON.stringify(b ?? null)) continue;
+    const aEmpty = isEmptyFieldValue(a);
+    const bEmpty = isEmptyFieldValue(b);
+    if (aEmpty && bEmpty) continue;
+    const label = labels[key] ?? humanizeFieldKey(key);
+    if (aEmpty) {
+      diffs.push({ kind: "added", label, from: "—", to: show(b) });
+    } else if (bEmpty) {
+      diffs.push({ kind: "removed", label, from: show(a), to: "—" });
+    } else {
+      diffs.push({ kind: "changed", label, from: show(a), to: show(b) });
+    }
+  }
+  return diffs;
 }
 
 export function HistoryTabs({ item }: { item: WorkItem }) {
@@ -112,7 +175,16 @@ function Activity({ item }: { item: WorkItem }) {
     queryKey: qbankKeys.events(user.id, item.id),
     queryFn: () => getEvents(item.id),
   });
+  const customFields = useQuery({
+    queryKey: qbankKeys.fields(user.id),
+    queryFn: () => listCustomFields(),
+    staleTime: 60_000,
+  });
   if (events.isLoading) return <Skeleton className="h-24 w-full" />;
+  const customFieldLabels: Record<string, string> = {};
+  for (const def of customFields.data ?? []) {
+    customFieldLabels[def.key] = def.name;
+  }
   const value = (field: string | null, v: unknown) => {
     const kind = field ? KIND_OF_FIELD[field] : undefined;
     if (kind && typeof v === "string") return bank.label(kind, v);
@@ -144,6 +216,35 @@ function Activity({ item }: { item: WorkItem }) {
         });
       default:
         if (e.field === "private_notes") return t("events.notes");
+        if (e.field === "custom_fields") {
+          const diffs = diffCustomFields(
+            e.old_value,
+            e.new_value,
+            customFieldLabels,
+          );
+          if (!diffs.length) return t("events.customUpdated");
+          return diffs
+            .map((diff) => {
+              if (diff.kind === "added") {
+                return t("events.customAdded", {
+                  label: diff.label,
+                  value: diff.to,
+                });
+              }
+              if (diff.kind === "removed") {
+                return t("events.customRemoved", {
+                  label: diff.label,
+                  value: diff.from,
+                });
+              }
+              return t("events.customChanged", {
+                label: diff.label,
+                from: diff.from,
+                to: diff.to,
+              });
+            })
+            .join("; ");
+        }
         return t("events.field", {
           field: fieldName(e.field),
           from: value(e.field, e.old_value),

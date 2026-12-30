@@ -34,7 +34,7 @@ const data = {
     evaluation_failed: 0,
   },
   finance: {
-    revenue_vnd: 100000,
+    revenue_usd_cents: 100000,
     successful_deposits: 2,
     coins_sold: 1500,
     coins_spent: 300,
@@ -47,7 +47,7 @@ const data = {
 describe("overviewEnvelopeSchema", () => {
   it("accepts the contract envelope", () => {
     const parsed = overviewEnvelopeSchema.parse({ success: true, data });
-    expect(parsed.data.finance.revenue_vnd).toBe(100000);
+    expect(parsed.data.finance.revenue_usd_cents).toBe(100000);
   });
 
   it("rejects a missing section", () => {

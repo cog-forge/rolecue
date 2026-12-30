@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import {
   CheckCircle2,
-  ChevronDown,
   Circle,
   Copy,
   Lock,
@@ -14,6 +13,12 @@ import {
   Scale,
   X,
 } from "lucide-react";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,6 +29,31 @@ import { cn } from "@/lib/utils";
 import { qbankKeys, searchQuestions } from "../api/qbank2";
 import type { WorkItem } from "../api/types";
 import { ScoringGuideEditor, type EditorTarget } from "./scoring-guide-editor";
+
+export type ScoringLevel = { score: string; text: string };
+
+/**
+ * Splits a rubric criterion's `scoring_guide` into structured `(score, text)` rows when it follows
+ * the `N = ...;` (or newline-separated `N = ...`) pattern. Returns `null` for free-form text so
+ * callers render the original text verbatim without losing anything.
+ */
+export function parseScoringLevels(guide: string): ScoringLevel[] | null {
+  const trimmed = guide.trim();
+  if (!trimmed) return null;
+  // Split only at `;` or newline boundaries immediately followed by `<digits> = `, so semicolons
+  // inside a level's description remain intact.
+  const parts = trimmed.split(/(?:;\s*|\r?\n+)(?=\d+\s*=\s*)/);
+  if (parts.length < 2) return null;
+  const levels: ScoringLevel[] = [];
+  for (const part of parts) {
+    const match = part.trim().match(/^(\d+)\s*=\s*([\s\S]+)$/);
+    if (!match) return null;
+    const text = match[2].replace(/;\s*$/, "").trim();
+    if (!text) return null;
+    levels.push({ score: match[1], text });
+  }
+  return levels;
+}
 
 // What a question is graded on: the guide it points at, readable and editable in place. A question is only
 // ready for a posting with a reference answer and a guide, so both are shown as a checklist.
@@ -87,27 +117,6 @@ export function ScoringSection({
         <Skeleton className="h-24 w-full" />
       ) : g ? (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium">{g.name}</span>
-            <Badge variant="outline">
-              {g.scope === "system" ? t("system") : t("yours")}
-            </Badge>
-            <Badge variant="outline" className="tabular-nums">
-              {t("points", { count: g.max_points })}
-            </Badge>
-            {g.locked && (
-              <Badge
-                variant="outline"
-                className="gap-1 border-tone-sun/25 text-tone-sun"
-              >
-                <Lock className="size-3" aria-hidden />
-                {t("locked", { count: g.reference_count ?? 0 })}
-              </Badge>
-            )}
-          </div>
-          {g.description && (
-            <p className="text-sm text-muted-foreground">{g.description}</p>
-          )}
           <CriteriaList guide={g} />
           {others > 0 && !g.locked && g.can_manage && (
             <p className="rounded-lg bg-tone-sun-soft p-2 text-xs text-tone-sun">
@@ -122,7 +131,7 @@ export function ScoringSection({
       )}
 
       {!disabled && (
-        <div className="flex flex-wrap gap-2 border-t pt-3">
+        <div className="flex flex-wrap items-center gap-2 border-t pt-3">
           {editable && (
             <Button
               size="sm"
@@ -166,6 +175,15 @@ export function ScoringSection({
               {t("detach")}
             </Button>
           )}
+          {g?.locked && (
+            <Badge
+              variant="outline"
+              className="ml-auto gap-1 border-tone-sun/25 text-tone-sun"
+            >
+              <Lock className="size-3" aria-hidden />
+              {t("locked", { count: g.reference_count ?? 0 })}
+            </Badge>
+          )}
         </div>
       )}
 
@@ -204,36 +222,53 @@ function CriteriaList({ guide }: { guide: Rubric }) {
   const t = useTranslations("qbank.scoring");
   const criteria = guide.criteria ?? [];
   return (
-    <ol className="divide-y rounded-lg border">
-      {criteria.map((c, i) => (
-        <li key={c.id ?? i}>
-          <details className="group">
-            <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm hover:bg-muted/50">
-              <span className="w-5 text-xs text-muted-foreground tabular-nums">
+    <Accordion type="single" collapsible className="rounded-lg border">
+      {criteria.map((c, i) => {
+        const levels = parseScoringLevels(c.scoring_guide);
+        return (
+          <AccordionItem key={c.id ?? i} value={c.id ?? String(i)}>
+            <AccordionTrigger className="items-center gap-2 rounded-none px-3 py-2.5 hover:bg-muted/50 hover:no-underline">
+              <span className="w-5 shrink-0 text-xs text-muted-foreground tabular-nums">
                 {i + 1}
               </span>
-              <span className="min-w-0 flex-1 truncate font-medium">
+              <span className="min-w-0 flex-1 text-left font-medium">
                 {c.name}
               </span>
-              {c.metric_name && (
-                <Badge variant="outline" className="hidden sm:inline-flex">
-                  {c.metric_name}
-                </Badge>
-              )}
-              <span className="text-xs font-semibold tabular-nums">
+              <span className="shrink-0 text-xs font-semibold text-muted-foreground tabular-nums">
                 {t("pointsShort", { count: c.max_points })}
               </span>
-              <ChevronDown
-                className="size-4 text-muted-foreground transition-transform group-open:rotate-180"
-                aria-hidden
-              />
-            </summary>
-            <p className="px-3 pt-1 pb-3 text-sm whitespace-pre-wrap text-muted-foreground">
-              {c.scoring_guide}
-            </p>
-          </details>
-        </li>
-      ))}
-    </ol>
+            </AccordionTrigger>
+            <AccordionContent className="px-3 pt-1 pb-3 pl-10">
+              {c.metric_name && (
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
+                  {c.metric_name}
+                </p>
+              )}
+              {levels ? (
+                <ul className="space-y-1.5">
+                  {levels.map((level, idx) => (
+                    <li
+                      key={`${level.score}-${idx}`}
+                      className="flex items-start gap-2.5 text-sm text-muted-foreground"
+                    >
+                      <span className="mt-0.5 inline-flex min-w-6 shrink-0 items-center justify-center rounded-md bg-muted px-1.5 py-0.5 text-xs font-semibold text-foreground tabular-nums">
+                        {level.score}
+                      </span>
+                      <span className="min-w-0 flex-1 leading-relaxed">
+                        {level.text}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm whitespace-pre-wrap text-muted-foreground">
+                  {c.scoring_guide}
+                </p>
+              )}
+            </AccordionContent>
+          </AccordionItem>
+        );
+      })}
+    </Accordion>
   );
 }

@@ -29,6 +29,7 @@ type Repository interface {
 	ListSeller(ctx context.Context, seller uuid.UUID, status *domain.Status, limit, offset int32) ([]domain.Listing, int64, error)
 	ListAdmin(ctx context.Context, status *domain.Status, limit, offset int32) ([]domain.Listing, int64, error)
 	Update(ctx context.Context, id, seller uuid.UUID, expected time.Time, p domain.Payload) (bool, error)
+	Delete(ctx context.Context, id, seller uuid.UUID) (bool, error)
 	Submit(ctx context.Context, id, seller uuid.UUID, expected time.Time, consentVersion string) (bool, error)
 	Delist(ctx context.Context, id, seller uuid.UUID, expected time.Time) (bool, error)
 	Approve(ctx context.Context, id, admin uuid.UUID, expected time.Time) (bool, error)
@@ -332,6 +333,28 @@ func (s *Service) Delist(ctx context.Context, seller, id uuid.UUID, expected tim
 		return l, nil
 	}
 	return domain.Listing{}, s.diagnoseSeller(ctx, seller, id, expected, domain.Status.CanDelist, "only an active listing can be delisted")
+}
+
+// Delete removes a draft or rejected listing owned by the seller so the avatar can be freed or deleted.
+func (s *Service) Delete(ctx context.Context, seller, id uuid.UUID) error {
+	if err := s.repo.EnsureUser(ctx, seller); err != nil {
+		return err
+	}
+	ok, err := s.repo.Delete(ctx, id, seller)
+	if err != nil {
+		return err
+	}
+	if ok {
+		return nil
+	}
+	l, err := s.own(ctx, seller, id)
+	if err != nil {
+		return err
+	}
+	if !l.Status.CanDelete() {
+		return illegal("only a draft or rejected listing can be deleted")
+	}
+	return notFound()
 }
 
 // diagnoseSeller explains a guarded seller write that matched no row, in the order: not mine, wrong state,

@@ -57,7 +57,7 @@ func (f *fakeReusableBankService) BulkSaveConfirm(context.Context, uuid.UUID, st
 func (f *fakeReusableBankService) ListTopics(context.Context, uuid.UUID, string) ([]domain.Topic, error) {
 	return nil, nil
 }
-func (f *fakeReusableBankService) CreateCustomSubtopic(context.Context, uuid.UUID, string, uuid.UUID, string) (domain.Topic, error) {
+func (f *fakeReusableBankService) CreateCustomSubtopic(context.Context, uuid.UUID, string, *uuid.UUID, string) (domain.Topic, error) {
 	return domain.Topic{}, nil
 }
 func (f *fakeReusableBankService) AdminListTopics(context.Context, string) ([]domain.Topic, error) {

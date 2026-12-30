@@ -1,8 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { FilterBar } from "@/components/data-table/filter-bar";
-import { FilterChips } from "@/components/data-table/panel-controls";
+import { FilterBar, FilterDropdown } from "@/components/data-table/filter-bar";
 import {
   APPLICATION_SORTS,
   APPLICATION_STATUSES,
@@ -49,8 +48,9 @@ export function ApplicationFilters({
           onChange({ ...filters, sort: sort as ApplicationSort }),
       }}
       segments={
-        <FilterChips<ApplicationStatusFilter>
+        <FilterDropdown<ApplicationStatusFilter>
           label={t("status")}
+          rest="all"
           value={filters.statuses.length === 1 ? filters.statuses[0] : "all"}
           onChange={(status) =>
             onChange({
@@ -59,7 +59,7 @@ export function ApplicationFilters({
             })
           }
           options={[
-            { id: "all", label: t("all") },
+            { id: "all", label: t("all"), dot: "bg-foreground/50" },
             ...APPLICATION_STATUSES.map((status) => ({
               id: status,
               label: tStatus(status),

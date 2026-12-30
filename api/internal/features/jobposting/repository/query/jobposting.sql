@@ -29,11 +29,11 @@ UPDATE public.job_descriptions SET level_id = @level_id WHERE id = @id;
 -- name: InsertJobPosting :one
 INSERT INTO public.job_postings (
     jd_id, recruiter_id, title, location, employment_type, salary_min, salary_max, salary_currency,
-    interview_duration, target_question_count, early_stop_run, required_avatar_id, required_voice_id
+    interview_duration, interview_window_hours, target_question_count, early_stop_run, required_avatar_id, required_voice_id
 )
 VALUES (
     @jd_id, @recruiter_id, @title, sqlc.narg(location), sqlc.narg(employment_type), sqlc.narg(salary_min),
-    sqlc.narg(salary_max), @salary_currency, sqlc.narg(interview_duration), sqlc.narg(target_question_count), sqlc.narg(early_stop_run), @required_avatar_id, @required_voice_id
+    sqlc.narg(salary_max), @salary_currency, sqlc.narg(interview_duration), @interview_window_hours, sqlc.narg(target_question_count), sqlc.narg(early_stop_run), @required_avatar_id, @required_voice_id
 )
 RETURNING id, created_at, updated_at;
 
@@ -52,7 +52,7 @@ SELECT name FROM public.voices WHERE id = @id AND is_active FOR SHARE;
 
 -- name: GetOwnedPosting :one
 SELECT jp.id, jp.jd_id, jp.title, jp.status::text AS status, jp.reject_reason, jp.reject_rule_ids, jp.location, jp.employment_type,
-       jp.salary_min, jp.salary_max, jp.salary_currency, jp.interview_slot, jp.interview_duration, jp.target_question_count, jp.early_stop_run, jp.created_at, jp.updated_at,
+       jp.salary_min, jp.salary_max, jp.salary_currency, jp.interview_slot, jp.interview_duration, jp.interview_window_hours, jp.target_question_count, jp.early_stop_run, jp.created_at, jp.updated_at,
        jp.required_avatar_id, a.name AS avatar_name, jp.required_voice_id, v.name AS voice_name,
        jd.content_path, jd.raw_text, COALESCE(jd.refinement_note, '')::text AS refinement_note, lower(l.name) AS level_name,
        jp.review_submitted, jp.review_withdrawn_at,
@@ -159,6 +159,7 @@ UPDATE public.job_postings SET
     salary_max = CASE WHEN sqlc.arg(set_salary_max)::boolean THEN sqlc.narg(salary_max)::integer ELSE salary_max END,
     salary_currency = CASE WHEN sqlc.arg(set_salary_currency)::boolean THEN sqlc.arg(salary_currency)::text ELSE salary_currency END,
     interview_duration = CASE WHEN sqlc.arg(set_interview_duration)::boolean THEN sqlc.narg(interview_duration)::integer ELSE interview_duration END,
+    interview_window_hours = CASE WHEN sqlc.arg(set_interview_window_hours)::boolean THEN sqlc.arg(interview_window_hours)::integer ELSE interview_window_hours END,
     target_question_count = CASE WHEN sqlc.arg(set_target_question_count)::boolean THEN sqlc.narg(target_question_count)::integer ELSE target_question_count END,
     early_stop_run = CASE WHEN sqlc.arg(set_early_stop_run)::boolean THEN sqlc.narg(early_stop_run)::integer ELSE early_stop_run END,
     required_avatar_id = CASE WHEN sqlc.arg(set_avatar)::boolean THEN sqlc.narg(required_avatar_id)::uuid ELSE required_avatar_id END,

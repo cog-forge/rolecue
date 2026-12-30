@@ -90,16 +90,16 @@ test("Leave asks first, then submits at once and opens the report of a left inte
   // The confirmation explains what leaving does; keeping on changes nothing.
   await page.getByRole("button", { name: "Leave", exact: true }).click();
   const dialog = page.getByRole("dialog", {
-    name: "Leave and end this interview?",
+    name: "End this interview?",
   });
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText("It is not a pause");
   await expect(dialog).toContainText(
-    "Questions you haven't answered count as 0.",
+    "You won't be able to resume this session once you leave.",
   );
   await expect(dialog).toContainText(
-    "The coins for this practice are not refunded.",
+    "Answered questions are submitted and scored; unanswered ones count as 0.",
   );
+  await expect(dialog).toContainText("Practice coins are not refunded.");
   await dialog.getByRole("button", { name: "Keep interviewing" }).click();
   await expect(dialog).toBeHidden();
   expect(ends).toEqual([]);

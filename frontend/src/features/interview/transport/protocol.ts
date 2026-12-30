@@ -158,6 +158,10 @@ export const serverMessageSchema = z.discriminatedUnion("type", [
     type: z.literal("interviewer.clarify"),
     data: interviewerTurnSchema.extend({
       mode: z.enum(["rephrased", "approved", "original"]),
+      reason: z
+        .enum(["cap_reached", "model_unavailable", "no_text", "off_topic"])
+        .optional(),
+      remaining: z.number().int().min(0).optional(),
     }),
   }),
   z.object({

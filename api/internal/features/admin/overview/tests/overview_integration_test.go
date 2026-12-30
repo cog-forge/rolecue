@@ -461,7 +461,7 @@ func TestOverviewResponseCarriesEveryKeyAsANumber(t *testing.T) {
 	requireNumericKeys(t, doc, "job_postings", "pending", "open", "intake_closed", "closed", "rejected")
 	requireNumericKeys(t, doc, "applications", "pending", "interview_eligible", "interviewed", "approved", "rejected", "submitted_in_window", "submitted_in_previous_window")
 	requireNumericKeys(t, doc, "interviews", "practice_started_in_window", "recruitment_started_in_window", "completed_in_window", "evaluation_failed")
-	requireNumericKeys(t, doc, "finance", "revenue_vnd", "previous_revenue_vnd", "successful_deposits", "coins_sold", "coins_spent", "coins_refunded", "unique_payers", "success_rate")
+	requireNumericKeys(t, doc, "finance", "revenue_usd_cents", "previous_revenue_usd_cents", "successful_deposits", "coins_sold", "coins_spent", "coins_refunded", "unique_payers", "success_rate")
 }
 
 // requireKeys checks that the object at section (or the top level when section is empty) has exactly

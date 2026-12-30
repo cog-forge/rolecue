@@ -36,7 +36,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { IconTile } from "@/components/ui/icon-tile";
-import { ANY_TIME, dayKey, lastDays } from "@/lib/date-range";
+import { ANY_TIME } from "@/lib/date-range";
 import { subjectTone } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import {
@@ -44,8 +44,7 @@ import {
   openRow,
   PanelPagination,
 } from "@/components/data-table/data-panel";
-import { FilterBar } from "@/components/data-table/filter-bar";
-import { FilterChips } from "@/components/data-table/panel-controls";
+import { FilterBar, FilterDropdown } from "@/components/data-table/filter-bar";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { formatScore } from "@/features/report/utils/scoring";
@@ -84,17 +83,7 @@ export function InterviewHistory() {
 
   return (
     <section className="w-full space-y-6">
-      <PageHeader
-        title={t("heading")}
-        actions={
-          <Button asChild className="h-10 cursor-pointer gap-2 font-medium">
-            <Link href={routes.interviews.root}>
-              <Play className="size-4" aria-hidden="true" />
-              {t("startPractice")}
-            </Link>
-          </Button>
-        }
-      />
+      <PageHeader title={t("heading")} />
 
       {denied ? (
         <ErrorState
@@ -159,8 +148,9 @@ function HistoryPanel({
             />
           }
           segments={
-            <FilterChips<HistoryTypeFilter>
+            <FilterDropdown<HistoryTypeFilter>
               label={t("filter")}
+              rest="all"
               value={current}
               disabled={loading}
               onChange={(type) =>
@@ -240,7 +230,7 @@ function HistoryPanel({
           }}
         />
       ) : (
-        <HistoryPeriods items={items} />
+        <HistoryList items={items} />
       )}
     </DataPanel>
   );
@@ -259,80 +249,43 @@ const reasonChip = {
 const titleOf = (item: HistoryItem) =>
   item.job_posting_title ?? item.role_profile_title ?? "";
 
-// Today, yesterday, then one part per month, so a role practised again and again reads as one list and not as many.
-function byPeriod(items: HistoryItem[]) {
-  const today = lastDays(1).to;
-  const yesterday = lastDays(2).from;
-  const periods: { id: string; items: HistoryItem[] }[] = [];
-  for (const item of items) {
-    const day = dayKey(new Date(item.started_at));
-    const id =
-      day === today
-        ? "today"
-        : day === yesterday
-          ? "yesterday"
-          : day.slice(0, 7);
-    const last = periods.at(-1);
-    if (last?.id === id) last.items.push(item);
-    else periods.push({ id, items: [item] });
-  }
-  return periods;
-}
-
-function HistoryPeriods({ items }: { items: HistoryItem[] }) {
+function HistoryList({ items }: { items: HistoryItem[] }) {
   const t = useTranslations("candidate.history");
-  const fmt = useFormatters();
   return (
-    <div role="group" aria-label={t("list")} className="space-y-6">
-      {byPeriod(items).map((group) => (
-        <section key={group.id} className="space-y-2">
-          <h2 className="px-1 text-sm font-semibold text-muted-foreground">
-            {group.id === "today" || group.id === "yesterday"
-              ? t(group.id)
-              : fmt.date(`${group.id}-01`, "monthYear")}
-          </h2>
-          <ul className="divide-y overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70">
-            {group.items.map((item, index) => {
-              const previous = group.items[index - 1];
-              return (
-                <HistoryRow
-                  key={item.id}
-                  item={item}
-                  dated={group.id.includes("-")}
-                  // Several goes at one role in a row name the role once.
-                  repeated={
-                    previous !== undefined &&
-                    previous.type === item.type &&
-                    titleOf(previous) === titleOf(item)
-                  }
-                />
-              );
-            })}
-          </ul>
-        </section>
-      ))}
+    <div role="group" aria-label={t("list")}>
+      <ul className="divide-y overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70">
+        {items.map((item, index) => {
+          const previous = items[index - 1];
+          return (
+            <HistoryRow
+              key={item.id}
+              item={item}
+              // Several goes at one role in a row name the role once.
+              repeated={
+                previous !== undefined &&
+                previous.type === item.type &&
+                titleOf(previous) === titleOf(item)
+              }
+            />
+          );
+        })}
+      </ul>
     </div>
   );
 }
 
 function HistoryRow({
   item,
-  dated,
   repeated,
 }: {
   item: HistoryItem;
-  /** The heading over the row names a month, so the row says the day too. */
-  dated: boolean;
   repeated: boolean;
 }) {
   const t = useTranslations("candidate.history");
   const fmt = useFormatters();
   const recruitment = item.type === "recruitment";
   const title = titleOf(item);
-  const started = fmt.date(
-    item.started_at,
-    dated ? "localDateTime" : "localTime",
-  );
+  const started = fmt.date(item.started_at, "localDateTime");
   const reason =
     item.end_reason && item.end_reason !== "completed" ? item.end_reason : null;
   const chip = reason && reasonChip[reason];
@@ -437,12 +390,16 @@ function HistoryResult({ item }: { item: HistoryItem }) {
         label={t("scoreValue", { score: formatScore(item.score, fmt.number) })}
       />
     );
+  const endedEarly =
+    item.end_reason !== null &&
+    item.end_reason !== undefined &&
+    item.end_reason !== "completed";
   return (
     <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-      <CheckCircle2 aria-hidden className="size-4 shrink-0" />
+      {!endedEarly && <CheckCircle2 aria-hidden className="size-4 shrink-0" />}
       {item.type === "practice"
         ? t(item.score_outcome === "withheld" ? "scoreWithheld" : "noScore")
-        : t("status.completed")}
+        : t(endedEarly ? "status.ended" : "status.completed")}
     </span>
   );
 }
@@ -492,7 +449,6 @@ function HistoryStatusBadge({
 function HistorySkeleton({ label }: { label: string }) {
   return (
     <div role="status" aria-label={label} className="space-y-2">
-      <Skeleton className="h-5 w-24" />
       {Array.from({ length: 6 }, (_, index) => (
         <Skeleton key={index} className="h-20 rounded-2xl" />
       ))}

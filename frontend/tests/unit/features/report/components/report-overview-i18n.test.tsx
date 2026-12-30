@@ -165,11 +165,13 @@ describe("ReportOverview in Vietnamese", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Tell me about a project.")).toBeInTheDocument();
     expect(screen.getByText("I built an API.")).toBeInTheDocument();
-    expect(screen.getByText("Name the impact.")).toBeInTheDocument();
+    expect(screen.queryByText("Name the impact.")).not.toBeInTheDocument();
     expect(screen.getAllByText("Câu trả lời:", { exact: false })).toHaveLength(
       2,
     );
-    expect(screen.getByText("Nhận xét:", { exact: false })).toBeInTheDocument();
+    expect(
+      screen.queryByText("Nhận xét:", { exact: false }),
+    ).not.toBeInTheDocument();
     expect(screen.getByText("Chưa ghi nhận câu trả lời.")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Quay lại lịch sử phỏng vấn" }),
@@ -195,9 +197,10 @@ describe("ReportOverview in Vietnamese", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByText("Đang đánh giá")).toBeInTheDocument();
+    expect(screen.getByText("Trang này sẽ tự cập nhật.")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Kiểm tra lại" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: "Kiểm tra lại" }),
+    ).not.toBeInTheDocument();
   });
 
   it("translates the recruitment note and the failure states", async () => {

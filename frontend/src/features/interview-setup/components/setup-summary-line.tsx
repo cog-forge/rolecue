@@ -1,7 +1,5 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { useTranslations } from "next-intl";
-import { Bot } from "lucide-react";
 
 type SummaryItem = { label: string; value: ReactNode };
 
@@ -16,15 +14,15 @@ export function SetupSummaryLine({
   children,
 }: {
   title: string;
-  profile: SummaryItem;
-  interviewer: SummaryItem;
+  profile?: SummaryItem;
+  // Without a label the section title says what this is.
+  interviewer: { label?: string; value: ReactNode };
   details?: SummaryItem[];
   editHref?: string;
   editLabel?: string;
   editAriaLabel?: string;
   children?: ReactNode;
 }) {
-  const t = useTranslations("candidate.setup.readiness.summary");
   return (
     <div
       role="group"
@@ -44,21 +42,26 @@ export function SetupSummaryLine({
         )}
       </div>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 pt-3">
-        <div className="col-span-2 min-w-0 space-y-1 border-b pb-3">
-          <dt className="text-xs text-muted-foreground">{profile.label}</dt>
-          <dd className="font-semibold [overflow-wrap:anywhere]">
-            {profile.value}
-          </dd>
-          {children && <dd className="pt-1">{children}</dd>}
-        </div>
+        {profile && (
+          <div className="col-span-2 min-w-0 space-y-1 border-b pb-3">
+            <dt className="text-xs text-muted-foreground">{profile.label}</dt>
+            <dd className="font-semibold [overflow-wrap:anywhere]">
+              {profile.value}
+            </dd>
+            {children && <dd className="pt-1">{children}</dd>}
+          </div>
+        )}
         <div className="col-span-2 min-w-0 space-y-1">
-          <dt className="text-xs text-muted-foreground">{interviewer.label}</dt>
+          {/* A term is still needed for the list to read correctly. */}
+          <dt
+            className={
+              interviewer.label ? "text-xs text-muted-foreground" : "sr-only"
+            }
+          >
+            {interviewer.label ?? title}
+          </dt>
           <dd className="text-sm font-medium [overflow-wrap:anywhere]">
             {interviewer.value}
-          </dd>
-          <dd className="flex items-start gap-2 pt-1 text-sm font-medium text-rolecue-brand">
-            <Bot className="mt-0.5 size-4 shrink-0" aria-hidden />
-            {t("aiInterviewer")}
           </dd>
         </div>
         {details?.map((item) => (

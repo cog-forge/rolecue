@@ -151,7 +151,10 @@ test("recruiter searches and filters the received applications", async ({
   await expect(table.getByText("Mai Pham")).toHaveCount(0);
 
   // The status filter narrows it, and nothing matches the pair.
-  await page.getByRole("radio", { name: "Rejected", exact: true }).click();
+  await page.getByRole("button", { name: /: All/ }).click();
+  await page
+    .getByRole("menuitemradio", { name: "Rejected", exact: true })
+    .click();
   await expect(page).toHaveURL(/status=rejected/);
   await expect(page.getByText("No applications match “linh”.")).toBeVisible();
 
@@ -167,9 +170,7 @@ test("a filtered URL reloads into the same list", async ({ page }) => {
   const table = page.getByRole("list", { name: /^Applications,/ });
   await expect(table.getByText("Mai Pham")).toBeVisible();
   await expect(table.getByText("Linh Tran")).toHaveCount(0);
-  await expect(
-    page.getByRole("radio", { name: /^Rejected/, checked: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /: Rejected$/ })).toBeVisible();
 });
 
 test("an approved posting summarises its applications and links to the review inbox", async ({

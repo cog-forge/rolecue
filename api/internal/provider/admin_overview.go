@@ -24,7 +24,7 @@ func (f walletFinance) Summary(ctx context.Context, from, to time.Time) (domain.
 		return domain.OverviewFinance{}, err
 	}
 	return domain.OverviewFinance{
-		RevenueVND: summary.TotalRevenue, SuccessfulDeposits: summary.SuccessfulDeposits,
+		RevenueUSDCents: summary.TotalRevenue, SuccessfulDeposits: summary.SuccessfulDeposits,
 		CoinsSold: summary.CoinsSold, CoinsSpent: summary.CoinsSpent, CoinsRefunded: summary.CoinsRefunded,
 		UniquePayers: summary.UniquePayers, SuccessRate: summary.SuccessRate,
 	}, nil

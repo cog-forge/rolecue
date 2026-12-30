@@ -27,9 +27,11 @@ describe("RoomEditor", () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith("I built APIs.");
   });
 
-  it("sends with Ctrl or Cmd and Enter, and keeps Enter for a new line", () => {
+  it("sends on Enter and Ctrl/Cmd+Enter, keeps Shift+Enter for a newline, and ignores IME, repeat or blank input", () => {
     const { field, onSend } = mount();
-    fireEvent.keyDown(field, { key: "Enter" });
+    fireEvent.keyDown(field, { key: "Enter", shiftKey: true });
+    fireEvent.keyDown(field, { key: "Enter", repeat: true });
+    fireEvent.keyDown(field, { key: "Enter", isComposing: true });
     fireEvent.keyDown(field, { key: "Enter", ctrlKey: true, repeat: true });
     fireEvent.keyDown(field, {
       key: "Enter",
@@ -37,9 +39,23 @@ describe("RoomEditor", () => {
       isComposing: true,
     });
     expect(onSend).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(field, { key: "Enter" });
     fireEvent.keyDown(field, { key: "Enter", ctrlKey: true });
     fireEvent.keyDown(field, { key: "Enter", metaKey: true });
-    expect(onSend).toHaveBeenCalledTimes(2);
+    expect(onSend).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not send blank text on Enter", () => {
+    const blank = mount({ value: "   " });
+    fireEvent.keyDown(blank.field, { key: "Enter" });
+    expect(blank.onSend).not.toHaveBeenCalled();
+  });
+
+  it("does not send while disabled on Enter", () => {
+    const locked = mount({ disabled: true });
+    fireEvent.keyDown(locked.field, { key: "Enter" });
+    expect(locked.onSend).not.toHaveBeenCalled();
   });
 
   it("tells a screen reader when some words may be wrong", () => {

@@ -151,6 +151,24 @@ func (q *Queries) CreateListing(ctx context.Context, arg CreateListingParams) (u
 	return id, err
 }
 
+const deleteSellerListing = `-- name: DeleteSellerListing :one
+DELETE FROM public.avatar_listings
+WHERE id = $1 AND seller_id = $2 AND status IN ('draft', 'rejected')
+RETURNING id
+`
+
+type DeleteSellerListingParams struct {
+	ID       uuid.UUID
+	SellerID uuid.UUID
+}
+
+func (q *Queries) DeleteSellerListing(ctx context.Context, arg DeleteSellerListingParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, deleteSellerListing, arg.ID, arg.SellerID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const delistListing = `-- name: DelistListing :one
 UPDATE public.avatar_listings
 SET status = 'delisted', updated_at = now()

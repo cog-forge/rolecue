@@ -28,7 +28,7 @@ type ReusableBankService interface {
 	List(ctx context.Context, ownerID uuid.UUID, role string, query domain.ListQuery) (domain.ListResult, error)
 	ListTags(ctx context.Context, ownerID uuid.UUID, role string) ([]string, error)
 	ListTopics(ctx context.Context, ownerID uuid.UUID, role string) ([]domain.Topic, error)
-	CreateCustomSubtopic(ctx context.Context, ownerID uuid.UUID, role string, parentID uuid.UUID, name string) (domain.Topic, error)
+	CreateCustomSubtopic(ctx context.Context, ownerID uuid.UUID, role string, parentID *uuid.UUID, name string) (domain.Topic, error)
 	RenameCustomTopic(ctx context.Context, ownerID uuid.UUID, role string, id uuid.UUID, name string) (domain.Topic, error)
 	DeleteCustomTopic(ctx context.Context, ownerID uuid.UUID, role string, id uuid.UUID) error
 	AdminListTopics(ctx context.Context, role string) ([]domain.Topic, error)
@@ -141,8 +141,8 @@ type ReusableBankTopicsResponse struct {
 }
 
 type CreateSubtopicRequest struct {
-	ParentID uuid.UUID `json:"parent_id"`
-	Name     string    `json:"name"`
+	ParentID *uuid.UUID `json:"parent_id,omitempty"`
+	Name     string     `json:"name"`
 }
 
 type AdminCreateTopicRequest struct {

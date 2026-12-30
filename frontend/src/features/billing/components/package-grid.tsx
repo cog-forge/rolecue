@@ -123,8 +123,7 @@ export function PackageGrid({
                     </span>
                   </div>
                   <p className="mt-4 text-3xl font-heading font-extrabold tabular-nums sm:text-2xl">
-                    {fmt.vndAmount(pkg.price_vnd)}
-                    <span className="ml-1 text-sm font-medium">VND</span>
+                    {fmt.usdCents(pkg.price_usd_cents)}
                   </p>
                   <div className="mt-auto pt-6">
                     <Button

@@ -38,7 +38,9 @@ export const boardPostingDetailSchema = boardPostingSchema.extend({
   // Display name of the Recruiter who posted it.
   posted_by: z.string().nullable().optional(),
   interview_duration: z.number().int().nullable(),
+  interview_window_hours: z.number().int().default(24),
   raw_text: z.string(),
+  jd_document_url: z.string().nullable().optional(),
   requirements: z.array(boardRequirementSchema),
   already_applied: z.boolean(),
   // The Candidate's own Application to this posting, so "Applied" can link straight to it.

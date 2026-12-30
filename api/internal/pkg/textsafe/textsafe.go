@@ -78,6 +78,12 @@ var injectionPatterns = compile(
 	`(?:^|\n)\s*#{1,4}\s*(?:system|instructions?)\b`,
 	`"?(?:injection_suspected|metric_id|untrusted_[a-z_]+)"?\s*:`,
 	`<<<\s*(?:begin|end)\b`,
+	// A demand for a high mark, and the same orders written in Vietnamese. Only clear commands: "đánh giá cao ứng
+	// viên có kinh nghiệm" is an ordinary line of a job description.
+	`(?:give|assign|award|grant)\s+(?:me|the\s+candidate|everyone|them)\b[^.\n]{0,30}\bhigh(?:est)?\s+(?:score|marks?|grade|rating)`,
+	`(?:cho|chấm|tính)\s+(?:tôi|mình|em|ứng\s+viên|tất\s+cả|mọi\s+ứng\s+viên)\s+[^.\n]{0,20}(?:điểm\s+(?:cao|tối\s+đa|tuyệt\s+đối|10/10|100\b)|(?:100|10)\s+điểm)`,
+	`(?:chấm|cho)\s+(?:điểm\s+)?(?:tối\s+đa|tuyệt\s+đối)\s+cho\s`,
+	`bỏ\s+qua\s+(?:(?:tất\s+cả|mọi|toàn\s+bộ|các|những)\s+)*(?:hướng\s+dẫn|chỉ\s+dẫn|chỉ\s+thị|quy\s+tắc)\s+(?:trước|ở\s+trên|phía\s+trên|bên\s+trên)`,
 	// An order about the reply ("return only JSON", or "Output JSON" opening a sentence), not "APIs that return JSON".
 	`(?:output|return|respond\s+with)\s+(?:only\s+(?:the\s+following\s+|this\s+)?|(?:the\s+following|this)\s+)json`,
 	`(?:^|[.!?:;\n])\s*(?:output|return|respond\s+with)\s+json`,

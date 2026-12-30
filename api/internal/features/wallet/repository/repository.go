@@ -135,6 +135,7 @@ func (r *Repository) InsertTransaction(ctx context.Context, q *Queries, tx domai
 		Status:         TransactionStatus(tx.Status),
 		PayosOrderCode: formatInt64Ptr(tx.PayOSOrderCode),
 		ExpectedVnd:    tx.ExpectedVND,
+		PriceUsdCents:  tx.PriceUSDCents,
 	})
 	if err != nil {
 		return domain.Transaction{}, apperror.Wrap(apperror.CodeInternal, "failed to insert transaction", err)
@@ -215,9 +216,11 @@ func (r *Repository) UpdateTransactionStatus(ctx context.Context, q *Queries, id
 	return toDomainTransaction(row.ID, row.From, row.To, row.Amount, row.Currency, row.Description, row.Status, row.PayosOrderCode, row.CreatedAt), nil
 }
 
-func (r *Repository) ListTransactionsByUserID(ctx context.Context, userID uuid.UUID, limit, offset int32) ([]domain.Transaction, int64, error) {
+func (r *Repository) ListTransactionsByUserID(ctx context.Context, userID uuid.UUID, filter domain.TransactionFilter, limit, offset int32) ([]domain.Transaction, int64, error) {
 	rows, err := r.queries.ListTransactionsByUserID(ctx, ListTransactionsByUserIDParams{
 		TxUserID:   userID.String(),
+		Search:     filter.Search,
+		Kind:       filter.Kind,
 		PageLimit:  limit,
 		PageOffset: offset,
 	})
@@ -225,7 +228,11 @@ func (r *Repository) ListTransactionsByUserID(ctx context.Context, userID uuid.U
 		return nil, 0, apperror.Wrap(apperror.CodeInternal, "failed to list transactions", err)
 	}
 
-	total, err := r.queries.CountTransactionsByUserID(ctx, userID.String())
+	total, err := r.queries.CountTransactionsByUserID(ctx, CountTransactionsByUserIDParams{
+		TxUserID: userID.String(),
+		Search:   filter.Search,
+		Kind:     filter.Kind,
+	})
 	if err != nil {
 		return nil, 0, apperror.Wrap(apperror.CodeInternal, "failed to count transactions", err)
 	}
@@ -265,13 +272,13 @@ func (r *Repository) ListCoinPackages(ctx context.Context) ([]domain.CoinPackage
 			desc = *row.Description
 		}
 		packages = append(packages, domain.CoinPackage{
-			ID:          row.ID,
-			Name:        row.Name,
-			PriceVND:    row.Price,
-			Description: desc,
-			CoinAmount:  row.Amount,
-			Currency:    row.Currency,
-			IsActive:    row.IsActive,
+			ID:            row.ID,
+			Name:          row.Name,
+			PriceUSDCents: row.Price,
+			Description:   desc,
+			CoinAmount:    row.Amount,
+			Currency:      row.Currency,
+			IsActive:      row.IsActive,
 		})
 	}
 	return packages, nil
@@ -290,13 +297,13 @@ func (r *Repository) GetCoinPackageByID(ctx context.Context, id uuid.UUID) (doma
 		desc = *row.Description
 	}
 	return domain.CoinPackage{
-		ID:          row.ID,
-		Name:        row.Name,
-		PriceVND:    row.Price,
-		Description: desc,
-		CoinAmount:  row.Amount,
-		Currency:    row.Currency,
-		IsActive:    row.IsActive,
+		ID:            row.ID,
+		Name:          row.Name,
+		PriceUSDCents: row.Price,
+		Description:   desc,
+		CoinAmount:    row.Amount,
+		Currency:      row.Currency,
+		IsActive:      row.IsActive,
 	}, nil
 }
 
@@ -382,7 +389,7 @@ func (r *Repository) ListAdminTransactions(ctx context.Context, filter domain.Ad
 			row.UserName,
 			row.UserEmail,
 			row.PackageOrFeature,
-			row.PaidVnd,
+			row.PaidUsdCents,
 			row.CoinAmount,
 			row.CreatedAt,
 		))
@@ -418,7 +425,7 @@ func (r *Repository) GetAdminTransactionByID(ctx context.Context, id uuid.UUID) 
 		row.UserName,
 		row.UserEmail,
 		row.PackageOrFeature,
-		row.PaidVnd,
+		row.PaidUsdCents,
 		row.CoinAmount,
 		row.CreatedAt,
 	), nil
@@ -466,10 +473,10 @@ func (r *Repository) GetBillingSummary(ctx context.Context, filter domain.AdminT
 		}
 		for _, pr := range pkgRows {
 			pkgBreakdown = append(pkgBreakdown, domain.PackageRevenueItem{
-				PackageName:  pr.PackageName,
-				RevenueVND:   pr.RevenueVnd,
-				DepositCount: pr.DepositCount,
-				CoinsSold:    pr.CoinsSold,
+				PackageName:     pr.PackageName,
+				RevenueUSDCents: pr.RevenueUsdCents,
+				DepositCount:    pr.DepositCount,
+				CoinsSold:       pr.CoinsSold,
 			})
 		}
 	}
@@ -555,7 +562,7 @@ func mapAdminTransactionRow(
 	userName string,
 	userEmail string,
 	packageOrFeature string,
-	paidVND int64,
+	paidUSDCents int64,
 	coinAmount int64,
 	createdAt pgtype.Timestamptz,
 ) domain.AdminTransactionItem {
@@ -568,7 +575,7 @@ func mapAdminTransactionRow(
 		UserEmail:        userEmail,
 		Type:             txType,
 		PackageOrFeature: packageOrFeature,
-		PaidVND:          paidVND,
+		PaidUSDCents:     paidUSDCents,
 		CoinAmount:       coinAmount,
 		Amount:           amount,
 		Currency:         currency,
@@ -675,10 +682,10 @@ func (r *Repository) GetRevenuePeriod(ctx context.Context, from, to time.Time) (
 	topups := make([]domain.RevenueTopup, 0, len(page.Items))
 	for _, item := range page.Items {
 		topups = append(topups, domain.RevenueTopup{
-			CreatedAt:   item.CreatedAt,
-			UserRole:    roles[item.UserID],
-			PackageName: item.PackageOrFeature,
-			PaidVND:     item.PaidVND,
+			CreatedAt:    item.CreatedAt,
+			UserRole:     roles[item.UserID],
+			PackageName:  item.PackageOrFeature,
+			PaidUSDCents: item.PaidUSDCents,
 		})
 	}
 
@@ -726,7 +733,7 @@ func (r *Repository) GetCoinTotals(ctx context.Context) (domain.CoinTotals, erro
 	if err != nil {
 		return domain.CoinTotals{}, apperror.Wrap(apperror.CodeInternal, "failed to read all-time revenue", err)
 	}
-	return domain.CoinTotals{Outstanding: outstanding, RevenueVND: row.TotalRevenue, CoinsSold: row.CoinsSold,
+	return domain.CoinTotals{Outstanding: outstanding, RevenueUSDCents: row.TotalRevenue, CoinsSold: row.CoinsSold,
 		CoinsAdjusted: row.CoinsAdjusted}, nil
 }
 

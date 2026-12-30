@@ -25,7 +25,7 @@ describe("RoleProfileEntry in Vietnamese", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "Thêm mô tả công việc",
+        name: "Tạo hồ sơ vị trí",
       }),
     ).toBeInTheDocument();
     expect(
@@ -42,7 +42,7 @@ describe("RoleProfileEntry in Vietnamese", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("0 / 20.000")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Tìm yêu cầu" }),
+      screen.getByRole("button", { name: "Tiếp tục" }),
     ).toBeInTheDocument();
   });
 
@@ -50,7 +50,7 @@ describe("RoleProfileEntry in Vietnamese", () => {
     renderEntry("vi");
     const box = screen.getByLabelText(/Nội dung mô tả công việc/);
     fireEvent.change(box, { target: { value: "Quá ngắn <b>JD</b>" } });
-    fireEvent.click(screen.getByRole("button", { name: "Tìm yêu cầu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tiếp tục" }));
     await waitFor(() =>
       expect(
         screen.getByText(
@@ -64,12 +64,12 @@ describe("RoleProfileEntry in Vietnamese", () => {
   it("keeps the English wording in English", async () => {
     renderEntry("en");
     expect(
-      screen.getByRole("heading", { name: "Add a Job Description" }),
+      screen.getByRole("heading", { name: "Create Role Profile" }),
     ).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/Job description text/), {
       target: { value: "Too short" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Find requirements" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(
       await screen.findByText(
         "Paste 100–20,000 characters of job description text.",
@@ -80,7 +80,7 @@ describe("RoleProfileEntry in Vietnamese", () => {
   it("explains why submit is disabled on the PDF tab before a file is chosen", () => {
     renderEntry("en");
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Upload PDF" }));
-    const submit = screen.getByRole("button", { name: "Find requirements" });
+    const submit = screen.getByRole("button", { name: "Continue" });
     expect(submit).toBeDisabled();
     expect(submit).toHaveAccessibleDescription(
       "Choose a PDF file above to analyze.",

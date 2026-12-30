@@ -75,7 +75,23 @@ func (s *Service) GetMine(ctx context.Context, candidateID uuid.UUID, role strin
 	}
 	candidatePreflight(&application, time.Now())
 	s.attachPosting(ctx, candidateID, &application)
+	s.attachCV(ctx, &application)
 	return application, nil
+}
+
+// attachCV signs a link to the Candidate's own CV. The Application was read by its owner, and a link that
+// cannot be signed leaves the rest of the page readable.
+func (s *Service) attachCV(ctx context.Context, a *domain.CandidateApplication) {
+	if a.CVPath == nil || *a.CVPath == "" {
+		return
+	}
+	link, err := s.cvLinker.PresignGet(ctx, *a.CVPath, detailLinkTTL)
+	if err != nil {
+		logger.FromContext(ctx).Warn("application CV link could not be signed",
+			logger.Op("application.candidate_cv"), logger.Cause(err))
+		return
+	}
+	a.CV = &domain.DetailCV{URL: link.URL, ExpiresAt: link.ExpiresAt}
 }
 
 // maxPostingTextBytes matches the job board's limit for a job description stored as a text object.
@@ -126,13 +142,16 @@ func readPostingText(ctx context.Context, store postingTextStore, key string) (s
 	return string(text), nil
 }
 
-// Read-time expiry is authoritative even between expiry worker passes; reads never mutate capacity.
+// Read-time expiry is authoritative even between expiry worker passes; reads never mutate capacity. It follows
+// the rule of the worker (domain.ExpiredForRejection): an Application whose interview already holds an answer or
+// draft is not rejected but closed and evaluated, so it keeps reading interview_eligible, without a start, until
+// the interview timeout job moves it to interviewed.
 func candidatePreflight(a *domain.CandidateApplication, now time.Time) {
 	if !a.ReadAt.IsZero() {
 		now = a.ReadAt
 	}
 	var blocker string
-	if a.Status == domain.StatusInterviewEligible && a.InterviewDeadline != nil && !now.Before(*a.InterviewDeadline) {
+	if domain.ExpiredForRejection(a.Status, a.InterviewDeadline, a.InterviewHasResult, now) {
 		a.Status = domain.StatusRejected
 		blocker = "deadline_expired"
 	} else {
@@ -151,6 +170,9 @@ func candidatePreflight(a *domain.CandidateApplication, now time.Time) {
 				blocker = "posting_unavailable"
 			} else if a.InterviewDeadline == nil {
 				blocker = "not_eligible"
+			} else if !now.Before(*a.InterviewDeadline) {
+				// The window closed, but the interview holds an answer or draft: it is being closed and evaluated.
+				blocker = "deadline_expired"
 			}
 		}
 	}

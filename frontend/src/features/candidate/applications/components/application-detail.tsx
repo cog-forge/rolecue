@@ -30,6 +30,7 @@ import { CompanyInterviewer } from "./company-interviewer";
 import { ApplicationProgress } from "./application-progress";
 import { CandidateApplicationStatusBadge } from "./application-status";
 import { PostingContent } from "./posting-content";
+import { MyCv } from "./my-cv";
 import { ShortWindowNotice } from "./short-window-notice";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useTranslations } from "next-intl";
@@ -177,20 +178,27 @@ function ApplicationContent({
                   .join(" · ")}
               </span>
             )}
+            <span>
+              {t("facts.submitted")}{" "}
+              <time dateTime={application.created_at} className="tabular-nums">
+                {formatSubmitted(application.created_at, fmt)}
+              </time>
+            </span>
           </>
         }
       />
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className="min-w-0 space-y-4">
-          <section
-            className={cn(
-              "space-y-6 rounded-3xl p-5 sm:p-7",
-              canStart
-                ? "bg-hero text-hero-foreground"
-                : "bg-card shadow-card ring-1 ring-border/70",
-            )}
-          >
+      <div className="min-w-0 space-y-4">
+        <section
+          className={cn(
+            "space-y-6 rounded-3xl p-5 sm:p-7",
+            canStart
+              ? "bg-hero text-hero-foreground"
+              : "bg-card shadow-card ring-1 ring-border/70",
+          )}
+        >
+          {/* While the CV waits, the badge and the progress bar already say so. */}
+          {status !== "pending" && (
             <div className="flex items-start justify-between gap-6">
               <StatusMessage
                 status={status}
@@ -207,62 +215,30 @@ function ApplicationContent({
                 />
               )}
             </div>
-            <ApplicationProgress application={application} onHero={canStart} />
-            {canStart && (
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-                {/* Navigation only: the start (or resume) happens after the microphone check. */}
-                <ArrowButton
-                  aria-describedby="start-interview-note"
-                  href={`${routes.interviews.new.preflight}?applicationId=${encodeURIComponent(application.id)}`}
-                  label={resuming ? tActions("resume") : tActions("start")}
-                />
-                <p
-                  id="start-interview-note"
-                  className="min-w-0 flex-1 basis-64 text-sm text-hero-muted"
-                >
-                  {resuming ? t("resumeNote") : t("startNote")}
-                </p>
-              </div>
-            )}
-          </section>
-
-          {application.blocker &&
-            application.blocker !== "awaiting_final_decision" && (
-              <div
-                role="status"
-                className="flex items-start gap-2.5 rounded-2xl bg-muted p-4 text-sm text-foreground"
+          )}
+          <ApplicationProgress application={application} onHero={canStart} />
+          {canStart && (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+              {/* Navigation only: the start (or resume) happens after the microphone check. */}
+              <ArrowButton
+                aria-describedby="start-interview-note"
+                href={`${routes.interviews.new.preflight}?applicationId=${encodeURIComponent(application.id)}`}
+                label={resuming ? tActions("resume") : tActions("start")}
+              />
+              <p
+                id="start-interview-note"
+                className="min-w-0 flex-1 basis-64 text-sm text-hero-muted"
               >
-                <Info
-                  aria-hidden
-                  className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                />
-                <p>{tInterviewer(`blockers.${application.blocker}`)}</p>
-              </div>
-            )}
-          {canStart && !resuming && (
-            <ShortWindowNotice
-              deadline={deadline}
-              durationMinutes={application.posting?.interview_duration}
-              now={now}
-            />
+                {resuming ? t("resumeNote") : t("startNote")}
+              </p>
+            </div>
           )}
-          {application.posting && (
-            <PostingContent posting={application.posting} />
-          )}
-        </div>
+        </section>
 
-        <aside className="min-w-0 space-y-4 lg:sticky lg:top-header-6">
+        {(deadline || application.interview) && (
           <Card className="rounded-3xl">
             <CardContent>
-              <dl className="grid gap-4 text-sm sm:max-lg:grid-cols-2">
-                <Fact label={t("facts.submitted")}>
-                  <time
-                    dateTime={application.created_at}
-                    className="tabular-nums"
-                  >
-                    {formatSubmitted(application.created_at, fmt)}
-                  </time>
-                </Fact>
+              <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
                 {deadline && (
                   <Fact label={t("facts.deadline")}>
                     <time dateTime={deadline} className="tabular-nums">
@@ -293,13 +269,35 @@ function ApplicationContent({
               </dl>
             </CardContent>
           </Card>
-          {canStart && (
-            <CompanyInterviewer
-              userId={user.id}
-              applicationId={application.id}
-            />
+        )}
+        {canStart && (
+          <CompanyInterviewer userId={user.id} applicationId={application.id} />
+        )}
+        {application.blocker &&
+          application.blocker !== "awaiting_final_decision" &&
+          application.blocker !== "awaiting_cv_review" && (
+            <div
+              role="status"
+              className="flex items-start gap-2.5 rounded-2xl bg-muted p-4 text-sm text-foreground"
+            >
+              <Info
+                aria-hidden
+                className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+              />
+              <p>{tInterviewer(`blockers.${application.blocker}`)}</p>
+            </div>
           )}
-        </aside>
+        {canStart && !resuming && (
+          <ShortWindowNotice
+            deadline={deadline}
+            durationMinutes={application.posting?.interview_duration}
+            now={now}
+          />
+        )}
+        <MyCv key={application.id} url={application.cv?.url ?? null} />
+        {application.posting && (
+          <PostingContent posting={application.posting} />
+        )}
       </div>
     </div>
   );

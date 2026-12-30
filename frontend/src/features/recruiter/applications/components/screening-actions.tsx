@@ -3,11 +3,13 @@
 import { useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { Clock, LoaderCircle } from "lucide-react";
+import { ClipboardCheck, Clock, LoaderCircle } from "lucide-react";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { subjectTone } from "@/lib/tone";
 import {
   Dialog,
   DialogContent,
@@ -271,15 +273,11 @@ export function ScreeningActions({
               className="flex items-start gap-1.5 text-xs text-muted-foreground"
             >
               <Clock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-              <span>{t("screening.approveWindowHint")}</span>
-            </p>
-          )}
-          {blocked === null && posting.interview_slot !== null && (
-            <p className="text-xs text-muted-foreground">
-              {t("screening.approveSlotHint", {
-                used: posting.cv_approvals,
-                total: posting.interview_slot,
-              })}
+              <span>
+                {t("screening.approveWindowHint", {
+                  hours: posting.interview_window_hours,
+                })}
+              </span>
             </p>
           )}
           {approveError && (
@@ -306,6 +304,7 @@ export function ScreeningActions({
             </DialogDescription>
             <p className="text-sm text-muted-foreground">
               {t("screening.lastSlotWindowHint", {
+                hours: posting.interview_window_hours,
                 name: application.candidate.name,
               })}
             </p>
@@ -365,11 +364,13 @@ export function ScreeningActions({
       </section>
     );
   return (
-    <Card>
+    <Card className="gap-3">
       <CardHeader>
-        <CardTitle>
-          <h2>{t("screening.heading")}</h2>
-        </CardTitle>
+        <SectionHeading
+          icon={ClipboardCheck}
+          tone={subjectTone.practice}
+          title={t("screening.heading")}
+        />
       </CardHeader>
       <CardContent className="space-y-4">{controls}</CardContent>
     </Card>

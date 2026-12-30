@@ -26,7 +26,7 @@ func TestRevenuePeriod_TopupsRolesAndNewPayers(t *testing.T) {
 	require.Len(t, october.Topups, 1)
 	require.Equal(t, "candidate", october.Topups[0].UserRole)
 	require.Equal(t, "Window Starter", october.Topups[0].PackageName)
-	require.Equal(t, int64(50000), october.Topups[0].PaidVND)
+	require.Equal(t, int64(50000), october.Topups[0].PaidUSDCents)
 	require.Equal(t, octFrom, october.Topups[0].CreatedAt)
 	require.Equal(t, int64(0), october.NewPayers, "Alice paid before October, so she returns")
 
@@ -39,6 +39,6 @@ func TestRevenuePeriod_TopupsRolesAndNewPayers(t *testing.T) {
 	totals, err := repo.GetCoinTotals(ctx)
 	require.NoError(t, err)
 	require.Equal(t, int64(70), totals.Outstanding)
-	require.Equal(t, int64(250000), totals.RevenueVND)
+	require.Equal(t, int64(250000), totals.RevenueUSDCents)
 	require.Equal(t, int64(500), totals.CoinsSold)
 }

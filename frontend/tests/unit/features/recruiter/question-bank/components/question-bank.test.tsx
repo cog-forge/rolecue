@@ -1124,7 +1124,7 @@ describe("difficulty of the bank (KAN-412)", () => {
     metric_name: "Technical correctness",
     missing: ["hard"],
   };
-  it("shows each question's difficulty and rereads the gaps after a write that carries coverage", async () => {
+  it("shows each question's difficulty and rereads the bank after a write that carries coverage", async () => {
     mocks.get
       .mockResolvedValueOnce(
         envelope(
@@ -1147,9 +1147,8 @@ describe("difficulty of the bank (KAN-412)", () => {
 
     expect(await screen.findByText("Difficulty: Easy")).toBeInTheDocument();
     expect(screen.getByText("Difficulty: Medium")).toBeInTheDocument();
-    expect(
-      screen.getByText("Technical correctness: no Hard question"),
-    ).toBeInTheDocument();
+    // The bank no longer lists which difficulty each evaluation area misses.
+    expect(screen.queryByText(/no Hard question/)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Edit question 1" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Edit question 1" }), {
@@ -1158,11 +1157,7 @@ describe("difficulty of the bank (KAN-412)", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Save question" }),
     );
-    await waitFor(() =>
-      expect(
-        screen.queryByText("Technical correctness: no Hard question"),
-      ).not.toBeInTheDocument(),
-    );
+    await waitFor(() => expect(mocks.get.mock.calls.length).toBeGreaterThan(1));
   });
 
   it("reports partial bulk delete failure and keeps only failed questions selected", async () => {

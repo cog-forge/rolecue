@@ -7,11 +7,12 @@ import (
 )
 
 // CandidatePosting is the public content of the posting an Application was made to: the job description, the
-// skills it asks for and the interview time limit. Only the single-Application read carries it.
+// skills it asks for, the interview time limit and the window. Only the single-Application read carries it.
 type CandidatePosting struct {
-	InterviewDuration *int32                 `json:"interview_duration"`
-	RawText           string                 `json:"raw_text"`
-	Requirements      []CandidateRequirement `json:"requirements"`
+	InterviewDuration    *int32                 `json:"interview_duration"`
+	InterviewWindowHours int32                  `json:"interview_window_hours"`
+	RawText              string                 `json:"raw_text"`
+	Requirements         []CandidateRequirement `json:"requirements"`
 	// ContentPath is set when the job description is a stored text object; the service reads it into RawText.
 	ContentPath string `json:"-"`
 }
@@ -36,7 +37,7 @@ type CandidateApplication struct {
 	RejectReason       *string           `json:"reject_reason"`
 	// Posting is what the posting published; null on the list.
 	Posting *CandidatePosting `json:"posting,omitempty"`
-	// InterviewDeadline is set on CV approval: approval time + 24 hours.
+	// InterviewDeadline is set on CV approval: approval time + the posting's window.
 	InterviewDeadline *time.Time `json:"interview_deadline"`
 	// CanStartInterview is true only while the Application is interview_eligible and the deadline
 	// has not passed. Start itself is checked again on the server when it exists.
@@ -44,9 +45,16 @@ type CandidateApplication struct {
 	Blocker            *string   `json:"blocker"`
 	PostingUnavailable bool      `json:"-"`
 	ReadAt             time.Time `json:"-"`
+	// InterviewHasResult is true when an interview of this Application completed or holds a stored answer or
+	// draft. Such an Application is not auto-rejected on expiry: it is closed and evaluated instead.
+	InterviewHasResult bool `json:"-"`
 	// Interview is the score and state of this Application's interview, or null (KAN-114).
 	Interview *CandidateInterview `json:"interview"`
-	CreatedAt time.Time           `json:"created_at"`
+	// CV is a short-lived link to the file the Candidate sent. Only the single-Application read carries it,
+	// and the storage key behind it is never returned.
+	CV        *DetailCV `json:"cv,omitempty"`
+	CVPath    *string   `json:"-"`
+	CreatedAt time.Time `json:"created_at"`
 	// UpdatedAt is the last time the Application changed: a decision, an approval or a rejection.
 	UpdatedAt time.Time `json:"updated_at"`
 }

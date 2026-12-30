@@ -377,7 +377,7 @@ func TestPurchaseRefusalsWriteNothing(t *testing.T) {
 	}{
 		{"insufficient balance", coins(1), 2, apperror.CodeInsufficientBalance},
 		{"missing wallet", nil, 1, apperror.CodeInsufficientBalance},
-		{"amount over the bound", coins(100), domain.MaxSlotsPerPurchase + 1, apperror.CodeValidation},
+		{"non-positive amount", coins(100), 0, apperror.CodeValidation},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

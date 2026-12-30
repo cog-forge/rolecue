@@ -85,7 +85,7 @@ export function WithdrawSubmission({
             </Button>
             <Button
               type="button"
-              className="h-11 cursor-pointer bg-tone-sun text-background hover:bg-tone-sun/90"
+              className="h-11 cursor-pointer bg-tone-sun text-background shadow-none hover:bg-tone-sun/90"
               disabled={withdraw.isPending}
               aria-busy={withdraw.isPending}
               onClick={() => withdraw.mutate()}

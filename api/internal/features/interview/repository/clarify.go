@@ -25,7 +25,7 @@ func (r *Repository) ClarifyContext(ctx context.Context, candidateID, id uuid.UU
 	if err != nil {
 		return domain.ClarifyContext{}, internal(err)
 	}
-	out := domain.ClarifyContext{Type: domain.Type(base.Type), RoleTitle: base.RoleTitle, Approved: base.Approved}
+	out := domain.ClarifyContext{Type: domain.Type(base.Type), RoleTitle: base.RoleTitle}
 	out.Guard = append(out.Guard, base.ExpectedAnswer)
 	out.Guard = append(out.Guard, base.Probes...)
 	out.Guard = append(out.Guard, base.RedFlags...)

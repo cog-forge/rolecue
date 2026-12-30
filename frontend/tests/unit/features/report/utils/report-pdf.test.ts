@@ -119,7 +119,7 @@ describe("practice PDF", () => {
     expect(
       doc.body.textContent?.replace(/\s+/g, " ").trim(),
     ).toMatchInlineSnapshot(
-      `"RoleCue — Practice interview 2026-11-03 Overall score82.00 / 100Complete Weighted average of the metric scores: sum of (metric score × weight) divided by the sum of the weights.(82.00 × 1) ÷ 1 = 82.00 SummaryPractise explaining trade-offs. BreakdownDepth: 82.00 / 100 — Weight 100% QuestionsDesign a queue?Answer: Use partitions.Feedback: Explain ordering.Follow-up: What about retries?Answer: No answer recorded.Feedback: Consider idempotency.Grading: 9 / 11 points — Question total 82.00 (reference)Metrics in this question: Depth: 9/11 = 81.82Explains ordering (Depth): 9 / 11 pointsEvidence: “Use partitions.”Why: Good start.Describe a bug.Answer: A race. Scores are produced by AI against the rubric. They have not yet been calibrated against human experts."`,
+      `"RoleCue — Practice interview 2026-11-03 Overall score82.00 / 100Complete Weighted average of the metric scores: sum of (metric score × weight) divided by the sum of the weights.(82.00 × 1) ÷ 1 = 82.00 SummaryPractise explaining trade-offs. BreakdownDepth: 82.00 / 100 — Weight 100% QuestionsDesign a queue?Answer: Use partitions.Follow-up: What about retries?Answer: No answer recorded.Grading: 9 / 11 points — Question total 82.00 (reference)Explains ordering: 9 / 11 pointsGood start.Describe a bug.Answer: A race. Scores are produced by AI against the rubric. They have not yet been calibrated against human experts."`,
     );
     expect(
       doc.querySelector("li .follow-up")?.parentElement?.querySelector("h3")
@@ -220,7 +220,8 @@ describe("practice PDF", () => {
     const doc = new DOMParser().parseFromString(html, "text/html");
     expect(doc.querySelector("script")).toBeNull();
     expect(doc.body.textContent).toContain(vi("overallScore"));
-    expect(doc.body.textContent).toContain("Explain ordering.");
+    expect(doc.body.textContent).toContain("Use partitions.");
+    expect(doc.body.textContent).not.toContain("Explain ordering.");
     expect(doc.querySelector("style")?.textContent).toContain("@font-face");
     expect(doc.documentElement.lang).toBe("vi");
   });

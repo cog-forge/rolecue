@@ -3,7 +3,7 @@ import { Coins, Wallet } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { useFormatters } from "@/lib/i18n/use-formatters";
-import { formatCoins, formatVND } from "../lib/format";
+import { formatCoins, formatUSD } from "../lib/format";
 import type { RevenueReport } from "../schemas/billing-schema";
 import { ComparisonDelta } from "./comparison-delta";
 
@@ -108,7 +108,9 @@ export function OutstandingCoins({ report }: { report: RevenueReport }) {
             {formatCoins(report.outstanding_coins, fmt)}
           </p>
           <p className="text-sm text-muted-foreground">
-            {t("value", { amount: formatVND(report.outstanding_value_vnd) })}
+            {t("value", {
+              amount: formatUSD(report.outstanding_value_usd_cents),
+            })}
           </p>
           <p className="text-xs text-muted-foreground">{t("note")}</p>
         </CardContent>

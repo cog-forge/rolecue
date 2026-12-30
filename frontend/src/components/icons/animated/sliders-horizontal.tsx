@@ -82,7 +82,7 @@ const SlidersHorizontalIcon = forwardRef<
       >
         <motion.line
           animate={controls}
-          initial={false}
+          initial="normal"
           transition={DEFAULT_TRANSITION}
           variants={{
             normal: {
@@ -99,6 +99,7 @@ const SlidersHorizontalIcon = forwardRef<
         />
         <motion.line
           animate={controls}
+          initial="normal"
           transition={DEFAULT_TRANSITION}
           variants={{
             normal: {
@@ -116,6 +117,7 @@ const SlidersHorizontalIcon = forwardRef<
 
         <motion.line
           animate={controls}
+          initial="normal"
           transition={DEFAULT_TRANSITION}
           variants={{
             normal: {
@@ -133,6 +135,7 @@ const SlidersHorizontalIcon = forwardRef<
 
         <motion.line
           animate={controls}
+          initial="normal"
           transition={DEFAULT_TRANSITION}
           variants={{
             normal: {
@@ -150,6 +153,7 @@ const SlidersHorizontalIcon = forwardRef<
 
         <motion.line
           animate={controls}
+          initial="normal"
           transition={DEFAULT_TRANSITION}
           variants={{
             normal: {
@@ -167,6 +171,7 @@ const SlidersHorizontalIcon = forwardRef<
 
         <motion.line
           animate={controls}
+          initial="normal"
           transition={DEFAULT_TRANSITION}
           variants={{
             normal: {
@@ -184,6 +189,7 @@ const SlidersHorizontalIcon = forwardRef<
 
         <motion.line
           animate={controls}
+          initial="normal"
           transition={DEFAULT_TRANSITION}
           variants={{
             normal: {
@@ -203,6 +209,7 @@ const SlidersHorizontalIcon = forwardRef<
 
         <motion.line
           animate={controls}
+          initial="normal"
           transition={DEFAULT_TRANSITION}
           variants={{
             normal: {
@@ -222,6 +229,7 @@ const SlidersHorizontalIcon = forwardRef<
 
         <motion.line
           animate={controls}
+          initial="normal"
           transition={DEFAULT_TRANSITION}
           variants={{
             normal: {

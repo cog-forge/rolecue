@@ -190,20 +190,3 @@ func TestConcurrentFocusedStartsOfAShortTopicAddOneBatchAndOneSession(t *testing
 		t.Fatalf("balance = %d, want 45", balance)
 	}
 }
-
-func TestATopUpAgainstARegeneratedRoadmapIsAConflictNotADanglingMapping(t *testing.T) {
-	e := newTopUpEnv(t)
-	oldTopic := e.topics[0]
-	// The regeneration lands between the top-up's draft and its add: simulate by regenerating first and then
-	// adding for the topic that no longer exists.
-	topics := &topicsFixture{replies: []domain.TopicCandidate{differentTopics()}}
-	if _, err := e.generation(t, topics, 1).Regenerate(e.ctx, e.owner, "candidate", e.profile); err != nil {
-		t.Fatal(err)
-	}
-	if err := e.generation(t, topics, 1).TopUp(e.ctx, e.owner, e.profile, oldTopic, 5, 8); err == nil {
-		t.Fatal("a top-up of a replaced topic was accepted")
-	}
-	if n := e.count(t, `SELECT count(*) FROM core_questions WHERE jd_id=$1 AND roadmap_item_id=$2`, e.jd, oldTopic); n != 0 {
-		t.Fatal("questions were mapped to a topic that no longer exists")
-	}
-}

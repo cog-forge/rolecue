@@ -94,15 +94,15 @@ type OverviewInterviewBucket struct {
 	PreviousRecruitment int64 `json:"previous_recruitment"`
 }
 
-// OverviewFinance is the wallet billing summary over the window. RevenueVND is successful PayOS
+// OverviewFinance is the wallet billing summary over the window. RevenueUSDCents is successful PayOS
 // top-ups only. SuccessRate is the percent (0 to 100) of PayOS top-up attempts that succeeded, as in the admin billing summary.
 type OverviewFinance struct {
-	RevenueVND         int64   `json:"revenue_vnd"`
-	PreviousRevenueVND int64   `json:"previous_revenue_vnd"`
-	SuccessfulDeposits int64   `json:"successful_deposits"`
-	CoinsSold          int64   `json:"coins_sold"`
-	CoinsSpent         int64   `json:"coins_spent"`
-	CoinsRefunded      int64   `json:"coins_refunded"`
-	UniquePayers       int64   `json:"unique_payers"`
-	SuccessRate        float64 `json:"success_rate"`
+	RevenueUSDCents         int64   `json:"revenue_usd_cents"`
+	PreviousRevenueUSDCents int64   `json:"previous_revenue_usd_cents"`
+	SuccessfulDeposits      int64   `json:"successful_deposits"`
+	CoinsSold               int64   `json:"coins_sold"`
+	CoinsSpent              int64   `json:"coins_spent"`
+	CoinsRefunded           int64   `json:"coins_refunded"`
+	UniquePayers            int64   `json:"unique_payers"`
+	SuccessRate             float64 `json:"success_rate"`
 }

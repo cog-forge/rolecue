@@ -25,6 +25,29 @@ const feedbacks = {
   developing: "Explain how you would verify the result.",
   weak: "Name a specific technique and say what it would show.",
 };
+const criterionFeedbacks = {
+  strong: [
+    "Covers the core mechanism accurately with clear, concrete steps.",
+    "Identifies the likely cause and explains a sound fix.",
+    "Addresses trade-offs and explains how to prevent regressions.",
+    "Presents the reasoning in a clear, logical order.",
+    "Stays grounded in the specific scenario described.",
+  ],
+  developing: [
+    "Starts by reproducing the issue, but gives no next steps to narrow down the cause.",
+    "Reproducing is a reasonable start, yet no likely root cause or concrete fix is named.",
+    "Does not explain how to check side effects or prevent the issue from recurring.",
+    "Covers only a single action, so there is no clear sequence of steps.",
+    "The approach stays generic instead of addressing the specific scenario asked.",
+  ],
+  weak: [
+    "Does not outline a structured way to diagnose or approach the problem.",
+    "Gives no candidate cause, technique, or fix to investigate.",
+    "Omits any discussion of risks, side effects, or verification.",
+    "Offers no concrete steps or technical reasoning to evaluate.",
+    "Does not engage with the details of the scenario.",
+  ],
+};
 const signals = { strong: "strong", developing: "adequate", weak: "weak" };
 
 function points(grade, max, index) {
@@ -184,7 +207,7 @@ export function appendInterview(add, data) {
     if (evaluation === "completed" && !noAnswers && (action.do === "answer" || zero)) {
       questionScored = true;
       const byMetric = new Map();
-      for (const criterion of asked.criteria) {
+      for (const [criterionIndex, criterion] of asked.criteria.entries()) {
         const got = zero ? 0 : points(action.grade, criterion.max_points, index);
         earned += got;
         total += criterion.max_points;
@@ -192,6 +215,7 @@ export function appendInterview(add, data) {
         metric.earned += got;
         metric.max += criterion.max_points;
         byMetric.set(criterion.metric_id, metric);
+        const explanations = criterionFeedbacks[action.grade];
         add("interview_criterion_scores", {
           interview_id: interviewId,
           question_position: position,
@@ -199,7 +223,9 @@ export function appendInterview(add, data) {
           points: got,
           evidence: got ? answers[action.grade](asked) : null,
           evidence_turn_position: got ? coreTurn : null,
-          feedback: zero ? "No answer was given to this question." : feedbacks[action.grade],
+          feedback: zero
+            ? "No answer was given to this question."
+            : explanations[criterionIndex % explanations.length],
         });
       }
       for (const [metric, value] of byMetric)

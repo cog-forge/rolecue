@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
@@ -85,6 +86,9 @@ func (s *Scoring) Report(ctx context.Context, userID uuid.UUID, role string, int
 	}
 	showPrivateRubrics := role == recruiterRole
 	report.Scoring, report.Breakdown, report.GradedQuestions = s.explain(record, results, turns, showPrivateRubrics)
+	if err = s.nameUnanswered(ctx, interviewID, report.GradedQuestions, role == recruiterRole); err != nil {
+		return domain.Report{}, err
+	}
 	return report, nil
 }
 
@@ -102,6 +106,33 @@ func (s *Scoring) unanswered(ctx context.Context, record domain.InterviewRecord)
 		reason = domain.UnansweredTimedOut
 	}
 	return &domain.ReportUnanswered{QuestionNumber: open.QuestionNumber, Question: open.Question, Reason: reason}, nil
+}
+
+// nameUnanswered adds the text of the questions nothing answered, and says which were never shown. Only the
+// Recruiter reads the text of a question the Candidate never saw.
+func (s *Scoring) nameUnanswered(ctx context.Context, interviewID uuid.UUID, graded []domain.ReportGradedQuestion, recruiter bool) error {
+	if !slices.ContainsFunc(graded, func(q domain.ReportGradedQuestion) bool { return q.Status == domain.QuestionNotAnswered }) {
+		return nil
+	}
+	assigned, err := s.repository.AssignedQuestions(ctx, interviewID)
+	if err != nil {
+		return err
+	}
+	for i := range graded {
+		if graded[i].Status != domain.QuestionNotAnswered {
+			continue
+		}
+		for _, q := range assigned {
+			if q.QuestionNumber != graded[i].QuestionNumber {
+				continue
+			}
+			graded[i].NotAsked = !q.Delivered
+			if q.Delivered || recruiter {
+				graded[i].Question = &q.Question
+			}
+		}
+	}
+	return nil
 }
 
 // explain turns the stored results into the report's explanation. A completed evaluation without an outcome

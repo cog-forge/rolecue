@@ -32,7 +32,7 @@ describe("wallet-schema", () => {
     const rawPackage = {
       id: "33333333-3333-4333-8333-333333333333",
       name: "Starter Package",
-      price_vnd: 50000,
+      price_usd_cents: 50000,
       description: "Includes 100 coins for practice",
       coin_amount: 100,
       currency: "VND",
@@ -40,7 +40,7 @@ describe("wallet-schema", () => {
       created_at: "2026-10-10T00:00:00Z",
     };
     const parsed = coinPackageSchema.parse(rawPackage);
-    expect(parsed.price_vnd).toBe(50000);
+    expect(parsed.price_usd_cents).toBe(50000);
     expect(parsed.coin_amount).toBe(100);
 
     const listEnvelope = coinPackageListEnvelopeSchema.parse({

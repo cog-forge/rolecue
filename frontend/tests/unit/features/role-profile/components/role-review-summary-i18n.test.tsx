@@ -49,8 +49,8 @@ describe("RoleReviewSummary in Vietnamese", () => {
     expect(screen.getByLabelText("Mức thành thạo cho Kafka")).toHaveTextContent(
       "Mục tiêu đã lưu",
     );
-    expect(screen.getByText("Skip front-end <topics>")).toBeInTheDocument();
-    expect(screen.getByText("Ghi chú tinh chỉnh của bạn")).toBeInTheDocument();
+    expect(screen.queryByText("Skip front-end <topics>")).toBeNull();
+    expect(screen.queryByText("Ghi chú tinh chỉnh của bạn")).toBeNull();
     expect(
       screen.getByRole("heading", {
         name: "Bản xem lại vị trí của bạn đã được lưu.",
@@ -66,20 +66,13 @@ describe("RoleReviewSummary in Vietnamese", () => {
       "href",
       "/role-profiles",
     );
-    expect(
-      screen.getByRole("button", { name: "Từ JD — yêu cầu 1" }),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Từ JD/ })).toBeNull();
   });
 
-  it("includes visible trigger text in the source accordion accessible name (WCAG 2.5.3)", () => {
+  it("omits the From the JD accordion even when evidenceText is present", () => {
     renderWithIntl(<RoleReviewSummary profile={profile} />, { locale: "en" });
-    const trigger = screen.getByRole("button", {
-      name: "From the JD — requirement 1",
-    });
-    expect(trigger).toHaveTextContent("From the JD");
-    expect(trigger.getAttribute("aria-label")).toContain(
-      trigger.textContent?.trim() ?? "",
-    );
+    expect(screen.queryByRole("button", { name: /From the JD/ })).toBeNull();
+    expect(screen.queryByText(/Experience with PostgreSQL/)).toBeNull();
   });
 });
 
@@ -105,12 +98,10 @@ describe("RoleProfileSteps", () => {
     renderWithIntl(<RoleProfileSteps current="review" onOpenSource={open} />, {
       locale: "vi",
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: /Thêm mô tả công việc/ }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: /Thêm yêu cầu/ }));
     expect(open).toHaveBeenCalledOnce();
     const list = screen.getByRole("list", { name: "Tiến trình hồ sơ vị trí" });
-    expect(list).toHaveTextContent("Thêm mô tả công việc (đã xong)");
+    expect(list).toHaveTextContent("Thêm yêu cầu (đã xong)");
     expect(list).toHaveTextContent("Xem lại yêu cầu (bước hiện tại)");
     expect(list).toHaveTextContent("Sẵn sàng luyện tập");
   });

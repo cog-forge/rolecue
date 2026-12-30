@@ -9,11 +9,11 @@ import {
   ArrowLeft,
   BookOpen,
   Briefcase,
-  Coins,
   History,
   LockKeyhole,
   UnlockKeyhole,
 } from "lucide-react";
+import { CoinIcon } from "@/components/icons/coin-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
@@ -215,7 +215,7 @@ export function AccountDetailPage({
                     {t("details.kpi.coinBalance")}
                   </p>
                   <p className="mt-1 flex items-center gap-1.5 text-lg font-bold text-foreground tabular-nums">
-                    <Coins className="size-4 text-tone-sun" aria-hidden />{" "}
+                    <CoinIcon className="size-4" />{" "}
                     {/* gate-ignore: semantic coin icon */}
                     {t("details.kpi.coinsUnit", {
                       count: fmt.number(user.coinBalance),

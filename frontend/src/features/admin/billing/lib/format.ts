@@ -2,7 +2,7 @@
  * Shared formatting utilities for RoleCue Admin Billing & Finance.
  *
  * Rules:
- * - Currency: VND formatted as "100.000 ₫" (dot thousands separator, space, ₫ symbol).
+ * - Money: USD cents from the API, shown as "$1,234.56".
  * - Coin counts use the active locale's grouping ("1,500" in English).
  * - Timezone: Vietnam Time (UTC+7 / Asia/Ho_Chi_Minh).
  *   Tables: dd/MM/yyyy HH:mm
@@ -15,15 +15,15 @@ import {
   formatDate,
   formatNumber,
   formatPercent,
-  formatVnd,
+  formatUsdCents,
   type Formatters,
 } from "@/lib/i18n/formatters";
 
-// VND and Vietnam time follow Vietnamese conventions in every UI language ("100.000 ₫"); coin
-// counts group like any other number in the active locale ("1,500" / "1.500").
-export function formatVND(amount: number | null | undefined): string {
-  if (amount == null || Number.isNaN(amount)) return "0 ₫";
-  return formatVnd(Math.round(amount));
+// Money reads the same in every UI language; coin counts group like any other number in the
+// active locale ("1,500" / "1.500").
+export function formatUSD(cents: number | null | undefined): string {
+  if (cents == null || Number.isNaN(cents)) return "$0.00";
+  return formatUsdCents(Math.round(cents));
 }
 
 export function formatCoinAmount(

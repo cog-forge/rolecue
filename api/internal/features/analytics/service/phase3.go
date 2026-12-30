@@ -155,7 +155,7 @@ func evaluatePreFlight(raw repository.PreFlightRaw) domain.PreFlightReadiness {
 	return domain.PreFlightReadiness{
 		JobPostingID:           raw.JobPostingID,
 		ReadinessScore:         score,
-		ReadyToSubmit:          !hasFail && score >= 70,
+		ReadyToSubmit:          !hasFail && raw.UnresolvedComments == 0 && score >= 70,
 		SubmissionCount:        raw.SubmissionCount,
 		LastRejectReason:       raw.LastRejectReason,
 		SeniorityLevel:         raw.SeniorityLevel,

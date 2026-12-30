@@ -108,7 +108,10 @@ function PracticeRow({ item }: { item: InterviewHistoryItem }) {
           </p>
           <p className="text-xs text-muted-foreground tabular-nums">
             {fmt.date(item.started_at, "calendarDay")}
-            {item.status !== "completed" && ` · ${t(`status.${item.status}`)}`}
+            {/* Without a score the badge on the right already says the state. */}
+            {item.score !== null &&
+              item.status !== "completed" &&
+              ` · ${t(`status.${item.status}`)}`}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-3">

@@ -42,8 +42,8 @@ export function buildTrendRows(
         report.granularity,
         t,
       ).label,
-      current: point.revenue_vnd,
-      comparison: point.comparison_revenue_vnd,
+      current: point.revenue_usd_cents,
+      comparison: point.comparison_revenue_usd_cents,
     };
   });
 }

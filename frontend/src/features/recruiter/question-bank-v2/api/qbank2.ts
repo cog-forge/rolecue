@@ -354,15 +354,10 @@ export const adminUpdateCustomField = (id: string, body: FieldDefBody) =>
   );
 
 // ---- buying capacity with coins ----
-export const purchaseCapacity = (
-  coins: number,
-  idempotencyKey: string,
-  renew?: boolean,
-) =>
+export const purchaseCapacity = (coins: number, idempotencyKey: string) =>
   send<CapacityPurchase>("post", `${BASE}/capacity/purchase`, {
     coins,
     idempotency_key: idempotencyKey,
-    ...(renew ? { renew: true } : {}),
   });
 export const getCapacityStatus = (signal?: AbortSignal) =>
   get<CapacityStatus>(`${BASE}/capacity`, signal);

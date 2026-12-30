@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -185,10 +186,14 @@ func TestModerationInputQuestionLimits(t *testing.T) {
 }
 
 func TestModerationReviewerSendsTheLanguageAndRejectsThinReplies(t *testing.T) {
-	var system string
+	// The two passes of a review call the model side by side.
+	var mu sync.Mutex
+	var systems []string
 	answer := `{"policy_checks":[{"rule_id":"JP-01","status":"pass"}],"summary":"ok"}`
 	fake := replyModel{generate: func(in []*schema.Message) (*schema.Message, error) {
-		system = in[0].Content
+		mu.Lock()
+		defer mu.Unlock()
+		systems = append(systems, in[0].Content)
 		return schema.AssistantMessage(answer, nil), nil
 	}}
 	reviewer := &ModerationReviewer{adapter: &TaskAdapter{route: &Route{
@@ -198,8 +203,10 @@ func TestModerationReviewerSendsTheLanguageAndRejectsThinReplies(t *testing.T) {
 	if _, err := reviewer.Review(context.Background(), samplePosting(), "vi"); err == nil {
 		t.Fatal("a reply with one rule result must be an error")
 	}
-	if !strings.Contains(system, "Vietnamese") {
-		t.Error("the system prompt does not ask for Vietnamese")
+	for _, system := range systems {
+		if !strings.Contains(system, "Vietnamese") {
+			t.Error("a system prompt does not ask for Vietnamese")
+		}
 	}
 	answer = moderationReplyJSON(t, "Tin ổn.", nil, nil)
 	got, err := reviewer.Review(context.Background(), samplePosting(), "vi")

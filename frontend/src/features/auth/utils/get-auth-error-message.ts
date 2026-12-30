@@ -14,6 +14,25 @@ export function getErrorCode(error: unknown) {
   return record?.code ?? details?.code;
 }
 
+export function getErrorStatus(error: unknown): number | undefined {
+  const record = asRecord(error);
+  const details = asRecord(record?.error);
+  const response = asRecord(record?.response);
+  const status = record?.status ?? details?.status ?? response?.status;
+  return typeof status === "number" ? status : undefined;
+}
+
+export function isTooManyRequestsError(error: unknown) {
+  const code = getErrorCode(error);
+  if (code === "TOO_MANY_REQUESTS") return true;
+  if (getErrorStatus(error) === 429) return true;
+  const statusText = asRecord(error)?.statusText;
+  return (
+    typeof statusText === "string" &&
+    statusText.toUpperCase().replace(/\s+/g, "_") === "TOO_MANY_REQUESTS"
+  );
+}
+
 export function isAccountLockedError(error: unknown) {
   return getErrorCode(error) === "BANNED_USER";
 }
@@ -48,7 +67,10 @@ export function getAuthErrorMessage(
       return t("auth.weakPassword");
     case "EMAIL_NOT_VERIFIED":
       return t("auth.emailNotVerified");
+    case "TOO_MANY_REQUESTS":
+      return t("auth.tooManyRequests");
     default:
+      if (isTooManyRequestsError(error)) return t("auth.tooManyRequests");
       // Some failures only carry Better Auth's English text, so unverified email is also read from it.
       return isEmailVerificationError(error)
         ? t("auth.emailNotVerified")

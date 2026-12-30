@@ -4,6 +4,7 @@ import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { RoleCueMark } from "@/components/brand/rolecue-mark";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/utils";
+import { PublicHeaderAccountButton } from "./public-account-cta";
 
 const focusRing =
   "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(color:--ring)";
@@ -77,6 +78,7 @@ export async function PublicPageShell({
               );
             })}
             <LanguageSwitcher />
+            <PublicHeaderAccountButton />
           </nav>
         </div>
       </header>

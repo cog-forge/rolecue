@@ -1,4 +1,5 @@
 import { formatNumber } from "@/lib/i18n/formatters";
+import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import {
@@ -20,29 +21,39 @@ import { routes } from "@/config/routes";
 import { cn } from "@/lib/utils";
 import { aiCosts } from "../api/ai-costs";
 import { utcTime } from "../lib/dates";
-import type { Currency } from "../lib/money";
 import type { CallItem } from "../schemas/ai-costs-schema";
 import { CostError, CostLoading, CostTable, Money } from "./cost-ui";
 
-export function callStatus(call: CallItem) {
+type CallDetailT = ReturnType<
+  typeof useTranslations<"admin.aiCosts.callDetail">
+>;
+
+export function callStatus(call: CallItem, t?: CallDetailT) {
   switch (call.status) {
     case "succeeded":
-      return call.cost_usd === null ? "Unpriced" : "Succeeded";
+      return call.cost_usd === null
+        ? t
+          ? t("status.unpriced")
+          : "Unpriced"
+        : t
+          ? t("status.succeeded")
+          : "Succeeded";
     case "missing_usage":
-      return "Missing usage";
+      return t ? t("status.missingUsage") : "Missing usage";
     case "sent":
-      return "Usage not received";
+      return t ? t("status.sent") : "Usage not received";
     case "failed":
-      return "Failed";
+      return t ? t("status.failed") : "Failed";
     case "unknown":
-      return "Unknown cost";
+      return t ? t("status.unknown") : "Unknown cost";
     default:
       return call.status;
   }
 }
 
 export function CallStatusBadge({ call }: { call: CallItem }) {
-  const label = callStatus(call);
+  const t = useTranslations("admin.aiCosts.callDetail");
+  const label = callStatus(call, t);
   const isSuccess = call.status === "succeeded" && call.cost_usd !== null;
   const isFailed = call.status === "failed";
   const isPending = call.status === "sent";
@@ -82,20 +93,13 @@ export function CallStatusBadge({ call }: { call: CallItem }) {
   );
 }
 
-export function CallCost({
-  call,
-  currency,
-}: {
-  call: CallItem;
-  currency: Currency;
-}) {
+export function CallCost({ call }: { call: CallItem }) {
+  const t = useTranslations("admin.aiCosts.callDetail");
   return (
     <Money
       usd={call.cost_usd}
-      vnd={call.cost_vnd}
-      currency={currency}
       unavailable={
-        call.status === "succeeded" ? "No price" : "Cost not available"
+        call.status === "succeeded" ? t("noPrice") : t("costNotAvailable")
       }
     />
   );
@@ -103,15 +107,14 @@ export function CallCost({
 
 export function CallDetailSheet({
   id,
-  currency,
   onClose,
   restoreFocus,
 }: {
   id: string | null;
-  currency: Currency;
   onClose: () => void;
   restoreFocus: () => void;
 }) {
+  const t = useTranslations("admin.aiCosts.callDetail");
   const query = useQuery({ ...aiCosts.call(id ?? ""), enabled: id !== null });
   const call = query.data;
 
@@ -130,16 +133,14 @@ export function CallDetailSheet({
         }}
       >
         <SheetHeader>
-          <SheetTitle>Provider call details</SheetTitle>
-          <SheetDescription>
-            Route, operation and billed meters for this attempt.
-          </SheetDescription>
+          <SheetTitle>{t("title")}</SheetTitle>
+          <SheetDescription>{t("description")}</SheetDescription>
         </SheetHeader>
         <div className="space-y-5 px-4 pb-5">
-          {query.isPending && <CostLoading label="Loading provider call" />}
+          {query.isPending && <CostLoading label={t("loading")} />}
           {query.isError && (
             <CostError
-              title="Couldn’t load provider call"
+              title={t("loadError")}
               retry={() => void query.refetch()}
             />
           )}
@@ -147,26 +148,32 @@ export function CallDetailSheet({
             <>
               <dl className="grid gap-3 sm:grid-cols-2">
                 {[
-                  ["Provider", call.provider],
-                  ["Model / deployment", call.model],
-                  ["Task", call.task],
-                  ["Region", call.region || "—"],
-                  ["Sent", utcTime(call.sent_at)],
+                  [t("fields.provider"), call.provider],
+                  [t("fields.model"), call.model],
+                  [t("fields.task"), call.task],
+                  [t("fields.region"), call.region || "—"],
+                  [t("fields.sent"), utcTime(call.sent_at)],
                   [
-                    "Finished",
+                    t("fields.finished"),
                     call.finished_at ? utcTime(call.finished_at) : "—",
                   ],
-                  ["Status", <CallStatusBadge key="status" call={call} />],
-                  ["Reason", call.reason || "—"],
-                  ["Operation ID", call.operation_id],
-                  ["Provider request ID", call.provider_request_id || "—"],
-                  ["Call ID", call.id],
                   [
-                    "Recorded spend",
-                    <CallCost key="cost" call={call} currency={currency} />,
+                    t("fields.status"),
+                    <CallStatusBadge key="status" call={call} />,
+                  ],
+                  [t("fields.reason"), call.reason || "—"],
+                  [t("fields.operationId"), call.operation_id],
+                  [
+                    t("fields.providerRequestId"),
+                    call.provider_request_id || "—",
+                  ],
+                  [t("fields.callId"), call.id],
+                  [
+                    t("fields.recordedSpend"),
+                    <CallCost key="cost" call={call} />,
                   ],
                   [
-                    "Interview ID",
+                    t("fields.interviewId"),
                     call.interview_id ? (
                       <Link
                         key="interview"
@@ -192,18 +199,23 @@ export function CallDetailSheet({
                 ))}
               </dl>
               <section className="space-y-2">
-                <h3 className="font-bold">Billed meters</h3>
+                <h3 className="font-bold">{t("billedMeters")}</h3>
                 <CostTable
-                  label="Billed meters"
-                  headers={["Meter", "Quantity", "Rate (USD)", "Cost (USD)"]}
-                  empty="No metered usage was recorded for this call."
+                  label={t("billedMeters")}
+                  headers={[
+                    t("meterHeader"),
+                    t("quantityHeader"),
+                    t("rateHeader"),
+                    t("costHeader"),
+                  ]}
+                  empty={t("metersEmpty")}
                   rows={call.meters.map((meter, index) => ({
                     key: `${meter.meter}/${index}`,
                     cells: [
                       meter.meter,
                       meter.quantity,
                       meter.usd_per_unit === null ? (
-                        "No price"
+                        t("noPrice")
                       ) : (
                         <span key="rate">
                           <Money usd={meter.usd_per_unit} /> /{" "}
@@ -215,7 +227,7 @@ export function CallDetailSheet({
                       <Money
                         key="cost"
                         usd={meter.cost_usd}
-                        unavailable="No price"
+                        unavailable={t("noPrice")}
                       />,
                     ],
                   }))}

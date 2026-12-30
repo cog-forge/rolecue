@@ -73,14 +73,14 @@ func optionalText(value string) *string {
 func (r *Repository) ListRubrics(ctx context.Context, access domain.RubricAccess, query domain.RubricListQuery) ([]domain.Rubric, int64, error) {
 	count, err := r.queries.CountVisibleRubrics(ctx, CountVisibleRubricsParams{
 		ViewerRole: access.Role, ViewerID: access.UserID, ScopeFilter: optionalText(query.Scope),
-		QuestionType: optionalText(query.QuestionType), Status: query.Status,
+		QuestionType: optionalText(query.QuestionType), Status: query.Status, Search: optionalText(query.Search),
 	})
 	if err != nil {
 		return nil, 0, rubricPersistenceError(err)
 	}
 	rows, err := r.queries.ListVisibleRubrics(ctx, ListVisibleRubricsParams{
 		ViewerRole: access.Role, ViewerID: access.UserID, ScopeFilter: optionalText(query.Scope),
-		QuestionType: optionalText(query.QuestionType), Status: query.Status,
+		QuestionType: optionalText(query.QuestionType), Status: query.Status, Search: optionalText(query.Search),
 		PageLimit: query.Limit, PageOffset: query.Offset,
 	})
 	if err != nil {
@@ -195,8 +195,9 @@ func (r *Repository) CopyRubric(ctx context.Context, access domain.RubricAccess,
 //
 // The lock conflicts with the foreign-key lock of a question that is being assigned this rubric, so the
 // reference count cannot change under the check.
-func (r *Repository) UpdateRubric(ctx context.Context, id uuid.UUID, update domain.RubricUpdate) (domain.Rubric, error) {
+func (r *Repository) UpdateRubric(ctx context.Context, id uuid.UUID, update domain.RubricUpdate) (domain.Rubric, []domain.WithdrawnPosting, error) {
 	var updated domain.Rubric
+	var withdrawn []domain.WithdrawnPosting
 	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		q := r.queries.WithTx(tx)
 		locked, err := q.LockRubric(ctx, id)
@@ -226,17 +227,21 @@ func (r *Repository) UpdateRubric(ctx context.Context, id uuid.UUID, update doma
 			}
 		}
 		if locked.IsActive && update.IsActive != nil && !*update.IsActive {
-			if err := q.WithdrawSubmissionsUsingRubric(ctx, optionalUUID(&id)); err != nil {
+			rows, err := q.WithdrawSubmissionsUsingRubric(ctx, optionalUUID(&id))
+			if err != nil {
 				return err
+			}
+			for _, row := range rows {
+				withdrawn = append(withdrawn, domain.WithdrawnPosting{PostingID: row.ID, RecruiterID: row.RecruiterID})
 			}
 		}
 		updated, err = readStored(ctx, q, id)
 		return err
 	})
 	if err != nil {
-		return domain.Rubric{}, rubricPersistenceError(err)
+		return domain.Rubric{}, nil, rubricPersistenceError(err)
 	}
-	return updated, nil
+	return updated, withdrawn, nil
 }
 
 func replaceCriteria(ctx context.Context, q *Queries, rubricID uuid.UUID, criteria []domain.CriterionWrite) error {

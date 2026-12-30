@@ -98,7 +98,7 @@ func AssertReconciled(t *testing.T, ctx context.Context, pool *pgxpool.Pool) int
 	err := pool.QueryRow(ctx, `
 		WITH successful AS (
 			SELECT "from", "to", amount, currency FROM public.transactions
-			WHERE status = 'success' AND (currency = 'COIN' OR (currency = 'VND' AND payos_order_code IS NOT NULL))
+			WHERE status = 'success' AND (currency = 'COIN' OR (currency <> 'COIN' AND payos_order_code IS NOT NULL))
 		), movements AS (
 			SELECT "to" AS party, amount::bigint AS delta FROM successful
 			UNION ALL

@@ -22,6 +22,7 @@ import (
 type VRMUploadRepository interface {
 	Summary(context.Context, uuid.UUID) (domain.Capacity, error)
 	CreateUploaded(ctx context.Context, owner uuid.UUID, name, personality, modelPath string, meta domain.VRMMeta) (domain.Avatar, error)
+	ModelKeyReferenced(ctx context.Context, key string) (bool, error)
 }
 
 // VRMStore is the part of storage.Store the service writes with.
@@ -113,9 +114,7 @@ func (s *AvatarVRMService) CompleteUpload(ctx context.Context, user authdomain.U
 	}
 	avatar, err := s.repo.CreateUploaded(ctx, user.ID, metadata.Name, metadata.Personality, key, vrmMetaOf(checked, s.now()))
 	if err != nil {
-		if delErr := s.store.Delete(context.WithoutCancel(ctx), key); delErr != nil {
-			logger.FromContext(ctx).Warn("uploaded avatar copy not deleted", logger.Op("inventory.avatar_vrm_create"), logger.Cause(delErr))
-		}
+		s.discardUnreferenced(context.WithoutCancel(ctx), key)
 		var appErr *apperror.AppError
 		if errors.As(err, &appErr) {
 			return domain.Avatar{}, err
@@ -130,6 +129,26 @@ func (s *AvatarVRMService) CompleteUpload(ctx context.Context, user authdomain.U
 		zap.Bool("lip_sync", checked.LipSync),
 	)
 	return avatar, nil
+}
+
+// discardUnreferenced deletes an uploaded object whose database step failed only when no asset stores its key.
+func (s *AvatarVRMService) discardUnreferenced(ctx context.Context, key string) {
+	referenced, err := s.repo.ModelKeyReferenced(ctx, key)
+	if err != nil {
+		logger.FromContext(ctx).Error("unable to check the uploaded avatar object; it was kept",
+			logger.Op("inventory.avatar_vrm_cleanup"), logger.Cause(err))
+		return
+	}
+	if referenced {
+		return
+	}
+	if delErr := s.store.Delete(ctx, key); delErr != nil {
+		logger.FromContext(ctx).Warn("uploaded avatar copy not deleted",
+			logger.Op("inventory.avatar_vrm_create"),
+			logger.String("key", key),
+			logger.Cause(delErr),
+		)
+	}
 }
 
 func (s *AvatarVRMService) permitted(ctx context.Context, user authdomain.User) error {

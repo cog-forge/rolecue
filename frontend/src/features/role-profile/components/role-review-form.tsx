@@ -6,7 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
-  type Ref,
+  type RefObject,
 } from "react";
 import { useTranslations } from "next-intl";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
@@ -29,7 +29,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import type { RoleProfile } from "../schemas/role-profile-schema";
 import {
   createReviewSchema,
@@ -44,12 +43,11 @@ import {
   defaultFieldName,
   type ServerFieldIssue,
 } from "@/lib/forms/server-field-errors";
-import { FocusChoices } from "./focus-choices";
 import { RequirementRow } from "./requirement-row";
 import { RoleSourcePane } from "./role-source-pane";
 
 // Fields of the review the form shows: the API names them like the form, a requirement row by its index.
-const reviewFields = new Set(["title", "seniorityLevel", "refinementNote"]);
+const reviewFields = new Set(["title", "seniorityLevel"]);
 const rowFields = new Set(["name", "target", "category"]);
 
 function reviewFieldName(issue: ServerFieldIssue) {
@@ -65,13 +63,17 @@ export function RoleReviewForm({
   profile,
   busy,
   sourceRef,
+  sourceOpen: controlledSourceOpen,
+  onSourceOpenChange,
   onSave,
   onConfirm,
 }: {
   profile: RoleProfile;
   busy: boolean;
   /** Lets the first step of the bar bring the job description back into view. */
-  sourceRef?: Ref<HTMLDivElement>;
+  sourceRef?: RefObject<HTMLDivElement | null>;
+  sourceOpen?: boolean;
+  onSourceOpenChange?: (open: boolean) => void;
   onSave: (review: RoleReview) => Promise<RoleProfile>;
   onConfirm: (review: RoleReview) => Promise<RoleProfile>;
 }) {
@@ -93,12 +95,25 @@ export function RoleReviewForm({
     },
   });
   const rows = useFieldArray({ control: form.control, name: "requirements" });
-  const note = useWatch({ control: form.control, name: "refinementNote" });
   const requirements = useWatch({
     control: form.control,
     name: "requirements",
   });
   const [active, setActive] = useState<number | null>(null);
+  const [uncontrolledSourceOpen, setUncontrolledSourceOpen] = useState(false);
+  const sourceOpen = controlledSourceOpen ?? uncontrolledSourceOpen;
+  const setSourceOpen = useCallback(
+    (next: boolean) => {
+      setUncontrolledSourceOpen(next);
+      onSourceOpenChange?.(next);
+    },
+    [onSourceOpenChange],
+  );
+  const [sourceView, setSourceView] = useState<"text" | "pdf">(
+    profile.hasOriginalDocument ? "pdf" : "text",
+  );
+  const ownSourceRef = useRef<HTMLDivElement>(null);
+  const sourceContainerRef = sourceRef ?? ownSourceRef;
   const { remove } = rows;
   const removeRow = useCallback(
     (index: number) => {
@@ -113,6 +128,20 @@ export function RoleReviewForm({
     name?.scrollIntoView({ block: "center" });
     name?.focus({ preventScroll: true });
   }, []);
+  const showInSource = useCallback(
+    (index: number) => {
+      setActive(index);
+      setSourceView("text");
+      setSourceOpen(true);
+      requestAnimationFrame(() => {
+        sourceContainerRef.current?.scrollIntoView({
+          block: "nearest",
+          behavior: "smooth",
+        });
+      });
+    },
+    [setSourceOpen, sourceContainerRef],
+  );
   const lock = useRef(false);
   const [saving, setSaving] = useState(false);
   const submit = async (values: RoleReview, confirming: boolean) => {
@@ -158,20 +187,8 @@ export function RoleReviewForm({
       onSubmit={(event) =>
         void form.handleSubmit((values) => submit(values, false))(event)
       }
-      className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,9fr)_minmax(0,11fr)]"
+      className="min-w-0 space-y-5"
     >
-      <div
-        ref={sourceRef}
-        className="min-w-0 scroll-mt-20 lg:sticky lg:top-header-6"
-      >
-        <RoleSourcePane
-          profile={profile}
-          requirements={requirements}
-          active={active}
-          onPick={pick}
-          className="h-80 lg:h-[calc(100dvh-var(--workspace-header-height,0px)-3rem)] lg:max-h-[60rem]"
-        />
-      </div>
       <div className="min-w-0 space-y-5">
         <fieldset disabled={disabled} className="min-w-0 space-y-5">
           <legend className="sr-only">{t("review.legend")}</legend>
@@ -302,6 +319,7 @@ export function RoleReviewForm({
                 active={active === index}
                 onRemove={removeRow}
                 onActivate={setActive}
+                onShowInSource={showInSource}
               />
             ))}
             {form.formState.errors.requirements?.root?.message && (
@@ -321,54 +339,19 @@ export function RoleReviewForm({
               </p>
             )}
           </section>
-          <div className="space-y-3 rounded-3xl bg-card shadow-card ring-1 ring-border/70 p-4 sm:p-5">
-            <label
-              htmlFor="refinement-note"
-              className="font-semibold tracking-tight"
-            >
-              {t("review.noteLabel")}
-            </label>
-            <p
-              id="refinement-help"
-              className="text-sm leading-relaxed text-muted-foreground"
-            >
-              {t("review.noteHelp")}
-            </p>
-            <FocusChoices
-              names={requirements.map((item) => item.name.trim())}
-              note={note}
-              onChange={(next) =>
-                form.setValue("refinementNote", next, {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                })
-              }
-            />
-            <Textarea
-              id="refinement-note"
-              {...form.register("refinementNote")}
-              rows={3}
-              className="min-h-20 rounded-xl bg-muted/30 px-3 py-2.5"
-              placeholder={t("review.notePlaceholder")}
-              aria-invalid={Boolean(form.formState.errors.refinementNote)}
-              aria-describedby="refinement-help refinement-error"
-            />
-            <div className="flex flex-wrap justify-between gap-3 text-xs text-muted-foreground">
-              <p
-                id="refinement-error"
-                role={
-                  form.formState.errors.refinementNote ? "alert" : undefined
-                }
-                className="text-destructive"
-              >
-                {form.formState.errors.refinementNote?.message}
-              </p>
-              <span className="tabular-nums">
-                {t("review.noteCounter", { count: String([...note].length) })}
-              </span>
-            </div>
-          </div>
         </fieldset>
+        <div ref={sourceContainerRef} className="min-w-0 scroll-mt-20">
+          <RoleSourcePane
+            profile={profile}
+            requirements={requirements}
+            active={active}
+            open={sourceOpen}
+            onOpenChange={setSourceOpen}
+            view={sourceView}
+            onViewChange={setSourceView}
+            onPick={pick}
+          />
+        </div>
         {submitError && (
           <p
             ref={submitErrorRef}

@@ -240,13 +240,17 @@ it("saves the full replace body on every choice", async () => {
       environment: "executive-3d",
     }),
   );
-  expect(await screen.findByText("Saved")).toBeInTheDocument();
+  expect(screen.queryByText("Saved")).not.toBeInTheDocument();
+  const interviewerTab = screen.getByRole("tab", { name: /Interviewer/ });
+  expect(interviewerTab.querySelector(".text-tone-mint")).not.toBeNull();
 });
 
 it("saves, then carries the choices to the preflight", async () => {
   api();
   renderPicker({ roleProfileId: profileId });
   fireEvent.click(await screen.findByRole("radio", { name: /đức/i }));
+  openTab(/Voice/);
+  fireEvent.click(await screen.findByRole("radio", { name: "Ava - English" }));
   openTab(/Room/);
   fireEvent.click(
     await screen.findByRole("radio", { name: "Executive Prestige (3D room)" }),
@@ -256,12 +260,12 @@ it("saves, then carries the choices to the preflight", async () => {
   );
   await waitFor(() =>
     expect(mocks.push).toHaveBeenCalledWith(
-      `/interviews/new/preflight?roleProfileId=${profileId}&avatarId=${duc}`,
+      `/interviews/new/preflight?roleProfileId=${profileId}&avatarId=${duc}&voiceId=${ava}`,
     ),
   );
   expect(mocks.put).toHaveBeenLastCalledWith(putPath, {
     avatar_id: duc,
-    voice_id: null,
+    voice_id: ava,
     environment: "executive-3d",
   });
 });
@@ -275,12 +279,26 @@ it("shows a failed save with a retry and stays on the step", async () => {
     await screen.findByText("We couldn't save your choices."),
   ).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-  expect(await screen.findByText("Saved")).toBeInTheDocument();
+  await waitFor(() =>
+    expect(
+      screen.queryByText("We couldn't save your choices."),
+    ).not.toBeInTheDocument(),
+  );
+  expect(screen.queryByText("Saved")).not.toBeInTheDocument();
+  const interviewerTab = screen.getByRole("tab", { name: /Interviewer/ });
+  expect(interviewerTab.querySelector(".text-tone-mint")).not.toBeNull();
   expect(mocks.put).toHaveBeenCalledTimes(2);
 });
 
 it("does not continue while the save fails", async () => {
-  api();
+  api({
+    saved: practiceView({
+      saved: true,
+      avatar: { id: mia, name: "Mia" },
+      voice: { id: ava, name: "Ava - English" },
+      environment: "executive-3d",
+    }),
+  });
   renderPicker({ roleProfileId: profileId });
   await screen.findByRole("radio", { name: /mia/i });
   mocks.put.mockRejectedValue(new Error("offline"));
@@ -313,14 +331,19 @@ it("drops an avatar or voice that is gone instead of saving it", async () => {
   expect(
     await screen.findByText(/the voice you chose is no longer available/i),
   ).toBeInTheDocument();
-  fireEvent.click(
+  // Gone avatar and voice count as missing, so Continue stays disabled.
+  expect(
     screen.getByRole("button", { name: /continue to preflight/i }),
+  ).toBeDisabled();
+  openTab(/Room/);
+  fireEvent.click(
+    await screen.findByRole("radio", { name: "Silicon Valley (3D room)" }),
   );
   await waitFor(() =>
     expect(mocks.put).toHaveBeenCalledWith(putPath, {
       avatar_id: null,
       voice_id: null,
-      environment: "executive-3d",
+      environment: "silicon-valley-3d",
     }),
   );
 });
@@ -581,7 +604,14 @@ it("adds a matching tooltip to the voice preview button and retries voice load e
 });
 
 it("disables Continue while saving to prevent double-submit", async () => {
-  api();
+  api({
+    saved: practiceView({
+      saved: true,
+      avatar: { id: mia, name: "Mia" },
+      voice: { id: ava, name: "Ava - English" },
+      environment: "executive-3d",
+    }),
+  });
   let settlePut: ((value: unknown) => void) | undefined;
   mocks.put.mockImplementation(
     () =>
@@ -596,4 +626,42 @@ it("disables Continue while saving to prevent double-submit", async () => {
   await waitFor(() => expect(submit).toBeDisabled());
   settlePut?.(envelope(practiceView({ saved: true })));
   await waitFor(() => expect(mocks.push).toHaveBeenCalledTimes(1));
+});
+
+it("blocks continuing until interviewer, voice and room are all chosen and opens the missing tab on click", async () => {
+  api({
+    saved: practiceView({
+      saved: true,
+      avatar: { id: mia, name: "Mia" },
+      voice: { id: ava, name: "Ava - English" },
+      environment: null,
+    }),
+  });
+  renderPicker({ roleProfileId: profileId });
+  await screen.findByRole("radio", { name: /mia/i });
+  const submit = screen.getByRole("button", { name: /continue to preflight/i });
+  expect(submit).toBeDisabled();
+  const hint = screen.getByRole("button", {
+    name: "Choose a room to continue",
+  });
+  expect(submit).toHaveAttribute("aria-describedby", hint.id);
+
+  // Submitting the form directly (e.g. pressing Enter) is also blocked.
+  fireEvent.submit(submit.closest("form")!);
+  expect(mocks.put).not.toHaveBeenCalled();
+  expect(mocks.push).not.toHaveBeenCalled();
+
+  // Clicking the reminder switches to the missing Room tab.
+  fireEvent.click(hint);
+  expect(screen.getByRole("tab", { name: /Room/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  fireEvent.click(
+    await screen.findByRole("radio", { name: "Executive Prestige (3D room)" }),
+  );
+  await waitFor(() => expect(submit).toBeEnabled());
+  expect(
+    screen.queryByRole("button", { name: "Choose a room to continue" }),
+  ).not.toBeInTheDocument();
 });

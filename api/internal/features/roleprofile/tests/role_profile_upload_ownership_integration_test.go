@@ -30,7 +30,7 @@ func TestRoleProfileUploadKeyIsOwnedAndSingleUse(t *testing.T) {
 	if err != nil {
 		t.Fatalf("owner: %v", err)
 	}
-	t.Cleanup(func() { _ = env.repo.DeleteProfile(env.ctx, owner, profile.ID) })
+	t.Cleanup(func() { _, _ = env.repo.DeleteProfile(env.ctx, owner, profile.ID) })
 	// The owner's retry of a lost response still gets the same profile; nobody else can reuse the key.
 	if retry, err := env.repo.CreatePDFProfile(env.ctx, owner, raw, id.String()); err != nil || retry.ID != profile.ID {
 		t.Fatalf("owner retry: %v", err)
@@ -39,7 +39,7 @@ func TestRoleProfileUploadKeyIsOwnedAndSingleUse(t *testing.T) {
 		t.Fatalf("replay by another user: %v, want INVALID_PDF", err)
 	}
 	// Deleting the profile does not make the key usable again.
-	if err := env.repo.DeleteProfile(env.ctx, owner, profile.ID); err != nil {
+	if _, err := env.repo.DeleteProfile(env.ctx, owner, profile.ID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := env.repo.CreatePDFProfile(env.ctx, owner, raw, id.String()); !isCode(err, apperror.CodeInvalidPDF) {

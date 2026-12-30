@@ -211,4 +211,91 @@ describe("clarify", () => {
     expect(t.session.clarifyQuestion()).toBe(false);
     expect(sentOf(t.transport.sent, "clarify")).toHaveLength(0);
   });
+
+  it("tracks remaining clarifications, disables clarify when exhausted, and flags model failure", () => {
+    t.toListening(1);
+    t.session.clarifyQuestion();
+    t.transport.emit(
+      "interviewer.clarify",
+      { ...clarification(), remaining: 1 },
+      "id-2",
+    );
+    expect(t.view()).toMatchObject({
+      clarifyRemaining: 1,
+      clarifyStatus: "idle",
+    });
+    t.done.at(-1)?.();
+
+    t.session.clarifyQuestion();
+    t.transport.emit(
+      "interviewer.clarify",
+      {
+        ...clarification({ mode: "original" } as Partial<InterviewerTurn>),
+        mode: "original",
+        reason: "model_unavailable",
+        remaining: 1,
+      },
+      "id-3",
+    );
+    expect(t.view()).toMatchObject({
+      clarifyRemaining: 1,
+      clarifyStatus: "failed",
+    });
+    t.done.at(-1)?.();
+
+    t.session.clarifyQuestion();
+    t.transport.emit(
+      "interviewer.clarify",
+      { ...clarification(), reason: "cap_reached", remaining: 0 },
+      "id-4",
+    );
+    expect(t.view()).toMatchObject({
+      clarifyRemaining: 0,
+      clarifyStatus: "exhausted",
+    });
+    t.done.at(-1)?.();
+    expect(t.session.clarifyQuestion()).toBe(false);
+
+    // Resets on the next question.
+    t.transport.emit("interviewer.turn", textTurn(2));
+    expect(t.view()).toMatchObject({
+      clarifyRemaining: null,
+      clarifyStatus: "idle",
+    });
+  });
+
+  it("clears the clarification caption and shows the spoken repeat text when Repeat follows Explain", () => {
+    t.toListening(1);
+    t.session.clarifyQuestion();
+    t.transport.emit("interviewer.clarify", clarification(), "id-2");
+    t.done.at(-1)?.();
+    expect(t.view().clarifyLine?.text).toBe(said);
+
+    expect(t.session.repeatQuestion()).toBe(true);
+    expect(t.view().clarifyLine).toBeNull();
+    expect(t.view().repeatLine).toBeNull();
+
+    const repeated = "Sure, let me repeat that. Question 1?";
+    t.transport.emit(
+      "interviewer.repeat",
+      textTurn(1, { ...audible, text: repeated }),
+      "id-3",
+    );
+    expect(t.view().clarifyLine).toBeNull();
+    expect(t.view().repeatLine).toEqual({ position: 1, text: repeated });
+    t.done.at(-1)?.();
+
+    // When TTS fails on repeat and falls back to the turn's audio, repeatLine uses the turn's own text.
+    expect(t.session.repeatQuestion()).toBe(true);
+    t.transport.emit(
+      "interviewer.repeat",
+      textTurn(1, {
+        audio_status: "unavailable",
+        audio: null,
+        text: "Unused lead",
+      }),
+      "id-4",
+    );
+    expect(t.view().repeatLine).toEqual({ position: 1, text: "Question 1?" });
+  });
 });

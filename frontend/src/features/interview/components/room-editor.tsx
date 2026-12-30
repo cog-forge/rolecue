@@ -64,10 +64,17 @@ export function RoomEditor({
         aria-describedby={unsure ? `${id}-unsure` : undefined}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey))
-            return;
+          if (event.key !== "Enter") return;
+          if (event.shiftKey && !(event.ctrlKey || event.metaKey)) return;
           event.preventDefault();
-          if (!event.nativeEvent.isComposing && !event.repeat) onSend();
+          if (
+            disabled ||
+            event.nativeEvent.isComposing ||
+            event.repeat ||
+            !value.trim()
+          )
+            return;
+          onSend();
         }}
         className="field-sizing-content max-h-[30svh] min-h-12 resize-none rounded-3xl border-0 bg-transparent pt-3 pb-4 pr-12 pl-5 text-base leading-relaxed text-(--rolecue-on-dark) shadow-none caret-white selection:bg-white/25 placeholder:text-(--rolecue-on-dark-muted) focus-visible:ring-0 md:text-base dark:bg-transparent"
       />

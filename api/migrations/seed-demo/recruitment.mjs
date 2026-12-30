@@ -545,11 +545,6 @@ export function recruitmentFixtures(add, transaction, time, catalog) {
     } else if (specification.bank !== false) {
       bank = questionBank(add, jd, track, [rubric], null, (question, n) => ({
         ...question,
-        // The approved explanation the interviewer gives when a Candidate asks to clarify.
-        clarification:
-          n % 6 === 0
-            ? `Think of one concrete ${track.tool} change you made and how you checked that it worked.`
-            : null,
         admin_comment:
           specification.comments && n < 2
             ? n === 0

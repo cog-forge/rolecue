@@ -22,24 +22,23 @@ import {
 } from "../api/report";
 import type { Report } from "../schemas/report-schema";
 import { apiStatus, isAccessDenied } from "../utils/api-status";
-import { getGradeBands, gradeBandKeys } from "../api/grade-bands";
-import { DEFAULT_GRADE_BANDS } from "../utils/grade-bands";
-import { GradeColoursContext } from "./grade-bands-context";
+import { GradeColoursProvider } from "./grade-colours-provider";
 import { ReportBody } from "./report-body";
 
-/** While evaluation is pending, refetch every few seconds for about three minutes, then leave it to
- * "Check again". Both successful and failed fetches count, so the bound holds across remounts and
- * against an API that keeps erroring.
+/** While evaluation is pending, refetch every few seconds for about three minutes, then slow down
+ * instead of stopping so the page always updates on its own.
  */
 export const REPORT_POLL_MS = 4000;
+export const REPORT_SLOW_POLL_MS = 20000;
 export const REPORT_MAX_POLLS = 45;
-function autoRefreshes(
+function reportPollInterval(
   status: string | undefined,
   state: { dataUpdateCount: number; errorUpdateCount: number } | undefined,
 ) {
+  if (status !== "pending") return false;
   const fetches =
     (state?.dataUpdateCount ?? 0) + (state?.errorUpdateCount ?? 0);
-  return status === "pending" && fetches < REPORT_MAX_POLLS;
+  return fetches < REPORT_MAX_POLLS ? REPORT_POLL_MS : REPORT_SLOW_POLL_MS;
 }
 
 // One interview report for the user who may read it. The Go API decides visibility; a refused or
@@ -49,20 +48,6 @@ export function ReportOverview({ reportId }: { reportId: string }) {
   const user = useSessionUser();
   const cache = useQueryClient();
   const validId = z.uuid().safeParse(reportId).success;
-  // A Recruiter reads results in the colours they chose; everyone else gets the built-in ones.
-  const isRecruiter = user.role === "recruiter";
-  const chosen = useQuery({
-    queryKey: gradeBandKeys.mine(user.id),
-    queryFn: ({ signal }) => getGradeBands(signal),
-    enabled: isRecruiter,
-    retry: false,
-  });
-  const gradeColours = {
-    bands: chosen.data?.bands ?? DEFAULT_GRADE_BANDS,
-    editHref: isRecruiter
-      ? `${routes.recruiter.questionBankSettings}?tab=grades`
-      : null,
-  };
   const queryKey = reportKeys.detail(user.id, reportId);
   const query = useQuery({
     queryKey,
@@ -71,16 +56,9 @@ export function ReportOverview({ reportId }: { reportId: string }) {
     // Evaluation finishes on the server, so every visit asks again.
     refetchOnMount: "always",
     refetchInterval: (current) =>
-      autoRefreshes(current.state.data?.status, current.state)
-        ? REPORT_POLL_MS
-        : false,
+      reportPollInterval(current.state.data?.status, current.state),
     retry: false,
   });
-  // Reading the update times re-renders after every fetch, even when the report is unchanged.
-  const pollState =
-    query.dataUpdatedAt || query.errorUpdatedAt
-      ? cache.getQueryState(queryKey)
-      : undefined;
   // Whether a recruitment interview could be evaluated is not the Candidate's to see or to retry: for
   // them it is submitted.
   const report: Report | undefined =
@@ -204,10 +182,9 @@ export function ReportOverview({ reportId }: { reportId: string }) {
         ></ErrorState>
       ) : (
         <MotionFade key={report.status} className="space-y-5">
-          <GradeColoursContext.Provider value={gradeColours}>
+          <GradeColoursProvider>
             <ReportBody
               report={report}
-              autoRefresh={autoRefreshes(report.status, pollState)}
               checking={query.isFetching}
               onCheckAgain={() => void query.refetch()}
               onRetryEvaluation={
@@ -221,7 +198,7 @@ export function ReportOverview({ reportId }: { reportId: string }) {
                 ) : undefined
               }
             />
-          </GradeColoursContext.Provider>
+          </GradeColoursProvider>
           {report.type === "practice" &&
             report.status === "completed" &&
             !report.injection_flagged && (

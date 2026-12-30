@@ -79,11 +79,17 @@ SELECT id, parent_id, depth, slug, name, path, (owner_id IS NOT NULL)::boolean A
 FROM public.question_topics
 WHERE id = @id::uuid AND (owner_id IS NULL OR owner_id = @owner_id::uuid);
 
+-- name: TopicPathExistsForOwner :one
+SELECT EXISTS (
+    SELECT 1
+    FROM public.question_topics
+    WHERE path = @path::text
+      AND (owner_id IS NULL OR owner_id = @owner_id::uuid)
+)::boolean AS exists;
+
 -- name: InsertCustomSubtopic :one
 INSERT INTO public.question_topics (parent_id, owner_id, depth, slug, name, path)
-VALUES (@parent_id::uuid, @owner_id::uuid, @depth::smallint, @slug::text, @name::text, @path::text)
-ON CONFLICT (owner_id, path) WHERE owner_id IS NOT NULL
-DO UPDATE SET name = EXCLUDED.name
+VALUES (sqlc.narg('parent_id')::uuid, @owner_id::uuid, @depth::smallint, @slug::text, @name::text, @path::text)
 RETURNING id, parent_id, depth, slug, name, path, (owner_id IS NOT NULL)::boolean AS is_custom;
 
 -- Admin System Taxonomy Management (owner_id IS NULL).

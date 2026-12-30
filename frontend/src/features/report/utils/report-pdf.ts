@@ -61,7 +61,7 @@ export function reportPrintDocument(
       t("answer") +
         " " +
         (item.skipped ? t("skipped") : (item.answer ?? t("noAnswer"))),
-    ) + (item.feedback ? paragraph(t("feedback") + " " + item.feedback) : "");
+    );
   const scoring = report.scoring;
   const breakdown = report.breakdown ?? [];
   const formula = overallFormula(report, number);
@@ -118,34 +118,12 @@ export function reportPrintDocument(
       (item.total !== null
         ? ` — ${escape(ts("questionTotal", { total: score(item.total) }))}`
         : "") +
-      "</h4>" +
-      // The step between the criteria and the session metric: the question's score per metric, as in the UI
-      // (100 x earned / max over the question's criteria of that metric).
-      (item.metrics.length > 0
-        ? paragraph(
-            ts("questionMetrics") +
-              ": " +
-              item.metrics
-                .map((m) =>
-                  ts("questionMetric", {
-                    name: m.name,
-                    earned: number(m.earned),
-                    max: number(m.max),
-                    score: score(m.score),
-                  }),
-                )
-                .join("; "),
-          )
-        : "") +
-      "<ul>" +
+      "</h4><ul>" +
       item.criteria
         .map(
           (c) =>
-            `<li>${escape((c.name || ts("criterionFallback", { metric: c.metric_name })) + " (" + c.metric_name + "): " + ts("points", { points: number(c.points), max: number(c.max_points) }))}` +
-            (c.evidence
-              ? paragraph(ts("evidence") + ": “" + c.evidence + "”")
-              : "") +
-            (c.feedback ? paragraph(ts("why") + ": " + c.feedback) : "") +
+            `<li>${escape((c.name || ts("criterionFallback", { metric: c.metric_name })) + ": " + ts("points", { points: number(c.points), max: number(c.max_points) }))}` +
+            (c.feedback ? paragraph(c.feedback) : "") +
             "</li>",
         )
         .join("") +

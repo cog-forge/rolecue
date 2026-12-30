@@ -463,8 +463,8 @@ export function DifficultyBadge({
 }
 
 /**
- * How one core question was graded, as a disclosure: closed it says the points and the reference total;
- * open it lists the question metrics and each criterion with its points, quote and feedback.
+ * How one core question was graded, as a disclosure: closed it says the points;
+ * open it lists each criterion with its points and explanation.
  */
 export function QuestionGrading({
   question,
@@ -489,12 +489,20 @@ export function QuestionGrading({
     );
   if (question.status === "skipped")
     return (
-      <p
-        className="text-sm text-muted-foreground"
+      <div
+        className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground"
         data-testid="question-skipped"
       >
-        {t(question.max > 0 ? "skipped" : "skippedUnscored")}
-      </p>
+        <span>{t(question.max > 0 ? "skipped" : "skippedUnscored")}</span>
+        {question.max > 0 && (
+          <GradePoints earned={0} max={question.max}>
+            {t("points", {
+              points: fmt.number(0),
+              max: fmt.number(question.max),
+            })}
+          </GradePoints>
+        )}
+      </div>
     );
   if (question.status === "not_answered")
     return (
@@ -511,7 +519,7 @@ export function QuestionGrading({
       className="group rounded-xl bg-muted"
       data-testid="question-grading"
     >
-      <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
         <ChevronRight
           aria-hidden="true"
           className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none"
@@ -524,34 +532,14 @@ export function QuestionGrading({
           })}
         </GradePoints>
       </summary>
-      <div className="space-y-4 border-t px-3 py-3 text-sm">
+      <div className="space-y-3 border-t px-3 py-3 text-sm">
         {answer}
         {question.rubric_name ? (
           <p className="text-muted-foreground [overflow-wrap:anywhere]">
             {t("rubric", { name: question.rubric_name })}
           </p>
         ) : null}
-        {question.metrics.length > 0 ? (
-          <div>
-            <p className="font-medium">{t("questionMetrics")}</p>
-            <ul className="mt-1 flex flex-wrap gap-2">
-              {question.metrics.map((metric) => (
-                <li
-                  key={metric.metric_id}
-                  className="rounded-md bg-muted px-2 py-1 text-xs tabular-nums"
-                >
-                  {t("questionMetric", {
-                    name: metric.name,
-                    earned: fmt.number(metric.earned),
-                    max: fmt.number(metric.max),
-                    score: formatScore(metric.score, fmt.number),
-                  })}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-        <ol className="space-y-3">
+        <ol className="divide-y divide-border/70">
           {question.criteria.map((criterion) => (
             <CriterionItem key={criterion.criterion_id} criterion={criterion} />
           ))}
@@ -567,7 +555,7 @@ function CriterionItem({ criterion }: { criterion: ReportCriterion }) {
   const name =
     criterion.name || t("criterionFallback", { metric: criterion.metric_name });
   return (
-    <li className="space-y-1" data-testid="criterion">
+    <li className="space-y-1 py-3 first:pt-1 last:pb-0" data-testid="criterion">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span className="font-medium [overflow-wrap:anywhere]">{name}</span>
         <GradePoints earned={criterion.points} max={criterion.max_points}>
@@ -577,18 +565,8 @@ function CriterionItem({ criterion }: { criterion: ReportCriterion }) {
           })}
         </GradePoints>
       </div>
-      <p className="text-xs text-muted-foreground">{criterion.metric_name}</p>
-      {criterion.evidence ? (
-        <p className="text-muted-foreground [overflow-wrap:anywhere]">
-          <span className="font-medium text-foreground">{t("evidence")}: </span>
-          <q>{criterion.evidence}</q>
-        </p>
-      ) : (
-        <p className="text-muted-foreground">{t("noQuote")}</p>
-      )}
       {criterion.feedback ? (
         <p className="text-muted-foreground [overflow-wrap:anywhere]">
-          <span className="font-medium text-foreground">{t("why")}: </span>
           {criterion.feedback}
         </p>
       ) : null}
@@ -650,15 +628,22 @@ export function GradedQuestionList({
                   ? ` ${core.question}`
                   : unanswered?.question_number === item.question_number
                     ? ` ${unanswered.question}`
-                    : null}
+                    : item.question
+                      ? ` ${item.question}`
+                      : null}
                 <DifficultyBadge level={item.difficulty} className="ml-2" />
+                {item.not_asked && (
+                  <Badge variant="outline" className="ml-2">
+                    {t("notAsked")}
+                  </Badge>
+                )}
               </p>
               <QuestionGrading
                 question={item}
                 unanswered={unanswered}
                 answer={
                   answerLabel && core?.answer ? (
-                    <div className="space-y-1 rounded-lg bg-muted/50 p-3">
+                    <div className="space-y-1 rounded-lg bg-card p-3 ring-1 ring-border/70">
                       <p className="font-medium">{answerLabel}</p>
                       <p className="leading-relaxed wrap-anywhere whitespace-pre-wrap">
                         {core.answer}

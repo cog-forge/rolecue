@@ -42,9 +42,8 @@ test("the Candidate asks the interviewer to clarify the question", async ({
   });
 
   // Repeat is another action, and the answer still goes to the open question.
-  await page.getByRole("button", { name: "Help with this question" }).click();
   await expect(
-    page.getByRole("menuitem", { name: "Repeat question" }),
+    page.getByRole("button", { name: "Repeat question" }),
   ).toBeEnabled();
   await page.keyboard.press("Escape");
   await answerInWriting(page, "A token bucket per caller.");

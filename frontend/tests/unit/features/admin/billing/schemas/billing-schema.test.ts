@@ -18,18 +18,18 @@ describe("admin billing schemas", () => {
       user_email: "alice@example.com",
       type: "topup",
       package_or_feature: "Pro Pack",
-      paid_vnd: 50000,
+      paid_usd_cents: 50000,
       coin_amount: 100,
       amount: 100,
       currency: "VND",
-      description: "Deposit: Pro Pack (50000 VND)",
+      description: "Deposit: Pro Pack ($500.00)",
       status: "success",
       payos_order_code: 100000000001,
     };
 
     const parsed = adminTransactionSchema.parse(raw);
     expect(parsed.id).toBe(raw.id);
-    expect(parsed.paid_vnd).toBe(50000);
+    expect(parsed.paid_usd_cents).toBe(50000);
     expect(parsed.coin_amount).toBe(100);
     expect(parsed.status).toBe("success");
     expect(parsed.payos_order_code).toBe(100000000001);
@@ -91,7 +91,7 @@ describe("admin billing schemas", () => {
       package_breakdown: [
         {
           package_name: "Starter Pack",
-          revenue_vnd: 150000,
+          revenue_usd_cents: 150000,
           deposit_count: 3,
           coins_sold: 300,
         },
@@ -128,25 +128,25 @@ describe("admin billing schemas", () => {
         to: "2026-10-01T00:00:00Z",
       },
       current: {
-        revenue_vnd: 0,
+        revenue_usd_cents: 0,
         successful_topups: 0,
         topup_attempts: 0,
         payment_success_rate: 0,
         paying_users: 0,
         new_payers: 0,
-        average_order_vnd: 0,
+        average_order_usd_cents: 0,
         coins_sold: 0,
         coins_spent: 0,
         coins_refunded: 0,
       },
       comparison: {
-        revenue_vnd: 0,
+        revenue_usd_cents: 0,
         successful_topups: 0,
         topup_attempts: 0,
         payment_success_rate: 0,
         paying_users: 0,
         new_payers: 0,
-        average_order_vnd: 0,
+        average_order_usd_cents: 0,
         coins_sold: 0,
         coins_spent: 0,
         coins_refunded: 0,
@@ -156,7 +156,7 @@ describe("admin billing schemas", () => {
       by_package: [],
       spend_by_feature: [],
       outstanding_coins: 0,
-      outstanding_value_vnd: 0,
+      outstanding_value_usd_cents: 0,
     };
 
     expect(revenueReportSchema.parse(base).series_truncated).toBe(false);

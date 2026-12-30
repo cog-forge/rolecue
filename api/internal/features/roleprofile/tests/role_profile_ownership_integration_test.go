@@ -76,7 +76,7 @@ func createAnalyzedProfile(t *testing.T, env roleProfileEnv, owner uuid.UUID) do
 	if err != nil {
 		t.Fatal("create", err)
 	}
-	t.Cleanup(func() { _ = env.repo.DeleteProfile(context.Background(), owner, profile.ID) })
+	t.Cleanup(func() { _, _ = env.repo.DeleteProfile(context.Background(), owner, profile.ID) })
 	profile, err = env.app.Analyze(env.ctx, owner, "candidate", profile.ID)
 	if err != nil || profile.Status != domain.Review {
 		t.Fatal("analyze", err)

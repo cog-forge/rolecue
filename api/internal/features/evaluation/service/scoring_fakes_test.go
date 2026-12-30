@@ -41,6 +41,7 @@ type fakeInterviewRepository struct {
 	weights   []domain.Weight
 	// unanswered is the delivered question without an answer.
 	unanswered *domain.UnansweredQuestion
+	assigned   []domain.AssignedQuestion
 
 	saveErr error
 	markErr error
@@ -70,6 +71,10 @@ func (f *fakeInterviewRepository) UnansweredQuestion(context.Context, uuid.UUID)
 
 func (f *fakeInterviewRepository) GradingQuestions(context.Context, uuid.UUID) ([]domain.GradingQuestion, error) {
 	return f.questions, nil
+}
+
+func (f *fakeInterviewRepository) AssignedQuestions(context.Context, uuid.UUID) ([]domain.AssignedQuestion, error) {
+	return f.assigned, nil
 }
 
 func (f *fakeInterviewRepository) InterviewResults(context.Context, uuid.UUID) (domain.StoredResults, error) {

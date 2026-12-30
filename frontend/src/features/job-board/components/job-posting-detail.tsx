@@ -100,11 +100,7 @@ export function JobPostingDetail({
     retry: false,
   });
   useBreadcrumbLabel(id, query.data?.title);
-  const { memory, toggleSaved, markViewed } = useJobMemory(user.id);
-  const opened = query.data?.id;
-  useEffect(() => {
-    if (opened) markViewed(opened);
-  }, [opened, markViewed]);
+  const { memory, toggleSaved } = useJobMemory(user.id);
   const denied = isAccessDenied(query.error);
   useEffect(() => {
     if (denied) void cache.invalidateQueries({ queryKey: ["auth", "me"] });
@@ -246,8 +242,6 @@ function PostingContent({
           {
             label: t("detail.facts.salary"),
             value: salary,
-            // An amount in dong is too long for half of the narrow side card.
-            wide: posting.salary_currency === "VND",
           },
         ]
       : []),
@@ -396,15 +390,36 @@ function PostingContent({
       <Section className="text-xl leading-tight font-bold">
         {t("detail.howHiring")}
       </Section>
-      <HiringSteps />
+      <HiringSteps windowHours={posting.interview_window_hours} />
     </section>
   );
+  const pdfUrl = safeHttpUrl(posting.jd_document_url);
   const description = (
     <section className="space-y-3">
-      <Section className="text-xl leading-tight font-bold">
-        {t("detail.description")}
-      </Section>
-      <JobDescription text={posting.raw_text} />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Section className="text-xl leading-tight font-bold">
+          {t("detail.description")}
+        </Section>
+        {pdfUrl && (
+          <Button asChild variant="outline" size="sm" className="h-8">
+            <a href={pdfUrl} target="_blank" rel="noopener noreferrer">
+              <ExternalLink aria-hidden />
+              {t("detail.openPdf")}
+              <span className="sr-only"> {t("detail.newTab")}</span>
+            </a>
+          </Button>
+        )}
+      </div>
+      {pdfUrl ? (
+        <iframe
+          src={`${pdfUrl}#navpanes=0`}
+          title={t("detail.pdfTitle")}
+          referrerPolicy="no-referrer"
+          className="h-[70vh] w-full rounded-xl bg-muted"
+        />
+      ) : (
+        <JobDescription text={posting.raw_text} />
+      )}
     </section>
   );
   // Kept mounted while open: the "applied" refetch must not take the success step away.
@@ -742,4 +757,16 @@ export function JobDescription({ text }: { text: string }) {
       )}
     </div>
   );
+}
+
+function safeHttpUrl(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:"
+      ? parsed.href
+      : null;
+  } catch {
+    return null;
+  }
 }

@@ -72,7 +72,7 @@ func TestBuildRevenueReport_ComparesBucketsMixAndFeatures(t *testing.T) {
 		Summary: domain.BillingSummary{
 			TotalRevenue: 150000, SuccessfulDeposits: 2, TotalDeposits: 3, UniquePayers: 2, CoinsSold: 150,
 			CoinsSpent: 15, CoinsRefunded: 4,
-			PackageBreakdown: []domain.PackageRevenueItem{{PackageName: "Standard", RevenueVND: 100000, DepositCount: 1}, {PackageName: "Starter", RevenueVND: 50000, DepositCount: 1}},
+			PackageBreakdown: []domain.PackageRevenueItem{{PackageName: "Standard", RevenueUSDCents: 100000, DepositCount: 1}, {PackageName: "Starter", RevenueUSDCents: 50000, DepositCount: 1}},
 			FeatureBreakdown: []domain.FeatureCoinItem{
 				{FeatureName: "Practice interview a", CoinsSpent: 5, SpendCount: 1},
 				{FeatureName: "Practice interview b", CoinsSpent: 5, SpendCount: 1},
@@ -81,46 +81,46 @@ func TestBuildRevenueReport_ComparesBucketsMixAndFeatures(t *testing.T) {
 		},
 		// 23:59 on 1 Oct in Vietnam is still 1 Oct; 00:01 on 3 Oct is 3 Oct.
 		Topups: []domain.RevenueTopup{
-			{CreatedAt: time.Date(2026, 10, 1, 16, 59, 0, 0, time.UTC), UserRole: "recruiter", PackageName: "Standard", PaidVND: 100000},
-			{CreatedAt: time.Date(2026, 10, 2, 17, 1, 0, 0, time.UTC), UserRole: "candidate", PackageName: "Starter", PaidVND: 50000},
+			{CreatedAt: time.Date(2026, 10, 1, 16, 59, 0, 0, time.UTC), UserRole: "recruiter", PackageName: "Standard", PaidUSDCents: 100000},
+			{CreatedAt: time.Date(2026, 10, 2, 17, 1, 0, 0, time.UTC), UserRole: "candidate", PackageName: "Starter", PaidUSDCents: 50000},
 		},
 		NewPayers: 1,
 	}
 	comparison := domain.RevenuePeriodData{
 		Summary: domain.BillingSummary{
 			TotalRevenue: 100000, SuccessfulDeposits: 1, TotalDeposits: 1, UniquePayers: 1, CoinsSold: 100,
-			PackageBreakdown: []domain.PackageRevenueItem{{PackageName: "Standard", RevenueVND: 100000, DepositCount: 1}},
+			PackageBreakdown: []domain.PackageRevenueItem{{PackageName: "Standard", RevenueUSDCents: 100000, DepositCount: 1}},
 			FeatureBreakdown: []domain.FeatureCoinItem{{FeatureName: "Practice interview c", CoinsSpent: 5, SpendCount: 1}},
 		},
 		Topups: []domain.RevenueTopup{
-			{CreatedAt: time.Date(2025, 10, 2, 3, 0, 0, 0, time.UTC), UserRole: "recruiter", PackageName: "Standard", PaidVND: 100000},
+			{CreatedAt: time.Date(2025, 10, 2, 3, 0, 0, 0, time.UTC), UserRole: "recruiter", PackageName: "Standard", PaidUSDCents: 100000},
 		},
 	}
 
 	report := service.BuildRevenueReport(req, current, comparison,
-		domain.CoinTotals{Outstanding: 300, RevenueVND: 600000, CoinsSold: 600})
+		domain.CoinTotals{Outstanding: 300, RevenueUSDCents: 600000, CoinsSold: 600})
 
 	assert.Equal(t, "day", report.Granularity)
 	assert.True(t, report.ComparisonWindow.From.Equal(vnDay(2025, 10, 1)))
 	assert.Equal(t, domain.RevenuePeriodMetrics{
-		RevenueVND: 150000, SuccessfulTopups: 2, TopupAttempts: 3, PaymentSuccessRate: 66.7, PayingUsers: 2,
-		NewPayers: 1, AverageOrderVND: 75000, CoinsSold: 150, CoinsSpent: 15, CoinsRefunded: 4,
+		RevenueUSDCents: 150000, SuccessfulTopups: 2, TopupAttempts: 3, PaymentSuccessRate: 66.7, PayingUsers: 2,
+		NewPayers: 1, AverageOrderUSDCents: 75000, CoinsSold: 150, CoinsSpent: 15, CoinsRefunded: 4,
 	}, report.Current)
-	assert.Equal(t, int64(100000), report.Comparison.AverageOrderVND)
+	assert.Equal(t, int64(100000), report.Comparison.AverageOrderUSDCents)
 
 	require.Len(t, report.Series, 3)
-	assert.Equal(t, []int64{100000, 0, 50000}, []int64{report.Series[0].RevenueVND, report.Series[1].RevenueVND, report.Series[2].RevenueVND})
-	assert.Equal(t, []int64{0, 100000, 0}, []int64{report.Series[0].ComparisonRevenueVND, report.Series[1].ComparisonRevenueVND, report.Series[2].ComparisonRevenueVND})
+	assert.Equal(t, []int64{100000, 0, 50000}, []int64{report.Series[0].RevenueUSDCents, report.Series[1].RevenueUSDCents, report.Series[2].RevenueUSDCents})
+	assert.Equal(t, []int64{0, 100000, 0}, []int64{report.Series[0].ComparisonRevenueUSDCents, report.Series[1].ComparisonRevenueUSDCents, report.Series[2].ComparisonRevenueUSDCents})
 	assert.True(t, report.Series[0].Start.Equal(vnDay(2026, 10, 1)))
 	assert.True(t, report.Series[1].ComparisonStart.Equal(vnDay(2025, 10, 2)))
 
 	assert.Equal(t, []domain.RevenueMixItem{
-		{Key: "recruiter", RevenueVND: 100000, ComparisonRevenueVND: 100000, Topups: 1},
-		{Key: "candidate", RevenueVND: 50000, ComparisonRevenueVND: 0, Topups: 1},
+		{Key: "recruiter", RevenueUSDCents: 100000, ComparisonRevenueUSDCents: 100000, Topups: 1},
+		{Key: "candidate", RevenueUSDCents: 50000, ComparisonRevenueUSDCents: 0, Topups: 1},
 	}, report.ByRole)
 	assert.Equal(t, []domain.RevenueMixItem{
-		{Key: "Standard", RevenueVND: 100000, ComparisonRevenueVND: 100000, Topups: 1},
-		{Key: "Starter", RevenueVND: 50000, ComparisonRevenueVND: 0, Topups: 1},
+		{Key: "Standard", RevenueUSDCents: 100000, ComparisonRevenueUSDCents: 100000, Topups: 1},
+		{Key: "Starter", RevenueUSDCents: 50000, ComparisonRevenueUSDCents: 0, Topups: 1},
 	}, report.ByPackage)
 	assert.Equal(t, []domain.CoinFeatureItem{
 		{Feature: "practice_interview", Coins: 10, ComparisonCoins: 5, Charges: 2},
@@ -128,14 +128,14 @@ func TestBuildRevenueReport_ComparesBucketsMixAndFeatures(t *testing.T) {
 	}, report.SpendByFeature)
 
 	assert.Equal(t, int64(300), report.OutstandingCoins)
-	assert.Equal(t, int64(300000), report.OutstandingValueVND, "1,000 VND per coin over all time")
+	assert.Equal(t, int64(300000), report.OutstandingValueUSDCents, "1,000 VND per coin over all time")
 }
 
 func TestBuildRevenueReport_MonthBucketsAndEmptyComparison(t *testing.T) {
 	req := domain.RevenueReportRequest{From: vnDay(2026, 8, 1), To: vnDay(2026, 10, 28), Compare: domain.CompareSamePeriodLastYear}
 	current := domain.RevenuePeriodData{
 		Topups: []domain.RevenueTopup{
-			{CreatedAt: time.Date(2026, 8, 31, 17, 30, 0, 0, time.UTC), PaidVND: 50000}, // 1 Sep in Vietnam
+			{CreatedAt: time.Date(2026, 8, 31, 17, 30, 0, 0, time.UTC), PaidUSDCents: 50000}, // 1 Sep in Vietnam
 		},
 	}
 
@@ -143,11 +143,11 @@ func TestBuildRevenueReport_MonthBucketsAndEmptyComparison(t *testing.T) {
 
 	assert.Equal(t, "month", report.Granularity)
 	require.Len(t, report.Series, 3)
-	assert.Equal(t, int64(0), report.Series[0].RevenueVND)
-	assert.Equal(t, int64(50000), report.Series[1].RevenueVND)
+	assert.Equal(t, int64(0), report.Series[0].RevenueUSDCents)
+	assert.Equal(t, int64(50000), report.Series[1].RevenueUSDCents)
 	assert.True(t, report.Series[2].Start.Equal(vnDay(2026, 10, 1)))
-	assert.Equal(t, []domain.RevenueMixItem{{Key: "unknown", RevenueVND: 50000, Topups: 1}}, report.ByRole)
-	assert.Equal(t, int64(0), report.OutstandingValueVND, "no coins sold yet means no price to value them at")
+	assert.Equal(t, []domain.RevenueMixItem{{Key: "unknown", RevenueUSDCents: 50000, Topups: 1}}, report.ByRole)
+	assert.Equal(t, int64(0), report.OutstandingValueUSDCents, "no coins sold yet means no price to value them at")
 	assert.Equal(t, 0.0, report.Current.PaymentSuccessRate)
 }
 
@@ -176,15 +176,15 @@ func TestGetRevenueReport_ValidatesAndLoadsBothWindows(t *testing.T) {
 		repo.On("GetRevenuePeriod", mock.Anything, mock.MatchedBy(func(t time.Time) bool { return t.Equal(vnDay(2025, 10, 1)) }), mock.Anything).
 			Return(domain.RevenuePeriodData{Summary: domain.BillingSummary{TotalRevenue: 150000}}, nil).Once()
 		repo.On("GetCoinTotals", mock.Anything).
-			Return(domain.CoinTotals{Outstanding: 503, RevenueVND: 700000, CoinsSold: 700}, nil).Once()
+			Return(domain.CoinTotals{Outstanding: 503, RevenueUSDCents: 700000, CoinsSold: 700}, nil).Once()
 
 		report, err := svc.GetRevenueReport(ctx, domain.RevenueReportRequest{From: from, To: to})
 
 		require.NoError(t, err)
 		assert.Equal(t, domain.CompareSamePeriodLastYear, report.Compare)
-		assert.Equal(t, int64(200000), report.Current.RevenueVND)
-		assert.Equal(t, int64(150000), report.Comparison.RevenueVND)
-		assert.Equal(t, int64(503000), report.OutstandingValueVND)
+		assert.Equal(t, int64(200000), report.Current.RevenueUSDCents)
+		assert.Equal(t, int64(150000), report.Comparison.RevenueUSDCents)
+		assert.Equal(t, int64(503000), report.OutstandingValueUSDCents)
 		repo.AssertExpectations(t)
 	})
 }

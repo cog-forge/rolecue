@@ -19,7 +19,12 @@
       "statusNote": "Status will change from In review back to Draft. You will need to submit it for approval again when you finish editing.",
       "inconsistentNote": "This posting also has {count, plural, one {# interview question} other {# interview questions}} that may need review after these edits.",
       "confirm": "Continue & withdraw",
-      "confirming": "Updating…"
+      "confirming": "Updating…",
+      "weights": {
+        "description": "This posting is in admin review. New weights keep it there while every metric still has enough questions.",
+        "statusNote": "If a metric is left without enough questions, the posting goes back to Draft and must be submitted again.",
+        "confirm": "Save weights"
+      }
     },
     "backToList": "Postings",
     "requirementMeta": "{kind} · {priority}",
@@ -31,8 +36,7 @@
     "draftCheck": {
       "checking": "AI is checking…",
       "checkingHint": "This usually takes a few seconds. The posting is saved right after.",
-      "title": "{count, plural, one {AI suggests another look at # point} other {AI suggests another look at # points}}",
-      "description": "These are only suggestions and AI can be wrong. You decide what to change.",
+      "title": "{count, plural, one {Review # item before saving} other {Review # items before saving}}",
       "listLabel": "Points AI suggests you look at",
       "back": "Go back and edit",
       "continue": "Continue anyway",
@@ -50,7 +54,12 @@
       "differsLevelNoQuote": "The JD describes a {level} role.",
       "differsHint": "Make the two match. An administrator compares them during review.",
       "unavailable": "AI could not check this posting",
-      "unavailableHint": "The posting is still saved. Look over the requirements, seniority and salary yourself."
+      "unavailableHint": "The posting is still saved. Look over the requirements, seniority and salary yourself.",
+      "removeRequirement": "Remove this requirement",
+      "clearNote": "Clear the note",
+      "keep": "Keep it",
+      "saveNow": "Save",
+      "keptIsUsed": "What you keep is used to generate the interview questions."
     },
     "questionImpact": {
       "checking": "AI is checking your questions…",
@@ -165,7 +174,8 @@
       "requirementDuplicate": "This requirement is already in the list.",
       "salaryLimit": "Enter a number up to 2,147,483,647.",
       "salaryOrder": "The maximum salary must be at least the minimum.",
-      "confirmRequired": "Confirm that you reviewed the requirements before submitting."
+      "confirmRequired": "Confirm that you reviewed the requirements before submitting.",
+      "windowHours": "Enter a whole number of hours from 1 to {max}."
     },
     "guidance": {
       "action": {
@@ -367,7 +377,7 @@
       "rejected": {
         "title": "An administrator asked for changes",
         "rules": "Rules this posting does not meet yet",
-        "body": "Correct the posting below and save, then resubmit it from its <bank>interview questions</bank>."
+        "body": "Update the posting below or its <bank>interview questions</bank>, save your changes, then resubmit for approval."
       },
       "readOnly": {
         "seniority": "Seniority",
@@ -393,7 +403,9 @@
           "expand": "Show full job description",
           "collapse": "Collapse"
         },
-        "interviewSetup": "AI interview setup"
+        "interviewSetup": "AI interview setup",
+        "interviewWindow": "Time to interview after approval",
+        "hours": "{count, plural, one {# hour} other {# hours}}"
       },
       "withdraw": {
         "action": "Withdraw submission",
@@ -480,13 +492,13 @@
         "salaryMin": "Minimum salary",
         "salaryMax": "Maximum salary",
         "salaryRange": "Salary range",
-        "salaryCurrency": "Currency",
         "salaryPlaceholder": "e.g. {amount}",
-        "salaryCurrencyHint": "Changing the currency clears both amounts.",
-        "salaryWideHint": "This range is very wide: the maximum is more than 3 times the minimum, so candidates learn little from it.",
+        "salaryCurrencyHint": "All salaries are in USD.",
         "interviewDuration": "Interview time limit (minutes)",
         "durationRange": "1 to {max} minutes",
-        "durationHint": "1 to {max} minutes. The interview ends automatically when this time is used up; an answer in progress is allowed to finish. Leave it empty for no limit."
+        "durationHint": "1 to {max} minutes. The interview ends automatically when this time is used up; an answer in progress is allowed to finish. Leave it empty for no limit.",
+        "windowHours": "Time to interview after CV approval (hours)",
+        "windowHint": "From 1 to {max} hours. 24 is one day."
       },
       "interviewer": {
         "title": "Interviewer",
@@ -504,11 +516,13 @@
         "previewError": "We couldn't play {name}. Try again.",
         "voicePlaceholder": "Choose a voice",
         "voiceEmpty": "No voices are available yet. An administrator adds them to the catalog.",
-        "earlyStop": "Early stop (weak answers in a row)",
+        "earlyStop": "Early stop",
         "earlyStopPlaceholder": "Default: {default}",
-        "earlyStopHint": "The interview ends early after this many weak or off-topic answers in a row. 1 to {max}; leave it empty for the default ({default}).",
+        "earlyStopHint": "1 to {max}; leave empty for the default ({default}).",
         "earlyStopOff": "Never stop the interview early",
-        "earlyStopOffHint": "Every candidate answers every question, however their answers go."
+        "earlyStopOffHint": "Every candidate answers every question, however their answers go.",
+        "earlyStopAbout": "About early stop",
+        "earlyStopWhat": "Ends the interview early after this many poor answers in a row, for example off-topic replies, heavily incorrect answers, saying “I don’t know”, or skipping the question."
       },
       "picker": {
         "loading": "Loading choices…",
@@ -563,8 +577,7 @@
       "interviewDeadline": "Interview deadline",
       "completeBy": "Complete interview by",
       "rejectReason": "Reject reason",
-      "deadlinePassedReason": "Interview deadline passed",
-      "interviewSlots": "Interview slots"
+      "deadlinePassedReason": "Interview deadline passed"
     },
     "received": {
       "title": "Candidates",
@@ -660,7 +673,7 @@
       "open": "Open the CV",
       "none": "No CV stored.",
       "frameTitle": "CV of {name}",
-      "frameHelp": "The CV not showing? Open it in a new tab."
+      "frameHelp": "CV not showing? Open it in a new tab."
     },
     "screening": {
       "heading": "Screening",
@@ -677,13 +690,12 @@
       "unavailableTitle": "Approval is unavailable",
       "approve": "Approve CV",
       "reject": "Reject CV",
-      "approveWindowHint": "Approving starts a 24-hour window for the candidate to complete the interview.",
-      "approveSlotHint": "{used} of {total} interview slots held. Every approved CV holds one; slots with no interview started are returned as coins when the posting closes.",
+      "approveWindowHint": "Approving gives the candidate {hours, plural, one {# hour} other {# hours}} to complete the interview.",
       "approvedToast": "CV approved",
       "rejectedToast": "CV rejected",
       "lastSlotTitle": "Approve the last interview slot?",
       "lastSlotBody": "{name} takes this posting's last interview slot. Intake then closes and the other pending CVs are rejected automatically.",
-      "lastSlotWindowHint": "This also starts a 24-hour window for {name} to complete the interview.",
+      "lastSlotWindowHint": "This also gives {name} {hours, plural, one {# hour} other {# hours}} to complete the interview.",
       "rejectTitle": "Reject this CV?"
     },
     "dialog": {
@@ -740,18 +752,8 @@
     "interview": {
       "heading": "Interview",
       "score": "Score",
-      "started": "Started",
-      "completed": "Completed",
       "notScored": "Not scored yet",
       "scoreValue": "{score}/100",
-      "ended": "How it ended",
-      "endReason": {
-        "completed": "Answered every question",
-        "left": "The Candidate left early",
-        "abandoned": "Ended after a period without activity",
-        "timed_out": "Ended when the interview time limit ran out",
-        "stopped_early": "Stopped early: too many weak or off-focus answers in a row"
-      },
       "questionCount": "{count, plural, one {# question} other {# questions}}",
       "duration": "{minutes} min",
       "answer": "Candidate answer",
@@ -839,56 +841,10 @@
   },
   "dashboard": {
     "title": "Dashboard",
-    "description": "What needs you now across your job postings and received applications.",
+    "description": "How your job postings and received applications are doing.",
     "denied": {
       "title": "You don't have access to the dashboard",
       "description": "Checking your account access… If this stays, sign in again with a recruiter account."
-    },
-    "allClear": {
-      "title": "You're all caught up",
-      "description": "Nothing is waiting for you right now. New applications and decisions will show up here.",
-      "create": "Create a job posting"
-    },
-    "todosLabel": "Things that need your attention",
-    "todo": {
-      "pending": {
-        "title": "CVs awaiting review",
-        "description": "Candidates applied and wait for your Approve or Reject.",
-        "action": "Review CVs",
-        "loading": "Loading CVs awaiting review…"
-      },
-      "deadlines": {
-        "title": "Interview deadlines in the next 24 hours",
-        "description": "Cleared candidates who must finish their interview soon.",
-        "action": "View candidates",
-        "loading": "Loading interview deadlines in the next 24 hours…",
-        "earliest": "Earliest: {date}.",
-        "partial": "Only the first 100 cleared candidates were checked, so more may be due."
-      },
-      "rejected": {
-        "title": "Rejected postings to fix",
-        "description": "An administrator sent these back. Edit and resubmit them.",
-        "action": "Fix postings",
-        "loading": "Loading rejected postings to fix…"
-      },
-      "unfunded": {
-        "title": "Approved, waiting for funding",
-        "description": "Fund interview slots to publish these on the Job Board.",
-        "action": "Fund & publish",
-        "loading": "Loading approved postings waiting for funding…"
-      },
-      "drafts": {
-        "title": "Drafts to submit",
-        "description": "Postings you are still preparing. Check the questions and criteria, then submit.",
-        "action": "Continue drafts",
-        "loading": "Loading drafts to submit…"
-      },
-      "loadFailed": "We couldn't load this count.",
-      "atLeast": "{count} or more"
-    },
-    "attention": {
-      "title": "Needs your attention",
-      "description": "Work waiting for you, with where to do it."
     },
     "window": {
       "label": "Reporting period",
@@ -936,8 +892,7 @@
       "title": "Top postings",
       "description": "Most applications in the last {days} days.",
       "empty": "No applications arrived in this period.",
-      "applications": "{count, plural, one {# application} other {# applications}}",
-      "before": "Previous period: {count}"
+      "applications": "{count, plural, one {# application} other {# applications}}"
     },
     "loadFailed": "We couldn't load the activity figures. Try again.",
     "loading": "Loading the dashboard…"
@@ -1258,7 +1213,7 @@
     },
     "review": {
       "title": "Review & submit",
-      "description": "Check the posting and evaluation criteria before sending them to an administrator. Funding comes after approval.",
+      "description": "Review your posting before submitting for admin approval.",
       "posting": "Job posting",
       "seniority": "Seniority",
       "bank": "Interview questions",
@@ -1379,7 +1334,6 @@
       "saveUnsavedToBankTitle": "{already} of {total} questions are already in your Question Bank",
       "savedInBankBadge": "Saved in Bank",
       "adminCommentLabel": "Admin review comment",
-      "pendingLockNotice": "Adding or importing the first question locks this posting's JD requirements and seniority.",
       "withdrawnBannerTitle": "Submission withdrawn",
       "withdrawnBannerBody": "Your posting is not in the admin review queue: you withdrew it, or its questions or weights changed. Review everything and submit again when ready.",
       "withdrawnSubmitAgain": "Submit again",
@@ -1396,28 +1350,13 @@
       "hard": "Hard",
       "badge": "Difficulty: {level}"
     },
-    "difficultyGaps": {
-      "title": "Difficulty gaps",
-      "body": "The interview moves up or down a difficulty based on how the candidate answers, but only to a difficulty this bank has for the same evaluation area. Adding a question at the missing level fixes it. This does not block submission.",
-      "item": "{metric}: no {levels} question"
-    },
     "allSavedInBank": "{count, plural, one {The question is saved in your Question Bank} other {All # questions are saved in your Question Bank}}"
   },
   "reusableBank": {
-    "title": "Question Bank",
     "tabs": {
       "active": "Active",
       "needsAttention": "Needs attention",
       "archived": "Archived"
-    },
-    "empty": {
-      "title": "Your Question Bank is empty"
-    },
-    "error": {
-      "title": "Could not load your Question Bank"
-    },
-    "deleteDialog": {
-      "title": "Delete archived question permanently?"
     },
     "conflict": {
       "exactTitle": "Duplicate question found",
@@ -1501,14 +1440,8 @@
   },
   "knowledge": {
     "library": {
-      "title": "Interview documents",
       "upload": {
-        "title": "Upload a document",
-        "browse": "Choose file",
         "tooLarge": "Documents can be up to 5 MB."
-      },
-      "empty": {
-        "title": "No documents yet"
       },
       "status": {
         "processing": "Processing",
@@ -1518,19 +1451,10 @@
       },
       "failure": {
         "empty": "No text was found in this file."
-      },
-      "deleteDialog": {
-        "title": "Delete this document?"
       }
     },
     "review": {
       "empty": "No passages."
-    },
-    "posting": {
-      "title": "Reverse questions"
-    },
-    "preview": {
-      "title": "Test it"
     },
     "source": {
       "grounded": "From your documents",

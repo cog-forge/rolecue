@@ -227,7 +227,7 @@ function CatalogCard({ item }: { item: CatalogItem }) {
           <ListingPreview
             path={item.preview_url}
             title={item.title}
-            className="aspect-[4/5] rounded-none [&_img]:object-cover [&_img]:object-top sm:aspect-square transition-colors duration-(--duration-fast) group-hover:bg-muted motion-reduce:transition-none"
+            className="aspect-square rounded-none [&_img]:origin-bottom [&_img]:scale-110 [&_img]:object-cover [&_img]:object-top transition-colors duration-(--duration-fast) group-hover:bg-muted motion-reduce:transition-none"
           />
           {(item.already_owned || item.is_own_listing) && (
             <Badge className="absolute left-3 top-3 gap-1.5 bg-card text-foreground shadow-xs">
@@ -238,14 +238,14 @@ function CatalogCard({ item }: { item: CatalogItem }) {
         </div>
         <div className="flex flex-1 flex-col gap-3 border-t p-4">
           <div>
-            <h2 className="line-clamp-2 text-xl leading-tight font-bold [overflow-wrap:anywhere]">
+            <h2 className="line-clamp-2 min-h-[2.5em] text-xl leading-tight font-bold [overflow-wrap:anywhere]">
               {item.title}
             </h2>
             <p className="mt-1 truncate text-xs text-muted-foreground">
               {t("by", { name: item.seller.display_name })}
             </p>
           </div>
-          <p className="line-clamp-2 text-sm leading-5 text-muted-foreground [overflow-wrap:anywhere]">
+          <p className="line-clamp-2 min-h-10 text-sm leading-5 text-muted-foreground [overflow-wrap:anywhere]">
             {item.description || item.default_personality}
           </p>
           <div className="mt-auto flex items-center justify-between gap-3 pt-1">

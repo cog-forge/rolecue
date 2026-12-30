@@ -251,7 +251,7 @@ export function GradingBank({
               </Button>
             )}
           </div>
-          <ul className="grid gap-1 border-t border-tone-sun/25 px-4 py-2.5 sm:grid-cols-2">
+          <ul className="list-disc border-t border-tone-sun/25 py-2 pr-4 pl-9 text-tone-sun">
             {shownIssues.map((q) => (
               <li key={q.id}>
                 <a
@@ -269,10 +269,9 @@ export function GradingBank({
                       );
                     }
                   }}
-                  className="inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-xs text-tone-sun underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                  className="inline-block rounded-lg py-1.5 text-xs text-tone-sun underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                   href={`#question-${q.id}`}
                 >
-                  <CircleAlert className="size-3.5 shrink-0" aria-hidden />
                   <span>
                     {t("questionIssue", {
                       number: bank.questions.indexOf(q) + 1,

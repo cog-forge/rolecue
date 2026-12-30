@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -15,15 +16,22 @@ import { Button } from "@/components/ui/button";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { getAdminAnomalies, getAdminVoiceHealth } from "../api/analytics";
 
-const ANOMALY_LABELS: Record<string, string> = {
-  ai_cost_spike: "24h AI cost spike detected",
-  evaluation_failure_cluster: "Cluster of failed interview evaluations",
-  injection_surge: "Prompt-injection flagged sessions surge",
-  posting_friction_spike: "High timeout / early-stop friction on open posting",
-  quota_ceiling_cluster: "Multiple accounts hitting daily AI action limit",
-};
+const ANOMALY_KEYS = {
+  ai_cost_spike: "anomalies.ai_cost_spike",
+  evaluation_failure_cluster: "anomalies.evaluation_failure_cluster",
+  injection_surge: "anomalies.injection_surge",
+  posting_friction_spike: "anomalies.posting_friction_spike",
+  quota_ceiling_cluster: "anomalies.quota_ceiling_cluster",
+} as const;
+
+type AnomalyCode = keyof typeof ANOMALY_KEYS;
+
+function isKnownAnomaly(code: string): code is AnomalyCode {
+  return code in ANOMALY_KEYS;
+}
 
 export function AdminOpsTelemetryPanel() {
+  const t = useTranslations("admin.analytics.ops");
   const [showVoices, setShowVoices] = useState(false);
 
   const anomaliesQuery = useQuery({
@@ -53,13 +61,13 @@ export function AdminOpsTelemetryPanel() {
           {anomalies.length === 0 ? (
             <div className="flex items-center gap-2 text-xs font-medium text-tone-mint">
               <CheckCircle2 className="size-4 shrink-0" aria-hidden />
-              <span>Operational Health: Stable (0 anomalies detected)</span>
+              <span>{t("stableHealth")}</span>
             </div>
           ) : (
             <div className="space-y-2.5">
               <SectionHeading
                 icon={AlertTriangle}
-                title={`Operational anomalies (${anomalies.length})`}
+                title={t("anomaliesTitle", { count: anomalies.length })}
               />
               <div className="space-y-2">
                 {anomalies.slice(0, 5).map((a, idx) => (
@@ -79,7 +87,9 @@ export function AdminOpsTelemetryPanel() {
                         {a.severity}
                       </Badge>
                       <span className="font-medium">
-                        {ANOMALY_LABELS[a.code] ?? a.code}
+                        {isKnownAnomaly(a.code)
+                          ? t(ANOMALY_KEYS[a.code])
+                          : a.code}
                       </span>
                     </div>
                     <Button
@@ -89,7 +99,7 @@ export function AdminOpsTelemetryPanel() {
                       className="h-7 px-2 text-xs"
                     >
                       <Link href={a.link_path}>
-                        Investigate
+                        {t("investigate")}
                         <ArrowRight className="ml-1 size-3" aria-hidden />
                       </Link>
                     </Button>
@@ -106,8 +116,8 @@ export function AdminOpsTelemetryPanel() {
         <section className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-5">
           <SectionHeading
             icon={Radio}
-            title={`Voice and room health (${voice.window_days}d)`}
-            hint="Speech-to-text and live interview room reliability across the platform."
+            title={t("voiceTitle", { days: voice.window_days })}
+            hint={t("voiceHint")}
             actions={
               Array.isArray(voice.by_voice) && voice.by_voice.length > 0 ? (
                 <Button
@@ -118,8 +128,8 @@ export function AdminOpsTelemetryPanel() {
                 >
                   <Mic className="size-3.5" aria-hidden />
                   {showVoices
-                    ? "Hide breakdown"
-                    : `By voice (${voice.by_voice.length})`}
+                    ? t("hideBreakdown")
+                    : t("byVoice", { count: voice.by_voice.length })}
                 </Button>
               ) : undefined
             }
@@ -127,37 +137,37 @@ export function AdminOpsTelemetryPanel() {
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-6 text-xs">
             <div className="rounded-xl bg-muted p-3">
-              <p className="text-muted-foreground">STT failure</p>
+              <p className="text-muted-foreground">{t("sttFailure")}</p>
               <p className="mt-1 text-xl font-heading font-bold tabular-nums">
                 {(voice.overall.stt_failure_rate * 100).toFixed(1)}%
               </p>
             </div>
             <div className="rounded-xl bg-muted p-3">
-              <p className="text-muted-foreground">Low confidence</p>
+              <p className="text-muted-foreground">{t("lowConfidence")}</p>
               <p className="mt-1 text-xl font-heading font-bold tabular-nums">
                 {(voice.overall.low_confidence_rate * 100).toFixed(1)}%
               </p>
             </div>
             <div className="rounded-xl bg-muted p-3">
-              <p className="text-muted-foreground">Avg retakes</p>
+              <p className="text-muted-foreground">{t("avgRetakes")}</p>
               <p className="mt-1 text-xl font-heading font-bold tabular-nums">
                 {voice.overall.avg_retake_count.toFixed(2)}
               </p>
             </div>
             <div className="rounded-xl bg-muted p-3">
-              <p className="text-muted-foreground">Text fallback</p>
+              <p className="text-muted-foreground">{t("textFallback")}</p>
               <p className="mt-1 text-xl font-heading font-bold tabular-nums">
                 {(voice.overall.text_fallback_rate * 100).toFixed(1)}%
               </p>
             </div>
             <div className="rounded-xl bg-muted p-3">
-              <p className="text-muted-foreground">Reconnect rate</p>
+              <p className="text-muted-foreground">{t("reconnectRate")}</p>
               <p className="mt-1 text-xl font-heading font-bold tabular-nums">
                 {(voice.overall.reconnect_rate * 100).toFixed(1)}%
               </p>
             </div>
             <div className="rounded-xl bg-muted p-3">
-              <p className="text-muted-foreground">Nudge rate</p>
+              <p className="text-muted-foreground">{t("nudgeRate")}</p>
               <p className="mt-1 text-xl font-heading font-bold tabular-nums">
                 {(voice.overall.nudge_rate * 100).toFixed(1)}%
               </p>
@@ -180,13 +190,25 @@ export function AdminOpsTelemetryPanel() {
                       </span>
                     </span>
                     <div className="flex items-center gap-4 text-muted-foreground">
-                      <span>Repeat: {(v.repeat_rate * 100).toFixed(1)}%</span>
                       <span>
-                        Low conf: {(v.low_confidence_rate * 100).toFixed(1)}%
+                        {t("repeatLabel", {
+                          rate: (v.repeat_rate * 100).toFixed(1),
+                        })}
                       </span>
-                      <span>Retakes: {v.avg_retake_count.toFixed(2)}</span>
                       <span>
-                        Reconnect: {(v.reconnect_rate * 100).toFixed(1)}%
+                        {t("lowConfLabel", {
+                          rate: (v.low_confidence_rate * 100).toFixed(1),
+                        })}
+                      </span>
+                      <span>
+                        {t("retakesLabel", {
+                          count: v.avg_retake_count.toFixed(2),
+                        })}
+                      </span>
+                      <span>
+                        {t("reconnectLabel", {
+                          rate: (v.reconnect_rate * 100).toFixed(1),
+                        })}
                       </span>
                     </div>
                   </div>

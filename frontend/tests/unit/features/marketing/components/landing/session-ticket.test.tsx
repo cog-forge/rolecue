@@ -20,7 +20,7 @@ it("has a stub for each session the pack pays for", () => {
     </>,
   );
   expect(screen.getByText("One ticket, four sessions")).toBeInTheDocument();
-  expect(screen.getByText("19.000 ₫")).toBeInTheDocument();
+  expect(screen.getByText("$0.74")).toBeInTheDocument();
   expect(screen.getAllByRole("button")).toHaveLength(4);
 });
 

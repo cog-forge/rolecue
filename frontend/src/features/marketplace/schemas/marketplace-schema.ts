@@ -115,14 +115,19 @@ export const hardListingPriceRange = { min: 1, max: 1_000_000 } as const;
 
 export function createListingFormSchema(
   message: (
-    key: "required" | "titleLength" | "textLength" | "priceInvalid",
+    key:
+      | "required"
+      | "titleLength"
+      | "textLength"
+      | "descriptionLength"
+      | "priceInvalid",
   ) => string,
   range: { min: number; max: number } = hardListingPriceRange,
 ) {
   return z.object({
     avatar_id: z.string().uuid(message("required")),
     title: text(100, true, message("titleLength")),
-    description: text(2000, false, message("textLength")),
+    description: text(2000, false, message("descriptionLength")),
     default_personality: text(2000, true, message("textLength")),
     rights_note: text(2000, true, message("textLength")),
     price_coins: z

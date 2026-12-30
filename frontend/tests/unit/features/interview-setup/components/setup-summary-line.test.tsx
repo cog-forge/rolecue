@@ -37,9 +37,10 @@ it("shows the summary heading and labels each interview setting", () => {
     "Interview room",
   ])
     expect(within(group).getByText(label)).toBeVisible();
+  // The recording policy says the interviewer is AI; the card does not repeat it.
   expect(
-    within(group).getByText("The interviewer is AI, not a real person."),
-  ).toBeVisible();
+    within(group).queryByText("The interviewer is AI, not a real person."),
+  ).not.toBeInTheDocument();
 });
 
 it("has one edit link with a descriptive name and a comfortable target", () => {

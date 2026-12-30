@@ -34,6 +34,18 @@ describe("getAuthErrorMessage", () => {
       "Your account has been locked by an administrator. Contact support to request a review. You can sign in again once the lock expires or an administrator unlocks your account.",
       "Tài khoản của bạn đã bị quản trị viên khóa. Hãy liên hệ bộ phận hỗ trợ để được xem xét. Bạn có thể đăng nhập lại khi khóa hết hạn hoặc khi quản trị viên mở khóa tài khoản.",
     ],
+    [
+      "rate limited by status 429",
+      { status: 429, message: "Too many requests. Please try again later." },
+      "Too many requests. Please wait a moment before trying again.",
+      "Bạn thao tác quá nhanh. Vui lòng chờ một lát rồi thử lại.",
+    ],
+    [
+      "rate limited by code",
+      { code: "TOO_MANY_REQUESTS", message: "Too many requests." },
+      "Too many requests. Please wait a moment before trying again.",
+      "Bạn thao tác quá nhanh. Vui lòng chờ một lát rồi thử lại.",
+    ],
   ];
 
   it.each(cases)("maps %s in both languages", (_name, error, en, vi) => {

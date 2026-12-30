@@ -72,8 +72,8 @@ describe("CandidateApplicationDetail in Vietnamese", () => {
     expect(screen.getByText("Đang chờ xét duyệt CV")).toBeInTheDocument();
     expect(screen.getByText("20 thg 10, 2026")).toBeInTheDocument();
     expect(
-      screen.getByText(/CV của bạn đang chờ được xét duyệt/),
-    ).toBeInTheDocument();
+      screen.queryByText(/CV của bạn đang chờ được xét duyệt/),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Quay lại đơn ứng tuyển của tôi" }),
     ).toBeInTheDocument();

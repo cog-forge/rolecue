@@ -192,6 +192,20 @@ function failure(status: number) {
 }
 
 function routes(path: string) {
+  if (path === "/recruiter/grade-bands")
+    return Promise.resolve({
+      data: {
+        success: true,
+        data: {
+          bands: [
+            { up_to: 50, color: "#dc2626", label: "" },
+            { up_to: 70, color: "#d97706", label: "" },
+            { up_to: 100, color: "#16a34a", label: "" },
+          ],
+          is_default: true,
+        },
+      },
+    });
   if (path.endsWith("/report")) return Promise.resolve({ data: report });
   if (path.endsWith("/recording")) return Promise.resolve({ data: recording });
   if (path.endsWith("/transcript"))
@@ -312,6 +326,12 @@ describe("InterviewResult", () => {
       within(grading).getByText("Explains the core mechanism"),
     ).toBeInTheDocument();
     expect(grading).toHaveTextContent("2 / 3 points");
+    expect(grading).toHaveTextContent(
+      "Names the worker but not the retry policy.",
+    );
+    expect(grading).not.toHaveTextContent("Metrics in this question");
+    expect(grading).not.toHaveTextContent("Evidence:");
+    expect(grading).not.toHaveTextContent("Why:");
     expect(
       screen.getByText("Not answered: not graded and not counted as zero."),
     ).toBeInTheDocument();
@@ -345,7 +365,7 @@ describe("InterviewResult", () => {
     ).toHaveTextContent("was not answered and counts as 0");
     expect(
       screen.getByText(
-        "Not answered: counted as 0 points because the interview was left or stopped early.",
+        "Not answered: counted as 0 points because the interview was left, stopped early or ran out of time.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -377,7 +397,7 @@ describe("InterviewResult", () => {
     expect(screen.getAllByTestId("injection-flagged")).toHaveLength(1);
   });
 
-  it("labels the summary AI-generated, flags the evaluation and quotes the evidence", async () => {
+  it("labels the summary AI-generated, flags the evaluation and shows criterion feedback without repeating evidence", async () => {
     mocks.get.mockImplementation((path: string) =>
       path.endsWith("/report")
         ? Promise.resolve({
@@ -398,12 +418,12 @@ describe("InterviewResult", () => {
     expect(screen.getByTestId("injection-flagged")).toHaveTextContent(
       "Flagged for review",
     );
-    // The criterion quotes the Candidate's answer.
+    // The criterion shows its explanation without repeating the answer quote.
+    const criterion = screen.getByTestId("criterion");
     expect(
-      within(screen.getByTestId("criterion")).getByText(
-        "I built a queue worker.",
-      ),
+      within(criterion).getByText("Names the worker but not the retry policy."),
     ).toBeInTheDocument();
+    expect(within(criterion).queryByText("I built a queue worker.")).toBeNull();
   });
 
   it("explains a withheld overall without inventing a score", async () => {
@@ -493,21 +513,29 @@ describe("InterviewResult", () => {
     expect(onRefresh).toHaveBeenCalledOnce();
   });
 
-  it("says how the interview ended and that a purged recording was deleted", () => {
+  it("omits end reason and start/end timestamps from Overall score and notes when a purged recording was deleted", async () => {
     mount({ ...completed, end_reason: "left", record_status: "deleted" }, true);
-    expect(screen.getByText("How it ended")).toBeInTheDocument();
-    expect(screen.getByText("The Candidate left early")).toBeInTheDocument();
+    expect(await screen.findByText("2 questions")).toBeInTheDocument();
+    expect(screen.getByText("30 min")).toBeInTheDocument();
+    expect(screen.queryByText("How it ended")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("The Candidate left early"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Answered every question"),
+    ).not.toBeInTheDocument();
+    expect(
+      document.querySelector('time[datetime="2026-10-20T08:00:00Z"]'),
+    ).toBeNull();
+    expect(
+      document.querySelector('time[datetime="2026-10-20T08:30:00Z"]'),
+    ).toBeNull();
     expect(
       screen.getByText("The recording was deleted after the retention period."),
     ).toBeInTheDocument();
     expect(
       screen.queryByLabelText("Recording", { selector: "video" }),
     ).not.toBeInTheDocument();
-  });
-
-  it("shows no end reason for an interview ended before it was recorded", () => {
-    mount({ ...completed, end_reason: null });
-    expect(screen.queryByText("How it ended")).not.toBeInTheDocument();
   });
 
   it("shows the transcript when the result opens", async () => {
@@ -560,5 +588,67 @@ describe("InterviewResult", () => {
     expect(
       screen.queryByText("Tell us about a service you built."),
     ).not.toBeInTheDocument();
+  });
+
+  it("applies the recruiter's custom grading colours to graded and skipped questions", async () => {
+    const customReport = {
+      ...report,
+      data: {
+        ...report.data,
+        graded_questions: [
+          report.data.graded_questions[0],
+          {
+            question_number: 2,
+            status: "skipped",
+            rubric_name: null,
+            total: 0,
+            earned: 0,
+            max: 10,
+            metrics: [],
+            criteria: [],
+          },
+        ],
+      },
+    };
+    mocks.get.mockImplementation((path: string) => {
+      if (path === "/recruiter/grade-bands")
+        return Promise.resolve({
+          data: {
+            success: true,
+            data: {
+              bands: [
+                { up_to: 30, color: "#2563EB", label: "Needs work" },
+                { up_to: 100, color: "#15803D", label: "Strong" },
+              ],
+              is_default: false,
+            },
+          },
+        });
+      if (path.endsWith("/report"))
+        return Promise.resolve({ data: customReport });
+      return routes(path);
+    });
+
+    mount(completed);
+
+    // Graded question (7 / 10 = 70%) uses the recruiter's custom #15803D band.
+    const graded = await screen.findByTestId("question-grading");
+    const gradedPill = (
+      await within(graded).findAllByTestId("grade-points")
+    )[0];
+    expect(gradedPill).toHaveAttribute("data-grade-color", "#15803D");
+    expect(gradedPill).toHaveTextContent("Strong");
+
+    // Skipped question (0 / 10 = 0%) uses the recruiter's custom #2563EB band.
+    const skipped = screen.getByTestId("question-skipped");
+    const skippedPill = within(skipped).getByTestId("grade-points");
+    expect(skippedPill).toHaveAttribute("data-grade-color", "#2563EB");
+    expect(skippedPill).toHaveTextContent("0 / 10");
+    expect(skippedPill).toHaveTextContent("Needs work");
+
+    // The "Grade colours" link to Question Bank grading settings is shown for recruiters.
+    expect(
+      screen.getByRole("link", { name: /grade colours/i }),
+    ).toHaveAttribute("href", "/recruiter/question-bank/settings?tab=grades");
   });
 });

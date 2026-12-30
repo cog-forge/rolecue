@@ -29,7 +29,7 @@ export const RoomSelfView = memo(function RoomSelfView({
       inert={concealed}
       aria-label={t("regionLabel")}
       className={cn(
-        "relative aspect-video w-28 shrink-0 self-end overflow-hidden rounded-2xl border border-white/15 bg-(--rolecue-surface-dark-raised)/90 text-(--rolecue-on-dark) motion-safe:transition-[opacity,scale] motion-safe:duration-300 sm:w-40 lg:w-56 lg:rounded-3xl",
+        "relative aspect-video w-28 shrink-0 self-end overflow-hidden rounded-2xl border border-white/15 bg-(--rolecue-surface-dark-raised)/90 text-(--rolecue-on-dark) motion-safe:transition-[opacity,scale] motion-safe:duration-300 sm:w-40 md:w-full lg:rounded-3xl",
         concealed ? "scale-95 opacity-0" : delayed && "delay-500",
       )}
     >

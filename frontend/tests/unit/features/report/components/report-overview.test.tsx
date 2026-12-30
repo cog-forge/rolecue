@@ -12,6 +12,7 @@ import { AxiosError, AxiosHeaders } from "axios";
 import {
   REPORT_MAX_POLLS,
   REPORT_POLL_MS,
+  REPORT_SLOW_POLL_MS,
   ReportOverview,
 } from "@/features/report/components/report-overview";
 
@@ -197,7 +198,7 @@ describe("ReportOverview", () => {
 
     expect(screen.getByText("Tell me about a project.")).toBeInTheDocument();
     expect(screen.getByText("I built an API.")).toBeInTheDocument();
-    expect(screen.getByText("Name the impact.")).toBeInTheDocument();
+    expect(screen.queryByText("Name the impact.")).not.toBeInTheDocument();
     expect(screen.getByText("No answer recorded.")).toBeInTheDocument();
 
     expect(mocks.get).toHaveBeenCalledWith(`/interviews/${INTERVIEW}/report`, {
@@ -351,10 +352,18 @@ describe("ReportOverview", () => {
     const core = (
       await screen.findByText("How would you design a rate limiter?")
     ).closest("li") as HTMLElement;
-    const followUp = within(core).getByText("How do bursts refill?");
-    expect(within(core).getByText("Follow-up")).toBeInTheDocument();
-    expect(within(core).getByText("Clear refill rule.")).toBeInTheDocument();
+    const followUp = within(core).getByTestId("question-followup");
+    expect(followUp).not.toHaveAttribute("open");
+    expect(within(followUp).getByText("Follow-up")).toBeInTheDocument();
+    expect(
+      within(followUp).getByText("How do bursts refill?"),
+    ).toBeInTheDocument();
+    expect(within(core).queryByText("Good start.")).not.toBeInTheDocument();
+    expect(
+      within(core).queryByText("Clear refill rule."),
+    ).not.toBeInTheDocument();
     expect(followUp.closest("li")).not.toBe(core);
+    expect(within(followUp).getByText("At a fixed rate.")).toBeInTheDocument();
     const second = screen
       .getByText("How do you test it?")
       .closest("li") as HTMLElement;
@@ -435,7 +444,12 @@ describe("ReportOverview", () => {
         "Scores and feedback will appear here when the evaluation is done.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Check again" })).toBeEnabled();
+    expect(
+      screen.getByText("We'll update this page automatically."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Check again" }),
+    ).not.toBeInTheDocument();
   });
 
   it("reports a failed evaluation without showing any score", async () => {
@@ -726,28 +740,33 @@ describe("ReportOverview", () => {
       ).toHaveLength(3);
     });
 
-    it("gives up after a bounded number of checks and leaves Check again", async () => {
+    it("slows polling after the initial burst instead of stopping", async () => {
       mocks.get.mockResolvedValue(pending);
       renderReport();
       await screen.findByText("We'll update this page automatically.");
-      for (let poll = 1; poll < REPORT_MAX_POLLS + 5; poll++)
+      for (let poll = 1; poll < REPORT_MAX_POLLS; poll++)
         await act(() => vi.advanceTimersByTimeAsync(REPORT_POLL_MS));
       expect(mocks.get).toHaveBeenCalledTimes(REPORT_MAX_POLLS);
-      expect(
-        await screen.findByText("Still evaluating. Check again in a moment."),
-      ).toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: "Check again" }));
-      await waitFor(() =>
-        expect(mocks.get).toHaveBeenCalledTimes(REPORT_MAX_POLLS + 1),
+      // After the burst, a short interval does not trigger another fetch; the slower interval does.
+      await act(() => vi.advanceTimersByTimeAsync(REPORT_POLL_MS));
+      expect(mocks.get).toHaveBeenCalledTimes(REPORT_MAX_POLLS);
+      await act(() =>
+        vi.advanceTimersByTimeAsync(REPORT_SLOW_POLL_MS - REPORT_POLL_MS),
       );
+      expect(mocks.get).toHaveBeenCalledTimes(REPORT_MAX_POLLS + 1);
+      expect(
+        screen.queryByRole("button", { name: "Check again" }),
+      ).not.toBeInTheDocument();
     });
 
-    it("stays bounded when every refresh fails", async () => {
+    it("backs off to the slower interval when refreshes fail", async () => {
       mocks.get.mockResolvedValueOnce(pending).mockRejectedValue(failure(500));
       renderReport();
       await screen.findByText("We'll update this page automatically.");
-      for (let poll = 1; poll < REPORT_MAX_POLLS + 5; poll++)
+      for (let poll = 1; poll < REPORT_MAX_POLLS; poll++)
         await act(() => vi.advanceTimersByTimeAsync(REPORT_POLL_MS));
+      expect(mocks.get).toHaveBeenCalledTimes(REPORT_MAX_POLLS);
+      await act(() => vi.advanceTimersByTimeAsync(REPORT_POLL_MS));
       expect(mocks.get).toHaveBeenCalledTimes(REPORT_MAX_POLLS);
     });
 
@@ -794,9 +813,11 @@ describe("ReportOverview", () => {
     );
     renderReport();
 
-    expect(await screen.findByTestId("question-skipped")).toHaveTextContent(
-      "Skipped: counted as 0 points.",
-    );
+    const skipped = await screen.findByTestId("question-skipped");
+    expect(skipped).toHaveTextContent("Skipped: counted as 0 points.");
+    const skippedPoints = within(skipped).getByTestId("grade-points");
+    expect(skippedPoints).toHaveAttribute("data-grade-color", "#dc2626");
+    expect(skippedPoints).toHaveTextContent("0 / 10");
     // The grading line already says it; the answer block no longer repeats "Skipped.".
     expect(screen.queryByText("Skipped.")).toBeNull();
     const open = screen.getByTestId("report-unanswered");

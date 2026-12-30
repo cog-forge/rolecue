@@ -27,6 +27,7 @@ const posting = {
   title: "Backend Engineer",
   company_name: "Acme",
   location: "Ha Noi",
+  interview_window_hours: 24,
 };
 const applicationId = "44444444-4444-4444-8444-444444444444";
 

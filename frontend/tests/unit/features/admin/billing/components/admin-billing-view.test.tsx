@@ -95,7 +95,7 @@ describe("AdminBillingView", () => {
               package_breakdown: [
                 {
                   package_name: "Starter Pack",
-                  revenue_vnd: 50000,
+                  revenue_usd_cents: 50000,
                   deposit_count: 1,
                   coins_sold: 100,
                 },
@@ -128,11 +128,11 @@ describe("AdminBillingView", () => {
                   user_email: "alice@example.com",
                   type: "topup",
                   package_or_feature: "Starter Pack",
-                  paid_vnd: 50000,
+                  paid_usd_cents: 50000,
                   coin_amount: 100,
                   amount: 100,
                   currency: "VND",
-                  description: "Deposit: Starter Pack (50000 VND)",
+                  description: "Deposit: Starter Pack ($500.00)",
                   status: "success",
                   payos_order_code: 123456789,
                   created_at: "2026-10-27T06:16:40Z",
@@ -146,7 +146,7 @@ describe("AdminBillingView", () => {
                   user_email: "alice@example.com",
                   type: "spend",
                   package_or_feature: "Practice interview charge",
-                  paid_vnd: 0,
+                  paid_usd_cents: 0,
                   coin_amount: -20,
                   amount: 20,
                   currency: "VND",
@@ -181,11 +181,11 @@ describe("AdminBillingView", () => {
               user_email: "alice@example.com",
               type: "topup",
               package_or_feature: "Starter Pack",
-              paid_vnd: 50000,
+              paid_usd_cents: 50000,
               coin_amount: 100,
               amount: 100,
               currency: "VND",
-              description: "Deposit: Starter Pack (50000 VND)",
+              description: "Deposit: Starter Pack ($500.00)",
               status: "success",
               payos_order_code: 123456789,
               created_at: "2026-10-27T06:16:40Z",
@@ -208,7 +208,7 @@ describe("AdminBillingView", () => {
       expect(
         screen.getByRole("group", { name: "Revenue" }),
       ).toBeInTheDocument();
-      expect(screen.getAllByText("50.000 ₫").length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText("$500.00").length).toBeGreaterThanOrEqual(1);
     });
 
     await waitFor(() => {
@@ -559,7 +559,7 @@ describe("AdminBillingView", () => {
     await waitFor(() =>
       expect(
         within(strip).getByRole("group", { name: "Revenue" }),
-      ).toHaveTextContent("50.000 ₫"),
+      ).toHaveTextContent("$500.00"),
     );
     expect(
       within(strip).getByRole("group", { name: "Waiting for payment" }),

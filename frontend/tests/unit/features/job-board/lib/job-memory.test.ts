@@ -20,12 +20,11 @@ describe("job memory", () => {
     expect(result.current.memory.saved).toEqual([id(1)]);
     expect(renderHook(() => useJobMemory("b")).result.current.memory).toEqual({
       saved: [],
-      viewed: [],
     });
   });
 
   it("starts empty when what is stored cannot be read", () => {
     for (const raw of [null, "", "nonsense", "[]", '{"saved":["x"]}'])
-      expect(parseJobMemory(raw)).toEqual({ saved: [], viewed: [] });
+      expect(parseJobMemory(raw)).toEqual({ saved: [] });
   });
 });

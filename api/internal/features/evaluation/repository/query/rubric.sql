@@ -19,6 +19,9 @@ WHERE (
        OR (sqlc.narg('scope_filter')::text = 'own' AND r.owner_id = sqlc.arg('viewer_id')::uuid))
   AND (sqlc.narg('question_type')::text IS NULL OR r.question_type = sqlc.narg('question_type')::text)
   AND (sqlc.arg('status')::text = 'all' OR (sqlc.arg('status')::text = 'active' AND r.is_active) OR (sqlc.arg('status')::text = 'archived' AND NOT r.is_active))
+  -- A plain substring match: what is typed is never read as a pattern.
+  AND (sqlc.narg('search')::text IS NULL
+       OR strpos(lower(r.name || ' ' || COALESCE(r.description, '') || ' ' || r.question_type), lower(sqlc.narg('search')::text)) > 0)
 ORDER BY r.name, r.id
 LIMIT @page_limit OFFSET @page_offset;
 
@@ -33,7 +36,10 @@ WHERE (
        OR (sqlc.narg('scope_filter')::text = 'system' AND r.scope = 'system')
        OR (sqlc.narg('scope_filter')::text = 'own' AND r.owner_id = sqlc.arg('viewer_id')::uuid))
   AND (sqlc.narg('question_type')::text IS NULL OR r.question_type = sqlc.narg('question_type')::text)
-  AND (sqlc.arg('status')::text = 'all' OR (sqlc.arg('status')::text = 'active' AND r.is_active) OR (sqlc.arg('status')::text = 'archived' AND NOT r.is_active));
+  AND (sqlc.arg('status')::text = 'all' OR (sqlc.arg('status')::text = 'active' AND r.is_active) OR (sqlc.arg('status')::text = 'archived' AND NOT r.is_active))
+  -- A plain substring match: what is typed is never read as a pattern.
+  AND (sqlc.narg('search')::text IS NULL
+       OR strpos(lower(r.name || ' ' || COALESCE(r.description, '') || ' ' || r.question_type), lower(sqlc.narg('search')::text)) > 0);
 
 -- name: GetVisibleRubric :one
 SELECT r.id, r.name, r.description, r.question_type, r.scope, r.owner_id, r.is_active, r.created_at, r.updated_at,
@@ -131,9 +137,10 @@ WHERE r.id = @id;
 -- Archiving a rubric makes every question that uses it ungradable, and Admin approval refuses a posting with
 -- ungradable questions (GRADING_CONFIG_INCOMPLETE). A posting already in the Admin queue that uses the rubric
 -- is taken out of it, like a change to a question, so the Admin never meets an approve that cannot succeed.
--- name: WithdrawSubmissionsUsingRubric :exec
+-- name: WithdrawSubmissionsUsingRubric :many
 UPDATE public.job_postings jp
 SET review_submitted = false,
     review_withdrawn_at = statement_timestamp()
 WHERE jp.status = 'pending' AND jp.review_submitted
-  AND jp.jd_id IN (SELECT cq.jd_id FROM public.core_questions cq WHERE cq.rubric_id = @rubric_id);
+  AND jp.jd_id IN (SELECT cq.jd_id FROM public.core_questions cq WHERE cq.rubric_id = @rubric_id)
+RETURNING jp.id, jp.recruiter_id;

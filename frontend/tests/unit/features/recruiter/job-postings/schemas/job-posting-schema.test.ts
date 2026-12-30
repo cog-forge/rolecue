@@ -42,6 +42,7 @@ const posting: JobPosting = {
   salary_max: 5000,
   salary_currency: "USD",
   interview_duration: 45,
+  interview_window_hours: 24,
   target_question_count: 20,
   interview_slot: null,
   required_avatar: { id: avatarId, name: "Linh" },
@@ -196,9 +197,39 @@ describe("createPostingFormSchema", () => {
       expect.arrayContaining([
         "title",
         "seniority_level",
+        "location",
+        "employment_type",
+        "salary_min",
+        "salary_max",
         "requirements",
         "required_avatar_id",
         "required_voice_id",
+      ]),
+    );
+  });
+
+  it("reports required detail fields and salary order errors even when other fields also fail", () => {
+    expect(
+      issues({
+        ...valid,
+        title: "",
+        seniority_level: "",
+        location: "",
+        employment_type: "",
+        salary_min: "5000",
+        salary_max: "1000",
+        interview_duration: "999",
+        target_question_count: "0",
+      }),
+    ).toEqual(
+      expect.arrayContaining([
+        "title",
+        "seniority_level",
+        "location",
+        "employment_type",
+        "salary_max",
+        "interview_duration",
+        "target_question_count",
       ]),
     );
   });
@@ -294,6 +325,7 @@ describe("request bodies", () => {
       salary_max: 5000,
       salary_currency: "USD",
       interview_duration: null,
+      interview_window_hours: 24,
       target_question_count: 20,
       early_stop_run: null,
       required_avatar_id: avatarId,
@@ -309,26 +341,24 @@ describe("request bodies", () => {
         ...posting,
         salary_min: null,
         salary_max: null,
-        salary_currency: "VND",
+        salary_currency: "USD",
       }),
-    ).toMatchObject({ salary_min: "", salary_max: "", salary_currency: "VND" });
+    ).toMatchObject({ salary_min: "", salary_max: "", salary_currency: "USD" });
   });
 
-  it("patches the currency only when it changed", () => {
+  it("patches salary amounts without sending salary_currency", () => {
     expect(
       postingPatch(
         {
           ...postingValues(posting),
-          salary_currency: "VND",
-          salary_min: "20000000",
-          salary_max: "30000000",
+          salary_min: "2000",
+          salary_max: "3000",
         },
         posting,
       ),
     ).toEqual({
-      salary_currency: "VND",
-      salary_min: 20_000_000,
-      salary_max: 30_000_000,
+      salary_min: 2000,
+      salary_max: 3000,
     });
     expect(
       postingPatch({ ...postingValues(posting), salary_min: "2000" }, posting),
@@ -377,7 +407,7 @@ describe("request bodies", () => {
 describe("postingLocks", () => {
   it("follows the backend rules", () => {
     expect(postingLocks(posting)).toEqual({
-      editable: true,
+      editable: false,
       textEditable: false,
       requirementsLocked: false,
     });

@@ -22,7 +22,12 @@ type RoleProfileRepository interface {
 	ClaimAnalysis(context.Context, uuid.UUID, uuid.UUID) (domain.RoleProfile, error)
 	ReleaseAnalysis(context.Context, uuid.UUID) error
 	CompleteAnalysis(context.Context, uuid.UUID, uuid.UUID, domain.RoleReview) (domain.RoleProfile, error)
-	DeleteProfile(context.Context, uuid.UUID, uuid.UUID) error
+	DeleteProfile(context.Context, uuid.UUID, uuid.UUID) (string, error)
+}
+
+// DocumentDeleter removes stored JD PDF objects after a Role Profile has been deleted.
+type DocumentDeleter interface {
+	Delete(ctx context.Context, key string) error
 }
 
 type PracticeQuestionGenerator interface {
@@ -40,6 +45,7 @@ type RoleProfileApplication struct {
 	extraction   *ExtractionService
 	questionBank PracticeQuestionGenerator
 	roadmap      RoadmapPreparer
+	documents    DocumentDeleter
 	repository   RoleProfileRepository
 	timeout      time.Duration
 }
@@ -55,6 +61,12 @@ func NewRoleProfileApplication(extraction *ExtractionService, repo RoleProfileRe
 // bank alone. A nil preparer keeps the bank-only behavior.
 func (a *RoleProfileApplication) WithRoadmap(preparer RoadmapPreparer) *RoleProfileApplication {
 	a.roadmap = preparer
+	return a
+}
+
+// WithDocumentDeleter enables post-commit cleanup of uploaded JD PDFs when a Role Profile is deleted.
+func (a *RoleProfileApplication) WithDocumentDeleter(deleter DocumentDeleter) *RoleProfileApplication {
+	a.documents = deleter
 	return a
 }
 func (a *RoleProfileApplication) Create(ctx context.Context, user uuid.UUID, role string, raw string) (domain.RoleProfile, error) {
@@ -82,7 +94,21 @@ func (a *RoleProfileApplication) Delete(ctx context.Context, user uuid.UUID, rol
 	if err := requireCandidate(role); err != nil {
 		return err
 	}
-	return a.repository.DeleteProfile(ctx, user, id)
+	contentPath, err := a.repository.DeleteProfile(ctx, user, id)
+	if err != nil {
+		return err
+	}
+	if contentPath != "" && a.documents != nil {
+		if delErr := a.documents.Delete(context.WithoutCancel(ctx), contentPath); delErr != nil {
+			logger.FromContext(ctx).Warn("role profile pdf cleanup failed",
+				logger.Op("roleprofile.delete"),
+				logger.String("profile_id", id.String()),
+				logger.String("content_path", contentPath),
+				logger.Cause(delErr),
+			)
+		}
+	}
+	return nil
 }
 func (a *RoleProfileApplication) Save(ctx context.Context, user uuid.UUID, role string, id uuid.UUID, input domain.SaveRoleProfile) (domain.RoleProfile, error) {
 	if err := requireCandidate(role); err != nil {

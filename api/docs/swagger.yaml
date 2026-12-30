@@ -585,6 +585,13 @@ definitions:
         items:
           $ref: '#/definitions/domain.FieldComparison'
         type: array
+      item_checks:
+        description: |-
+          ItemChecks holds one verdict per requirement, note, question and reference answer; MissingRequirements the
+          main requirements of the JD that nothing covers. Both are empty on a review stored before they existed.
+        items:
+          $ref: '#/definitions/domain.ItemCheck'
+        type: array
       jd_truncated:
         description: JDTruncated is true when the JD is longer than the part the AI
           read; the Admin reads the rest.
@@ -593,6 +600,10 @@ definitions:
         description: 'Language is the interface language the summary and the suggestions
           are written in: "en" or "vi".'
         type: string
+      missing_requirements:
+        items:
+          type: string
+        type: array
       policy_checks:
         description: PolicyChecks holds every rule of the policy, in its order.
         items:
@@ -735,7 +746,7 @@ definitions:
         type: string
       package_or_feature:
         type: string
-      paid_vnd:
+      paid_usd_cents:
         type: integer
       payos_order_code:
         type: integer
@@ -1213,7 +1224,6 @@ definitions:
       salary_currency:
         enum:
         - USD
-        - VND
         type: string
       salary_max:
         type: integer
@@ -1255,6 +1265,10 @@ definitions:
         type: string
       interview_duration:
         type: integer
+      interview_window_hours:
+        type: integer
+      jd_document_url:
+        type: string
       location:
         type: string
       posted_by:
@@ -1274,7 +1288,6 @@ definitions:
       salary_currency:
         enum:
         - USD
-        - VND
         type: string
       salary_max:
         type: integer
@@ -1558,6 +1571,12 @@ definitions:
         type: string
       created_at:
         type: string
+      cv:
+        allOf:
+        - $ref: '#/definitions/domain.DetailCV'
+        description: |-
+          CV is a short-lived link to the file the Candidate sent. Only the single-Application read carries it,
+          and the storage key behind it is never returned.
       id:
         type: string
       interview:
@@ -1566,8 +1585,8 @@ definitions:
         description: Interview is the score and state of this Application's interview,
           or null (KAN-114).
       interview_deadline:
-        description: 'InterviewDeadline is set on CV approval: approval time + 24
-          hours.'
+        description: 'InterviewDeadline is set on CV approval: approval time + the
+          posting''s window.'
         type: string
       job_posting_id:
         type: string
@@ -1628,6 +1647,8 @@ definitions:
   domain.CandidatePosting:
     properties:
       interview_duration:
+        type: integer
+      interview_window_hours:
         type: integer
       raw_text:
         type: string
@@ -1713,7 +1734,7 @@ definitions:
         type: boolean
       name:
         type: string
-      price_vnd:
+      price_usd_cents:
         type: integer
     type: object
   domain.CompanyInterviewer:
@@ -1927,7 +1948,7 @@ definitions:
         type: string
       interview_eligible:
         description: InterviewEligible is true while the Candidate is CV-approved
-          and the 24-hour deadline has not passed.
+          and the interview deadline has not passed.
         type: boolean
       job_posting:
         $ref: '#/definitions/domain.DetailJobPosting'
@@ -1958,6 +1979,9 @@ definitions:
       id:
         type: string
       interview_slot:
+        type: integer
+      interview_window_hours:
+        description: InterviewWindowHours is what approving this CV gives the Candidate.
         type: integer
       status:
         type: string
@@ -2075,6 +2099,10 @@ definitions:
       interview_duration:
         type: integer
         x-nullable: true
+      interview_window_hours:
+        description: 'InterviewWindowHours: null puts back the default (24).'
+        type: integer
+        x-nullable: true
       keep_questions:
         description: |-
           KeepQuestions keeps the questions of a rejected posting although the JD, seniority, requirements or note
@@ -2111,7 +2139,6 @@ definitions:
       salary_currency:
         enum:
         - USD
-        - VND
         type: string
       salary_max:
         type: integer
@@ -3020,6 +3047,29 @@ definitions:
         - failed
         type: string
     type: object
+  domain.ItemCheck:
+    properties:
+      jd_quote:
+        type: string
+      kind:
+        type: string
+      label:
+        description: Label is the requirement name, or the question a question or
+          answer verdict is about.
+        type: string
+      number:
+        type: integer
+      question_id:
+        type: string
+      quote:
+        type: string
+      reason:
+        type: string
+      rule_id:
+        type: string
+      verdict:
+        type: string
+    type: object
   domain.JobPosting:
     properties:
       core_question_count:
@@ -3049,6 +3099,10 @@ definitions:
       interview_duration:
         type: integer
       interview_slot:
+        type: integer
+      interview_window_hours:
+        description: InterviewWindowHours is how long a CV-approved Candidate has
+          to complete the interview.
         type: integer
       location:
         type: string
@@ -3081,7 +3135,7 @@ definitions:
       review_withdrawn_at:
         type: string
       salary_currency:
-        description: SalaryCurrency is USD or VND. Amounts are never converted.
+        description: SalaryCurrency is always USD.
         type: string
       salary_max:
         type: integer
@@ -3159,7 +3213,7 @@ definitions:
         type: string
       interview_eligible:
         description: InterviewEligible is true while the Candidate is CV-approved
-          and the 24-hour deadline has not passed.
+          and the interview deadline has not passed.
         type: boolean
       job_posting_id:
         type: string
@@ -3303,9 +3357,9 @@ definitions:
         type: integer
       coins_spent:
         type: integer
-      previous_revenue_vnd:
+      previous_revenue_usd_cents:
         type: integer
-      revenue_vnd:
+      revenue_usd_cents:
         type: integer
       success_rate:
         type: number
@@ -3384,7 +3438,7 @@ definitions:
         type: integer
       package_name:
         type: string
-      revenue_vnd:
+      revenue_usd_cents:
         type: integer
     type: object
   domain.Patch:
@@ -4132,6 +4186,15 @@ definitions:
         items:
           $ref: '#/definitions/domain.ReportQuestionMetric'
         type: array
+      not_asked:
+        description: NotAsked is true when the session ended before the question was
+          shown.
+        type: boolean
+      question:
+        description: |-
+          Question is the text of a question that has no turn (it was not answered). A question never shown to the
+          Candidate is named to the Recruiter only.
+        type: string
       question_number:
         type: integer
       rubric_name:
@@ -4272,18 +4335,18 @@ definitions:
     - Preferred
   domain.RevenueMixItem:
     properties:
-      comparison_revenue_vnd:
+      comparison_revenue_usd_cents:
         type: integer
       key:
         type: string
-      revenue_vnd:
+      revenue_usd_cents:
         type: integer
       topups:
         type: integer
     type: object
   domain.RevenuePeriodMetrics:
     properties:
-      average_order_vnd:
+      average_order_usd_cents:
         type: integer
       coins_adjusted:
         type: integer
@@ -4303,7 +4366,7 @@ definitions:
       payment_success_rate:
         description: percent of settled PayOS attempts that were paid
         type: number
-      revenue_vnd:
+      revenue_usd_cents:
         type: integer
       successful_topups:
         type: integer
@@ -4337,7 +4400,7 @@ definitions:
           Coins users hold now: prepaid, not yet used, and not revenue. Its VND value uses the average price
           paid per coin over all time; coins an Admin granted for free are left out of the value.
         type: integer
-      outstanding_value_vnd:
+      outstanding_value_usd_cents:
         type: integer
       series:
         items:
@@ -4357,11 +4420,11 @@ definitions:
     type: object
   domain.RevenueSeriesPoint:
     properties:
-      comparison_revenue_vnd:
+      comparison_revenue_usd_cents:
         type: integer
       comparison_start:
         type: string
-      revenue_vnd:
+      revenue_usd_cents:
         type: integer
       start:
         type: string
@@ -4429,6 +4492,8 @@ definitions:
         type: integer
       interview_slot:
         type: integer
+      interview_window_hours:
+        type: integer
       is_resubmission:
         type: boolean
       last_reject_reason:
@@ -4484,7 +4549,7 @@ definitions:
           a pending posting.
         type: boolean
       salary_currency:
-        description: SalaryCurrency is USD or VND. Amounts are never converted.
+        description: SalaryCurrency is always USD.
         type: string
       salary_max:
         type: integer
@@ -4741,8 +4806,8 @@ definitions:
       id:
         type: string
       interview_deadline:
-        description: 'InterviewDeadline is set on CV approval: approval time + 24
-          hours.'
+        description: 'InterviewDeadline is set on CV approval: approval time + the
+          posting''s window.'
         type: string
       job_posting_id:
         type: string
@@ -4894,7 +4959,6 @@ definitions:
   domain.SlotPurchaseRequest:
     properties:
       amount:
-        maximum: 10
         minimum: 1
         type: integer
     type: object
@@ -5097,16 +5161,16 @@ definitions:
     type: object
   domain.TurnKind:
     enum:
-    - reverse
     - core
     - follow_up
     - greeting
+    - reverse
     type: string
     x-enum-varnames:
-    - TurnReverse
     - TurnCore
     - TurnFollowUp
     - TurnGreeting
+    - TurnReverse
   domain.Type:
     enum:
     - practice
@@ -5664,7 +5728,6 @@ definitions:
       salary_currency:
         enum:
         - USD
-        - VND
         type: string
       salary_max:
         type: integer
@@ -5721,6 +5784,10 @@ definitions:
         type: string
       interview_duration:
         type: integer
+      interview_window_hours:
+        description: 'InterviewWindowHours is how long an approved Candidate has to
+          interview: 1 to 336, default 24.'
+        type: integer
       location:
         type: string
       refinement_note:
@@ -5741,7 +5808,6 @@ definitions:
       salary_currency:
         enum:
         - USD
-        - VND
         type: string
       salary_max:
         type: integer
@@ -5764,7 +5830,6 @@ definitions:
     - required_avatar_id
     - required_voice_id
     - requirements
-    - salary_currency
     - salary_max
     - salary_min
     - seniority_level
@@ -6418,6 +6483,8 @@ definitions:
     properties:
       asset_id:
         type: string
+      can_delete:
+        type: boolean
       can_delist:
         type: boolean
       can_edit:
@@ -11342,7 +11409,7 @@ paths:
     post:
       consumes:
       - application/json
-      description: 'Candidate/Recruiter only. Buys 1 to 10 slots at the live per-slot
+      description: 'Candidate/Recruiter only. Buys 1 or more slots at the live per-slot
         coin price configured in business settings (default 1 coin per slot), up to
         100 slots in total (INVENTORY_FULL, 409, beyond that). The balance check,
         the coin debit, its ledger row and the capacity increase commit together.
@@ -11353,7 +11420,7 @@ paths:
         header every request debits. Keys starting with server-reserved prefixes (mkt1:,
         adj1:, qbank-capacity-) are VALIDATION_ERROR here. Returns the GET /inventory
         summary after the purchase plus balance, the wallet balance after the debit.
-        An amount outside 1..10 is VALIDATION_ERROR (400); a missing wallet or a balance
+        An amount below 1 is VALIDATION_ERROR (400); a missing wallet or a balance
         below the price is INSUFFICIENT_BALANCE (422) and changes nothing.'
       parameters:
       - description: Optional. A repeat with the same key and amount charges once;
@@ -11361,7 +11428,7 @@ paths:
         in: header
         name: Idempotency-Key
         type: string
-      - description: Number of slots to purchase, 1 to 10
+      - description: Number of slots to purchase (at least 1)
         in: body
         name: request
         required: true
@@ -11414,14 +11481,12 @@ paths:
       - inventory
   /job-board:
     get:
-      description: 'Candidate only. Job Postings an Admin approved and whose Recruiter
+      description: Candidate only. Job Postings an Admin approved and whose Recruiter
         funded interview slots, that still accept Applications, newest first by default
         (or salary_desc via sort). Search the title and location (case-insensitive,
-        part of the text) and filter by employment type, seniority level, salary currency,
-        minimum salary, and publication window. Salaries are in USD or VND and are
-        never converted: min_salary and sort=salary_desc need salary_currency and
-        return 400 VALIDATION_ERROR without it. Never includes the question bank,
-        evaluation weights, interview capacity or the reject reason.'
+        part of the text) and filter by employment type, seniority level, minimum
+        salary (USD), and publication window. Never includes the question bank, evaluation
+        weights, interview capacity or the reject reason.
       parameters:
       - default: 20
         description: Page size
@@ -11470,22 +11535,13 @@ paths:
         in: query
         name: seniority_level
         type: string
-      - description: Only postings whose salary is in this currency; required with
-          min_salary and sort=salary_desc
-        enum:
-        - USD
-        - VND
-        in: query
-        name: salary_currency
-        type: string
       - description: Only postings whose maximum (or, when unset, minimum) salary
-          is at least this amount in salary_currency; needs salary_currency
+          is at least this USD amount
         in: query
         minimum: 0
         name: min_salary
         type: integer
-      - description: Order of the results; the default is newest first. salary_desc
-          needs salary_currency
+      - description: Order of the results; the default is newest first.
         enum:
         - newest
         - salary_desc
@@ -11857,17 +11913,16 @@ paths:
         (read again on the server) with the requirements confirmed in review. The
         posting is created pending but not yet submitted: generate its question bank,
         then submit it for Admin approval. The interviewer avatar must be one of the
-        Recruiter''s own avatars and the voice must be active. salary_min, salary_max
-        and salary_currency (USD or VND) are required; amounts are never converted.
-        Trusted Origin required. Unknown fields reject the whole request. Requirement
-        names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID,
-        with error.details {field, index (a requirement''s position), reason}, when
-        a name is shorter than 2 characters (C and R excepted), has no letter, is
-        one repeated character, or is a link, e-mail address or phone number, or when
-        a name or the note looks like a prompt injection. After a successful save,
-        new requirement names that do not look like a real skill, technology, tool
-        or domain come back in data.input_warnings.unrecognized_requirements; the
-        save still succeeds, nothing is stored, and the check is skipped (no warning)
+        Recruiter''s own avatars and the voice must be active. salary_min and salary_max
+        (in USD) are required. Trusted Origin required. Unknown fields reject the
+        whole request. Requirement names and the refinement note are checked before
+        anything is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field,
+        index (a requirement''s position), reason}, when a name is shorter than 2
+        characters (C and R excepted), has no letter, is one repeated character, or
+        is a link, e-mail address or phone number, or when a name or the note looks
+        like a prompt injection. After a successful save, new requirement names that
+        do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements;
+        the save still succeeds, nothing is stored, and the check is skipped (no warning)
         when it is off, the AI provider is not configured, or it fails or times out.
         Up to 5 excerpts of the JD or the location that look like contact details
         (Job Posting Policy rule JP-10) come back the same way in data.input_warnings.contact_details;
@@ -12048,9 +12103,8 @@ paths:
         when it is off, the AI provider is not configured, or it fails or times out.
         Only names the posting did not have before are checked for warnings. data.input_warnings.contact_details
         lists up to 5 excerpts that look like contact details (Job Posting Policy
-        rule JP-10) after an edit that changes the JD or the location. salary_min,
-        salary_max and salary_currency (USD or VND) can change but not be null. Trusted
-        Origin required.'
+        rule JP-10) after an edit that changes the JD or the location. salary_min
+        and salary_max (in USD) can change but not be null. Trusted Origin required.'
       parameters:
       - description: Trusted frontend origin
         in: header
@@ -15284,6 +15338,51 @@ paths:
       tags:
       - marketplace-seller
   /marketplace/my-listings/{id}:
+    delete:
+      description: Candidate and Recruiter, owner only. Trusted Origin required. Removes
+        a draft or rejected listing so its avatar is no longer referenced.
+      parameters:
+      - description: Trusted frontend origin
+        in: header
+        name: Origin
+        required: true
+        type: string
+      - description: Listing ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Delete a draft or rejected listing
+      tags:
+      - marketplace-seller
     get:
       description: Candidate and Recruiter. Another seller's listing is 404.
       parameters:
@@ -17262,68 +17361,6 @@ paths:
       summary: List the evaluated practice answers of a Roadmap topic
       tags:
       - roadmap
-  /role-profiles/{id}/roadmap/regenerate:
-    post:
-      description: |-
-        Replaces the topics and the question bank of a confirmed Role Profile that has no interview at
-        all (a finished or abandoned session counts). The roadmap keeps its id. Synchronous and atomic:
-        the old topics and bank stay until the new ones are valid and are replaced in one transaction;
-        a failure leaves them in place. Regeneration and a practice start exclude each other.
-      parameters:
-      - description: Role Profile UUID
-        in: path
-        name: id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/response.Envelope'
-            - properties:
-                data:
-                  $ref: '#/definitions/handler.RoadmapGenerationResult'
-              type: object
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/response.Envelope'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/response.Envelope'
-        "403":
-          description: Forbidden
-          schema:
-            $ref: '#/definitions/response.Envelope'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/response.Envelope'
-        "409":
-          description: Conflict
-          schema:
-            $ref: '#/definitions/response.Envelope'
-        "429":
-          description: Too Many Requests
-          schema:
-            $ref: '#/definitions/response.Envelope'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/response.Envelope'
-        "502":
-          description: Bad Gateway
-          schema:
-            $ref: '#/definitions/response.Envelope'
-      security:
-      - SessionCookie: []
-      summary: Regenerate the learning roadmap before the first practice session
-      tags:
-      - role-profiles
   /role-profiles/{id}/roadmap/retry:
     post:
       description: |-
@@ -17524,6 +17561,10 @@ paths:
         - all
         in: query
         name: status
+        type: string
+      - description: Part of the name, description or question type
+        in: query
+        name: search
         type: string
       - default: 20
         description: Page size (1-100)
@@ -17960,12 +18001,13 @@ paths:
     post:
       consumes:
       - application/json
-      description: 'Candidate/Recruiter only. Creates a pending VND order for an active
-        coin package and returns the PayOS checkout URL. The coins are credited only
-        after PayOS confirms payment (webhook or sync). return_url and cancel_url
-        are optional; when given they must be http(s) URLs on the same origin as the
-        request''s trusted Origin header, otherwise VALIDATION_ERROR. The JSON body
-        is strict: unknown fields, trailing data and bodies over 4 KiB are VALIDATION_ERROR.'
+      description: 'Candidate/Recruiter only. Creates a pending order for an active
+        coin package (priced in USD, collected by PayOS in VND at the current rate)
+        and returns the PayOS checkout URL. The coins are credited only after PayOS
+        confirms payment (webhook or sync). return_url and cancel_url are optional;
+        when given they must be http(s) URLs on the same origin as the request''s
+        trusted Origin header, otherwise VALIDATION_ERROR. The JSON body is strict:
+        unknown fields, trailing data and bodies over 4 KiB are VALIDATION_ERROR.'
       parameters:
       - description: Package and return URLs
         in: body
@@ -18123,6 +18165,21 @@ paths:
         minimum: 1
         name: page_size
         type: integer
+      - description: Match the description, transaction ID or PayOS order code
+        in: query
+        maxLength: 100
+        name: q
+        type: string
+      - description: Kind of movement
+        enum:
+        - topup
+        - spend
+        - trade
+        - in
+        - out
+        in: query
+        name: type
+        type: string
       produces:
       - application/json
       responses:

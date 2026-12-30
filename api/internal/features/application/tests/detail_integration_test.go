@@ -241,7 +241,7 @@ func TestApplicationDetailJSONHasTheDocumentedKeysOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertKeys(t, "candidate", fields["candidate"], "id", "name", "email", "image")
-	assertKeys(t, "job_posting", fields["job_posting"], "id", "title", "status", "interview_slot", "cv_approvals")
+	assertKeys(t, "job_posting", fields["job_posting"], "id", "title", "status", "interview_slot", "cv_approvals", "interview_window_hours")
 	assertKeys(t, "cv", fields["cv"], "url", "expires_at")
 
 	// The storage key and the column that holds it never leave the service.

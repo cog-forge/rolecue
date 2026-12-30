@@ -10,8 +10,8 @@ const monthly = {
     {
       start: "2025-11-01T00:00:00+07:00",
       comparison_start: "2024-11-01T00:00:00+07:00",
-      revenue_vnd: 200000,
-      comparison_revenue_vnd: 0,
+      revenue_usd_cents: 200000,
+      comparison_revenue_usd_cents: 0,
     },
   ],
 };

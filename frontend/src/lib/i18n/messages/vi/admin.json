@@ -63,7 +63,7 @@
       "invalid": "Ngày bắt đầu phải trước hoặc trùng với ngày kết thúc."
     },
     "review": {
-      "back": "Quay lại hàng chờ kiểm duyệt",
+      "back": "Quay lại",
       "loading": "Đang tải tin tuyển dụng…",
       "denied": {
         "title": "Bạn không có quyền truy cập tin tuyển dụng này",
@@ -94,7 +94,6 @@
       },
       "decision": {
         "heading": "Quyết định",
-        "questionBank": "Ngân hàng câu hỏi",
         "coreQuestions": "{count, plural, other {câu hỏi cốt lõi}}",
         "decided": "Tin tuyển dụng này đã được quyết định.",
         "reasonGiven": "Lý do đã gửi cho nhà tuyển dụng:",
@@ -125,9 +124,8 @@
         "earlyStopOff": "Tắt",
         "avatar": "Người phỏng vấn 3D",
         "voice": "Hồ sơ giọng nói",
-        "policyAccepted": "Đồng ý chính sách",
-        "policyVersion": "Phiên bản {version}",
-        "notRecorded": "Chưa ghi nhận"
+        "interviewWindow": "Hạn phỏng vấn sau khi duyệt",
+        "hours": "{hours} giờ"
       },
       "dossier": {
         "requirementsTitle": "Yêu cầu đã xác nhận",
@@ -178,12 +176,6 @@
         "failed": "Hiện chưa chạy được đánh giá AI.",
         "notChecked": "AI chưa kiểm tra các quy tắc. Bạn vẫn có thể tự xem tin rồi quyết định, hoặc chạy lại đánh giá AI sau.",
         "previousKept": "Kết quả bên dưới là của lần chạy trước. Bạn vẫn có thể quyết định.",
-        "madeAt": "Kiểm tra lúc <time>{date}</time> · Chính sách phiên bản {version}",
-        "recommendations": {
-          "approve_recommended": "Đủ điều kiện duyệt",
-          "needs_review": "Cần xem kỹ thêm",
-          "reject_recommended": "Nên yêu cầu chỉnh sửa"
-        },
         "selfCheck": {
           "title": "Phần bạn cần tự kiểm tra",
           "jdTruncated": "JD dài hơn phần AI đã đọc. Hãy đọc phần còn lại trước khi quyết định.",
@@ -221,6 +213,24 @@
             "not_in_jd": "JD không ghi",
             "different_currency": "Khác loại tiền",
             "unchecked": "Chưa so sánh"
+          }
+        },
+        "items": {
+          "requirements": "Yêu cầu",
+          "note": "Ghi chú tạo câu hỏi",
+          "questions": "Câu hỏi",
+          "missing": "Tin còn thiếu",
+          "passed": "{count} mục khớp JD và chính sách",
+          "question": "Câu {number}",
+          "answerOf": "Đáp án mẫu của câu {number}",
+          "jdSays": "JD ghi",
+          "verdicts": {
+            "supported": "Khớp",
+            "not_in_jd": "Không có trong JD",
+            "contradicts_jd": "Mâu thuẫn JD",
+            "breaks_policy": "Vi phạm chính sách",
+            "unclear": "Không rõ nghĩa",
+            "unchecked": "Chưa kiểm tra"
           }
         }
       }
@@ -313,6 +323,8 @@
     },
     "values": {
       "notScored": "Chưa có điểm",
+      "privateScore": "Riêng tư (Chỉ nhà tuyển dụng)",
+      "privateScoreTooltip": "Điểm phỏng vấn tuyển dụng được ẩn khỏi quản trị viên theo chính sách bảo mật và chỉ hiển thị cho nhà tuyển dụng sở hữu tin.",
       "available": "Có sẵn",
       "notAvailable": "Chưa có",
       "recorded": "Đã ghi âm",
@@ -404,7 +416,6 @@
   "overview": {
     "title": "Bảng điều khiển quản trị",
     "description": "Theo dõi hoạt động nền tảng, mục chờ kiểm duyệt và tình trạng tài khoản theo từng kỳ báo cáo.",
-    "updated": "{days} ngày gần nhất · Cập nhật {updated}",
     "loading": "Đang tải tổng quan quản trị…",
     "loadingWindow": "Đang tải dữ liệu {days} ngày gần nhất…",
     "denied": {
@@ -523,6 +534,7 @@
       "coins": "Xu",
       "coinsTooltip": "Nhấn để cộng hoặc trừ xu",
       "quotasConfig": "Hạn mức & Cấu hình",
+      "questionsUsage": "{used} / {limit} câu hỏi",
       "candidateConfigTooltip": "Nhấn để cấu hình ngoại lệ riêng cho tài khoản",
       "recruiterConfigTooltip": "Nhấn để cấu hình dung lượng Ngân hàng câu hỏi & ngoại lệ",
       "custom": "Tùy chỉnh",
@@ -901,7 +913,7 @@
     },
     "transactions": {
       "title": "Giao dịch thanh toán",
-      "subtitle": "Mọi khoản thanh toán PayOS và biến động xu, mới nhất trước. Tiền tính bằng VND; xu được tính riêng.",
+      "subtitle": "Mọi khoản thanh toán PayOS và biến động xu, mới nhất trước. Tiền tính bằng USD; xu được tính riêng.",
       "loadError": {
         "title": "Không thể tải giao dịch",
         "hint": "Vui lòng kiểm tra lại các bộ lọc (như khoảng số tiền) rồi thử lại."
@@ -1036,9 +1048,7 @@
       "trend": {
         "label": "Doanh thu theo thời gian",
         "title": "{granularity, select, month {Doanh thu theo tháng} other {Doanh thu theo ngày}}",
-        "chartLabel": "{granularity, select, month {Doanh thu theo tháng} other {Doanh thu theo ngày}}, {range} so với {comparisonRange}",
-        "axisMillions": "{value}tr",
-        "axisThousands": "{value}k"
+        "chartLabel": "{granularity, select, month {Doanh thu theo tháng} other {Doanh thu theo ngày}}, {range} so với {comparisonRange}"
       },
       "mix": {
         "title": "Doanh thu đến từ đâu",
@@ -1075,19 +1085,19 @@
         "metric": "Chỉ số",
         "thisPeriod": "Kỳ này",
         "comparison": "Kỳ so sánh",
-        "revenueVnd": "Doanh thu (VND)",
+        "revenueUsdCents": "Doanh thu (USD)",
         "paidTopups": "Lượt nạp xu đã thanh toán",
         "payosAttempts": "Lượt thanh toán PayOS",
         "paymentSuccess": "Tỷ lệ thanh toán thành công (%)",
         "payingUsers": "Người dùng đã thanh toán",
         "newPayers": "Người thanh toán mới",
-        "averageOrderVnd": "Giá trị đơn trung bình (VND)",
+        "averageOrderUsdCents": "Giá trị đơn trung bình (USD)",
         "coinsSold": "Xu đã bán",
         "coinsSpent": "Xu đã chi tiêu",
         "coinsRefunded": "Xu đã hoàn",
         "bucket": "Mốc thời gian",
         "comparisonBucket": "Mốc thời gian so sánh",
-        "comparisonRevenueVnd": "Doanh thu kỳ so sánh (VND)",
+        "comparisonRevenueUsdCents": "Doanh thu kỳ so sánh (USD)",
         "coinPack": "Gói xu"
       }
     }
@@ -1103,6 +1113,12 @@
       "savedAt": "Lưu vào {date}",
       "dirty": "Có thay đổi chưa lưu",
       "clean": "Không có thay đổi chưa lưu"
+    },
+    "leaveDialog": {
+      "title": "Rời trang mà không lưu?",
+      "description": "Bạn có các thay đổi hướng dẫn chưa lưu và chúng sẽ bị mất nếu rời trang này.",
+      "stay": "Ở lại",
+      "leave": "Rời trang"
     },
     "promptNote": {
       "title": "Các thiết lập hoạt động thế nào?",
@@ -1332,7 +1348,8 @@
         "label": "Kinh nghiệm kỹ thuật",
         "hint": "Kể lại công việc thực tế đã làm."
       }
-    }
+    },
+    "restoreHelp": "Barem trở lại thư viện và có thể gán cho câu hỏi."
   },
   "businessSettings": {
     "title": "Cấu hình nghiệp vụ",
@@ -1497,6 +1514,22 @@
       "confirm": "Lưu thay đổi",
       "pending": "Đang lưu…"
     },
+    "resetDefaultsDialog": {
+      "title": "Đặt lại tất cả cài đặt về mặc định?",
+      "description": "Thao tác này sẽ thay thế giá trị ở tất cả các tab, bao gồm cả các tab đang ẩn, bằng giá trị mặc định. Chưa có gì được lưu cho đến khi bạn bấm Lưu.",
+      "cancel": "Hủy",
+      "confirm": "Dùng mặc định"
+    },
+    "leaveDialog": {
+      "title": "Rời trang mà không lưu?",
+      "description": "Bạn có các thay đổi cài đặt chưa lưu và chúng sẽ bị mất nếu rời trang này.",
+      "stay": "Ở lại",
+      "leave": "Rời trang"
+    },
+    "tabStatus": {
+      "modified": "Có thay đổi chưa lưu",
+      "error": "Có lỗi nhập liệu"
+    },
     "feedback": {
       "saved": "Đã lưu thành phiên bản {version}.",
       "conflict": "Có người đã lưu cấu hình mới hơn trước bạn nên thay đổi của bạn chưa được lưu. Màn hình đang hiển thị phiên bản {version}.",
@@ -1601,6 +1634,412 @@
         "deleted": "Đã xóa khung phân loại.",
         "deleteFailed": "Không thể xóa khung phân loại."
       }
+    }
+  },
+  "aiCosts": {
+    "title": "Chi phí AI",
+    "description": "Theo dõi chi tiêu nhà cung cấp, kiểm tra lượt gọi và quản lý cảnh báo hàng tháng.",
+    "viewsAria": "Các chế độ xem Chi phí AI",
+    "tabs": {
+      "overview": "Tổng quan",
+      "analysis": "Phân tích",
+      "economics": "Kinh tế đơn vị",
+      "settings": "Cài đặt"
+    },
+    "overviewLoadError": "Không thể tải tổng quan hàng tháng",
+    "alertBanner": {
+      "title": "Chi phí AI đã đạt {total} / ngưỡng {threshold}",
+      "incompleteTipLabel": "Vì sao tổng có thể tăng thêm",
+      "incompleteTipBody": "Tổng ghi nhận vẫn có thể tăng khi có thêm lượt sử dụng được tính giá.",
+      "viewAction": "Xem Chi phí AI"
+    },
+    "costUi": {
+      "unavailable": "Chưa có chi phí",
+      "emptyRecords": "Chưa có bản ghi nào.",
+      "tableScrollAria": "Vùng cuộn bảng {label}",
+      "dataCompleteness": "Độ đầy đủ dữ liệu",
+      "updatedAt": "Cập nhật lúc {time}",
+      "updatedHintLabel": "Thời điểm cập nhật",
+      "partialData": "Dữ liệu chưa đầy đủ. Tổng ghi nhận có thể tăng thêm.",
+      "pending": "Đang chờ",
+      "unknownCost": "Chưa rõ chi phí",
+      "missingUsage": "Thiếu mức sử dụng",
+      "unpriced": "Chưa có đơn giá",
+      "previousPeriod": "trong kỳ trước",
+      "previousRangeTitle": "{from} đến {to}",
+      "previousRangeShort": "({from} – {to}, UTC)",
+      "previousIncomplete": "Kỳ trước chưa đầy đủ dữ liệu"
+    },
+    "overview": {
+      "recordedSpend": "Chi tiêu ghi nhận",
+      "noPricedSpend": "Chưa có chi tiêu được tính giá",
+      "topDriver": "Tác nhân chính:",
+      "loadingTotal": "Đang tải tổng chi phí tháng",
+      "forecastTitle": "Dự báo cuối tháng",
+      "loadingForecast": "Đang tải dự báo",
+      "forecastLoadError": "Không thể tải dự báo",
+      "forecastUnavailable": "Chưa thể dự báo",
+      "perDay": "/ ngày",
+      "addPrice": "Thêm đơn giá",
+      "forecastReached": "Đã chạm ngưỡng",
+      "forecastNoPricedToday": "Hôm nay chưa có chi tiêu tính giá; chưa ước tính thời điểm chạm ngưỡng",
+      "forecastNoSpendToday": "Hôm nay chưa có chi tiêu; chưa ước tính thời điểm chạm ngưỡng",
+      "forecastNotThisMonth": "Dự kiến chưa chạm ngưỡng trong tháng này",
+      "forecastMissingPrice": "Chưa đủ dữ liệu: thiếu đơn giá",
+      "forecastNoThreshold": "Chưa đặt ngưỡng",
+      "forecastAtMost": "Tối đa {time} nữa sẽ chạm ngưỡng",
+      "forecastAtPace": "Còn {time} nữa chạm ngưỡng theo tốc độ hôm nay",
+      "thresholdTitle": "Ngưỡng cảnh báo hàng tháng",
+      "loadingThreshold": "Đang tải ngưỡng cảnh báo",
+      "thresholdLoadError": "Không thể tải ngưỡng cảnh báo",
+      "thresholdProgressAria": "Tỷ lệ chi tiêu ghi nhận so với ngưỡng hàng tháng",
+      "thresholdReached": "Đã chạm ngưỡng",
+      "expectedToReach": "Dự kiến chạm ngưỡng trong tháng này",
+      "belowThreshold": "Dưới ngưỡng",
+      "editThreshold": "Sửa ngưỡng",
+      "alertsOff": "Đang tắt cảnh báo",
+      "quotasTitle": "Hạn mức dùng miễn phí",
+      "quotasHint": "Chỉ tính riêng môi trường này; hạn mức thực tế từ nhà cung cấp có thể dùng chung.",
+      "loadingQuotas": "Đang tải mức dùng hạn mức",
+      "quotasLoadError": "Không thể tải mức dùng hạn mức",
+      "quotasEmptyTitle": "Chưa cấu hình hạn mức miễn phí.",
+      "quotasEmptyDescription": "Thêm hạn mức nhà cung cấp để theo dõi phần miễn phí còn lại cho môi trường này.",
+      "configureAllowances": "Cấu hình hạn mức",
+      "quotaHours": "{used} / {limit} giờ",
+      "quotaCharacters": "{used} / {limit} ký tự",
+      "quotaTokens": "{used} / {limit} token",
+      "quotaAllowanceAria": "Hạn mức {name} theo {period}",
+      "quotaPerPeriod": "Theo {period} · từ {date} UTC",
+      "noCallsTitle": "Chưa ghi nhận lượt gọi AI nào",
+      "noCallsDescription": "Mức sử dụng nhà cung cấp sẽ xuất hiện tại đây khi có lượt gọi.",
+      "reviewMeterPrices": "Xem bảng đơn giá"
+    },
+    "spendChart": {
+      "title": "Chi tiêu theo thời gian",
+      "recordedSpend": "Chi tiêu ghi nhận",
+      "hintLabel": "Khoảng biểu đồ",
+      "labelByDay": "Chi tiêu ghi nhận theo ngày ({currency}, UTC)",
+      "labelByWeek": "Chi tiêu ghi nhận theo tuần ({currency}, UTC)",
+      "intervalAria": "Chu kỳ biểu đồ",
+      "daily": "Theo ngày",
+      "weekly": "Theo tuần",
+      "loading": "Đang tải biểu đồ chi tiêu",
+      "loadError": "Không thể tải biểu đồ chi tiêu",
+      "empty": "Chưa có chi tiêu tính giá trong giai đoạn này.",
+      "hideData": "Ẩn dữ liệu biểu đồ",
+      "viewData": "Xem dữ liệu biểu đồ",
+      "periodStartHeader": "Bắt đầu kỳ (UTC)"
+    },
+    "analysis": {
+      "groups": {
+        "provider": "Nhà cung cấp",
+        "model": "Mô hình / triển khai",
+        "task": "Tác vụ",
+        "interview": "Phỏng vấn",
+        "meter": "Đơn vị đo"
+      },
+      "byGroup": {
+        "provider": "Theo nhà cung cấp",
+        "model": "Theo mô hình / triển khai",
+        "task": "Theo tác vụ",
+        "interview": "Theo phỏng vấn",
+        "meter": "Theo đơn vị đo"
+      },
+      "periods": {
+        "today": "Hôm nay",
+        "week": "7 ngày qua",
+        "month": "Tháng này",
+        "custom": "Khoảng tùy chọn"
+      },
+      "filtersTitle": "Bộ lọc báo cáo",
+      "filtersHint": "Chọn các lượt gọi nhà cung cấp cần thống kê. Ngày tính theo UTC.",
+      "timeRange": "Khoảng thời gian",
+      "startDate": "Ngày bắt đầu (UTC)",
+      "endDate": "Ngày kết thúc (UTC, gồm cả ngày này)",
+      "provider": "Nhà cung cấp",
+      "model": "Mô hình / triển khai",
+      "task": "Tác vụ",
+      "interviewId": "Mã phỏng vấn",
+      "all": "Tất cả",
+      "taskPlaceholder": "Tìm tác vụ (vd. video_analysis)",
+      "interviewPlaceholder": "Mọi cuộc phỏng vấn",
+      "applyFilters": "Áp dụng bộ lọc",
+      "resetFilters": "Đặt lại bộ lọc",
+      "invalidRange": "Chọn khoảng ngày UTC kết thúc từ hôm nay trở về trước, tối đa 366 ngày.",
+      "invalidInterviewId": "Nhập mã phỏng vấn hợp lệ.",
+      "showingRange": "Hiển thị từ {from} đến {to}",
+      "exporting": "Đang xuất…",
+      "exportCsv": "Xuất CSV",
+      "exportError": "Không thể xuất danh sách lượt gọi. Hãy thử lại.",
+      "loadingFilteredSpend": "Đang tải chi tiêu theo bộ lọc",
+      "filteredSpendError": "Không thể tải chi tiêu theo bộ lọc",
+      "recordedSpendInRange": "Chi tiêu ghi nhận trong khoảng này",
+      "noMatchingCalls": "Không có lượt gọi AI phù hợp",
+      "noPricedSpendRecorded": "Chưa ghi nhận chi tiêu tính giá",
+      "breakdownTitle": "Phân bổ chi phí",
+      "breakdownHint": "Xếp hạng theo chi tiêu USD ghi nhận.",
+      "groupByAria": "Nhóm chi phí theo",
+      "loadingBreakdown": "Đang tải phân bổ chi phí",
+      "breakdownError": "Không thể tải phân bổ chi phí",
+      "recordedSpend": "Chi tiêu ghi nhận",
+      "calls": "Lượt gọi",
+      "quantity": "Số lượng",
+      "breakdownEmpty": "Không có chi phí nào khớp bộ lọc.",
+      "noInterview": "Không gắn phỏng vấn",
+      "providerCallsTitle": "Lượt gọi nhà cung cấp",
+      "providerCallsHint": "Các lần thử lại và dự phòng dùng chung mã thao tác. Mỗi dòng là một lần gọi.",
+      "loadingCalls": "Đang tải lượt gọi nhà cung cấp",
+      "callsError": "Không thể tải lượt gọi nhà cung cấp",
+      "providerModelHeader": "Nhà cung cấp / mô hình",
+      "sentUtcHeader": "Gửi lúc (UTC)",
+      "taskOperationHeader": "Tác vụ / mã thao tác",
+      "statusHeader": "Trạng thái",
+      "callsEmpty": "Không có lượt gọi nhà cung cấp nào khớp bộ lọc.",
+      "viewCallAria": "{provider} {model} — Xem lượt gọi lúc {time}",
+      "attemptsOnPage": "{count} lần thử trên trang này",
+      "pagesAria": "Phân trang lượt gọi nhà cung cấp",
+      "pageSummary": "Trang {page} / {maxPage} · {total} lượt gọi",
+      "previous": "Trước",
+      "next": "Sau"
+    },
+    "callDetail": {
+      "status": {
+        "unpriced": "Chưa có đơn giá",
+        "succeeded": "Thành công",
+        "missingUsage": "Thiếu mức sử dụng",
+        "sent": "Chưa nhận mức dùng",
+        "failed": "Thất bại",
+        "unknown": "Chưa rõ chi phí"
+      },
+      "noPrice": "Chưa có giá",
+      "costNotAvailable": "Chưa có chi phí",
+      "title": "Chi tiết lượt gọi nhà cung cấp",
+      "description": "Định tuyến, thao tác và các đơn vị tính phí cho lần gọi này.",
+      "loading": "Đang tải chi tiết lượt gọi",
+      "loadError": "Không thể tải chi tiết lượt gọi",
+      "fields": {
+        "provider": "Nhà cung cấp",
+        "model": "Mô hình / triển khai",
+        "task": "Tác vụ",
+        "region": "Khu vực",
+        "sent": "Gửi lúc",
+        "finished": "Kết thúc lúc",
+        "status": "Trạng thái",
+        "reason": "Lý do",
+        "operationId": "Mã thao tác",
+        "providerRequestId": "Mã yêu cầu nhà cung cấp",
+        "callId": "Mã lượt gọi",
+        "recordedSpend": "Chi tiêu ghi nhận",
+        "interviewId": "Mã phỏng vấn"
+      },
+      "billedMeters": "Đơn vị tính phí",
+      "meterHeader": "Đơn vị đo",
+      "quantityHeader": "Số lượng",
+      "rateHeader": "Đơn giá (USD)",
+      "costHeader": "Chi phí (USD)",
+      "metersEmpty": "Chưa ghi nhận mức sử dụng tính phí cho lượt gọi này."
+    },
+    "settings": {
+      "sectionsAria": "Các mục cài đặt chi phí AI",
+      "sections": {
+        "threshold": "Cảnh báo tháng",
+        "prices": "Bảng đơn giá",
+        "fx": "Tỷ giá thanh toán PayOS",
+        "quotas": "Hạn mức miễn phí",
+        "reconciliation": "Đối soát"
+      },
+      "saveError": "Không thể lưu thay đổi. Hãy thử lại.",
+      "loading": "Đang tải {label}",
+      "loadError": "Không thể tải {label}",
+      "saving": "Đang lưu…",
+      "threshold": {
+        "title": "Cảnh báo hàng tháng",
+        "hint": "Cảnh báo khi chi tiêu ghi nhận của môi trường này chạm ngưỡng trong tháng UTC.",
+        "dataLabel": "ngưỡng hàng tháng",
+        "inputLabel": "Ngưỡng cảnh báo hàng tháng (USD)",
+        "inputHint": "Để trống nếu muốn tắt cảnh báo.",
+        "save": "Lưu ngưỡng",
+        "saved": "Đã lưu ngưỡng cảnh báo.",
+        "historyTitle": "Lịch sử ngưỡng",
+        "changedHeader": "Thay đổi lúc (UTC)",
+        "previousHeader": "Trước đó",
+        "newHeader": "Mới",
+        "changedByHeader": "Người thay đổi",
+        "off": "Tắt",
+        "alertHistoryTitle": "Lịch sử cảnh báo",
+        "alertHistoryLabel": "lịch sử cảnh báo",
+        "raisedHeader": "Phát sinh (UTC)",
+        "recordedHeader": "Ghi nhận",
+        "thresholdHeader": "Ngưỡng",
+        "statusHeader": "Trạng thái",
+        "detailsHeader": "Chi tiết",
+        "withdrawn": "Đã thu hồi lúc {time}",
+        "reachedIncomplete": "Đã chạm ngưỡng · tổng có thể còn tăng",
+        "reached": "Đã chạm ngưỡng",
+        "viewMonthSpend": "Xem chi tiêu tháng {month}"
+      },
+      "prices": {
+        "title": "Bảng đơn giá",
+        "hint": "Đơn giá được lưu bằng USD. Mỗi lượt gọi dùng phiên bản giá có hiệu lực tại thời điểm gửi.",
+        "addHeading": "Thêm phiên bản đơn giá",
+        "provider": "Nhà cung cấp",
+        "model": "Mô hình / triển khai",
+        "meter": "Đơn vị đo",
+        "unitSize": "Quy mô đơn vị ({unit})",
+        "units": {
+          "seconds": "giây",
+          "characters": "ký tự",
+          "tokens": "token"
+        },
+        "priceUsd": "Đơn giá (USD)",
+        "effectiveFrom": "Hiệu lực từ (UTC)",
+        "measureHour": "1 giờ",
+        "measureChars": "1.000.000 ký tự",
+        "measureTokens": "1.000.000 token",
+        "costPreview": "Chi phí cho {measure}",
+        "addButton": "Thêm đơn giá",
+        "added": "Đã thêm phiên bản đơn giá.",
+        "versionsHeading": "Các phiên bản đơn giá",
+        "versionsLabel": "các phiên bản đơn giá",
+        "priceUnitHeader": "Giá / đơn vị",
+        "effectiveHeader": "Hiệu lực (UTC)",
+        "recordedByHeader": "Người ghi nhận",
+        "recalcTitle": "Lịch sử tính lại chi phí",
+        "recalcHint": "Tính lại chi phí các lượt gọi đã ghi nhận sau khi đơn giá thay đổi.",
+        "recalcButton": "Tính lại chi phí cũ",
+        "recalcDialogDesc": "Áp dụng đơn giá có hiệu lực tại thời điểm mỗi lượt gọi được gửi. Thao tác này cập nhật chi tiêu ghi nhận và có thể thu hồi cảnh báo.",
+        "recalcFrom": "Tính lại từ ngày (UTC)",
+        "providerOptional": "Nhà cung cấp (không bắt buộc)",
+        "modelOptional": "Mô hình / triển khai (không bắt buộc)",
+        "cancel": "Hủy",
+        "recalculating": "Đang tính lại…",
+        "confirmRecalc": "Xác nhận tính lại",
+        "callsChanged": "Đã cập nhật {count} lượt gọi",
+        "recalcHistoryLabel": "lịch sử tính lại",
+        "runHeader": "Chạy lúc (UTC)",
+        "fromHeader": "Từ ngày (UTC)",
+        "scopeHeader": "Phạm vi",
+        "callsChangedHeader": "Lượt gọi thay đổi",
+        "beforeHeader": "Trước",
+        "afterHeader": "Sau",
+        "runByHeader": "Người chạy",
+        "allCalls": "Tất cả lượt gọi"
+      },
+      "fx": {
+        "title": "Tỷ giá quy đổi thanh toán PayOS",
+        "hint": "Ví sử dụng tỷ giá VND trên mỗi USD mới nhất tại đây để quy đổi giá gói xu từ USD sang VND khi thanh toán qua PayOS.",
+        "vndPerUsd": "VND / USD",
+        "rateSource": "Nguồn tỷ giá",
+        "effectiveFrom": "Hiệu lực từ (UTC)",
+        "addButton": "Thêm tỷ giá",
+        "added": "Đã thêm tỷ giá.",
+        "dataLabel": "tỷ giá",
+        "sourceHeader": "Nguồn",
+        "effectiveHeader": "Hiệu lực (UTC)",
+        "recordedByHeader": "Người ghi nhận"
+      },
+      "quotas": {
+        "title": "Hạn mức dùng miễn phí",
+        "hint": "Hạn mức theo ngày hoặc tháng cho một nhà cung cấp và đơn vị đo. Mức sử dụng được theo dõi cho môi trường này.",
+        "provider": "Nhà cung cấp",
+        "meter": "Đơn vị đo",
+        "periodUtc": "Chu kỳ (UTC)",
+        "limitLabel": "Hạn mức theo đơn vị đo",
+        "save": "Lưu hạn mức",
+        "saved": "Đã lưu hạn mức.",
+        "dataLabel": "hạn mức miễn phí",
+        "periodHeader": "Chu kỳ",
+        "usedAllowanceHeader": "Đã dùng / hạn mức",
+        "periodStartHeader": "Bắt đầu kỳ (UTC)",
+        "editHeader": "Sửa",
+        "editButton": "Sửa hạn mức"
+      },
+      "reconciliation": {
+        "title": "Đối soát nhà cung cấp",
+        "hint": "Ghi nhận số tiền USD trên hóa đơn nhà cung cấp kèm tài nguyên và kỳ thanh toán.",
+        "provider": "Nhà cung cấp",
+        "resource": "Tài nguyên",
+        "billSource": "Nguồn hóa đơn",
+        "periodStart": "Bắt đầu kỳ (UTC)",
+        "periodEnd": "Kết thúc kỳ (UTC, gồm cả ngày này)",
+        "billedAmountUsd": "Số tiền hóa đơn (USD)",
+        "differenceReason": "Lý do chênh lệch (không bắt buộc)",
+        "envOnly": "Hóa đơn này chỉ áp dụng cho môi trường này",
+        "submit": "Ghi nhận đối soát",
+        "saved": "Đã ghi nhận đối soát.",
+        "dataLabel": "bản ghi đối soát",
+        "tableLabel": "Đối soát",
+        "providerResourceHeader": "Nhà cung cấp / tài nguyên",
+        "periodHeader": "Kỳ (UTC)",
+        "coverageHeader": "Phạm vi",
+        "sourceHeader": "Nguồn",
+        "differenceHeader": "Chênh lệch",
+        "recordedByHeader": "Người ghi nhận",
+        "thisEnv": "Môi trường này",
+        "shared": "Dùng chung"
+      }
+    }
+  },
+  "analytics": {
+    "ops": {
+      "anomalies": {
+        "ai_cost_spike": "Phát hiện chi phí AI tăng đột biến trong 24 giờ",
+        "evaluation_failure_cluster": "Cụm lỗi chấm điểm phỏng vấn tăng cao",
+        "injection_surge": "Tăng đột biến phiên bị gắn cờ prompt-injection",
+        "posting_friction_spike": "Tỷ lệ quá giờ / dừng sớm cao trên tin đang mở",
+        "quota_ceiling_cluster": "Nhiều tài khoản chạm giới hạn thao tác AI trong ngày"
+      },
+      "stableHealth": "Trạng thái vận hành: Ổn định (không phát hiện bất thường)",
+      "anomaliesTitle": "Bất thường vận hành ({count})",
+      "investigate": "Kiểm tra",
+      "voiceTitle": "Tình trạng giọng nói và phòng phỏng vấn ({days} ngày)",
+      "voiceHint": "Độ ổn định chuyển giọng nói thành văn bản và phòng phỏng vấn trực tiếp trên toàn nền tảng.",
+      "hideBreakdown": "Ẩn chi tiết",
+      "byVoice": "Theo giọng nói ({count})",
+      "sttFailure": "Lỗi STT",
+      "lowConfidence": "Độ tin cậy thấp",
+      "avgRetakes": "Số lần ghi lại TB",
+      "textFallback": "Chuyển sang nhập chữ",
+      "reconnectRate": "Tỷ lệ kết nối lại",
+      "nudgeRate": "Tỷ lệ nhắc",
+      "repeatLabel": "Lặp lại: {rate}%",
+      "lowConfLabel": "Tin cậy thấp: {rate}%",
+      "retakesLabel": "Ghi lại: {count}",
+      "reconnectLabel": "Kết nối lại: {rate}%"
+    },
+    "unitEconomics": {
+      "title": "Kinh tế đơn vị",
+      "hint": "Chi phí AI trên mỗi phiên và mỗi xu chi tiêu để theo dõi biên lợi nhuận.",
+      "windowDays": "{days} ngày",
+      "practiceAvg": "Luyện tập, chi phí AI TB",
+      "recruitmentAvg": "Tuyển dụng, chi phí AI TB",
+      "sessionsSummary": "{sessions} phiên · Tổng ${total}",
+      "unpricedSuffix": " · {count} chưa có giá",
+      "nonInterview": "Chi phí AI ngoài phỏng vấn",
+      "nonInterviewTipLabel": "Những gì tính là ngoài phỏng vấn",
+      "nonInterviewTipBody": "Phân tích JD, ngân hàng câu hỏi và các lượt gọi tư vấn.",
+      "nonInterviewHint": "Chi phí gián tiếp không gắn trực tiếp với buổi phỏng vấn",
+      "highCostTitle": "Tài khoản chi phí cao",
+      "highCostHint": "Các tài khoản có chi phí AI từ $0.05 trở lên so với lượng xu đã chi.",
+      "coinsSpent": "Đã chi {coins} xu",
+      "inspect": "Kiểm tra"
+    },
+    "accountUsage": {
+      "loadError": "Không thể tải dữ liệu sử dụng tài khoản.",
+      "title": "Mức sử dụng & phân bổ chi phí AI theo tài khoản",
+      "windowDays": "{days} ngày",
+      "billedCost": "Chi phí AI tính phí ({days} ngày)",
+      "allTime": "Toàn thời gian: ${amount}",
+      "unpricedInWindow": " · {count} chưa có giá ({days} ngày)",
+      "aiCalls": "Lượt gọi AI ({days} ngày)",
+      "billedCount": "{count} tính phí",
+      "triggeredByUser": "{count} do người dùng kích hoạt",
+      "coinsSpent": "Xu đã chi ({days} ngày)",
+      "coinsDeposited": "Xu đã nạp ({days} ngày)",
+      "liveQuotas": "Hạn mức hiện tại",
+      "byTaskTitle": "Lượt gọi AI tính phí theo tác vụ ({days} ngày)",
+      "byTaskEmpty": "Chưa ghi nhận lượt gọi AI tính phí nào trong khoảng này.",
+      "taskCallsSummary": "{calls} lượt gọi ({succeeded} thành công / {failed} lỗi)"
     }
   }
 }

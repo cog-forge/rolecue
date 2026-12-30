@@ -49,10 +49,14 @@ function isItem(label: string): label is keyof typeof itemKeys {
 
 export function useNavigationLabels() {
   const t = useTranslations("common.shell.nav");
+  const tShell = useTranslations("common.shell");
   return {
     group: (id: NavigationGroup["id"]) => t(`groups.${id}`),
-    item: (label: string) =>
-      isItem(label) ? t(`items.${itemKeys[label]}`) : label,
+    item: (label: string) => {
+      if (label === "Your Profile") return tShell("pageProfile");
+      if (label === "Account Security") return tShell("pageSecurity");
+      return isItem(label) ? t(`items.${itemKeys[label]}`) : label;
+    },
   };
 }
 

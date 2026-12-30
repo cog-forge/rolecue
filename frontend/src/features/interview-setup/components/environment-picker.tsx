@@ -33,7 +33,9 @@ export function EnvironmentPicker({
       tabIndex={-1}
       className="scroll-mt-24 space-y-3 outline-none"
     >
-      <legend className="font-semibold">{t("title")}</legend>
+      <legend className="font-heading text-xl leading-tight font-bold">
+        {t("title")}
+      </legend>
       <p className="text-sm text-muted-foreground">{t("description")}</p>
       <RadioGroup
         aria-label={t("group")}

@@ -34,7 +34,7 @@ SELECT jp.id, jp.jd_id, jp.title, jp.status::text AS status, jp.reject_reason, j
                  ORDER BY d.created_at DESC, d.id DESC LIMIT 1), '{}')::text[] AS last_reject_rule_ids,
        jp.policy_accepted_version, jp.policy_accepted_at,
        jp.location, jp.employment_type,
-       jp.salary_min, jp.salary_max, jp.salary_currency, jp.interview_slot, jp.interview_duration, jp.early_stop_run, jp.created_at, jp.updated_at,
+       jp.salary_min, jp.salary_max, jp.salary_currency, jp.interview_slot, jp.interview_duration, jp.interview_window_hours, jp.early_stop_run, jp.created_at, jp.updated_at,
        u.id AS recruiter_id, u.name AS recruiter_name, u.email AS recruiter_email,
        jp.required_avatar_id, a.name AS avatar_name,
        jp.required_voice_id, v.name AS voice_name, COALESCE(jd.content_path, '')::text AS content_path,

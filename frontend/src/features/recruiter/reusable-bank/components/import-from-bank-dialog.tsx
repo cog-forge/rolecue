@@ -322,9 +322,7 @@ function ImportFromBankDialogInner({
     >
       <DialogContent className="flex h-[min(46rem,90dvh)] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
         <DialogHeader className="border-b px-5 py-3">
-          <DialogTitle className="text-base font-semibold">
-            {t("title")}
-          </DialogTitle>
+          <DialogTitle className=" font-semibold">{t("title")}</DialogTitle>
           <DialogDescription className="text-xs">
             {t("description", {
               remaining: remainingSlots,

@@ -162,8 +162,8 @@ describe("Roadmap preparation and evidence", () => {
       `/interviews/new/interviewer?roleProfileId=${profileId}`,
     );
     expect(
-      within(emptyStatus).getByRole("button", { name: "Regenerate roadmap" }),
-    ).toBeEnabled();
+      within(emptyStatus).queryByRole("button", { name: "Regenerate roadmap" }),
+    ).not.toBeInTheDocument();
   });
   it("shows a legacy recovery after a refused retry", async () => {
     mocks.get.mockImplementation((path: string) =>
@@ -196,7 +196,7 @@ describe("Roadmap preparation and evidence", () => {
       screen.getByRole("link", { name: "Create Role Profile" }),
     ).toBeVisible();
   });
-  it("warns before regeneration and waits for the real operation", async () => {
+  it("does not offer Regenerate roadmap even before practice starts", async () => {
     mocks.get.mockImplementation((path: string) =>
       Promise.resolve(
         ok(
@@ -206,36 +206,11 @@ describe("Roadmap preparation and evidence", () => {
         ),
       ),
     );
-    mocks.post.mockResolvedValue(
-      ok({
-        roadmap_id: roadmapFixture().id,
-        role_profile_id: profileId,
-        generation_status: "ready",
-      }),
-    );
     renderScreen();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Regenerate roadmap" }),
-    );
-    expect(mocks.post).not.toHaveBeenCalled();
-    const dialog = screen.getByRole("dialog");
+    await screen.findByRole("button", { name: "How your progress works" });
     expect(
-      within(dialog).getByRole("heading", {
-        name: "Replace roadmap for Backend Engineer?",
-      }),
-    ).toBeInTheDocument();
-    fireEvent.click(
-      within(dialog).getByRole("button", {
-        name: "Regenerate roadmap",
-      }),
-    );
-    await waitFor(() =>
-      expect(mocks.post).toHaveBeenCalledWith(
-        `/role-profiles/${profileId}/roadmap/regenerate`,
-        undefined,
-        { timeout: 210_000 },
-      ),
-    );
+      screen.queryByRole("button", { name: "Regenerate roadmap" }),
+    ).not.toBeInTheDocument();
   });
   it.each(["updating", "delayed"] as const)(
     "announces %s without inventing a new result",
@@ -259,7 +234,7 @@ describe("Roadmap preparation and evidence", () => {
       ).toBeVisible();
     },
   );
-  it("keeps a high provisional score distinct from achievement", () => {
+  it("shows the average score without a provisional label when under window size", () => {
     renderWithIntl(
       <TopicScore
         item={{ ...roadmapFixture().items[1], score: 95 }}
@@ -267,7 +242,9 @@ describe("Roadmap preparation and evidence", () => {
         threshold={80}
       />,
     );
-    expect(screen.getByText("Provisional")).toBeVisible();
+    expect(screen.getByText(/95\/100/)).toBeVisible();
+    expect(screen.queryByText("Provisional")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Just below 80/)).not.toBeInTheDocument();
   });
   it("explains rounded 80 when the authoritative status is below threshold", () => {
     renderWithIntl(

@@ -76,7 +76,7 @@ export function RoomScene({
   /** What the interviewer has done already in this entrance or farewell. */
   const done = useRef({ time: 0, farewell: 0 });
   const eyes = useMemo(() => new Vector3(), []);
-  useFrame(({ camera, pointer }, delta) => {
+  useFrame(({ camera }, delta) => {
     const { step: dt, snap } = director.advance(delta);
     const { time } = director;
     const { current: before } = done;
@@ -122,7 +122,6 @@ export function RoomScene({
     } else eyes.copy(room.focus);
     before.time = time;
 
-    walk.pointer.copy(pointer);
     walk.place(camera, time, dt, eyes, fov, { snap, still: reduced });
     if (director.playing) director.audio?.update(camera, room, director.sounds);
   });

@@ -53,7 +53,7 @@ func TestPurchaseCapacityChargesOneCoinPerHundredQuestions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 2, "test-key-0001", false)
+	got, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 2, "test-key-0001")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func TestPurchaseCapacityChargesOneCoinPerHundredQuestions(t *testing.T) {
 	}
 
 	// The same key again is the same purchase: nothing more is charged or added.
-	again, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 2, "test-key-0001", false)
+	again, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 2, "test-key-0001")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,12 +86,12 @@ func TestPurchaseCapacityChargesOneCoinPerHundredQuestions(t *testing.T) {
 	}
 
 	// Reusing the same key with a different coin amount is refused rather than silently replaying.
-	if _, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 1, "test-key-0001", false); err == nil {
+	if _, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 1, "test-key-0001"); err == nil {
 		t.Fatal("reusing idempotency key with a different coin amount must be rejected")
 	}
 
 	// A second purchase with a new key adds on top.
-	second, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 1, "test-key-0002", false)
+	second, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 1, "test-key-0002")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +106,7 @@ func TestPurchaseCapacityRefusals(t *testing.T) {
 	owner := seedUser(t, ctx, pool, "recruiter")
 	fundWallet(t, ctx, pool, owner, 1)
 
-	_, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 2, "test-key-0003", false)
+	_, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 2, "test-key-0003")
 	var app *apperror.AppError
 	if !errors.As(err, &app) || app.Code != apperror.CodeInsufficientBalance {
 		t.Fatalf("err = %v, want INSUFFICIENT_BALANCE", err)
@@ -126,14 +126,14 @@ func TestPurchaseCapacityRefusals(t *testing.T) {
 		"short key":   {1, "k", "recruiter"},
 		"not a buyer": {1, "test-key-0006", "candidate"},
 	} {
-		if _, err := svc.PurchaseCapacity(ctx, owner, tc.role, tc.coins, tc.key, false); err == nil {
+		if _, err := svc.PurchaseCapacity(ctx, owner, tc.role, tc.coins, tc.key); err == nil {
 			t.Errorf("%s: want an error", name)
 		}
 	}
 }
 
 // QB2-C03: a block lasts 30 days; after the 14-day warning the newest questions over the limit are archived,
-// and 30 days later they are deleted. An early renewal starts when the running block ends.
+// and 30 days later they are deleted. Each purchase starts at once.
 func TestCapacityExpiryArchivesThenDeletesWhatIsOverTheLimit(t *testing.T) {
 	ctx, pool, svc, core := setup(t)
 	owner := seedUser(t, ctx, pool, "recruiter")
@@ -144,21 +144,22 @@ func TestCapacityExpiryArchivesThenDeletesWhatIsOverTheLimit(t *testing.T) {
 		t.Fatal(err)
 	}
 	// An override replaces the base only; bought blocks are added on top of it.
-	first, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 1, "expiry-key-0001", false)
+	first, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 1, "expiry-key-0001")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got := first.ExpiresAt.Sub(first.StartsAt); got != 30*24*time.Hour {
 		t.Fatalf("block length = %v, want 30 days", got)
 	}
-	renewed, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 1, "expiry-key-0002", true)
+	second, err := svc.PurchaseCapacity(ctx, owner, "recruiter", 1, "expiry-key-0002")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !renewed.StartsAt.Equal(first.ExpiresAt) {
-		t.Fatalf("renewal starts %v, want when the running block ends %v", renewed.StartsAt, first.ExpiresAt)
+	// Each purchase starts at once, with its own end date, however many are already running.
+	if !second.StartsAt.Before(first.ExpiresAt) {
+		t.Fatalf("second block starts %v, want at once", second.StartsAt)
 	}
-	if _, err := pool.Exec(ctx, `DELETE FROM public.bank_capacity_purchases WHERE id = $1`, renewed.ID); err != nil {
+	if _, err := pool.Exec(ctx, `DELETE FROM public.bank_capacity_purchases WHERE id = $1`, second.ID); err != nil {
 		t.Fatal(err)
 	}
 

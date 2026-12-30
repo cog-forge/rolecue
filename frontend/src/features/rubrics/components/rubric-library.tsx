@@ -3,8 +3,13 @@ import { CreateButton } from "@/components/ui/create-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 
-import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDeferredValue, useEffect, useRef, useState } from "react";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import {
   Archive,
@@ -98,6 +103,8 @@ export function RubricLibrary({
   const [status, setStatus] = useState("active");
   const [offset, setOffset] = useState(0);
   const [search, setSearch] = useState("");
+  // The server searches the whole library; the deferred value keeps typing smooth.
+  const query = useDeferredValue(search.trim());
   const [selected, setSelected] = useState<string | null>(null);
   const [notice, setNotice] = useState(false);
   const [confirm, setConfirm] = useState<{
@@ -115,8 +122,10 @@ export function RubricLibrary({
   const heading = useRef<HTMLHeadingElement>(null);
   const key = rubricKeys.all(user.id);
   const list = useQuery({
-    queryKey: [...key, "list", scope, status, offset],
-    queryFn: ({ signal }) => listRubrics(scope, status, offset, signal),
+    queryKey: [...key, "list", scope, status, offset, query],
+    queryFn: ({ signal }) =>
+      listRubrics(scope, status, offset, signal, query || undefined),
+    placeholderData: keepPreviousData,
     enabled: selected === null,
   });
   const detail = useQuery({
@@ -223,11 +232,7 @@ export function RubricLibrary({
   }
   const conflict = readApiError(save.error).code === "RUBRIC_STALE";
   const current = detail.data;
-  const rows = (list.data?.items ?? []).filter((r) =>
-    `${r.name} ${r.question_type} ${r.description}`
-      .toLowerCase()
-      .includes(search.toLowerCase()),
-  );
+  const rows = list.data?.items ?? [];
   return (
     <div
       ref={region}
@@ -413,7 +418,10 @@ export function RubricLibrary({
                     aria-label={t("search")}
                     placeholder={t("search")}
                     value={search}
-                    onChange={(e) => setSearch(e.target.value)}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      setOffset(0);
+                    }}
                     className="h-11 pl-9"
                   />
                 </div>
@@ -672,7 +680,11 @@ export function RubricLibrary({
       <Dialog
         open={confirm !== null}
         onOpenChange={(open) => {
-          if (!open && !action.isPending) setConfirm(null);
+          if (!open && !action.isPending) {
+            // An old failure must not greet the next dialog.
+            action.reset();
+            setConfirm(null);
+          }
         }}
       >
         <DialogContent
@@ -712,7 +724,9 @@ export function RubricLibrary({
               <DialogDescription className="text-sm leading-relaxed">
                 {confirm?.kind === "delete"
                   ? t("deleteHelp")
-                  : t("archiveHelp")}
+                  : confirm?.rubric.is_active
+                    ? t("archiveHelp")
+                    : t("restoreHelp")}
               </DialogDescription>
             </div>
           </DialogHeader>
@@ -726,7 +740,10 @@ export function RubricLibrary({
               variant="outline"
               className="h-11 w-full rounded-full"
               disabled={action.isPending}
-              onClick={() => setConfirm(null)}
+              onClick={() => {
+                action.reset();
+                setConfirm(null);
+              }}
             >
               {t("cancel")}
             </Button>

@@ -38,9 +38,9 @@ const detail = (extra: Record<string, unknown> = {}) => ({
       company_website: "https://acme.example.com",
       location: "Hanoi",
       employment_type: "Full-time",
-      salary_min: 10_000_000,
-      salary_max: 20_000_000,
-      salary_currency: "VND",
+      salary_min: 1_000,
+      salary_max: 2_000,
+      salary_currency: "USD",
       seniority_level: "mid",
       interview_duration: 30,
       created_at: "2026-10-12T08:00:00Z",
@@ -127,7 +127,7 @@ describe("JobPostingDetail in Vietnamese", () => {
     ])
       expect(screen.getByText(label)).toBeInTheDocument();
     expect(screen.getByText("Middle")).toBeInTheDocument();
-    expect(screen.getByText("10.000.000 – 20.000.000 VND")).toBeInTheDocument();
+    expect(screen.getByText("1.000 – 2.000 USD")).toBeInTheDocument();
     expect(screen.getByText("30 phút")).toBeInTheDocument();
     expect(screen.getByText(/mở trong tab mới/)).toBeInTheDocument();
     for (const heading of [

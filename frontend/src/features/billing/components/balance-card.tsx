@@ -1,6 +1,7 @@
 "use client";
 
-import { Coins, RefreshCw, ShieldCheck, Wallet } from "lucide-react";
+import { RefreshCw, ShieldCheck, Wallet } from "lucide-react";
+import { CoinIcon } from "@/components/icons/coin-icon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -76,7 +77,7 @@ export function BalanceCard({
                       : fmt.coinAmount(wallet.balance)}
                   </span>
                   <span className="flex items-center gap-1 rounded-full bg-brand-secondary px-2.5 py-0.5 text-xs font-semibold text-brand-secondary-foreground">
-                    <Coins className="size-3.5" aria-hidden="true" />
+                    <CoinIcon className="size-3.5" />
                     {t("unit")}
                   </span>
                 </div>

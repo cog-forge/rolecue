@@ -94,13 +94,8 @@ func TestClarifySaysTheRephrasingAndChangesNothing(t *testing.T) {
 }
 
 func TestClarifyModesReachTheClient(t *testing.T) {
-	approved := newClarifySessions(domain.TypeRecruitment, domain.Clarification{Mode: domain.ClarifyApproved, Text: "We ask what the service keeps."}, "Explain caching.")
-	c, _, _ := serve(t, approved).connect()
-	if got := c.clarify("c-1", 1); got.Mode != "approved" || got.Text != approvedLead+"We ask what the service keeps." {
-		t.Fatalf("approved = %+v", got)
-	}
 	original := newClarifySessions(domain.TypeRecruitment, domain.Clarification{Mode: domain.ClarifyOriginal, Reason: domain.ClarifyNoText}, "Explain caching.")
-	c, _, _ = serve(t, original).connect()
+	c, _, _ := serve(t, original).connect()
 	got := c.clarify("c-1", 1)
 	if got.Mode != "original" || got.Text != "I do not have more to add on this one, so here is the question again. Explain caching." {
 		t.Fatalf("original = %+v", got)
@@ -241,7 +236,7 @@ func TestClarifyAfterTheDeadlineStartsNoNewQuestionAndKeepsTheDeadline(t *testin
 	repo.deadline = &past
 	repo.mu.Unlock()
 
-	if got := c.clarify("c-2", turn.Position); got.Position != turn.Position || got.Mode != "approved" || got.Deadline == nil || *got.Deadline != *turn.Deadline {
+	if got := c.clarify("c-2", turn.Position); got.Position != turn.Position || got.Mode != "original" || got.Deadline == nil || *got.Deadline != *turn.Deadline {
 		t.Fatalf("after the deadline = %+v", got)
 	}
 	// The answer to the open question is still taken, then the session times out.
@@ -251,11 +246,11 @@ func TestClarifyAfterTheDeadlineStartsNoNewQuestionAndKeepsTheDeadline(t *testin
 }
 
 // The real service reaches its repository through the optional ClarifyStore; the in-memory one of these tests
-// is a recruitment session whose question has an approved explanation, which is what the deadline test plays.
+// is a recruitment session whose clarification says the question again.
 func (r *memoryRepository) ClarifyContext(context.Context, uuid.UUID, uuid.UUID, domain.AskedQuestion) (domain.ClarifyContext, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return domain.ClarifyContext{Type: r.kind, Approved: "Approved text."}, nil
+	return domain.ClarifyContext{Type: r.kind}, nil
 }
 
 func (r *memoryRepository) AppendRephrase(context.Context, uuid.UUID, uuid.UUID, int32, string, int32, int32) ([]string, bool, error) {
