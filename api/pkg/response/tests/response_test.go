@@ -47,6 +47,8 @@ func TestError(t *testing.T) {
 		{"converter unavailable", apperror.CodeAvatarConverterUnavailable, http.StatusServiceUnavailable},
 		{"extraction", apperror.CodeExtractionFailed, http.StatusBadGateway},
 		{"invalid output", apperror.CodeInvalidExtractionOutput, http.StatusBadGateway},
+		{"not a job description", apperror.CodeNotJobDescription, http.StatusUnprocessableEntity},
+		{"unsupported role", apperror.CodeUnsupportedRole, http.StatusUnprocessableEntity},
 		{"posting missing", apperror.CodeJobPostingNotFound, http.StatusNotFound},
 		{"voice missing", apperror.CodeVoiceNotFound, http.StatusNotFound},
 		{"question missing", apperror.CodeCoreQuestionNotFound, http.StatusNotFound},

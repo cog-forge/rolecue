@@ -43,6 +43,8 @@ const (
 	CodeJDTooLong                  Code = "JD_TOO_LONG"
 	CodeExtractionFailed           Code = "EXTRACTION_FAILED"
 	CodeInvalidExtractionOutput    Code = "INVALID_EXTRACTION_OUTPUT"
+	CodeNotJobDescription          Code = "NOT_A_JOB_DESCRIPTION"
+	CodeUnsupportedRole            Code = "UNSUPPORTED_ROLE"
 
 	// Question bank domain codes.
 	CodeJobPostingNotFound              Code = "JOB_POSTING_NOT_FOUND"

@@ -211,6 +211,14 @@ func (a *RoleProfileApplication) Analyze(ctx context.Context, user uuid.UUID, ro
 	a.release(ctx, profile)
 	done(err, logger.String("gate", gate))
 	var appErr *apperror.AppError
+	// A text that was refused leaves no draft behind: nothing could ever be made of it.
+	if errors.As(err, &appErr) && (appErr.Code == apperror.CodeNotJobDescription || appErr.Code == apperror.CodeUnsupportedRole) {
+		if deleteErr := a.Delete(context.WithoutCancel(ctx), user, role, id); deleteErr != nil {
+			logger.FromContext(ctx).Warn("refused role profile draft not removed",
+				logger.Op("roleprofile.analyze"), profileID, logger.Cause(deleteErr))
+		}
+		return domain.RoleProfile{}, err
+	}
 	if errors.As(err, &appErr) && appErr.Code == apperror.CodeValidation {
 		err = apperror.New(apperror.CodeInvalidExtractionOutput, "Analysis returned unusable requirements. Please retry.")
 	}

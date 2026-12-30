@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/cog-forge/rolecue/api/internal/pkg/llmerr"
+	"strings"
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/roleprofile/domain"
@@ -56,6 +57,10 @@ func (s *ExtractionService) extractWithRetry(ctx context.Context, jd string) (do
 			return domain.StructuredJD{}, apperror.Wrap(apperror.CodeExtractionFailed, extractionFailedMessage, ctx.Err())
 		}
 		if err == nil {
+			// What was sent is refused at once: asking again would only invite another answer.
+			if refusal := Refused(candidate); refusal != nil {
+				return domain.StructuredJD{}, refusal
+			}
 			stage = "validation"
 			var result domain.StructuredJD
 			result, err = ValidateCandidate(candidate)
@@ -82,6 +87,17 @@ func (s *ExtractionService) extractWithRetry(ctx context.Context, jd string) (do
 		case <-timer.C:
 		}
 	}
+}
+
+// Refused says why the text cannot become a role: RoleCue interviews for software roles only.
+func Refused(candidate domain.ExtractionCandidate) error {
+	if kind := strings.ToLower(strings.TrimSpace(candidate.DocumentType)); kind != "" && kind != "job_description" {
+		return apperror.New(apperror.CodeNotJobDescription, "This text does not look like a job description.")
+	}
+	if candidate.SoftwareRole != nil && !*candidate.SoftwareRole {
+		return apperror.New(apperror.CodeUnsupportedRole, "Only software engineering roles are supported.")
+	}
+	return nil
 }
 
 // logRejectedAttempt records why an attempt was rejected. A rejection that is retried is swallowed,
