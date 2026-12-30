@@ -78,6 +78,17 @@ type topUpEnv struct {
 	payos *fakePayOS
 }
 
+// parityRate makes one USD cent cost one dong, so package prices and PayOS amounts stay the same numbers.
+type parityRate struct{}
+
+func (parityRate) VNDPerUSD(context.Context) (float64, error) { return 100, nil }
+
+func checkoutAtParity(repo service.WalletRepository, gateway service.PayOSClient) *service.Service {
+	svc := service.NewService(repo, gateway)
+	svc.SetRates(parityRate{})
+	return svc
+}
+
 func newTopUpEnv(t *testing.T) *topUpEnv {
 	t.Helper()
 	ctx, pool := openIsolatedPool(t)
@@ -87,7 +98,7 @@ func newTopUpEnv(t *testing.T) *topUpEnv {
 func topUpEnvWithPool(ctx context.Context, pool *pgxpool.Pool) *topUpEnv {
 	repo := repository.NewRepository(pool)
 	fake := &fakePayOS{links: map[int64]*payos.PaymentLink{}}
-	return &topUpEnv{ctx: ctx, pool: pool, repo: repo, svc: service.NewService(repo, fake), payos: fake}
+	return &topUpEnv{ctx: ctx, pool: pool, repo: repo, svc: checkoutAtParity(repo, fake), payos: fake}
 }
 
 func TestNFR5_TopUpSettlement(t *testing.T) {
@@ -353,7 +364,7 @@ func TestTopUp_BalanceReconcilesWithRows(t *testing.T) {
 	var fromRows int64
 	require.NoError(t, e.pool.QueryRow(e.ctx, `
 		SELECT COALESCE(SUM(CASE
-			WHEN currency = 'VND' AND status = 'success' AND "to" = $1 THEN amount
+			WHEN currency = 'USD' AND status = 'success' AND "to" = $1 THEN amount
 			WHEN currency = 'COIN' AND "to" = $1 THEN amount
 			WHEN currency = 'COIN' AND "from" = $1 THEN -amount
 			ELSE 0 END), 0)
@@ -384,7 +395,7 @@ func TestTopUp_AdminAndHistoryClassificationUnchanged(t *testing.T) {
 	require.EqualValues(t, 1, topups.Total)
 	require.Equal(t, "topup", topups.Items[0].Type)
 	require.Equal(t, domain.StatusSuccess, topups.Items[0].Status)
-	require.Equal(t, "VND", topups.Items[0].Currency)
+	require.Equal(t, "USD", topups.Items[0].Currency)
 	require.EqualValues(t, 50000, topups.Items[0].PaidUSDCents)
 	require.EqualValues(t, 100, topups.Items[0].CoinAmount)
 
@@ -405,7 +416,7 @@ func TestTopUp_AdminAndHistoryClassificationUnchanged(t *testing.T) {
 	require.EqualValues(t, 3, total)
 	var topup *domain.Transaction
 	for i := range history {
-		if history[i].Currency == "VND" {
+		if history[i].Currency == "USD" {
 			topup = &history[i]
 		}
 	}
@@ -453,7 +464,7 @@ func TestTopUp_PayOSOrderCodeIsUnique(t *testing.T) {
 
 	insert := func(code any) error {
 		_, err := e.pool.Exec(e.ctx, `INSERT INTO public.transactions ("from", "to", amount, currency, status, payos_order_code)
-			VALUES ('system', $1, 10, 'VND', 'pending', $2)`, user.String(), code)
+			VALUES ('system', $1, 10, 'USD', 'pending', $2)`, user.String(), code)
 		return err
 	}
 	require.NoError(t, insert("123456789012"))

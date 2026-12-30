@@ -35,7 +35,7 @@ export const adminTransactionItemSchema = z.object({
   paid_usd_cents: z.number().default(0),
   coin_amount: z.number().default(0),
   amount: z.number().int(),
-  currency: z.string().default("VND"),
+  currency: z.string().default("USD"),
   description: z.string().default(""),
   status: adminTransactionStatusSchema,
   payos_order_code: z.number().nullable().optional(),

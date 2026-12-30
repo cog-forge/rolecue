@@ -319,8 +319,8 @@ func TestPerformanceSkipRate(t *testing.T) {
 	qSkipped := mustCreate(t, ctx, core, owner, "Explain Raft leader election")
 	cqSkipped := add("core_questions", "jd_id, content, source_bank_question_id", "$2, 'Q1', $3", jd, qSkipped.ID)
 	iv1 := add("interviews", "type, application_id, completed_at, evaluation_status", "'recruitment', $2, now(), 'completed'", app)
-	exec(`INSERT INTO public.interview_questions (interview_id, position, core_question_id, asked_at, score, signal, signal_source)
-	      VALUES ($1, 1, $2, now(), 0, 'weak', 'skip')`, iv1, cqSkipped)
+	exec(`INSERT INTO public.interview_questions (interview_id, position, core_question_id, spoken_text, asked_at, score, signal, signal_source)
+	      VALUES ($1, 1, $2, 'Q', now(), 0, 'weak', 'skip')`, iv1, cqSkipped)
 	t.Cleanup(func() {
 		_, _ = pool.Exec(context.Background(), `DELETE FROM public.interview_questions WHERE interview_id = $1`, iv1)
 	})
@@ -339,9 +339,10 @@ func TestPerformanceSkipRate(t *testing.T) {
 	// Question 2: asked once and answered (even with score 0, signal_source = 'model') -> SkipRate = 0.0 (0%).
 	qZero := mustCreate(t, ctx, core, owner, "Explain MVCC in PostgreSQL")
 	cqZero := add("core_questions", "jd_id, content, source_bank_question_id", "$2, 'Q2', $3", jd, qZero.ID)
-	iv2 := add("interviews", "type, application_id, completed_at, evaluation_status", "'recruitment', $2, now(), 'completed'", app)
-	exec(`INSERT INTO public.interview_questions (interview_id, position, core_question_id, asked_at, score, signal, signal_source)
-	      VALUES ($1, 1, $2, now(), 0, 'weak', 'model')`, iv2, cqZero)
+	other := add("applications", "job_posting_id, candidate_id, status", "$2, $3, 'interviewed'", posting, seedUser(t, ctx, pool, "candidate"))
+	iv2 := add("interviews", "type, application_id, completed_at, evaluation_status", "'recruitment', $2, now(), 'completed'", other)
+	exec(`INSERT INTO public.interview_questions (interview_id, position, core_question_id, spoken_text, asked_at, score, signal, signal_source)
+	      VALUES ($1, 1, $2, 'Q', now(), 0, 'weak', 'model')`, iv2, cqZero)
 	t.Cleanup(func() {
 		_, _ = pool.Exec(context.Background(), `DELETE FROM public.interview_questions WHERE interview_id = $1`, iv2)
 	})
