@@ -5,11 +5,12 @@ import { MarketingHeader } from "@/features/marketing/components/marketing-heade
 
 const mocks = vi.hoisted(() => ({
   session: null as { user: { id: string; role?: string } } | null,
+  pending: false,
 }));
 
 vi.mock("@/lib/auth/client", () => ({
   authClient: {
-    useSession: () => ({ data: mocks.session, isPending: false }),
+    useSession: () => ({ data: mocks.session, isPending: mocks.pending }),
   },
 }));
 vi.mock("@/components/layout/language-switcher", () => ({
@@ -18,6 +19,7 @@ vi.mock("@/components/layout/language-switcher", () => ({
 
 beforeEach(() => {
   mocks.session = null;
+  mocks.pending = false;
 });
 
 describe("MarketingHeader", () => {
@@ -35,6 +37,12 @@ describe("MarketingHeader", () => {
     expect(
       screen.getByRole("link", { name: "Open workspace" }),
     ).toHaveAttribute("href", "/recruiter/dashboard");
+  });
+
+  it("does not call anybody signed out while the session is loading", () => {
+    mocks.pending = true;
+    renderWithIntl(<MarketingHeader />);
+    expect(screen.getByText("Sign in")).toHaveClass("invisible");
   });
 
   it("offers the sections of the landing in the menu of a small screen", () => {

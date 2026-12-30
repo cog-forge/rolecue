@@ -18,7 +18,7 @@ export function LandingCtaLink({
   ...props
 }: Pick<ComponentProps<typeof Link>, "href" | "children" | "className">) {
   const tHeader = useTranslations("public.header");
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending } = authClient.useSession();
   const signedIn = Boolean(session?.user);
   const role = (session?.user as { role?: unknown } | undefined)?.role;
   const resolvedHref = signedIn ? resolvePublicWorkspaceHref(role) : href;
@@ -34,7 +34,9 @@ export function LandingCtaLink({
       )}
     >
       <Link href={resolvedHref} {...props}>
-        {resolvedLabel}
+        <span className={isPending ? "invisible" : undefined}>
+          {resolvedLabel}
+        </span>
         <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-(--rolecue-button-primary)">
           <ArrowRight
             aria-hidden="true"
