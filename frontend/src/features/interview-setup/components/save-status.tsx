@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { Check, LoaderCircle, TriangleAlert } from "lucide-react";
+import { LoaderCircle, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fieldSummary } from "@/lib/forms/server-field-errors";
 
@@ -20,7 +20,13 @@ export function SaveStatus({
   const errorsT = useTranslations("errors");
   const refused = state === "error" ? fieldSummary(errorsT, error) : "";
   return (
-    <div className="flex min-h-11 flex-wrap items-center gap-2 text-sm text-muted-foreground">
+    <div
+      className={
+        state === "saving" || state === "error"
+          ? "flex min-h-11 flex-wrap items-center gap-2 text-sm text-muted-foreground"
+          : "flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
+      }
+    >
       <span role="status" className="inline-flex items-center gap-1.5">
         {state === "saving" && (
           <>
@@ -31,15 +37,7 @@ export function SaveStatus({
             {t("saving")}
           </>
         )}
-        {state === "saved" && (
-          <>
-            <Check
-              aria-hidden="true"
-              className="size-4 text-(--rolecue-cue-green)"
-            />
-            {t("saved")}
-          </>
-        )}
+        {state === "saved" && <span className="sr-only">{t("saved")}</span>}
       </span>
       {state === "error" && (
         <>

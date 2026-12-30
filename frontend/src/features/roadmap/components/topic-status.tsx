@@ -46,9 +46,6 @@ export function TopicScore({
           ? t("notEvaluated")
           : t("average", { score: fmt.number(item.score) })}
       </p>
-      {item.score !== null && item.evidence_question_count < windowSize && (
-        <p className="text-xs text-muted-foreground">{t("provisional")}</p>
-      )}
       {item.score !== null &&
         item.score >= threshold &&
         item.evidence_question_count >= windowSize &&

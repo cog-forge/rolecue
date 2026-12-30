@@ -180,14 +180,14 @@ func TestCreateDepositCheckoutLogsTheCheckout(t *testing.T) {
 	ctx, logs := observedContext()
 	mockRepo, mockPayOS := new(MockRepo), new(MockPayOS)
 	userID, packageID, txID := uuid.New(), uuid.New(), uuid.New()
-	pkg := domain.CoinPackage{ID: packageID, Name: "Starter Pack", PriceVND: 50000, CoinAmount: 100, Currency: "VND", IsActive: true}
+	pkg := domain.CoinPackage{ID: packageID, Name: "Starter Pack", PriceUSDCents: 200, CoinAmount: 100, Currency: "VND", IsActive: true}
 	mockRepo.On("GetCoinPackageByID", mock.Anything, packageID).Return(pkg, nil)
 	mockRepo.On("InsertTransaction", mock.Anything, (*repository.Queries)(nil), mock.Anything).Return(domain.Transaction{
 		ID: txID, To: &userID, Amount: 100, Status: domain.StatusPending,
 	}, nil)
 	mockPayOS.On("CreatePaymentLink", mock.Anything, mock.Anything).Return(payos.CreateLinkResponse{CheckoutURL: "https://payos.vn/checkout/x"}, nil)
 
-	if _, err := service.NewService(mockRepo, mockPayOS).CreateDepositCheckout(ctx, userID, packageID, "https://app/return", "https://app/cancel"); err != nil {
+	if _, err := checkoutService(mockRepo, mockPayOS).CreateDepositCheckout(ctx, userID, packageID, "https://app/return", "https://app/cancel"); err != nil {
 		t.Fatal(err)
 	}
 	got := onlyLog(t, logs, "deposit checkout created")

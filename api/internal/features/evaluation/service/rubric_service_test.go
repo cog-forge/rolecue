@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 )
@@ -25,6 +26,8 @@ type fakeRubricRepository struct {
 	updates []domain.RubricUpdate
 	deleted []uuid.UUID
 	listed  []domain.RubricListQuery
+
+	withdrawn []domain.WithdrawnPosting
 
 	updateErr error
 	deleteErr error
@@ -87,14 +90,14 @@ func (f *fakeRubricRepository) CopyRubric(ctx context.Context, access domain.Rub
 	return domain.Rubric{ID: uuid.New(), Name: c.Name, Scope: c.Scope, OwnerID: c.OwnerID, IsActive: true, UpdatedAt: time.Now()}, nil
 }
 
-func (f *fakeRubricRepository) UpdateRubric(_ context.Context, id uuid.UUID, u domain.RubricUpdate) (domain.Rubric, error) {
+func (f *fakeRubricRepository) UpdateRubric(_ context.Context, id uuid.UUID, u domain.RubricUpdate) (domain.Rubric, []domain.WithdrawnPosting, error) {
 	f.updates = append(f.updates, u)
 	if f.updateErr != nil {
-		return domain.Rubric{}, f.updateErr
+		return domain.Rubric{}, nil, f.updateErr
 	}
 	rubric := f.rubrics[id]
 	rubric.UpdatedAt = u.ExpectedUpdatedAt.Add(time.Second)
-	return rubric, nil
+	return rubric, f.withdrawn, nil
 }
 
 func (f *fakeRubricRepository) DeleteRubric(_ context.Context, id uuid.UUID) error {
@@ -407,6 +410,50 @@ func TestArchivingNeedsNoContentValidation(t *testing.T) {
 	}
 	if got := repo.updates[0]; got.IsActive == nil || *got.IsActive || got.ContentChange() {
 		t.Fatalf("archive update = %+v, want only the archive flag", got)
+	}
+}
+
+// Archiving a rubric that takes a posting out of the Admin queue must drop the caches that still show that
+// posting as submitted: the Admin queue, the owner's list and the posting's detail.
+func TestArchivingWithdrawnPostingDropsItsCaches(t *testing.T) {
+	mine := privateRubric(rbRecruiter, 0x61)
+	repo := newFakeRubricRepository(mine)
+	posting, owner := uid(0x71), uid(0x72)
+	repo.withdrawn = []domain.WithdrawnPosting{{PostingID: posting, RecruiterID: owner}}
+	store := cache.NewMemoryStore(1 << 20)
+	defer store.Stop()
+	svc := newRubrics(t, repo)
+	svc.SetCache(store)
+	namespaces := []string{cache.NSModeration(), cache.NSJobPostingOwner(owner), cache.NSPosting(posting)}
+	before := make([]uint64, len(namespaces))
+	for i, ns := range namespaces {
+		before[i] = store.Epoch(ns)
+	}
+	if _, err := svc.Update(context.Background(), rbRecruiter, "recruiter", mine.ID,
+		domain.RubricPatch{UpdatedAt: refOf(mine.UpdatedAt), IsActive: refOf(false)}); err != nil {
+		t.Fatal(err)
+	}
+	for i, ns := range namespaces {
+		if store.Epoch(ns) == before[i] {
+			t.Errorf("namespace %q was not bumped after archiving withdrew a posting", ns)
+		}
+	}
+}
+
+func TestArchivingWithoutWithdrawalLeavesPostingCachesAlone(t *testing.T) {
+	mine := privateRubric(rbRecruiter, 0x61)
+	repo := newFakeRubricRepository(mine)
+	store := cache.NewMemoryStore(1 << 20)
+	defer store.Stop()
+	svc := newRubrics(t, repo)
+	svc.SetCache(store)
+	before := store.Epoch(cache.NSModeration())
+	if _, err := svc.Update(context.Background(), rbRecruiter, "recruiter", mine.ID,
+		domain.RubricPatch{UpdatedAt: refOf(mine.UpdatedAt), IsActive: refOf(false)}); err != nil {
+		t.Fatal(err)
+	}
+	if store.Epoch(cache.NSModeration()) != before {
+		t.Error("the Admin queue cache was bumped although no posting was withdrawn")
 	}
 }
 

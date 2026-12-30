@@ -205,6 +205,10 @@ func (r *Repository) Delist(ctx context.Context, id, seller uuid.UUID, expected 
 	return matched(r.queries.DelistListing(ctx, DelistListingParams{ID: id, SellerID: seller, ExpectedUpdatedAt: stamp(expected)}))
 }
 
+func (r *Repository) Delete(ctx context.Context, id, seller uuid.UUID) (bool, error) {
+	return matched(r.queries.DeleteSellerListing(ctx, DeleteSellerListingParams{ID: id, SellerID: seller}))
+}
+
 func (r *Repository) Approve(ctx context.Context, id, admin uuid.UUID, expected time.Time) (bool, error) {
 	return matched(r.queries.ApproveListing(ctx, ApproveListingParams{ID: id, AdminID: pgtype.UUID{Bytes: admin, Valid: true}, ExpectedUpdatedAt: stamp(expected)}))
 }

@@ -22,6 +22,7 @@ export async function buildFixtures(db, add, now, records) {
       orderCode = null,
       idempotency = null,
       expectedVnd = null,
+      priceUsdCents = null,
     } = extra;
     const transactionId = id("transaction", key);
     ledger.push({ from, to, amount, status, at });
@@ -36,6 +37,7 @@ export async function buildFixtures(db, add, now, records) {
       payos_order_code: orderCode,
       idempotency_key: idempotency,
       expected_vnd: expectedVnd,
+      price_usd_cents: priceUsdCents,
       created_at: at,
     });
     if (status !== "success") return transactionId;

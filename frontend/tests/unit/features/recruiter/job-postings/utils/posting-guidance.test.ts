@@ -28,6 +28,7 @@ const posting = (over: Partial<JobPosting> = {}): JobPosting => ({
   seniority_level: "senior",
   requirements: [],
   refinement_note: "",
+  interview_window_hours: 24,
   location: null,
   employment_type: null,
   salary_min: null,

@@ -289,3 +289,128 @@ func TestEntitlementsResolutionAndCustomFieldGate(t *testing.T) {
 		t.Fatalf("custom fields: %s", raw)
 	}
 }
+
+func TestPerformanceSkipRate(t *testing.T) {
+	ctx, pool, svc, core := setup(t)
+	owner := seedUser(t, ctx, pool, "recruiter")
+	candidate := seedUser(t, ctx, pool, "candidate")
+
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, sql, args...); err != nil {
+			t.Fatalf("seed %q: %v", sql, err)
+		}
+	}
+	add := func(table, columns, values string, args ...any) uuid.UUID {
+		t.Helper()
+		id := uuid.New()
+		exec(`INSERT INTO public.`+table+` (id, `+columns+`) VALUES ($1, `+values+`)`, append([]any{id}, args...)...)
+		t.Cleanup(func() {
+			_, _ = pool.Exec(context.Background(), `DELETE FROM public.`+table+` WHERE id = $1`, id)
+		})
+		return id
+	}
+
+	jd := add("job_descriptions", "raw_text", "'JD'")
+	posting := add("job_postings", "status, jd_id, recruiter_id, title", "'open', $2, $3, 'Backend'", jd, owner)
+	app := add("applications", "job_posting_id, candidate_id, status", "$2, $3, 'interviewed'", posting, candidate)
+
+	// Question 1: asked once and explicitly skipped (score = 0, signal_source = 'skip') -> SkipRate = 1.0 (100%).
+	qSkipped := mustCreate(t, ctx, core, owner, "Explain Raft leader election")
+	cqSkipped := add("core_questions", "jd_id, content, source_bank_question_id", "$2, 'Q1', $3", jd, qSkipped.ID)
+	iv1 := add("interviews", "type, application_id, completed_at, evaluation_status", "'recruitment', $2, now(), 'completed'", app)
+	exec(`INSERT INTO public.interview_questions (interview_id, position, core_question_id, spoken_text, asked_at, score, signal, signal_source)
+	      VALUES ($1, 1, $2, 'Q', now(), 0, 'weak', 'skip')`, iv1, cqSkipped)
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), `DELETE FROM public.interview_questions WHERE interview_id = $1`, iv1)
+	})
+
+	perfSkipped, err := svc.Performance(ctx, owner, "recruiter", qSkipped.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if perfSkipped.TimesAsked != 1 || perfSkipped.SkipRate == nil || *perfSkipped.SkipRate != 1.0 {
+		t.Fatalf("skipped question: want times_asked=1 skip_rate=1.0, got %+v", perfSkipped)
+	}
+	if perfSkipped.AvgScore == nil || *perfSkipped.AvgScore != 0 {
+		t.Fatalf("skipped question: want avg_score=0, got %+v", perfSkipped.AvgScore)
+	}
+
+	// Question 2: asked once and answered (even with score 0, signal_source = 'model') -> SkipRate = 0.0 (0%).
+	qZero := mustCreate(t, ctx, core, owner, "Explain MVCC in PostgreSQL")
+	cqZero := add("core_questions", "jd_id, content, source_bank_question_id", "$2, 'Q2', $3", jd, qZero.ID)
+	other := add("applications", "job_posting_id, candidate_id, status", "$2, $3, 'interviewed'", posting, seedUser(t, ctx, pool, "candidate"))
+	iv2 := add("interviews", "type, application_id, completed_at, evaluation_status", "'recruitment', $2, now(), 'completed'", other)
+	exec(`INSERT INTO public.interview_questions (interview_id, position, core_question_id, spoken_text, asked_at, score, signal, signal_source)
+	      VALUES ($1, 1, $2, 'Q', now(), 0, 'weak', 'model')`, iv2, cqZero)
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), `DELETE FROM public.interview_questions WHERE interview_id = $1`, iv2)
+	})
+
+	perfZero, err := svc.Performance(ctx, owner, "recruiter", qZero.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if perfZero.TimesAsked != 1 || perfZero.SkipRate == nil || *perfZero.SkipRate != 0.0 {
+		t.Fatalf("answered 0-score question: want times_asked=1 skip_rate=0.0, got %+v", perfZero)
+	}
+}
+
+func TestRecruiterTopLevelCustomTopics(t *testing.T) {
+	ctx, pool, _, core := setup(t)
+	ownerA := seedUser(t, ctx, pool, "recruiter")
+	ownerB := seedUser(t, ctx, pool, "recruiter")
+
+	// Create top-level custom topic (depth 1).
+	rootName := "Custom Root " + uuid.NewString()[:8]
+	root, err := core.CreateCustomSubtopic(ctx, ownerA, "recruiter", nil, rootName)
+	if err != nil {
+		t.Fatalf("create root topic: %v", err)
+	}
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), `DELETE FROM public.question_topics WHERE owner_id = $1`, ownerA)
+	})
+	if root.ParentID != nil || root.Depth != 1 || !root.IsCustom {
+		t.Fatalf("want depth=1 custom root, got %+v", root)
+	}
+
+	// Duplicate own root is rejected.
+	if _, err := core.CreateCustomSubtopic(ctx, ownerA, "recruiter", nil, rootName); !apperror.IsCode(err, apperror.CodeValidation) {
+		t.Fatalf("duplicate own root must fail validation, got %v", err)
+	}
+
+	// Duplicate system root is rejected.
+	var sysName string
+	if err := pool.QueryRow(ctx, `SELECT name FROM public.question_topics WHERE owner_id IS NULL AND depth = 1 LIMIT 1`).Scan(&sysName); err == nil && sysName != "" {
+		if _, err := core.CreateCustomSubtopic(ctx, ownerA, "recruiter", nil, sysName); !apperror.IsCode(err, apperror.CodeValidation) {
+			t.Fatalf("duplicate system root %q must fail validation, got %v", sysName, err)
+		}
+	}
+
+	// Nest down to depth 8; depth 9 must be rejected.
+	parent := root.ID
+	for depth := int16(2); depth <= 8; depth++ {
+		child, err := core.CreateCustomSubtopic(ctx, ownerA, "recruiter", &parent, fmt.Sprintf("Level %d", depth))
+		if err != nil {
+			t.Fatalf("create depth %d: %v", depth, err)
+		}
+		if child.Depth != depth {
+			t.Fatalf("want depth %d, got %d", depth, child.Depth)
+		}
+		parent = child.ID
+	}
+	if _, err := core.CreateCustomSubtopic(ctx, ownerA, "recruiter", &parent, "Level 9"); !apperror.IsCode(err, apperror.CodeQuestionTopicDepthLimit) {
+		t.Fatalf("depth 9 must be refused with depth limit, got %v", err)
+	}
+
+	// Another recruiter must not see ownerA's custom top-level topic.
+	otherTopics, err := core.ListTopics(ctx, ownerB, "recruiter")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, topic := range otherTopics {
+		if topic.ID == root.ID {
+			t.Fatalf("recruiter B should not see recruiter A's custom root topic")
+		}
+	}
+}

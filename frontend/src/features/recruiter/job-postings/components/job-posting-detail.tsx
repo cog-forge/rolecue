@@ -19,6 +19,7 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  Hourglass,
   Coins,
   FileText,
   LoaderCircle,
@@ -97,7 +98,6 @@ import {
   type QuestionChoice,
 } from "./question-impact-dialog";
 import { WithdrawReviewDialog } from "./withdraw-review-dialog";
-import { PreFlightReadinessCard } from "@/features/analytics/components/preflight-readiness-card";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useEmploymentType } from "@/lib/i18n/employment-type";
@@ -792,12 +792,6 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
         }}
       />
 
-      {(posting.status === "pending" || posting.status === "rejected") && (
-        <PreFlightReadinessCard jobPostingId={posting.id} />
-      )}
-
-      {locks.editable && <PostingApplications posting={posting} />}
-
       <Dialog
         open={pendingInconsistentSave != null}
         onOpenChange={(open) =>
@@ -1113,7 +1107,9 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
 
       {/* Right Sticky Sidebar: Applications CTA + AI Interview Configuration */}
       <aside className="space-y-4 lg:sticky lg:top-header-4">
-        <PostingApplications posting={posting} />
+        {posting.status !== "pending" && posting.status !== "rejected" && (
+          <PostingApplications posting={posting} />
+        )}
 
         <section className="space-y-3 rounded-2xl bg-card shadow-card ring-1 ring-border/70 p-4">
           <h2 className="text-xl leading-tight font-bold text-foreground">
@@ -1130,6 +1126,16 @@ function ReadOnlyPosting({ posting }: { posting: JobPosting }) {
                 {posting.interview_duration === null
                   ? notSet
                   : t("minutes", { count: posting.interview_duration })}
+              </dd>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <dt className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+                <Hourglass className="size-3.5 shrink-0" aria-hidden />
+                {t("interviewWindow")}
+              </dt>
+              <dd className="font-semibold text-foreground tabular-nums">
+                {t("hours", { count: posting.interview_window_hours })}
               </dd>
             </div>
 

@@ -36,13 +36,13 @@ func ProvideRoleProfileExtraction(cfg *config.Config) (*service.ExtractionServic
 	}
 	return service.NewExtractionService(model, retries)
 }
-func ProvideRoleProfileService(cfg *config.Config, extraction *service.ExtractionService, repo *repository.RoleProfileRepository, questionBank *questionbankservice.Service, roadmap *roadmapservice.Service) (*service.RoleProfileApplication, error) {
+func ProvideRoleProfileService(cfg *config.Config, extraction *service.ExtractionService, repo *repository.RoleProfileRepository, questionBank *questionbankservice.Service, roadmap *roadmapservice.Service, store storage.Store) (*service.RoleProfileApplication, error) {
 	primary, _ := cfg.TaskLLM(config.TaskJD)
 	app, err := service.NewRoleProfileApplication(extraction, repo, questionBank, primary.Timeout)
 	if err != nil {
 		return nil, err
 	}
-	return app.WithRoadmap(roadmap), nil
+	return app.WithRoadmap(roadmap).WithDocumentDeleter(store), nil
 }
 
 // pdfChainBudget is the time the whole model chain has to read one PDF. An upload request has 45 seconds for

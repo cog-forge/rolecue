@@ -3,7 +3,6 @@ import { z } from "zod";
 
 // The slot price is an Admin setting read from GET /public/pricing (see usePublicPrices); the API checks the
 // balance, so it stays authoritative.
-export const maxSlotsPerPurchase = 10;
 
 // Mirrors domain.CreateAvatarInput.Validate: trimmed, counted in code points like Go runes.
 type MetadataMessages = {
@@ -39,7 +38,6 @@ type PurchaseMessages = {
   amountRequired: string;
   amountInteger: string;
   amountMin: string;
-  amountMax: string;
 };
 
 function buildPurchaseSchema(messages: PurchaseMessages) {
@@ -47,8 +45,7 @@ function buildPurchaseSchema(messages: PurchaseMessages) {
     amount: z
       .number({ error: messages.amountRequired })
       .int(messages.amountInteger)
-      .min(1, messages.amountMin)
-      .max(maxSlotsPerPurchase, messages.amountMax),
+      .min(1, messages.amountMin),
   });
 }
 
@@ -71,7 +68,6 @@ export function createPurchaseFormSchema(t: AvatarValidation) {
     amountRequired: t("amountRequired"),
     amountInteger: t("amountInteger"),
     amountMin: t("amountMin"),
-    amountMax: t("amountMax", { max: maxSlotsPerPurchase }),
   });
 }
 
@@ -88,7 +84,6 @@ export const purchaseFormSchema = buildPurchaseSchema({
   amountRequired: "amountRequired",
   amountInteger: "amountInteger",
   amountMin: "amountMin",
-  amountMax: "amountMax",
 });
 export type PurchaseForm = z.infer<typeof purchaseFormSchema>;
 

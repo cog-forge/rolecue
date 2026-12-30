@@ -25,6 +25,9 @@ vi.mock("@/lib/api/client", () => ({
 vi.mock("@/features/auth/components/session-gate", () => ({
   useSessionUser: () => mocks.user,
 }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
 
 const defaults = {
   tone: "neutral",

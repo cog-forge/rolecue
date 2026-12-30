@@ -63,7 +63,7 @@
       "invalid": "The start date must be on or before the end date."
     },
     "review": {
-      "back": "Back to moderation queue",
+      "back": "Back",
       "loading": "Loading the job posting…",
       "denied": {
         "title": "You don't have access to this posting",
@@ -94,7 +94,6 @@
       },
       "decision": {
         "heading": "Decision",
-        "questionBank": "Question bank",
         "coreQuestions": "{count, plural, one {core question} other {core questions}}",
         "decided": "This posting has already been decided.",
         "reasonGiven": "Reason given to the recruiter:",
@@ -125,9 +124,8 @@
         "earlyStopOff": "Off",
         "avatar": "3D interviewer",
         "voice": "Voice profile",
-        "policyAccepted": "Policy accepted",
-        "policyVersion": "Version {version}",
-        "notRecorded": "Not recorded"
+        "interviewWindow": "Time to interview after approval",
+        "hours": "{hours, plural, one {# hour} other {# hours}}"
       },
       "dossier": {
         "requirementsTitle": "Confirmed requirements",
@@ -178,12 +176,6 @@
         "failed": "The AI review isn't available right now.",
         "notChecked": "The rules were not checked by AI. You can still review the posting yourself and decide, or run the AI review again later.",
         "previousKept": "The result below is from the earlier run. You can still decide.",
-        "madeAt": "Checked on <time>{date}</time> · Policy version {version}",
-        "recommendations": {
-          "approve_recommended": "Looks ready to approve",
-          "needs_review": "Needs closer review",
-          "reject_recommended": "Changes recommended"
-        },
         "selfCheck": {
           "title": "Check these yourself",
           "jdTruncated": "The JD is longer than the part AI read. Read the rest of it before you decide.",
@@ -220,6 +212,24 @@
             "mismatch": "Different",
             "not_in_jd": "Not in the JD",
             "different_currency": "Different currency",
+            "unchecked": "Not checked"
+          }
+        },
+        "items": {
+          "requirements": "Requirements",
+          "note": "Refinement note",
+          "questions": "Questions",
+          "missing": "Missing from the posting",
+          "passed": "{count, plural, one {# item matches the JD and the policy} other {# items match the JD and the policy}}",
+          "question": "Question {number}",
+          "answerOf": "Reference answer of question {number}",
+          "jdSays": "The JD says",
+          "verdicts": {
+            "supported": "Matches",
+            "not_in_jd": "Not in the JD",
+            "contradicts_jd": "Contradicts the JD",
+            "breaks_policy": "Breaks the policy",
+            "unclear": "Unclear",
             "unchecked": "Not checked"
           }
         }
@@ -313,6 +323,8 @@
     },
     "values": {
       "notScored": "Not scored",
+      "privateScore": "Private (Recruiter only)",
+      "privateScoreTooltip": "Recruitment scores are hidden from administrators under Evidence Privacy and are only visible to the owning recruiter.",
       "available": "Available",
       "notAvailable": "Not available",
       "recorded": "Recorded",
@@ -404,7 +416,6 @@
   "overview": {
     "title": "Admin Dashboard",
     "description": "Track platform activity, pending moderation items, and account health across reporting periods.",
-    "updated": "Last {days} days · Updated {updated}",
     "loading": "Loading admin overview…",
     "loadingWindow": "Loading the last {days} days…",
     "denied": {
@@ -523,6 +534,7 @@
       "coins": "Coins",
       "coinsTooltip": "Click to credit or debit coins",
       "quotasConfig": "Quotas & Config",
+      "questionsUsage": "{used} / {limit} questions",
       "candidateConfigTooltip": "Click to configure per-user overrides",
       "recruiterConfigTooltip": "Click to configure Question Bank capacity & overrides",
       "custom": "Custom",
@@ -901,7 +913,7 @@
     },
     "transactions": {
       "title": "Payment Transactions",
-      "subtitle": "Every PayOS payment and coin movement, newest first. Money is in VND; coins are counted separately.",
+      "subtitle": "Every PayOS payment and coin movement, newest first. Money is in USD; coins are counted separately.",
       "loadError": {
         "title": "Unable to load transactions",
         "hint": "Please verify your filter parameters (such as amount bounds) and try again."
@@ -1036,9 +1048,7 @@
       "trend": {
         "label": "Revenue over time",
         "title": "{granularity, select, month {Revenue by month} other {Revenue by day}}",
-        "chartLabel": "{granularity, select, month {Revenue by month} other {Revenue by day}}, {range} against {comparisonRange}",
-        "axisMillions": "{value}M",
-        "axisThousands": "{value}k"
+        "chartLabel": "{granularity, select, month {Revenue by month} other {Revenue by day}}, {range} against {comparisonRange}"
       },
       "mix": {
         "title": "Where revenue came from",
@@ -1075,19 +1085,19 @@
         "metric": "Metric",
         "thisPeriod": "This period",
         "comparison": "Comparison",
-        "revenueVnd": "Revenue (VND)",
+        "revenueUsdCents": "Revenue (USD)",
         "paidTopups": "Paid top-ups",
         "payosAttempts": "PayOS attempts",
         "paymentSuccess": "Payment success (%)",
         "payingUsers": "Paying users",
         "newPayers": "New payers",
-        "averageOrderVnd": "Average order (VND)",
+        "averageOrderUsdCents": "Average order (USD)",
         "coinsSold": "Coins sold",
         "coinsSpent": "Coins spent",
         "coinsRefunded": "Coins refunded",
         "bucket": "Bucket",
         "comparisonBucket": "Comparison bucket",
-        "comparisonRevenueVnd": "Comparison revenue (VND)",
+        "comparisonRevenueUsdCents": "Comparison revenue (USD)",
         "coinPack": "Coin pack"
       }
     }
@@ -1103,6 +1113,12 @@
       "savedAt": "Saved on {date}",
       "dirty": "Unsaved changes",
       "clean": "No unsaved changes"
+    },
+    "leaveDialog": {
+      "title": "Leave without saving?",
+      "description": "You have unsaved guideline changes that will be lost if you leave this page.",
+      "stay": "Stay",
+      "leave": "Leave"
     },
     "promptNote": {
       "title": "How these settings work",
@@ -1222,7 +1238,7 @@
     },
     "summary": {
       "title": "At a glance",
-      "perQuestion": "follow-ups / question",
+      "perQuestion": "{count, plural, one {follow-up / question} other {follow-ups / question}}",
       "ceiling": "Server limit: {count} per question",
       "characters": "{count} characters",
       "topics": "{count} selected",
@@ -1332,7 +1348,8 @@
         "label": "Technical experience",
         "hint": "Describe real hands-on work."
       }
-    }
+    },
+    "restoreHelp": "The rubric returns to the library and can be assigned to questions again."
   },
   "businessSettings": {
     "title": "Business Settings",
@@ -1497,6 +1514,22 @@
       "confirm": "Save changes",
       "pending": "Saving…"
     },
+    "resetDefaultsDialog": {
+      "title": "Reset all settings to defaults?",
+      "description": "This will replace values across all tabs, including tabs not currently open, with built-in defaults. Nothing is saved until you click Save.",
+      "cancel": "Cancel",
+      "confirm": "Use defaults"
+    },
+    "leaveDialog": {
+      "title": "Leave without saving?",
+      "description": "You have unsaved business setting changes that will be lost if you leave this page.",
+      "stay": "Stay",
+      "leave": "Leave"
+    },
+    "tabStatus": {
+      "modified": "Has unsaved changes",
+      "error": "Has validation errors"
+    },
     "feedback": {
       "saved": "Saved as version {version}.",
       "conflict": "Someone saved newer settings first, so your changes were not saved. The screen now shows version {version}.",
@@ -1601,6 +1634,412 @@
         "deleted": "Deleted classification framework.",
         "deleteFailed": "Could not delete framework."
       }
+    }
+  },
+  "aiCosts": {
+    "title": "AI Costs",
+    "description": "Track provider spend, investigate calls and manage monthly alerts.",
+    "viewsAria": "AI Costs views",
+    "tabs": {
+      "overview": "Overview",
+      "analysis": "Analysis",
+      "economics": "Economics",
+      "settings": "Settings"
+    },
+    "overviewLoadError": "Couldn’t load the monthly overview",
+    "alertBanner": {
+      "title": "AI spend reached {total} of the {threshold} threshold",
+      "incompleteTipLabel": "Why the total may rise",
+      "incompleteTipBody": "The recorded total may still rise as more usage is priced.",
+      "viewAction": "View AI Costs"
+    },
+    "costUi": {
+      "unavailable": "Cost not available",
+      "emptyRecords": "No records yet.",
+      "tableScrollAria": "{label} table scroll area",
+      "dataCompleteness": "Data completeness",
+      "updatedAt": "Updated {time}",
+      "updatedHintLabel": "When this was updated",
+      "partialData": "Partial data. Recorded totals may rise.",
+      "pending": "Pending",
+      "unknownCost": "Unknown cost",
+      "missingUsage": "Missing usage",
+      "unpriced": "Unpriced",
+      "previousPeriod": "in the previous period",
+      "previousRangeTitle": "{from} to {to}",
+      "previousRangeShort": "({from} – {to}, UTC)",
+      "previousIncomplete": "Previous period incomplete"
+    },
+    "overview": {
+      "recordedSpend": "Recorded spend",
+      "noPricedSpend": "No priced spend",
+      "topDriver": "Top driver:",
+      "loadingTotal": "Loading the monthly total",
+      "forecastTitle": "Month-end forecast",
+      "loadingForecast": "Loading forecast",
+      "forecastLoadError": "Couldn’t load the forecast",
+      "forecastUnavailable": "Forecast unavailable",
+      "perDay": "/ day",
+      "addPrice": "Add a price",
+      "forecastReached": "Threshold reached",
+      "forecastNoPricedToday": "No priced spend today; time to threshold not estimated",
+      "forecastNoSpendToday": "No spend today; time to threshold not estimated",
+      "forecastNotThisMonth": "Not expected to reach it this month",
+      "forecastMissingPrice": "Not enough data: a price is missing",
+      "forecastNoThreshold": "No threshold set",
+      "forecastAtMost": "At most {time} to threshold",
+      "forecastAtPace": "{time} to threshold at today’s pace",
+      "thresholdTitle": "Monthly alert threshold",
+      "loadingThreshold": "Loading threshold",
+      "thresholdLoadError": "Couldn’t load the threshold",
+      "thresholdProgressAria": "Recorded spend as a share of the monthly threshold",
+      "thresholdReached": "Threshold reached",
+      "expectedToReach": "Expected to reach this month",
+      "belowThreshold": "Below threshold",
+      "editThreshold": "Edit threshold",
+      "alertsOff": "Alerts off",
+      "quotasTitle": "Free usage allowances",
+      "quotasHint": "Counts this environment only; the provider quota itself is shared.",
+      "loadingQuotas": "Loading quota usage",
+      "quotasLoadError": "Couldn’t load quota usage",
+      "quotasEmptyTitle": "No free allowances configured.",
+      "quotasEmptyDescription": "Add a provider quota to track free-tier headroom for this environment.",
+      "configureAllowances": "Configure allowances",
+      "quotaHours": "{used} / {limit} hours",
+      "quotaCharacters": "{used} / {limit} characters",
+      "quotaTokens": "{used} / {limit} tokens",
+      "quotaAllowanceAria": "{name} {period} allowance",
+      "quotaPerPeriod": "Per {period} · since {date} UTC",
+      "noCallsTitle": "No AI calls recorded yet",
+      "noCallsDescription": "Provider usage will appear here as calls are recorded.",
+      "reviewMeterPrices": "Review meter prices"
+    },
+    "spendChart": {
+      "title": "Spend over time",
+      "recordedSpend": "Recorded spend",
+      "hintLabel": "Chart range",
+      "labelByDay": "Recorded spend by day ({currency}, UTC)",
+      "labelByWeek": "Recorded spend by week ({currency}, UTC)",
+      "intervalAria": "Chart interval",
+      "daily": "Daily",
+      "weekly": "Weekly",
+      "loading": "Loading spend chart",
+      "loadError": "Couldn’t load the spend chart",
+      "empty": "No priced spend recorded for this period.",
+      "hideData": "Hide chart data",
+      "viewData": "View chart data",
+      "periodStartHeader": "Period start (UTC)"
+    },
+    "analysis": {
+      "groups": {
+        "provider": "Provider",
+        "model": "Model / deployment",
+        "task": "Task",
+        "interview": "Interview",
+        "meter": "Meter"
+      },
+      "byGroup": {
+        "provider": "By provider",
+        "model": "By model / deployment",
+        "task": "By task",
+        "interview": "By interview",
+        "meter": "By meter"
+      },
+      "periods": {
+        "today": "Today",
+        "week": "Last 7 days",
+        "month": "This month",
+        "custom": "Custom range"
+      },
+      "filtersTitle": "Report filters",
+      "filtersHint": "Choose which provider calls to include. Dates use UTC.",
+      "timeRange": "Time range",
+      "startDate": "Start date (UTC)",
+      "endDate": "End date (UTC, inclusive)",
+      "provider": "Provider",
+      "model": "Model / deployment",
+      "task": "Task",
+      "interviewId": "Interview ID",
+      "all": "All",
+      "taskPlaceholder": "Search task (e.g. video_analysis)",
+      "interviewPlaceholder": "Any interview",
+      "applyFilters": "Apply filters",
+      "resetFilters": "Reset filters",
+      "invalidRange": "Choose a UTC date range ending today or earlier, up to 366 days.",
+      "invalidInterviewId": "Enter a valid interview ID.",
+      "showingRange": "Showing {from} to {to}",
+      "exporting": "Exporting…",
+      "exportCsv": "Export CSV",
+      "exportError": "Couldn’t export the calls. Try again.",
+      "loadingFilteredSpend": "Loading filtered spend",
+      "filteredSpendError": "Couldn’t load filtered spend",
+      "recordedSpendInRange": "Recorded spend in this range",
+      "noMatchingCalls": "No matching AI calls",
+      "noPricedSpendRecorded": "No priced spend recorded",
+      "breakdownTitle": "Cost breakdown",
+      "breakdownHint": "Ranked by recorded USD spend.",
+      "groupByAria": "Group costs by",
+      "loadingBreakdown": "Loading cost breakdown",
+      "breakdownError": "Couldn’t load the cost breakdown",
+      "recordedSpend": "Recorded spend",
+      "calls": "Calls",
+      "quantity": "Quantity",
+      "breakdownEmpty": "No costs match these filters.",
+      "noInterview": "No interview",
+      "providerCallsTitle": "Provider calls",
+      "providerCallsHint": "Retries and fallbacks share an operation ID. Each row is one attempt.",
+      "loadingCalls": "Loading provider calls",
+      "callsError": "Couldn’t load provider calls",
+      "providerModelHeader": "Provider / model",
+      "sentUtcHeader": "Sent (UTC)",
+      "taskOperationHeader": "Task / operation",
+      "statusHeader": "Status",
+      "callsEmpty": "No provider calls match these filters.",
+      "viewCallAria": "{provider} {model} — View call at {time}",
+      "attemptsOnPage": "{count} attempts on this page",
+      "pagesAria": "Provider calls pages",
+      "pageSummary": "Page {page} of {maxPage} · {total} calls",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "callDetail": {
+      "status": {
+        "unpriced": "Unpriced",
+        "succeeded": "Succeeded",
+        "missingUsage": "Missing usage",
+        "sent": "Usage not received",
+        "failed": "Failed",
+        "unknown": "Unknown cost"
+      },
+      "noPrice": "No price",
+      "costNotAvailable": "Cost not available",
+      "title": "Provider call details",
+      "description": "Route, operation and billed meters for this attempt.",
+      "loading": "Loading provider call",
+      "loadError": "Couldn’t load provider call",
+      "fields": {
+        "provider": "Provider",
+        "model": "Model / deployment",
+        "task": "Task",
+        "region": "Region",
+        "sent": "Sent",
+        "finished": "Finished",
+        "status": "Status",
+        "reason": "Reason",
+        "operationId": "Operation ID",
+        "providerRequestId": "Provider request ID",
+        "callId": "Call ID",
+        "recordedSpend": "Recorded spend",
+        "interviewId": "Interview ID"
+      },
+      "billedMeters": "Billed meters",
+      "meterHeader": "Meter",
+      "quantityHeader": "Quantity",
+      "rateHeader": "Rate (USD)",
+      "costHeader": "Cost (USD)",
+      "metersEmpty": "No metered usage was recorded for this call."
+    },
+    "settings": {
+      "sectionsAria": "AI cost settings sections",
+      "sections": {
+        "threshold": "Monthly alerts",
+        "prices": "Meter prices",
+        "fx": "PayOS checkout FX",
+        "quotas": "Free allowances",
+        "reconciliation": "Reconciliation"
+      },
+      "saveError": "Couldn’t save the change. Try again.",
+      "loading": "Loading {label}",
+      "loadError": "Couldn’t load {label}",
+      "saving": "Saving…",
+      "threshold": {
+        "title": "Monthly alerts",
+        "hint": "Alert when this environment’s recorded spend reaches the threshold for the UTC month.",
+        "dataLabel": "the monthly threshold",
+        "inputLabel": "Monthly alert threshold (USD)",
+        "inputHint": "Leave blank to turn alerts off.",
+        "save": "Save threshold",
+        "saved": "Threshold saved.",
+        "historyTitle": "Threshold history",
+        "changedHeader": "Changed (UTC)",
+        "previousHeader": "Previous",
+        "newHeader": "New",
+        "changedByHeader": "Changed by",
+        "off": "Off",
+        "alertHistoryTitle": "Alert history",
+        "alertHistoryLabel": "alert history",
+        "raisedHeader": "Raised (UTC)",
+        "recordedHeader": "Recorded",
+        "thresholdHeader": "Threshold",
+        "statusHeader": "Status",
+        "detailsHeader": "Details",
+        "withdrawn": "Withdrawn {time}",
+        "reachedIncomplete": "Reached · total may still rise",
+        "reached": "Reached",
+        "viewMonthSpend": "View {month} spend"
+      },
+      "prices": {
+        "title": "Meter prices",
+        "hint": "Prices are stored in USD. Each call uses the version effective when it was sent.",
+        "addHeading": "Add a price version",
+        "provider": "Provider",
+        "model": "Model / deployment",
+        "meter": "Meter",
+        "unitSize": "Unit size ({unit})",
+        "units": {
+          "seconds": "seconds",
+          "characters": "characters",
+          "tokens": "tokens"
+        },
+        "priceUsd": "Price in USD",
+        "effectiveFrom": "Effective from (UTC)",
+        "measureHour": "an hour",
+        "measureChars": "1,000,000 characters",
+        "measureTokens": "1,000,000 tokens",
+        "costPreview": "Cost of {measure}",
+        "addButton": "Add price",
+        "added": "Price version added.",
+        "versionsHeading": "Price versions",
+        "versionsLabel": "price versions",
+        "priceUnitHeader": "Price / unit",
+        "effectiveHeader": "Effective (UTC)",
+        "recordedByHeader": "Recorded by",
+        "recalcTitle": "Recalculation history",
+        "recalcHint": "Re-price recorded calls after a meter price changes.",
+        "recalcButton": "Recalculate past costs",
+        "recalcDialogDesc": "Apply the price in force when each call was sent. This updates recorded spend and may withdraw alerts.",
+        "recalcFrom": "Recalculate from (UTC)",
+        "providerOptional": "Provider (optional)",
+        "modelOptional": "Model / deployment (optional)",
+        "cancel": "Cancel",
+        "recalculating": "Recalculating…",
+        "confirmRecalc": "Confirm recalculation",
+        "callsChanged": "{count} calls changed",
+        "recalcHistoryLabel": "recalculation history",
+        "runHeader": "Run (UTC)",
+        "fromHeader": "From (UTC)",
+        "scopeHeader": "Scope",
+        "callsChangedHeader": "Calls changed",
+        "beforeHeader": "Before",
+        "afterHeader": "After",
+        "runByHeader": "Run by",
+        "allCalls": "All calls"
+      },
+      "fx": {
+        "title": "PayOS checkout exchange rate",
+        "hint": "The wallet uses the latest VND per USD rate here to convert USD coin-package prices to VND for PayOS at checkout.",
+        "vndPerUsd": "VND per USD",
+        "rateSource": "Rate source",
+        "effectiveFrom": "Effective from (UTC)",
+        "addButton": "Add exchange rate",
+        "added": "Exchange rate added.",
+        "dataLabel": "exchange rates",
+        "sourceHeader": "Source",
+        "effectiveHeader": "Effective (UTC)",
+        "recordedByHeader": "Recorded by"
+      },
+      "quotas": {
+        "title": "Free usage allowances",
+        "hint": "A daily or monthly allowance for one provider and meter. Usage is tracked for this environment.",
+        "provider": "Provider",
+        "meter": "Meter",
+        "periodUtc": "Period (UTC)",
+        "limitLabel": "Allowance in meter units",
+        "save": "Save allowance",
+        "saved": "Allowance saved.",
+        "dataLabel": "free usage allowances",
+        "periodHeader": "Period",
+        "usedAllowanceHeader": "Used / allowance",
+        "periodStartHeader": "Period start (UTC)",
+        "editHeader": "Edit",
+        "editButton": "Edit allowance"
+      },
+      "reconciliation": {
+        "title": "Provider reconciliation",
+        "hint": "Record the billed USD amount from a provider invoice, with its resource and billing period.",
+        "provider": "Provider",
+        "resource": "Resource",
+        "billSource": "Bill source",
+        "periodStart": "Period start (UTC)",
+        "periodEnd": "Period end (UTC, inclusive)",
+        "billedAmountUsd": "Billed amount (USD)",
+        "differenceReason": "Reason for difference (optional)",
+        "envOnly": "This bill covers this environment only",
+        "submit": "Record reconciliation",
+        "saved": "Reconciliation recorded.",
+        "dataLabel": "reconciliations",
+        "tableLabel": "Reconciliations",
+        "providerResourceHeader": "Provider / resource",
+        "periodHeader": "Period (UTC)",
+        "coverageHeader": "Coverage",
+        "sourceHeader": "Source",
+        "differenceHeader": "Difference",
+        "recordedByHeader": "Recorded by",
+        "thisEnv": "This environment",
+        "shared": "Shared"
+      }
+    }
+  },
+  "analytics": {
+    "ops": {
+      "anomalies": {
+        "ai_cost_spike": "24h AI cost spike detected",
+        "evaluation_failure_cluster": "Cluster of failed interview evaluations",
+        "injection_surge": "Prompt-injection flagged sessions surge",
+        "posting_friction_spike": "High timeout / early-stop friction on open posting",
+        "quota_ceiling_cluster": "Multiple accounts hitting daily AI action limit"
+      },
+      "stableHealth": "Operational Health: Stable (0 anomalies detected)",
+      "anomaliesTitle": "Operational anomalies ({count})",
+      "investigate": "Investigate",
+      "voiceTitle": "Voice and room health ({days}d)",
+      "voiceHint": "Speech-to-text and live interview room reliability across the platform.",
+      "hideBreakdown": "Hide breakdown",
+      "byVoice": "By voice ({count})",
+      "sttFailure": "STT failure",
+      "lowConfidence": "Low confidence",
+      "avgRetakes": "Avg retakes",
+      "textFallback": "Text fallback",
+      "reconnectRate": "Reconnect rate",
+      "nudgeRate": "Nudge rate",
+      "repeatLabel": "Repeat: {rate}%",
+      "lowConfLabel": "Low conf: {rate}%",
+      "retakesLabel": "Retakes: {count}",
+      "reconnectLabel": "Reconnect: {rate}%"
+    },
+    "unitEconomics": {
+      "title": "Unit economics",
+      "hint": "AI cost per session and per coin spent, to watch margin.",
+      "windowDays": "{days}d",
+      "practiceAvg": "Practice, avg AI cost",
+      "recruitmentAvg": "Recruitment, avg AI cost",
+      "sessionsSummary": "{sessions} sessions · Total ${total}",
+      "unpricedSuffix": " · {count} unpriced",
+      "nonInterview": "Non-interview AI cost",
+      "nonInterviewTipLabel": "What counts as non-interview",
+      "nonInterviewTipBody": "JD analysis, question bank and advice calls.",
+      "nonInterviewHint": "Overhead not directly tied to an interview",
+      "highCostTitle": "High-cost accounts",
+      "highCostHint": "Accounts whose AI cost is at least $0.05 for the coins they spent.",
+      "coinsSpent": "{coins}c spent",
+      "inspect": "Inspect"
+    },
+    "accountUsage": {
+      "loadError": "Could not load account usage telemetry.",
+      "title": "Per-Account Usage & AI Cost Attribution",
+      "windowDays": "{days}d",
+      "billedCost": "Billed AI Cost ({days}d)",
+      "allTime": "All-time: ${amount}",
+      "unpricedInWindow": " · {count} unpriced ({days}d)",
+      "aiCalls": "AI Calls ({days}d)",
+      "billedCount": "{count} billed",
+      "triggeredByUser": "{count} triggered by user",
+      "coinsSpent": "Coins Spent ({days}d)",
+      "coinsDeposited": "Coins Deposited ({days}d)",
+      "liveQuotas": "Live Quotas",
+      "byTaskTitle": "Billed AI Calls by Task ({days}d)",
+      "byTaskEmpty": "No billed AI calls recorded in this window.",
+      "taskCallsSummary": "{calls} calls ({succeeded} ok / {failed} fail)"
     }
   }
 }

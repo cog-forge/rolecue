@@ -53,7 +53,7 @@ async function mockApi(
     roadmap: initial,
     starts: [] as { body: Record<string, unknown>; key: string | undefined }[],
     errors: [] as string[],
-    regenerates: 0,
+    retries: 0,
   };
   const setup = createSetupMock({
     profileId,
@@ -108,11 +108,8 @@ async function mockApi(
         });
       if (path === `/role-profiles/${profileId}/roadmap`)
         return ok(state.roadmap);
-      if (
-        path.endsWith("/roadmap/retry") ||
-        path.endsWith("/roadmap/regenerate")
-      ) {
-        state.regenerates++;
+      if (path.endsWith("/roadmap/retry")) {
+        state.retries++;
         state.roadmap = roadmapFixture({ practice_started: false });
         return ok({
           roadmap_id: state.roadmap.id,
@@ -344,17 +341,10 @@ test("generation states, retry and destructive regeneration confirmation", async
     .getByRole("button", { name: "Prepare roadmap", exact: true })
     .click();
   await expect(page.getByRole("progressbar")).toBeVisible();
-  await page
-    .getByRole("button", { name: "Regenerate roadmap", exact: true })
-    .click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  expect(state.regenerates).toBe(1);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Regenerate roadmap", exact: true })
-    .click();
-  await expect(page.getByRole("dialog")).not.toBeVisible();
-  expect(state.regenerates).toBe(2);
+  expect(state.retries).toBe(1);
+  await expect(
+    page.getByRole("button", { name: "Regenerate roadmap", exact: true }),
+  ).toHaveCount(0);
 });
 for (const language of ["en", "vi"] as const) {
   test(`${language}: focus survives setup, new-key retry and a server-returned general session`, async ({
@@ -559,7 +549,7 @@ test("overview supports Vietnamese, narrow screens and reduced motion", async ({
   }
 });
 
-test("overview hover reveals the rail, retains selection context and closes with Escape", async ({
+test("overview preview opens on click, not on hover, retains selection context and closes with Escape", async ({
   page,
 }) => {
   const state = await mockApi(page);
@@ -572,6 +562,8 @@ test("overview hover reveals the rail, retains selection context and closes with
   await row
     .getByRole("heading", { name: "Backend Engineer", exact: true })
     .hover();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(
     row.getByRole("button", { name: "View topic: SQL & data modelling" }),
@@ -579,7 +571,7 @@ test("overview hover reveals the rail, retains selection context and closes with
   await expect(
     row.getByRole("button", { name: "View topic: Go concurrency" }),
   ).not.toContainText("Achieved");
-  await page.getByRole("heading", { level: 1 }).hover();
+  await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await toggle.focus();
   await toggle.press("Enter");

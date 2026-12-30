@@ -1,7 +1,6 @@
 package provider
 
 import (
-	"cmp"
 	"context"
 	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 	"time"
@@ -136,10 +135,10 @@ func ProvideSystemJobs(cfg *config.Config, pool *pgxpool.Pool, interviews *servi
 			Name: jobPendingTopUps, Interval: settings.PendingTopUps.Interval,
 			Run: countRun(jobPendingTopUps, "settled", wallets.ExpirePendingTopUps),
 		}},
-		// Archives, then deletes, the Question Bank items over the limit once bought capacity expired. It shares
-		// the recording retention's pace: both work in days.
+		// Archives, then deletes, the Question Bank items over the limit once bought capacity expired. It runs hourly
+		// so a block that ends is acted on the same day whatever the recording retention is set to.
 		{true, jobs.Job{
-			Name: jobBankCapacity, Interval: cmp.Or(settings.RecordingRetention.Interval, time.Hour),
+			Name: jobBankCapacity, Interval: time.Hour,
 			Run: countRun(jobBankCapacity, "changed", bank.EnforceCapacityExpiry),
 		}},
 		// Settles pending PayOS top-ups whose webhook was lost and whose payer never returned (N-6).

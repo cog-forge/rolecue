@@ -4,7 +4,7 @@ import { useId, useMemo } from "react";
 import { CoinIcon } from "@/components/icons/coin-icon";
 import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertTriangle, Coins, LoaderCircle } from "lucide-react";
+import { AlertTriangle, LoaderCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ export function FundCapacityForm({
   walletBalance,
   pending,
   error,
+  showBuyCoinsOnError = false,
   onBuyCoins,
   onSubmit,
 }: {
@@ -32,6 +33,7 @@ export function FundCapacityForm({
   walletBalance?: number;
   pending: boolean;
   error: string | null;
+  showBuyCoinsOnError?: boolean;
   onBuyCoins?: () => void;
   onSubmit: (slots: number) => void;
 }) {
@@ -160,13 +162,13 @@ export function FundCapacityForm({
               className="h-9 shrink-0 cursor-pointer"
               onClick={onBuyCoins}
             >
-              <Coins className="size-4" aria-hidden />
+              <CoinIcon className="size-4" />
               {tf("buyCoins")}
             </Button>
           ) : (
             <Button asChild size="sm" className="h-9 shrink-0 cursor-pointer">
               <Link href={routes.recruiter.billing}>
-                <Coins className="size-4" aria-hidden />
+                <CoinIcon className="size-4" />
                 {tf("buyCoins")}
               </Link>
             </Button>
@@ -179,7 +181,7 @@ export function FundCapacityForm({
           className="flex flex-wrap items-center justify-between gap-3 text-sm text-destructive"
         >
           <p>{error}</p>
-          {onBuyCoins && (
+          {showBuyCoinsOnError && onBuyCoins && (
             <Button
               type="button"
               variant="outline"
@@ -187,7 +189,7 @@ export function FundCapacityForm({
               className="h-9 shrink-0 cursor-pointer"
               onClick={onBuyCoins}
             >
-              <Coins className="size-4" aria-hidden />
+              <CoinIcon className="size-4" />
               {tf("buyCoins")}
             </Button>
           )}

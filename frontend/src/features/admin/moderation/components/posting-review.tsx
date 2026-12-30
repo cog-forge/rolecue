@@ -50,7 +50,6 @@ import { webUrl } from "../utils/web-url";
 import { AIReviewPanel } from "./ai-review-panel";
 import { DecisionDialog, type Decision } from "./decision-dialog";
 import { JdViewer } from "./jd-viewer";
-import { PolicyLink } from "./policy-link";
 import { PostingStatus } from "./posting-status";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useFormatters } from "@/lib/i18n/use-formatters";
@@ -335,7 +334,6 @@ function DecisionPanel({
         title={t("heading")}
       />
       <div className="space-y-1">
-        <p className="text-sm text-muted-foreground">{t("questionBank")}</p>
         <p className="text-sm">
           <span className="text-2xl font-heading font-extrabold tabular-nums">
             {fmt.number(count)}
@@ -400,9 +398,6 @@ function DecisionPanel({
               {t("reject")}
             </Button>
           </div>
-          <p className="text-center text-sm">
-            <PolicyLink />
-          </p>
         </>
       )}
     </section>
@@ -425,12 +420,6 @@ function DetailsCard({ posting }: { posting: ReviewPosting }) {
           {posting.recruiter.email}
         </span>
       </>,
-    ],
-    [
-      t("created"),
-      <time key="t" dateTime={posting.created_at}>
-        {fmt.date(posting.created_at, "moment")}
-      </time>,
     ],
     [t("company"), posting.company_name ?? null],
     [
@@ -466,6 +455,10 @@ function DetailsCard({ posting }: { posting: ReviewPosting }) {
         : t("minutes", { minutes: posting.interview_duration }),
     ],
     [
+      t("interviewWindow"),
+      t("hours", { hours: posting.interview_window_hours }),
+    ],
+    [
       t("earlyStop"),
       posting.early_stop_run === EARLY_STOP_OFF
         ? t("earlyStopOff")
@@ -476,21 +469,10 @@ function DetailsCard({ posting }: { posting: ReviewPosting }) {
     [t("avatar"), posting.required_avatar?.name ?? null],
     [t("voice"), posting.required_voice?.name ?? null],
     [
-      t("policyAccepted"),
-      posting.policy_accepted_version && posting.policy_accepted_at ? (
-        <>
-          {t("policyVersion", { version: posting.policy_accepted_version })}
-          <time
-            dateTime={posting.policy_accepted_at}
-            className="block text-xs text-muted-foreground"
-          >
-            {fmt.date(posting.policy_accepted_at, "moment")}
-          </time>
-        </>
-      ) : (
-        // Submitted before the policy existed.
-        <span className="text-muted-foreground">{t("notRecorded")}</span>
-      ),
+      t("created"),
+      <time key="t" dateTime={posting.created_at}>
+        {fmt.date(posting.created_at, "moment")}
+      </time>,
     ],
   ];
   return (

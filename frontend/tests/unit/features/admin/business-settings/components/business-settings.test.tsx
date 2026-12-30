@@ -25,6 +25,9 @@ vi.mock("@/lib/api/client", () => ({
 vi.mock("@/features/auth/components/session-gate", () => ({
   useSessionUser: () => mocks.user,
 }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
 
 const defaults = {
   practice_price_coins: 5,
@@ -351,7 +354,7 @@ describe("editing and saving", () => {
     expect(field(/^Practice interview/)).toHaveValue("6");
   });
 
-  it("Use defaults fills the defaults without saving anything", async () => {
+  it("Use defaults asks for confirmation, then fills the defaults without saving anything", async () => {
     mocks.get.mockResolvedValue(
       settings({
         version: 1,
@@ -361,13 +364,18 @@ describe("editing and saving", () => {
     mount();
     await screen.findByText("Version 1");
     fireEvent.click(screen.getByRole("button", { name: "Use defaults" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Use defaults" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(field(/^Practice interview/)).toHaveValue("5");
     expect(field(/^Core questions per interview/)).toHaveValue("8");
     expect(saveButton()).toBeEnabled();
     expect(mocks.put).not.toHaveBeenCalled();
   });
 
-  it("says a newer version won, shows it, and keeps the Admin's edit out", async () => {
+  it("says a newer version won, shows it, and preserves the Admin's unsaved edit", async () => {
     mocks.get.mockResolvedValueOnce(settings({ version: 2 }));
     mocks.put.mockRejectedValue(
       failure(409, "BUSINESS_SETTINGS_VERSION_CONFLICT"),
@@ -392,7 +400,7 @@ describe("editing and saving", () => {
       "Someone saved newer settings first",
     );
     expect(await screen.findByText("Version 3")).toBeInTheDocument();
-    expect(field(/^Practice interview/)).toHaveValue("8");
+    expect(field(/^Practice interview/)).toHaveValue("6");
   });
 
   it("keeps the form and shows an alert when the save fails for another reason", async () => {

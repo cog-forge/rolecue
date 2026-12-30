@@ -327,15 +327,17 @@ describe("ApplicationList", () => {
     serve(page([application(1)]));
     mount({}, { ...defaultApplicationFilters, status: "approved" });
     await rows();
-    const statuses = screen.getByRole("radiogroup", { name: "Status" });
+    const trigger = screen.getByRole("button", { name: "Status: Approved" });
+    expect(trigger).toHaveTextContent("Approved");
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
     expect(
-      within(statuses).getByRole("radio", { checked: true }),
-    ).toHaveTextContent("Approved");
+      screen.getByRole("menuitemradio", { name: "Approved" }),
+    ).toHaveAttribute("aria-checked", "true");
     const push = vi
       .spyOn(window.history, "pushState")
       .mockImplementation(() => {});
     fireEvent.click(
-      within(statuses).getByRole("radio", { name: "Interview eligible" }),
+      screen.getByRole("menuitemradio", { name: "Interview eligible" }),
     );
     expect(push).toHaveBeenCalledWith(
       null,

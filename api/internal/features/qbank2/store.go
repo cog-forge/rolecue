@@ -35,7 +35,7 @@ SELECT rq.id, rq.number, rq.source_type, rq.content, rq.expected_answer, rq.is_a
        rq.topic_id, qt.name, qt.path, rq.level_id, lv.name, rq.difficulty, rq.question_type,
        rq.rubric_id, r.name,
        (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = rq.owner_id)) AS rubric_usable,
-       rq.answer_time_seconds, rq.follow_up_probes, rq.red_flags, rq.private_notes, rq.clarification, rq.custom_fields,
+       rq.answer_time_seconds, rq.follow_up_probes, rq.red_flags, rq.private_notes, rq.custom_fields,
        rq.import_count, rq.last_imported_at, rq.archived_at, rq.archive_reason, rq.archive_note,
        rq.created_at, rq.updated_at,
        COALESCE((SELECT jsonb_agg(jsonb_build_object('id', bl.id, 'name', bl.name, 'slug', bl.slug, 'color', bl.color) ORDER BY bl.name)
@@ -62,7 +62,7 @@ func scanItem(row pgx.Row, withSort bool) (WorkItem, string, error) {
 	dest := []any{&w.ID, &w.Number, &w.SourceType, &w.Content, &w.ExpectedAnswer, &isActive, &w.StatusKey,
 		&w.TopicID, &w.TopicName, &w.TopicPath, &w.LevelID, &w.LevelName, &w.Difficulty, &w.QuestionType,
 		&w.RubricID, &w.RubricName, &rubricUsable,
-		&w.AnswerTimeSeconds, &w.FollowUpProbes, &w.RedFlags, &w.PrivateNotes, &w.Clarification, &customJSON,
+		&w.AnswerTimeSeconds, &w.FollowUpProbes, &w.RedFlags, &w.PrivateNotes, &customJSON,
 		&w.ImportCount, &w.LastImportedAt, &w.ArchivedAt, &w.ArchiveReason, &w.ArchiveNote,
 		&w.CreatedAt, &w.UpdatedAt, &labelsJSON, &w.PostingsUsing}
 	if withSort {
@@ -505,7 +505,7 @@ type Performance struct {
 	TimesAsked int64    `json:"times_asked"`
 	Postings   int64    `json:"postings"`
 	AvgScore   *float64 `json:"avg_score"`
-	// SkipRate is the share of asked questions that ended without a score (0 to 1); null when never asked.
+	// SkipRate is the share of asked questions that were explicitly skipped (0 to 1); null when never asked.
 	SkipRate *float64 `json:"skip_rate"`
 }
 
@@ -516,7 +516,7 @@ func (s *store) performance(ctx context.Context, ownerID, id uuid.UUID) (Perform
 		       count(DISTINCT cq.jd_id),
 		       avg(iq.score) FILTER (WHERE iq.asked_at IS NOT NULL),
 		       CASE WHEN count(iq.interview_id) FILTER (WHERE iq.asked_at IS NOT NULL) = 0 THEN NULL
-		            ELSE (count(iq.interview_id) FILTER (WHERE iq.asked_at IS NOT NULL AND iq.score IS NULL))::float8
+		            ELSE (count(iq.interview_id) FILTER (WHERE iq.asked_at IS NOT NULL AND iq.signal_source = 'skip'))::float8
 		                 / (count(iq.interview_id) FILTER (WHERE iq.asked_at IS NOT NULL)) END
 		FROM public.core_questions cq
 		JOIN public.job_postings jp ON jp.jd_id = cq.jd_id AND jp.recruiter_id = $2

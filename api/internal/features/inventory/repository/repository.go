@@ -304,6 +304,16 @@ func (r *Repository) Delete(ctx context.Context, owner, id uuid.UUID, purge func
 		}
 		return persistenceError(err)
 	}
+	if _, err := queries.LockAvatarAsset(ctx, assetID); err != nil {
+		return persistenceError(err)
+	}
+	blockingListing, err := queries.AssetHasBlockingListing(ctx, AssetHasBlockingListingParams{AssetID: assetID, SellerID: owner})
+	if err != nil {
+		return persistenceError(err)
+	}
+	if blockingListing {
+		return apperror.New(apperror.CodeAvatarInUse, "avatar is referenced by a marketplace listing; delete or delist the listing first")
+	}
 	if err := r.cleanupAsset(ctx, queries, assetID, purge); err != nil {
 		return err
 	}
@@ -314,12 +324,8 @@ func (r *Repository) Delete(ctx context.Context, owner, id uuid.UUID, purge func
 }
 
 // cleanupAsset deletes the asset when nothing references it and purges its object when no other asset stores
-// the same key. The asset row is locked first: a concurrent grant or listing of the asset holds a key-share lock,
-// so this waits and the reference check sees it.
+// the same key. The caller has already locked the asset row with LockAvatarAsset.
 func (r *Repository) cleanupAsset(ctx context.Context, queries *Queries, assetID uuid.UUID, purge func(context.Context, string) error) error {
-	if _, err := queries.LockAvatarAsset(ctx, assetID); err != nil {
-		return persistenceError(err)
-	}
 	modelPath, err := queries.DeleteUnreferencedAsset(ctx, assetID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil // still used by another avatar or a listing

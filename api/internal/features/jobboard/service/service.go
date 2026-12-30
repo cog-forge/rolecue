@@ -21,6 +21,8 @@ const (
 	maxFilterLength = 200
 	// maxStoredTextBytes matches the Job Posting limit for a JD stored as a text object.
 	maxStoredTextBytes = 80_000
+	// documentLinkTTL keeps the presigned PDF link valid while a Candidate reads the posting.
+	documentLinkTTL = 15 * time.Minute
 )
 
 // Repository is the persistence contract of the job board. Posting reads only return rows whose
@@ -38,9 +40,11 @@ type SharedRepository interface {
 	GetCandidateApplicationID(ctx context.Context, candidateID, postingID uuid.UUID) (*uuid.UUID, error)
 }
 
-// TextStore reads the JD of a posting created before PDF upload, kept as a plain-text object.
+// TextStore reads the JD of a posting created before PDF upload, kept as a plain-text object,
+// and signs short-lived download links for uploaded PDF JDs.
 type TextStore interface {
 	Download(ctx context.Context, key string) (storage.Object, error)
+	PresignGet(ctx context.Context, key string, ttl time.Duration) (storage.SignedRequest, error)
 }
 
 type Service struct {
@@ -157,6 +161,14 @@ func (s *Service) hydrateDetail(ctx context.Context, record domain.BoardRecord) 
 	}
 	if record.StoredText != nil {
 		detail.RawText = *record.StoredText
+		if record.ContentPath != "" && strings.HasSuffix(strings.ToLower(record.ContentPath), ".pdf") {
+			link, err := s.texts.PresignGet(ctx, record.ContentPath, documentLinkTTL)
+			if err != nil {
+				return domain.BoardPostingDetail{}, storageError(err)
+			}
+			url := link.URL
+			detail.JDDocumentURL = &url
+		}
 		return detail, nil
 	}
 	// content_path became nullable with Role Profile drafts; a posting without any JD shows no text.
@@ -191,8 +203,7 @@ func storageError(err error) error {
 }
 
 // validateFilter checks paging, trims the text filters and drops empty ones. search and location
-// become escaped LIKE patterns, so a typed % or _ matches itself. A minimum salary and the salary order
-// compare amounts, which only makes sense within one currency.
+// become escaped LIKE patterns, so a typed % or _ matches itself. All salaries are in USD.
 func validateFilter(filter domain.BoardFilter) (domain.BoardFilter, error) {
 	if filter.PublishedFrom != nil && filter.PublishedTo != nil && !filter.PublishedFrom.Before(*filter.PublishedTo) {
 		return domain.BoardFilter{}, apperror.New(apperror.CodeValidation, "invalid publication date window")
@@ -209,16 +220,6 @@ func validateFilter(filter domain.BoardFilter) (domain.BoardFilter, error) {
 	}
 	if filter.EmploymentType, err = textFilter(filter.EmploymentType, "employment_type", false); err != nil {
 		return domain.BoardFilter{}, err
-	}
-	if filter.SalaryCurrency, err = textFilter(filter.SalaryCurrency, "salary_currency", false); err != nil {
-		return domain.BoardFilter{}, err
-	}
-	if currency := filter.SalaryCurrency; currency != nil && *currency != "USD" && *currency != "VND" {
-		return domain.BoardFilter{}, apperror.New(apperror.CodeValidation, "salary_currency must be USD or VND")
-	}
-	if filter.SalaryCurrency == nil && (filter.MinSalary != nil || filter.Sort == "salary_desc") {
-		return domain.BoardFilter{}, apperror.New(apperror.CodeValidation,
-			"min_salary and sort=salary_desc need salary_currency (USD or VND): amounts of different currencies are not compared")
 	}
 	return filter, nil
 }

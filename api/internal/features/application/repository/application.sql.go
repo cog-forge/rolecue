@@ -13,16 +13,17 @@ import (
 )
 
 const approveCV = `-- name: ApproveCV :one
-UPDATE public.applications
-SET status = 'interview_eligible', interview_deadline = statement_timestamp() + interval '24 hours',
+UPDATE public.applications AS a
+SET status = 'interview_eligible', interview_deadline = statement_timestamp() + make_interval(hours => (
+        SELECT jp.interview_window_hours FROM public.job_postings jp WHERE jp.id = $1)),
     updated_at = statement_timestamp()
-WHERE id = $1 AND job_posting_id = $2 AND status = 'pending'
-RETURNING id, job_posting_id, status::text AS status, interview_deadline, reject_reason, updated_at
+WHERE a.id = $2 AND a.job_posting_id = $1 AND a.status = 'pending'
+RETURNING a.id, a.job_posting_id, a.status::text AS status, a.interview_deadline, a.reject_reason, a.updated_at
 `
 
 type ApproveCVParams struct {
-	ID           uuid.UUID
 	JobPostingID uuid.UUID
+	ID           uuid.UUID
 }
 
 type ApproveCVRow struct {
@@ -35,9 +36,9 @@ type ApproveCVRow struct {
 }
 
 // statement_timestamp(), not now(): now() is the transaction start, before any wait for the posting
-// lock, and would shorten the Candidate's 24 hours by that wait.
+// lock, and would shorten the Candidate's window by that wait. The window is the posting's own.
 func (q *Queries) ApproveCV(ctx context.Context, arg ApproveCVParams) (ApproveCVRow, error) {
-	row := q.db.QueryRow(ctx, approveCV, arg.ID, arg.JobPostingID)
+	row := q.db.QueryRow(ctx, approveCV, arg.JobPostingID, arg.ID)
 	var i ApproveCVRow
 	err := row.Scan(
 		&i.ID,
@@ -240,7 +241,7 @@ SELECT a.id, a.job_posting_id, jp.title AS job_posting_title, a.status::text AS 
        COALESCE(a.status = 'interview_eligible' AND a.interview_deadline > now(), false)::boolean AS interview_eligible,
        a.interview_deadline, a.reject_reason, a.updated_at,
        a.cv_path,
-       jp.status::text AS posting_status, jp.interview_slot,
+       jp.status::text AS posting_status, jp.interview_slot, jp.interview_window_hours,
        -- Counts erased approvals too, like CountCVApprovals, so the detail and the capacity panel agree.
        ((SELECT count(*) FROM public.applications c
          WHERE c.job_posting_id = jp.id AND c.interview_deadline IS NOT NULL) + jp.erased_interviews)::bigint AS cv_approvals,
@@ -282,6 +283,7 @@ type GetRecruiterApplicationRow struct {
 	CvPath                    *string
 	PostingStatus             string
 	InterviewSlot             *int32
+	InterviewWindowHours      int32
 	CvApprovals               int64
 	DbNow                     pgtype.Timestamptz
 	FinalOpensAt              pgtype.Timestamptz
@@ -324,6 +326,7 @@ func (q *Queries) GetRecruiterApplication(ctx context.Context, arg GetRecruiterA
 		&i.CvPath,
 		&i.PostingStatus,
 		&i.InterviewSlot,
+		&i.InterviewWindowHours,
 		&i.CvApprovals,
 		&i.DbNow,
 		&i.FinalOpensAt,

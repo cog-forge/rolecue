@@ -136,6 +136,7 @@ for (const role of ["candidate", "recruiter"] as const) {
     await page.getByRole("button", { name: "Buy for 20 coins" }).click();
     await page.getByRole("button", { name: "Add coins", exact: true }).click();
     await page.getByRole("button", { name: "Buy Starter with PayOS" }).click();
+    await page.getByRole("button", { name: "Buy now", exact: true }).click();
 
     await expect(page).toHaveURL(
       `http://127.0.0.1:3100${listingPath}?status=PAID&orderCode=${orderCode}`,

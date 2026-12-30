@@ -32,7 +32,7 @@ export function SaveJobButton({
       onClick={onToggle}
       className={cn(
         saved
-          ? "text-brand-primary-ink"
+          ? "text-tone-sun hover:text-tone-sun"
           : !labelled && "text-muted-foreground hover:text-foreground",
         className,
       )}

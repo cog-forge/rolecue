@@ -94,10 +94,6 @@ const tagTopics = {
   "system design": "system-design", architecture: "system-design", caching: "system-design",
   "distributed systems": "system-design", reliability: "system-design",
 };
-const clarifications = [
-  "Pick one real service you worked on and describe what you would change first.",
-  "Describe the steps you would take, in order, and what each step tells you.",
-];
 // Each recruiter's bank links a few questions: a harder variant, a follow-up, a duplicate and a replacement.
 const links = [
   [19, 1, "variant_of"],
@@ -181,7 +177,6 @@ export function reusableQuestionBankFixtures(add, recruiter, rubric, levelId, ti
       rubric_id: missingRubric ? null : rubric.id,
       expected_answer: missingAnswer ? null : answer,
       custom_fields: JSON.stringify(customFieldValues(idx)),
-      clarification: idx % 5 === 1 ? clarifications[idx % 2] : null,
       private_notes: idx % 7 === 2 ? "Good opener for mid-level candidates; strong answers mention a metric." : null,
       status_key: custom && [7, 9, 11].includes(idx) ? customStatus.key : null,
       is_active: !isArchived,

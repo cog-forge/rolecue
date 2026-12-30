@@ -126,3 +126,20 @@ func TestGetMineReportsNotFoundAndForbidden(t *testing.T) {
 		t.Fatalf("recruiter GetMine() error = %v, want FORBIDDEN", err)
 	}
 }
+
+func TestGetMineLinksTheCandidatesOwnCV(t *testing.T) {
+	key := "cvs/mine.pdf"
+	repo := newApplyRepository()
+	repo.application = domain.CandidateApplication{ID: applicationID, Status: domain.StatusPending, CVPath: &key}
+	got, err := applyService(t, repo, newApplyCVStore()).GetMine(context.Background(), candidateID, candidateRole, applicationID)
+	if err != nil || got.CV == nil || got.CV.URL == "" {
+		t.Fatalf("GetMine() = %+v, %v; want a CV link", got.CV, err)
+	}
+
+	// Another Candidate's Application is not found, so no link is ever signed for it.
+	repo.getErr = domain.ErrApplicationNotFound
+	got, err = applyService(t, repo, newApplyCVStore()).GetMine(context.Background(), candidateID, candidateRole, applicationID)
+	if !apperror.IsCode(err, apperror.CodeApplicationNotFound) || got.CV != nil {
+		t.Fatalf("GetMine() = %+v, %v; want APPLICATION_NOT_FOUND and no link", got.CV, err)
+	}
+}

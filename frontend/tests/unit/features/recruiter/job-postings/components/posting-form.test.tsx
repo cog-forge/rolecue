@@ -44,10 +44,11 @@ const posting: JobPosting = {
   ],
   location: "Hanoi",
   employment_type: "Full-time",
-  salary_min: 20_000_000,
-  salary_max: 30_000_000,
-  salary_currency: "VND",
+  salary_min: 1_000,
+  salary_max: 2_000,
+  salary_currency: "USD",
   interview_duration: null,
+  interview_window_hours: 24,
   interview_slot: null,
   required_avatar: { id: "44444444-4444-4444-8444-444444444444", name: "Linh" },
   required_voice: { id: "55555555-5555-4555-8555-555555555555", name: "Ava" },
@@ -98,7 +99,6 @@ async function pickCurrency(option: string) {
   fireEvent.keyDown(currency(), { key: "Enter" });
   fireEvent.click(await screen.findByRole("option", { name: option }));
 }
-const wide = /This range is very wide/;
 
 beforeEach(() => {
   if (!HTMLElement.prototype.scrollIntoView)
@@ -132,81 +132,45 @@ describe("PostingForm policy link", () => {
 });
 
 describe("PostingForm salary", () => {
-  it("starts in USD, with examples that fit the currency", async () => {
+  it("uses USD examples with no currency picker", () => {
     mount();
-    expect(currency()).toHaveTextContent("USD");
+    expect(screen.queryByRole("combobox", { name: /Currency/i })).toBeNull();
     expect(min()).toHaveAttribute("placeholder", "e.g. 1,000");
     expect(max()).toHaveAttribute("placeholder", "e.g. 2,000");
-    await pickCurrency("VND");
-    expect(min()).toHaveAttribute("placeholder", "e.g. 20,000,000");
-    expect(max()).toHaveAttribute("placeholder", "e.g. 30,000,000");
   });
 
-  it("clears both amounts when the currency changes, and their errors", async () => {
+  it("validates maximum salary is at least minimum", async () => {
     mount();
-    type(min(), "20000000");
+    type(min(), "5000");
     type(max(), "3000");
     fireEvent.blur(max());
-    expect(min()).toHaveValue("20,000,000");
+    expect(min()).toHaveValue("5,000");
     expect(
       await screen.findByText(
         "The maximum salary must be at least the minimum.",
       ),
     ).toBeInTheDocument();
-
-    await pickCurrency("VND");
-    expect(currency()).toHaveTextContent("VND");
-    expect(min()).toHaveValue("");
-    expect(max()).toHaveValue("");
-    expect(
-      screen.queryByText("The maximum salary must be at least the minimum."),
-    ).not.toBeInTheDocument();
   });
 
-  it("keeps the amounts when the same currency is chosen again", async () => {
-    mount();
-    type(min(), "1000");
-    await pickCurrency("USD");
-    expect(min()).toHaveValue("1,000");
-  });
-
-  it("points out a range wider than three times its minimum without refusing it", async () => {
+  it("accepts a very wide range without a word about it", async () => {
     const onSubmit = mount(posting);
-    expect(screen.queryByText(wide)).not.toBeInTheDocument();
-    type(max(), "60000000");
-    expect(screen.queryByText(wide)).not.toBeInTheDocument();
-    type(max(), "60000001");
-    expect(screen.getByText(wide)).toBeInTheDocument();
-    expect(max()).toHaveAccessibleDescription(wide);
+    type(max(), "600000");
+    expect(screen.queryByText(/very wide/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
     expect(onSubmit.mock.calls[0][0]).toMatchObject({
-      salary_min: "20000000",
-      salary_max: "60000001",
-      salary_currency: "VND",
+      salary_max: "600000",
     });
   });
 
-  it("does not judge a range that is not complete", () => {
-    mount();
-    type(max(), "5000");
-    expect(screen.queryByText(wide)).not.toBeInTheDocument();
-    type(min(), "1000");
-    expect(screen.getByText(wide)).toBeInTheDocument();
-    type(min(), "10tr");
-    expect(screen.queryByText(wide)).not.toBeInTheDocument();
-  });
-
-  it("opens a posting with its own currency and grouped amounts", () => {
+  it("opens a posting with grouped USD amounts", () => {
     mount(posting);
-    expect(currency()).toHaveTextContent("VND");
-    expect(min()).toHaveValue("20,000,000");
-    expect(max()).toHaveValue("30,000,000");
+    expect(min()).toHaveValue("1,000");
+    expect(max()).toHaveValue("2,000");
   });
 
-  it("opens an older posting without amounts empty, in its stored currency", async () => {
+  it("opens an older posting without amounts empty and asks for both on save", async () => {
     const onSubmit = mount({ ...posting, salary_min: null, salary_max: null });
-    expect(currency()).toHaveTextContent("VND");
     expect(min()).toHaveValue("");
     expect(max()).toHaveValue("");
     // There is no "negotiable": a save asks for both.
@@ -220,13 +184,13 @@ describe("PostingForm salary", () => {
   });
 
   it("groups and explains in Vietnamese", () => {
-    mount({ ...posting, salary_max: 90_000_000 }, "vi");
+    mount({ ...posting, salary_max: 90_000 }, "vi");
     expect(
       screen.getByRole("group", { name: "Khoảng lương" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Loại tiền" })).toBeEnabled();
-    expect(screen.getByLabelText("Lương tối đa")).toHaveValue("90.000.000");
-    expect(screen.getByText(/Khoảng lương quá rộng/)).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Loại tiền" })).toBeNull();
+    expect(screen.getByLabelText("Lương tối đa")).toHaveValue("90.000");
+    expect(screen.queryByText(/Khoảng lương quá rộng/)).not.toBeInTheDocument();
   });
 });
 

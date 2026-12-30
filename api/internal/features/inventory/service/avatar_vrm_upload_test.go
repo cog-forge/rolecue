@@ -19,9 +19,11 @@ import (
 )
 
 type vrmRepo struct {
-	capacity domain.Capacity
-	created  []vrmCreated
-	err      error
+	capacity      domain.Capacity
+	created       []vrmCreated
+	err           error
+	keyReferenced bool
+	keyRefErr     error
 }
 
 type vrmCreated struct {
@@ -41,6 +43,10 @@ func (r *vrmRepo) CreateUploaded(_ context.Context, owner uuid.UUID, name, perso
 	}
 	r.created = append(r.created, vrmCreated{owner: owner, name: name, personality: personality, key: key, meta: meta})
 	return domain.Avatar{ID: uuid.New(), Name: name, Personality: personality, Source: domain.SourceUploaded, VRM: &meta}, nil
+}
+
+func (r *vrmRepo) ModelKeyReferenced(context.Context, string) (bool, error) {
+	return r.keyReferenced, r.keyRefErr
 }
 
 // vrmStore keeps what the service stores under its own key.
@@ -300,4 +306,34 @@ func TestAvatarVRMServiceNamesTheMissingConfirmationAndKeepsTheUpload(t *testing
 	if _, err := env.service.CompleteUpload(context.Background(), user, id, vrmInput()); err != nil {
 		t.Fatalf("retry after ticking the box: %v", err)
 	}
+}
+
+func TestAvatarVRMServiceKeepsReferencedObjectOnCreateError(t *testing.T) {
+	t.Run("referenced key is not deleted", func(t *testing.T) {
+		env := newVRMEnv()
+		env.repo.err = errors.New("ambiguous commit error")
+		env.repo.keyReferenced = true
+		user := inventoryUser()
+		id := env.uploaded(t, user, []byte("glTF....."))
+		if _, err := env.service.CompleteUpload(context.Background(), user, id, vrmInput()); err == nil {
+			t.Fatal("expected error")
+		}
+		if len(env.store.deleted) != 0 {
+			t.Fatalf("expected referenced object to be kept, deleted = %v", env.store.deleted)
+		}
+	})
+
+	t.Run("reference check error keeps object", func(t *testing.T) {
+		env := newVRMEnv()
+		env.repo.err = errors.New("db error")
+		env.repo.keyRefErr = errors.New("lookup failed")
+		user := inventoryUser()
+		id := env.uploaded(t, user, []byte("glTF....."))
+		if _, err := env.service.CompleteUpload(context.Background(), user, id, vrmInput()); err == nil {
+			t.Fatal("expected error")
+		}
+		if len(env.store.deleted) != 0 {
+			t.Fatalf("expected object to be kept when reference check fails, deleted = %v", env.store.deleted)
+		}
+	})
 }

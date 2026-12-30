@@ -263,6 +263,8 @@ export function RoleProfileLibrary() {
         }}
       >
         <DialogContent
+          className="gap-5 p-6 sm:max-w-lg"
+          closeClassName="top-4 right-4"
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             // Several rows open this dialog; return focus to the actual opener.
@@ -271,9 +273,9 @@ export function RoleProfileLibrary() {
             else createLink.current?.focus();
           }}
         >
-          <DialogHeader>
+          <DialogHeader className="gap-2 pr-10">
             <DialogTitle>{t("library.delete.title")}</DialogTitle>
-            <DialogDescription className="[overflow-wrap:anywhere]">
+            <DialogDescription className="leading-relaxed [overflow-wrap:anywhere]">
               {t("library.delete.description", {
                 title: selected?.title ?? "",
               })}
@@ -284,7 +286,7 @@ export function RoleProfileLibrary() {
               {roleError(remove.error)}
             </p>
           )}
-          <DialogFooter>
+          <DialogFooter className="-mx-6 -mb-6 px-6 py-4">
             <Button
               variant="outline"
               className="h-auto min-h-11 py-2 whitespace-normal"

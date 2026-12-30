@@ -14,19 +14,23 @@ import (
 )
 
 type fakeRepo struct {
-	listResult   domain.ListResult
-	tags         []string
-	summary      domain.Summary
-	exactByHash  map[string]*domain.ExistingSummary
-	nearCands    []domain.NearDupCandidate
-	postingItems map[uuid.UUID]domain.PostingSourceQuestion
-	createdIn    domain.CreateInput
-	updatedPatch domain.UpdatePatch
-	confirmIn    domain.BulkSaveConfirmInput
-	confirmOut   domain.BulkSaveConfirmResult
-	createErr    error
-	updateErr    error
-	deleteErr    error
+	listResult     domain.ListResult
+	tags           []string
+	summary        domain.Summary
+	exactByHash    map[string]*domain.ExistingSummary
+	nearCands      []domain.NearDupCandidate
+	postingItems   map[uuid.UUID]domain.PostingSourceQuestion
+	createdIn      domain.CreateInput
+	updatedPatch   domain.UpdatePatch
+	confirmIn      domain.BulkSaveConfirmInput
+	confirmOut     domain.BulkSaveConfirmResult
+	createErr      error
+	updateErr      error
+	deleteErr      error
+	lastTopicOwner uuid.UUID
+	lastTopicPar   *uuid.UUID
+	lastTopicName  string
+	lastTopicSlug  string
 }
 
 func (f *fakeRepo) List(context.Context, uuid.UUID, domain.ListQuery) (domain.ListResult, error) {
@@ -38,8 +42,16 @@ func (f *fakeRepo) ListTags(context.Context, uuid.UUID) ([]string, error) {
 func (f *fakeRepo) ListTopics(context.Context, uuid.UUID) ([]domain.Topic, error) {
 	return nil, nil
 }
-func (f *fakeRepo) CreateCustomSubtopic(context.Context, uuid.UUID, uuid.UUID, string, string) (domain.Topic, error) {
-	return domain.Topic{}, nil
+func (f *fakeRepo) CreateCustomSubtopic(_ context.Context, ownerID uuid.UUID, parentID *uuid.UUID, name, slug string) (domain.Topic, error) {
+	f.lastTopicOwner = ownerID
+	f.lastTopicPar = parentID
+	f.lastTopicName = name
+	f.lastTopicSlug = slug
+	depth := int16(1)
+	if parentID != nil {
+		depth = 2
+	}
+	return domain.Topic{ID: uuid.New(), ParentID: parentID, Depth: depth, Slug: slug, Name: name, Path: "/" + slug, IsCustom: true}, nil
 }
 func (f *fakeRepo) ListActiveForSemanticCheck(context.Context, uuid.UUID, int32) ([]domain.ExistingSummary, error) {
 	return nil, nil
@@ -340,5 +352,31 @@ func TestBulkSavePreviewUsesTheLightDuplicateCheckForSameMeaning(t *testing.T) {
 	}
 	if fc.checked != 0 {
 		t.Fatalf("the quick preview called the AI check %d times", fc.checked)
+	}
+}
+
+func TestCreateCustomSubtopicAllowsTopLevelTopic(t *testing.T) {
+	owner := uuid.New()
+	repo := &fakeRepo{}
+	svc := NewService(repo)
+
+	got, err := svc.CreateCustomSubtopic(context.Background(), owner, "recruiter", nil, "  Company Culture  ")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if repo.lastTopicPar != nil || got.ParentID != nil || got.Depth != 1 {
+		t.Fatalf("want top-level topic (parent=nil, depth=1), got parent=%v depth=%d", got.ParentID, got.Depth)
+	}
+	if repo.lastTopicName != "Company Culture" || repo.lastTopicSlug != "company-culture" {
+		t.Fatalf("unexpected name/slug: %q / %q", repo.lastTopicName, repo.lastTopicSlug)
+	}
+
+	// Zero UUID pointer is also normalized to a top-level topic.
+	zero := uuid.Nil
+	if _, err := svc.CreateCustomSubtopic(context.Background(), owner, "recruiter", &zero, "Hiring Bar"); err != nil {
+		t.Fatalf("unexpected error with zero parent id: %v", err)
+	}
+	if repo.lastTopicPar != nil {
+		t.Fatalf("want nil parent for zero UUID, got %v", repo.lastTopicPar)
 	}
 }

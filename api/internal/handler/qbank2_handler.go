@@ -420,7 +420,6 @@ type patchBody struct {
 	Probes            json.RawMessage `json:"follow_up_probes"`
 	RedFlags          json.RawMessage `json:"red_flags"`
 	PrivateNotes      json.RawMessage `json:"private_notes"`
-	Clarification     json.RawMessage `json:"clarification"`
 	CustomFields      map[string]any  `json:"custom_fields"`
 	IsActive          *bool           `json:"is_active"`
 	ArchiveReason     *string         `json:"archive_reason"`
@@ -455,7 +454,6 @@ func (b patchBody) input() (qbank2.PatchInput, string) {
 		dec(b.Probes, &in.SetProbes, &in.Probes, "follow_up_probes"),
 		dec(b.RedFlags, &in.SetRedFlags, &in.RedFlags, "red_flags"),
 		dec(b.PrivateNotes, &in.SetNotes, &in.Notes, "private_notes"),
-		dec(b.Clarification, &in.SetClarification, &in.Clarification, "clarification"),
 	} {
 		if e != "" {
 			return in, e
@@ -1060,8 +1058,6 @@ func (h *QBank2Handler) AdminDeleteLabel(c *gin.Context) { h.deleteLabel(c) }
 type purchaseCapacityBody struct {
 	Coins          int    `json:"coins"`
 	IdempotencyKey string `json:"idempotency_key"`
-	// Renew starts the block after the ones already running instead of at once.
-	Renew bool `json:"renew"`
 }
 
 // PurchaseCapacity buys more Question Bank capacity with interview coins (QuestionsPerCoin questions per coin).
@@ -1074,7 +1070,7 @@ func (h *QBank2Handler) PurchaseCapacity(c *gin.Context) {
 	if !decodeStrictJSON(c, reusableBankSmallBodyLimit, &b) {
 		return
 	}
-	r, err := h.svc.PurchaseCapacity(c.Request.Context(), userID, role, b.Coins, b.IdempotencyKey, b.Renew)
+	r, err := h.svc.PurchaseCapacity(c.Request.Context(), userID, role, b.Coins, b.IdempotencyKey)
 	if err != nil {
 		response.Error(c, err)
 		return

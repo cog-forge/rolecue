@@ -44,10 +44,14 @@ func (f *fakeRepository) GetOpen(_ context.Context, candidateID, id uuid.UUID) (
 }
 
 type fakeTexts struct {
-	text  string
-	err   error
-	calls int
-	key   string
+	text         string
+	err          error
+	calls        int
+	key          string
+	presignURL   string
+	presignErr   error
+	presignCalls int
+	presignKey   string
 }
 
 func (f *fakeTexts) Download(_ context.Context, key string) (storage.Object, error) {
@@ -57,6 +61,19 @@ func (f *fakeTexts) Download(_ context.Context, key string) (storage.Object, err
 		return storage.Object{}, f.err
 	}
 	return storage.Object{Body: io.NopCloser(strings.NewReader(f.text)), ContentType: "text/plain", Size: int64(len(f.text))}, nil
+}
+
+func (f *fakeTexts) PresignGet(_ context.Context, key string, ttl time.Duration) (storage.SignedRequest, error) {
+	f.presignCalls++
+	f.presignKey = key
+	if f.presignErr != nil {
+		return storage.SignedRequest{}, f.presignErr
+	}
+	url := f.presignURL
+	if url == "" {
+		url = "https://storage.example.test/" + key
+	}
+	return storage.SignedRequest{URL: url, ExpiresAt: time.Now().Add(ttl)}, nil
 }
 
 func newService(t *testing.T, repo *fakeRepository, texts *fakeTexts) *Service {

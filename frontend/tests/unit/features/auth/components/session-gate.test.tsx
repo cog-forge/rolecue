@@ -8,6 +8,10 @@ import {
   SessionGate,
   useSessionUser,
 } from "@/features/auth/components/session-gate";
+import {
+  forgetSignIn,
+  rememberSignIn,
+} from "@/features/auth/utils/session-memory";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
@@ -59,6 +63,7 @@ function mount(
   return client;
 }
 beforeEach(() => {
+  forgetSignIn();
   vi.clearAllMocks();
   window.history.replaceState(null, "", "/dashboard");
 });
@@ -121,7 +126,42 @@ describe("validated workspace session", () => {
       await screen.findByText("Protected recruiter content"),
     ).toBeInTheDocument();
   });
+  it("sends a guest to sign in without saying a session ended", async () => {
+    window.history.replaceState(null, "", "/settings");
+    const error = new AxiosError("guest");
+    error.response = {
+      status: 401,
+      data: {},
+      statusText: "Unauthorized",
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+    };
+    mocks.get.mockRejectedValue(error);
+    mount("candidate");
+    await waitFor(() =>
+      expect(mocks.replace).toHaveBeenCalledWith("/login?returnTo=%2Fsettings"),
+    );
+    window.history.replaceState(null, "", "/");
+  });
+  it("sends an unauthenticated visitor on /jobs to /login?returnTo=%2Fjobs without session=ended", async () => {
+    window.history.replaceState(null, "", "/jobs");
+    const error = new AxiosError("guest");
+    error.response = {
+      status: 401,
+      data: {},
+      statusText: "Unauthorized",
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+    };
+    mocks.get.mockRejectedValue(error);
+    mount("candidate");
+    await waitFor(() =>
+      expect(mocks.replace).toHaveBeenCalledWith("/login?returnTo=%2Fjobs"),
+    );
+    window.history.replaceState(null, "", "/");
+  });
   it("does not display an old successful result during a failed recheck", async () => {
+    rememberSignIn();
     const client = new QueryClient();
     client.setQueryData(["auth", "me"], user);
     const error = new AxiosError("expired");
@@ -141,6 +181,7 @@ describe("validated workspace session", () => {
     expect(screen.queryByText(/Protected/)).not.toBeInTheDocument();
   });
   it("preserves a workspace deep link when the session expires", async () => {
+    rememberSignIn();
     window.history.replaceState(null, "", "/applications/app-42?tab=details");
     const error = new AxiosError("expired");
     error.response = {
@@ -240,7 +281,33 @@ describe("validated workspace session", () => {
       data: { success: true, data: { ...user, role: "admin" } },
     });
     mount("candidate");
-    await waitFor(() => expect(mocks.toast).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(
+        "Signed in",
+        expect.objectContaining({
+          description: "Welcome back to your admin workspace.",
+        }),
+      ),
+    );
     expect(window.location.search).toBe("");
+  });
+  it("shows recruiter-specific sign-in toast copy for recruiters", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/recruiter/dashboard?auth=signed-in",
+    );
+    mocks.get.mockResolvedValue({
+      data: { success: true, data: { ...user, role: "recruiter" } },
+    });
+    mount("recruiter");
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(
+        "Signed in",
+        expect.objectContaining({
+          description: "Welcome back to your recruiter workspace.",
+        }),
+      ),
+    );
   });
 });

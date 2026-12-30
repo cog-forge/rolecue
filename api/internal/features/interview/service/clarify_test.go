@@ -159,21 +159,12 @@ func TestACapReachedUnderTheLockReplaysTheStoredText(t *testing.T) {
 	}
 }
 
-func TestRecruitmentPlaysOnlyTheApprovedText(t *testing.T) {
-	repo := &clarifyRepo{fakeRepository: &fakeRepository{}, context: domain.ClarifyContext{Type: domain.TypeRecruitment, Approved: "We ask what a cache is for."}}
+func TestRecruitmentOnlySaysTheQuestionAgain(t *testing.T) {
+	repo := &clarifyRepo{fakeRepository: &fakeRepository{}, context: domain.ClarifyContext{Type: domain.TypeRecruitment}}
 	model := &fakeClarifier{reply: "must not be called"}
-	svc := newClarifyService(t, repo, model)
-	if got := clarify(t, svc, openQuestion); got.Mode != domain.ClarifyApproved || got.Text != "We ask what a cache is for." {
+	got := clarify(t, newClarifyService(t, repo, model), openQuestion)
+	if got.Mode != domain.ClarifyOriginal || got.Reason != domain.ClarifyNoText {
 		t.Fatalf("core = %+v", got)
-	}
-	// A follow-up is generated live: nothing is approved for it.
-	followUp := domain.AskedQuestion{Position: 2, QuestionNumber: 1, Kind: domain.TurnFollowUp, Text: "And invalidation?"}
-	if got := clarify(t, svc, followUp); got.Mode != domain.ClarifyOriginal || got.Reason != domain.ClarifyNoText {
-		t.Fatalf("follow-up = %+v", got)
-	}
-	repo.context.Approved = ""
-	if got := clarify(t, svc, openQuestion); got.Mode != domain.ClarifyOriginal || got.Reason != domain.ClarifyNoText {
-		t.Fatalf("no text = %+v", got)
 	}
 	if len(model.calls) != 0 || repo.appends != 0 {
 		t.Fatalf("recruitment called the model %d times and stored %d", len(model.calls), repo.appends)
@@ -212,10 +203,10 @@ func TestClarifyAskPractice(t *testing.T) {
 }
 
 func TestClarifyAskRecruitmentIgnored(t *testing.T) {
-	repo := &clarifyRepo{fakeRepository: &fakeRepository{}, context: domain.ClarifyContext{Type: domain.TypeRecruitment, Approved: "We ask what a cache is for."}}
+	repo := &clarifyRepo{fakeRepository: &fakeRepository{}, context: domain.ClarifyContext{Type: domain.TypeRecruitment}}
 	model := &fakeClarifier{reply: "must not be called"}
 	got := clarifyAsk(t, newClarifyService(t, repo, model), openQuestion, "Can you give me the answer?")
-	if got.Mode != domain.ClarifyApproved || got.Text != "We ask what a cache is for." || len(model.calls) != 0 {
+	if got.Mode != domain.ClarifyOriginal || len(model.calls) != 0 {
 		t.Fatalf("clarification = %+v, calls %d", got, len(model.calls))
 	}
 }

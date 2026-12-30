@@ -203,9 +203,10 @@ describe("PostingReview", () => {
       within(screen.getByRole("region", { name: "Decision" })).getByText("50"),
     ).toBeInTheDocument();
     expect(screen.getByText("$1,500 – $2,500")).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /back to moderation queue/i }),
-    ).toHaveAttribute("href", "/admin/job-postings?status=all");
+    expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute(
+      "href",
+      "/admin/job-postings?status=all",
+    );
   });
 
   it("disables Approve with an explanation when the bank is empty", async () => {
@@ -406,11 +407,12 @@ describe("PostingReview", () => {
     expect(
       within(decision).getByRole("button", { name: "Duyệt" }),
     ).toBeEnabled();
-    expect(
-      screen.getByRole("link", { name: /quay lại hàng chờ/i }),
-    ).toHaveAttribute("href", "/admin/job-postings?status=all");
+    expect(screen.getByRole("link", { name: "Quay lại" })).toHaveAttribute(
+      "href",
+      "/admin/job-postings?status=all",
+    );
     expect(screen.getByText("Chưa đặt")).toBeInTheDocument();
-    expect(screen.getByText("Chưa ghi nhận")).toBeInTheDocument();
+    expect(screen.queryByText("Chưa ghi nhận")).not.toBeInTheDocument();
     expect(screen.getAllByText("50%")).toHaveLength(2);
   });
 
@@ -525,13 +527,13 @@ describe("PostingReview", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the company website, the salary in its currency and the accepted policy", async () => {
+  it("shows the company website, the USD salary, with no policy row and Created last", async () => {
     mocks.get.mockResolvedValue(
       envelope(
         posting({
-          salary_min: 20_000_000,
-          salary_max: 30_000_000,
-          salary_currency: "VND",
+          salary_min: 2_000,
+          salary_max: 3_000,
+          salary_currency: "USD",
           policy_accepted_version: "1.0",
           policy_accepted_at: "2026-12-25T08:00:00Z",
         }),
@@ -544,9 +546,14 @@ describe("PostingReview", () => {
     expect(website).toHaveAttribute("href", "https://cogforge.example/");
     expect(website).toHaveAttribute("target", "_blank");
     expect(website.getAttribute("rel")).toContain("noopener");
-    expect(screen.getByText("20,000,000 – 30,000,000 VND")).toBeInTheDocument();
-    expect(screen.getByText("Version 1.0")).toBeInTheDocument();
-    expect(screen.queryByText("Not recorded")).not.toBeInTheDocument();
+    expect(screen.getByText("$2,000 – $3,000")).toBeInTheDocument();
+    expect(screen.queryByText("Policy accepted")).not.toBeInTheDocument();
+    expect(screen.queryByText("Version 1.0")).not.toBeInTheDocument();
+    const labels = screen
+      .getByText("Created", { exact: true })
+      .closest("dl")!
+      .querySelectorAll("dt");
+    expect(labels[labels.length - 1]).toHaveTextContent("Created");
   });
 
   it("never links a website that is not a web address", async () => {
@@ -560,15 +567,14 @@ describe("PostingReview", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("links to the policy next to the decision buttons", async () => {
+  it("keeps the decision card to the count and the two buttons", async () => {
     mocks.get.mockResolvedValue(envelope(posting()));
     mount();
     const decision = await screen.findByRole("region", { name: "Decision" });
+    expect(within(decision).queryByRole("link")).not.toBeInTheDocument();
     expect(
-      within(decision).getByRole("link", {
-        name: "Read the Job Posting Policy (opens in a new tab)",
-      }),
-    ).toHaveAttribute("href", "/posting-policy");
+      within(decision).getByRole("button", { name: "Approve" }),
+    ).toBeInTheDocument();
   });
 
   it("shows the rules of the previous rejection on a resubmission", async () => {

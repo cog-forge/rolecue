@@ -74,7 +74,9 @@
       "startPractice": "Start practice",
       "view": "Read feedback",
       "unassessedTitle": "No assessed metrics in this report",
-      "unassessed": "Open the report to check the session details. Unassessed skills are not zero scores."
+      "unassessed": "Open the report to check the session details. Unassessed skills are not zero scores.",
+      "allStrongTitle": "Top marks across all assessed skills",
+      "allStrong": "Every assessed skill in your latest practice scored 100 / 100."
     },
     "nextStep": {
       "title": "Your next step",
@@ -122,6 +124,7 @@
       "in_progress": "In progress",
       "pending": "Evaluating",
       "completed": "Completed",
+      "ended": "Ended",
       "failed": "Evaluation failed"
     },
     "application": "View application",
@@ -137,8 +140,6 @@
       "stopped_early": "Ended early"
     },
     "period": "Period",
-    "today": "Today",
-    "yesterday": "Yesterday",
     "emptyPeriod": "No interviews in this period."
   },
   "interviewHub": {
@@ -159,7 +160,6 @@
       "title": "Quick start",
       "loading": "Loading practice shortcuts…",
       "loadFailed": "We couldn't load your Role Profiles.",
-      "start": "Start",
       "startInterview": "Start interview",
       "startLabel": "Start interview: {title}",
       "createFirst": "Add a Role Profile to start practicing.",
@@ -222,9 +222,7 @@
       "savedClosed": "This job is no longer open.",
       "savedRemove": "Remove",
       "browse": "Browse jobs",
-      "viewed": "Viewed",
       "fresh": "New",
-      "moreSkills": "+{count}",
       "clearSearch": "Clear filters"
     },
     "filters": {
@@ -252,10 +250,13 @@
       },
       "salary": {
         "label": "Salary",
+        "title": "Minimum salary",
         "all": "Any salary",
         "from": "From {amount}",
-        "paidIn": "Paid in {currency}",
-        "any": "Any amount"
+        "any": "Any amount",
+        "anyShort": "Any",
+        "reset": "Reset",
+        "apply": "Apply"
       },
       "posted": {
         "label": "Posted date",
@@ -267,8 +268,7 @@
       "sort": {
         "label": "Sort by",
         "newest": "Newest first",
-        "salary_desc": "Highest salary",
-        "needsCurrency": "Highest salary (choose a currency first)"
+        "salary_desc": "Highest salary"
       },
       "tooLong": "Keep this to {max} characters or fewer.",
       "count": "{count, plural, one {# job} other {# jobs}}"
@@ -306,6 +306,8 @@
       "showFewer": "Show fewer skills",
       "howHiring": "How hiring works",
       "description": "Job description",
+      "openPdf": "Open PDF",
+      "pdfTitle": "Job description PDF",
       "noDescription": "The recruiter hasn't added a job description.",
       "showFull": "Show the full description",
       "showLess": "Show less",
@@ -369,10 +371,16 @@
       "in_progress": "In progress",
       "pending": "Evaluating",
       "completed": "Completed",
+      "ended": "Ended",
+      "left": "Left early",
+      "abandoned": "Ended after inactivity",
+      "timed_out": "Time ran out",
+      "stopped_early": "Ended early",
       "failed": "Evaluation failed"
     },
     "startedAt": "Started <time>{when}</time>",
     "completedAt": "Completed <time>{when}</time>",
+    "endedAt": "Ended <time>{when}</time>",
     "overallScore": "Overall score",
     "summary": "Summary",
     "flagged": {
@@ -382,7 +390,6 @@
     "breakdown": "Breakdown",
     "questions": "Questions",
     "answer": "Answer:",
-    "feedback": "Feedback:",
     "noAnswer": "No answer recorded.",
     "followUp": "Follow-up",
     "recruitmentNote": "Detailed feedback for recruitment interviews is not shown here.",
@@ -423,14 +430,13 @@
     "errorText": "Please try again in a moment.",
     "retry": "Try again",
     "autoRefresh": "We'll update this page automatically.",
-    "autoRefreshStopped": "Still evaluating. Check again in a moment.",
     "end": {
       "leftTitle": "You left the interview early",
       "leftText": "The interview ended when you left. Questions you did not answer count as 0.",
       "abandonedTitle": "This interview ended because it was inactive",
       "abandonedText": "Nothing was asked or answered for too long, so the interview was ended. Only the questions you answered are evaluated.",
       "timedOutTitle": "This interview ended because time ran out",
-      "timedOutText": "The interview time limit was reached and your answers were saved. Only the questions you answered are evaluated.",
+      "timedOutText": "The interview time limit was reached and your answers were saved. Questions left unanswered when time ran out count as 0.",
       "stoppedEarlyTitle": "This interview ended early",
       "stoppedEarlyText": "Several answers in a row did not cover what was asked, so the interview ended before the last question. Your answers were saved and are evaluated; questions you did not answer count as 0.",
       "answered": "{answered} of {total} questions answered; {unanswered, plural, =0 {none left unanswered} one {# question not answered} other {# questions not answered}}."
@@ -454,7 +460,7 @@
         "no_gradable_questions": "The answered questions have no grading rubric, so they could not be graded.",
         "partial_session": "The interview ended after inactivity before every question was answered, so no overall score is given."
       },
-      "partial": "Based on {graded} of {assigned} questions. Skipped questions count as 0. Questions left unanswered because time ran out or something failed, and questions that could not be graded, are left out.",
+      "partial": "Based on {graded} of {assigned} questions. Skipped questions and questions left unanswered when time ran out count as 0. Questions left unanswered because something failed, and questions that could not be graded, are left out.",
       "legacy": "This interview was scored before rubric grading, so there is no per-criterion detail.",
       "formulaTitle": "How the overall is calculated",
       "aboutScores": "About these scores",
@@ -473,13 +479,9 @@
       "points": "{points} / {max} points",
       "questionTotal": "Question total {total} (reference)",
       "rubric": "Rubric: {name}",
-      "questionMetrics": "Metrics in this question",
-      "questionMetric": "{name}: {earned}/{max} = {score}",
       "criterionFallback": "{metric} criterion",
-      "noQuote": "No quote: no answer related to this criterion.",
-      "why": "Why",
       "notAnswered": "Not answered: not graded and not counted as zero.",
-      "notAnsweredZero": "Not answered: counted as 0 points because the interview was left or stopped early.",
+      "notAnsweredZero": "Not answered: counted as 0 points because the interview was left, stopped early or ran out of time.",
       "countedZeroSummary": "{count, plural, one {Question {numbers} was not answered and counts as 0} other {Questions {numbers} were not answered and count as 0}} because the interview was left or stopped early.",
       "notGradable": "This question has no grading rubric, so it was not graded.",
       "byQuestion": "Grading by question",
@@ -494,10 +496,11 @@
       "skippedUnscored": "Skipped. This question has no grading rubric, so it was not scored.",
       "unanswered": {
         "recording_failed": "Recording failed: the answer could not be turned into text. Not counted.",
-        "timed_out": "Time ran out before an answer. Not counted in the overall score.",
+        "timed_out": "Time ran out before an answer. Counted as 0 points.",
         "not_answered": "Not answered. Not counted in the overall score."
       },
-      "editColours": "Grade colours"
+      "editColours": "Grade colours",
+      "notAsked": "Not asked"
     },
     "skipped": "Skipped.",
     "gradeColours": {
@@ -549,12 +552,11 @@
     "preview": "Preview",
     "leave": "Leave",
     "leaveDialog": {
-      "title": "Leave and end this interview?",
-      "description": "Leaving ends the interview now. It is not a pause: you can't come back to this session.",
-      "answers": "The answers you gave are submitted and evaluated. Questions you haven't answered count as 0.",
-      "practice": "The coins for this practice are not refunded.",
+      "title": "End this interview?",
+      "description": "You won't be able to resume this session once you leave.",
+      "answers": "Answered questions are submitted and scored; unanswered ones count as 0.",
+      "practice": "Practice coins are not refunded.",
       "recruitment": "This counts as your interview for this application. Your recording is uploaded as usual.",
-      "disconnect": "If your connection drops, that is not leaving: reconnect soon to continue where you were. The interview ends by itself if you stay away too long.",
       "stay": "Keep interviewing",
       "confirm": "Leave and submit",
       "submitting": "Submitting…"
@@ -563,9 +565,11 @@
     "speech": {
       "repeat": "Repeat question",
       "clarify": "Explain the question",
+      "clarifyRemaining": "{count} left",
+      "clarifyExhausted": "No more explanations for this question",
+      "clarifyFailed": "Couldn't rephrase, try again",
       "stop": "Stop",
       "voiceInterrupt": "Interrupt by voice",
-      "help": "Help with this question",
       "voiceInterruptHint": "Use headphones, so the interviewer's voice is not picked up."
     },
     "closing": {
@@ -593,7 +597,7 @@
       "completedText": "Opening your report…",
       "viewReport": "View report",
       "timedOutTitle": "Time is up, your answers were saved",
-      "timedOutText": "The interview time limit was reached. Only the questions you answered are evaluated.",
+      "timedOutText": "The interview time limit was reached. Questions left unanswered count as 0.",
       "stoppedEarlyTitle": "The interview ended early",
       "stoppedEarlyText": "Several answers in a row did not cover what was asked, so the interviewer ended here. Your answers were saved and are evaluated; questions you did not answer count as 0."
     },
@@ -770,8 +774,8 @@
         "openingApplication": "Opening your application…"
       },
       "preflight": {
-        "title": "Camera and recording",
-        "intro": "Recruitment interviews are recorded. Turn on your camera to check it before you start.",
+        "title": "Check your camera",
+        "intro": "Turn on your camera to check it before you start.",
         "test": "Test camera",
         "checking": "Waiting for camera access…",
         "retry": "Try again",
@@ -782,13 +786,28 @@
         "startHint": "Turn on your camera to start. This interview is recorded.",
         "consent": {
           "label": "Recording consent",
-          "title": "To start, tick all three boxes:",
-          "recording": "I consent to this interview being recorded with video and sound, and to the recruiter of this job posting watching it as evidence. The recording is deleted 90 days after the hiring decision.",
-          "ai": "I understand that the interviewer is AI, and that AI scores my answers and prepares suggestions for the recruiter. A person makes the final decision.",
-          "analysis": "I understand that AI may analyze the recording for signs such as using a phone, reading notes, leaving the frame or looking away. The recruiter reviews the result, and AI never rejects an application on its own.",
-          "version": "Consent text version {version}",
-          "declined": "If a box is left empty, the interview does not start and nothing is recorded.",
-          "startHint": "Tick all three consent boxes to start."
+          "summary": "This interview is recorded and analyzed by AI.",
+          "agree": "I have reviewed and agreed to the <policy>policy</policy>",
+          "startHint": "Agree to the recording policy to start.",
+          "policy": {
+            "title": "Recording and AI Policy",
+            "recorded": {
+              "heading": "What is recorded",
+              "text": "Your camera and microphone for the whole interview, including retaken answers."
+            },
+            "seenBy": {
+              "heading": "Who can see it",
+              "text": "The recruiter of this job posting, as interview evidence. They can ask AI to analyze it."
+            },
+            "aiUse": {
+              "heading": "How AI is used",
+              "text": "AI interviews you, scores your answers and prepares suggestions. It may flag phone use, reading notes, leaving the frame or looking away. A person makes the final decision, and AI never rejects an application on its own."
+            },
+            "retention": {
+              "heading": "How long it is kept",
+              "text": "Deleted 90 days after the hiring decision."
+            }
+          }
         }
       },
       "camera": {
@@ -810,7 +829,7 @@
       "finishingAnswer": "Time is up · finishing after this answer"
     },
     "skip": {
-      "action": "I don't know",
+      "action": "Skip",
       "title": "Skip this question?",
       "description": "It is recorded as skipped and counts as 0. You can't come back to it.",
       "followUp": "It is recorded as skipped. Your answer to the main question is kept. You can't come back to it.",
@@ -863,7 +882,6 @@
       "buySlots": "Buy slots",
       "createAvatar": "Create avatar",
       "uploadVrm": "Upload VRM",
-      "uploadVrmFull": "No free slot — buy slots or delete an avatar",
       "checking": "Checking your avatar slots.",
       "checkFailed": "Your avatar slots couldn't be checked.",
       "loading": "Loading your avatars…",
@@ -882,7 +900,6 @@
         "full": "Full",
         "fullHint": "Delete an avatar you no longer need, or buy more slots to create another.",
         "free": "{count, plural, one {{countText} free slot for new avatars.} other {{countText} free slots for new avatars.}}",
-        "refresh": "Refresh slots",
         "buy": "Buy slots"
       },
       "delete": {
@@ -938,17 +955,14 @@
     },
     "buy": {
       "title": "Buy avatar slots",
-      "description": "Slots add storage space to your avatar inventory. Each slot costs {price} and is paid from your wallet.",
+      "description": "Add avatar storage slots ({price} each).",
       "amountLabel": "Number of slots",
       "fewer": "One slot fewer",
       "more": "One slot more",
-      "hint": "1 to {max} slots per purchase.",
       "total": "Total",
       "balance": "Your balance",
       "balanceChecking": "Checking…",
       "balanceUnavailable": "Unavailable",
-      "capacityAfter": "Capacity after",
-      "capacityAfterValue": "{count, plural, one {{countText} slot} other {{countText} slots}}",
       "needMore": "You need {amount} more. <addCoins>Add coins</addCoins>",
       "addCoins": "Add coins",
       "cancel": "Cancel",
@@ -959,7 +973,7 @@
       "toastDescription": "Your inventory capacity has been updated.",
       "errors": {
         "insufficientBalance": "You don't have enough coins for this purchase. Top up your wallet, then try again.",
-        "validation": "Choose between 1 and {max} slots.",
+        "validation": "Enter a whole number of at least 1 slot.",
         "denied": "Your session can't buy slots right now. Sign in again and retry.",
         "failed": "We couldn't buy slots.",
         "unconfirmed": "We couldn't confirm the purchase. Your capacity and balance were refreshed; check them before buying again."
@@ -972,8 +986,7 @@
       "personalityInvalid": "Personality must be at most {max} characters and contain no null characters.",
       "amountRequired": "Enter a number of slots.",
       "amountInteger": "Enter a whole number of slots.",
-      "amountMin": "Buy at least 1 slot.",
-      "amountMax": "Buy at most {max} slots at once."
+      "amountMin": "Buy at least 1 slot."
     }
   },
   "roleProfiles": {
@@ -1036,7 +1049,7 @@
     },
     "steps": {
       "ariaLabel": "Role Profile progress",
-      "input": "Add job description",
+      "input": "Add requirements",
       "review": "Review requirements",
       "confirmed": "Ready to practice"
     },
@@ -1069,7 +1082,7 @@
       },
       "delete": {
         "title": "Delete this Role Profile?",
-        "description": "{title} and its saved requirements will be removed. Role Profiles with interview history cannot be deleted.",
+        "description": "Remove “{title}” and its saved requirements? This cannot be undone.",
         "keep": "Keep profile",
         "confirm": "Delete Role Profile",
         "pending": "Deleting…"
@@ -1089,7 +1102,7 @@
     },
     "entry": {
       "back": "Role Profiles",
-      "heading": "Add a Job Description",
+      "heading": "Create Role Profile",
       "sourceLabel": "Job description source",
       "textTab": "Paste text",
       "pdfTab": "Upload PDF",
@@ -1097,7 +1110,7 @@
       "placeholder": "Paste the role, responsibilities, requirements, technologies, and domain context here.",
       "counter": "{count} / 20,000",
       "draftLink": "Open your saved draft",
-      "submit": "Find requirements",
+      "submit": "Continue",
       "selectPdfHint": "Choose a PDF file above to analyze.",
       "cancel": "Cancel",
       "phase": {
@@ -1110,12 +1123,9 @@
           "status": "Reading your PDF and saving its original."
         },
         "analysis": {
-          "action": "Finding requirements…",
-          "status": "Reading the job description and finding its technical requirements."
+          "action": "Analyzing requirements…",
+          "status": "Analyzing requirements"
         }
-      },
-      "next": {
-        "title": "What happens next"
       },
       "tooShort": "{count, plural, one {# more character needed} other {# more characters needed}}",
       "loadingJob": "Getting the job description…"
@@ -1177,20 +1187,13 @@
       "requirementsTitle": "Technical requirements",
       "addRequirement": "Add requirement",
       "maxRequirements": "Maximum of 200 requirements reached.",
-      "noteLabel": "What should we focus on?",
-      "noteHelp": "Pick the skills to practice most. To leave a skill out, delete it from the list above.",
-      "notePlaceholder": "Focus on: Java, Go…",
-      "noteCounter": "{count} / 2,000",
       "status": {
         "saving": "Saving…",
         "unsaved": "Unsaved changes",
         "saved": "All changes saved"
       },
       "save": "Save for later",
-      "confirm": "Build my roadmap",
-      "focusPrefix": "Focus on:",
-      "focusLabel": "Skills to focus on",
-      "focusMore": "{count} more"
+      "confirm": "Build my roadmap"
     },
     "requirement": {
       "legend": "Technical requirement {number}",
@@ -1202,6 +1205,7 @@
       "detailsLabel": "Details for requirement {number}",
       "details": "Details",
       "fromJd": "From the JD",
+      "showInSource": "Show in text",
       "kind": "Kind",
       "category": "Skill category",
       "categoryPlaceholder": "Select a category",
@@ -1213,23 +1217,20 @@
     "summary": {
       "requirementsTitle": "Technical requirements",
       "proficiencyLabel": "Proficiency for {name}",
-      "sourceLabel": "From the JD — requirement {number}",
-      "fromJd": "From the JD",
-      "noteTitle": "Your refinement note",
       "savedTitle": "Your role review is saved.",
       "savedStatus": "Your requirements and interview content are saved. Pick an interviewer to start practicing now, or come back to this Role Profile any time.",
       "continue": "Continue to interviewer",
       "later": "Practice later"
     },
     "source": {
-      "label": "Job description",
-      "title": "Job description",
+      "label": "Uploaded document",
+      "title": "Uploaded document",
       "view": "How to show the job description",
       "text": "Text",
       "pdf": "PDF",
       "pdfTitle": "Original PDF of {title}",
       "loadingPdf": "Opening the PDF…",
-      "openPdf": "Open the PDF in a new tab",
+      "openPdf": "Open in new tab",
       "missing": "The original text is not available for this older Role Profile."
     }
   },
@@ -1263,8 +1264,6 @@
       "refresh": "Refresh",
       "refreshing": "Refreshing…",
       "filterLabel": "Filter transactions",
-      "currentPageOnly": "Current page only",
-      "showAllOnPage": "Show all on this page",
       "tabs": {
         "all": "All Transactions",
         "in": "Coins in",
@@ -1286,7 +1285,6 @@
       "emptyTitle": "No transactions found",
       "emptyNone": "You haven't made any coin transactions yet. Top up coins above to get started.",
       "emptyAddCoins": "Add your first coins",
-      "emptyPage": "No transactions on this page. Try another page or refresh.",
       "emptyFiltered": {
         "in": "No incoming coins posted on this page. Check another page for more transactions.",
         "out": "No outgoing coins posted on this page. Check another page for more transactions.",
@@ -1328,7 +1326,10 @@
       "tradeReceived": "Marketplace sale · received",
       "type": "Type",
       "transactionId": "Transaction ID",
-      "count": "{count, plural, one {# transaction} other {# transactions}}"
+      "count": "{count, plural, one {# transaction} other {# transactions}}",
+      "search": "Search transactions",
+      "searchPlaceholder": "Description, ID or order code",
+      "emptySearch": "No transaction matches your search."
     },
     "describe": {
       "pack": "{name} pack",
@@ -1344,7 +1345,8 @@
       "marketplaceAvatar": "Marketplace avatar: {title}",
       "other": "Coin transaction",
       "slotCount": "{count, plural, one {# slot} other {# slots}}",
-      "avatarSlotCount": "{count, plural, one {# slot} other {# slots}}"
+      "avatarSlotCount": "{count, plural, one {# slot} other {# slots}}",
+      "questionCountUntil": "{count, plural, one {# question} other {# questions}}, until {date}"
     },
     "packages": {
       "loadError": "Unable to load coin packages",
@@ -1363,7 +1365,12 @@
       "tooltipUnavailable": "Balance unavailable · Add coins",
       "dialogTitle": "Add coins",
       "dialogDescription": "One-time payment · PayOS",
-      "viewTransactions": "View transactions"
+      "confirmTitle": "Are you sure you want to buy this package?",
+      "confirmSummary": "{name}: {coins} · {price}",
+      "confirmRedirect": "You will be redirected to PayOS.",
+      "confirmCancel": "Cancel",
+      "confirmBuy": "Buy now",
+      "confirmPending": "Preparing…"
     },
     "paymentBanner": {
       "verifyingTitle": "Verifying Payment",
@@ -1390,9 +1397,7 @@
   },
   "applications": {
     "page": {
-      "eyebrow": "Candidate",
-      "title": "My Applications",
-      "description": "Every CV you have sent, with where it stands now."
+      "title": "My Applications"
     },
     "status": {
       "pending": "Awaiting CV review",
@@ -1495,11 +1500,17 @@
       "posting": {
         "title": "About this position",
         "interviewLength": "Interview length: {minutes, plural, one {# minute} other {# minutes}}"
+      },
+      "cv": {
+        "title": "Your CV",
+        "open": "Open the CV",
+        "frameTitle": "The CV you sent",
+        "none": "No CV file is stored for this application."
       }
     },
     "hiringSteps": {
       "review": "The recruiter reviews your CV",
-      "interview": "If approved, you have 24 hours for the AI interview, free",
+      "interview": "If approved, you have {hours, plural, one {# hour} other {# hours}} for the AI interview, free",
       "decision": "The recruiter decides",
       "current": " (current step)"
     },
@@ -1509,7 +1520,7 @@
       "keepBrowsing": "Keep browsing",
       "viewMine": "View my application",
       "title": "Apply for {title}",
-      "terms": "The recruiter sees your CV. You can apply once and can't withdraw. If your CV is approved, you have 24 hours for the interview."
+      "terms": "The recruiter sees your CV. You can apply once and can't withdraw. If your CV is approved, you have {hours, plural, one {# hour} other {# hours}} for the interview."
     },
     "cvForm": {
       "errors": {
@@ -1905,6 +1916,17 @@
       },
       "back": "Back to Role Profile",
       "continue": "Continue to preflight",
+      "missing": {
+        "avatar": "Choose an interviewer to continue",
+        "voice": "Choose a voice to continue",
+        "environment": "Choose a room to continue",
+        "multiple": "Choose {items} to continue",
+        "items": {
+          "avatar": "an interviewer",
+          "voice": "a voice",
+          "environment": "a room"
+        }
+      },
       "loadSaved": {
         "loading": "Loading your saved setup…",
         "error": "We couldn't load your saved setup."
@@ -1946,12 +1968,10 @@
         "avatarError": "We couldn't load this avatar.",
         "voice": "Voice",
         "voiceError": "We couldn't load this voice.",
-        "jobPosting": "Job posting",
         "companyInterviewer": "Interviewer chosen by the company",
         "notChosen": "Not chosen yet",
         "environment": "Interview room",
-        "environmentError": "We couldn't load this room.",
-        "aiInterviewer": "The interviewer is AI, not a real person."
+        "environmentError": "We couldn't load this room."
       },
       "checking": "Checking for an unfinished interview…",
       "recruitment": {
@@ -1973,7 +1993,9 @@
           "interviewed": "Interview completed",
           "approved": "Approved",
           "rejected": "Not selected"
-        }
+        },
+        "interviewerTitle": "Your interviewer",
+        "timeRule": "The interview lasts {minutes} minutes. Questions left unanswered when the time runs out count as 0."
       },
       "device": {
         "handheldTitle": "Use a computer for this interview",
@@ -1983,7 +2005,6 @@
       }
     },
     "startPanel": {
-      "recruitmentNote": "Free for you. The company covers this interview.",
       "freePracticeNote": "This practice session is free.",
       "price": "Price",
       "balanceFailed": "We couldn't load your balance.",
@@ -2134,7 +2155,6 @@
     },
     "blockers": {
       "title": "Before you can start",
-      "description": "Fix these to turn on Start.",
       "messages": {
         "role_profile_not_confirmed": "Confirm your Role Profile before you start.",
         "question_bank_not_ready": "The questions for this role are still being prepared.",
@@ -2182,7 +2202,6 @@
     "score": "{score}/100",
     "average": "Average score {score}/100",
     "evidence": "{count}/{total} questions",
-    "provisional": "Provisional",
     "belowThreshold": "Just below {threshold} before rounding. Not yet achieved.",
     "topicDetails": "Selected topic details",
     "topic": "Topic",
@@ -2199,7 +2218,7 @@
     "next": "Next",
     "historyPagination": "Topic history pagination",
     "rulesTitle": "How your progress works",
-    "rules": "Each topic needs {count} different questions and an average of at least {threshold}. Only the latest answer to each question counts. Scores with fewer questions are provisional. New results can lower your score and change an achieved topic back to in progress. A shown, unanswered question counts as 0; unasked or ungradable questions do not count.",
+    "rules": "Each topic needs {count} different questions and an average of at least {threshold}. Only the latest answer to each question counts. New results can lower your score and change an achieved topic back to in progress. A shown, unanswered question counts as 0; unasked or ungradable questions do not count.",
     "preparingTitle": "Preparing your roadmap",
     "preparingDescription": "We are preparing topics and practice questions together. This can take a few minutes. You can keep this page open.",
     "confirmation": {
@@ -2227,11 +2246,7 @@
     "legacyDescription": "Practice began before roadmaps were available. Create a new Role Profile to get a roadmap; your existing reports stay available.",
     "createProfile": "Create Role Profile",
     "emptyTitle": "No topics in this roadmap",
-    "emptyDescription": "No progress is calculated for an empty plan. You can practise generally or regenerate before your first session.",
-    "regenerate": "Regenerate roadmap",
-    "regenerateTitle": "Replace this learning roadmap?",
-    "regenerateTitleNamed": "Replace roadmap for {title}?",
-    "regenerateDescription": "This replaces all current topics and unused practice questions. It is available only before your first practice session.",
+    "emptyDescription": "No progress is calculated for an empty plan. You can practise generally for this role.",
     "cancel": "Cancel",
     "signIn": "Sign in",
     "generalFocus": "General practice · all topics",

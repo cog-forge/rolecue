@@ -29,8 +29,16 @@ export const candidateApplicationSchema = z.object({
   posting: z
     .object({
       interview_duration: z.number().int().nullable(),
+      interview_window_hours: z.number().int().default(24),
       raw_text: z.string(),
       requirements: z.array(boardRequirementSchema),
+    })
+    .nullish(),
+  // A short-lived link to the CV that was sent; only the single-Application read carries it.
+  cv: z
+    .object({
+      url: z.url({ protocol: /^https?$/ }),
+      expires_at: z.iso.datetime({ offset: true }),
     })
     .nullish(),
   interview_deadline: z.iso.datetime({ offset: true }).nullable(),

@@ -42,7 +42,17 @@ func (r *ModerationReviewer) Review(ctx context.Context, posting domain.ReviewPo
 	}
 	input := buildModerationInput(posting)
 	system := moderationReviewSystemPrompt(language)
-	return Run(aiusage.WithTask(ctx, "moderation_review"), r.adapter.route, func(ctx context.Context, m model.BaseChatModel) (domain.AIReviewSummary, error) {
+	// Both passes share the one time limit, so they run side by side.
+	ctx, cancel := context.WithTimeout(ctx, domain.AIReviewTimeout)
+	defer cancel()
+	var checks []domain.ItemCheck
+	var missing []string
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		checks, missing = r.reviewItems(ctx, posting, language)
+	}()
+	review, err := Run(aiusage.WithTask(ctx, "moderation_review"), r.adapter.route, func(ctx context.Context, m model.BaseChatModel) (domain.AIReviewSummary, error) {
 		reply, err := m.Generate(ctx, []*schema.Message{schema.SystemMessage(system), schema.UserMessage(input.prompt)})
 		if err != nil {
 			return domain.AIReviewSummary{}, err
@@ -58,6 +68,11 @@ func (r *ModerationReviewer) Review(ctx context.Context, posting domain.ReviewPo
 		}
 		return out, outputError(err)
 	})
+	<-done
+	if err != nil {
+		return domain.AIReviewSummary{}, err
+	}
+	return withItems(review, checks, missing), nil
 }
 
 // moderationRuleNotes is guidance for the model only: how to judge a rule. What the rule says comes from the

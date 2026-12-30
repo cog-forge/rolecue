@@ -47,7 +47,7 @@ function useCvRefresh({ postingId, applicationId, cv }: CvProps) {
   }, [cache, user.id, postingId, applicationId, expiresAt]);
 }
 
-function OpenCv({ url }: { url: string }) {
+export function OpenCv({ url }: { url: string }) {
   const t = useTranslations("recruiter.applications.cv");
   const tCommon = useTranslations("common");
   return (
@@ -82,8 +82,14 @@ export function CvLink(props: CvProps) {
 export function CvPreview({
   candidateName,
   heading,
+  hideOpen = false,
   ...props
-}: CvProps & { candidateName: string; heading?: string }) {
+}: CvProps & {
+  candidateName: string;
+  heading?: string;
+  // For a page that already puts the new-tab link beside its own heading.
+  hideOpen?: boolean;
+}) {
   const t = useTranslations("recruiter.applications.cv");
   useCvRefresh(props);
   const [frameUrl] = useState(props.cv?.url ?? null);
@@ -91,12 +97,19 @@ export function CvPreview({
     return <p className="text-sm text-muted-foreground">{t("none")}</p>;
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {heading ? <h3 className="text-lg font-bold">{heading}</h3> : <span />}
-        <OpenCv url={props.cv.url} />
-      </div>
+      {!hideOpen && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {heading ? (
+            <h3 className="text-lg font-bold">{heading}</h3>
+          ) : (
+            <span />
+          )}
+          <OpenCv url={props.cv.url} />
+        </div>
+      )}
       <iframe
-        src={frameUrl ?? props.cv.url}
+        // #navpanes=0 keeps the PDF viewer's page thumbnails closed, as the Admin's JD viewer does.
+        src={`${(frameUrl ?? props.cv.url).split("#")[0]}#navpanes=0`}
         title={t("frameTitle", { name: candidateName })}
         referrerPolicy="no-referrer"
         className="h-[72dvh] min-h-[28rem] w-full rounded-xl bg-muted"

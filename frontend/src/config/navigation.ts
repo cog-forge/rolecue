@@ -2,6 +2,7 @@ import {
   ChartGantt,
   ChartPie,
   Compass,
+  Ellipsis,
   FolderInput,
   FolderTree,
   Gavel,
@@ -44,12 +45,14 @@ export interface NavigationItem {
   href: string;
   icon: LucideIcon;
   match?: readonly string[];
+  keywords?: readonly string[];
 }
 export interface NavigationGroup {
   id:
     | "practice"
     | "career"
     | "avatar"
+    | "other"
     | "recruitment"
     | "questionBank"
     | "governance"
@@ -62,7 +65,6 @@ export interface NavigationGroup {
 interface WorkspaceNavigation {
   overview: NavigationItem;
   groups: readonly NavigationGroup[];
-  transactions?: NavigationItem;
 }
 
 const avatarNavigation: NavigationGroup = {
@@ -122,8 +124,12 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
         ],
       },
       avatarNavigation,
+      {
+        id: "other",
+        icon: Ellipsis,
+        items: [{ label: "Transactions", href: routes.billing, icon: Wallet }],
+      },
     ],
-    transactions: { label: "Transactions", href: routes.billing, icon: Wallet },
   },
   recruiter: {
     overview: {
@@ -161,12 +167,18 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
         ],
       },
       avatarNavigation,
+      {
+        id: "other",
+        icon: Ellipsis,
+        items: [
+          {
+            label: "Transactions",
+            href: routes.recruiter.billing,
+            icon: Wallet,
+          },
+        ],
+      },
     ],
-    transactions: {
-      label: "Transactions",
-      href: routes.recruiter.billing,
-      icon: Wallet,
-    },
   },
   admin: {
     overview: {
@@ -269,10 +281,70 @@ export const workspaceNavigation: Record<ProductRole, WorkspaceNavigation> = {
 };
 
 export function getWorkspaceNavigationItems(role: ProductRole) {
-  const { overview, groups, transactions } = workspaceNavigation[role];
-  const items = [overview, ...groups.flatMap((group) => group.items)];
-  if (transactions) items.push(transactions);
-  return items;
+  const { overview, groups } = workspaceNavigation[role];
+  return [overview, ...groups.flatMap((group) => group.items)];
+}
+
+const sectionTabMeta: Record<
+  WorkspaceSectionTab["key"],
+  { label: string; icon: LucideIcon; keywords?: readonly string[] }
+> = {
+  "library.questions": { label: "Question Bank", icon: Library },
+  "library.scoringGuides": {
+    label: "Scoring Guides",
+    icon: ClipboardList,
+    keywords: ["Scoring Rubrics", "Rubrics"],
+  },
+  "candidates.inbox": { label: "Candidates", icon: FolderInput },
+  "candidates.results": {
+    label: "Interview Results",
+    icon: ChartNoAxesCombined,
+    keywords: ["Results", "Evaluations"],
+  },
+};
+
+export function getWorkspaceSearchItems(role: ProductRole): NavigationItem[] {
+  const base = getWorkspaceNavigationItems(role);
+  const seen = new Set(base.map((item) => item.href));
+  const extra: NavigationItem[] = [];
+
+  if (role === "recruiter") {
+    for (const tabs of Object.values(workspaceSections)) {
+      for (const tab of tabs) {
+        if (seen.has(tab.href)) continue;
+        seen.add(tab.href);
+        const meta = sectionTabMeta[tab.key];
+        extra.push({
+          label: meta.label,
+          href: tab.href,
+          icon: meta.icon,
+          keywords: meta.keywords,
+        });
+      }
+    }
+  }
+
+  for (const personal of [
+    {
+      label: "Your Profile",
+      href: routes.profile,
+      icon: UserRound,
+      keywords: ["Profile", "Account"],
+    },
+    {
+      label: "Account Security",
+      href: routes.settings,
+      icon: ShieldCheck,
+      keywords: ["Security", "Settings", "Password", "2FA"],
+    },
+  ] satisfies NavigationItem[]) {
+    if (!seen.has(personal.href)) {
+      seen.add(personal.href);
+      extra.push(personal);
+    }
+  }
+
+  return [...base, ...extra];
 }
 export const roleLabels: Record<ProductRole, string> = {
   candidate: "Candidate",

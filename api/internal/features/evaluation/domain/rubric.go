@@ -118,8 +118,10 @@ type RubricListQuery struct {
 	Scope        string
 	QuestionType string
 	Status       string
-	Limit        int32
-	Offset       int32
+	// Search matches a part of the name, description or question type; empty matches all.
+	Search string
+	Limit  int32
+	Offset int32
 }
 
 // CriterionInput is one criterion of a create or update request. Pointers tell a missing field from a zero
@@ -188,6 +190,12 @@ type RubricUpdate struct {
 	QuestionType      *string
 	Criteria          *[]CriterionWrite
 	IsActive          *bool
+}
+
+// WithdrawnPosting is a posting taken out of the Admin queue because the rubric it uses was archived.
+type WithdrawnPosting struct {
+	PostingID   uuid.UUID
+	RecruiterID uuid.UUID
 }
 
 // ContentChange reports whether the update touches anything other than the archive flag.

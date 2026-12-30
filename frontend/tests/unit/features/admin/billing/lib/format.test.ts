@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  formatVND,
+  formatUSD,
   formatCoins,
   formatCoinAmount,
   formatDateTime,
@@ -12,22 +12,22 @@ import {
 import { formattersFor } from "@tests/helpers/intl";
 
 describe("Billing Format Utilities", () => {
-  describe("formatVND", () => {
+  describe("formatUSD", () => {
     it("formats amounts in VND with dot separators and space before ₫", () => {
-      expect(formatVND(100000)).toBe("100.000 ₫");
-      expect(formatVND(50000)).toBe("50.000 ₫");
-      expect(formatVND(2600000)).toBe("2.600.000 ₫");
-      expect(formatVND(0)).toBe("0 ₫");
-      expect(formatVND(100)).toBe("100 ₫");
+      expect(formatUSD(100000)).toBe("$1,000.00");
+      expect(formatUSD(50000)).toBe("$500.00");
+      expect(formatUSD(2600000)).toBe("$26,000.00");
+      expect(formatUSD(0)).toBe("\$0\.00");
+      expect(formatUSD(100)).toBe("\$1\.00");
     });
 
     it("handles negative amounts correctly", () => {
-      expect(formatVND(-50000)).toBe("-50.000 ₫");
+      expect(formatUSD(-50000)).toBe("-$500.00");
     });
 
     it("handles null and undefined gracefully", () => {
-      expect(formatVND(null)).toBe("0 ₫");
-      expect(formatVND(undefined)).toBe("0 ₫");
+      expect(formatUSD(null)).toBe("\$0\.00");
+      expect(formatUSD(undefined)).toBe("\$0\.00");
     });
   });
 

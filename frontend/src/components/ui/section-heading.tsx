@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from "react";
 import { InfoTip } from "@/components/ui/info-tip";
-import { IconTile } from "@/components/ui/icon-tile";
+import { IconTile, type IconTileTone } from "@/components/ui/icon-tile";
 import { cn } from "@/lib/utils";
 
 // The heading of a card or panel: a tinted icon chip, a short title, an (i) that carries the
@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 // headings of a long page (a review, a detail screen) that a reader scans from the top.
 export function SectionHeading({
   icon: Icon,
+  tone,
   title,
   hint,
   hintLabel,
@@ -19,6 +20,7 @@ export function SectionHeading({
   className,
 }: {
   icon?: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  tone?: IconTileTone;
   title: ReactNode;
   hint?: ReactNode;
   hintLabel?: string;
@@ -38,7 +40,7 @@ export function SectionHeading({
         className,
       )}
     >
-      {Icon && <IconTile icon={Icon} size={large ? "lg" : "md"} />}
+      {Icon && <IconTile icon={Icon} tone={tone} size={large ? "lg" : "md"} />}
       <Tag
         id={id}
         className={cn(

@@ -64,6 +64,7 @@ function buildTree(topics: QuestionTopic[]): Node[] {
 // the question count and the actions.
 // The API refuses a sub-topic under a topic that is already on this level.
 const MAX_TOPIC_DEPTH = 8;
+const ROOT_ADD = "__root__";
 const ROW_H = "h-8"; // one row is 2rem; the branch of a connector meets its middle (1rem)
 
 function IconAction({
@@ -143,10 +144,16 @@ export function TopicsManager() {
   };
 
   const add = useMutation({
-    mutationFn: (parentId: string) =>
-      createCustomSubtopic({ parent_id: parentId, name: text.trim() }),
+    mutationFn: (parentId: string | null) =>
+      createCustomSubtopic(
+        parentId
+          ? { parent_id: parentId, name: text.trim() }
+          : { name: text.trim() },
+      ),
     onSuccess: (created) => {
-      setOpen((s) => new Set(s).add(created.parent_id ?? ""));
+      if (created.parent_id) {
+        setOpen((s) => new Set(s).add(created.parent_id!));
+      }
       done();
     },
     onError: onNameError,
@@ -281,22 +288,20 @@ export function TopicsManager() {
                 {n.question_count}
               </span>
               <div className="flex shrink-0 items-center gap-0.5">
-                <IconAction
-                  label={
-                    n.depth >= MAX_TOPIC_DEPTH
-                      ? t("depthLimit", { max: MAX_TOPIC_DEPTH })
-                      : t("addChild")
-                  }
-                  tone="add"
-                  disabled={n.depth >= MAX_TOPIC_DEPTH}
-                  onClick={() => {
-                    setAdding(n.id);
-                    setText("");
-                    setOpen((s) => new Set(s).add(n.id));
-                  }}
-                >
-                  <Plus className="size-3.5" />
-                </IconAction>
+                {n.depth < MAX_TOPIC_DEPTH && (
+                  <IconAction
+                    label={t("addChild")}
+                    tone="add"
+                    onClick={() => {
+                      setEditing(null);
+                      setAdding(n.id);
+                      setText("");
+                      setOpen((s) => new Set(s).add(n.id));
+                    }}
+                  >
+                    <Plus className="size-3.5" />
+                  </IconAction>
+                )}
                 {n.is_custom && (
                   <>
                     <IconAction
@@ -388,14 +393,72 @@ export function TopicsManager() {
       className="space-y-3 rounded-2xl p-4 bg-card shadow-card ring-1 ring-border/70"
       aria-labelledby="topics-title"
     >
-      <div>
-        <h2 id="topics-title" className="text-xl leading-tight font-bold">
-          {t("title")}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {t("description", { max: MAX_TOPIC_DEPTH })}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 id="topics-title" className="text-xl leading-tight font-bold">
+            {t("title")}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {t("description", { max: MAX_TOPIC_DEPTH })}
+          </p>
+        </div>
+        <Button
+          type="button"
+          size="sm"
+          className="h-9 shrink-0 cursor-pointer gap-1.5 bg-brand-primary text-brand-primary-foreground hover:bg-brand-primary/90"
+          onClick={() => {
+            setEditing(null);
+            setAdding(ROOT_ADD);
+            setText("");
+          }}
+        >
+          <Plus className="size-4" aria-hidden />
+          {t("addRoot")}
+        </Button>
       </div>
+      <MotionCollapse open={adding === ROOT_ADD}>
+        <form
+          className="flex gap-1.5 py-1"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (text.trim()) add.mutate(null);
+          }}
+        >
+          <Input
+            autoFocus
+            value={text}
+            onChange={(e) => onNameChange(e.target.value)}
+            placeholder={t("newRootPlaceholder")}
+            className="h-8 max-w-xs"
+            maxLength={80}
+            aria-label={t("name")}
+            aria-invalid={!!addError}
+            aria-describedby={addError ? "topic-name-error" : undefined}
+          />
+          <Button
+            size="sm"
+            type="submit"
+            className="h-8 cursor-pointer bg-brand-primary text-brand-primary-foreground hover:bg-brand-primary/90"
+            disabled={!text.trim() || add.isPending}
+          >
+            {t("add")}
+          </Button>
+          <Button
+            size="sm"
+            type="button"
+            variant="ghost"
+            className="h-8 cursor-pointer"
+            onClick={() => setAdding(null)}
+          >
+            {t("cancel")}
+          </Button>
+        </form>
+        {adding === ROOT_ADD && addError && (
+          <FieldError id="topic-name-error" className="pb-1 text-xs">
+            {addError}
+          </FieldError>
+        )}
+      </MotionCollapse>
       {topics.isLoading ? (
         <Skeleton className="h-40 w-full" />
       ) : tree.length === 0 ? (
@@ -433,7 +496,8 @@ export function TopicsManager() {
             </Button>
             <Button
               type="button"
-              className="cursor-pointer gap-1.5 bg-tone-rose text-background hover:bg-tone-rose/90"
+              variant="destructive"
+              className="cursor-pointer gap-1.5 bg-tone-rose text-background shadow-none hover:bg-tone-rose/90"
               disabled={remove.isPending}
               onClick={() => deleting && remove.mutate(deleting.id)}
             >

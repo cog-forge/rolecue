@@ -9,7 +9,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { ComparisonKind } from "../lib/compare";
-import { formatCoinAmount, formatVND } from "../lib/format";
+import { formatCoinAmount, formatUSD } from "../lib/format";
 import type { RevenueReport } from "../schemas/billing-schema";
 import { ComparisonDelta } from "./comparison-delta";
 import { SwapValue } from "./swap-value";
@@ -51,9 +51,9 @@ export function RevenueKpis({ report }: { report: RevenueReport }) {
   const figures: Figure[] = [
     {
       label: t("revenue"),
-      value: formatVND(now.revenue_vnd),
-      current: now.revenue_vnd,
-      previous: before.revenue_vnd,
+      value: formatUSD(now.revenue_usd_cents),
+      current: now.revenue_usd_cents,
+      previous: before.revenue_usd_cents,
       kind: "money",
     },
     {
@@ -65,9 +65,9 @@ export function RevenueKpis({ report }: { report: RevenueReport }) {
     },
     {
       label: t("averageOrder"),
-      value: formatVND(now.average_order_vnd),
-      current: now.average_order_vnd,
-      previous: before.average_order_vnd,
+      value: formatUSD(now.average_order_usd_cents),
+      current: now.average_order_usd_cents,
+      previous: before.average_order_usd_cents,
       kind: "money",
     },
     {

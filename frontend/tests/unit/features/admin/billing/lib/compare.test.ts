@@ -16,7 +16,7 @@ describe("compareValues", () => {
       direction: "up",
       kind: "money",
       percent: "33%",
-      absolute: "+50.000 ₫",
+      absolute: "+$500.00",
     });
     expect(compareValues(66666, 75000, "money", "en", t)).toEqual({
       state: "change",
@@ -24,7 +24,7 @@ describe("compareValues", () => {
       direction: "down",
       kind: "money",
       percent: "11%",
-      absolute: "−8.334 ₫",
+      absolute: "−$83.34",
     });
   });
 
@@ -79,7 +79,7 @@ describe("compareValues", () => {
     expect(compareValues(0, 100000, "money", "en", t)).toMatchObject({
       tone: "negative",
       percent: "100%",
-      absolute: "−100.000 ₫",
+      absolute: "−$1,000.00",
     });
   });
 });

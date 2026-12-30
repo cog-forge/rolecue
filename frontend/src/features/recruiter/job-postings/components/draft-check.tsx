@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useWatch, type Control } from "react-hook-form";
 import { gooeyToast } from "@/components/ui/goey-toaster";
-import { Sparkles } from "lucide-react";
+import { ArrowRight, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -114,6 +114,21 @@ export function useDraftCheck(isRelevant: (issue: DraftIssue) => boolean) {
     run: (values: PostingValues, save: (checked: boolean) => void) =>
       void run(values, save),
     goBack: () => setOpen(false),
+    /** Drops one remark: it was acted on, or the Recruiter keeps what was typed. */
+    dismiss: (issue: DraftIssue) =>
+      setRemarks(
+        (current) =>
+          current && {
+            ...current,
+            issues: current.issues.filter((other) => other !== issue),
+          },
+      ),
+    /** The inputs changed inside the dialog: treat these as the answered ones before saving again. */
+    accept: (values: PostingValues) => {
+      accepted.current = JSON.stringify(draftBody(values));
+      setRemarks(null);
+      setOpen(false);
+    },
     continueAnyway: () => {
       accepted.current = remarks?.key ?? null;
       setContinued(true);
@@ -127,9 +142,12 @@ export function useDraftCheck(isRelevant: (issue: DraftIssue) => boolean) {
 export function DraftIssueList({
   issues,
   values,
+  actions,
 }: {
   issues: DraftIssue[];
   values: PostingValues;
+  /** Buttons under one remark. */
+  actions?: (issue: DraftIssue) => ReactNode;
 }) {
   const t = useTranslations("recruiter.postings.draftCheck");
   const fmt = useFormatters();
@@ -151,7 +169,6 @@ export function DraftIssueList({
           {
             salary_min: Number(values.salary_min),
             salary_max: Number(values.salary_max),
-            salary_currency: values.salary_currency,
           },
           fmt,
           { from: (amount) => amount, upTo: (amount) => amount },
@@ -170,18 +187,19 @@ export function DraftIssueList({
     return jd_value ? t("differs", { value: jd_value }) : t("differsNoQuote");
   };
   return (
-    <ul className="space-y-2">
+    <ul className="divide-y rounded-xl border bg-card">
       {issues.map((issue) => {
         const value = entered(issue);
         return (
           <li
             key={`${issue.field}-${issue.requirement ?? ""}`}
-            className="space-y-1 rounded-xl border border-tone-sun/25 bg-tone-sun-soft px-3.5 py-3 text-sm leading-relaxed [overflow-wrap:anywhere]"
+            className="space-y-1.5 px-3.5 py-3 text-sm leading-relaxed [overflow-wrap:anywhere]"
           >
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span aria-hidden className="size-2 rounded-full bg-tone-sun" />
               <span className="font-semibold">{t(`field.${issue.field}`)}</span>
               {value && (
-                <span className="rounded-md bg-card/70 px-1.5 py-0.5 text-xs font-medium text-tone-sun">
+                <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium">
                   {value}
                 </span>
               )}
@@ -190,10 +208,17 @@ export function DraftIssueList({
               {issue.reason ?? differs(issue)}
             </p>
             {(!issue.reason || issue.suggestion) && (
-              <p className="text-muted-foreground first-letter:uppercase">
-                {issue.reason ? issue.suggestion : t("differsHint")}
+              <p className="flex items-start gap-1.5 text-muted-foreground">
+                <ArrowRight
+                  className="mt-1 size-3.5 shrink-0 text-brand-primary-ink"
+                  aria-hidden
+                />
+                <span className="first-letter:uppercase">
+                  {issue.reason ? issue.suggestion : t("differsHint")}
+                </span>
               </p>
             )}
+            {actions?.(issue)}
           </li>
         );
       })}
@@ -213,7 +238,7 @@ function stillStands(
         (row) => row.name.trim() === issue.requirement,
       );
     case "salary":
-      return (["salary_min", "salary_max", "salary_currency"] as const).every(
+      return (["salary_min", "salary_max"] as const).every(
         (name) => now[name] === before[name],
       );
     default:
@@ -252,6 +277,8 @@ export function DraftCheckDialog({
   onBack,
   onBackFocus,
   onContinue,
+  onRemove,
+  onKeep,
 }: {
   open: boolean;
   remarks: Remarks | null;
@@ -259,6 +286,9 @@ export function DraftCheckDialog({
   /** Moves the focus to the first field to change, after the dialog has closed. */
   onBackFocus: () => void;
   onContinue: () => void;
+  /** Removes what a remark is about: the requirement, or the note. */
+  onRemove?: (issue: DraftIssue) => void;
+  onKeep?: (issue: DraftIssue) => void;
 }) {
   const t = useTranslations("recruiter.postings.draftCheck");
   return (
@@ -279,8 +309,8 @@ export function DraftCheckDialog({
               <DialogTitle className="text-base leading-snug font-semibold">
                 {t("title", { count: remarks?.issues.length ?? 0 })}
               </DialogTitle>
-              <DialogDescription className="text-sm leading-relaxed">
-                {t("description")}
+              <DialogDescription className="sr-only">
+                {t("listLabel")}
               </DialogDescription>
             </div>
           </div>
@@ -292,9 +322,45 @@ export function DraftCheckDialog({
           aria-label={t("listLabel")}
         >
           {remarks && (
-            <DraftIssueList issues={remarks.issues} values={remarks.values} />
+            <DraftIssueList
+              issues={remarks.issues}
+              values={remarks.values}
+              actions={(issue) =>
+                onRemove &&
+                onKeep &&
+                (issue.field === "requirement" ||
+                  issue.field === "refinement_note") && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="cursor-pointer border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      onClick={() => onRemove(issue)}
+                    >
+                      <Trash2 className="size-3.5" aria-hidden />
+                      {t(
+                        issue.field === "requirement"
+                          ? "removeRequirement"
+                          : "clearNote",
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="cursor-pointer"
+                      onClick={() => onKeep(issue)}
+                    >
+                      {t("keep")}
+                    </Button>
+                  </div>
+                )
+              }
+            />
           )}
         </div>
+        <p className="text-xs text-muted-foreground">{t("keptIsUsed")}</p>
         <DialogFooter className="gap-2 sm:justify-end">
           <Button
             type="button"
@@ -302,7 +368,7 @@ export function DraftCheckDialog({
             className="h-10 cursor-pointer rounded-full px-5"
             onClick={onContinue}
           >
-            {t("continue")}
+            {t(remarks?.issues.length ? "continue" : "saveNow")}
           </Button>
           <Button
             type="button"

@@ -236,7 +236,7 @@ test("a completed practice report shows the score, the breakdown and each questi
   await expect(page.getByTestId("question-difficulty")).toHaveText(
     "Difficulty: Hard",
   );
-  // The criteria of question 1 open from the keyboard (native disclosure), with points, quote and why.
+  // The criteria of question 1 open from the keyboard (native disclosure), with points and explanation.
   const grading = page.getByTestId("question-grading");
   await expect(grading).toContainText("7 / 10 points");
   await grading.locator("summary").focus();
@@ -245,14 +245,15 @@ test("a completed practice report shows the score, the breakdown and each questi
     grading.getByText("Identifies a correct cause and fix"),
   ).toBeVisible();
   await expect(grading).toContainText("3 / 5 points");
-  await expect(grading).toContainText("Technical depth: 3/5 = 60.00");
+  await expect(grading).not.toContainText("Metrics in this question");
+  await expect(grading).not.toContainText("Evidence:");
   await expect(
     grading.getByText("Names the race but not how to prevent it."),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: /Describe a hard bug you fixed/ }),
   ).toBeVisible();
-  await expect(page.getByText("Good root-cause analysis.")).toBeVisible();
+  await expect(page.getByText("Good root-cause analysis.")).toHaveCount(0);
   await expect(page.getByText("No answer recorded.")).toBeVisible();
 });
 
@@ -292,11 +293,13 @@ test("a pending practice report says it is being evaluated and Check again shows
   await expect(
     page.getByRole("heading", { name: "Overall score" }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Check again" }).click();
+  await expect(page.getByRole("button", { name: "Check again" })).toHaveCount(
+    0,
+  );
 
   await expect(
     page.getByRole("heading", { name: "Overall score" }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 10000 });
   await expect(page.getByTestId("overall-score")).toHaveText("72.00 / 100");
   await expect.poll(() => calls[practicePending]).toBeGreaterThanOrEqual(2);
 });
@@ -478,7 +481,6 @@ test("in Vietnamese the report chrome is translated while the AI feedback stays 
   await expect(
     page.getByText("Clear answers with one gap in system design."),
   ).toBeVisible();
-  await expect(page.getByText("Good root-cause analysis.")).toBeVisible();
   await expect(page.getByText("Chưa ghi nhận câu trả lời.")).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Quay lại lịch sử phỏng vấn" }),
@@ -566,20 +568,11 @@ test("PDF rechecks access and prints only the authorized report", async ({
   await expect(
     popup.getByRole("heading", { name: "RoleCue — Practice interview" }),
   ).toBeVisible();
-  await expect(popup.getByText("Good root-cause analysis.")).toBeVisible();
   await expect(
     popup.getByText("(80.00 × 60 + 60.00 × 40) ÷ 100 = 72.00"),
   ).toBeVisible();
   await expect(
-    popup.getByText(
-      /Identifies a correct cause and fix \(Technical depth\): 3 \/ 5 points/,
-    ),
-  ).toBeVisible();
-  // The question's score per metric (the step between the criteria and the session metric) is exported too.
-  await expect(
-    popup.getByText(
-      /Metrics in this question: .*Technical depth: 3\/5 = 60\.00/,
-    ),
+    popup.getByText(/Identifies a correct cause and fix: 3 \/ 5 points/),
   ).toBeVisible();
   expect(calls[practiceDone]).toBe(2);
   await popup.evaluate(() => document.fonts.ready);
@@ -631,7 +624,6 @@ test("Vietnamese PDF embeds the font and preserves English feedback", async ({
   await page.getByRole("button", { name: "Xuất PDF", exact: true }).click();
   const popup = await popupPromise;
   await expect(popup.locator("html")).toHaveAttribute("lang", "vi");
-  await expect(popup.getByText("Good root-cause analysis.")).toBeVisible();
   await popup.evaluate(() => document.fonts.ready);
   expect(await popup.evaluate(() => document.fonts.check("11pt Report"))).toBe(
     true,

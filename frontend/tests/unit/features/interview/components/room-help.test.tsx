@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { Toolbar } from "radix-ui";
 import { describe, expect, it, vi } from "vitest";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { RoomHelp, RoomStop } from "@/features/interview/components/room-help";
 import type {
   InterviewSession,
@@ -9,7 +10,7 @@ import type {
 import { textTurn } from "../transport/fake-socket";
 import { renderWithIntl } from "@tests/helpers/intl";
 
-// Repeat, Clarify (KAN-414) and "I don't know" (KAN-410): offered while a question is open, one at a time.
+// Repeat, Clarify (KAN-414) and Skip (KAN-410): direct icon buttons on the toolbar with tooltips.
 
 function view(patch: Partial<InterviewSessionView> = {}): InterviewSessionView {
   return {
@@ -31,6 +32,9 @@ function view(patch: Partial<InterviewSessionView> = {}): InterviewSessionView {
     repeat: "idle",
     clarifying: false,
     clarifyLine: null,
+    repeatLine: null,
+    clarifyRemaining: null,
+    clarifyStatus: "idle",
     voiceInterrupt: false,
     voiceTurn: null,
     nudge: "idle",
@@ -60,42 +64,46 @@ function mount(
     session: session as unknown as InterviewSession,
   };
   renderWithIntl(
-    <Toolbar.Root>
-      <RoomHelp {...props} onSkip={skippable ? onSkip : undefined} />
-      <RoomStop {...props} />
-    </Toolbar.Root>,
+    <TooltipProvider>
+      <Toolbar.Root>
+        <RoomHelp {...props} onSkip={skippable ? onSkip : undefined} />
+        <RoomStop {...props} />
+      </Toolbar.Root>
+    </TooltipProvider>,
   );
-  const open = () =>
-    fireEvent.keyDown(
-      screen.getByRole("button", { name: "Help with this question" }),
-      { key: "Enter" },
-    );
-  const item = (name: string) => screen.queryByRole("menuitem", { name });
-  return { ...session, onSkip, open, item };
+  const button = (name: string) => screen.queryByRole("button", { name });
+  return { ...session, onSkip, button };
 }
 
 describe("RoomHelp", () => {
   it.each([
     ["Repeat question", "repeatQuestion"],
     ["Explain the question", "clarifyQuestion"],
-    ["I don't know", "onSkip"],
+    ["Skip", "onSkip"],
   ] as const)("%s does just that", (name, action) => {
-    const menu = mount();
-    menu.open();
-    fireEvent.click(menu.item(name)!);
+    const bar = mount();
+    fireEvent.click(bar.button(name)!);
     for (const other of [
       "repeatQuestion",
       "clarifyQuestion",
       "onSkip",
     ] as const)
-      expect(menu[other]).toHaveBeenCalledTimes(other === action ? 1 : 0);
+      expect(bar[other]).toHaveBeenCalledTimes(other === action ? 1 : 0);
   });
 
   it("explains while the interviewer still speaks, but passes only an open question", () => {
-    const { open, item } = mount({ phase: "INTERVIEWER_SPEAKING" });
-    open();
-    expect(item("Explain the question")).not.toHaveAttribute("aria-disabled");
-    expect(item("I don't know")).toHaveAttribute("aria-disabled", "true");
+    const { button } = mount({ phase: "INTERVIEWER_SPEAKING" });
+    expect(button("Explain the question")).not.toBeDisabled();
+    expect(button("Skip")).toBeDisabled();
+  });
+
+  it("disables Explain the question when clarifications are exhausted", () => {
+    const { button } = mount({
+      clarifyRemaining: 0,
+      clarifyStatus: "exhausted",
+    });
+    expect(button("Explain the question")).toBeDisabled();
+    expect(button("Repeat question")).not.toBeDisabled();
   });
 
   it.each([
@@ -104,36 +112,33 @@ describe("RoomHelp", () => {
   ] as [string, Partial<InterviewSessionView>][])(
     "waits while %s",
     (_, patch) => {
-      const { open, item } = mount(patch);
-      open();
-      for (const name of [
-        "Repeat question",
-        "Explain the question",
-        "I don't know",
-      ])
-        expect(item(name)).toHaveAttribute("aria-disabled", "true");
+      const { button } = mount(patch);
+      for (const name of ["Repeat question", "Explain the question", "Skip"])
+        expect(button(name)).toBeDisabled();
     },
   );
 
   it("is not there for the greeting", () => {
-    mount({ turn: textTurn(0, { kind: "greeting" }), position: 0 });
-    expect(
-      screen.queryByRole("button", { name: "Help with this question" }),
-    ).toBeNull();
+    const { button } = mount({
+      turn: textTurn(0, { kind: "greeting" }),
+      position: 0,
+    });
+    expect(button("Repeat question")).toBeNull();
+    expect(button("Explain the question")).toBeNull();
+    expect(button("Skip")).toBeNull();
   });
 
   it("only repeats in the phase where the Candidate asks", () => {
-    const { open, item } = mount(
+    const { button } = mount(
       {
         turn: textTurn(2, { kind: "reverse", question_number: 0 }),
         position: 2,
       },
       { skippable: false },
     );
-    open();
-    expect(item("Repeat question")).not.toHaveAttribute("aria-disabled");
-    expect(item("Explain the question")).toBeNull();
-    expect(item("I don't know")).toBeNull();
+    expect(button("Repeat question")).not.toBeDisabled();
+    expect(button("Explain the question")).toBeNull();
+    expect(button("Skip")).toBeNull();
   });
 });
 

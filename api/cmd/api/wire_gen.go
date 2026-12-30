@@ -71,14 +71,14 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 		cleanup()
 		return nil, nil, err
 	}
-	roleProfileApplication, err := provider.ProvideRoleProfileService(config, extractionService, roleProfileRepository, service, serviceService)
+	store, err := provider.ProvideStorage(config)
 	if err != nil {
 		cleanup3()
 		cleanup2()
 		cleanup()
 		return nil, nil, err
 	}
-	store, err := provider.ProvideStorage(config)
+	roleProfileApplication, err := provider.ProvideRoleProfileService(config, extractionService, roleProfileRepository, service, serviceService, store)
 	if err != nil {
 		cleanup3()
 		cleanup2()
@@ -96,7 +96,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 	client := provider.ProvidePayOSClient(config)
 	sender := provider.ProvideEmailSender(config, logger)
 	dispatcher, cleanup4 := provider.ProvideEmailDispatcher(config, sender, logger)
-	service3, err := provider.ProvideWalletService(repository5, client, dispatcher, config)
+	service3, err := provider.ProvideWalletService(repository5, client, dispatcher, config, pool)
 	if err != nil {
 		cleanup4()
 		cleanup3()
@@ -371,7 +371,7 @@ func InitializeApplication(configPath string) (*Application, func(), error) {
 	reusableBankHandler := provider.ProvideReusableBankHandler(service6, qbank2Service)
 	knowledgeHandler := provider.ProvideKnowledgeHandler(service16)
 	repository27 := provider.ProvideAnalyticsRepository(pool)
-	service25 := provider.ProvideAnalyticsService(repository27)
+	service25 := provider.ProvideAnalyticsService(repository27, qbank2Service)
 	handlerHandler := provider.ProvideAnalyticsHandler(service25)
 	ginEngine := provider.ProvideRouter(config, logger, authHandler, healthHandler, roleProfileHandler, profileHandler, walletHandler, questionBankHandler, moderationHandler, onboardingHandler, accountsHandler, inventoryHandler, avatarCreateHandler, voiceCatalogHandler, jobPostingHandler, voiceHandler, jobBoardHandler, evaluationHandler, applicationHandler, adminInterviewsHandler, adminOverviewHandler, interviewHandlers, guard, handler, rubricHandler, roadmapHandler, marketplaceHandler, interviewSetupHandler, recruiterOverviewHandler, hiringAdviceHandler, videoAnalysisHandler, adminBusinessSettingsHandler, adminAICostHandler, reusableBankHandler, knowledgeHandler, handlerHandler)
 	server := provider.ProvideHTTPServer(config, ginEngine, logger)

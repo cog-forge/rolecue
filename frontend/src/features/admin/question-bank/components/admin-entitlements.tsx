@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { SectionHeading } from "@/components/ui/section-heading";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -216,8 +216,9 @@ function Defaults({ defs }: { defs: EntitlementDefinition[] }) {
               className="flex flex-wrap items-center gap-3 px-3.5 py-3"
             >
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium">{d.description}</p>
-                <code className="text-xs text-muted-foreground">{d.key}</code>
+                <p className="text-sm font-medium" title={d.key}>
+                  {d.description}
+                </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Cell
@@ -346,6 +347,7 @@ function Cell({
   const t = useTranslations("qbank.admin");
   const serialized = value === undefined ? "" : String(value);
   const [draft, setDraft] = useState(serialized);
+  const committedRef = useRef(false);
 
   const [syncedFrom, setSyncedFrom] = useState(serialized);
   if (syncedFrom !== serialized) {
@@ -353,11 +355,15 @@ function Cell({
     setDraft(serialized);
   }
 
-  const revert = () => setDraft(serialized);
+  const revert = () => {
+    committedRef.current = false;
+    setDraft(serialized);
+  };
 
   const commit = () => {
-    if (disabled || pending) return;
+    if (disabled || pending || committedRef.current) return;
     if (draft === serialized) return;
+    committedRef.current = true;
     onSave(parseValue(def, draft), revert);
   };
 
@@ -400,10 +406,17 @@ function Cell({
         disabled={disabled || pending}
         value={draft}
         className="h-9 w-24 tabular-nums"
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(e) => {
+          committedRef.current = false;
+          setDraft(e.target.value);
+        }}
         onBlur={commit}
         onKeyDown={(e) => {
-          if (e.key === "Enter") commit();
+          if (e.key === "Enter") {
+            e.preventDefault();
+            commit();
+            e.currentTarget.blur();
+          }
           if (e.key === "Escape") revert();
         }}
       />

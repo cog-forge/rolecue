@@ -80,7 +80,7 @@ const overview = {
     evaluation_failed: 0,
   },
   finance: {
-    revenue_vnd: 0,
+    revenue_usd_cents: 0,
     successful_deposits: 0,
     coins_sold: 0,
     coins_spent: 0,
@@ -350,12 +350,12 @@ test("admin opens the cost alert, drills into Groq, exports its calls, and saves
   await page.getByRole("tab", { name: "Analysis" }).click();
   await expect(page).toHaveURL(/tab=analysis/);
   await expect(page.getByText("2 attempts on this page")).toHaveCount(2);
-  await page.getByRole("button", { name: "groq", exact: true }).click();
+  await page.getByRole("button", { name: "Groq", exact: true }).click();
   await expect.poll(() => api.calls.at(-1)?.get("provider")).toBe("groq");
   await expect(
     page.getByRole("combobox", { name: "Provider", exact: true }),
-  ).toHaveText("groq");
-  const view = page.getByRole("button", { name: /groq.*View call/ });
+  ).toHaveText("Groq");
+  const view = page.getByRole("button", { name: /groq.*View call/i });
   await view.click();
   const detail = page.getByRole("dialog", { name: "Provider call details" });
   await expect(
@@ -380,7 +380,6 @@ test("admin opens the cost alert, drills into Groq, exports its calls, and saves
   expect(api.thresholds).toHaveLength(0);
 
   await amount.fill("50.5");
-  await expect(page.getByText("≈ 1,267,550 ₫")).toBeVisible();
   await page.getByRole("button", { name: "Save threshold" }).click();
   await expect(page.getByText("Threshold saved.")).toBeVisible();
   expect(api.thresholds).toEqual([{ usd: "50.5" }]);
@@ -401,20 +400,16 @@ test("admin opens the cost alert, drills into Groq, exports its calls, and saves
   );
 });
 
-test("empty reports keep the chart hidden and explain unavailable VND", async ({
+test("empty reports keep the chart hidden and show USD only", async ({
   page,
 }) => {
   await mockCosts(page, { empty: true, noFx: true });
   await page.goto("/admin/ai-costs");
   await expect(page.getByText("No AI calls recorded yet")).toBeVisible();
   await expect(page.getByText("Spend over time")).toHaveCount(0);
-  // Without a recorded rate the VND switch is off, so nobody lands on a page of "not available".
   await expect(
     page.getByRole("button", { name: "VND", exact: true }),
-  ).toBeDisabled();
-  await expect(
-    page.getByRole("button", { name: "USD", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+  ).toHaveCount(0);
 });
 
 test("a candidate is redirected from the Admin AI Costs route", async ({

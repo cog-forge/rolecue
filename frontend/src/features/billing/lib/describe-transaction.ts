@@ -1,9 +1,9 @@
 import { createTranslator, type useTranslations } from "next-intl";
 import candidate from "@/lib/i18n/messages/en/candidate.json";
-import { formatVnd } from "@/lib/i18n/formatters";
+import { formatUsdCents } from "@/lib/i18n/formatters";
 
 // Ledger rows carry the wording the API writes ("Practice interview <id>", "Deposit: Standard
-// (100000 VND)"). People read what they did instead; the raw text stays available in details.
+// ($3.91)"). People read what they did instead; the raw text stays available in details.
 // The API wording is matched as stored (English); the labels shown come from the catalog.
 
 export type TransactionKind =
@@ -27,8 +27,9 @@ export type DescribeTranslator = ReturnType<
   typeof useTranslations<"candidate.billing.describe">
 >;
 
-// VND keeps Vietnamese conventions in every language, so only the translator varies.
-export type DescribeFormatters = { vnd: (amount: number) => string };
+export type DescribeFormatters = {
+  date?: (value: string, format: "calendarDay") => string;
+};
 
 // Callers that render in the active language pass their own translator
 // (`useTranslations("candidate.billing.describe")`) and `useFormatters()`; without them the labels
@@ -38,7 +39,7 @@ const englishTranslator: DescribeTranslator = createTranslator({
   messages: { candidate },
   namespace: "candidate.billing.describe",
 });
-const defaultFormatters: DescribeFormatters = { vnd: formatVnd };
+const defaultFormatters: DescribeFormatters = {};
 
 function slots(count: string, t: DescribeTranslator) {
   return t("slotCount", { count: Number(count) });
@@ -61,14 +62,14 @@ export function describeTransaction(
   fmt: DescribeFormatters = defaultFormatters,
 ): TransactionDescription {
   const text = (description ?? "").trim();
-  const deposit = /^Deposit:\s*(.+?)\s*\((\d+)\s*VND\)$/.exec(text);
+  const deposit = /^Deposit:\s*(.+?)\s*\((\$\d+\.\d{2})\)$/.exec(text);
   if (deposit) {
     return {
       kind: "topup",
       title: /\bpack$/i.test(deposit[1])
         ? deposit[1]
         : t("pack", { name: deposit[1] }),
-      detail: fmt.vnd(Number(deposit[2])),
+      detail: formatUsdCents(Math.round(Number(deposit[2].slice(1)) * 100)),
     };
   }
   if (text.startsWith("Practice interview")) {
@@ -107,14 +108,21 @@ export function describeTransaction(
     };
   }
   const qbank =
-    /^Question Bank capacity:\s*(\d+)\s+questions?\s+for\s+\d+\s+coin\(s\)$/i.exec(
+    /^Question Bank capacity:\s*(\d+)\s+questions?\s+for\s+\d+\s+coin\(s\)(?:,\s*until\s+(\d{4}-\d{2}-\d{2}))?$/i.exec(
       text,
     );
   if (qbank) {
     return {
       kind: "question_bank_capacity",
       title: t("questionBankCapacity"),
-      detail: t("questionCount", { count: Number(qbank[1]) }),
+      // Purchases made before the end date was written into the row only show the count.
+      detail: qbank[2]
+        ? t("questionCountUntil", {
+            count: Number(qbank[1]),
+            date:
+              fmt.date?.(`${qbank[2]}T12:00:00Z`, "calendarDay") ?? qbank[2],
+          })
+        : t("questionCount", { count: Number(qbank[1]) }),
     };
   }
   const marketplace = /^Marketplace avatar:\s*(.+)$/i.exec(text);

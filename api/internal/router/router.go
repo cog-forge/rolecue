@@ -281,6 +281,7 @@ func (r *Router) Setup() *gin.Engine {
 		market.PUT("/my-listings/:id/preview", with(limits.expensive, r.marketplaceHandler.SaveMyListingPreview)...)
 		market.GET("/my-listings/:id/preview-source", r.marketplaceHandler.MyListingPreviewSource)
 		market.PUT("/my-listings/:id", r.marketplaceHandler.Edit)
+		market.DELETE("/my-listings/:id", r.marketplaceHandler.Delete)
 		market.POST("/my-listings/:id/submit", r.marketplaceHandler.Submit)
 		market.POST("/my-listings/:id/delist", r.marketplaceHandler.Delist)
 	}
@@ -297,7 +298,6 @@ func (r *Router) Setup() *gin.Engine {
 	profilesJD.POST("/:id/analyze", with(limits.llm, r.roleProfileHandler.Analyze)...)
 	profilesJD.POST("/:id/confirm", with(limits.llm, r.roleProfileHandler.Confirm)...)
 	profilesJD.POST("/:id/roadmap/retry", with(limits.llm, r.roleProfileHandler.RetryRoadmap)...)
-	profilesJD.POST("/:id/roadmap/regenerate", with(limits.llm, r.roleProfileHandler.RegenerateRoadmap)...)
 
 	// Learning Roadmap read API (KAN-352): Candidate only, owner of the Role Profile.
 	if r.roadmapHandler != nil {
@@ -308,7 +308,7 @@ func (r *Router) Setup() *gin.Engine {
 		candidateAnalytics := router.Group("/candidate", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), middleware.RequireRole("candidate"))
 		candidateAnalytics.GET("/overview/insights", r.analyticsHandler.CandidateOverviewInsights)
 
-		router.GET("/account/usage", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), r.analyticsHandler.AccountUsage)
+		router.GET("/account/usage", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), middleware.RequireRole("candidate", "recruiter"), r.analyticsHandler.AccountUsage)
 	}
 
 	// Pre-interview setup (KAN-231): Candidate only. It saves choices and reports readiness; it never starts an
@@ -558,7 +558,7 @@ func (r *Router) Setup() *gin.Engine {
 	interviews.POST("/:id/recording", with(limits.expensive, r.interviewHandlers.Recording.CreateUpload)...)
 	interviews.POST("/:id/recording/complete", with(limits.expensive, r.interviewHandlers.Recording.CompleteUpload)...)
 
-	quota := router.Group("/quota-requests", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireRole("candidate", "recruiter"))
+	quota := router.Group("/quota-requests", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), middleware.RequireRole("candidate", "recruiter"))
 	quota.GET("", r.accountsHandler.Quotas)
 	quota.POST("", with(limits.expensive, r.accountsHandler.RequestQuota)...)
 	// Every admin route sits under /admin so one role check guards the whole group.

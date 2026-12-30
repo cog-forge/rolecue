@@ -18,9 +18,10 @@ async function listScope(
   status: string,
   offset: number,
   signal?: AbortSignal,
+  search?: string,
 ) {
   const res = await apiClient.get<unknown>("/rubrics", {
-    params: { scope, status, limit: PAGE, offset },
+    params: { scope, status, limit: PAGE, offset, search },
     signal,
   });
   return rubricPageEnvelopeSchema.parse(res.data).data;
@@ -33,6 +34,7 @@ export async function listRubrics(
   status: string,
   offset: number,
   signal?: AbortSignal,
+  search?: string,
 ): Promise<Awaited<ReturnType<typeof listScope>>> {
   if (scope === "all") {
     const both = await Promise.all(
@@ -40,7 +42,7 @@ export async function listRubrics(
         const items = [];
         let at = 0;
         for (;;) {
-          const page = await listScope(one, status, at, signal);
+          const page = await listScope(one, status, at, signal, search);
           const rows = page.items ?? [];
           items.push(...rows);
           at += rows.length;
@@ -57,7 +59,7 @@ export async function listRubrics(
       pagination: { total: items.length },
     };
   }
-  return listScope(scope, status, offset, signal);
+  return listScope(scope, status, offset, signal, search);
 }
 export async function getRubric(id: string, signal?: AbortSignal) {
   const res = await apiClient.get<unknown>(

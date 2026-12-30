@@ -2,7 +2,7 @@ import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { formatCoinAmount, formatVND } from "../lib/format";
+import { formatCoinAmount, formatUSD } from "../lib/format";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import type { BillingSummary } from "../schemas/billing-schema";
 
@@ -21,7 +21,7 @@ export function BillingSummaryStrip({
     ? [
         {
           label: t("revenue"),
-          value: formatVND(summary.total_revenue),
+          value: formatUSD(summary.total_revenue),
           note: t("revenueNote", {
             count: amount(summary.successful_deposits),
           }),

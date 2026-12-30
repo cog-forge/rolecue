@@ -24,7 +24,7 @@ import (
 
 type WalletService interface {
 	GetWallet(ctx context.Context, userID uuid.UUID) (walletdomain.Wallet, error)
-	ListTransactions(ctx context.Context, userID uuid.UUID, page, pageSize int32) ([]walletdomain.Transaction, int64, error)
+	ListTransactions(ctx context.Context, userID uuid.UUID, filter walletdomain.TransactionFilter, page, pageSize int32) ([]walletdomain.Transaction, int64, error)
 	ListPackages(ctx context.Context) ([]walletdomain.CoinPackage, error)
 	CreateDepositCheckout(ctx context.Context, userID uuid.UUID, packageID uuid.UUID, returnURL, cancelURL string) (walletdomain.DepositCheckoutResponse, error)
 	SyncDepositStatus(ctx context.Context, userID uuid.UUID, orderCode int64) (walletdomain.Transaction, error)
@@ -144,6 +144,8 @@ func (h *WalletHandler) GetWallet(c *gin.Context) {
 // @Security SessionCookie
 // @Param page query int false "Page number" default(1) minimum(1)
 // @Param page_size query int false "Page size" default(20) minimum(1) maximum(100)
+// @Param q query string false "Match the description, transaction ID or PayOS order code" maxlength(100)
+// @Param type query string false "Kind of movement" Enums(topup, spend, trade, in, out)
 // @Success 200 {object} response.Envelope{data=WalletTransactionPage}
 // @Failure 401 {object} response.Envelope
 // @Failure 403 {object} response.Envelope
@@ -175,7 +177,8 @@ func (h *WalletHandler) ListTransactions(c *gin.Context) {
 		pageSize = 20
 	}
 
-	txs, total, err := h.service.ListTransactions(c.Request.Context(), user.ID, int32(page), int32(pageSize))
+	txs, total, err := h.service.ListTransactions(c.Request.Context(), user.ID,
+		walletdomain.TransactionFilter{Search: c.Query("q"), Kind: c.Query("type")}, int32(page), int32(pageSize))
 	if err != nil {
 		response.Error(c, err)
 		return
@@ -209,7 +212,7 @@ func (h *WalletHandler) ListPackages(c *gin.Context) {
 
 // CreateDepositCheckout godoc
 // @Summary Start a PayOS top-up checkout
-// @Description Candidate/Recruiter only. Creates a pending VND order for an active coin package and returns the PayOS checkout URL. The coins are credited only after PayOS confirms payment (webhook or sync). return_url and cancel_url are optional; when given they must be http(s) URLs on the same origin as the request's trusted Origin header, otherwise VALIDATION_ERROR. The JSON body is strict: unknown fields, trailing data and bodies over 4 KiB are VALIDATION_ERROR.
+// @Description Candidate/Recruiter only. Creates a pending order for an active coin package (priced in USD, collected by PayOS in VND at the current rate) and returns the PayOS checkout URL. The coins are credited only after PayOS confirms payment (webhook or sync). return_url and cancel_url are optional; when given they must be http(s) URLs on the same origin as the request's trusted Origin header, otherwise VALIDATION_ERROR. The JSON body is strict: unknown fields, trailing data and bodies over 4 KiB are VALIDATION_ERROR.
 // @Tags wallet
 // @Accept json
 // @Produce json
@@ -664,7 +667,7 @@ func (h *WalletHandler) AdminExportBillingCSV(c *gin.Context) {
 		"User Email",
 		"Type",
 		"Package / Feature",
-		"Paid (VND)",
+		"Paid (USD)",
 		"Coins",
 		"Status",
 		"From",
@@ -689,7 +692,7 @@ func (h *WalletHandler) AdminExportBillingCSV(c *gin.Context) {
 			sanitizeCSVCell(item.UserEmail),
 			sanitizeCSVCell(item.Type),
 			sanitizeCSVCell(item.PackageOrFeature),
-			strconv.FormatInt(item.PaidVND, 10),
+			fmt.Sprintf("%d.%02d", item.PaidUSDCents/100, item.PaidUSDCents%100),
 			strconv.FormatInt(item.CoinAmount, 10),
 			sanitizeCSVCell(string(item.Status)),
 			sanitizeCSVCell(item.From),

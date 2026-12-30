@@ -69,6 +69,7 @@ export const postingSchema = z.object({
   salary_max: z.number().int().nullable(),
   salary_currency: salaryCurrencySchema,
   interview_duration: z.number().int().nullable(),
+  interview_window_hours: z.number().int().default(24),
   // Weak core answers in a row that end a recruitment interview: null is the default run, -1 is off.
   early_stop_run: z.number().int().nullable().optional(),
   interview_slot: z.number().int().nullable(),
@@ -341,6 +342,10 @@ const optionalWhole = (
       maxMessage,
     );
 
+// The longest a Recruiter may give an approved Candidate to interview: two weeks.
+export const MAX_WINDOW_HOURS = 14 * 24;
+export const DEFAULT_WINDOW_HOURS = 24;
+
 export const createPostingFormSchema = (
   t: PostingValidation,
   existingInterviewDuration?: number | null,
@@ -354,89 +359,114 @@ export const createPostingFormSchema = (
     contact: t("requirementNameContact"),
     injection: t("requirementNameInjection"),
   };
-  return z
-    .object({
-      // The JD is a PDF or typed text, as for a Role Profile. With "pdf", document_id is a newly uploaded
-      // PDF ("" keeps the posting's current one) and raw_text and file_name come from that upload: shown,
-      // never typed, and the server reads the PDF again. With "text", raw_text is what the Recruiter typed.
-      jd_source: z.enum(["pdf", "text"]),
-      document_id: z.string(),
-      file_name: z.string(),
-      raw_text: z.string(),
-      title: z
-        .string()
-        .refine((value) => trimmedLength(value) > 0, t("titleRequired"))
-        .refine(
-          (value) => trimmedLength(value) <= TITLE_MAX,
-          t("titleMax", { max: TITLE_MAX }),
-        ),
-      seniority_level: z.union([levelSchema, z.literal("")]),
-      requirements: z
-        .array(
-          z.object({
-            name: z
-              .string()
-              .refine(
-                (value) => trimmedLength(value) > 0,
-                t("requirementNameRequired"),
-              )
-              .refine(
-                (value) => trimmedLength(value) <= NAME_MAX,
-                t("requirementNameMax", { max: NAME_MAX }),
-              )
-              .superRefine((value, ctx) => {
-                // A blank name already has its own message above.
-                if (trimmedLength(value) === 0) return;
-                const problem = requirementNameProblem(value);
-                if (problem)
-                  ctx.addIssue({
-                    code: "custom",
-                    message: nameProblems[problem],
-                  });
-              }),
-            target: z.enum(requirementTargets),
-            type: z.enum(requirementTypes),
-          }),
-        )
-        .min(1, t("requirementsMin"))
-        .max(REQUIREMENTS_MAX, t("requirementsMax", { max: REQUIREMENTS_MAX })),
-      refinement_note: z
-        .string()
-        .refine(
-          (value) => trimmedLength(value) <= REFINEMENT_NOTE_MAX,
-          t("refinementMax", { max: REFINEMENT_NOTE_MAX }),
-        )
-        .refine(
-          (value) => !looksLikeInjection(value),
-          t("refinementInjection"),
-        ),
-      confirmed: z.boolean(),
-      location: optionalDetail(t("locationMax", { max: DETAIL_MAX })),
-      employment_type: optionalDetail(
-        t("employmentTypeMax", { max: DETAIL_MAX }),
+  const base = z.object({
+    // The JD is a PDF or typed text, as for a Role Profile. With "pdf", document_id is a newly uploaded
+    // PDF ("" keeps the posting's current one) and raw_text and file_name come from that upload: shown,
+    // never typed, and the server reads the PDF again. With "text", raw_text is what the Recruiter typed.
+    jd_source: z.enum(["pdf", "text"]),
+    document_id: z.string(),
+    file_name: z.string(),
+    raw_text: z.string(),
+    title: z
+      .string()
+      .refine((value) => trimmedLength(value) > 0, t("titleRequired"))
+      .refine(
+        (value) => trimmedLength(value) <= TITLE_MAX,
+        t("titleMax", { max: TITLE_MAX }),
       ),
-      salary_min: optionalWhole(t("salaryMin"), 0, INT32_MAX, t("salaryLimit")),
-      salary_max: optionalWhole(t("salaryMax"), 0, INT32_MAX, t("salaryLimit")),
-      salary_currency: salaryCurrencySchema,
-      interview_duration: optionalWhole(
-        t("interviewDuration"),
-        1,
-        MAX_INTERVIEW_DURATION_MINUTES,
-        t("interviewDurationLimit", { max: MAX_INTERVIEW_DURATION_MINUTES }),
-        existingInterviewDuration,
-      ),
-      target_question_count: optionalWhole(
-        t("targetQuestionCount", { max: MAX_TARGET_QUESTION_COUNT }),
-        1,
-        MAX_TARGET_QUESTION_COUNT,
-        t("targetQuestionCountLimit", { max: MAX_TARGET_QUESTION_COUNT }),
-      ),
-      early_stop_run: z.string().trim(),
-      early_stop_off: z.boolean(),
-      required_avatar_id: z.string().min(1, t("avatarRequired")),
-      required_voice_id: z.string().min(1, t("voiceRequired")),
-    })
+    seniority_level: z
+      .union([levelSchema, z.literal("")])
+      .refine((value) => value !== "", t("seniorityRequired")),
+    requirements: z
+      .array(
+        z.object({
+          name: z
+            .string()
+            .refine(
+              (value) => trimmedLength(value) > 0,
+              t("requirementNameRequired"),
+            )
+            .refine(
+              (value) => trimmedLength(value) <= NAME_MAX,
+              t("requirementNameMax", { max: NAME_MAX }),
+            )
+            .superRefine((value, ctx) => {
+              // A blank name already has its own message above.
+              if (trimmedLength(value) === 0) return;
+              const problem = requirementNameProblem(value);
+              if (problem)
+                ctx.addIssue({
+                  code: "custom",
+                  message: nameProblems[problem],
+                });
+            }),
+          target: z.enum(requirementTargets),
+          type: z.enum(requirementTypes),
+        }),
+      )
+      .min(1, t("requirementsMin"))
+      .max(REQUIREMENTS_MAX, t("requirementsMax", { max: REQUIREMENTS_MAX })),
+    refinement_note: z
+      .string()
+      .refine(
+        (value) => trimmedLength(value) <= REFINEMENT_NOTE_MAX,
+        t("refinementMax", { max: REFINEMENT_NOTE_MAX }),
+      )
+      .refine((value) => !looksLikeInjection(value), t("refinementInjection")),
+    confirmed: z.boolean(),
+    location: optionalDetail(t("locationMax", { max: DETAIL_MAX })).refine(
+      (value) => value.trim() !== "",
+      t("locationRequired"),
+    ),
+    employment_type: optionalDetail(
+      t("employmentTypeMax", { max: DETAIL_MAX }),
+    ).refine((value) => value.trim() !== "", t("employmentTypeRequired")),
+    salary_min: optionalWhole(
+      t("salaryMin"),
+      0,
+      INT32_MAX,
+      t("salaryLimit"),
+    ).refine((value) => value.trim() !== "", t("salaryMinRequired")),
+    salary_max: optionalWhole(
+      t("salaryMax"),
+      0,
+      INT32_MAX,
+      t("salaryLimit"),
+    ).refine((value) => value.trim() !== "", t("salaryMaxRequired")),
+    salary_currency: salaryCurrencySchema,
+    interview_duration: optionalWhole(
+      t("interviewDuration"),
+      1,
+      MAX_INTERVIEW_DURATION_MINUTES,
+      t("interviewDurationLimit", { max: MAX_INTERVIEW_DURATION_MINUTES }),
+      existingInterviewDuration,
+    ),
+    // Blank means the default of 24 hours.
+    interview_window_hours: optionalWhole(
+      t("windowHours", { max: MAX_WINDOW_HOURS }),
+      1,
+      MAX_WINDOW_HOURS,
+      t("windowHours", { max: MAX_WINDOW_HOURS }),
+    ),
+    target_question_count: optionalWhole(
+      t("targetQuestionCount", { max: MAX_TARGET_QUESTION_COUNT }),
+      1,
+      MAX_TARGET_QUESTION_COUNT,
+      t("targetQuestionCountLimit", { max: MAX_TARGET_QUESTION_COUNT }),
+    ).refine((value) => value.trim() !== "", t("targetQuestionCountRequired")),
+    early_stop_run: z.string().trim(),
+    early_stop_off: z.boolean(),
+    required_avatar_id: z.string().min(1, t("avatarRequired")),
+    required_voice_id: z.string().min(1, t("voiceRequired")),
+  });
+
+  // Zod v4 skips object-level superRefine when any child field already failed.
+  // Intersecting with an independent schema ensures cross-field rules (salary order,
+  // early stop, duplicate requirements) always run alongside field-level errors.
+  const crossFieldSchema = z
+    .custom<z.infer<typeof base>>(() => true)
     .superRefine((values, ctx) => {
+      if (!values || typeof values !== "object") return;
       const textLength = trimmedLength(values.raw_text);
       const textIssue =
         values.jd_source === "pdf"
@@ -453,7 +483,10 @@ export const createPostingFormSchema = (
           message: textIssue,
         });
       // Blank uses the default run; with the early stop off the number is not used.
-      const run = values.early_stop_run;
+      const run =
+        typeof values.early_stop_run === "string"
+          ? values.early_stop_run.trim()
+          : "";
       // Deleting questions can leave the saved run above the bank. As in the API, that does not block saving
       // other fields: questions may still be added, and submission checks the run again.
       const savedRun =
@@ -473,36 +506,24 @@ export const createPostingFormSchema = (
           path: ["early_stop_run"],
           message: t("earlyStopRunLimit", { max: earlyStopMax }),
         });
-      if (values.seniority_level === "")
-        ctx.addIssue({
-          code: "custom",
-          path: ["seniority_level"],
-          message: t("seniorityRequired"),
-        });
-      // Every detail but the interview time limit is required.
-      const required: [keyof typeof values, string][] = [
-        ["location", t("locationRequired")],
-        ["employment_type", t("employmentTypeRequired")],
-        ["salary_min", t("salaryMinRequired")],
-        ["salary_max", t("salaryMaxRequired")],
-        ["target_question_count", t("targetQuestionCountRequired")],
-      ];
-      for (const [field, message] of required)
-        if (String(values[field]).trim() === "")
-          ctx.addIssue({ code: "custom", path: [field], message });
       const seen = new Set<string>();
-      values.requirements.forEach((row, index) => {
-        const key = `${row.name.trim().toLowerCase()}\u0000${row.target}`;
-        if (row.name.trim() && seen.has(key))
-          ctx.addIssue({
-            code: "custom",
-            path: ["requirements", index, "name"],
-            message: t("requirementDuplicate"),
-          });
-        seen.add(key);
-      });
-      const min = values.salary_min.trim();
-      const max = values.salary_max.trim();
+      if (Array.isArray(values.requirements)) {
+        values.requirements.forEach((row, index) => {
+          if (!row || typeof row.name !== "string") return;
+          const key = `${row.name.trim().toLowerCase()}\u0000${row.target}`;
+          if (row.name.trim() && seen.has(key))
+            ctx.addIssue({
+              code: "custom",
+              path: ["requirements", index, "name"],
+              message: t("requirementDuplicate"),
+            });
+          seen.add(key);
+        });
+      }
+      const min =
+        typeof values.salary_min === "string" ? values.salary_min.trim() : "";
+      const max =
+        typeof values.salary_max === "string" ? values.salary_max.trim() : "";
       if (
         isWholeAtLeast(min, 0) &&
         isWholeAtLeast(max, 0) &&
@@ -516,6 +537,8 @@ export const createPostingFormSchema = (
           message: t("salaryOrder"),
         });
     });
+
+  return z.intersection(base, crossFieldSchema);
 };
 export type PostingValues = z.infer<ReturnType<typeof createPostingFormSchema>>;
 
@@ -535,6 +558,7 @@ export const emptyPostingValues: PostingValues = {
   salary_max: "",
   salary_currency: DEFAULT_SALARY_CURRENCY,
   interview_duration: "",
+  interview_window_hours: String(DEFAULT_WINDOW_HOURS),
   target_question_count: String(DEFAULT_TARGET_QUESTION_COUNT),
   early_stop_run: "",
   early_stop_off: false,
@@ -564,6 +588,7 @@ export function postingValues(posting: JobPosting): PostingValues {
     salary_max: numberText(posting.salary_max),
     salary_currency: posting.salary_currency,
     interview_duration: numberText(posting.interview_duration),
+    interview_window_hours: numberText(posting.interview_window_hours),
     target_question_count: numberText(posting.target_question_count ?? null),
     early_stop_run:
       posting.early_stop_run === EARLY_STOP_OFF
@@ -605,8 +630,9 @@ export function createBody(values: PostingValues) {
     employment_type: detail(values.employment_type),
     salary_min: whole(values.salary_min),
     salary_max: whole(values.salary_max),
-    salary_currency: values.salary_currency,
+    salary_currency: DEFAULT_SALARY_CURRENCY,
     interview_duration: whole(values.interview_duration),
+    interview_window_hours: whole(values.interview_window_hours),
     target_question_count: whole(values.target_question_count),
     early_stop_run: values.early_stop_off
       ? EARLY_STOP_OFF
@@ -683,10 +709,11 @@ export function postingPatch(
     patch.salary_min = next.salary_min;
   if (next.salary_max !== null && next.salary_max !== posting.salary_max)
     patch.salary_max = next.salary_max;
-  if (next.salary_currency !== posting.salary_currency)
-    patch.salary_currency = next.salary_currency;
   if (next.interview_duration !== posting.interview_duration)
     patch.interview_duration = next.interview_duration;
+  const windowHours = next.interview_window_hours ?? DEFAULT_WINDOW_HOURS;
+  if (windowHours !== posting.interview_window_hours)
+    patch.interview_window_hours = windowHours;
   if (next.target_question_count !== (posting.target_question_count ?? null))
     patch.target_question_count = next.target_question_count;
   if (next.early_stop_run !== (posting.early_stop_run ?? null))
@@ -698,10 +725,9 @@ export function postingPatch(
   return patch;
 }
 
-// What the editor may change, following the backend locks.
+// What the editor may change: only rejected postings can be edited and resubmitted.
 export function postingLocks(posting: JobPosting) {
-  const editable =
-    posting.status === "pending" || posting.status === "rejected";
+  const editable = posting.status === "rejected";
   return {
     editable,
     textEditable: posting.status === "rejected",

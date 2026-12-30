@@ -231,7 +231,9 @@ describe("ApplicationList in Vietnamese", () => {
       "Nộp 20 thg 10, 2026",
     );
     expect(within(list).queryByText(/Hoàn tất phỏng vấn trước/)).toBeNull();
-    expect(screen.getByLabelText("Trạng thái")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Trạng thái: Tất cả" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("search", { name: "Tìm đơn ứng tuyển" }),
     ).toBeInTheDocument();

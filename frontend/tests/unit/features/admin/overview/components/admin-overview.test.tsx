@@ -90,8 +90,8 @@ const overview = {
     ],
   },
   finance: {
-    revenue_vnd: 100000,
-    previous_revenue_vnd: 50000,
+    revenue_usd_cents: 100000,
+    previous_revenue_usd_cents: 50000,
     successful_deposits: 31,
     coins_sold: 32000,
     coins_spent: 33,
@@ -137,7 +137,7 @@ const zeroOverview = {
     evaluation_failed: 0,
   },
   finance: {
-    revenue_vnd: 0,
+    revenue_usd_cents: 0,
     successful_deposits: 0,
     coins_sold: 0,
     coins_spent: 0,
@@ -292,7 +292,8 @@ describe("AdminOverview", () => {
     const { rerender } = renderWithIntl(page);
     const accounts = await screen.findByRole("region", { name: "Key metrics" });
     expect(accounts.closest('[aria-busy="true"]')).toBeNull();
-    expect(screen.getByText(/Last 30 days · Updated/)).toBeInTheDocument();
+    // The header carries no "last updated" line.
+    expect(screen.queryByText(/· Updated/)).not.toBeInTheDocument();
 
     // The next window never answers, so the previous numbers stay on screen, marked as not current.
     mocks.get.mockImplementation(() => new Promise(() => {}));
@@ -311,8 +312,6 @@ describe("AdminOverview", () => {
       ).not.toBeNull(),
     );
     expect(screen.getByText("Loading the last 90 days…")).toBeInTheDocument();
-    // The label still says which window these numbers are for.
-    expect(screen.getByText(/Last 30 days · Updated/)).toBeInTheDocument();
   });
 
   it("shows a loading status while the first request is pending", () => {
@@ -401,7 +400,7 @@ describe("AdminOverview", () => {
     });
     expect(within(metrics).getByText("Giảm 20,0%")).toBeInTheDocument();
     expect(sectionOf("Cần chú ý")).toHaveTextContent("Tài khoản đang khóa");
-    expect(screen.getByText(/30 ngày gần nhất · Cập nhật/)).toBeInTheDocument();
+    expect(screen.queryByText(/· Cập nhật/)).not.toBeInTheDocument();
     const selector = screen.getByRole("navigation", {
       name: "Khoảng thời gian báo cáo",
     });

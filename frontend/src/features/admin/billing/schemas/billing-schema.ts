@@ -32,10 +32,10 @@ export const adminTransactionItemSchema = z.object({
   user_email: z.string().default(""),
   type: z.string().default(""),
   package_or_feature: z.string().default(""),
-  paid_vnd: z.number().default(0),
+  paid_usd_cents: z.number().default(0),
   coin_amount: z.number().default(0),
   amount: z.number().int(),
-  currency: z.string().default("VND"),
+  currency: z.string().default("USD"),
   description: z.string().default(""),
   status: adminTransactionStatusSchema,
   payos_order_code: z.number().nullable().optional(),
@@ -70,7 +70,7 @@ export const adminTransactionItemEnvelopeSchema = z.object({
 
 export const packageRevenueItemSchema = z.object({
   package_name: z.string(),
-  revenue_vnd: z.number().default(0),
+  revenue_usd_cents: z.number().default(0),
   deposit_count: z.number().default(0),
   coins_sold: z.number().default(0),
 });
@@ -166,13 +166,13 @@ export type RevenueCompare = z.infer<typeof revenueCompareSchema>;
 const revenueWindowSchema = z.object({ from: z.string(), to: z.string() });
 
 export const revenuePeriodMetricsSchema = z.object({
-  revenue_vnd: z.number(),
+  revenue_usd_cents: z.number(),
   successful_topups: z.number(),
   topup_attempts: z.number(),
   payment_success_rate: z.number(),
   paying_users: z.number(),
   new_payers: z.number(),
-  average_order_vnd: z.number(),
+  average_order_usd_cents: z.number(),
   coins_sold: z.number(),
   coins_spent: z.number(),
   coins_refunded: z.number(),
@@ -181,8 +181,8 @@ export type RevenuePeriodMetrics = z.infer<typeof revenuePeriodMetricsSchema>;
 
 const revenueMixItemSchema = z.object({
   key: z.string(),
-  revenue_vnd: z.number(),
-  comparison_revenue_vnd: z.number(),
+  revenue_usd_cents: z.number(),
+  comparison_revenue_usd_cents: z.number(),
   topups: z.number(),
 });
 export type RevenueMixItem = z.infer<typeof revenueMixItemSchema>;
@@ -198,8 +198,8 @@ export const revenueReportSchema = z.object({
     z.object({
       start: z.string(),
       comparison_start: z.string(),
-      revenue_vnd: z.number(),
-      comparison_revenue_vnd: z.number(),
+      revenue_usd_cents: z.number(),
+      comparison_revenue_usd_cents: z.number(),
     }),
   ),
   by_role: z.array(revenueMixItemSchema),
@@ -213,7 +213,7 @@ export const revenueReportSchema = z.object({
     }),
   ),
   outstanding_coins: z.number(),
-  outstanding_value_vnd: z.number(),
+  outstanding_value_usd_cents: z.number(),
   series_truncated: z.boolean().optional().default(false),
 });
 export type RevenueReport = z.infer<typeof revenueReportSchema>;

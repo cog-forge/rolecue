@@ -135,7 +135,7 @@ describe("BillingOverview", () => {
               {
                 id: "33333333-3333-4333-8333-333333333333",
                 name: "Basic Pack",
-                price_vnd: 50000,
+                price_usd_cents: 50000,
                 coin_amount: 100,
                 description: "100 practice coins",
                 currency: "VND",
@@ -241,7 +241,7 @@ describe("BillingOverview", () => {
               {
                 id: "33333333-3333-4333-8333-333333333333",
                 name: "Pro Pack",
-                price_vnd: 100000,
+                price_usd_cents: 100000,
                 coin_amount: 250,
                 is_active: true,
               },
@@ -280,6 +280,7 @@ describe("BillingOverview", () => {
       name: "Buy Pro Pack with PayOS",
     });
     fireEvent.click(buyButton);
+    fireEvent.click(await screen.findByRole("button", { name: "Buy now" }));
 
     await waitFor(() => {
       expect(mocks.post).toHaveBeenCalledWith("/wallet/deposit/checkout", {
@@ -312,7 +313,7 @@ describe("BillingOverview", () => {
               {
                 id: "33333333-3333-4333-8333-333333333333",
                 name: "Pro Pack",
-                price_vnd: 100000,
+                price_usd_cents: 100000,
                 coin_amount: 250,
                 is_active: true,
               },
@@ -449,57 +450,64 @@ describe("BillingOverview", () => {
     });
   });
 
-  it("filters transactions by type", async () => {
-    mocks.get.mockImplementation((url: string) => {
-      if (url === "/wallet") {
-        return Promise.resolve({
-          data: {
-            success: true,
-            data: { id: "w-1", user_id: mocks.user.id, balance: 100 },
-          },
-        });
-      }
-      if (url === "/wallet/packages") {
-        return Promise.resolve({ data: { success: true, data: [] } });
-      }
-      if (url === "/wallet/transactions") {
-        return Promise.resolve({
-          data: {
-            success: true,
+  it("asks the API for the chosen type and shows what it returns", async () => {
+    mocks.get.mockImplementation(
+      (url: string, config?: { params?: { type?: string } }) => {
+        if (url === "/wallet") {
+          return Promise.resolve({
             data: {
-              items: [
-                {
-                  id: "tx-1",
-                  from: null,
-                  to: mocks.user.id,
-                  amount: 100,
-                  currency: "COIN",
-                  description: "Deposit: Starter Package",
-                  status: "success",
-                  payos_order_code: 100,
-                  created_at: "2026-10-15T10:00:00Z",
-                },
-                {
-                  id: "tx-2",
-                  from: mocks.user.id,
-                  to: null,
-                  amount: 20,
-                  currency: "COIN",
-                  description: "Interview Practice Question",
-                  status: "success",
-                  payos_order_code: null,
-                  created_at: "2026-10-15T11:00:00Z",
-                },
-              ],
-              total: 2,
-              page: 1,
-              page_size: 20,
+              success: true,
+              data: { id: "w-1", user_id: mocks.user.id, balance: 100 },
             },
-          },
-        });
-      }
-      return Promise.reject(new Error("unknown url"));
-    });
+          });
+        }
+        if (url === "/wallet/packages") {
+          return Promise.resolve({ data: { success: true, data: [] } });
+        }
+        if (url === "/wallet/transactions") {
+          const type = config?.params?.type;
+          return Promise.resolve({
+            data: {
+              success: true,
+              data: {
+                items: [
+                  {
+                    id: "tx-1",
+                    from: null,
+                    to: mocks.user.id,
+                    amount: 100,
+                    currency: "COIN",
+                    description: "Deposit: Starter Package",
+                    status: "success",
+                    payos_order_code: 100,
+                    created_at: "2026-10-15T10:00:00Z",
+                  },
+                  {
+                    id: "tx-2",
+                    from: mocks.user.id,
+                    to: null,
+                    amount: 20,
+                    currency: "COIN",
+                    description: "Interview Practice Question",
+                    status: "success",
+                    payos_order_code: null,
+                    created_at: "2026-10-15T11:00:00Z",
+                  },
+                ].filter(
+                  (tx) =>
+                    !type ||
+                    (type === "topup") === (tx.payos_order_code !== null),
+                ),
+                total: 2,
+                page: 1,
+                page_size: 20,
+              },
+            },
+          });
+        }
+        return Promise.reject(new Error("unknown url"));
+      },
+    );
 
     renderComponent();
 
@@ -512,14 +520,23 @@ describe("BillingOverview", () => {
 
     await pickType("Coin Spending");
 
-    expect(
-      screen.queryByText("Deposit: Starter Package"),
-    ).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByText("Deposit: Starter Package"),
+      ).not.toBeInTheDocument(),
+    );
+    await screen.findByText("Interview Practice Question");
+    expect(mocks.get).toHaveBeenCalledWith("/wallet/transactions", {
+      params: { page: 1, page_size: 20, type: "spend" },
+      signal: expect.any(AbortSignal),
+    });
     expect(screen.getByText("Interview Practice Question")).toBeInTheDocument();
 
     await pickType("Top-ups (PayOS)");
 
-    expect(screen.getByText("Deposit: Starter Package")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Deposit: Starter Package"),
+    ).toBeInTheDocument();
     expect(
       screen.queryByText("Interview Practice Question"),
     ).not.toBeInTheDocument();

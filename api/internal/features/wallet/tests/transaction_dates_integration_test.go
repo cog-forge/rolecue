@@ -36,8 +36,9 @@ func insertLedgerRow(ctx context.Context, t *testing.T, tx pgx.Tx, row ledgerRow
 	t.Helper()
 	var id uuid.UUID
 	err := tx.QueryRow(ctx, `
-		INSERT INTO public.transactions ("from", "to", amount, currency, description, status, payos_order_code, created_at, expected_vnd)
+		INSERT INTO public.transactions ("from", "to", amount, currency, description, status, payos_order_code, created_at, expected_vnd, price_usd_cents)
 		VALUES ($1, $2, $3, $4, $5::text, $6::transaction_status, $7, $8,
+		        substring($5::text from '\(([0-9]+) VND\)')::bigint,
 		        substring($5::text from '\(([0-9]+) VND\)')::bigint)
 		RETURNING id`,
 		row.from, row.to, row.amount, row.currency, row.description, row.status, row.orderCode, row.createdAt,
@@ -124,7 +125,7 @@ func TestAdminBillingQueries_DateWindowIsHalfOpenAndSharedByEveryQuery(t *testin
 	packages, err := q.GetAdminPackageRevenueBreakdown(ctx, repository.GetAdminPackageRevenueBreakdownParams{DateFrom: from, DateTo: to})
 	require.NoError(t, err)
 	require.Equal(t, []repository.GetAdminPackageRevenueBreakdownRow{
-		{PackageName: "Window Starter", RevenueVnd: 50000, DepositCount: 1, CoinsSold: 100},
+		{PackageName: "Window Starter", RevenueUsdCents: 50000, DepositCount: 1, CoinsSold: 100},
 	}, packages)
 
 	features, err := q.GetAdminFeatureCoinBreakdown(ctx, repository.GetAdminFeatureCoinBreakdownParams{DateFrom: from, DateTo: to})
@@ -201,7 +202,7 @@ func TestListTransactionsByUserID_NewestFirstWithCreatedAt(t *testing.T) {
 	aliceID, atStartID := seedOctober(ctx, t, tx)
 	repo := repository.NewRepositoryWithDB(tx)
 
-	items, total, err := repo.ListTransactionsByUserID(ctx, aliceID, 20, 0)
+	items, total, err := repo.ListTransactionsByUserID(ctx, aliceID, domain.TransactionFilter{}, 20, 0)
 	require.NoError(t, err)
 	require.Equal(t, int64(5), total)
 	require.Len(t, items, 5)

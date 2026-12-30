@@ -11,34 +11,15 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
-import { formatVND } from "../lib/format";
+import { formatUSD } from "../lib/format";
 import { buildTrendRows, type TrendRow } from "../lib/revenue-chart";
 import type { RevenueReport } from "../schemas/billing-schema";
-import type { Formatters } from "@/lib/i18n/formatters";
+import { formatUsdCentsCompact, type Formatters } from "@/lib/i18n/formatters";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 
 const CURRENT = "var(--rolecue-brand-blue)";
 const COMPARISON =
   "color-mix(in oklch, var(--rolecue-ink-subtle) 45%, transparent)";
-
-type AxisTranslator = ReturnType<
-  typeof useTranslations<"admin.billing.revenue.trend">
->;
-
-function compactVND(value: number, fmt: Formatters, t: AxisTranslator) {
-  if (value >= 1_000_000) {
-    return t("axisMillions", {
-      value: fmt.number(value / 1_000_000, {
-        minimumFractionDigits: 1,
-        maximumFractionDigits: 1,
-      }),
-    });
-  }
-  if (value >= 1_000) {
-    return t("axisThousands", { value: Math.round(value / 1_000) });
-  }
-  return String(value);
-}
 
 // This period as solid bars beside the comparison as grey bars on one axis, the reporting
 // convention for actuals against the prior year.
@@ -125,7 +106,7 @@ export function RevenueTrendChart({
                 tickLine={false}
                 axisLine={false}
                 width={40}
-                tickFormatter={(value: number) => compactVND(value, fmt, t)}
+                tickFormatter={(value: number) => formatUsdCentsCompact(value)}
                 allowDecimals={false}
               />
               <ChartTooltip
@@ -151,7 +132,7 @@ export function RevenueTrendChart({
                               : row.comparisonLabel}
                           </span>
                           <span className="font-medium text-foreground tabular-nums">
-                            {formatVND(Number(value))}
+                            {formatUSD(Number(value))}
                           </span>
                         </div>
                       );

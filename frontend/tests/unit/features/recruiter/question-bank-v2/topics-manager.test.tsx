@@ -326,4 +326,53 @@ describe("topics editing", () => {
     renderWithProviders(<TopicsManager />);
     expect(await screen.findByText(/no topics/i)).toBeInTheDocument();
   });
+
+  it("adds a top-level custom topic without a parent_id", async () => {
+    mocks.createSubtopic.mockResolvedValueOnce({
+      id: "root1",
+      parent_id: null,
+      depth: 1,
+      slug: "company-culture",
+      name: "Company Culture",
+      path: "/company-culture",
+      is_custom: true,
+      question_count: 0,
+    });
+    renderWithProviders(<TopicsManager />);
+    await screen.findByText("Software Engineering");
+    fireEvent.click(screen.getByRole("button", { name: "Add topic" }));
+    fireEvent.change(await screen.findByLabelText("Topic name"), {
+      target: { value: "  Company Culture " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    await waitFor(() =>
+      expect(mocks.createSubtopic).toHaveBeenCalledWith({
+        name: "Company Culture",
+      }),
+    );
+  });
+
+  it("hides the add sub-topic button at depth 8 and allows editing own top-level topics", async () => {
+    mocks.listTopics.mockResolvedValue([
+      topic("r1", "My Custom Root", null, { depth: 1, is_custom: true }),
+      topic("d8", "Deepest Leaf", "r1", { depth: 8, is_custom: true }),
+    ]);
+    renderWithProviders(<TopicsManager />);
+    const rootRow = (await screen.findByText("My Custom Root")).closest(
+      "div",
+    ) as HTMLElement;
+    expect(
+      within(rootRow).getByRole("button", { name: "Rename" }),
+    ).toBeInTheDocument();
+    expect(
+      within(rootRow).getByRole("button", { name: "Delete" }),
+    ).toBeInTheDocument();
+    await expand("My Custom Root");
+    const deepRow = (await screen.findByText("Deepest Leaf")).closest(
+      "div",
+    ) as HTMLElement;
+    expect(
+      within(deepRow).queryByRole("button", { name: /Add sub-topic/i }),
+    ).not.toBeInTheDocument();
+  });
 });

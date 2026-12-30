@@ -52,7 +52,7 @@ import {
 } from "@/features/billing/lib/describe-transaction";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { adminBillingKeys, getBillingTransactionByID } from "../api/billing";
-import { formatCoins, formatDateTime, formatVND } from "../lib/format";
+import { formatCoins, formatDateTime, formatUSD } from "../lib/format";
 import type { AdminTransactionItem } from "../schemas/billing-schema";
 
 type TransactionTableProps = {
@@ -144,7 +144,7 @@ function Amount({ tx }: { tx: AdminTransactionItem }) {
             paid ? "text-foreground" : "text-muted-foreground line-through",
           )}
         >
-          {formatVND(tx.paid_vnd)}
+          {formatUSD(tx.paid_usd_cents)}
         </span>
         <span className="block text-xs text-muted-foreground">
           {paid ? `+${formatCoins(tx.coin_amount, fmt)}` : t("noCoinsAdded")}
@@ -519,7 +519,7 @@ export function TransactionTable({
                 </DetailRow>
                 <DetailRow label={detailT("paid")}>
                   {activeDetail.type === "topup"
-                    ? formatVND(activeDetail.paid_vnd)
+                    ? formatUSD(activeDetail.paid_usd_cents)
                     : "—"}
                 </DetailRow>
                 <DetailRow label={detailT("coins")}>

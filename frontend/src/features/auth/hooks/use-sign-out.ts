@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { authClient } from "@/lib/auth/client";
 import { routes } from "@/config/routes";
 import { gooeyToast } from "@/components/ui/goey-toaster";
+import { forgetSignIn } from "../utils/session-memory";
 
 // Discards cached account data and leaves the workspace once the session has ended.
 export function useEndLocalSession() {
@@ -15,6 +16,7 @@ export function useEndLocalSession() {
   return useCallback(async () => {
     await cache.cancelQueries();
     cache.clear();
+    forgetSignIn();
     router.replace(routes.login);
     router.refresh();
   }, [cache, router]);

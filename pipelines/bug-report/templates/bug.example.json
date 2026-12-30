@@ -1,0 +1,11 @@
+{
+  "title": "Màn hình nào, lỗi gì (một dòng)",
+  "area": "Auth / Login",
+  "severity": "Low | Medium | High",
+  "description": "Người dùng nhìn thấy gì, một hai câu.",
+  "steps": ["Bước 1", "Bước 2"],
+  "expected": "Đúng ra phải thế nào.",
+  "proposedFix": "Đề xuất sửa cụ thể: đổi gì, ở đâu (với lỗi chữ: ghi câu mới).",
+  "notes": "Không bắt buộc: file nghi ngờ, nguyên nhân nếu đã biết.",
+  "images": [{ "file": "evidence.png", "caption": "Ảnh cho thấy gì." }]
+}

@@ -14,8 +14,6 @@ type ClarifyMode string
 const (
 	// ClarifyRephrased is a model rephrasing of the question (practice only).
 	ClarifyRephrased ClarifyMode = "rephrased"
-	// ClarifyApproved is the explanation the recruiter approved for the question (recruitment only).
-	ClarifyApproved ClarifyMode = "approved"
 	// ClarifyOriginal is the question again, word for word: there is nothing to add, or nothing could be made.
 	ClarifyOriginal ClarifyMode = "original"
 )
@@ -27,6 +25,7 @@ type ClarifyReason string
 const (
 	ClarifyNoReason         ClarifyReason = ""
 	ClarifyNoText           ClarifyReason = "no_text"
+	ClarifyCapReached       ClarifyReason = "cap_reached"
 	ClarifyModelUnavailable ClarifyReason = "model_unavailable"
 	// ClarifyOffTopic is a voice ask that is not about the question (KAN-419): an early answer, small talk or a
 	// request for the answer. The interviewer finishes the question instead.
@@ -34,11 +33,13 @@ const (
 )
 
 // Clarification is what the interviewer says when the Candidate asks for the question to be explained. Text is
-// the words alone: empty for ClarifyOriginal, where the words are the open question's own.
+// the words alone: empty for ClarifyOriginal, where the words are the open question's own. Remaining is how
+// many model rephrasings are still left for the open question in a practice session (nil when not applicable).
 type Clarification struct {
-	Mode   ClarifyMode
-	Reason ClarifyReason
-	Text   string
+	Mode      ClarifyMode
+	Reason    ClarifyReason
+	Text      string
+	Remaining *int
 }
 
 var (
@@ -47,24 +48,26 @@ var (
 		"Of course, here is another way to say it.",
 		"No problem, let me say it differently.",
 	}
-	approvedLeads = []string{
-		"Sure, let me explain what we are asking.",
-		"Of course, here is a bit more about the question.",
-		"No problem, let me explain it.",
-	}
-	unavailableLead = "Sorry, I could not put it another way just now. Here is the question again."
-	noTextLead      = "I do not have more to add on this one, so here is the question again."
-	offTopicLead    = "Let me finish the question first."
+	replayedCapLead         = "I do not have another way to put it, so here is that explanation again."
+	replayedUnavailableLead = "Sorry, I could not put it another way just now. Here is the last explanation again."
+	unavailableLead         = "Sorry, I could not put it another way just now. Here is the question again."
+	noTextLead              = "I do not have more to add on this one, so here is the question again."
+	offTopicLead            = "Let me finish the question first."
 )
 
 // ClarifyLead is the fixed line before the n-th clarification of a stream (from 0). The lines of a mode
-// rotate like the repeat lines; the two original-question lines are single.
+// rotate like the repeat lines; the fallback and replay lines are single so a replayed explanation is never
+// introduced as a new way to say it.
 func ClarifyLead(c Clarification, n int) string {
 	switch c.Mode {
 	case ClarifyRephrased:
+		if c.Reason == ClarifyCapReached {
+			return replayedCapLead
+		}
+		if c.Reason == ClarifyModelUnavailable {
+			return replayedUnavailableLead
+		}
 		return rephrasedLeads[n%len(rephrasedLeads)]
-	case ClarifyApproved:
-		return approvedLeads[n%len(approvedLeads)]
 	}
 	switch c.Reason {
 	case ClarifyModelUnavailable:
@@ -152,6 +155,18 @@ func ClarifyRephraseAllowed(onQuestion, inSession int, perQuestion, perSession i
 	return int32(onQuestion) < perQuestion && int32(inSession) < perSession
 }
 
+// ClarifyRemaining reports how many more model rephrasings may be made for the open question under both caps.
+func ClarifyRemaining(onQuestion, inSession int, perQuestion, perSession int32) int {
+	rem := int(perQuestion) - onQuestion
+	if sessionRem := int(perSession) - inSession; sessionRem < rem {
+		rem = sessionRem
+	}
+	if rem < 0 {
+		return 0
+	}
+	return rem
+}
+
 // ClarifyInput is what a rephrasing needs. Guard is the server's own check material (the reference answer, the
 // probes and the red flags of the question): it is read by ValidateRephrase and never sent to the model.
 type ClarifyInput struct {
@@ -178,7 +193,6 @@ type Rephrase struct {
 type ClarifyContext struct {
 	Type      Type
 	RoleTitle string
-	Approved  string
 	Guard     []string
 	Earlier   []string
 	InSession int

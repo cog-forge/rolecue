@@ -62,7 +62,6 @@ export function AvatarSlotCard({
   const fmt = useFormatters();
   const card = useRef<HTMLLIElement>(null);
   const [visible, setVisible] = useState(false);
-  const [loaded, setLoaded] = useState(false);
   const webgl = useSyncExternalStore(
     noSubscription,
     isWebGLAvailable,
@@ -121,7 +120,17 @@ export function AvatarSlotCard({
     >
       <div className="relative aspect-[4/5] overflow-hidden">
         <StudioBackdrop portrait />
-        {failed ? (
+        {portrait.data ? (
+          // An in-memory render (blob: URL), so show it crisply at full opacity without blur fade-in.
+          <Image
+            src={portrait.data}
+            alt=""
+            fill
+            unoptimized
+            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+            className="object-cover"
+          />
+        ) : failed ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-card/90 p-4 text-center">
             <UserRound
               aria-hidden
@@ -133,30 +142,11 @@ export function AvatarSlotCard({
             </p>
           </div>
         ) : (
-          <div
-            className={cn(
-              "t-skel h-full w-full",
-              portrait.data && loaded && "is-revealed",
-            )}
-          >
+          <div className="t-skel h-full w-full">
             <div className="t-skel-skeleton is-pulsing [--pulse-count:infinite]">
               {/* A head-and-shoulders silhouette at the portrait's real size. */}
               <div className="absolute top-[18%] left-1/2 size-[30%] -translate-x-1/2 rounded-full bg-foreground/8" />
               <div className="absolute inset-x-[16%] top-[50%] bottom-0 rounded-t-[45%] bg-foreground/8" />
-            </div>
-            <div className="t-skel-content">
-              {portrait.data && (
-                // An in-memory render (blob: URL), so there is nothing for the optimiser to fetch.
-                <Image
-                  src={portrait.data}
-                  alt=""
-                  fill
-                  unoptimized
-                  sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
-                  className="object-cover"
-                  onLoad={() => setLoaded(true)}
-                />
-              )}
             </div>
           </div>
         )}

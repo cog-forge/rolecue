@@ -139,3 +139,15 @@ func TestReportSaysWhyTheOpenQuestionHasNoAnswer(t *testing.T) {
 		})
 	}
 }
+
+func TestEvaluateSkippedQuestionWithoutReferenceAnswerStaysUnscored(t *testing.T) {
+	repo := workedExampleRepository()
+	repo.questions[1].ExpectedAnswer = " "
+	repo.turns = append(answeredTurns()[:2], skippedTurn(3, 2, domain.TurnCore))
+	saved := evaluate(t, repo, pointsGrader(workedExamplePoints()))
+	for _, q := range saved.Questions {
+		if q.Position == 2 {
+			t.Fatalf("question 2 = %+v, want it left out as when it is answered", q)
+		}
+	}
+}

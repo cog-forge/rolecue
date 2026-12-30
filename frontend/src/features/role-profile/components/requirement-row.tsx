@@ -34,6 +34,7 @@ export const RequirementRow = memo(function RequirementRow({
   active,
   onRemove,
   onActivate,
+  onShowInSource,
 }: {
   form: UseFormReturn<RoleReview>;
   index: number;
@@ -42,6 +43,7 @@ export const RequirementRow = memo(function RequirementRow({
   active: boolean;
   onRemove: (index: number) => void;
   onActivate: (index: number) => void;
+  onShowInSource?: (index: number) => void;
 }) {
   const t = useTranslations("candidate.roleProfiles.requirement");
   const labels = useTranslations("candidate.roleProfiles.labels");
@@ -59,7 +61,7 @@ export const RequirementRow = memo(function RequirementRow({
       onFocusCapture={() => onActivate(index)}
       data-active={active || undefined}
       className={cn(
-        "min-w-0 border-t px-3 py-1 transition-colors duration-(--duration-quick) motion-reduce:transition-none sm:px-4",
+        "min-w-0 border-t px-3 py-2.5 transition-colors duration-(--duration-quick) motion-reduce:transition-none sm:px-4",
         active && "bg-accent",
       )}
     >
@@ -77,13 +79,13 @@ export const RequirementRow = memo(function RequirementRow({
               id={`${prefix}-name`}
               {...form.register(`requirements.${index}.name`)}
               placeholder={t("namePlaceholder")}
-              className="h-9 w-full min-w-0 rounded-lg border-transparent px-2 text-base font-semibold shadow-none hover:border-input hover:bg-muted/40 focus-visible:border-ring aria-invalid:border-destructive dark:bg-transparent"
+              className="h-9 w-full min-w-0 rounded-lg border-transparent px-2 text-base font-semibold shadow-none hover:border-input hover:bg-muted/40 focus-visible:border-ring focus-visible:ring-1 aria-invalid:border-destructive aria-invalid:ring-1 dark:bg-transparent"
               aria-invalid={Boolean(errors?.name)}
               aria-describedby={`${prefix}-error`}
             />
             <p
               title={requirementLabel(labels, item)}
-              className="truncate px-2 text-xs text-muted-foreground"
+              className="mt-1 truncate px-2 text-xs text-muted-foreground"
             >
               {requirementLabel(labels, item)}
             </p>
@@ -163,9 +165,18 @@ export const RequirementRow = memo(function RequirementRow({
             />
             {item.evidenceText && (
               <blockquote className="rounded-lg bg-card px-3 py-2 leading-relaxed wrap-anywhere text-muted-foreground">
-                <span className="mb-1 block text-xs font-medium">
-                  {t("fromJd")}
-                </span>
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium">{t("fromJd")}</span>
+                  {onShowInSource && (
+                    <button
+                      type="button"
+                      onClick={() => onShowInSource(index)}
+                      className="cursor-pointer rounded text-xs font-medium text-brand-primary-ink underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {t("showInSource")}
+                    </button>
+                  )}
+                </div>
                 “{item.evidenceText}”
               </blockquote>
             )}

@@ -87,8 +87,8 @@ func TestInventoryPurchaseReturnsTheSummaryAndBalance(t *testing.T) {
 	}
 }
 
-func TestInventoryPurchaseRejectsAmountsOutsideOneToTen(t *testing.T) {
-	for _, body := range []string{`{"amount":0}`, `{"amount":-1}`, `{"amount":11}`, `{"amount":2147483647}`, `{}`, `{"amount":"2"}`} {
+func TestInventoryPurchaseRejectsInvalidAmounts(t *testing.T) {
+	for _, body := range []string{`{"amount":0}`, `{"amount":-1}`, `{}`, `{"amount":"2"}`} {
 		svc := &purchaseInventory{}
 		w := postPurchase(t, svc, body)
 		if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), string(apperror.CodeValidation)) {
@@ -98,7 +98,7 @@ func TestInventoryPurchaseRejectsAmountsOutsideOneToTen(t *testing.T) {
 			t.Fatalf("body %s reached the service", body)
 		}
 	}
-	for _, amount := range []string{"1", "10"} {
+	for _, amount := range []string{"1", "10", "25"} {
 		svc := &purchaseInventory{}
 		if w := postPurchase(t, svc, `{"amount":`+amount+`}`); w.Code != http.StatusOK || svc.calls != 1 {
 			t.Fatalf("amount %s: status = %d, calls %d, want 200 and one call", amount, w.Code, svc.calls)

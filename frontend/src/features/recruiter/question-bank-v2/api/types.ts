@@ -45,8 +45,6 @@ export type WorkItem = {
   follow_up_probes: string[];
   red_flags: string[];
   private_notes: string | null;
-  /** What a recruitment Candidate hears when they ask the interviewer to clarify this question (KAN-414). */
-  clarification: string | null;
   custom_fields: Record<string, unknown>;
   import_count: number;
   last_imported_at: string | null;
@@ -251,7 +249,6 @@ export type PatchBody = {
   follow_up_probes?: string[];
   red_flags?: string[];
   private_notes?: string | null;
-  clarification?: string | null;
   custom_fields?: Record<string, unknown>;
   is_active?: boolean;
   archive_reason?: string;

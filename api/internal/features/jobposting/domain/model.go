@@ -9,6 +9,13 @@ import (
 // MaxInterviewDurationMinutes caps the estimated duration entered by recruiters.
 const MaxInterviewDurationMinutes = 120
 
+// The window a Candidate has after CV approval, in hours: the default and the range a Recruiter may set.
+const (
+	DefaultInterviewWindowHours int32 = 24
+	MinInterviewWindowHours     int32 = 1
+	MaxInterviewWindowHours     int32 = 14 * 24
+)
+
 // EarlyStopDisabled is the early_stop_run that turns the early stop off for a posting's interviews. NULL
 // (nil) uses the interview's default run; any other value is a run of 1 to the posting's core question count.
 const EarlyStopDisabled int32 = -1
@@ -76,13 +83,12 @@ var requirementTargets = map[string]bool{
 
 func ValidTarget(target string) bool { return requirementTargets[target] }
 
-// The currencies a salary range can use. Amounts are never converted.
+// The currency a salary range uses. All salaries are in USD.
 const (
 	CurrencyUSD = "USD"
-	CurrencyVND = "VND"
 )
 
-func ValidCurrency(currency string) bool { return currency == CurrencyUSD || currency == CurrencyVND }
+func ValidCurrency(currency string) bool { return currency == CurrencyUSD }
 
 // PostingRequirement is one requirement the Recruiter confirmed in review.
 type PostingRequirement struct {
@@ -117,9 +123,11 @@ type JobPosting struct {
 	EmploymentType *string `json:"employment_type"`
 	SalaryMin      *int32  `json:"salary_min"`
 	SalaryMax      *int32  `json:"salary_max"`
-	// SalaryCurrency is USD or VND. Amounts are never converted.
+	// SalaryCurrency is always USD.
 	SalaryCurrency    string `json:"salary_currency"`
 	InterviewDuration *int32 `json:"interview_duration"`
+	// InterviewWindowHours is how long a CV-approved Candidate has to complete the interview.
+	InterviewWindowHours int32 `json:"interview_window_hours"`
 	// EarlyStopRun is how many weak or off-focus core answers in a row end a recruitment interview early:
 	// null uses the default (3), -1 turns the early stop off, otherwise 1 to CoreQuestionCount.
 	EarlyStopRun   *int32 `json:"early_stop_run"`
@@ -203,22 +211,24 @@ type DocumentLink struct {
 // DocumentID, an uploaded PDF whose text the service reads (any client RawText is then refused), or RawText,
 // typed or pasted by the Recruiter, as for a Role Profile. Exactly one of them is given.
 type CreateInput struct {
-	Title               string
-	DocumentID          string
-	RawText             string
-	SeniorityLevel      Level
-	Requirements        []PostingRequirement
-	RefinementNote      string
-	Location            *string
-	EmploymentType      *string
-	SalaryMin           *int32
-	SalaryMax           *int32
-	SalaryCurrency      string
-	InterviewDuration   *int32
-	TargetQuestionCount *int32
-	EarlyStopRun        *int32
-	RequiredAvatarID    uuid.UUID
-	RequiredVoiceID     uuid.UUID
+	Title             string
+	DocumentID        string
+	RawText           string
+	SeniorityLevel    Level
+	Requirements      []PostingRequirement
+	RefinementNote    string
+	Location          *string
+	EmploymentType    *string
+	SalaryMin         *int32
+	SalaryMax         *int32
+	SalaryCurrency    string
+	InterviewDuration *int32
+	// InterviewWindowHours is nil for DefaultInterviewWindowHours.
+	InterviewWindowHours *int32
+	TargetQuestionCount  *int32
+	EarlyStopRun         *int32
+	RequiredAvatarID     uuid.UUID
+	RequiredVoiceID      uuid.UUID
 	// RequirementsChecked: the draft check already read the requirement names, so the save does not warn again.
 	RequirementsChecked bool
 }

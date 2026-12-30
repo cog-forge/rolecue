@@ -8,8 +8,8 @@ import { ErrorState } from "@/components/ui/error-state";
 import { TableSkeleton } from "@/components/ui/skeleton-presets";
 import { Button } from "@/components/ui/button";
 import { DataPanel, PanelPagination } from "@/components/data-table/data-panel";
+import { FilterBar, FilterDropdown } from "@/components/data-table/filter-bar";
 import {
-  FilterChips,
   FilterPills,
   type FilterPillItem,
 } from "@/components/data-table/panel-controls";
@@ -100,27 +100,34 @@ export function AdminInterviewSessions() {
         />
       ) : (
         <DataPanel
-          icon={Mic}
-          summary={
-            list.isFetching
-              ? t("sessions.loading")
-              : t("sessions.count", { total, filtered: String(filtered) })
-          }
           toolbar={
-            <>
-              <FilterChips<InterviewType | "all">
-                label={t("filters.type")}
-                value={query.type ?? "all"}
-                disabled={list.isFetching}
-                onChange={(value) => filterType(value === "all" ? null : value)}
-                options={[
-                  { id: "all", label: t("filters.allTypes") },
-                  { id: "practice", label: types("practice") },
-                  { id: "recruitment", label: types("recruitment") },
-                ]}
-              />
-              {pills.length > 0 && <FilterPills items={pills} />}
-            </>
+            <FilterBar
+              label={t("filters.type")}
+              segments={
+                <FilterDropdown<InterviewType | "all">
+                  label={t("filters.type")}
+                  rest="all"
+                  value={query.type ?? "all"}
+                  disabled={list.isFetching}
+                  onChange={(value) =>
+                    filterType(value === "all" ? null : value)
+                  }
+                  options={[
+                    { id: "all", label: t("filters.allTypes") },
+                    { id: "practice", label: types("practice") },
+                    { id: "recruitment", label: types("recruitment") },
+                  ]}
+                />
+              }
+              count={
+                list.isFetching
+                  ? t("sessions.loading")
+                  : t("sessions.count", { total, filtered: String(filtered) })
+              }
+              actions={
+                pills.length > 0 ? <FilterPills items={pills} /> : undefined
+              }
+            />
           }
           footer={
             <PanelPagination

@@ -145,28 +145,7 @@ func (s *Service) Retry(ctx context.Context, candidate uuid.UUID, role string, p
 	return s.store.EnsureForProfile(ctx, candidate, profile)
 }
 
-// Regenerate replaces the topics and the bank of a Roadmap before the first practice session of its profile
-// (KAN-345). The Roadmap keeps its id. The old set stays until the new, validated one is committed in a single
-// transaction under the profile's practice start lock, so a start and a regeneration exclude each other:
-// whichever commits first wins, and no session can reference a question that was replaced. A regeneration that
-// fails leaves the old set and puts the Roadmap back to ready.
-func (s *Service) Regenerate(ctx context.Context, candidate uuid.UUID, role string, profile uuid.UUID) (domain.Roadmap, error) {
-	state, roadmap, err := s.entry(ctx, candidate, role, profile)
-	if err != nil {
-		return domain.Roadmap{}, err
-	}
-	if state.HasSessions {
-		return domain.Roadmap{}, apperror.New(apperror.CodeRoadmapRegenerateNotAllowed, "This learning roadmap can no longer be regenerated because practice has already started.")
-	}
-	allowed := []domain.GenerationStatus{domain.StatusReady, domain.StatusFailed, domain.StatusPending}
-	if err = s.run(ctx, candidate, profile, state.JDID, roadmap.ID, allowed); err != nil {
-		return domain.Roadmap{}, err
-	}
-	return s.store.EnsureForProfile(ctx, candidate, profile)
-}
-
-// entry checks what Retry and Regenerate share: a candidate, a profile of theirs whose requirements are
-// confirmed, and its Roadmap.
+// entry checks a candidate, a profile of theirs whose requirements are confirmed, and its Roadmap.
 func (s *Service) entry(ctx context.Context, candidate uuid.UUID, role string, profile uuid.UUID) (domain.ProfileState, domain.Roadmap, error) {
 	if role != candidateRole {
 		return domain.ProfileState{}, domain.Roadmap{}, apperror.New(apperror.CodeForbidden, "Only candidates have a learning roadmap.")

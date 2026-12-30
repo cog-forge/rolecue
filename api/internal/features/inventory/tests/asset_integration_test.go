@@ -273,7 +273,7 @@ func TestDeletingAnAvatarKeepsAnAssetThatIsStillUsed(t *testing.T) {
 	}
 }
 
-func TestDeletingTheLastAvatarKeepsAListedAsset(t *testing.T) {
+func TestDeletingAListedAvatarIsRefused(t *testing.T) {
 	ctx, pool := openPool(t)
 	s := newSeed(t, ctx, pool)
 	s.cleanupAvatars()
@@ -289,9 +289,7 @@ func TestDeletingTheLastAvatarKeepsAListedAsset(t *testing.T) {
 		VALUES ($1, $2, 'Alex', 'calm', 5, 'mine')`, seller.ID, asset.ID)
 	store := &signingStore{}
 
-	if err := service.NewService(repository.NewRepository(pool), store).Delete(ctx, seller, created.ID); err != nil {
-		t.Fatal(err)
-	}
+	wantCode(t, service.NewService(repository.NewRepository(pool), store).Delete(ctx, seller, created.ID), apperror.CodeAvatarInUse)
 	if len(store.deleted) != 0 || s.countAssets(key) != 1 {
 		t.Fatalf("a listed model was removed: deleted %v, assets %d", store.deleted, s.countAssets(key))
 	}

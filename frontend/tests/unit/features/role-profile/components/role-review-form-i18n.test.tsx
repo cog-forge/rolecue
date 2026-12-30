@@ -1,8 +1,20 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { RoleReviewForm } from "@/features/role-profile/components/role-review-form";
 import type { RoleProfile } from "@/features/role-profile/schemas/role-profile-schema";
+
+const api = vi.hoisted(() => ({
+  getOriginalDocument: vi.fn(),
+}));
+vi.mock("@/features/auth/components/session-gate", () => ({
+  useSessionUser: () => ({ id: "candidate-1" }),
+}));
+vi.mock("@/features/role-profile/api/requests", async (load) => ({
+  ...(await load<object>()),
+  getOriginalDocument: api.getOriginalDocument,
+}));
 
 const profile = (over: Partial<RoleProfile> = {}): RoleProfile => ({
   id: "22222222-2222-4222-8222-222222222222",
@@ -30,12 +42,14 @@ function renderForm(p: RoleProfile, locale: "en" | "vi" = "vi") {
   const onSave = vi.fn().mockResolvedValue(p);
   const onConfirm = vi.fn().mockResolvedValue(p);
   renderWithIntl(
-    <RoleReviewForm
-      profile={p}
-      busy={false}
-      onSave={onSave}
-      onConfirm={onConfirm}
-    />,
+    <QueryClientProvider client={new QueryClient()}>
+      <RoleReviewForm
+        profile={p}
+        busy={false}
+        onSave={onSave}
+        onConfirm={onConfirm}
+      />
+    </QueryClientProvider>,
     { locale },
   );
   return { onSave, onConfirm };
@@ -61,10 +75,7 @@ describe("RoleReviewForm in Vietnamese", () => {
     expect(
       screen.getByRole("button", { name: "Xóa yêu cầu 1" }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Bạn muốn tập trung vào gì?")).toHaveValue(
-      "Focus on caching",
-    );
-    expect(screen.getByText("16 / 2.000")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Bạn muốn tập trung vào gì?")).toBeNull();
     expect(screen.getByText("Đã lưu mọi thay đổi")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Lưu lại" })).toBeInTheDocument();
     expect(
@@ -118,16 +129,20 @@ describe("RoleReviewForm in Vietnamese", () => {
     renderForm(profile(), "en");
     expect(screen.getByLabelText("Role title")).toBeInTheDocument();
     expect(screen.getByText("Language · Required")).toBeInTheDocument();
-    expect(screen.getByText("16 / 2,000")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Build my roadmap" }),
     ).toBeInTheDocument();
   });
 });
 
-describe("the job description beside the requirements", () => {
-  it("marks what was found, and points at the requirement being looked at", () => {
+describe("the collapsible job description below the requirements", () => {
+  it("is collapsed by default, marks what was found when opened, and points at the requirement being looked at", () => {
     renderForm(profile({ rawText: "About us.\nWe use Go every day.\nBye." }));
+    const toggle = screen.getByRole("button", { name: "Tài liệu đã tải lên" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("We use Go every day.")).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
     const quote = screen.getByText("We use Go every day.");
     expect(quote.tagName).toBe("MARK");
     expect(quote).not.toHaveAttribute("data-active");
@@ -135,25 +150,71 @@ describe("the job description beside the requirements", () => {
     expect(quote).toHaveAttribute("data-active", "true");
   });
 
+  it("auto-opens and switches to text when clicking show in text from a requirement", () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    renderForm(
+      profile({
+        rawText: "We use Go every day.",
+        hasOriginalDocument: true,
+      }),
+      "en",
+    );
+    const toggle = screen.getByRole("button", { name: "Uploaded document" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Details for requirement 1" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Show in text" }));
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const quote = screen.getByText("We use Go every day.");
+    expect(quote.tagName).toBe("MARK");
+    expect(quote).toHaveAttribute("data-active", "true");
+  });
+
   it("goes from the marked text to its requirement", () => {
     Element.prototype.scrollIntoView = vi.fn();
     renderForm(profile({ rawText: "We use Go every day." }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Tài liệu đã tải lên" }),
+    );
     fireEvent.click(screen.getByText("We use Go every day."));
     expect(screen.getByLabelText("Yêu cầu 01")).toHaveFocus();
   });
 
-  it("offers the PDF only when there is one", () => {
+  it("offers PDF and open-in-new-tab only when an original document exists", async () => {
     renderForm(profile(), "en");
+    expect(
+      screen.queryByRole("button", { name: /Open in new tab/i }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Uploaded document" }));
     expect(screen.queryByRole("tab", { name: "PDF" })).toBeNull();
+  });
+
+  it("opens to the PDF viewer with #navpanes=0 when an original document exists", async () => {
+    api.getOriginalDocument.mockResolvedValueOnce(
+      "https://example.com/jd.pdf?token=abc",
+    );
+    renderForm(profile({ hasOriginalDocument: true }), "en");
+    expect(
+      screen.getByRole("button", { name: "Open in new tab" }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Uploaded document" }));
+    const frame = await screen.findByTitle("Original PDF of Backend Engineer");
+    expect(frame).toHaveAttribute(
+      "src",
+      "https://example.com/jd.pdf?token=abc#navpanes=0",
+    );
+    expect(screen.getByRole("tab", { name: "Text" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "PDF" })).toBeInTheDocument();
   });
 });
 
-it("writes the skills to focus on into the note that is saved", async () => {
-  const { onConfirm } = renderForm(profile({ refinementNote: "" }), "en");
-  const skill = screen.getByRole("button", { name: "Go concurrency" });
-  expect(skill).toHaveAttribute("aria-pressed", "false");
-  fireEvent.click(skill);
-  expect(skill).toHaveAttribute("aria-pressed", "true");
+it("preserves an existing refinement note when submitting without showing the note field", async () => {
+  const { onConfirm } = renderForm(
+    profile({ refinementNote: "Focus on: Go concurrency" }),
+    "en",
+  );
+  expect(screen.queryByLabelText("What should we focus on?")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Build my roadmap" }));
   await waitFor(() =>
     expect(onConfirm).toHaveBeenCalledWith(
@@ -174,12 +235,14 @@ it.each(["en", "vi"] as const)(
     );
     const onSave = vi.fn().mockResolvedValue(profile());
     renderWithIntl(
-      <RoleReviewForm
-        profile={profile()}
-        busy={false}
-        onSave={onSave}
-        onConfirm={onConfirm}
-      />,
+      <QueryClientProvider client={new QueryClient()}>
+        <RoleReviewForm
+          profile={profile()}
+          busy={false}
+          onSave={onSave}
+          onConfirm={onConfirm}
+        />
+      </QueryClientProvider>,
       { locale },
     );
     const confirm = screen.getByRole("button", {

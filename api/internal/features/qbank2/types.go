@@ -65,7 +65,6 @@ type WorkItem struct {
 	FollowUpProbes    []string       `json:"follow_up_probes"`
 	RedFlags          []string       `json:"red_flags"`
 	PrivateNotes      *string        `json:"private_notes"`
-	Clarification     *string        `json:"clarification"` // KAN-414: what a recruitment Candidate hears when they ask to clarify the question
 	CustomFields      map[string]any `json:"custom_fields"`
 	ImportCount       int32          `json:"import_count"`
 	LastImportedAt    *time.Time     `json:"last_imported_at"`
@@ -179,9 +178,6 @@ type PatchInput struct {
 	RedFlags      []string
 	SetNotes      bool
 	Notes         *string
-	// SetClarification with a nil or blank Clarification clears the approved explanation.
-	SetClarification bool
-	Clarification    *string
 
 	CustomFields map[string]any // merged by key; a nil value clears the field
 

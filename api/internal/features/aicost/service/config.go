@@ -133,6 +133,9 @@ func (c *Config) SetQuota(ctx context.Context, adminID uuid.UUID, in domain.Quot
 }
 
 func (c *Config) AddReconciliation(ctx context.Context, adminID uuid.UUID, in domain.ReconciliationInput) (domain.Reconciliation, error) {
+	if in.Currency == "" {
+		in.Currency = "USD"
+	}
 	switch {
 	case !named(in.Provider, in.Resource, in.Source) || len(in.DifferenceReason) > 1000:
 		return domain.Reconciliation{}, invalid("provider, resource and source are required")
@@ -140,11 +143,10 @@ func (c *Config) AddReconciliation(ctx context.Context, adminID uuid.UUID, in do
 		return domain.Reconciliation{}, invalid("the period must end on or after its start")
 	case !amountPattern.MatchString(in.Amount):
 		return domain.Reconciliation{}, invalid("amount must be a decimal number")
-	case in.Currency != "USD" && in.Currency != "VND":
-		return domain.Reconciliation{}, invalid("currency must be USD or VND")
-	case in.Currency == "VND" && in.VNDPerUSD == nil, in.VNDPerUSD != nil && !positive(fxPattern, *in.VNDPerUSD):
-		return domain.Reconciliation{}, invalid("a VND amount needs a positive vnd_per_usd")
+	case in.Currency != "USD":
+		return domain.Reconciliation{}, invalid("currency must be USD")
 	}
+	in.VNDPerUSD = nil
 	return c.repo.AddReconciliation(ctx, adminID, in)
 }
 

@@ -14,11 +14,11 @@ import {
   Ban,
   CheckCircle2,
   Clock,
-  Coins,
   EyeOff,
   FilePenLine,
   ImageOff,
 } from "lucide-react";
+import { CoinIcon } from "@/components/icons/coin-icon";
 import { Badge } from "@/components/ui/badge";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -257,7 +257,7 @@ export function CoinPrice({
         className,
       )}
     >
-      <Coins aria-hidden className="size-4 text-muted-foreground" />
+      <CoinIcon className="size-4 shrink-0" />
       {fmt.coins(amount)}
     </span>
   );
@@ -267,7 +267,7 @@ export function PriceTag({ amount }: { amount: number }) {
   const fmt = useFormatters();
   return (
     <span className="inline-flex items-center gap-2 rounded-full bg-tone-sun-soft py-1.5 pr-4 pl-3 font-heading text-lg leading-tight font-extrabold text-tone-sun tabular-nums">
-      <Coins aria-hidden className="size-5" />
+      <CoinIcon className="size-5 shrink-0" />
       {fmt.coins(amount)}
     </span>
   );

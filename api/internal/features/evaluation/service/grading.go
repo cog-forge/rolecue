@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -55,6 +56,13 @@ func ValidateQuestionGrade(in domain.QuestionGradeInput, out domain.QuestionGrad
 	}
 	if len(out.Criteria) != len(in.Criteria) {
 		return domain.QuestionGrade{}, invalidGrade("graded %d criteria, want %d", len(out.Criteria), len(in.Criteria))
+	}
+	// Every probe and red flag the question has must have been looked at; a reply that skips one is retried.
+	if err := checkedAll("P", len(in.Probes), out.ProbeKeys); err != nil {
+		return domain.QuestionGrade{}, err
+	}
+	if err := checkedAll("R", len(in.RedFlags), out.RedFlagKeys); err != nil {
+		return domain.QuestionGrade{}, err
 	}
 	answers := evidenceSources(in.Turns)
 	flagged := out.InjectionSuspected || screenGradeInjection(in.Turns)
@@ -109,6 +117,23 @@ func ValidateQuestionGrade(in domain.QuestionGradeInput, out domain.QuestionGrad
 		result.Criteria = append(result.Criteria, graded[c.ID])
 	}
 	return result, nil
+}
+
+// checkedAll requires keys to be exactly prefix1..prefixN, in any order.
+func checkedAll(prefix string, n int, keys []string) error {
+	seen := make(map[string]bool, len(keys))
+	for _, key := range keys {
+		seen[key] = true
+	}
+	if len(keys) != n || len(seen) != n {
+		return invalidGrade("checked %d %s keys, want %d", len(keys), prefix, n)
+	}
+	for i := 1; i <= n; i++ {
+		if !seen[prefix+strconv.Itoa(i)] {
+			return invalidGrade("check %s%d is missing", prefix, i)
+		}
+	}
+	return nil
 }
 
 // validateGradeInput refuses a question the grader must never be asked about: no criteria, a criterion

@@ -1,8 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { FilterBar, FilterSelect } from "@/components/data-table/filter-bar";
-import { FilterChips } from "@/components/data-table/panel-controls";
+import {
+  FilterBar,
+  FilterDropdown,
+  FilterSelect,
+} from "@/components/data-table/filter-bar";
 import { Input } from "@/components/ui/input";
 import type { TimeWindow, TimeWindowError } from "../lib/time-window";
 import type {
@@ -71,8 +74,9 @@ export function TransactionToolbar({
     <FilterBar
       label={t("filters")}
       segments={
-        <FilterChips<TransactionTypeFilter>
+        <FilterDropdown<TransactionTypeFilter>
           label={t("categories")}
+          rest="all"
           value={tab}
           onChange={onTabChange}
           options={TABS.map((id) => ({

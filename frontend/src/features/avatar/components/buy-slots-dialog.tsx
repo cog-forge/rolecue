@@ -6,7 +6,8 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { gooeyToast } from "@/components/ui/goey-toaster";
-import { Coins, LoaderCircle, Minus, Plus } from "lucide-react";
+import { LoaderCircle, Minus, Plus } from "lucide-react";
+import { CoinIcon } from "@/components/icons/coin-icon";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,7 +24,6 @@ import { useFormatters } from "@/lib/i18n/use-formatters";
 import { usePublicPrices } from "@/lib/pricing/use-public-prices";
 import { avatarKeys, inventoryFailure, purchaseSlots } from "../api/inventory";
 import {
-  maxSlotsPerPurchase,
   createPurchaseFormSchema,
   type Capacity,
   type PurchaseForm,
@@ -32,13 +32,12 @@ import {
 export function BuySlotsDialog({
   open,
   onOpenChange,
-  capacity,
   userId,
   role,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  capacity: Capacity | undefined;
+  capacity?: Capacity | undefined;
   userId: string;
   role: "candidate" | "recruiter";
 }) {
@@ -101,10 +100,9 @@ export function BuySlotsDialog({
         if (!next && !pending) close();
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-md">
         {/* Content unmounts while closed, so each opening starts from a fresh form. */}
         <PurchaseFields
-          capacity={capacity}
           balance={
             wallet.isPending
               ? "pending"
@@ -130,7 +128,6 @@ export function BuySlotsDialog({
 }
 
 function PurchaseFields({
-  capacity,
   balance,
   pending,
   error,
@@ -138,7 +135,6 @@ function PurchaseFields({
   onCancel,
   onSubmit,
 }: {
-  capacity: Capacity | undefined;
   balance: number | "pending" | "unavailable";
   pending: boolean;
   error: Error | null;
@@ -177,135 +173,117 @@ function PurchaseFields({
         : failure.code === "INSUFFICIENT_BALANCE"
           ? t("errors.insufficientBalance")
           : failure.code === "VALIDATION_ERROR"
-            ? t("errors.validation", { max: maxSlotsPerPurchase })
+            ? t("errors.validation")
             : t("errors.failed")
       : t("errors.unconfirmed");
   const step = (delta: number) =>
-    setValue(
-      "amount",
-      Math.min(maxSlotsPerPurchase, Math.max(1, (valid ? amount : 1) + delta)),
-      { shouldValidate: true },
-    );
+    setValue("amount", Math.max(1, (valid ? amount : 1) + delta), {
+      shouldValidate: true,
+    });
 
   return (
-    <form noValidate className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
-      <DialogHeader>
+    <form noValidate onSubmit={handleSubmit(onSubmit)}>
+      <DialogHeader className="border-b px-6 py-4 pr-14">
         <DialogTitle>{t("title")}</DialogTitle>
         <DialogDescription>
           {t("description", { price: fmt.coins(slotPriceCoins) })}
         </DialogDescription>
       </DialogHeader>
-      <div className="space-y-2">
-        <label htmlFor="slot-amount" className="text-sm font-medium">
-          {t("amountLabel")}
-        </label>
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="size-11"
-            aria-label={t("fewer")}
-            title={t("fewer")}
-            disabled={pending || !valid || amount <= 1}
-            onClick={() => step(-1)}
-          >
-            <Minus aria-hidden />
-          </Button>
-          <Input
-            id="slot-amount"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={maxSlotsPerPurchase}
-            className="h-11 w-20 text-center tabular-nums"
-            disabled={pending}
-            aria-invalid={!!errors.amount}
-            aria-describedby={
-              errors.amount ? "slot-amount-error" : "slot-amount-hint"
-            }
-            {...register("amount", { valueAsNumber: true })}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="size-11"
-            aria-label={t("more")}
-            title={t("more")}
-            disabled={pending || (valid && amount >= maxSlotsPerPurchase)}
-            onClick={() => step(1)}
-          >
-            <Plus aria-hidden />
-          </Button>
-        </div>
-        {errors.amount ? (
-          <p
-            id="slot-amount-error"
-            role="alert"
-            className="text-sm text-destructive"
-          >
-            {errors.amount.message}
-          </p>
-        ) : (
-          <p id="slot-amount-hint" className="text-xs text-muted-foreground">
-            {t("hint", { max: maxSlotsPerPurchase })}
-          </p>
-        )}
-      </div>
-      <dl className="space-y-3 rounded-xl bg-muted p-4 text-sm">
-        <div className="flex justify-between gap-4">
-          <dt className="text-muted-foreground">{t("total")}</dt>
-          <dd className="flex items-center gap-1.5 font-semibold tabular-nums">
-            <Coins aria-hidden className="size-4 text-muted-foreground" />
-            {total === null ? "–" : fmt.coins(total)}
-          </dd>
-        </div>
-        <div className="flex justify-between gap-4">
-          <dt className="text-muted-foreground">{t("balance")}</dt>
-          <dd className="tabular-nums" aria-live="polite">
-            {balance === "pending"
-              ? t("balanceChecking")
-              : balance === "unavailable"
-                ? t("balanceUnavailable")
-                : fmt.coins(balance)}
-          </dd>
-        </div>
-        {capacity && valid && (
-          <div className="flex justify-between gap-4">
-            <dt className="text-muted-foreground">{t("capacityAfter")}</dt>
-            <dd className="tabular-nums">
-              {t("capacityAfterValue", {
-                count: capacity.capacity + amount,
-                countText: String(capacity.capacity + amount),
-              })}
-            </dd>
+      <div className="space-y-5 px-6 py-5">
+        <div className="space-y-2">
+          <label htmlFor="slot-amount" className="text-sm font-medium">
+            {t("amountLabel")}
+          </label>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="size-11"
+              aria-label={t("fewer")}
+              title={t("fewer")}
+              disabled={pending || !valid || amount <= 1}
+              onClick={() => step(-1)}
+            >
+              <Minus aria-hidden />
+            </Button>
+            <Input
+              id="slot-amount"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              className="h-11 w-20 text-center tabular-nums"
+              disabled={pending}
+              aria-invalid={!!errors.amount}
+              aria-describedby={errors.amount ? "slot-amount-error" : undefined}
+              {...register("amount", { valueAsNumber: true })}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="size-11"
+              aria-label={t("more")}
+              title={t("more")}
+              disabled={pending}
+              onClick={() => step(1)}
+            >
+              <Plus aria-hidden />
+            </Button>
           </div>
-        )}
-      </dl>
-      {missing > 0 && !message && (
-        <p role="status" className="text-sm">
-          {t.rich("needMore", {
-            amount: fmt.coins(missing),
-            addCoins: (chunks) => (
-              <AddCoinsButton onClick={onAddCoins}>{chunks}</AddCoinsButton>
-            ),
-          })}
-        </p>
-      )}
-      {message && failure && (
-        <div role="alert" className="space-y-1 text-sm">
-          <p className={failure.confirmed ? "text-destructive" : undefined}>
-            {message}
-          </p>
-          {failure.confirmed && failure.code === "INSUFFICIENT_BALANCE" && (
-            <AddCoinsButton onClick={onAddCoins}>
-              {t("addCoins")}
-            </AddCoinsButton>
+          {errors.amount && (
+            <p
+              id="slot-amount-error"
+              role="alert"
+              className="text-sm text-destructive"
+            >
+              {errors.amount.message}
+            </p>
           )}
         </div>
-      )}
-      <DialogFooter>
+        <dl className="space-y-3 rounded-xl bg-muted p-4 text-sm">
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted-foreground">{t("total")}</dt>
+            <dd className="flex items-center gap-1.5 font-semibold tabular-nums">
+              <CoinIcon className="size-4 shrink-0" />
+              {total === null ? "–" : fmt.coins(total)}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted-foreground">{t("balance")}</dt>
+            <dd className="tabular-nums" aria-live="polite">
+              {balance === "pending"
+                ? t("balanceChecking")
+                : balance === "unavailable"
+                  ? t("balanceUnavailable")
+                  : fmt.coins(balance)}
+            </dd>
+          </div>
+        </dl>
+        {missing > 0 && !message && (
+          <p role="status" className="text-sm">
+            {t.rich("needMore", {
+              amount: fmt.coins(missing),
+              addCoins: (chunks) => (
+                <AddCoinsButton onClick={onAddCoins}>{chunks}</AddCoinsButton>
+              ),
+            })}
+          </p>
+        )}
+        {message && failure && (
+          <div role="alert" className="space-y-1 text-sm">
+            <p className={failure.confirmed ? "text-destructive" : undefined}>
+              {message}
+            </p>
+            {failure.confirmed && failure.code === "INSUFFICIENT_BALANCE" && (
+              <AddCoinsButton onClick={onAddCoins}>
+                {t("addCoins")}
+              </AddCoinsButton>
+            )}
+          </div>
+        )}
+      </div>
+      <DialogFooter className="m-0 px-6">
         <Button
           type="button"
           variant="outline"

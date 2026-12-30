@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Check, ChevronsUpDown, Plus } from "lucide-react";
+import { Check, ChevronDown, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -85,7 +85,7 @@ export function QuestionTypeCombobox({
           <span className="truncate">
             {value ? label(value) : t("typePlaceholder")}
           </span>
-          <ChevronsUpDown
+          <ChevronDown
             className="size-4 shrink-0 text-muted-foreground"
             aria-hidden
           />

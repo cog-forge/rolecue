@@ -3,10 +3,10 @@ import { describeTransaction } from "@/features/billing/lib/describe-transaction
 
 describe("describeTransaction", () => {
   it("turns ledger wording into what the person did", () => {
-    expect(describeTransaction("Deposit: Standard (100000 VND)")).toEqual({
+    expect(describeTransaction("Deposit: Standard ($1000.00)")).toEqual({
       kind: "topup",
       title: "Standard pack",
-      detail: "100.000 ₫",
+      detail: "$1,000.00",
     });
     expect(
       describeTransaction(
@@ -78,7 +78,7 @@ describe("describeTransaction", () => {
   });
 
   it("does not repeat 'pack' when the package name already says it", () => {
-    expect(describeTransaction("Deposit: Starter Pack (50000 VND)").title).toBe(
+    expect(describeTransaction("Deposit: Starter Pack ($500.00)").title).toBe(
       "Starter Pack",
     );
   });
@@ -96,5 +96,17 @@ describe("describeTransaction", () => {
       kind: "other",
       title: "Coin transaction",
     });
+  });
+});
+
+it("says how long a Question Bank purchase lasts when the row records it", () => {
+  expect(
+    describeTransaction(
+      "Question Bank capacity: 100 questions for 1 coin(s), until 2027-01-28",
+    ),
+  ).toEqual({
+    kind: "question_bank_capacity",
+    title: "Question Bank capacity",
+    detail: "100 questions, until 2027-01-28",
   });
 });

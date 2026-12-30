@@ -78,6 +78,17 @@ describe("workspace sidebar", () => {
     expect(
       within(nav).queryByRole("link", { name: "Personal Avatar Studio" }),
     ).toBeNull();
+    // Transactions belongs to its own collapsible Other group, separate from Avatars.
+    const other = within(nav).getByRole("button", { name: "Other" });
+    expect(other).toHaveAttribute("aria-expanded", "true");
+    expect(
+      within(nav).getByRole("link", { name: "Transactions" }),
+    ).toHaveAttribute("href", "/billing");
+    fireEvent.click(other);
+    expect(other).toHaveAttribute("aria-expanded", "false");
+    expect(
+      within(nav).queryByRole("link", { name: "Transactions" }),
+    ).toBeNull();
     expect(screen.getByText("Candidate workspace")).toBeInTheDocument();
   });
 
@@ -188,7 +199,7 @@ describe("workspace search", () => {
     const input = screen.getByRole("combobox", {
       name: "Tìm trang trong không gian làm việc",
     });
-    expect(screen.getAllByRole("option")).toHaveLength(10);
+    expect(screen.getAllByRole("option")).toHaveLength(12);
     fireEvent.change(input, { target: { value: "chợ avatar" } });
     expect(
       screen.getByRole("option", { name: "Chợ avatar" }),

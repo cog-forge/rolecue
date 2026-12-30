@@ -116,6 +116,7 @@ func (s *Service) GetDetail(ctx context.Context, recruiterID uuid.UUID, role str
 		JobPosting: domain.DetailJobPosting{
 			ID: record.Item.JobPostingID, Title: record.Item.JobPostingTitle, Status: record.PostingStatus,
 			InterviewSlot: record.InterviewSlot, CVApprovals: record.CVApprovals,
+			InterviewWindowHours: record.InterviewWindowHours,
 		},
 		Interview: record.Interview,
 		FinalReview: domain.FinalReview{

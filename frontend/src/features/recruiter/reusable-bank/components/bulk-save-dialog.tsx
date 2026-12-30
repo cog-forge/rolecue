@@ -946,11 +946,7 @@ function BulkSaveToBankDialogInner({
                         return (
                           <div
                             key={item.core_question_id}
-                            className={`space-y-2 rounded-lg border p-3.5 transition-colors ${
-                              classified
-                                ? "border-tone-mint/25 bg-tone-mint-soft"
-                                : "bg-card"
-                            }`}
+                            className="space-y-2 rounded-lg border bg-card p-3.5"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0 flex-1 space-y-1.5">
@@ -1137,7 +1133,7 @@ function BulkSaveToBankDialogInner({
                                     disabled={busy || confirmResult !== null}
                                   >
                                     <SelectTrigger
-                                      aria-label="Question type"
+                                      aria-label={tq("typeAria")}
                                       className={`h-7 w-auto gap-1.5 rounded-full px-2.5 text-xs data-[size=default]:h-7 ${
                                         currentType
                                           ? "border-0 font-medium"
@@ -1154,11 +1150,13 @@ function BulkSaveToBankDialogInner({
                                           : undefined
                                       }
                                     >
-                                      <SelectValue placeholder="Type" />
+                                      <SelectValue
+                                        placeholder={tq("typePlaceholder")}
+                                      />
                                     </SelectTrigger>
                                     <SelectContent>
                                       <SelectItem value={NONE_VALUE}>
-                                        No type
+                                        {tq("noType")}
                                       </SelectItem>
                                       {bank
                                         .pickable("question_type", currentType)
@@ -1184,7 +1182,7 @@ function BulkSaveToBankDialogInner({
                                     disabled={busy || confirmResult !== null}
                                   >
                                     <SelectTrigger
-                                      aria-label="Difficulty"
+                                      aria-label={tq("difficultyAria")}
                                       className={`h-7 w-auto gap-1.5 rounded-full px-2.5 text-xs data-[size=default]:h-7 ${
                                         currentDifficulty
                                           ? "border-0 font-medium"
@@ -1201,11 +1199,15 @@ function BulkSaveToBankDialogInner({
                                           : undefined
                                       }
                                     >
-                                      <SelectValue placeholder="Difficulty" />
+                                      <SelectValue
+                                        placeholder={tq(
+                                          "difficultyPlaceholder",
+                                        )}
+                                      />
                                     </SelectTrigger>
                                     <SelectContent>
                                       <SelectItem value={NONE_VALUE}>
-                                        No difficulty
+                                        {tq("noDifficulty")}
                                       </SelectItem>
                                       {bank
                                         .pickable(
@@ -1550,8 +1552,8 @@ function BulkSaveToBankDialogInner({
         tone="primary"
         title={
           confirmPromptMode === "partial"
-            ? `Save ${classifiedActiveItems.length} classified ${classifiedActiveItems.length === 1 ? "question" : "questions"}?`
-            : "No questions classified yet"
+            ? tq("partialTitle", { count: classifiedActiveItems.length })
+            : tq("noneClassifiedTitle")
         }
         description={
           confirmPromptMode === "partial"
@@ -1560,14 +1562,16 @@ function BulkSaveToBankDialogInner({
                 total: activeSaveItems.length,
                 unclassified: unclassifiedActiveItems.length,
               })
-            : `None of the ${activeSaveItems.length} questions have Category, Type, and Difficulty assigned yet. Classify at least one question (or click Categorize with AI), or save them all without full classification.`
+            : tq("noneClassifiedDescription", {
+                total: activeSaveItems.length,
+              })
         }
-        cancelLabel="Cancel"
+        cancelLabel={tq("cancel")}
         pending={confirmMut.isPending}
         onCancel={() => setConfirmPromptMode(null)}
         confirmLabel={
           confirmPromptMode === "partial"
-            ? `Save ${classifiedActiveItems.length} classified`
+            ? tq("saveClassified", { count: classifiedActiveItems.length })
             : undefined
         }
         onConfirm={() => submitSave(true)}
@@ -1610,23 +1614,34 @@ function BulkSaveToBankDialogInner({
                 <AlertTriangle className="size-5 shrink-0 text-tone-rose" />
               )}
               {confirmPromptMode === "capacity_exceeded"
-                ? "Question Bank capacity limit exceeded"
+                ? tq("capacityExceededTitle")
                 : confirmPromptMode === "partial"
-                  ? `Save ${classifiedActiveItems.length} classified ${classifiedActiveItems.length === 1 ? "question" : "questions"}?`
-                  : "No questions classified yet"}
+                  ? tq("partialTitle", { count: classifiedActiveItems.length })
+                  : tq("noneClassifiedTitle")}
             </DialogTitle>
             <DialogDescription>
               {confirmPromptMode === "capacity_exceeded"
                 ? remainingSlots > 0
-                  ? `You have ${remainingSlots} free ${remainingSlots === 1 ? "slot" : "slots"} remaining (${activeCount} / ${maxCapacity}), but you are trying to add ${newToSave} new questions. Please remove or skip at least ${overBy} ${overBy === 1 ? "question" : "questions"} before saving.`
-                  : `Your Question Bank has 0 free slots remaining (${activeCount} / ${maxCapacity}). Archive or delete existing questions in your Question Bank before adding new ones.`
+                  ? tq("capacityExceededSomeFree", {
+                      remaining: remainingSlots,
+                      active: activeCount,
+                      max: maxCapacity,
+                      newCount: newToSave,
+                      overBy,
+                    })
+                  : tq("capacityExceededNoneFree", {
+                      active: activeCount,
+                      max: maxCapacity,
+                    })
                 : confirmPromptMode === "partial"
                   ? tq("partialDescription", {
                       classified: classifiedActiveItems.length,
                       total: activeSaveItems.length,
                       unclassified: unclassifiedActiveItems.length,
                     })
-                  : `None of the ${activeSaveItems.length} questions have Category, Type, and Difficulty assigned yet. Classify at least one question (or click Categorize with AI), or save them all without full classification.`}
+                  : tq("noneClassifiedDescription", {
+                      total: activeSaveItems.length,
+                    })}
             </DialogDescription>
           </DialogHeader>
 
@@ -1634,7 +1649,9 @@ function BulkSaveToBankDialogInner({
             <div className="space-y-2.5">
               <div className="grid grid-cols-3 gap-2 rounded-xl bg-muted p-3 text-center tabular-nums">
                 <div>
-                  <p className="text-xs text-muted-foreground">Free slots</p>
+                  <p className="text-xs text-muted-foreground">
+                    {tq("freeSlots")}
+                  </p>
                   <p className="text-lg font-bold text-foreground">
                     {remainingSlots}
                   </p>
@@ -1643,20 +1660,25 @@ function BulkSaveToBankDialogInner({
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">New to save</p>
+                  <p className="text-xs text-muted-foreground">
+                    {tq("newToSave")}
+                  </p>
                   <p className="text-lg font-bold text-foreground">
                     {newToSave}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Must remove</p>
+                  <p className="text-xs text-muted-foreground">
+                    {tq("mustRemove")}
+                  </p>
                   <p className="text-lg font-bold text-tone-rose">{overBy}</p>
                 </div>
               </div>
               <p className="text-xs text-muted-foreground">
-                Tip: Questions set to <strong>Replace existing</strong> or{" "}
-                <strong>Merge tags</strong> update existing items and do not use
-                new slots.
+                {tq.rich("capacityTip", {
+                  replace: (chunks) => <strong>{chunks}</strong>,
+                  merge: (chunks) => <strong>{chunks}</strong>,
+                })}
               </p>
             </div>
           )}
@@ -1670,14 +1692,14 @@ function BulkSaveToBankDialogInner({
                     variant="outline"
                     onClick={keepFirstFittingNew}
                   >
-                    Keep first {remainingSlots} new
+                    {tq("keepFirstNew", { count: remainingSlots })}
                   </Button>
                 )}
                 <Button
                   type="button"
                   onClick={() => setConfirmPromptMode(null)}
                 >
-                  Review &amp; adjust batch
+                  {tq("reviewAdjustBatch")}
                 </Button>
               </>
             ) : (
@@ -1688,7 +1710,7 @@ function BulkSaveToBankDialogInner({
                   disabled={confirmMut.isPending}
                   onClick={() => setConfirmPromptMode(null)}
                 >
-                  Cancel
+                  {tq("cancel")}
                 </Button>
                 {confirmPromptMode === "partial" ? (
                   <>
@@ -1721,7 +1743,9 @@ function BulkSaveToBankDialogInner({
                     >
                       {confirmMut.isPending
                         ? t("saving")
-                        : `Save ${classifiedActiveItems.length} classified`}
+                        : tq("saveClassified", {
+                            count: classifiedActiveItems.length,
+                          })}
                     </Button>
                   </>
                 ) : (
@@ -1733,7 +1757,7 @@ function BulkSaveToBankDialogInner({
                   >
                     {confirmMut.isPending
                       ? t("saving")
-                      : `Save all ${activeSaveItems.length} anyway`}
+                      : tq("saveAllAnyway", { count: activeSaveItems.length })}
                   </Button>
                 )}
               </>

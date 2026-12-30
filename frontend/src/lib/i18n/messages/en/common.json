@@ -37,7 +37,6 @@
     "choose": "Choose a province or city",
     "search": "Search a province or city…",
     "noMatch": "No place matches.",
-    "includes": "includes {places}",
     "otherLabel": "Name of the workplace",
     "otherPlaceholder": "E.g. Singapore"
   },
@@ -175,7 +174,7 @@
     "openNavigation": "Open workspace navigation",
     "navigationTitle": "Workspace navigation",
     "navigationDescription": "{role, select, candidate {Candidate} recruiter {Recruiter} other {Administrator}} pages and account actions.",
-    "workspaceOf": "{role, select, candidate {Candidate} recruiter {Recruiter} other {Administrator}} workspace",
+    "workspaceOf": "{role, select, candidate {Candidate} recruiter {Recruiter} other {Admin}} workspace",
     "roleNavigation": "{role, select, candidate {Candidate} recruiter {Recruiter} other {Administrator}} navigation",
     "roles": {
       "candidate": "Candidate",
@@ -226,6 +225,7 @@
         "practice": "Interview Practice",
         "career": "Jobs",
         "avatar": "Avatars",
+        "other": "Other",
         "recruitment": "Recruitment",
         "governance": "Governance & Moderation",
         "operations": "Interview Operations",
@@ -294,9 +294,13 @@
       "openingWorkspace": "Opening your workspace…",
       "signedInTitle": "Signed in",
       "signedInVerify": "Verify your email to open your dashboard.",
-      "signedInWelcome": "Welcome back. Ready to practise?",
+      "signedInWelcome": "Welcome back.",
+      "signedInWelcomeCandidate": "Welcome back. Ready to practise?",
+      "signedInWelcomeRecruiter": "Welcome back to your recruiter workspace.",
+      "signedInWelcomeAdmin": "Welcome back to your admin workspace.",
       "verifiedTitle": "Email verified",
-      "verifiedDescription": "Your account is ready. Welcome to RoleCue."
+      "verifiedDescription": "Your account is ready. Welcome to RoleCue.",
+      "accountLocked": "This account is locked. Sign out to use another account, or contact support."
     },
     "breadcrumb": "Breadcrumb",
     "crumbs": {
@@ -446,6 +450,7 @@
   "usage": {
     "title": "Usage",
     "sessions": "Practice sessions",
+    "sessionsCompleted": "{completed} / {total} completed",
     "questions": "Questions answered",
     "spoken": "Speaking time",
     "days": "Active days",

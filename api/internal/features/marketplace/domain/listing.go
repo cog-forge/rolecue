@@ -52,6 +52,7 @@ func (s Status) Valid() bool {
 // delisted and suspended are terminal in the MVP (no relist, no unsuspend). Only draft and rejected are
 // editable; the payload of pending and active listings never changes.
 func (s Status) CanEdit() bool    { return s == StatusDraft || s == StatusRejected }
+func (s Status) CanDelete() bool  { return s == StatusDraft || s == StatusRejected }
 func (s Status) CanSubmit() bool  { return s == StatusDraft || s == StatusRejected }
 func (s Status) CanDelist() bool  { return s == StatusActive }
 func (s Status) CanApprove() bool { return s == StatusPending }

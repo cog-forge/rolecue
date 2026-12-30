@@ -44,6 +44,7 @@ import {
   type SettingValues,
 } from "../schemas/business-settings-schema";
 import { DEFAULT_EARLY_STOP_RUN } from "@/features/recruiter/job-postings/schemas/job-posting-schema";
+import { useUnsavedChangesGuard } from "@/lib/hooks/use-unsaved-changes-guard";
 import { SettingField } from "./setting-field";
 import { cn } from "@/lib/utils";
 
@@ -79,10 +80,17 @@ export function BusinessSettingsForm({
   // Errors appear after the first save attempt, not while the Admin is still typing.
   const [showErrors, setShowErrors] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [confirmingDefaults, setConfirmingDefaults] = useState(false);
   // One group at a time, chosen in the left menu and kept in the URL hash so it can be shared.
   const [section, setSection] = useState<(typeof settingGroups)[number]["id"]>(
     settingGroups[0].id,
   );
+  // Close the save confirmation dialog if the server version changed underneath (e.g. 409 conflict).
+  const [seenVersion, setSeenVersion] = useState(settings.version);
+  if (seenVersion !== settings.version) {
+    setSeenVersion(settings.version);
+    setConfirming(false);
+  }
   useEffect(() => {
     const fromHash = () => {
       const id = window.location.hash.replace("#settings-", "");
@@ -104,6 +112,7 @@ export function BusinessSettingsForm({
     (key) => switches[key] !== settings.values[key],
   );
   const dirty = changed.length > 0 || changedSwitches.length > 0;
+  const guard = useUnsavedChangesGuard(dirty);
   const invalid = Object.keys(errors).length > 0;
   const differsFromDefaults =
     switchKeys.some((key) => switches[key] !== settings.defaults[key]) ||
@@ -171,10 +180,7 @@ export function BusinessSettingsForm({
             variant="ghost"
             className={toolbarActionClass}
             disabled={saving || !differsFromDefaults}
-            onClick={() => {
-              setForm(toForm(settings.defaults));
-              setSwitches(toSwitches(settings.defaults));
-            }}
+            onClick={() => setConfirmingDefaults(true)}
           >
             <RotateCcw className="hidden size-4 @lg:block" aria-hidden />
             {t("actions.resetDefaults")}
@@ -223,6 +229,11 @@ export function BusinessSettingsForm({
             {settingGroups.map((group) => {
               const Icon = groupIcons[group.id];
               const active = group.id === section;
+              const groupHasError =
+                showErrors && group.keys.some((key) => Boolean(errors[key]));
+              const groupDirty =
+                group.keys.some((key) => changed.includes(key)) ||
+                (group.id === "interview" && changedSwitches.length > 0);
               return (
                 <button
                   key={group.id}
@@ -237,7 +248,25 @@ export function BusinessSettingsForm({
                   )}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden />
-                  {t(`groups.${group.id}.title`)}
+                  <span>{t(`groups.${group.id}.title`)}</span>
+                  {groupHasError ? (
+                    <span
+                      className="ml-auto size-2 shrink-0 rounded-full bg-destructive"
+                      title={t("tabStatus.error")}
+                      aria-label={t("tabStatus.error")}
+                    />
+                  ) : groupDirty ? (
+                    <span
+                      className={cn(
+                        "ml-auto size-2 shrink-0 rounded-full",
+                        active
+                          ? "bg-brand-primary-foreground"
+                          : "bg-brand-primary",
+                      )}
+                      title={t("tabStatus.modified")}
+                      aria-label={t("tabStatus.modified")}
+                    />
+                  ) : null}
                 </button>
               );
             })}
@@ -433,6 +462,77 @@ export function BusinessSettingsForm({
                 />
               )}
               {saving ? t("confirm.pending") : t("confirm.confirm")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={confirmingDefaults}
+        onOpenChange={(open) => {
+          if (!open) setConfirmingDefaults(false);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("resetDefaultsDialog.title")}</DialogTitle>
+            <DialogDescription>
+              {t("resetDefaultsDialog.description")}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              className={actionClass}
+              onClick={() => setConfirmingDefaults(false)}
+            >
+              {t("resetDefaultsDialog.cancel")}
+            </Button>
+            <Button
+              type="button"
+              className={actionClass}
+              onClick={() => {
+                setForm(toForm(settings.defaults));
+                setSwitches(toSwitches(settings.defaults));
+                setConfirmingDefaults(false);
+              }}
+            >
+              {t("resetDefaultsDialog.confirm")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={guard.leaving}
+        onOpenChange={(open) => {
+          if (!open) guard.stay();
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("leaveDialog.title")}</DialogTitle>
+            <DialogDescription>
+              {t("leaveDialog.description")}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              className={actionClass}
+              onClick={guard.stay}
+            >
+              {t("leaveDialog.stay")}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              className={actionClass}
+              onClick={guard.leave}
+            >
+              {t("leaveDialog.leave")}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -113,6 +113,11 @@ type ReportGradedQuestion struct {
 	// CountedAsZero is true for a not_answered question that counts 0 in the overall because the Candidate
 	// left or the interview was stopped early. False means the question is left out.
 	CountedAsZero bool `json:"counted_as_zero"`
+	// Question is the text of a question that has no turn (it was not answered). A question never shown to the
+	// Candidate is named to the Recruiter only.
+	Question *string `json:"question,omitempty"`
+	// NotAsked is true when the session ended before the question was shown.
+	NotAsked bool `json:"not_asked"`
 	// RubricName is the rubric the question was graded with. Null when it has none, and for a Candidate when
 	// the rubric is not a system template.
 	RubricName *string `json:"rubric_name"`
@@ -233,3 +238,10 @@ const SummarySourceAI = "ai"
 // ErrInterviewNotFound hides an interview from every viewer who may not see it, so its existence does not
 // leak.
 var ErrInterviewNotFound = apperror.New(apperror.CodeInterviewNotFound, "interview not found")
+
+// AssignedQuestion is one core question of a session as the report names it.
+type AssignedQuestion struct {
+	QuestionNumber int32
+	Question       string
+	Delivered      bool
+}

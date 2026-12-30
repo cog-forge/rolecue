@@ -37,7 +37,10 @@ type QuestionGradeInput struct {
 	RubricName        string
 	RubricDescription string
 	ExpectedAnswer    string
-	Criteria          []GradeCriterion
+	// Probes and RedFlags must each be checked by the grader when the question has them.
+	Probes   []string
+	RedFlags []string
+	Criteria []GradeCriterion
 	// Turns are the answered turns of this question in conversation order; the first is usually the core
 	// question. Turns with an empty answer are never sent.
 	Turns []GradeTurn
@@ -60,6 +63,9 @@ type QuestionGradeCandidate struct {
 	Feedback           string
 	Summary            string
 	InjectionSuspected bool
+	// ProbeKeys and RedFlagKeys are the hints the reply says it checked (P1.., R1..).
+	ProbeKeys   []string
+	RedFlagKeys []string
 }
 
 // CriterionGrade is a validated criterion result. EvidencePosition is the conversation position of the turn

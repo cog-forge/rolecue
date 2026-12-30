@@ -26,7 +26,7 @@ func (r *Repository) ListOpen(ctx context.Context, filter domain.BoardFilter) ([
 	rows, err := r.queries.ListOpenPostings(ctx, ListOpenPostingsParams{
 		PublishedFrom: timeArg(filter.PublishedFrom), PublishedTo: timeArg(filter.PublishedTo),
 		Search: filter.Search, Location: filter.Location, EmploymentType: filter.EmploymentType,
-		SeniorityLevel: filter.SeniorityLevel, SalaryCurrency: filter.SalaryCurrency, MinSalary: filter.MinSalary, Sort: filter.Sort,
+		SeniorityLevel: filter.SeniorityLevel, MinSalary: filter.MinSalary, Sort: filter.Sort,
 		PageLimit: filter.Limit, PageOffset: filter.Offset,
 	})
 	if err != nil {
@@ -35,7 +35,7 @@ func (r *Repository) ListOpen(ctx context.Context, filter domain.BoardFilter) ([
 	total, err := r.queries.CountOpenPostings(ctx, CountOpenPostingsParams{
 		PublishedFrom: timeArg(filter.PublishedFrom), PublishedTo: timeArg(filter.PublishedTo),
 		Search: filter.Search, Location: filter.Location, EmploymentType: filter.EmploymentType,
-		SeniorityLevel: filter.SeniorityLevel, SalaryCurrency: filter.SalaryCurrency, MinSalary: filter.MinSalary,
+		SeniorityLevel: filter.SeniorityLevel, MinSalary: filter.MinSalary,
 	})
 	if err != nil {
 		return nil, 0, persistenceError(err)
@@ -70,7 +70,7 @@ func (r *Repository) GetOpen(ctx context.Context, candidateID, id uuid.UUID) (do
 			EmploymentType: row.EmploymentType, SalaryMin: row.SalaryMin, SalaryMax: row.SalaryMax, SalaryCurrency: row.SalaryCurrency,
 			SeniorityLevel: row.LevelName, CreatedAt: row.CreatedAt.Time, PublishedAt: timeValue(row.PublishedAt),
 		},
-		CompanyWebsite: row.CompanyWebsite, PostedBy: nonEmpty(row.RecruiterName), InterviewDuration: row.InterviewDuration,
+		CompanyWebsite: row.CompanyWebsite, PostedBy: nonEmpty(row.RecruiterName), InterviewDuration: row.InterviewDuration, InterviewWindowHours: row.InterviewWindowHours,
 		AlreadyApplied: row.ApplicationID.Valid, Requirements: make([]domain.BoardRequirement, 0, len(requirements)),
 	}}
 	if row.ApplicationID.Valid {

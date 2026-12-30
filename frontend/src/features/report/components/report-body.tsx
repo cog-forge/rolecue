@@ -8,6 +8,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   CheckCircle2,
+  ChevronRight,
   CircleAlert,
   Clock,
   FileText,
@@ -49,7 +50,6 @@ export function ReportBody({
   report,
   onCheckAgain,
   checking,
-  autoRefresh = false,
   onRetryEvaluation,
   retryingEvaluation = false,
   retryEvaluationError = null,
@@ -58,8 +58,6 @@ export function ReportBody({
   report: Report;
   onCheckAgain: () => void;
   checking: boolean;
-  /** The page refetches by itself while evaluation is pending (bounded). */
-  autoRefresh?: boolean;
   onRetryEvaluation?: () => void;
   retryingEvaluation?: boolean;
   retryEvaluationError?: string | null;
@@ -75,6 +73,9 @@ export function ReportBody({
     finished && type === "practice" && !report.injection_flagged,
   );
 
+  const endedEarly =
+    report.end_reason !== null && report.end_reason !== "completed";
+
   return (
     <div className="space-y-5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-(--duration-fast)">
       <PageHeader
@@ -83,7 +84,7 @@ export function ReportBody({
         title={t(`type.${type}`)}
         meta={
           <>
-            <ReportStatusBadge status={status} />
+            <ReportStatusBadge status={status} endReason={report.end_reason} />
             <span className="tabular-nums">
               {t.rich("startedAt", {
                 when: formatInterviewTime(report.started_at, fmt),
@@ -92,7 +93,7 @@ export function ReportBody({
             </span>
             {report.completed_at && (
               <span className="tabular-nums">
-                {t.rich("completedAt", {
+                {t.rich(endedEarly ? "endedAt" : "completedAt", {
                   when: formatInterviewTime(report.completed_at, fmt),
                   ...timeTag(report.completed_at),
                 })}
@@ -119,7 +120,6 @@ export function ReportBody({
         status={status}
         onCheckAgain={onCheckAgain}
         checking={checking}
-        autoRefresh={autoRefresh}
         onRetryEvaluation={onRetryEvaluation}
         retryingEvaluation={retryingEvaluation}
         retryEvaluationError={retryEvaluationError}
@@ -188,16 +188,37 @@ export function ReportBody({
                       />
                       <TurnDetails item={core} />
                       {followUps.length > 0 && (
-                        <ol className="space-y-4 rounded-xl bg-muted p-4">
+                        <ol className="space-y-2">
                           {followUps.map((item) => (
-                            <li key={item.position} className="space-y-2">
-                              <h4 className="text-sm font-medium wrap-anywhere">
-                                <Badge variant="secondary" className="me-2">
-                                  {t("followUp")}
-                                </Badge>
-                                {item.question}
-                              </h4>
-                              <TurnDetails item={item} />
+                            <li key={item.position}>
+                              <details
+                                className="group rounded-xl bg-muted"
+                                data-testid="question-followup"
+                              >
+                                <summary className="flex min-h-11 cursor-pointer list-none items-start gap-2.5 rounded-xl px-3 py-2.5 text-sm transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+                                  <ChevronRight
+                                    aria-hidden="true"
+                                    className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none"
+                                  />
+                                  <span className="min-w-0 [overflow-wrap:anywhere]">
+                                    <span className="font-medium text-muted-foreground">
+                                      {t("followUp")}
+                                    </span>
+                                    <span
+                                      aria-hidden="true"
+                                      className="mx-1.5 text-muted-foreground"
+                                    >
+                                      ·
+                                    </span>
+                                    <span className="font-medium text-foreground">
+                                      {item.question}
+                                    </span>
+                                  </span>
+                                </summary>
+                                <div className="border-t px-3 py-3">
+                                  <TurnDetails item={item} />
+                                </div>
+                              </details>
                             </li>
                           ))}
                         </ol>
@@ -254,9 +275,31 @@ export function ReportBody({
   );
 }
 
-function ReportStatusBadge({ status }: { status: Report["status"] }) {
+function ReportStatusBadge({
+  status,
+  endReason,
+}: {
+  status: Report["status"];
+  endReason: Report["end_reason"];
+}) {
   const t = useTranslations("candidate.report");
   if (status === "completed") {
+    if (endReason && endReason !== "completed") {
+      return (
+        <Badge
+          aria-live="polite"
+          variant="outline"
+          className={
+            endReason === "left"
+              ? "h-6 gap-1.5 border-transparent bg-tone-rose-soft px-2.5 text-tone-rose"
+              : "h-6 gap-1.5 border-transparent bg-tone-sun-soft px-2.5 text-tone-sun"
+          }
+        >
+          <Clock className="size-3.5 shrink-0" aria-hidden="true" />
+          {t(`status.${endReason}`)}
+        </Badge>
+      );
+    }
     return (
       <Badge
         aria-live="polite"
@@ -347,29 +390,18 @@ function GradingOf({
   return item ? <QuestionGrading question={item} /> : null;
 }
 
-// The Candidate's answer to one question and its feedback once evaluated.
+// The Candidate's answer to one question.
 function TurnDetails({ item }: { item: ReportQuestion }) {
   const t = useTranslations("candidate.report");
+  if (item.skipped) return null;
   return (
     <dl className="space-y-3 text-sm leading-relaxed">
-      {!item.skipped && (
-        <div className="space-y-1">
-          <dt className="font-semibold">{t("answer")}</dt>
-          <dd className="wrap-anywhere whitespace-pre-line text-muted-foreground">
-            {item.answer ?? t("noAnswer")}
-          </dd>
-        </div>
-      )}
-      {item.feedback && (
-        <div className="space-y-1 rounded-xl bg-brand-secondary/60 px-4 py-3">
-          <dt className="font-semibold text-brand-primary-ink">
-            {t("feedback")}
-          </dt>
-          <dd className="wrap-anywhere whitespace-pre-line text-muted-foreground">
-            {item.feedback}
-          </dd>
-        </div>
-      )}
+      <div className="space-y-1">
+        <dt className="font-semibold">{t("answer")}</dt>
+        <dd className="wrap-anywhere whitespace-pre-line text-muted-foreground">
+          {item.answer ?? t("noAnswer")}
+        </dd>
+      </div>
     </dl>
   );
 }
@@ -438,7 +470,6 @@ function StatusNotice({
   status,
   onCheckAgain,
   checking,
-  autoRefresh,
   onRetryEvaluation,
   retryingEvaluation,
   retryEvaluationError,
@@ -447,7 +478,6 @@ function StatusNotice({
   status: Report["status"];
   onCheckAgain: () => void;
   checking: boolean;
-  autoRefresh: boolean;
   onRetryEvaluation?: () => void;
   retryingEvaluation: boolean;
   retryEvaluationError: string | null;
@@ -485,16 +515,10 @@ function StatusNotice({
           description={t("notice.pending.text")}
           className="p-4 sm:p-6"
         />
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-muted/25 px-4 py-3 sm:px-6">
+        <div className="border-t bg-muted/25 px-4 py-3 sm:px-6">
           <p role="status" className="text-sm text-muted-foreground">
-            {autoRefresh ? t("autoRefresh") : t("autoRefreshStopped")}
+            {t("autoRefresh")}
           </p>
-          <RotateButton
-            label={t("checkAgain")}
-            busy={checking}
-            onClick={onCheckAgain}
-            className="min-h-11 text-sm"
-          />
         </div>
       </section>
     );

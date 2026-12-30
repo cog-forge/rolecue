@@ -80,7 +80,7 @@ func (e env) removeProfile(profile, owner uuid.UUID) {
 	_, _ = e.pool.Exec(ctx, `DELETE FROM roadmap_assessments WHERE interview_id IN (SELECT id FROM interviews WHERE role_profile_id=$1)`, profile)
 	_, _ = e.pool.Exec(ctx, `DELETE FROM interview_questions WHERE interview_id IN (SELECT id FROM interviews WHERE role_profile_id=$1)`, profile)
 	_, _ = e.pool.Exec(ctx, `DELETE FROM interviews WHERE role_profile_id=$1`, profile)
-	_ = e.profiles.DeleteProfile(ctx, owner, profile)
+	_, _ = e.profiles.DeleteProfile(ctx, owner, profile)
 }
 
 func (e env) roadmap(t *testing.T, owner, profile uuid.UUID) domain.Roadmap {

@@ -14,13 +14,7 @@ import {
 } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { gooeyToast } from "@/components/ui/goey-toaster";
-import {
-  CircleAlert,
-  Coins,
-  LoaderCircle,
-  RotateCcw,
-  Upload,
-} from "lucide-react";
+import { CircleAlert, Coins, LoaderCircle, Upload } from "lucide-react";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
 import { Button } from "@/components/ui/button";
 import {
@@ -184,27 +178,19 @@ function PersonalInventory({
         title={t("title")}
         actions={
           full ? (
-            <div className="flex flex-col gap-2 sm:items-end">
-              <div className="flex flex-wrap items-center gap-3">
-                {/* Shown but off, with its reason in view: a hidden button leaves people hunting for the feature. */}
-                <CreateButton
-                  disabled
-                  aria-describedby="upload-reason"
-                  label={t("uploadVrm")}
-                  icon={Upload}
-                  variant="outline"
-                  className="disabled:cursor-not-allowed"
-                />
-                <Button className="h-11" onClick={() => setBuying(true)}>
-                  <Coins aria-hidden /> {t("buySlots")}
-                </Button>
-              </div>
-              <p
-                id="upload-reason"
-                className="text-xs leading-relaxed text-muted-foreground"
-              >
-                {t("uploadVrmFull")}
-              </p>
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Shown but off, with its reason in the capacity panel: a hidden button leaves people hunting for the feature. */}
+              <CreateButton
+                disabled
+                aria-describedby="upload-reason"
+                label={t("uploadVrm")}
+                icon={Upload}
+                variant="outline"
+                className="disabled:cursor-not-allowed"
+              />
+              <Button className="h-11" onClick={() => setBuying(true)}>
+                <Coins aria-hidden /> {t("buySlots")}
+              </Button>
             </div>
           ) : canCreate ? (
             <div className="flex flex-wrap items-center gap-3">
@@ -238,8 +224,6 @@ function PersonalInventory({
         capacity={capacity}
         loading={summary.isPending}
         failed={summary.isError}
-        fetching={summary.isFetching}
-        onRefresh={() => void summary.refetch()}
         onBuy={() => setBuying(true)}
       />
 
@@ -430,28 +414,24 @@ function CapacityPanel({
   capacity,
   loading,
   failed,
-  fetching,
-  onRefresh,
   onBuy,
 }: {
   capacity: Capacity | undefined;
   loading: boolean;
   failed: boolean;
-  fetching: boolean;
-  onRefresh: () => void;
   onBuy: () => void;
 }) {
   const t = useTranslations("candidate.avatars.inventory.capacity");
   return (
     <div className="flex flex-col gap-5 rounded-2xl bg-card shadow-card ring-1 ring-border/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 flex-1 space-y-2">
-        <p className="text-xs font-medium text-muted-foreground">
+        <h2 className="font-heading text-xl leading-tight font-bold">
           {t("label")}
-        </p>
+        </h2>
         {loading ? (
           <div role="status" className="space-y-3">
             <Skeleton className="h-8 w-40" />
-            <Skeleton className="h-2 w-full max-w-md" />
+            <Skeleton className="h-2 w-full" />
             <span className="sr-only">{t("checking")}</span>
           </div>
         ) : failed || !capacity ? (
@@ -475,7 +455,10 @@ function CapacityPanel({
               )}
             </div>
             <SlotMeter capacity={capacity} />
-            <p className="text-xs text-muted-foreground">
+            <p
+              id={capacity.is_full ? "upload-reason" : undefined}
+              className="text-xs text-muted-foreground"
+            >
               {capacity.is_full
                 ? t("fullHint")
                 : t("free", {
@@ -486,31 +469,14 @@ function CapacityPanel({
           </>
         )}
       </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-9"
-          aria-label={t("refresh")}
-          title={t("refresh")}
-          disabled={fetching}
-          onClick={onRefresh}
-        >
-          <RotateCcw
-            aria-hidden
-            className={cn(
-              "size-4",
-              fetching && "animate-spin motion-reduce:animate-none",
-            )}
-          />
-        </Button>
-        {/* When full, the title row and the grid's last card carry the purchase instead. */}
-        {!capacity?.is_full && (
+      {/* When full, the title row and the grid's last card carry the purchase instead. */}
+      {!capacity?.is_full && (
+        <div className="flex shrink-0 items-center gap-2">
           <Button variant="outline" className="h-9" onClick={onBuy}>
             <Coins aria-hidden /> {t("buy")}
           </Button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -525,7 +491,7 @@ function SlotMeter({ capacity }: { capacity: Capacity }) {
     return (
       <div
         aria-hidden
-        className="h-2 w-full max-w-md overflow-hidden rounded-full bg-muted"
+        className="h-2 w-full overflow-hidden rounded-full bg-muted"
       >
         <div
           className={cn(
@@ -538,7 +504,7 @@ function SlotMeter({ capacity }: { capacity: Capacity }) {
     );
   }
   return (
-    <div aria-hidden className="flex w-full max-w-md gap-1">
+    <div aria-hidden className="flex w-full gap-1">
       {Array.from({ length: capacity.capacity }, (_, index) => (
         <span
           key={index}

@@ -4,9 +4,12 @@ import (
 	"context"
 	"crypto/rand"
 	"fmt"
+	"math"
 	"math/big"
+	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/cog-forge/rolecue/api/internal/features/wallet/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/wallet/payos"
@@ -41,7 +44,7 @@ type WalletRepository interface {
 	GetTransactionByPayOSOrderCode(ctx context.Context, orderCode int64) (domain.Transaction, error)
 	GetTransactionByPayOSOrderCodeForUpdate(ctx context.Context, q *repository.Queries, orderCode int64) (domain.Transaction, error)
 	UpdateTransactionStatus(ctx context.Context, q *repository.Queries, id uuid.UUID, status domain.TransactionStatus) (domain.Transaction, error)
-	ListTransactionsByUserID(ctx context.Context, userID uuid.UUID, limit, offset int32) ([]domain.Transaction, int64, error)
+	ListTransactionsByUserID(ctx context.Context, userID uuid.UUID, filter domain.TransactionFilter, limit, offset int32) ([]domain.Transaction, int64, error)
 	ListCoinPackages(ctx context.Context) ([]domain.CoinPackage, error)
 	GetCoinPackageByID(ctx context.Context, id uuid.UUID) (domain.CoinPackage, error)
 	// Admin read-only methods (KAN-191, KAN-192, KAN-241)
@@ -72,7 +75,16 @@ type Service struct {
 	repo    WalletRepository
 	payos   PayOSClient
 	notices *notices
+	rates   RateSource
 }
+
+// RateSource says how many VND one US dollar is worth now.
+type RateSource interface {
+	VNDPerUSD(ctx context.Context) (float64, error)
+}
+
+// SetRates supplies the exchange rate a checkout converts at. Without it no top-up can start.
+func (s *Service) SetRates(rates RateSource) { s.rates = rates }
 
 func NewService(repo WalletRepository, payos PayOSClient) *Service {
 	return &Service{
@@ -96,7 +108,14 @@ func (s *Service) GetWallet(ctx context.Context, userID uuid.UUID) (domain.Walle
 	return w, nil
 }
 
-func (s *Service) ListTransactions(ctx context.Context, userID uuid.UUID, page, pageSize int32) ([]domain.Transaction, int64, error) {
+func (s *Service) ListTransactions(ctx context.Context, userID uuid.UUID, filter domain.TransactionFilter, page, pageSize int32) ([]domain.Transaction, int64, error) {
+	filter.Search = strings.TrimSpace(filter.Search)
+	if !utf8.ValidString(filter.Search) || utf8.RuneCountInString(filter.Search) > 100 {
+		return nil, 0, apperror.New(apperror.CodeValidation, "q must be at most 100 characters")
+	}
+	if filter.Kind != "" && !slices.Contains(domain.TransactionKinds, filter.Kind) {
+		return nil, 0, apperror.New(apperror.CodeValidation, "type must be one of "+strings.Join(domain.TransactionKinds, ", "))
+	}
 	if page < 1 {
 		page = 1
 	}
@@ -107,7 +126,7 @@ func (s *Service) ListTransactions(ctx context.Context, userID uuid.UUID, page, 
 		return []domain.Transaction{}, 0, nil
 	}
 	offset := (page - 1) * pageSize
-	return s.repo.ListTransactionsByUserID(ctx, userID, pageSize, offset)
+	return s.repo.ListTransactionsByUserID(ctx, userID, filter, pageSize, offset)
 }
 
 func (s *Service) ListPackages(ctx context.Context) ([]domain.CoinPackage, error) {
@@ -123,6 +142,16 @@ func (s *Service) CreateDepositCheckout(ctx context.Context, userID uuid.UUID, p
 		return domain.DepositCheckoutResponse{}, apperror.New(apperror.CodeCoinPackageNotFound, "coin package is inactive")
 	}
 
+	// Prices are in USD; PayOS collects VND, converted at the rate of this checkout.
+	if s.rates == nil {
+		return domain.DepositCheckoutResponse{}, apperror.New(apperror.CodePayOSError, "exchange rate unavailable, try again later")
+	}
+	rate, err := s.rates.VNDPerUSD(ctx)
+	if err != nil {
+		return domain.DepositCheckoutResponse{}, apperror.Wrap(apperror.CodePayOSError, "exchange rate unavailable, try again later", err)
+	}
+	amountVND := int(math.Round(float64(cp.PriceUSDCents) * rate / 100))
+
 	orderCode, err := generateOrderCode()
 	if err != nil {
 		return domain.DepositCheckoutResponse{}, apperror.Wrap(apperror.CodeInternal, "failed to generate order code", err)
@@ -132,21 +161,23 @@ func (s *Service) CreateDepositCheckout(ctx context.Context, userID uuid.UUID, p
 	payosDesc := truncatePayOSDescription(cp.Name)
 
 	// Internal transaction description stores package name and expected price for verification.
-	dbDescription := fmt.Sprintf("Deposit: %s (%d VND)", cp.Name, cp.PriceVND)
+	dbDescription := fmt.Sprintf("Deposit: %s ($%d.%02d)", cp.Name, cp.PriceUSDCents/100, cp.PriceUSDCents%100)
 
 	// Create pending transaction record first
-	expectedVND := int64(cp.PriceVND)
+	expectedVND := int64(amountVND)
+	priceCents := int64(cp.PriceUSDCents)
 	var txRecord domain.Transaction
 	err = s.repo.ExecTx(ctx, func(q *repository.Queries) error {
 		created, err := s.repo.InsertTransaction(ctx, q, domain.Transaction{
 			From:           nil,
 			To:             &userID,
 			Amount:         cp.CoinAmount,
-			Currency:       "VND",
+			Currency:       "USD",
 			Description:    dbDescription,
 			Status:         domain.StatusPending,
 			PayOSOrderCode: &orderCode,
 			ExpectedVND:    &expectedVND,
+			PriceUSDCents:  &priceCents,
 		})
 		if err != nil {
 			return err
@@ -162,7 +193,7 @@ func (s *Service) CreateDepositCheckout(ctx context.Context, userID uuid.UUID, p
 	payosReq := payos.CreateLinkRequest{
 		ExpiredAt:   &expiresAt,
 		OrderCode:   orderCode,
-		Amount:      int(cp.PriceVND),
+		Amount:      amountVND,
 		Description: payosDesc,
 		ReturnURL:   returnURL,
 		CancelURL:   cancelURL,
@@ -179,13 +210,14 @@ func (s *Service) CreateDepositCheckout(ctx context.Context, userID uuid.UUID, p
 	}
 	logger.FromContext(ctx).Info("deposit checkout created", logger.Op("wallet.checkout"),
 		zap.String("user_id", userID.String()), zap.String("transaction_id", txRecord.ID.String()),
-		zap.Int64("order_code", orderCode), zap.Int32("amount", cp.PriceVND), zap.String("currency", "VND"),
+		zap.Int64("order_code", orderCode), zap.Int("amount", amountVND), zap.String("currency", "VND"),
+		zap.Int32("price_usd_cents", cp.PriceUSDCents), zap.Float64("vnd_per_usd", rate),
 		zap.Int32("coin_amount", cp.CoinAmount))
 
 	return domain.DepositCheckoutResponse{
 		CheckoutURL:   linkData.CheckoutURL,
 		OrderCode:     orderCode,
-		Amount:        cp.PriceVND,
+		Amount:        cp.PriceUSDCents,
 		CoinAmount:    cp.CoinAmount,
 		TransactionID: txRecord.ID,
 	}, nil

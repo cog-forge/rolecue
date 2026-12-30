@@ -28,6 +28,8 @@ test("explicit capture, mute, stop and navigation cleanup never start an intervi
   const sockets: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("request", (request) => {
+    // Four seconds after the microphone opens, the speech check sends what it heard: not a start.
+    if (request.url().endsWith("/interviews/speech-check")) return;
     if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method()))
       mutations.push(request.url());
   });

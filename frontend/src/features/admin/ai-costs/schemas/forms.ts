@@ -72,8 +72,6 @@ export const reconciliationForm = z
     period_start: utcDate,
     period_end: utcDate,
     amount: decimal(16, 4, true),
-    currency: z.enum(["USD", "VND"]),
-    vnd_per_usd: z.union([z.literal(""), fxForm.shape.vnd_per_usd]),
     environment_only: z.boolean(),
     source: required,
     difference_reason: z.string().trim().max(1000),
@@ -81,17 +79,13 @@ export const reconciliationForm = z
   .refine((value) => value.period_end >= value.period_start, {
     path: ["period_end"],
     message: "Use a date on or after the start.",
-  })
-  .refine((value) => value.currency !== "VND" || Boolean(value.vnd_per_usd), {
-    path: ["vnd_per_usd"],
-    message: "Enter the rate used to compare this VND bill.",
   });
 
 export type PriceInput = z.infer<typeof priceForm>;
 export type RepriceInput = { from: string; provider?: string; model?: string };
 export type FxInput = z.infer<typeof fxForm>;
 export type QuotaInput = z.infer<typeof quotaForm>;
-export type ReconciliationInput = Omit<
-  z.infer<typeof reconciliationForm>,
-  "vnd_per_usd"
-> & { vnd_per_usd: string | null };
+export type ReconciliationInput = z.infer<typeof reconciliationForm> & {
+  currency: "USD";
+  vnd_per_usd: null;
+};
