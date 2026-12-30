@@ -718,6 +718,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
             if (saving.current || Object.keys(patch).length === 0) return;
             const touchesBankInputs = Boolean(
               patch.document_id ||
+              patch.raw_text !== undefined ||
               patch.seniority_level ||
               patch.requirements ||
               patch.refinement_note !== undefined,

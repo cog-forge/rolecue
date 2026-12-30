@@ -9,7 +9,7 @@ WHERE lower(name) = lower(@name::text)
 ORDER BY (owner_id IS NULL) DESC, id
 LIMIT 1;
 
--- content_path is the storage key of the JD PDF; raw_text is the text read from it.
+-- content_path is the storage key of the JD PDF, NULL for a JD the Recruiter typed; raw_text is the JD text.
 -- name: InsertJobDescription :one
 INSERT INTO public.job_descriptions (content_path, raw_text, level_id, refinement_note)
 VALUES (@content_path, @raw_text, @level_id, @refinement_note)

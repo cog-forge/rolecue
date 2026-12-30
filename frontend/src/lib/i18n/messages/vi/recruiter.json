@@ -175,7 +175,10 @@
       "salaryLimit": "Hãy nhập số không vượt quá 2.147.483.647.",
       "salaryOrder": "Mức lương tối đa phải lớn hơn hoặc bằng mức tối thiểu.",
       "confirmRequired": "Hãy xác nhận bạn đã xem lại các yêu cầu trước khi gửi.",
-      "windowHours": "Nhập số giờ nguyên từ 1 đến {max}."
+      "windowHours": "Nhập số giờ nguyên từ 1 đến {max}.",
+      "textRequired": "Hãy dán nội dung mô tả công việc.",
+      "textTooShort": "Mô tả công việc cần ít nhất {min} ký tự.",
+      "textTooLong": "Mô tả công việc chỉ được tối đa {max} ký tự."
     },
     "guidance": {
       "action": {
@@ -421,7 +424,7 @@
       "policy": "Tin được duyệt theo <policy>Chính sách đăng tin tuyển dụng</policy>.",
       "jd": {
         "title": "Mô tả công việc",
-        "locked": "Tệp PDF bị khóa khi tin đang chờ duyệt. Bạn có thể thay tệp sau khi tin bị từ chối."
+        "locked": "Mô tả công việc bị khóa khi tin đang chờ duyệt. Bạn có thể thay sau khi tin bị từ chối."
       },
       "pdf": {
         "notPdf": "Hãy chọn một tệp PDF.",
@@ -444,7 +447,10 @@
         "disabledTooShort": "Tệp PDF hiện có {count} ký tự; cần ít nhất {min} ký tự để gợi ý yêu cầu.",
         "disabledLocked": "Các yêu cầu đã bị khóa khi tin tuyển dụng đã có câu hỏi phỏng vấn.",
         "failed": "{reason} Tệp PDF của bạn vẫn đã được tải lên. Hãy thử lại hoặc tự thêm yêu cầu.",
-        "failedReason": "Không thể đọc yêu cầu từ mô tả công việc này."
+        "failedReason": "Không thể đọc yêu cầu từ mô tả công việc này.",
+        "disabledNoText": "Thêm mô tả công việc có ít nhất {min} ký tự để bật gợi ý yêu cầu.",
+        "disabledTooShortText": "Mô tả công việc hiện có {count} ký tự; cần ít nhất {min} ký tự để gợi ý yêu cầu.",
+        "failedText": "{reason} Văn bản của bạn vẫn được giữ. Hãy thử lại hoặc tự thêm yêu cầu."
       },
       "suggested": {
         "title": "Đã gợi ý yêu cầu",
@@ -547,6 +553,17 @@
         "description": "Các thay đổi của bạn cho tin tuyển dụng này chưa được lưu. Nếu rời đi ngay bây giờ, chúng sẽ bị mất.",
         "stay": "Ở lại trang này",
         "leave": "Rời đi không lưu"
+      },
+      "source": {
+        "label": "Cách thêm mô tả công việc",
+        "pdf": "Tải lên PDF",
+        "text": "Dán văn bản"
+      },
+      "text": {
+        "label": "Nội dung mô tả công việc",
+        "placeholder": "Dán toàn bộ mô tả công việc: trách nhiệm, yêu cầu và những gì ứng viên cần biết.",
+        "hintCreate": "Từ {min} đến {max} ký tự.",
+        "hintEdit": "Khi lưu, văn bản này sẽ thay mô tả công việc hiện tại, kể cả tệp PDF."
       }
     }
   },

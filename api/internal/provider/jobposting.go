@@ -26,12 +26,13 @@ func ProvideJobPostingRepository(pool *pgxpool.Pool, cfg *config.Config, setting
 	return repository.NewRepository(pool, repository.WithQuestionLimit(cfg.Interview.QuestionLimit), repository.WithSettingsSource(settings))
 }
 
-// ProvideJobPostingService reads JD PDFs with the same Poppler parser as Role Profiles, and emails the Admins
+// ProvideJobPostingService reads JD PDFs with the same parser as Role Profiles (ProvideJDPDFParser: the JD model
+// chain reads the page images, Poppler is the fallback), and emails the Admins
 // when a posting is submitted for review through the shared dispatcher. A blank template turns that email off.
 // It also gives the service the Clef plausibility check of requirement names, unless it is off or the
 // Cloudflare credentials are missing: a save then carries no warnings.
-func ProvideJobPostingService(repo *repository.Repository, store storage.Store, uploads *uploadgrant.Flow, dispatcher *email.Dispatcher, cfg *config.Config, log *logger.Logger, c cache.Store) (*service.Service, error) {
-	svc, err := service.New(repo, store, roleprofileservice.PopplerParser{})
+func ProvideJobPostingService(repo *repository.Repository, store storage.Store, uploads *uploadgrant.Flow, parser roleprofileservice.PDFParser, dispatcher *email.Dispatcher, cfg *config.Config, log *logger.Logger, c cache.Store) (*service.Service, error) {
+	svc, err := service.New(repo, store, parser)
 	if err != nil {
 		return nil, err
 	}

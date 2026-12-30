@@ -17,7 +17,15 @@ import {
   type UseFormRegisterReturn,
   type UseFormReturn,
 } from "react-hook-form";
-import { LoaderCircle, Plus, ScanText, ScrollText, Trash2 } from "lucide-react";
+import {
+  FileText,
+  LoaderCircle,
+  Plus,
+  ScanText,
+  ScrollText,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import { Button } from "@/components/ui/button";
 import { FileUpload, type FileUploadItem } from "@/components/ui/file-upload";
@@ -25,6 +33,7 @@ import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { SlidingTabs } from "@/components/ui/sliding-tabs";
 import { Switch } from "@/components/ui/switch";
 import {
   Select,
@@ -59,6 +68,7 @@ import {
   createPostingFormSchema,
   requirementTargets,
   runeLength,
+  TEXT_MAX,
   TEXT_MIN,
   type JobPosting,
   type PostingValues,
@@ -313,6 +323,19 @@ export function PostingForm({
   const avatarId = useWatch({ control, name: "required_avatar_id" });
   const rawText = useWatch({ control, name: "raw_text" });
   const fileName = useWatch({ control, name: "file_name" });
+  const jdSource = useWatch({ control, name: "jd_source" });
+  // What the other way of giving the JD holds, so switching between the PDF and typed text loses nothing.
+  const otherSource = useRef({
+    pdf:
+      defaultValues.jd_source === "pdf"
+        ? {
+            document_id: defaultValues.document_id,
+            file_name: defaultValues.file_name,
+            raw_text: defaultValues.raw_text,
+          }
+        : { document_id: "", file_name: "", raw_text: "" },
+    text: defaultValues.jd_source === "text" ? defaultValues.raw_text : "",
+  });
   const requirementValues = useWatch({ control, name: "requirements" });
   const seniority = useWatch({ control, name: "seniority_level" });
   const refinement = useWatch({ control, name: "refinement_note" });
@@ -337,7 +360,8 @@ export function PostingForm({
     Boolean(dirtyFields.refinement_note) ||
     Boolean(dirtyFields.requirements) ||
     Boolean(dirtyFields.seniority_level) ||
-    Boolean(dirtyFields.document_id);
+    Boolean(dirtyFields.document_id) ||
+    Boolean(dirtyFields.raw_text);
 
   // The confirmation covers the JD, seniority and requirements as they were when it was ticked;
   // changing any of them afterwards, by hand or by suggestion, asks for it again.
@@ -378,6 +402,32 @@ export function PostingForm({
   const busy =
     submitting || draftCheck.checking || extract.isPending || upload.isPending;
   const questionCount = posting?.core_question_count ?? 0;
+
+  const switchSource = (next: PostingValues["jd_source"]) => {
+    const current = getValues("jd_source");
+    if (next === current) return;
+    const options = { shouldDirty: true };
+    if (current === "pdf")
+      otherSource.current.pdf = {
+        document_id: getValues("document_id"),
+        file_name: getValues("file_name"),
+        raw_text: getValues("raw_text"),
+      };
+    else otherSource.current.text = getValues("raw_text");
+    const pdf = otherSource.current.pdf;
+    setValue("jd_source", next, options);
+    setValue("document_id", next === "pdf" ? pdf.document_id : "", options);
+    setValue("file_name", next === "pdf" ? pdf.file_name : "", options);
+    setValue(
+      "raw_text",
+      next === "pdf" ? pdf.raw_text : otherSource.current.text,
+      options,
+    );
+    clearErrors("raw_text");
+    setFileError(null);
+    upload.reset();
+    extract.reset();
+  };
 
   const loadFile = (file: File | undefined) => {
     if (!file) return;
@@ -450,17 +500,26 @@ export function PostingForm({
     )(event);
   };
 
+  const typed = jdSource === "text";
   const extractMessage = extract.isError
-    ? t("suggest.failed", {
+    ? t(typed ? "suggest.failedText" : "suggest.failed", {
         reason: errorMessage(extract.error, t("suggest.failedReason")),
       })
     : null;
   const extractDisabledReason = locks.requirementsLocked
     ? t("suggest.disabledLocked")
     : textLength === 0
-      ? t("suggest.disabledNoPdf", { min: TEXT_MIN })
+      ? t(typed ? "suggest.disabledNoText" : "suggest.disabledNoPdf", {
+          min: TEXT_MIN,
+        })
       : textLength < TEXT_MIN
-        ? t("suggest.disabledTooShort", { count: textLength, min: TEXT_MIN })
+        ? t(
+            typed ? "suggest.disabledTooShortText" : "suggest.disabledTooShort",
+            {
+              count: textLength,
+              min: TEXT_MIN,
+            },
+          )
         : null;
 
   return (
@@ -487,54 +546,155 @@ export function PostingForm({
         contentClassName="space-y-4"
         description={locks.textEditable ? undefined : t("jd.locked")}
       >
-        {posting?.has_document && !dirtyFields.document_id && (
+        {posting?.has_document && !typed && !dirtyFields.document_id && (
           <JdDocumentLink postingId={posting.id} />
         )}
         {locks.textEditable ? (
           <>
-            <div className="space-y-2">
-              <FileUpload
-                inputId="posting-pdf"
-                value={uploadItems}
-                accept={PDF_FILE_TYPES}
-                multiple={false}
-                disabled={busy}
-                title={t("pdf.dropHere")}
-                description={
-                  mode === "edit" ? t("pdf.hintEdit") : t("pdf.hintCreate")
-                }
-                browseLabel={rawText ? t("pdf.replace") : t("pdf.upload")}
-                describedBy={describedBy("posting-pdf", false, errors.raw_text)}
-                onFilesAdded={(_, [file]) => loadFile(file)}
-                onRetry={
-                  upload.isError && !isAccessDenied(upload.error)
-                    ? ({ file }) => loadFile(file)
-                    : undefined
-                }
-              />
-              <FieldErrorText id="posting-pdf" error={errors.raw_text} />
-              {fileError && (
-                <p role="alert" className="text-sm text-destructive">
-                  {fileError}
-                </p>
-              )}
-            </div>
-            <ContactWarning excerpts={jdContacts} advice="chooseAgain" />
-            {rawText && (
-              <div className="space-y-1">
-                <p className="text-sm font-medium">{t("pdf.textRead")}</p>
-                <div
-                  tabIndex={0}
-                  aria-label={t("pdf.textRead")}
-                  className="max-h-72 overflow-y-auto rounded-xl bg-muted p-4 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]"
-                >
-                  {rawText}
-                </div>
-                <p className="text-xs text-muted-foreground tabular-nums">
-                  {t("pdf.characters", { count: textLength })}
-                </p>
-              </div>
-            )}
+            <SlidingTabs
+              variant="pill"
+              value={jdSource}
+              onValueChange={(value) => {
+                if (value === "pdf" || value === "text") switchSource(value);
+              }}
+              aria-label={t("source.label")}
+              className="gap-4"
+              listClassName="h-auto! w-full items-stretch rounded-2xl bg-muted/70 p-1 sm:w-fit"
+              triggerClassName="h-auto min-h-11 min-w-0 rounded-xl px-2.5 whitespace-normal data-active:text-rolecue-brand motion-reduce:transition-none sm:flex-none sm:px-4 sm:whitespace-nowrap [&>span[aria-hidden=true]]:rounded-xl"
+              tabs={[
+                {
+                  value: "pdf",
+                  label: (
+                    <>
+                      <Upload aria-hidden="true" /> {t("source.pdf")}
+                    </>
+                  ),
+                  disabled: busy,
+                  content: (
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <FileUpload
+                          inputId="posting-pdf"
+                          value={uploadItems}
+                          accept={PDF_FILE_TYPES}
+                          multiple={false}
+                          disabled={busy}
+                          title={t("pdf.dropHere")}
+                          description={
+                            mode === "edit"
+                              ? t("pdf.hintEdit")
+                              : t("pdf.hintCreate")
+                          }
+                          browseLabel={
+                            rawText ? t("pdf.replace") : t("pdf.upload")
+                          }
+                          describedBy={describedBy(
+                            "posting-pdf",
+                            false,
+                            errors.raw_text,
+                          )}
+                          onFilesAdded={(_, [file]) => loadFile(file)}
+                          onRetry={
+                            upload.isError && !isAccessDenied(upload.error)
+                              ? ({ file }) => loadFile(file)
+                              : undefined
+                          }
+                        />
+                        <FieldErrorText
+                          id="posting-pdf"
+                          error={errors.raw_text}
+                        />
+                        {fileError && (
+                          <p role="alert" className="text-sm text-destructive">
+                            {fileError}
+                          </p>
+                        )}
+                      </div>
+                      <ContactWarning
+                        excerpts={jdContacts}
+                        advice="chooseAgain"
+                      />
+                      {rawText && (
+                        <div className="space-y-1">
+                          <p className="text-sm font-medium">
+                            {t("pdf.textRead")}
+                          </p>
+                          <div
+                            tabIndex={0}
+                            aria-label={t("pdf.textRead")}
+                            className="max-h-72 overflow-y-auto rounded-xl bg-muted p-4 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]"
+                          >
+                            {rawText}
+                          </div>
+                          <p className="text-xs text-muted-foreground tabular-nums">
+                            {t("pdf.characters", { count: textLength })}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  ),
+                },
+                {
+                  value: "text",
+                  label: (
+                    <>
+                      <FileText aria-hidden="true" /> {t("source.text")}
+                    </>
+                  ),
+                  disabled: busy,
+                  content: (
+                    <div className="space-y-2">
+                      <label
+                        htmlFor="posting-jd-text"
+                        className={cn("text-sm font-medium", requiredStar)}
+                      >
+                        {t("text.label")}
+                      </label>
+                      <Textarea
+                        id="posting-jd-text"
+                        {...register("raw_text")}
+                        aria-required
+                        rows={12}
+                        disabled={busy}
+                        aria-invalid={Boolean(errors.raw_text)}
+                        aria-describedby={describedBy(
+                          "posting-jd-text",
+                          true,
+                          errors.raw_text,
+                        )}
+                        placeholder={t("text.placeholder")}
+                        className="min-h-64 resize-y rounded-xl bg-muted/30 px-4 py-3 leading-relaxed"
+                      />
+                      <div
+                        id="posting-jd-text-hint"
+                        className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground"
+                      >
+                        <span>
+                          {mode === "edit"
+                            ? t("text.hintEdit")
+                            : t("text.hintCreate", {
+                                min: TEXT_MIN,
+                                max: TEXT_MAX,
+                              })}
+                        </span>
+                        <span
+                          className={cn(
+                            "tabular-nums",
+                            textLength > TEXT_MAX && "text-destructive",
+                          )}
+                        >
+                          {t("pdf.characters", { count: textLength })}
+                        </span>
+                      </div>
+                      <FieldErrorText
+                        id="posting-jd-text"
+                        error={errors.raw_text}
+                      />
+                    </div>
+                  ),
+                },
+              ]}
+            />
             <div
               className={cn(
                 "space-y-2 rounded-lg border p-3.5 transition-colors",

@@ -132,7 +132,10 @@ export function keepInputWarnings(
 ): InputWarnings {
   const found = saved.input_warnings;
   const jdChecked =
-    patch === null || "document_id" in patch || "location" in patch;
+    patch === null ||
+    "document_id" in patch ||
+    "raw_text" in patch ||
+    "location" in patch;
   return {
     requirements: mergeInputWarnings(
       previous?.requirements ?? [],
@@ -357,13 +360,13 @@ export const createPostingFormSchema = (
     injection: t("requirementNameInjection"),
   };
   const base = z.object({
-    // document_id is a newly uploaded PDF ("" keeps the posting's current one); raw_text and
-    // file_name come from that upload and are shown, never typed. The server reads the PDF again.
+    // The JD is a PDF or typed text, as for a Role Profile. With "pdf", document_id is a newly uploaded
+    // PDF ("" keeps the posting's current one) and raw_text and file_name come from that upload: shown,
+    // never typed, and the server reads the PDF again. With "text", raw_text is what the Recruiter typed.
+    jd_source: z.enum(["pdf", "text"]),
     document_id: z.string(),
     file_name: z.string(),
-    raw_text: z
-      .string()
-      .refine((value) => trimmedLength(value) > 0, t("pdfRequired")),
+    raw_text: z.string(),
     title: z
       .string()
       .refine((value) => trimmedLength(value) > 0, t("titleRequired"))
@@ -464,6 +467,21 @@ export const createPostingFormSchema = (
     .custom<z.infer<typeof base>>(() => true)
     .superRefine((values, ctx) => {
       if (!values || typeof values !== "object") return;
+      const textLength = trimmedLength(values.raw_text);
+      const textIssue =
+        values.jd_source === "pdf"
+          ? textLength === 0 && t("pdfRequired")
+          : textLength === 0
+            ? t("textRequired")
+            : textLength < TEXT_MIN
+              ? t("textTooShort", { min: TEXT_MIN })
+              : textLength > TEXT_MAX && t("textTooLong", { max: TEXT_MAX });
+      if (textIssue)
+        ctx.addIssue({
+          code: "custom",
+          path: ["raw_text"],
+          message: textIssue,
+        });
       // Blank uses the default run; with the early stop off the number is not used.
       const run =
         typeof values.early_stop_run === "string"
@@ -525,6 +543,7 @@ export const createPostingFormSchema = (
 export type PostingValues = z.infer<ReturnType<typeof createPostingFormSchema>>;
 
 export const emptyPostingValues: PostingValues = {
+  jd_source: "pdf",
   document_id: "",
   file_name: "",
   raw_text: "",
@@ -552,6 +571,8 @@ const numberText = (value: number | null) =>
 
 export function postingValues(posting: JobPosting): PostingValues {
   return {
+    // A posting without a PDF has a typed JD (or one stored before PDF upload).
+    jd_source: posting.has_document ? "pdf" : "text",
     document_id: "",
     file_name: "",
     raw_text: posting.raw_text,
@@ -589,11 +610,18 @@ const requirementRows = (rows: PostingValues["requirements"]) =>
     type: row.type,
   }));
 
+// The JD of a save: the uploaded PDF, or the typed text. The API takes one of them, never both.
+type JdBody = { document_id?: string; raw_text?: string };
+const jdBody = (values: PostingValues): JdBody =>
+  values.jd_source === "text"
+    ? { raw_text: values.raw_text }
+    : { document_id: values.document_id };
+
 // Body for POST /job-postings. Only the fields the Go DTO accepts; it rejects unknown ones.
 export function createBody(values: PostingValues) {
   return {
     title: values.title.trim(),
-    document_id: values.document_id,
+    ...jdBody(values),
     // Validation already rejected a blank seniority; parsing narrows the type without a cast.
     seniority_level: levelSchema.parse(values.seniority_level),
     requirements: requirementRows(values.requirements),
@@ -652,7 +680,8 @@ const sameRequirements = (a: Requirement[], b: Requirement[]) =>
   );
 
 // Body for PATCH /job-postings/:id: only what changed, so a locked field that was not touched is
-// never sent. The PDF is only sent when a new one was uploaded (possible only after a rejection).
+// never sent. The JD is only sent when a new PDF was uploaded or the typed text differs from the saved JD
+// (possible only after a rejection); typed text over a PDF replaces the PDF.
 export function postingPatch(
   values: PostingValues,
   posting: JobPosting,
@@ -661,6 +690,11 @@ export function postingPatch(
   const patch: PostingPatch = {};
   if (next.title !== posting.title) patch.title = next.title;
   if (next.document_id) patch.document_id = next.document_id;
+  if (
+    next.raw_text !== undefined &&
+    (posting.has_document || next.raw_text !== posting.raw_text)
+  )
+    patch.raw_text = next.raw_text;
   if (next.seniority_level !== posting.seniority_level)
     patch.seniority_level = next.seniority_level;
   if (!sameRequirements(next.requirements, posting.requirements))

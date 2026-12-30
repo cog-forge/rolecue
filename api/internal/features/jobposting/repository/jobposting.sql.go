@@ -356,7 +356,7 @@ type InsertJobDescriptionParams struct {
 	RefinementNote *string
 }
 
-// content_path is the storage key of the JD PDF; raw_text is the text read from it.
+// content_path is the storage key of the JD PDF, NULL for a JD the Recruiter typed; raw_text is the JD text.
 func (q *Queries) InsertJobDescription(ctx context.Context, arg InsertJobDescriptionParams) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, insertJobDescription,
 		arg.ContentPath,

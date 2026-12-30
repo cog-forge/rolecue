@@ -759,3 +759,73 @@ describe("early stop", () => {
     ).toEqual({ early_stop_run: 2 });
   });
 });
+
+describe("typed job description", () => {
+  const typed: PostingValues = {
+    ...valid,
+    jd_source: "text",
+    document_id: "",
+    file_name: "",
+    raw_text: "b".repeat(120),
+  };
+
+  it("sends the text instead of a PDF", () => {
+    const body = createBody(typed);
+    expect(body).toMatchObject({ raw_text: "b".repeat(120) });
+    expect(body).not.toHaveProperty("document_id");
+    expect(createBody(valid)).not.toHaveProperty("raw_text");
+  });
+
+  it("checks the typed length in the active language", () => {
+    const short = schemaIssues({ ...typed, raw_text: "Too short" });
+    expect(short.map((issue) => issue.path.join("."))).toEqual(["raw_text"]);
+    expect(short[0]?.message).toBe(
+      "The job description needs at least 100 characters.",
+    );
+    expect(schemaIssues({ ...typed, raw_text: " " }, "vi")[0]?.message).toBe(
+      "Hãy dán nội dung mô tả công việc.",
+    );
+    expect(issues({ ...typed, raw_text: "c".repeat(20_001) })).toEqual([
+      "raw_text",
+    ]);
+    expect(issues(typed)).toEqual([]);
+  });
+
+  it("opens a posting without a PDF as typed text", () => {
+    expect(postingValues({ ...posting, has_document: false }).jd_source).toBe(
+      "text",
+    );
+    expect(postingValues({ ...posting, has_document: true }).jd_source).toBe(
+      "pdf",
+    );
+  });
+
+  it("patches the text only when it changed, or when it replaces a PDF", () => {
+    const textPosting = { ...posting, has_document: false };
+    expect(postingPatch(postingValues(textPosting), textPosting)).toEqual({});
+    expect(
+      postingPatch(
+        { ...postingValues(textPosting), raw_text: "New text" },
+        textPosting,
+      ),
+    ).toEqual({ raw_text: "New text" });
+    const pdfPosting = { ...posting, has_document: true };
+    expect(
+      postingPatch(
+        { ...postingValues(pdfPosting), jd_source: "text" },
+        pdfPosting,
+      ),
+    ).toEqual({ raw_text: pdfPosting.raw_text });
+  });
+
+  it("refreshes the contact warnings after a typed JD is saved", () => {
+    const saved = { ...posting, input_warnings: undefined };
+    expect(
+      keepInputWarnings(
+        { requirements: [], contacts: ["old@example.com"] },
+        saved,
+        { raw_text: "x" },
+      ).contacts,
+    ).toEqual([]);
+  });
+});

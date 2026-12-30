@@ -144,10 +144,11 @@ func (r *Repository) Create(ctx context.Context, recruiterID uuid.UUID, input do
 		if err != nil {
 			return err
 		}
-		if err := uploadgrant.Consume(ctx, tx, recruiterID, input.ContentPath, uploadgrant.PurposeJobPostingPDF); err != nil {
+		contentPath, err := consumeDocument(ctx, tx, recruiterID, input.ContentPath)
+		if err != nil {
 			return err
 		}
-		jdID, err := q.InsertJobDescription(ctx, InsertJobDescriptionParams{ContentPath: &input.ContentPath, RawText: &input.RawText, LevelID: levelID, RefinementNote: &input.RefinementNote})
+		jdID, err := q.InsertJobDescription(ctx, InsertJobDescriptionParams{ContentPath: contentPath, RawText: &input.RawText, LevelID: levelID, RefinementNote: &input.RefinementNote})
 		if err != nil {
 			return err
 		}
@@ -335,10 +336,11 @@ func (r *Repository) Update(ctx context.Context, recruiterID, id uuid.UUID, patc
 			}
 		}
 		if document != nil {
-			if err := uploadgrant.Consume(ctx, tx, recruiterID, document.ContentPath, uploadgrant.PurposeJobPostingPDF); err != nil {
+			contentPath, err := consumeDocument(ctx, tx, recruiterID, document.ContentPath)
+			if err != nil {
 				return err
 			}
-			if err := q.UpdateJDDocument(ctx, UpdateJDDocumentParams{ID: current.JdID, ContentPath: &document.ContentPath, RawText: &document.RawText}); err != nil {
+			if err := q.UpdateJDDocument(ctx, UpdateJDDocumentParams{ID: current.JdID, ContentPath: contentPath, RawText: &document.RawText}); err != nil {
 				return err
 			}
 		}
@@ -629,6 +631,18 @@ func saveRequirements(ctx context.Context, q *Queries, jdID uuid.UUID, rows []do
 		params.Types = append(params.Types, string(row.Type))
 	}
 	return q.InsertRequirements(ctx, params)
+}
+
+// consumeDocument claims an uploaded PDF's key for the Recruiter and returns it as job_descriptions.content_path.
+// A typed JD has no key: nothing is claimed and the column is NULL.
+func consumeDocument(ctx context.Context, tx pgx.Tx, recruiterID uuid.UUID, key string) (*string, error) {
+	if key == "" {
+		return nil, nil
+	}
+	if err := uploadgrant.Consume(ctx, tx, recruiterID, key, uploadgrant.PurposeJobPostingPDF); err != nil {
+		return nil, err
+	}
+	return &key, nil
 }
 
 // storedPath reads job_descriptions.content_path, which migration 000010 made nullable for

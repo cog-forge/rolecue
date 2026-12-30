@@ -78,12 +78,15 @@ func (r CheckJobPostingDraftRequest) draft() domain.Draft {
 	}
 }
 
-// CreateJobPostingRequest carries the Recruiter's uploaded JD PDF and the requirements they
-// confirmed in review. Required fields are pointers so a missing field differs from a zero value. A missing
+// CreateJobPostingRequest carries the Recruiter's JD, either an uploaded PDF (document_id) or typed text
+// (raw_text), and the requirements they confirmed in review. Required fields are pointers so a missing field differs from a zero value. A missing
 // salary field is refused by the service, which names every one that is missing.
 type CreateJobPostingRequest struct {
-	Title               *string                      `json:"title" binding:"required"`
-	DocumentID          *string                      `json:"document_id" binding:"required" format:"uuid"`
+	Title *string `json:"title" binding:"required"`
+	// DocumentID is a PDF from POST /job-postings/document-uploads. Give it or RawText, not both.
+	DocumentID *string `json:"document_id" format:"uuid"`
+	// RawText is the JD typed or pasted by the Recruiter, 100 to 20,000 characters after normalization.
+	RawText             *string                      `json:"raw_text"`
 	SeniorityLevel      *string                      `json:"seniority_level" binding:"required" enums:"intern,junior,mid,senior,lead"`
 	Requirements        *[]domain.PostingRequirement `json:"requirements" binding:"required"`
 	RefinementNote      string                       `json:"refinement_note"`
@@ -289,7 +292,7 @@ func jobPostingFilter(c *gin.Context) (domain.ListFilter, bool) {
 
 // Create godoc
 // @Summary Create a Job Posting
-// @Description Recruiter only. Stores the JD PDF uploaded through POST /job-postings/documents (read again on the server) with the requirements confirmed in review. The posting is created pending but not yet submitted: generate its question bank, then submit it for Admin approval. The interviewer avatar must be one of the Recruiter's own avatars and the voice must be active. salary_min and salary_max (in USD) are required. Trusted Origin required. Unknown fields reject the whole request. Requirement names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field, index (a requirement's position), reason}, when a name is shorter than 2 characters (C and R excepted), has no letter, is one repeated character, or is a link, e-mail address or phone number, or when a name or the note looks like a prompt injection. After a successful save, new requirement names that do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements; the save still succeeds, nothing is stored, and the check is skipped (no warning) when it is off, the AI provider is not configured, or it fails or times out. Up to 5 excerpts of the JD or the location that look like contact details (Job Posting Policy rule JP-10) come back the same way in data.input_warnings.contact_details; this check needs no AI provider.
+// @Description Recruiter only. Stores the JD, either the PDF uploaded through POST /job-postings/document-uploads (document_id, read again on the server) or text the Recruiter typed or pasted (raw_text, 100 to 20,000 characters after normalization; JD_TOO_SHORT, JD_TOO_LONG), never both, with the requirements confirmed in review. The posting is created pending but not yet submitted: generate its question bank, then submit it for Admin approval. The interviewer avatar must be one of the Recruiter's own avatars and the voice must be active. salary_min and salary_max (in USD) are required. Trusted Origin required. Unknown fields reject the whole request. Requirement names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field, index (a requirement's position), reason}, when a name is shorter than 2 characters (C and R excepted), has no letter, is one repeated character, or is a link, e-mail address or phone number, or when a name or the note looks like a prompt injection. After a successful save, new requirement names that do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements; the save still succeeds, nothing is stored, and the check is skipped (no warning) when it is off, the AI provider is not configured, or it fails or times out. Up to 5 excerpts of the JD or the location that look like contact details (Job Posting Policy rule JP-10) come back the same way in data.input_warnings.contact_details; this check needs no AI provider.
 // @Tags job-postings
 // @Accept json
 // @Produce json
@@ -312,7 +315,7 @@ func (h *JobPostingHandler) Create(c *gin.Context) {
 	if !jobPostingJSON(c, &req) {
 		return
 	}
-	if req.Title == nil || req.DocumentID == nil || req.SeniorityLevel == nil || req.Requirements == nil ||
+	if req.Title == nil || req.SeniorityLevel == nil || req.Requirements == nil ||
 		req.RequiredAvatarID == nil || req.RequiredVoiceID == nil {
 		response.Error(c, apperror.New(apperror.CodeValidation, "invalid request body"))
 		return
@@ -322,7 +325,7 @@ func (h *JobPostingHandler) Create(c *gin.Context) {
 		return
 	}
 	result, err := h.service.Create(c.Request.Context(), userID, role, domain.CreateInput{
-		Title: *req.Title, DocumentID: *req.DocumentID, SeniorityLevel: domain.Level(*req.SeniorityLevel),
+		Title: *req.Title, DocumentID: deref(req.DocumentID), RawText: deref(req.RawText), SeniorityLevel: domain.Level(*req.SeniorityLevel),
 		Requirements: *req.Requirements, RefinementNote: req.RefinementNote, Location: req.Location, EmploymentType: req.EmploymentType,
 		SalaryMin: req.SalaryMin, SalaryMax: req.SalaryMax, SalaryCurrency: req.SalaryCurrency, InterviewDuration: req.InterviewDuration,
 		InterviewWindowHours: req.InterviewWindowHours,
@@ -566,7 +569,7 @@ func (h *JobPostingHandler) Get(c *gin.Context) {
 
 // Update godoc
 // @Summary Edit your pending or rejected Job Posting
-// @Description Recruiter only, while the posting is pending or rejected. Absent fields are unchanged; optional details may be cleared with null; unchanged values may be resent. document_id (a new PDF from POST /job-postings/documents) can change only on a rejected posting. Changing seniority, requirements or the JD while pending is refused once the question bank exists; on a rejected posting it clears the bank, unless keep_questions is true: then the questions stay, except those in remove_question_ids (POST /job-postings/{id}/question-impact suggests which). Saving does not resubmit. Requirement names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field, index (a requirement's position), reason}, when a name is shorter than 2 characters (C and R excepted), has no letter, is one repeated character, or is a link, e-mail address or phone number, or when a name or the note looks like a prompt injection. After a successful save, new requirement names that do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements; the save still succeeds, nothing is stored, and the check is skipped (no warning) when it is off, the AI provider is not configured, or it fails or times out. Only names the posting did not have before are checked for warnings. data.input_warnings.contact_details lists up to 5 excerpts that look like contact details (Job Posting Policy rule JP-10) after an edit that changes the JD or the location. salary_min and salary_max (in USD) can change but not be null. Trusted Origin required.
+// @Description Recruiter only, while the posting is pending or rejected. Absent fields are unchanged; optional details may be cleared with null; unchanged values may be resent. document_id (a new PDF from POST /job-postings/document-uploads) or raw_text (a typed JD, which replaces the PDF) can change only on a rejected posting, and one edit gives at most one of them. Changing seniority, requirements or the JD while pending is refused once the question bank exists; on a rejected posting it clears the bank, unless keep_questions is true: then the questions stay, except those in remove_question_ids (POST /job-postings/{id}/question-impact suggests which). Saving does not resubmit. Requirement names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field, index (a requirement's position), reason}, when a name is shorter than 2 characters (C and R excepted), has no letter, is one repeated character, or is a link, e-mail address or phone number, or when a name or the note looks like a prompt injection. After a successful save, new requirement names that do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements; the save still succeeds, nothing is stored, and the check is skipped (no warning) when it is off, the AI provider is not configured, or it fails or times out. Only names the posting did not have before are checked for warnings. data.input_warnings.contact_details lists up to 5 excerpts that look like contact details (Job Posting Policy rule JP-10) after an edit that changes the JD or the location. salary_min and salary_max (in USD) can change but not be null. Trusted Origin required.
 // @Tags job-postings
 // @Accept json
 // @Produce json

@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/cog-forge/rolecue/api/internal/features/jobposting/domain"
+	roleprofileservice "github.com/cog-forge/rolecue/api/internal/features/roleprofile/service"
 	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
@@ -47,7 +48,7 @@ func validateCreate(in domain.CreateInput) (domain.CreateInput, error) {
 	if in.Title, err = requiredText(in.Title, apperror.FieldIssue{Field: "title"}, maxTitleLength); err != nil {
 		return in, err
 	}
-	if err := checkDocumentID(in.DocumentID); err != nil {
+	if in.RawText, err = checkJDSource(in.DocumentID, in.RawText, in.RawText != ""); err != nil {
 		return in, err
 	}
 	if !levelShapeOK(in.SeniorityLevel) {
@@ -113,12 +114,19 @@ func validatePatch(p domain.Edit) (domain.Edit, error) {
 		}
 		p.Title.Value = &title
 	}
-	if p.DocumentID.Present {
-		if p.DocumentID.Value == nil {
-			return p, refuse("document_id cannot be null", apperror.Field("document_id", apperror.ReasonRequired))
-		}
-		if err := checkDocumentID(*p.DocumentID.Value); err != nil {
+	if p.DocumentID.Present && p.DocumentID.Value == nil {
+		return p, refuse("document_id cannot be null", apperror.Field("document_id", apperror.ReasonRequired))
+	}
+	if p.RawText.Present && p.RawText.Value == nil {
+		return p, refuse("raw_text cannot be null", apperror.Field("raw_text", apperror.ReasonRequired))
+	}
+	if p.DocumentID.Present || p.RawText.Present {
+		text, err := checkJDSource(deref(p.DocumentID.Value), deref(p.RawText.Value), p.RawText.Present)
+		if err != nil {
 			return p, err
+		}
+		if p.RawText.Present {
+			p.RawText.Value = &text
 		}
 	}
 	if p.SeniorityLevel.Present {
@@ -229,6 +237,28 @@ func checkDocumentID(id string) error {
 		return refuse("document_id must be the ID of an uploaded JD PDF", apperror.Field("document_id", apperror.ReasonInvalid))
 	}
 	return nil
+}
+
+// checkJDSource checks that a JD is either an uploaded PDF (documentID) or typed text, never both and never
+// neither. typed is whether the client sent raw_text at all. Typed text is normalized the way a Role Profile's
+// pasted JD is (line breaks, NFKC, invisible characters, runs of spaces) and returned; for a PDF it returns "".
+func checkJDSource(documentID, rawText string, typed bool) (string, error) {
+	switch {
+	case documentID != "" && typed:
+		return "", refuse("give either document_id or raw_text, not both", apperror.Field("raw_text", apperror.ReasonInvalid))
+	case documentID != "":
+		return "", checkDocumentID(documentID)
+	case !typed:
+		return "", refuse("document_id or raw_text is required", apperror.Field("raw_text", apperror.ReasonRequired))
+	}
+	text, err := roleprofileservice.NormalizeInput(rawText)
+	if err != nil {
+		return "", err
+	}
+	if err := checkText(text); err != nil {
+		return "", err
+	}
+	return text, nil
 }
 
 // checkText bounds the JD text the same way the Candidate JD flow does. Whitespace is not trimmed:

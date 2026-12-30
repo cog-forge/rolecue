@@ -315,3 +315,50 @@ describe("PostingForm contact warning", () => {
     expect(notice).toHaveTextContent("Đây chỉ là cảnh báo và có thể sai.");
   });
 });
+
+describe("PostingForm typed job description", () => {
+  const typedJd = "We hire backend engineers who build Go services. ".repeat(3);
+
+  it("takes pasted text instead of a PDF and keeps it when switching back and forth", async () => {
+    mount();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: /Paste text/ }));
+    const box = await screen.findByLabelText<HTMLTextAreaElement>(
+      "Job description text",
+    );
+    type(box, typedJd);
+    expect(
+      screen.getByText(`${[...typedJd.trim()].length} characters`),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Suggest requirements/ }),
+    ).toBeEnabled();
+
+    fireEvent.mouseDown(screen.getByRole("tab", { name: /Upload PDF/ }));
+    expect(
+      screen.getByRole("button", { name: /Suggest requirements/ }),
+    ).toBeDisabled();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: /Paste text/ }));
+    expect(
+      (
+        await screen.findByLabelText<HTMLTextAreaElement>(
+          "Job description text",
+        )
+      ).value,
+    ).toBe(typedJd);
+  });
+
+  it("opens a rejected posting without a PDF on its text", async () => {
+    mount({ ...posting, status: "rejected", has_document: false });
+    expect(screen.getByRole("tab", { name: /Paste text/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(
+      (
+        await screen.findByLabelText<HTMLTextAreaElement>(
+          "Job description text",
+        )
+      ).value,
+    ).toBe(jdText);
+  });
+});
