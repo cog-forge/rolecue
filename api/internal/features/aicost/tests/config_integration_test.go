@@ -140,12 +140,11 @@ func TestFXAndReconciliationAreStored(t *testing.T) {
 	if _, err := cfg.AddFXRate(l.ctx, l.admin, domain.FXInput{VNDPerUSD: "26000", EffectiveAt: l.month, Source: "Vietcombank"}); err != nil {
 		t.Fatal(err)
 	}
-	rate := "26000"
 	saved, err := cfg.AddReconciliation(l.ctx, l.admin, domain.ReconciliationInput{
 		Provider: l.provider, Resource: "res", PeriodStart: l.month, PeriodEnd: l.month.AddDate(0, 1, -1),
-		Amount: "1000000", Currency: "VND", VNDPerUSD: &rate, EnvironmentOnly: true, Source: "invoice", DifferenceReason: "credit",
+		Amount: "40.50", Currency: "USD", EnvironmentOnly: true, Source: "invoice", DifferenceReason: "credit",
 	})
-	if err != nil || saved.Amount != "1000000.0000" || saved.ByName != "Cost Admin" {
+	if err != nil || saved.Amount != "40.5000" || saved.Currency != "USD" || saved.ByName != "Cost Admin" {
 		t.Fatalf("%+v %v", saved, err)
 	}
 	list, err := cfg.Reconciliations(l.ctx)
@@ -177,7 +176,7 @@ func TestConfigValidation(t *testing.T) {
 	_, bad["fx 0"] = cfg.AddFXRate(l.ctx, l.admin, domain.FXInput{VNDPerUSD: "0", EffectiveAt: l.month, Source: "s"})
 	_, bad["quota 0"] = cfg.SetQuota(l.ctx, l.admin, domain.QuotaInput{Provider: l.provider, Meter: "characters", Period: "month", Limit: "0"})
 	_, bad["period"] = cfg.SetQuota(l.ctx, l.admin, domain.QuotaInput{Provider: l.provider, Meter: "characters", Period: "year", Limit: "1"})
-	_, bad["vnd without rate"] = cfg.AddReconciliation(l.ctx, l.admin, domain.ReconciliationInput{
+	_, bad["vnd rejected"] = cfg.AddReconciliation(l.ctx, l.admin, domain.ReconciliationInput{
 		Provider: "p", Resource: "r", PeriodStart: l.month, PeriodEnd: l.month, Amount: "1", Currency: "VND", Source: "s"})
 	_, bad["end before start"] = cfg.AddReconciliation(l.ctx, l.admin, domain.ReconciliationInput{
 		Provider: "p", Resource: "r", PeriodStart: l.month, PeriodEnd: l.month.AddDate(0, 0, -1), Amount: "1", Currency: "USD", Source: "s"})

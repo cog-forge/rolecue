@@ -15,7 +15,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { aiCosts } from "../api/ai-costs";
 import { dateTick, utcDay } from "../lib/dates";
-import type { Currency } from "../lib/money";
 import type {
   BucketSize,
   CostFilter,
@@ -28,12 +27,10 @@ const axisTick = { fill: "var(--muted-foreground)" };
 export function SpendChart({
   filter,
   summary,
-  currency,
   onPeriod,
 }: {
   filter?: CostFilter;
   summary: Summary;
-  currency: Currency;
   onPeriod?: (start: string, size: BucketSize) => void;
 }) {
   const t = useTranslations("admin.aiCosts.spendChart");
@@ -48,19 +45,15 @@ export function SpendChart({
   const [showData, setShowData] = useState(false);
   const query = useQuery(aiCosts.series(filter, bucket));
   const buckets = query.data?.buckets ?? [];
-  const chartCurrency =
-    currency === "vnd" && buckets.every((row) => row.total_vnd !== null)
-      ? "vnd"
-      : "usd";
   const rows = buckets.map((row) => ({
     ...row,
     tick: dateTick(row.start),
-    spend: Number(chartCurrency === "vnd" ? row.total_vnd : row.total_usd),
+    spend: Number(row.total_usd),
   }));
   const label =
     bucket === "day"
-      ? t("labelByDay", { currency: chartCurrency.toUpperCase() })
-      : t("labelByWeek", { currency: chartCurrency.toUpperCase() });
+      ? t("labelByDay", { currency: "USD" })
+      : t("labelByWeek", { currency: "USD" });
 
   return (
     <Card className="min-w-0">
@@ -101,11 +94,6 @@ export function SpendChart({
         )}
         {query.data && (
           <>
-            {currency !== chartCurrency && (
-              <p className="text-xs text-muted-foreground">
-                {t("missingFxNotice")}
-              </p>
-            )}
             {rows.every((row) => row.spend === 0) ? (
               <p className="flex h-40 items-center justify-center rounded-lg border border-dashed px-4 text-center text-sm text-muted-foreground">
                 {t("empty")}
@@ -136,7 +124,7 @@ export function SpendChart({
                     axisLine={false}
                     width={56}
                     tickFormatter={(value: number) =>
-                      `${chartCurrency === "vnd" ? "₫" : "$"}${formatNumber(value, "en", { notation: "compact", maximumSignificantDigits: 3 })}`
+                      `$${formatNumber(value, "en", { notation: "compact", maximumSignificantDigits: 3 })}`
                     }
                   />
                   <ChartTooltip
@@ -148,15 +136,7 @@ export function SpendChart({
                           const row = rows.find(
                             (entry) => entry.start === item.payload?.start,
                           );
-                          return (
-                            row && (
-                              <Money
-                                usd={row.total_usd}
-                                vnd={row.total_vnd}
-                                currency={chartCurrency}
-                              />
-                            )
-                          );
+                          return row && <Money usd={row.total_usd} />;
                         }}
                       />
                     }
@@ -207,12 +187,7 @@ export function SpendChart({
                         ) : (
                           utcDay(row.start)
                         ),
-                        <Money
-                          key="amount"
-                          usd={row.total_usd}
-                          vnd={row.total_vnd}
-                          currency={chartCurrency}
-                        />,
+                        <Money key="amount" usd={row.total_usd} />,
                       ],
                     }))}
                   />

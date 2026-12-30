@@ -17,11 +17,7 @@ import {
   formatProviderLabel,
   formatTaskLabel,
 } from "@/features/admin/ai-costs/lib/labels";
-import {
-  formatUsd,
-  formatVnd,
-  scaleDecimal,
-} from "@/features/admin/ai-costs/lib/money";
+import { formatUsd, scaleDecimal } from "@/features/admin/ai-costs/lib/money";
 import {
   forecastSchema,
   summarySchema,
@@ -78,9 +74,6 @@ describe("AI cost reports", () => {
     expect(formatUsd("1234.5")).toBe("$1,234.50");
     expect(formatUsd("0")).toBe("$0.00");
     expect(formatUsd("9007199254740993.995")).toBe("$9,007,199,254,740,994.00");
-    expect(formatVnd(null)).toBe("VND not available");
-    expect(formatVnd("0.4")).toBe("< 1 ₫");
-    expect(formatVnd("1234567.8")).toBe("≈ 1.234.568 ₫");
     expect(utcTime("2026-12-28T14:43:00Z")).toContain("UTC");
     expect(formatProviderLabel("azure_foundry")).toBe("Azure Foundry");
     expect(formatProviderLabel("azure_speech")).toBe("Azure Speech");
@@ -142,32 +135,24 @@ describe("AI cost settings", () => {
     ).toBe("Use a dot for decimals");
   });
 
-  it("requires the comparison rate for a bill in VND", () => {
+  it("validates USD-only reconciliation entries", () => {
     const bill = {
       provider: "azure_speech",
       resource: "test",
       source: "invoice",
       period_start: "2026-12-01",
       period_end: "2026-12-31",
-      amount: "1234000",
-      vnd_per_usd: "",
+      amount: "48.50",
       environment_only: false,
       difference_reason: "",
     };
-    expect(
-      reconciliationForm.safeParse({ ...bill, currency: "VND" }).error
-        ?.issues[0]?.path,
-    ).toEqual(["vnd_per_usd"]);
+    expect(reconciliationForm.safeParse(bill).success).toBe(true);
     expect(
       reconciliationForm.safeParse({
         ...bill,
-        currency: "VND",
-        vnd_per_usd: "25400",
-      }).success,
-    ).toBe(true);
-    expect(
-      reconciliationForm.safeParse({ ...bill, currency: "USD" }).success,
-    ).toBe(true);
+        period_end: "2026-11-30",
+      }).error?.issues[0]?.path,
+    ).toEqual(["period_end"]);
   });
 });
 
@@ -269,7 +254,7 @@ describe("AI costs accessibility & states", () => {
     const client = testClient();
     renderWithIntl(
       <QueryClientProvider client={client}>
-        <Analysis currency="usd" />
+        <Analysis />
       </QueryClientProvider>,
     );
 
@@ -310,7 +295,7 @@ describe("AI costs accessibility & states", () => {
     const client = testClient();
     const { container } = renderWithIntl(
       <QueryClientProvider client={client}>
-        <SpendChart summary={summary} currency="usd" />
+        <SpendChart summary={summary} />
       </QueryClientProvider>,
     );
 
@@ -359,7 +344,6 @@ describe("AI costs accessibility & states", () => {
             },
           }}
           filter={{ from: time, to: time }}
-          currency="usd"
         />
       </QueryClientProvider>,
     );

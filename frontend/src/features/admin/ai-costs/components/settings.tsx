@@ -2,7 +2,7 @@ import { useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowLeftRight, Gauge, ReceiptText } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -26,8 +26,7 @@ import {
   type QuotaInput,
 } from "../schemas/forms";
 import type { z } from "zod";
-import type { Fx } from "../schemas/ai-costs-schema";
-import { CostTable } from "./cost-ui";
+import { CostTable, Money } from "./cost-ui";
 import { quotaLabel } from "./overview";
 import { PriceSettings } from "./price-settings";
 import {
@@ -288,15 +287,12 @@ function ReconciliationSettings() {
       period_start: "",
       period_end: "",
       amount: "",
-      currency: "USD",
-      vnd_per_usd: "",
       environment_only: false,
       source: "",
       difference_reason: "",
     },
   });
   const mutation = useCostMutation(addReconciliation);
-  const currency = useWatch({ control: form.control, name: "currency" });
   const { errors, isSubmitting } = form.formState;
   return (
     <Card id="reconciliation" className="min-w-0 scroll-mt-20">
@@ -316,7 +312,8 @@ function ReconciliationSettings() {
             try {
               await mutation.mutateAsync({
                 ...values,
-                vnd_per_usd: values.vnd_per_usd || null,
+                currency: "USD",
+                vnd_per_usd: null,
               });
               form.reset();
             } catch {
@@ -352,34 +349,11 @@ function ReconciliationSettings() {
               {...form.register("period_end")}
               error={errors.period_end?.message}
             />
-            <Controller
-              control={form.control}
-              name="currency"
-              render={({ field }) => (
-                <SettingSelect
-                  label={t("billCurrency")}
-                  options={["USD", "VND"]}
-                  value={field.value}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                  inputRef={field.ref}
-                  error={errors.currency?.message}
-                />
-              )}
-            />
             <SettingField
-              label={t("billedAmount")}
+              label={t("billedAmountUsd")}
               inputMode="decimal"
               {...form.register("amount")}
               error={errors.amount?.message}
-            />
-            <SettingField
-              label={
-                currency === "VND" ? t("vndPerUsd") : t("vndPerUsdOptional")
-              }
-              inputMode="decimal"
-              {...form.register("vnd_per_usd")}
-              error={errors.vnd_per_usd?.message}
             />
             <SettingField
               label={t("differenceReason")}
@@ -423,8 +397,7 @@ function ReconciliationSettings() {
               headers={[
                 t("providerResourceHeader"),
                 t("periodHeader"),
-                t("billedAmount"),
-                t("vndUsdHeader"),
+                t("billedAmountUsd"),
                 t("coverageHeader"),
                 t("sourceHeader"),
                 t("differenceHeader"),
@@ -435,8 +408,16 @@ function ReconciliationSettings() {
                 cells: [
                   `${record.provider} / ${record.resource}`,
                   `${utcDay(record.period_start)} – ${utcDay(record.period_end)}`,
-                  `${record.amount} ${record.currency}`,
-                  record.vnd_per_usd ?? "—",
+                  record.currency === "VND" && record.vnd_per_usd ? (
+                    <Money
+                      key="amount"
+                      usd={(
+                        Number(record.amount) / Number(record.vnd_per_usd)
+                      ).toFixed(2)}
+                    />
+                  ) : (
+                    <Money key="amount" usd={record.amount} />
+                  ),
                   record.environment_only ? t("thisEnv") : t("shared"),
                   record.source,
                   record.difference_reason || "—",
@@ -477,7 +458,7 @@ function subscribeHash(onChange: () => void) {
 }
 
 // Each setting is its own tab, so a long form never pushes the others below the fold.
-export function Settings({ fx }: { fx: Fx | null }) {
+export function Settings() {
   const t = useTranslations("admin.aiCosts.settings");
   const hash = useSyncExternalStore(
     subscribeHash,
@@ -499,7 +480,7 @@ export function Settings({ fx }: { fx: Fx | null }) {
       listClassName="overflow-x-auto"
       triggerClassName="min-h-10 px-3 py-2 sm:px-4"
     >
-      {section === "threshold" && <ThresholdSettings fx={fx} />}
+      {section === "threshold" && <ThresholdSettings />}
       {section === "prices" && <PriceSettings />}
       {section === "fx" && <FxSettings />}
       {section === "quotas" && <QuotaSettings />}

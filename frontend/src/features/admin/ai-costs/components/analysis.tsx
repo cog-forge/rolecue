@@ -29,7 +29,6 @@ import {
   formatProviderLabel,
   formatTaskLabel,
 } from "../lib/labels";
-import type { Currency } from "../lib/money";
 import type {
   BucketSize,
   CallItem,
@@ -129,12 +128,10 @@ function initialDraft(from?: string, to?: string, task = ""): Draft {
 }
 
 export function Analysis({
-  currency,
   from,
   to,
   task,
 }: {
-  currency: Currency;
   from?: string;
   to?: string;
   task?: string;
@@ -460,12 +457,7 @@ export function Analysis({
                         0 ? (
                       t("noPricedSpendRecorded")
                     ) : (
-                      <Money
-                        usd={summary.total_usd}
-                        vnd={summary.total_vnd}
-                        currency={currency}
-                        both
-                      />
+                      <Money usd={summary.total_usd} />
                     )}
                   </p>
                 </div>
@@ -492,7 +484,6 @@ export function Analysis({
             <SpendChart
               filter={filter}
               summary={summary}
-              currency={currency}
               onPeriod={drillPeriod}
             />
           )}
@@ -588,8 +579,6 @@ export function Analysis({
                         ? null
                         : row.usd
                     }
-                    vnd={row.vnd}
-                    currency={currency}
                   />,
                   row.calls,
                   ...(group === "meter" ? [row.quantity] : []),
@@ -680,7 +669,7 @@ export function Analysis({
                       )}
                     </div>,
                     <CallStatusBadge key="status" call={call} />,
-                    <CallCost key="amount" call={call} currency={currency} />,
+                    <CallCost key="amount" call={call} />,
                   ],
                 }))}
               />
@@ -718,7 +707,6 @@ export function Analysis({
       </Card>
       <CallDetailSheet
         id={selected}
-        currency={currency}
         onClose={() => setSelected(null)}
         restoreFocus={() => dialogTrigger.current?.focus()}
       />

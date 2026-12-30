@@ -5,11 +5,9 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@/components/layout/page-header";
-import { Button } from "@/components/ui/button";
 import { SlidingTabs } from "@/components/ui/sliding-tabs";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { aiCosts } from "../api/ai-costs";
-import type { Currency } from "../lib/money";
 import { Analysis, presetRange } from "./analysis";
 import { CostError } from "./cost-ui";
 import { Overview } from "./overview";
@@ -28,16 +26,9 @@ export function AiCosts() {
     requestedTab === "settings"
       ? requestedTab
       : "overview";
-  const [currency, setCurrency] = useState<Currency>("usd");
   const [month] = useState(() => presetRange("month"));
   const [entered, setEntered] = useState(false);
   const summary = useQuery(aiCosts.summary(month));
-  // No exchange rate recorded: every VND figure would read "not available",
-  // so the VND switch is off until an admin sets a rate in Settings.
-  const vndUnavailable =
-    summary.data !== undefined &&
-    (summary.data.fx === null || summary.data.total_vnd === null);
-  const shownCurrency: Currency = vndUnavailable ? "usd" : currency;
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => setEntered(true));
@@ -93,31 +84,6 @@ export function AiCosts() {
             listClassName="border-b-0"
             triggerClassName="min-h-10 px-2 py-2 sm:px-4"
           />
-          {tab !== "settings" && (
-            <div
-              role="group"
-              aria-label={t("displayCurrencyAria")}
-              className="mb-1 flex rounded-lg bg-muted p-0.5"
-            >
-              {(["usd", "vnd"] as const).map((value) => (
-                <Button
-                  key={value}
-                  variant={shownCurrency === value ? "outline" : "ghost"}
-                  className="h-8 motion-reduce:transition-none"
-                  aria-pressed={shownCurrency === value}
-                  disabled={value === "vnd" && vndUnavailable}
-                  title={
-                    value === "vnd" && vndUnavailable
-                      ? t("vndUnavailableTitle")
-                      : undefined
-                  }
-                  onClick={() => setCurrency(value)}
-                >
-                  {value.toUpperCase()}
-                </Button>
-              ))}
-            </div>
-          )}
         </div>
         <TabsContent value="overview" className="min-w-0">
           {summary.isError ? (
@@ -126,17 +92,12 @@ export function AiCosts() {
               retry={() => void summary.refetch()}
             />
           ) : (
-            <Overview
-              summary={summary.data}
-              filter={month}
-              currency={shownCurrency}
-            />
+            <Overview summary={summary.data} filter={month} />
           )}
         </TabsContent>
         <TabsContent value="analysis" className="min-w-0">
           <Analysis
             key={JSON.stringify([reportFrom, reportTo, reportTask])}
-            currency={shownCurrency}
             from={reportFrom}
             to={reportTo}
             task={reportTask}
@@ -146,7 +107,7 @@ export function AiCosts() {
           <AdminUnitEconomicsPanel />
         </TabsContent>
         <TabsContent value="settings" className="min-w-0">
-          <Settings fx={summary.data?.fx ?? null} />
+          <Settings />
         </TabsContent>
       </Tabs>
     </div>

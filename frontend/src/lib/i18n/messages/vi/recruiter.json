@@ -492,7 +492,6 @@
         "salaryMin": "Lương tối thiểu",
         "salaryMax": "Lương tối đa",
         "salaryRange": "Khoảng lương",
-        "salaryCurrency": "Loại tiền",
         "salaryPlaceholder": "VD: {amount}",
         "salaryCurrencyHint": "Mọi mức lương được tính bằng USD.",
         "interviewDuration": "Giới hạn thời gian phỏng vấn (phút)",

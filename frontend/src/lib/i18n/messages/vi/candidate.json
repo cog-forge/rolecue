@@ -251,10 +251,8 @@
       "salary": {
         "label": "Mức lương",
         "title": "Mức lương tối thiểu",
-        "currencyLabel": "Loại tiền",
         "all": "Mọi mức lương",
         "from": "Từ {amount}",
-        "paidIn": "Trả bằng {currency}",
         "any": "Mọi mức",
         "anyShort": "Bất kỳ",
         "reset": "Đặt lại",
@@ -270,8 +268,7 @@
       "sort": {
         "label": "Sắp xếp",
         "newest": "Mới đăng nhất",
-        "salary_desc": "Lương cao nhất",
-        "needsCurrency": "Lương cao nhất (chọn loại tiền trước)"
+        "salary_desc": "Lương cao nhất"
       },
       "tooLong": "Chỉ nhập tối đa {max} ký tự.",
       "count": "{count} việc làm"

@@ -14,20 +14,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { dateTick, utcTime } from "../lib/dates";
-import { formatUsd, formatVnd, type Currency } from "../lib/money";
-import type { Fx, Summary } from "../schemas/ai-costs-schema";
+import { formatUsd } from "../lib/money";
+import type { Summary } from "../schemas/ai-costs-schema";
 
 export function Money({
   usd,
-  vnd = null,
-  currency = "usd",
-  both = false,
   unavailable,
 }: {
   usd: string | null;
-  vnd?: string | null;
-  currency?: Currency;
-  both?: boolean;
   unavailable?: string;
 }) {
   const t = useTranslations("admin.aiCosts.costUi");
@@ -37,52 +31,12 @@ export function Money({
         {unavailable ?? t("unavailable")}
       </span>
     );
-  const showVnd = currency === "vnd" && vnd !== null;
-  const primary = showVnd ? formatVnd(vnd) : formatUsd(usd);
   return (
     <span className="inline-flex max-w-full flex-wrap items-baseline gap-x-2 gap-y-1 tabular-nums">
-      <span
-        className="break-all"
-        title={`${showVnd ? vnd : usd} ${showVnd ? "VND" : "USD"}`}
-      >
-        {primary}
+      <span className="break-all" title={`${usd} USD`}>
+        {formatUsd(usd)}
       </span>
-      {(both || (currency === "vnd" && vnd === null)) && (
-        <span
-          className="text-sm font-normal text-muted-foreground"
-          title={
-            showVnd ? `${usd} USD` : vnd === null ? undefined : `${vnd} VND`
-          }
-        >
-          {showVnd ? formatUsd(usd) : formatVnd(vnd)}
-        </span>
-      )}
     </span>
-  );
-}
-
-export function fxText(fx: Fx | null) {
-  return fx
-    ? `Current rate: ${formatNumber(Number(fx.vnd_per_usd), "en", { maximumFractionDigits: 4 })} VND per USD · ${fx.source} · effective ${utcTime(fx.effective_at)}.`
-    : "VND not available where no exchange rate was recorded.";
-}
-
-export function FxNote({ fx, mixed }: { fx: Fx | null; mixed?: boolean }) {
-  const t = useTranslations("admin.aiCosts.costUi");
-  const rateText = fx
-    ? t("fxCurrent", {
-        rate: formatNumber(Number(fx.vnd_per_usd), "en", {
-          maximumFractionDigits: 4,
-        }),
-        source: fx.source,
-        effectiveAt: utcTime(fx.effective_at),
-      })
-    : t("fxMissing");
-  return (
-    <p className="text-xs leading-relaxed text-muted-foreground">
-      {rateText}
-      {mixed && ` ${t("fxMixed")}`}
-    </p>
   );
 }
 

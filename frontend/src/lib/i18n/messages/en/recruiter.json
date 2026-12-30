@@ -492,7 +492,6 @@
         "salaryMin": "Minimum salary",
         "salaryMax": "Maximum salary",
         "salaryRange": "Salary range",
-        "salaryCurrency": "Currency",
         "salaryPlaceholder": "e.g. {amount}",
         "salaryCurrencyHint": "All salaries are in USD.",
         "interviewDuration": "Interview time limit (minutes)",

@@ -24,7 +24,6 @@ import {
   formatMeterLabel,
   formatProviderLabel,
 } from "../lib/labels";
-import type { Currency } from "../lib/money";
 import type {
   CostFilter,
   Forecast,
@@ -73,13 +72,7 @@ export function forecastLabel(forecast: Forecast, t?: OverviewT) {
   }
 }
 
-function ForecastCard({
-  currency,
-  hasCalls,
-}: {
-  currency: Currency;
-  hasCalls: boolean | undefined;
-}) {
+function ForecastCard({ hasCalls }: { hasCalls: boolean | undefined }) {
   const t = useTranslations("admin.aiCosts.overview");
   const query = useQuery(aiCosts.forecast());
   const forecast = query.data;
@@ -87,11 +80,7 @@ function ForecastCard({
   return (
     <Card className="min-w-0 gap-2">
       <CardHeader className="pb-0">
-        <SectionHeading
-          icon={Activity}
-          title={t("forecastTitle")}
-          hint={t("forecastHint")}
-        />
+        <SectionHeading icon={Activity} title={t("forecastTitle")} />
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-2">
         {query.isPending && (
@@ -107,25 +96,15 @@ function ForecastCard({
           <>
             <div className="text-lg font-semibold tracking-tight sm:text-2xl">
               {canProject && forecast.month_end_usd !== null ? (
-                <Money
-                  usd={forecast.month_end_usd}
-                  vnd={forecast.month_end_vnd}
-                  currency={currency}
-                  both
-                />
+                <Money usd={forecast.month_end_usd} />
               ) : (
                 t("forecastUnavailable")
               )}
             </div>
             {canProject && (
               <p className="text-xs text-muted-foreground">
-                <Money
-                  usd={forecast.daily_rate_usd}
-                  vnd={forecast.daily_rate_vnd}
-                  currency={currency}
-                  both
-                />{" "}
-                {t("perDay")} · {forecastLabel(forecast, t)}
+                <Money usd={forecast.daily_rate_usd} /> {t("perDay")} ·{" "}
+                {forecastLabel(forecast, t)}
               </p>
             )}
             {!canProject && (
@@ -148,7 +127,7 @@ function ForecastCard({
   );
 }
 
-function ThresholdCard({ currency }: { currency: Currency }) {
+function ThresholdCard() {
   const t = useTranslations("admin.aiCosts.overview");
   const query = useQuery(aiCosts.threshold());
   const forecast = useQuery(aiCosts.forecast());
@@ -174,7 +153,7 @@ function ThresholdCard({ currency }: { currency: Currency }) {
         {data?.usd && (
           <>
             <div className="text-lg font-semibold tracking-tight sm:text-2xl">
-              <Money usd={data.usd} vnd={data.vnd} currency={currency} both />
+              <Money usd={data.usd} />
             </div>
             <Progress
               aria-label={t("thresholdProgressAria")}
@@ -333,11 +312,9 @@ function QuotaBars() {
 export function Overview({
   summary,
   filter,
-  currency,
 }: {
   summary: Summary | undefined;
   filter: CostFilter;
-  currency: Currency;
 }) {
   const t = useTranslations("admin.aiCosts.overview");
   const calls = summary?.counts;
@@ -350,23 +327,14 @@ export function Overview({
       <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <Card className="min-w-0 gap-2 sm:col-span-2 xl:col-span-1">
           <CardHeader className="pb-0">
-            <SectionHeading
-              icon={Wallet}
-              title={t("recordedSpend")}
-              hint={t("recordedSpendHint")}
-            />
+            <SectionHeading icon={Wallet} title={t("recordedSpend")} />
           </CardHeader>
           <CardContent className="flex flex-1 flex-col gap-2">
             {summary ? (
               <>
                 <div className="text-lg font-semibold tracking-tight sm:text-2xl">
                   {calls?.calls && !allIncomplete ? (
-                    <Money
-                      usd={summary.total_usd}
-                      vnd={summary.total_vnd}
-                      currency={currency}
-                      both
-                    />
+                    <Money usd={summary.total_usd} />
                   ) : (
                     t("noPricedSpend")
                   )}
@@ -395,16 +363,13 @@ export function Overview({
             )}
           </CardContent>
         </Card>
-        <ForecastCard
-          currency={currency}
-          hasCalls={calls ? calls.calls > 0 : undefined}
-        />
-        <ThresholdCard currency={currency} />
+        <ForecastCard hasCalls={calls ? calls.calls > 0 : undefined} />
+        <ThresholdCard />
       </div>
       {summary && (
         <>
           {calls?.calls ? (
-            <SpendChart summary={summary} filter={filter} currency={currency} />
+            <SpendChart summary={summary} filter={filter} />
           ) : (
             <EmptyState
               icons={[ChartNoAxesCombined]}

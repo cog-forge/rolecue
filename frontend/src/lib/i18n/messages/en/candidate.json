@@ -251,10 +251,8 @@
       "salary": {
         "label": "Salary",
         "title": "Minimum salary",
-        "currencyLabel": "Currency",
         "all": "Any salary",
         "from": "From {amount}",
-        "paidIn": "Paid in {currency}",
         "any": "Any amount",
         "anyShort": "Any",
         "reset": "Reset",
@@ -270,8 +268,7 @@
       "sort": {
         "label": "Sort by",
         "newest": "Newest first",
-        "salary_desc": "Highest salary",
-        "needsCurrency": "Highest salary (choose a currency first)"
+        "salary_desc": "Highest salary"
       },
       "tooLong": "Keep this to {max} characters or fewer.",
       "count": "{count, plural, one {# job} other {# jobs}}"

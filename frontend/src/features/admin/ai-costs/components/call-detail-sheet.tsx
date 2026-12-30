@@ -21,7 +21,6 @@ import { routes } from "@/config/routes";
 import { cn } from "@/lib/utils";
 import { aiCosts } from "../api/ai-costs";
 import { utcTime } from "../lib/dates";
-import type { Currency } from "../lib/money";
 import type { CallItem } from "../schemas/ai-costs-schema";
 import { CostError, CostLoading, CostTable, Money } from "./cost-ui";
 
@@ -94,19 +93,11 @@ export function CallStatusBadge({ call }: { call: CallItem }) {
   );
 }
 
-export function CallCost({
-  call,
-  currency,
-}: {
-  call: CallItem;
-  currency: Currency;
-}) {
+export function CallCost({ call }: { call: CallItem }) {
   const t = useTranslations("admin.aiCosts.callDetail");
   return (
     <Money
       usd={call.cost_usd}
-      vnd={call.cost_vnd}
-      currency={currency}
       unavailable={
         call.status === "succeeded" ? t("noPrice") : t("costNotAvailable")
       }
@@ -116,12 +107,10 @@ export function CallCost({
 
 export function CallDetailSheet({
   id,
-  currency,
   onClose,
   restoreFocus,
 }: {
   id: string | null;
-  currency: Currency;
   onClose: () => void;
   restoreFocus: () => void;
 }) {
@@ -181,7 +170,7 @@ export function CallDetailSheet({
                   [t("fields.callId"), call.id],
                   [
                     t("fields.recordedSpend"),
-                    <CallCost key="cost" call={call} currency={currency} />,
+                    <CallCost key="cost" call={call} />,
                   ],
                   [
                     t("fields.interviewId"),

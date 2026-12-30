@@ -3,20 +3,17 @@ import { useTranslations } from "next-intl";
 import { Bell, BellRing, RotateCcw } from "lucide-react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { InfoTip } from "@/components/ui/info-tip";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { routes } from "@/config/routes";
 import { aiCosts, saveThreshold } from "../api/ai-costs";
 import { dayMs, utcDay, utcTime } from "../lib/dates";
-import { formatVnd, scaleDecimal } from "../lib/money";
 import { thresholdForm } from "../schemas/forms";
-import type { Fx } from "../schemas/ai-costs-schema";
-import { CostTable, fxText, Money } from "./cost-ui";
+import { CostTable, Money } from "./cost-ui";
 import {
   MutationNotice,
   SettingField,
@@ -36,7 +33,7 @@ export function alertDetailsHref(month: string) {
   return `${routes.admin.aiCosts}?${params}`;
 }
 
-function ThresholdForm({ saved, fx }: { saved: string | null; fx: Fx | null }) {
+function ThresholdForm({ saved }: { saved: string | null }) {
   const t = useTranslations("admin.aiCosts.settings.threshold");
   const tSettings = useTranslations("admin.aiCosts.settings");
   const form = useForm<z.infer<typeof thresholdForm>>({
@@ -44,12 +41,6 @@ function ThresholdForm({ saved, fx }: { saved: string | null; fx: Fx | null }) {
     defaultValues: { usd: saved ?? "" },
   });
   const mutation = useCostMutation(saveThreshold);
-  const draft = useWatch({ control: form.control, name: "usd" });
-  const valid = thresholdForm.shape.usd.safeParse(draft);
-  const equivalent =
-    valid.success && valid.data
-      ? formatVnd(fx ? scaleDecimal(valid.data, fx.vnd_per_usd) : null)
-      : null;
   const { errors, isSubmitting } = form.formState;
   return (
     <form
@@ -74,12 +65,6 @@ function ThresholdForm({ saved, fx }: { saved: string | null; fx: Fx | null }) {
           hint={t("inputHint")}
         />
       </div>
-      {equivalent && (
-        <p className="flex items-center gap-1 text-sm font-medium tabular-nums">
-          {equivalent}
-          <InfoTip label={t("fxTipLabel")}>{fxText(fx)}</InfoTip>
-        </p>
-      )}
       <Button
         type="submit"
         className="min-h-11"
@@ -95,7 +80,7 @@ function ThresholdForm({ saved, fx }: { saved: string | null; fx: Fx | null }) {
   );
 }
 
-export function ThresholdSettings({ fx }: { fx: Fx | null }) {
+export function ThresholdSettings() {
   const t = useTranslations("admin.aiCosts.settings.threshold");
   const threshold = useQuery(aiCosts.threshold());
   const alerts = useQuery(aiCosts.alerts());
@@ -108,7 +93,7 @@ export function ThresholdSettings({ fx }: { fx: Fx | null }) {
         <SettingsData query={threshold} label={t("dataLabel")}>
           {(data) => (
             <>
-              <ThresholdForm saved={data.usd} fx={fx} />
+              <ThresholdForm saved={data.usd} />
               <section className="space-y-2 border-t pt-4">
                 <h3 className="font-bold">{t("historyTitle")}</h3>
                 <CostTable

@@ -1,9 +1,6 @@
 import { formatNumber } from "@/lib/i18n/formatters";
 
-export type Currency = "usd" | "vnd";
-
 const usdLimit = "< $0.01";
-const vndLimit = "< 1 ₫";
 
 function parts(value: string) {
   const negative = value.startsWith("-");
@@ -36,12 +33,8 @@ function format(
 }
 
 export const formatUsd = (value: string) => format(value, "$", 2, usdLimit);
-export const formatVnd = (value: string | null) =>
-  value === null
-    ? "VND not available"
-    : format(value, "≈ ", 0, vndLimit, " ₫", "vi");
 
-// Keep the threshold preview and unit-price preview in decimal arithmetic.
+// Keep unit-price preview in decimal arithmetic.
 export function scaleDecimal(value: string, multiplier: string, divisor = 1n) {
   const base = parts(value);
   const factor = parts(multiplier);
