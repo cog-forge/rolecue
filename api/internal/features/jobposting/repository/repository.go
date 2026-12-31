@@ -440,7 +440,7 @@ func (r *Repository) submit(ctx context.Context, recruiterID, id uuid.UUID, poli
 		if count == 0 {
 			return domain.ErrBankNotReady
 		}
-		if current.InterviewDuration != nil && int64(*current.InterviewDuration) < int64(count) {
+		if current.InterviewDuration != nil && int64(*current.InterviewDuration) < domain.InterviewQuestionCount(int64(count), current.TargetQuestionCount) {
 			return domain.ErrDurationTooShort
 		}
 		if count > domain.MaxQuestionBankSize {

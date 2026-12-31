@@ -1377,7 +1377,7 @@
       "inconsistentSaveReview": "Lưu & xem lại câu hỏi",
       "saveAndSetupQuestions": "Lưu & Thiết lập câu hỏi",
       "withdrawnToast": "Đã rút yêu cầu duyệt. Bạn có thể sửa tin và gửi duyệt lại.",
-      "overTargetHint": "Có {current} câu, nhiều hơn Tổng số câu phỏng vấn đã đặt ({target}). Mỗi ứng viên đều được hỏi đủ {current} câu."
+      "overTargetHint": "Ngân hàng có {current} câu; mỗi buổi phỏng vấn hỏi {target} câu, mọi ứng viên cùng một bộ."
     },
     "difficulty": {
       "easy": "Dễ",

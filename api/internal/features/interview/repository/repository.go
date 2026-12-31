@@ -1006,7 +1006,7 @@ func startRecruitment(ctx context.Context, q *Queries, random domain.RandomSourc
 	if err != nil {
 		return uuid.Nil, false, internal(err)
 	}
-	questions, err := recruitmentQuestions(ctx, q, posting.JdID, active)
+	questions, err := recruitmentQuestions(ctx, q, posting.JdID, active, posting.TargetQuestionCount)
 	if err != nil {
 		return uuid.Nil, false, err
 	}
@@ -1081,11 +1081,10 @@ func practiceQuestions(ctx context.Context, q *Queries, random domain.RandomSour
 	return domain.SampleQuestionsPreferring(domain.SamplingQuestions(bank), domain.GeneralPracticeRanks(bank, achieved), active, int(limit), random)
 }
 
-// recruitmentQuestions returns the full fixed set of core questions configured for the Job
-// Description in deterministic order (no random sampling or 8-question cap). Every candidate
-// interviewing for the posting is asked the exact configured questions, provided the set is
-// non-empty and covers every active evaluation metric.
-func recruitmentQuestions(ctx context.Context, q *Queries, jdID uuid.UUID, active []uuid.UUID) ([]uuid.UUID, error) {
+// recruitmentQuestions returns the core questions of the posting's interview in deterministic order (no
+// random sampling): the whole bank, or the posting's question target out of a larger bank. Every candidate
+// interviewing for the posting is asked the same ones, and they cover every active evaluation metric.
+func recruitmentQuestions(ctx context.Context, q *Queries, jdID uuid.UUID, active []uuid.UUID, target *int32) ([]uuid.UUID, error) {
 	rows, err := q.ListBankQuestions(ctx, jdID)
 	if err != nil {
 		return nil, internal(err)
@@ -1107,6 +1106,9 @@ func recruitmentQuestions(ctx context.Context, q *Queries, jdID uuid.UUID, activ
 	}
 	if !coverage.Passes {
 		return nil, domain.ErrQuestionCoverageInsufficient
+	}
+	if target != nil && *target > 0 && int(*target) < len(ids) {
+		return domain.FixedQuestions(bank, active, int(*target))
 	}
 	return ids, nil
 }

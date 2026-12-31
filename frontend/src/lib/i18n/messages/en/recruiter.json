@@ -1377,7 +1377,7 @@
       "inconsistentSaveReview": "Save & review questions",
       "saveAndSetupQuestions": "Save & Set Up Questions",
       "withdrawnToast": "Submission withdrawn. You can edit the posting and submit it again.",
-      "overTargetHint": "{current} questions, more than the {target} set as Total Interview Questions. Every candidate is asked all {current}."
+      "overTargetHint": "{current} questions in the bank; each interview asks {target} of them, the same ones for every candidate."
     },
     "difficulty": {
       "easy": "Easy",

@@ -80,6 +80,9 @@ func EarlyStopRunError(max int) error {
 // 0 means neither is known yet.
 func InterviewQuestionCount(bankQuestions int64, target *int32) int64 {
 	if bankQuestions > 0 {
+		if target != nil && *target > 0 && int64(*target) < bankQuestions {
+			return int64(*target)
+		}
 		return bankQuestions
 	}
 	if target != nil && *target > 0 {
