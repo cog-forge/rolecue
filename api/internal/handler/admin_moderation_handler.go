@@ -34,8 +34,8 @@ func NewModerationHandler(service ModerationService) *ModerationHandler {
 // returned in the posting. The service refuses a missing field like an empty one, naming the field.
 type RejectPostingRequest struct {
 	RejectReason string `json:"reject_reason" binding:"required"`
-	// RuleIDs are the Job Posting Policy rules the posting breaks, 1 to 15.
-	RuleIDs []string `json:"rule_ids" binding:"required" example:"JP-08,JP-10"`
+	// RuleIDs are the Job Posting Policy rules the posting breaks, 1 to 14.
+	RuleIDs []string `json:"rule_ids" binding:"required" example:"JP-08,JP-09"`
 }
 
 type QuestionCommentRequest struct {
@@ -340,7 +340,7 @@ func (h *ModerationHandler) Approve(c *gin.Context) {
 
 // Reject godoc
 // @Summary Reject a pending Job Posting
-// @Description Admin only. Trusted Origin required. Moves pending to rejected and stores reject_reason (1-1000 characters) and rule_ids, the Job Posting Policy rules the posting breaks, for the Recruiter. Both are required; rule_ids takes 1 to 15 known rules and is stored without duplicates, in policy order. A refused field is named in error.details.fields. Rejecting an already rejected posting returns it unchanged and keeps the first reason and rules; any other non-pending state is 409. Unknown fields reject the whole request.
+// @Description Admin only. Trusted Origin required. Moves pending to rejected and stores reject_reason (1-1000 characters) and rule_ids, the Job Posting Policy rules the posting breaks, for the Recruiter. Both are required; rule_ids takes 1 to 14 known rules and is stored without duplicates, in policy order. A refused field is named in error.details.fields. Rejecting an already rejected posting returns it unchanged and keeps the first reason and rules; any other non-pending state is 409. Unknown fields reject the whole request.
 // @Tags admin-job-postings
 // @Accept json
 // @Produce json

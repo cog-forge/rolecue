@@ -215,10 +215,10 @@ func TestRejectionNoticeCitesTheRulesInPolicyOrder(t *testing.T) {
 	if err := s.SetNotices(recorder, "https://rolecue.test", "approved", "rejected"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, "Remove the phone number", []string{"JP-10", "JP-08", "JP-10"}); err != nil {
+	if _, err := s.Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, "Describe the duties", []string{"JP-09", "JP-08", "JP-09"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := recorder.messages[0].Template.Variables["REJECT_REASON_1"]; got != "[JP-08, JP-10] Remove the phone number" {
+	if got := recorder.messages[0].Template.Variables["REJECT_REASON_1"]; got != "[JP-08, JP-09] Describe the duties" {
 		t.Fatalf("REJECT_REASON_1 = %q", got)
 	}
 }

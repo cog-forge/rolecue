@@ -56,7 +56,7 @@ export function recruiterRubric(add, owner, metrics, time) {
 
 // The version in api/internal/pkg/postingpolicy/posting-policy.json. Written out because the seed can run where
 // only the migrations are mounted.
-const policyVersion = "1.0";
+const policyVersion = "1.1";
 
 const answer = "answer";
 const reachedNot = "notReached";
@@ -113,8 +113,8 @@ export const postingCases = [
     suffix: " · Needs revision",
     status: "rejected",
     rejection: "Clarify the seniority and align the required skills with the question bank.",
-    // JP-07: title, level and requirements match the JD. JP-11: questions follow the requirements.
-    rejectedRules: ["JP-07", "JP-11"],
+    // JP-07: title, level and requirements match the JD. JP-10: questions follow the requirements.
+    rejectedRules: ["JP-07", "JP-10"],
     comments: true,
   },
   // Rejected once, fixed and sent back: the Admin queue shows a resubmission with the earlier reason.
@@ -124,7 +124,7 @@ export const postingCases = [
     submitted: true,
     submissions: 2,
     lastRejection: "The question bank repeats the same topic. Add questions on testing and rollout.",
-    rejectedRules: ["JP-11"],
+    rejectedRules: ["JP-10"],
     comments: true,
   },
   // Sent for review, then taken back by the Recruiter to edit.

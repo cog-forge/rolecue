@@ -75,7 +75,7 @@ import {
   draftBody,
 } from "../schemas/job-posting-schema";
 import { isAccessDenied } from "../utils/api-error";
-import { ContactWarning, PolicyLink } from "./contact-warning";
+import { PolicyLink } from "./policy-link";
 import {
   DraftCheckDialog,
   DraftRemarksNotice,
@@ -249,9 +249,6 @@ export function PostingForm({
     scrollToFirstFieldError(formRef.current);
   }, [serverFields, setError]);
   const [fileError, setFileError] = useState<string | null>(null);
-  // Contact details found in the last JD that was read, while it can still be replaced. Not taken from the
-  // upload request: a next upload that fails leaves this JD, and its warning, in place.
-  const [jdContacts, setJdContacts] = useState<string[]>([]);
 
   const avatars = useQuery({
     queryKey: jobPostingKeys.avatars(user.id),
@@ -316,7 +313,6 @@ export function PostingForm({
       setValue("document_id", document.document_id, options);
       setValue("file_name", file.name, options);
       setValue("raw_text", document.raw_text, options);
-      setJdContacts(document.contact_details);
     },
   });
 
@@ -610,10 +606,6 @@ export function PostingForm({
                           </p>
                         )}
                       </div>
-                      <ContactWarning
-                        excerpts={jdContacts}
-                        advice="chooseAgain"
-                      />
                       {rawText && (
                         <div className="space-y-1">
                           <p className="text-sm font-medium">

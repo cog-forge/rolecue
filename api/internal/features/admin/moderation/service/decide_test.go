@@ -64,14 +64,14 @@ func TestRejectPassesTheAdminAndTheRulesInPolicyOrder(t *testing.T) {
 	adminID := uuid.New()
 	s := newService(t, repo)
 	for i := 0; i < 2; i++ {
-		if _, err := s.Reject(context.Background(), adminID, "admin", repo.posting.ID, "Not clear", []string{"JP-10", "JP-02", "JP-10"}); err != nil {
+		if _, err := s.Reject(context.Background(), adminID, "admin", repo.posting.ID, "Not clear", []string{"JP-09", "JP-02", "JP-09"}); err != nil {
 			t.Fatalf("attempt %d: %v", i+1, err)
 		}
 	}
 	if len(repo.decisions) != 1 {
 		t.Fatalf("decisions = %d, want 1 (the retry changed nothing)", len(repo.decisions))
 	}
-	if got := repo.decisions[0]; got.AdminID != adminID || !slices.Equal(got.RuleIDs, []string{"JP-02", "JP-10"}) {
+	if got := repo.decisions[0]; got.AdminID != adminID || !slices.Equal(got.RuleIDs, []string{"JP-02", "JP-09"}) {
 		t.Fatalf("decision = %+v", got)
 	}
 }

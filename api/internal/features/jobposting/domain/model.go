@@ -149,20 +149,12 @@ type JobPosting struct {
 }
 
 // InputWarnings are non-blocking remarks about what the Recruiter just saved. The save succeeded; the
-// generated questions may be poor until the listed requirements are fixed, and an Admin may reject the posting
-// for the listed contact details. Both lists are always present, empty when their check found nothing.
+// generated questions may be poor until the listed requirements are fixed.
 type InputWarnings struct {
 	// UnrecognizedRequirements lists requirement names, as saved, that do not look like a real skill,
 	// technology, tool or domain. The AI check behind it can be off or unavailable; the list is then empty.
 	UnrecognizedRequirements []string `json:"unrecognized_requirements"`
-	// ContactDetails lists up to MaxContactDetails excerpts of the JD or the location that look like contact
-	// details, which rule JP-10 of the Job Posting Policy does not allow. Filled after a create and after an
-	// edit that changed the JD or the location. It only warns: the check can be wrong, and an Admin decides.
-	ContactDetails []string `json:"contact_details"`
 }
-
-// MaxContactDetails is how many excerpts a contact warning lists.
-const MaxContactDetails = 5
 
 // Summary is one row of the Recruiter's own posting list.
 type Summary struct {
@@ -191,14 +183,9 @@ type Record struct {
 }
 
 // Document is an uploaded JD PDF and the text read from it. DocumentID is passed to Create or Edit.
-//
-// ContactDetails holds the same excerpts as InputWarnings.ContactDetails, empty when there are none. They come
-// with the upload because the JD of a posting cannot be replaced before a rejection: this is when the
-// Recruiter can still choose another file.
 type Document struct {
-	DocumentID     string   `json:"document_id"`
-	RawText        string   `json:"raw_text"`
-	ContactDetails []string `json:"contact_details"`
+	DocumentID string `json:"document_id"`
+	RawText    string `json:"raw_text"`
 }
 
 // DocumentLink is a short-lived link to open a posting's JD PDF.

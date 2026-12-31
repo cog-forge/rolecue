@@ -889,47 +889,34 @@ describe("JobPostingDetail", () => {
     );
   });
 
-  it("keeps the contact warning until a new JD is saved, and says what to do in each state", async () => {
-    const warningsKey = [
-      "recruiter-job-postings",
-      mocks.user.id,
-      "input-warnings",
-      postingId,
-    ];
-    const title = "This posting may contain contact details";
-    // The JD of a rejected posting takes a new file; saving another field keeps the warning.
+  it("keeps the warning about a skill while that requirement stays, whatever else is saved", async () => {
+    const title = "Some requirements may not be real skills";
     const rejected = {
       ...base,
       status: "rejected" as const,
-      reject_reason: "Remove contact info.",
+      reject_reason: "Too vague.",
       review_submitted: false,
       core_question_count: 0,
     };
     serve(rejected);
     mocks.patch.mockImplementation((_: string, patch: object) =>
-      Promise.resolve(
-        envelope({
-          ...rejected,
-          ...patch,
-        }),
-      ),
+      Promise.resolve(envelope({ ...rejected, ...patch })),
     );
     const client = mount();
     await screen.findByRole("heading", { level: 1, name: "Backend Engineer" });
     expect(screen.queryByText(title)).toBeNull();
+    const name = base.requirements[0].name;
     act(() =>
-      client.setQueryData(warningsKey, {
-        requirements: [],
-        contacts: ["hr@acme.example"],
-      }),
+      client.setQueryData(
+        ["recruiter-job-postings", mocks.user.id, "input-warnings", postingId],
+        [name],
+      ),
     );
     const notice = (await screen.findByRole("heading", { name: title }))
       .parentElement!;
     expect(
-      within(notice).getByText("hr@acme.example", { selector: "li" }),
+      within(notice).getByText(name, { selector: "li" }),
     ).toBeInTheDocument();
-    expect(notice).toHaveTextContent(/upload it again before submitting/);
-    expect(notice).toHaveTextContent(/only a warning and it can be wrong/);
 
     fireEvent.change(screen.getByLabelText("Title"), {
       target: { value: "Platform Engineer" },

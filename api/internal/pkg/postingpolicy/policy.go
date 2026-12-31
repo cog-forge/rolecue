@@ -4,6 +4,9 @@
 // posting-policy.json is the source. The frontend imports a copy of the same file
 // (frontend/src/lib/posting-policy/posting-policy.json) and a test keeps the two identical. Change both, and
 // raise the version whenever a rule's meaning changes: a Recruiter accepts one version of the policy.
+//
+// The rules are numbered without a gap. Removing or moving one renumbers the rules after it, so it needs a
+// migration that renumbers the stored decisions and AI reviews with them (see 000133_renumber_posting_policy).
 package postingpolicy
 
 import (

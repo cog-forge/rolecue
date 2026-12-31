@@ -17,14 +17,14 @@ describe("problemChecks", () => {
         "JP-06": { status: "insufficient_data" },
         "JP-08": { status: "violation" },
         "JP-10": { status: "violation" },
-        "JP-15": { status: "warning" },
+        "JP-14": { status: "warning" },
       },
     });
     expect(problemChecks(review).map((check) => check.rule_id)).toEqual([
       "JP-08",
       "JP-10",
       "JP-03",
-      "JP-15",
+      "JP-14",
       "JP-06",
       "JP-01",
     ]);
@@ -38,11 +38,11 @@ describe("suggestedRuleIds", () => {
         "JP-04": { status: "violation" },
         "JP-08": { status: "violation" },
         "JP-09": { status: "warning" },
-        "JP-11": { status: "insufficient_data" },
-        "JP-12": { status: "unchecked" },
+        "JP-10": { status: "insufficient_data" },
+        "JP-11": { status: "unchecked" },
         // Advice never rejects a posting, and a severity this build does not know is not one of the two.
-        "JP-15": { status: "violation" },
-        "JP-13": { status: "violation", severity: null },
+        "JP-14": { status: "violation" },
+        "JP-12": { status: "violation", severity: null },
       },
     });
     expect(suggestedRuleIds(review)).toEqual(["JP-04", "JP-08"]);
@@ -69,14 +69,14 @@ describe("suggestedReason", () => {
   const review = aiReview({
     checks: {
       "JP-08": { status: "violation", suggestion: "Add the\n salary range. " },
-      "JP-10": { status: "violation", suggestion: "Remove the phone number." },
-      "JP-13": { status: "violation", suggestion: "" },
+      "JP-10": { status: "violation", suggestion: "Replace question 2." },
+      "JP-12": { status: "violation", suggestion: "" },
     },
   });
 
   it("writes one line per chosen rule and skips a rule without a suggestion", () => {
-    expect(suggestedReason(review, ["JP-10", "JP-08", "JP-13"])).toBe(
-      "JP-08: Add the salary range.\nJP-10: Remove the phone number.",
+    expect(suggestedReason(review, ["JP-10", "JP-08", "JP-12"])).toBe(
+      "JP-08: Add the salary range.\nJP-10: Replace question 2.",
     );
     expect(suggestedReason(review, [])).toBe("");
     expect(suggestedReason(null, ["JP-08"])).toBe("");
@@ -98,7 +98,7 @@ describe("rejectValues", () => {
   const review = aiReview({
     checks: {
       "JP-08": { status: "violation", suggestion: "Add the salary range." },
-      "JP-10": { status: "warning", suggestion: "Remove the phone number." },
+      "JP-10": { status: "warning", suggestion: "Replace question 2." },
     },
   });
 
@@ -118,7 +118,7 @@ describe("rejectValues", () => {
     expect(
       rejectValues({ rule_ids: ["JP-10"], reject_reason: null }, review)
         .reject_reason,
-    ).toBe("JP-10: Remove the phone number.");
+    ).toBe("JP-10: Replace question 2.");
   });
 
   it("keeps what the Admin chose and typed, even when it is empty", () => {

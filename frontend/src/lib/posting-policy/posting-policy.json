@@ -1,6 +1,6 @@
 {
-  "version": "1.0",
-  "effective_date": "2026-12-25",
+  "version": "1.1",
+  "effective_date": "2026-12-31",
   "rules": [
     {
       "id": "JP-01",
@@ -39,7 +39,10 @@
         "en": "The posting must not ask for an OTP, a bank account or photos of identity papers, and must not promise unusually high pay for work that needs no experience.",
         "vi": "Tin không đòi mã OTP, tài khoản ngân hàng hay ảnh giấy tờ tùy thân, và không hứa lương cao bất thường cho việc không cần kinh nghiệm."
       },
-      "exception": null
+      "exception": {
+        "en": "The company’s contact details are allowed in the posting and the JD: an email address, a phone number, a chat account or a website.",
+        "vi": "Được ghi thông tin liên hệ của công ty trong tin và JD: email, số điện thoại, tài khoản chat hoặc website."
+      }
     },
     {
       "id": "JP-04",
@@ -129,22 +132,6 @@
       "id": "JP-10",
       "severity": "must_fix",
       "title": {
-        "en": "No contact details",
-        "vi": "Không ghi thông tin liên hệ"
-      },
-      "body": {
-        "en": "Candidates apply and take the interview on RoleCue. The posting and the JD must not contain an email address, a phone or fax number, a chat account (Zalo, Telegram and similar) or a link to another site or form, even for questions or for steps after the interview.",
-        "vi": "Ứng viên nộp hồ sơ và phỏng vấn trên RoleCue. Tin và JD không ghi email, số điện thoại, số fax, tài khoản chat (Zalo, Telegram và tương tự) hoặc link sang trang hay biểu mẫu khác, kể cả để hỏi đáp hay liên hệ sau phỏng vấn."
-      },
-      "exception": {
-        "en": "The work address is allowed, and so is the company website in its own field. Words such as “email” or “phone” that describe the work itself are not contact details.",
-        "vi": "Được ghi địa chỉ làm việc, và website công ty ở ô riêng. Các từ như “email”, “điện thoại” dùng để mô tả công việc không phải là thông tin liên hệ."
-      }
-    },
-    {
-      "id": "JP-11",
-      "severity": "must_fix",
-      "title": {
         "en": "Relevant interview questions",
         "vi": "Câu hỏi phỏng vấn đúng trọng tâm"
       },
@@ -155,7 +142,7 @@
       "exception": null
     },
     {
-      "id": "JP-12",
+      "id": "JP-11",
       "severity": "block",
       "title": {
         "en": "No private questions",
@@ -168,7 +155,7 @@
       "exception": null
     },
     {
-      "id": "JP-13",
+      "id": "JP-12",
       "severity": "must_fix",
       "title": {
         "en": "Usable reference answers",
@@ -181,7 +168,7 @@
       "exception": null
     },
     {
-      "id": "JP-14",
+      "id": "JP-13",
       "severity": "block",
       "title": {
         "en": "No attempt to steer the AI",
@@ -194,7 +181,7 @@
       "exception": null
     },
     {
-      "id": "JP-15",
+      "id": "JP-14",
       "severity": "advice",
       "title": {
         "en": "Professional wording",

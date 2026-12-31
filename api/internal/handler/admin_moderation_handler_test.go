@@ -118,11 +118,11 @@ func TestAIReviewOutlastsTheServerWriteTimeout(t *testing.T) {
 func TestRejectPassesTheReasonAndTheRules(t *testing.T) {
 	admin, id := uuid.New(), uuid.New()
 	svc := &fakeModeration{}
-	recorder := callModeration(svc, admin, "/admin/job-postings/"+id.String()+"/reject", `{"reject_reason":"Add the salary","rule_ids":["JP-08","JP-10"]}`)
+	recorder := callModeration(svc, admin, "/admin/job-postings/"+id.String()+"/reject", `{"reject_reason":"Add the salary","rule_ids":["JP-08","JP-09"]}`)
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d body = %s", recorder.Code, recorder.Body.String())
 	}
-	if svc.admin != admin || svc.id != id || svc.reason != "Add the salary" || !slices.Equal(svc.ruleIDs, []string{"JP-08", "JP-10"}) {
+	if svc.admin != admin || svc.id != id || svc.reason != "Add the salary" || !slices.Equal(svc.ruleIDs, []string{"JP-08", "JP-09"}) {
 		t.Fatalf("service saw %+v", svc)
 	}
 }

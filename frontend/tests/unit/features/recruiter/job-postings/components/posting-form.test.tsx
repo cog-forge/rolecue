@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderWithIntl } from "@tests/helpers/intl";
-import { mockStoragePut, uploadTicket } from "@tests/helpers/storage-upload";
 import { PostingForm } from "@/features/recruiter/job-postings/components/posting-form";
 import {
   emptyPostingValues,
@@ -191,128 +190,6 @@ describe("PostingForm salary", () => {
     expect(screen.queryByRole("combobox", { name: "Loại tiền" })).toBeNull();
     expect(screen.getByLabelText("Lương tối đa")).toHaveValue("90.000");
     expect(screen.queryByText(/Khoảng lương quá rộng/)).not.toBeInTheDocument();
-  });
-});
-
-describe("PostingForm contact warning", () => {
-  const title = "This posting may contain contact details";
-  const documentId = "66666666-6666-4666-8666-666666666666";
-  function answerUpload(contact_details?: string[]) {
-    mocks.post.mockImplementation((path: string) =>
-      Promise.resolve(
-        path.endsWith("/document-uploads")
-          ? uploadTicket()
-          : {
-              data: {
-                success: true,
-                data: {
-                  document_id: documentId,
-                  raw_text: jdText,
-                  contact_details,
-                },
-              },
-            },
-      ),
-    );
-  }
-  function pickFile(name: string) {
-    const input = document.getElementById("posting-pdf");
-    if (!input) throw new Error("PDF input not found");
-    fireEvent.change(input, {
-      target: {
-        files: [new File(["%PDF"], name, { type: "application/pdf" })],
-      },
-    });
-    return screen.findByText(name);
-  }
-  const warning = async () =>
-    (await screen.findByRole("heading", { name: title })).parentElement!;
-
-  beforeEach(() => {
-    mockStoragePut();
-  });
-
-  it.each([
-    ["a new posting", undefined],
-    ["a rejected posting", { ...posting, status: "rejected" as const }],
-  ])(
-    "warns as soon as the JD is read, while it can be replaced, on %s",
-    async (_, edited) => {
-      mount(edited);
-      answerUpload(["hr@acme.example", "Zalo 0912 345 678"]);
-      await pickFile("jd.pdf");
-      const notice = await warning();
-      expect(
-        within(notice)
-          .getAllByRole("listitem")
-          .map((item) => item.textContent),
-      ).toEqual(["hr@acme.example", "Zalo 0912 345 678"]);
-      const rule = within(notice).getByRole("link", { name: /Rule JP-10/ });
-      expect(rule).toHaveAttribute("href", "/posting-policy#jp-10");
-      expect(rule).toHaveAttribute("target", "_blank");
-      expect(notice).toHaveTextContent(/choose the corrected file here/);
-      expect(notice).toHaveTextContent(/only a warning and it can be wrong/);
-
-      // The next file replaces the list, and a clean one removes the warning.
-      answerUpload(["0987 654 321"]);
-      await pickFile("jd-2.pdf");
-      expect(await screen.findByText("0987 654 321")).toBeInTheDocument();
-      expect(screen.queryByText("hr@acme.example")).not.toBeInTheDocument();
-      answerUpload([]);
-      await pickFile("jd-3.pdf");
-      await waitFor(() =>
-        expect(screen.queryByText(title)).not.toBeInTheDocument(),
-      );
-    },
-  );
-
-  it("keeps the warning when the next upload fails, because the old file stays", async () => {
-    mount();
-    answerUpload(["hr@acme.example"]);
-    await pickFile("jd.pdf");
-    await warning();
-    mocks.post.mockRejectedValue(new Error("offline"));
-    await pickFile("jd-2.pdf");
-    expect(
-      await screen.findByRole("button", { name: "Retry jd-2.pdf" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("hr@acme.example")).toBeInTheDocument();
-  });
-
-  it("shows nothing when the API sends no list", async () => {
-    mount();
-    answerUpload();
-    await pickFile("jd.pdf");
-    await screen.findByLabelText("Text read from the PDF");
-    expect(screen.queryByText(title)).not.toBeInTheDocument();
-  });
-
-  it("does not block saving", async () => {
-    const onSubmit = mount({ ...posting, status: "rejected" });
-    answerUpload(["hr@acme.example"]);
-    await pickFile("jd.pdf");
-    await warning();
-    fireEvent.click(
-      screen.getByRole("checkbox", { name: /i reviewed these requirements/i }),
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
-    expect(onSubmit.mock.calls[0][0].document_id).toBe(documentId);
-  });
-
-  it("reads naturally in Vietnamese", async () => {
-    mount(undefined, "vi");
-    answerUpload(["hr@acme.example"]);
-    await pickFile("jd.pdf");
-    const notice = (
-      await screen.findByRole("heading", {
-        name: "Tin có thể chứa thông tin liên hệ",
-      })
-    ).parentElement!;
-    expect(notice).toHaveTextContent(
-      "Quy tắc JP-10 (mở trong tab mới) không cho phép ghi thông tin liên hệ trong tin và JD.",
-    );
-    expect(notice).toHaveTextContent("Đây chỉ là cảnh báo và có thể sai.");
   });
 });
 

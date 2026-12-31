@@ -40,7 +40,7 @@ func TestParseItemReplyKeepsOnlyWhatCanBeVerified(t *testing.T) {
 		{"id":"R1","verdict":"supported","reason":"ignored"},
 		{"id":"N","verdict":"unclear","quote":"asdf","reason":"Random characters."},
 		{"id":"Q1","verdict":"contradicts_jd","quote":"database index","jd_quote":"invented words","reason":"x"},
-		{"id":"A1","verdict":"breaks_policy","rule_id":"jp-10","quote":"not in the answer","reason":"x"},
+		{"id":"A1","verdict":"breaks_policy","rule_id":"jp-09","quote":"not in the answer","reason":"x"},
 		{"id":"Q2","verdict":"approve"}
 	],"missing_requirements":["PostgreSQL queries","PostgreSQL queries",""]}`
 	checks, missing, err := parseItemReply(reply, b, textOf(p.RawText))
@@ -60,7 +60,7 @@ func TestParseItemReplyKeepsOnlyWhatCanBeVerified(t *testing.T) {
 	if c := byKey["Q1"]; c.Quote != "database index" || c.JDQuote != "" || c.Number != 1 || c.QuestionID == nil {
 		t.Errorf("Q1 = %+v", c)
 	}
-	if c := byKey["A1"]; c.RuleID != "JP-10" || c.Quote != "" {
+	if c := byKey["A1"]; c.RuleID != "JP-09" || c.Quote != "" {
 		t.Errorf("A1 = %+v", c)
 	}
 	// An unknown verdict and an unanswered item are unchecked, never a pass.
@@ -81,11 +81,11 @@ func TestWithItemsOnlyMakesTheRecommendationMoreCareful(t *testing.T) {
 	if got := withItems(approve, supported, []string{"SQL"}).Recommendation; got != domain.RecommendReview {
 		t.Errorf("missing requirement = %s", got)
 	}
-	unverified := []domain.ItemCheck{{Verdict: domain.VerdictBreaksPolicy, RuleID: "JP-10"}}
+	unverified := []domain.ItemCheck{{Verdict: domain.VerdictBreaksPolicy, RuleID: "JP-09"}}
 	if got := withItems(approve, unverified, nil).Recommendation; got != domain.RecommendReview {
 		t.Errorf("breach without a quote = %s", got)
 	}
-	verified := []domain.ItemCheck{{Verdict: domain.VerdictBreaksPolicy, RuleID: "JP-10", Quote: "call me"}}
+	verified := []domain.ItemCheck{{Verdict: domain.VerdictBreaksPolicy, RuleID: "JP-09", Quote: "call me"}}
 	if got := withItems(approve, verified, nil).Recommendation; got != domain.RecommendReject {
 		t.Errorf("verified breach = %s", got)
 	}

@@ -584,7 +584,7 @@ describe("PostingReview", () => {
           is_resubmission: true,
           submission_count: 2,
           last_reject_reason: "Salary is missing",
-          last_reject_rule_ids: ["JP-08", "JP-10"],
+          last_reject_rule_ids: ["JP-08", "JP-10 (v1.0)"],
         }),
       ),
     );
@@ -617,7 +617,7 @@ describe("PostingReview", () => {
             checks: {
               "JP-10": {
                 status: "violation",
-                suggestion: "Remove the email address.",
+                suggestion: "Replace question 2.",
               },
             },
           }),
@@ -635,7 +635,7 @@ describe("PostingReview", () => {
       expect(mocks.post).toHaveBeenCalledExactlyOnceWith(
         `/admin/job-postings/${id}/reject`,
         {
-          reject_reason: "JP-10: Remove the email address.",
+          reject_reason: "JP-10: Replace question 2.",
           rule_ids: ["JP-10"],
         },
       ),

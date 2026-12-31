@@ -11,7 +11,7 @@ const review = {
     "Two questions are off topic and one requirement is not in the job description.",
   policy_checks: [
     {
-      rule_id: "JP-11",
+      rule_id: "JP-10",
       severity: "must_fix",
       status: "warning",
       evidence: "",
@@ -44,7 +44,7 @@ const review = {
       number: 2,
       label: "What is your marital status?",
       verdict: "breaks_policy",
-      rule_id: "JP-12",
+      rule_id: "JP-11",
       quote: "marital status",
       reason: "Asks for private information.",
     },

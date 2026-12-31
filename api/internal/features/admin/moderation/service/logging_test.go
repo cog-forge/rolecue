@@ -38,7 +38,7 @@ func TestRejectLogsReasonLengthNeverText(t *testing.T) {
 	repo := postingIn(domain.PostingStatusPending)
 	svc, logs := newObservedService(t, repo)
 	reason := "SENTINEL-REASON-7f3a: the salary range is missing"
-	if _, err := svc.Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, reason, []string{"JP-10", "JP-08"}); err != nil {
+	if _, err := svc.Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, reason, []string{"JP-09", "JP-08"}); err != nil {
 		t.Fatalf("Reject: %v", err)
 	}
 	entries := logs.FilterMessage("job posting moderated").All()
@@ -49,7 +49,7 @@ func TestRejectLogsReasonLengthNeverText(t *testing.T) {
 	if fields["status"] != "rejected" || fields["reason_length"] != int64(utf8.RuneCountInString(reason)) {
 		t.Fatalf("rejection fields = %v", fields)
 	}
-	if got := fmt.Sprint(fields["rule_ids"]); got != "[JP-08 JP-10]" {
+	if got := fmt.Sprint(fields["rule_ids"]); got != "[JP-08 JP-09]" {
 		t.Fatalf("logged rules = %s, want the cited rules", got)
 	}
 	for _, entry := range logs.All() {

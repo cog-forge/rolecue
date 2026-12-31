@@ -242,7 +242,7 @@ export function JobPostingDetail({ postingId }: { postingId: string }) {
       if (Object.keys(patch).length) {
         saved = await updatePosting(postingId, patch);
         cache.setQueryData(key, withoutInputWarnings(saved));
-        keepWarnings(saved, patch);
+        keepWarnings(saved);
       }
       return { saved, clearedQuestions, goToQuestions, savedNote };
     },

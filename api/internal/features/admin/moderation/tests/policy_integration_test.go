@@ -96,11 +96,11 @@ func TestRejectionRecordsTheRulesTheAdminAndTheAIReview(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := svc.Reject(ctx, admin, "admin", id, "Remove the phone number", []string{"JP-10", "JP-08"})
+	got, err := svc.Reject(ctx, admin, "admin", id, "Describe the duties", []string{"JP-09", "JP-08"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"JP-08", "JP-10"}
+	want := []string{"JP-08", "JP-09"}
 	if got.Status != domain.PostingStatusRejected || !slices.Equal(got.RejectRuleIDs, want) || !slices.Equal(got.LastRejectRuleIDs, want) {
 		t.Fatalf("rejected posting = status %s rules %v last %v", got.Status, got.RejectRuleIDs, got.LastRejectRuleIDs)
 	}
@@ -117,7 +117,7 @@ func TestRejectionRecordsTheRulesTheAdminAndTheAIReview(t *testing.T) {
 	}
 	row := rows[0]
 	if row.adminID == nil || *row.adminID != admin || row.decision != "rejected" || !slices.Equal(row.ruleIDs, want) ||
-		row.reason == nil || *row.reason != "Remove the phone number" || row.policyVersion != postingpolicy.Version() ||
+		row.reason == nil || *row.reason != "Describe the duties" || row.policyVersion != postingpolicy.Version() ||
 		row.submissionCount != 1 || row.aiReviewID == nil || *row.aiReviewID != latest {
 		t.Fatalf("decision row = %+v, want review %s", row, latest)
 	}
@@ -235,7 +235,7 @@ func TestLastRejectRulesSurviveAResubmission(t *testing.T) {
 		t.Fatalf("currency=%q accepted version=%v at=%v", got.SalaryCurrency, got.PolicyAcceptedVersion, got.PolicyAcceptedAt)
 	}
 
-	for _, rules := range [][]string{{"JP-01"}, {"JP-08", "JP-10"}} {
+	for _, rules := range [][]string{{"JP-01"}, {"JP-08", "JP-09"}} {
 		if _, err := svc.Reject(ctx, admin, "admin", id, "Not clear", rules); err != nil {
 			t.Fatal(err)
 		}

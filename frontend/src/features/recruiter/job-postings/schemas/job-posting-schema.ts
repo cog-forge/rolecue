@@ -88,8 +88,6 @@ export const postingSchema = z.object({
     .object({
       // Requirement names that do not look like a real skill.
       unrecognized_requirements: z.array(z.string()).nullish(),
-      // Excerpts of the JD that look like contact details (rule JP-10). A warning only.
-      contact_details: z.array(z.string()).nullish(),
     })
     .optional(),
 });
@@ -117,35 +115,6 @@ export function mergeInputWarnings(
     )
       merged.push(name);
   return merged;
-}
-
-// What the last saves flagged, as shown by the notice on the posting's pages.
-export type InputWarnings = { requirements: string[]; contacts: string[] };
-
-// The warnings after a save: `patch` is what an edit sent, null for a create. The server looks for contact
-// details on a create and when an edit sends a new JD or location, and says nothing when it finds none. So its
-// answer replaces the list after those saves, and any other save keeps what was found in the unchanged JD.
-export function keepInputWarnings(
-  previous: InputWarnings | undefined,
-  saved: JobPosting,
-  patch: PostingPatch | null,
-): InputWarnings {
-  const found = saved.input_warnings;
-  const jdChecked =
-    patch === null ||
-    "document_id" in patch ||
-    "raw_text" in patch ||
-    "location" in patch;
-  return {
-    requirements: mergeInputWarnings(
-      previous?.requirements ?? [],
-      found?.unrecognized_requirements ?? [],
-      saved.requirements,
-    ),
-    contacts: jdChecked
-      ? (found?.contact_details ?? [])
-      : (previous?.contacts ?? []),
-  };
 }
 
 export const summarySchema = z.object({
@@ -220,8 +189,6 @@ export type QuestionImpact = z.infer<typeof questionImpactSchema>;
 export const documentSchema = z.object({
   document_id: z.uuid(),
   raw_text: z.string(),
-  // Excerpts of the text that look like contact details (rule JP-10). A warning only.
-  contact_details: z.array(z.string()).default([]),
 });
 export type UploadedDocument = z.infer<typeof documentSchema>;
 

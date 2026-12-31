@@ -31,7 +31,7 @@ var ruleFields = map[string][]string{
 }
 
 // questionRules can only be judged on the interview questions.
-var questionRules = []string{"JP-11", "JP-12", "JP-13"}
+var questionRules = []string{"JP-10", "JP-11", "JP-12"}
 
 // moderationTexts are the sentences the backend adds itself, in the Administrator's language.
 type moderationTexts struct {
@@ -257,7 +257,7 @@ func confirmedMissing(ruleID string, p domain.ReviewPosting) bool {
 	switch ruleID {
 	case "JP-08":
 		return salaryMissing(p)
-	case "JP-13":
+	case "JP-12":
 		return slices.ContainsFunc(p.Questions, func(q domain.ReviewQuestion) bool { return textOf(q.ExpectedAnswer) == "" })
 	}
 	return false
@@ -265,7 +265,7 @@ func confirmedMissing(ruleID string, p domain.ReviewPosting) bool {
 
 // findQuote returns the quote, ready to show, when one of the folded texts holds it. The quote is then the
 // posting's own text, which the page shows anyway, so it is not sanitized like model text: the Administrator has
-// to see the link a JP-10 finding is about. It must be rendered as plain text.
+// to see the link a finding is about. It must be rendered as plain text.
 func findQuote(quote string, folded []string) (string, bool) {
 	quote = strings.TrimSpace(textsafe.Clean(quote))
 	// Models like to wrap a quote in quotation marks or to end it with dots.
@@ -331,7 +331,7 @@ func raiseForMissing(check *domain.PolicyCheck, p domain.ReviewPosting, text mod
 	}
 	check.Status, check.Evidence = domain.CheckViolation, ""
 	check.Suggestion = text.salaryMissing
-	if check.RuleID == "JP-13" {
+	if check.RuleID == "JP-12" {
 		check.Suggestion = text.answerMissing
 	}
 }

@@ -814,7 +814,7 @@ describe("NewJobPosting input checks", () => {
           "input-warnings",
           postingId,
         ]),
-      ).toEqual({ requirements: ["ChiBao"], contacts: [] });
+      ).toEqual(["ChiBao"]);
       expect(
         client.getQueryData([
           "recruiter-job-postings",
@@ -823,38 +823,6 @@ describe("NewJobPosting input checks", () => {
           postingId,
         ]),
       ).toEqual(saved);
-    },
-    LONG_FLOW_MS,
-  );
-
-  it(
-    "keeps the contact details the server found in the JD, and still opens the question bank",
-    async () => {
-      const client = await readyToSave(() =>
-        Promise.resolve(
-          envelope({
-            ...created,
-            input_warnings: {
-              unrecognized_requirements: [],
-              contact_details: ["hr@acme.example"],
-            },
-          }),
-        ),
-      );
-      save();
-      await waitFor(() =>
-        expect(mocks.replace).toHaveBeenCalledWith(
-          `/recruiter/job-postings/${postingId}/questions`,
-        ),
-      );
-      expect(
-        client.getQueryData([
-          "recruiter-job-postings",
-          mocks.user.id,
-          "input-warnings",
-          postingId,
-        ]),
-      ).toEqual({ requirements: [], contacts: ["hr@acme.example"] });
     },
     LONG_FLOW_MS,
   );
