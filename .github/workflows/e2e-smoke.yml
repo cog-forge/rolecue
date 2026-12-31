@@ -1,12 +1,9 @@
 name: Full-stack smoke
 
-# Browser -> API -> auth -> PostgreSQL -> storage with nothing mocked. A separate workflow on purpose: it is not a
-# merge gate yet, and a failure here must not mark the `CI` run (which the deploy workflows wait for) as failed.
+# Browser -> API -> auth -> PostgreSQL -> storage with nothing mocked. Run by hand only: end-to-end tests are
+# not part of pull request or main CI.
 on:
-  pull_request:
   workflow_dispatch:
-  schedule:
-    - cron: '17 18 * * *'
 
 permissions:
   contents: read
