@@ -936,7 +936,8 @@
       "sell": "Sell this avatar",
       "sellLabel": "Sell {name}",
       "listed": "Listing: {status}",
-      "bought": "Bought, so it can't be sold again"
+      "bought": "Bought, so it can't be sold again",
+      "purchased": "Purchased"
     },
     "preview": {
       "license": "Uploaded model",

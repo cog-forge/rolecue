@@ -29,7 +29,12 @@
     "reject": "Reject",
     "approve": "Approve",
     "send": "Send request",
-    "saving": "Saving…"
+    "saving": "Saving…",
+    "confirmApprove": "Approve this request?",
+    "confirmReject": "Reject this request?",
+    "approveSummary": "{email}: {limit} goes from {current} to {value}. This cannot be undone.",
+    "rejectSummary": "{email}: {limit} stays at {current}. This cannot be undone.",
+    "cancel": "Cancel"
   },
   "places": {
     "remote": "Remote",

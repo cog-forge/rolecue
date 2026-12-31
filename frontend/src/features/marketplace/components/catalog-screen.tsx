@@ -10,6 +10,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { isAxiosError } from "axios";
 import { ArrowRight, Check, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -264,6 +265,7 @@ function CatalogCard({ item }: { item: CatalogItem }) {
   );
 }
 export function CatalogDetailScreen({ id }: { id: string }) {
+  const t = useTranslations("marketplace");
   const user = useSessionUser();
   const cache = useQueryClient();
   const listing = useQuery({
@@ -295,6 +297,19 @@ export function CatalogDetailScreen({ id }: { id: string }) {
       </Suspense>
       {listing.isPending ? (
         <MarketplaceLoading variant="detail" />
+      ) : listing.isError &&
+        isAxiosError(listing.error) &&
+        listing.error.response?.status === 404 ? (
+        <EmptyState
+          variant="card"
+          icons={[Store]}
+          title={t("listingGone.title")}
+          description={t("listingGone.description")}
+          action={{
+            label: t("listingGone.back"),
+            href: marketplaceRoutes.catalog,
+          }}
+        />
       ) : listing.isError ? (
         <MarketplaceError
           error={listing.error}

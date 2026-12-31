@@ -10,7 +10,7 @@ import { AlertCircle, CircleCheck, LoaderCircle } from "lucide-react";
 import { PasswordVisibilityIcon } from "@/components/icons/password-visibility-icon";
 import Link from "next/link";
 import { getAuthErrorMessage } from "../utils/get-auth-error-message";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import { useShakeInvalidFields } from "../hooks/use-shake-invalid-fields";
@@ -30,6 +30,25 @@ export function ResetPasswordForm({ token }: { token?: string }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const [expired, setExpired] = useState(false);
+  // Ask the auth service about the link before anyone types a password: it redirects a dead token to
+  // the callback with ?error=. If the check itself fails, the form stays and the submit reports it.
+  useEffect(() => {
+    if (!token) return;
+    const controller = new AbortController();
+    const callback = encodeURIComponent(
+      window.location.origin + "/reset-password",
+    );
+    fetch(
+      `/api/auth/reset-password/${encodeURIComponent(token)}?callbackURL=${callback}`,
+      { signal: controller.signal },
+    )
+      .then((response) => {
+        if (new URL(response.url).searchParams.has("error")) setExpired(true);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [token]);
   const {
     register,
     handleSubmit,
@@ -65,7 +84,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
     }
   };
 
-  if (!token) {
+  if (!token || expired) {
     return (
       <div className="w-full text-center">
         <header className="mb-6">

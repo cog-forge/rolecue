@@ -513,7 +513,10 @@
         "modelPlaceholder": "Choose a model",
         "modelEmpty": "You don't have an interviewer model yet. <studio>Create one in Personal Avatar Studio</studio>",
         "modelHint": "Create or manage models in <studio>Personal Avatar Studio</studio>.",
-        "gender": { "female": "Female", "male": "Male" },
+        "gender": {
+          "female": "Female",
+          "male": "Male"
+        },
         "voiceLabel": "Interviewer voice",
         "previewShort": "Listen",
         "previewStopShort": "Stop",
@@ -1367,7 +1370,8 @@
       "inconsistentSaveStay": "Save & stay here",
       "inconsistentSaveReview": "Save & review questions",
       "saveAndSetupQuestions": "Save & Set Up Questions",
-      "withdrawnToast": "Submission withdrawn. You can edit the posting and submit it again."
+      "withdrawnToast": "Submission withdrawn. You can edit the posting and submit it again.",
+      "overTargetHint": "{current} questions, more than the {target} set as Total Interview Questions. Every candidate is asked all {current}."
     },
     "difficulty": {
       "easy": "Easy",

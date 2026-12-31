@@ -794,7 +794,15 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                                 </span>
                               </TooltipTrigger>
                               <TooltipContent>
-                                {th("targetReachedHint", { current, target })}
+                                {th(
+                                  current > target
+                                    ? "overTargetHint"
+                                    : "targetReachedHint",
+                                  {
+                                    current,
+                                    target,
+                                  },
+                                )}
                               </TooltipContent>
                             </Tooltip>
                           ) : (
@@ -835,7 +843,15 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                                   </span>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                  {th("targetReachedHint", { current, target })}
+                                  {th(
+                                    current > target
+                                      ? "overTargetHint"
+                                      : "targetReachedHint",
+                                    {
+                                      current,
+                                      target,
+                                    },
+                                  )}
                                 </TooltipContent>
                               </Tooltip>
                             ) : (
@@ -960,7 +976,13 @@ export function QuestionBank({ postingId }: { postingId: string }) {
 
                 {bank.editable && targetReached && target != null && (
                   <p className="text-xs font-medium text-tone-mint">
-                    {th("targetReachedHint", { current, target })}
+                    {th(
+                      current > target ? "overTargetHint" : "targetReachedHint",
+                      {
+                        current,
+                        target,
+                      },
+                    )}
                   </p>
                 )}
                 {bank.editable && bank.generation_size === 0 && (

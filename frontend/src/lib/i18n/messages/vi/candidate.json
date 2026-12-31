@@ -936,7 +936,8 @@
       "sell": "Bán avatar này",
       "sellLabel": "Bán {name}",
       "listed": "Tin bán: {status}",
-      "bought": "Đã mua nên không thể bán lại"
+      "bought": "Đã mua nên không thể bán lại",
+      "purchased": "Đã mua"
     },
     "preview": {
       "license": "Mô hình tải lên",

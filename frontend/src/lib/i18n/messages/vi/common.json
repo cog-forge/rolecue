@@ -29,7 +29,12 @@
     "reject": "Từ chối",
     "approve": "Duyệt",
     "send": "Gửi yêu cầu",
-    "saving": "Đang lưu…"
+    "saving": "Đang lưu…",
+    "confirmApprove": "Duyệt yêu cầu này?",
+    "confirmReject": "Từ chối yêu cầu này?",
+    "approveSummary": "{email}: {limit} tăng từ {current} lên {value}. Không thể hoàn tác.",
+    "rejectSummary": "{email}: {limit} giữ nguyên {current}. Không thể hoàn tác.",
+    "cancel": "Hủy"
   },
   "places": {
     "remote": "Làm việc từ xa",

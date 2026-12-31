@@ -198,5 +198,10 @@
   },
   "availability": "Collection",
   "availableAll": "All avatars",
-  "availableOnly": "Not in my collection"
+  "availableOnly": "Not in my collection",
+  "listingGone": {
+    "title": "This listing is no longer available",
+    "description": "It was removed or paused by the seller or a moderator.",
+    "back": "Back to the Marketplace"
+  }
 }

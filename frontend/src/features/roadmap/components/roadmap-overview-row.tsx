@@ -2,6 +2,7 @@
 import { useRef } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/use-formatters";
 import type { UseQueryResult } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -46,6 +47,8 @@ export function RoadmapOverviewRow({
   onOpenChange: (open: boolean) => void;
 }) {
   const t = useTranslations("candidate.roadmapOverview");
+  const seniority = useTranslations("candidate.setup.roleProfile.seniority");
+  const fmt = useFormatters();
   const errorMessage = useApiErrorMessage();
   const trigger = useRef<HTMLButtonElement>(null);
   const data = query?.data;
@@ -136,6 +139,15 @@ export function RoadmapOverviewRow({
               <h3 className="text-lg font-medium [overflow-wrap:anywhere]">
                 {profile.title}
               </h3>
+              {/* Titles repeat; level and date tell the roadmaps apart. */}
+              <p className="text-xs text-muted-foreground">
+                {profile.seniorityLevel
+                  ? seniority(profile.seniorityLevel) + " · "
+                  : ""}
+                <time dateTime={profile.createdAt}>
+                  {fmt.date(profile.createdAt, "localDateTime")}
+                </time>
+              </p>
               {/* A roadmap in use shows its progress beside the title, which already says how far it is. */}
               {!ready && (
                 <p className="min-w-0">

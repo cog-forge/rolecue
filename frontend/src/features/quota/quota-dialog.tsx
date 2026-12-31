@@ -178,7 +178,7 @@ function Content({ admin, initial }: { admin: boolean; initial: Key }) {
             <span className={colors[r.status]}>{t(r.status)}</span>
           </div>
           <p className="text-xs text-muted-foreground">
-            {date(r.created, "calendarDayTime")}
+            {date(r.created, "localDateTime")}
           </p>
           <p className="font-medium tabular-nums">
             {admin && t(r.key) + " · "}
@@ -254,6 +254,12 @@ function QuotaForm({
         });
     },
   });
+  // A decision cannot be undone, so it is read back before it is sent.
+  const [decision, setDecision] = useState<{
+    approve: boolean;
+    value: number;
+    text: string;
+  } | null>(null);
   function submit(approve: boolean) {
     const { value, text } = getValues();
     if ((!item || !approve) && !text.trim()) {
@@ -271,7 +277,9 @@ function QuotaForm({
       );
       return;
     }
-    save.mutate({ approve, value, text: text.trim() });
+    const next = { approve, value, text: text.trim() };
+    if (item) setDecision(next);
+    else save.mutate(next);
   }
   return (
     <form
@@ -333,6 +341,49 @@ function QuotaForm({
           {t(save.isPending ? "saving" : item ? "approve" : "send")}
         </Button>
       </div>
+      {item && (
+        <Dialog
+          open={decision !== null}
+          onOpenChange={(next) => !next && setDecision(null)}
+        >
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>
+                {t(decision?.approve ? "confirmApprove" : "confirmReject")}
+              </DialogTitle>
+              <DialogDescription>
+                {t(decision?.approve ? "approveSummary" : "rejectSummary", {
+                  email: item.email ?? "",
+                  limit: t(item.key),
+                  current: item.current,
+                  value: decision?.value ?? item.requested,
+                })}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11"
+                onClick={() => setDecision(null)}
+              >
+                {t("cancel")}
+              </Button>
+              <Button
+                type="button"
+                variant={decision?.approve ? "default" : "destructive"}
+                className="min-h-11"
+                onClick={() => {
+                  if (decision) save.mutate(decision);
+                  setDecision(null);
+                }}
+              >
+                {t(decision?.approve ? "approve" : "reject")}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </form>
   );
 }

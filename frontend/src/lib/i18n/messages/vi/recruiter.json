@@ -513,7 +513,10 @@
         "modelPlaceholder": "Chọn một mô hình",
         "modelEmpty": "Bạn chưa có mô hình người phỏng vấn nào. <studio>Tạo một mô hình trong Avatar Studio cá nhân</studio>",
         "modelHint": "Tạo hoặc quản lý mô hình trong <studio>Avatar Studio cá nhân</studio>.",
-        "gender": { "female": "Nữ", "male": "Nam" },
+        "gender": {
+          "female": "Nữ",
+          "male": "Nam"
+        },
         "voiceLabel": "Giọng người phỏng vấn",
         "previewShort": "Nghe thử",
         "previewStopShort": "Dừng",
@@ -1367,7 +1370,8 @@
       "inconsistentSaveStay": "Lưu & ở lại trang này",
       "inconsistentSaveReview": "Lưu & xem lại câu hỏi",
       "saveAndSetupQuestions": "Lưu & Thiết lập câu hỏi",
-      "withdrawnToast": "Đã rút yêu cầu duyệt. Bạn có thể sửa tin và gửi duyệt lại."
+      "withdrawnToast": "Đã rút yêu cầu duyệt. Bạn có thể sửa tin và gửi duyệt lại.",
+      "overTargetHint": "Có {current} câu, nhiều hơn Tổng số câu phỏng vấn đã đặt ({target}). Mỗi ứng viên đều được hỏi đủ {current} câu."
     },
     "difficulty": {
       "easy": "Dễ",

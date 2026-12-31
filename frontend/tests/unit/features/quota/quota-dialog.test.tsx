@@ -58,6 +58,10 @@ it("requires a note to reject and sends the admin decision", async () => {
     target: { value: "Need details" },
   });
   fireEvent.click(reject);
+  // The decision is read back before it is sent.
+  expect(await screen.findByText("Reject this request?")).toBeVisible();
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.click(screen.getAllByRole("button", { name: "Reject" }).at(-1)!);
   await waitFor(() =>
     expect(post).toHaveBeenCalledWith(
       "/admin/quota-requests/request/decision",
@@ -82,6 +86,10 @@ it("allows a different approved total within bounds", async () => {
   expect(post).not.toHaveBeenCalled();
   fireEvent.change(field, { target: { value: "125" } });
   fireEvent.click(approve);
+  // The decision is read back before it is sent.
+  expect(await screen.findByText("Approve this request?")).toBeVisible();
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.click(screen.getAllByRole("button", { name: "Approve" }).at(-1)!);
   await waitFor(() =>
     expect(post).toHaveBeenCalledWith(
       "/admin/quota-requests/request/decision",
