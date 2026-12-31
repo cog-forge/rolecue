@@ -438,7 +438,7 @@
       "timedOutTitle": "This interview ended because time ran out",
       "timedOutText": "The interview time limit was reached and your answers were saved. Questions left unanswered when time ran out count as 0.",
       "stoppedEarlyTitle": "This interview ended early",
-      "stoppedEarlyText": "Several answers in a row did not cover what was asked, so the interview ended before the last question. Your answers were saved and are evaluated; questions you did not answer count as 0.",
+      "stoppedEarlyText": "Several answers in a row did not cover what was asked, so the interview ended before the last question. Your answers were saved and are evaluated; questions you did not answer count as 0. The check that ends a session runs live and is quick; scores are graded afterwards, so an answer in that run can still earn points.",
       "answered": "{answered} of {total} questions answered; {unanswered, plural, =0 {none left unanswered} one {# question not answered} other {# questions not answered}}."
     },
     "exportPdf": "Export PDF",

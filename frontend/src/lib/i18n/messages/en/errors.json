@@ -22,6 +22,7 @@
     "AVATAR_ASSET_UNAVAILABLE": "The avatar files can't be loaded right now.",
     "MARKETPLACE_LISTING_NOT_FOUND": "This listing doesn't exist or isn't available to you.",
     "MARKETPLACE_ASSET_NOT_ELIGIBLE": "You can only sell an avatar you created and still own.",
+    "AI_FEATURE_DISABLED": "This AI feature is not switched on.",
     "JOB_POSTING_DURATION_TOO_SHORT": "The time limit leaves less than a minute per question. Raise the duration or remove questions.",
     "MARKETPLACE_CONSENT_MISSING": "The seller hasn't consented to sharing this avatar's image.",
     "MARKETPLACE_ASSET_NOT_READY": "This avatar's model isn't ready to be sold.",

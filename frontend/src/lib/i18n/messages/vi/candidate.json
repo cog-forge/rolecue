@@ -438,7 +438,7 @@
       "timedOutTitle": "Buổi phỏng vấn đã kết thúc vì hết giờ",
       "timedOutText": "Đã hết thời gian phỏng vấn và các câu trả lời đã được lưu. Câu chưa trả lời khi hết giờ tính 0 điểm.",
       "stoppedEarlyTitle": "Buổi phỏng vấn đã kết thúc sớm",
-      "stoppedEarlyText": "Nhiều câu trả lời liên tiếp chưa đúng trọng tâm câu hỏi, nên buổi phỏng vấn kết thúc trước câu cuối. Câu trả lời của bạn đã được lưu và được chấm; những câu chưa trả lời tính 0 điểm.",
+      "stoppedEarlyText": "Nhiều câu trả lời liên tiếp chưa đúng trọng tâm câu hỏi, nên buổi phỏng vấn kết thúc trước câu cuối. Câu trả lời của bạn đã được lưu và được chấm; những câu chưa trả lời tính 0 điểm. Bước dừng sớm đánh giá nhanh ngay lúc phỏng vấn; điểm được chấm sau, nên một câu trong chuỗi đó vẫn có thể có điểm.",
       "answered": "Đã trả lời {answered}/{total} câu; {unanswered, plural, =0 {không còn câu nào chưa trả lời} other {# câu chưa trả lời}}."
     },
     "exportPdf": "Xuất PDF",

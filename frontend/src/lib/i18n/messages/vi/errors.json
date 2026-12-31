@@ -22,6 +22,7 @@
     "AVATAR_ASSET_UNAVAILABLE": "Hiện không tải được tệp của avatar.",
     "MARKETPLACE_LISTING_NOT_FOUND": "Tin đăng này không tồn tại hoặc bạn không có quyền xem.",
     "MARKETPLACE_ASSET_NOT_ELIGIBLE": "Bạn chỉ có thể bán avatar do chính bạn tạo và vẫn đang sở hữu.",
+    "AI_FEATURE_DISABLED": "Tính năng AI này chưa được bật.",
     "JOB_POSTING_DURATION_TOO_SHORT": "Thời lượng chưa đủ một phút cho mỗi câu. Hãy tăng thời lượng hoặc bớt câu hỏi.",
     "MARKETPLACE_CONSENT_MISSING": "Người bán chưa đồng ý chia sẻ hình ảnh avatar này.",
     "MARKETPLACE_ASSET_NOT_READY": "Mô hình của avatar này chưa sẵn sàng để bán.",

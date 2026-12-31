@@ -279,7 +279,7 @@ func TestGenerateWithoutAnAdvisorIsNotEnabled(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.Generate(context.Background(), recruiterID, "recruiter", postingID, applicationID); code(err) != apperror.CodeAIServiceBusy {
+	if _, err := svc.Generate(context.Background(), recruiterID, "recruiter", postingID, applicationID); code(err) != apperror.CodeAIFeatureDisabled {
 		t.Fatalf("Generate() = %v, want the not-enabled error", err)
 	}
 	state, err := svc.Get(context.Background(), recruiterID, "recruiter", postingID, applicationID)

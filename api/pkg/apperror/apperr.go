@@ -107,6 +107,7 @@ const (
 	CodeMarketplaceAssetNotReady     Code = "MARKETPLACE_ASSET_NOT_READY"
 	CodeMarketplaceConsentMissing    Code = "MARKETPLACE_CONSENT_MISSING"
 	CodeJobPostingDurationTooShort   Code = "JOB_POSTING_DURATION_TOO_SHORT"
+	CodeAIFeatureDisabled            Code = "AI_FEATURE_DISABLED"
 	CodeMarketplaceListingExists     Code = "MARKETPLACE_LISTING_EXISTS"
 	CodeMarketplaceListingStale      Code = "MARKETPLACE_LISTING_STALE"
 	CodeMarketplaceInvalidTransition Code = "MARKETPLACE_INVALID_TRANSITION"
