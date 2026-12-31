@@ -263,3 +263,10 @@ WHERE a.id = @id AND a.candidate_id = @candidate_id;
 UPDATE public.applications
 SET status = 'withdrawn', updated_at = statement_timestamp()
 WHERE id = @id AND status IN ('pending', 'interview_eligible', 'interviewed');
+
+-- name: RecruiterOwnsApplication :one
+SELECT EXISTS (
+    SELECT 1 FROM public.applications a
+    JOIN public.job_postings jp ON jp.id = a.job_posting_id
+    WHERE a.id = @application_id AND jp.id = @posting_id AND jp.recruiter_id = @recruiter_id
+) AS owns;

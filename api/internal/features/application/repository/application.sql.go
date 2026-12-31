@@ -652,6 +652,27 @@ func (q *Queries) LockPostingByID(ctx context.Context, id uuid.UUID) (string, er
 	return status, err
 }
 
+const recruiterOwnsApplication = `-- name: RecruiterOwnsApplication :one
+SELECT EXISTS (
+    SELECT 1 FROM public.applications a
+    JOIN public.job_postings jp ON jp.id = a.job_posting_id
+    WHERE a.id = $1 AND jp.id = $2 AND jp.recruiter_id = $3
+) AS owns
+`
+
+type RecruiterOwnsApplicationParams struct {
+	ApplicationID uuid.UUID
+	PostingID     uuid.UUID
+	RecruiterID   uuid.UUID
+}
+
+func (q *Queries) RecruiterOwnsApplication(ctx context.Context, arg RecruiterOwnsApplicationParams) (bool, error) {
+	row := q.db.QueryRow(ctx, recruiterOwnsApplication, arg.ApplicationID, arg.PostingID, arg.RecruiterID)
+	var owns bool
+	err := row.Scan(&owns)
+	return owns, err
+}
+
 const rejectCV = `-- name: RejectCV :one
 UPDATE public.applications
 SET status = 'rejected', reject_reason = $1, updated_at = statement_timestamp(), decided_at = statement_timestamp()
