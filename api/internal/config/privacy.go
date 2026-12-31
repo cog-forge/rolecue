@@ -20,7 +20,7 @@ type RetentionConfig struct {
 
 // RecordingConsentConfig configures the recording consent gate (KAN-297).
 type RecordingConsentConfig struct {
-	// Required is RECORDING_CONSENT_REQUIRED (default false). When on, no recording upload is granted for an
+	// Required is RECORDING_CONSENT_REQUIRED (default true). When on, no recording upload is granted for an
 	// interview whose Candidate has not stored a consent.
 	Required bool `mapstructure:"required"`
 }
@@ -41,7 +41,7 @@ func setPrivacyDefaults(v *viper.Viper) {
 	v.SetDefault("retention.enabled", false)
 	v.SetDefault("retention.cv_days", 180)
 	v.SetDefault("retention.transcript_days", 365)
-	v.SetDefault("recording_consent.required", false)
+	v.SetDefault("recording_consent.required", true)
 }
 
 func bindPrivacyEnv(v *viper.Viper) error {

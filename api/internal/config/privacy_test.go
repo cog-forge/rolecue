@@ -23,8 +23,8 @@ func TestPrivacyConfigDefaultsAndEnvironment(t *testing.T) {
 	if cfg.Retention.Enabled || cfg.Retention.CVDays != 180 || cfg.Retention.TranscriptDays != 365 {
 		t.Fatalf("retention defaults: %+v", cfg.Retention)
 	}
-	if cfg.RecordingConsent.Required {
-		t.Fatal("recording consent is not enforced by default")
+	if !cfg.RecordingConsent.Required {
+		t.Fatal("recording consent must be enforced by default")
 	}
 
 	t.Setenv("RETENTION_ENABLED", "true")
