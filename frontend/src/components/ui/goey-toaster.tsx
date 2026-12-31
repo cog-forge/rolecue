@@ -16,6 +16,8 @@ type Kind = "success" | "error" | "warning" | "info";
 
 // Long enough to read two lines; the bar under them runs for the same time.
 const timing = { displayDuration: 5_200 };
+// The title is one line that cannot wrap. A longer one is a sentence and goes in the body.
+const TITLE_MAX = 34;
 
 function send(kind: Kind, title: string, options?: GooeyToastOptions) {
   const { done, failed, notice } = lines;
@@ -23,10 +25,11 @@ function send(kind: Kind, title: string, options?: GooeyToastOptions) {
   if (!done || !failed || !notice)
     return options ? show[kind](title, options) : show[kind](title);
   if (options?.description) return show[kind](title, { timing, ...options });
-  if (kind === "success")
+  if (kind === "success" && title.length <= TITLE_MAX)
     return show.success(title, { timing, ...options, description: done });
-  // An error or a notice with one line is a sentence. It goes in the body, where it can wrap, under a short title.
-  return show[kind](kind === "error" ? failed : notice, {
+  // An error, a notice or a long success is a sentence. It goes in the body, where it can wrap, under a short title.
+  const short = { success: done, error: failed, warning: notice, info: notice };
+  return show[kind](short[kind], {
     timing,
     ...options,
     description: title,

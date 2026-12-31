@@ -35,6 +35,17 @@ describe("toasts", () => {
     );
   });
 
+  it("puts a success that is too long for the title in the body", () => {
+    renderWithIntl(<GooeyToaster spring={false} />);
+    const text =
+      "Submission withdrawn. You can edit the posting and submit it again.";
+    gooeyToast.success(text);
+    expect(show.success).toHaveBeenCalledWith(
+      "All set. Carry on!",
+      expect.objectContaining({ description: text }),
+    );
+  });
+
   it("puts a long error in the body, where it can wrap", () => {
     renderWithIntl(<GooeyToaster spring={false} />);
     gooeyToast.error("The topic has questions. Move them before deleting it.");
