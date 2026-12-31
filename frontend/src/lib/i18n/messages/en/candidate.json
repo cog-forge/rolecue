@@ -1949,7 +1949,8 @@
       "noQuestions": {
         "message": "This role has no practice questions yet, so it cannot be practiced. Prepare them on its roadmap page, or go back and choose another role.",
         "action": "Prepare questions"
-      }
+      },
+      "voiceMismatch": "This voice does not match the interviewer model (male voice on a female model, or the other way round)."
     },
     "readiness": {
       "generic": {

@@ -243,6 +243,7 @@ export type Voice = z.infer<typeof voiceSchema>;
 export const avatarSchema = z.object({
   id: z.uuid(),
   name: z.string(),
+  gender: z.enum(["female", "male"]).optional(),
   personality: z.string(),
   created_at: z.iso.datetime({ offset: true }),
   updated_at: z.iso.datetime({ offset: true }),

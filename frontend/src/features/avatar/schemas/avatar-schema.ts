@@ -135,6 +135,7 @@ const avatarSchema = z.object({
   vrm: vrmMetaSchema.nullish(),
   // Only the list of the inventory carries these two: why an avatar can or cannot be sold.
   purchased: z.boolean().optional(),
+  gender: z.enum(["female", "male"]).optional(),
   listing: z
     .object({
       id: z.uuid(),

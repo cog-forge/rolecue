@@ -48,7 +48,7 @@ WHERE s.created_by = sqlc.arg(owner_id)::uuid AND s.source = 'converted' AND s.c
 
 -- purchased is a model somebody else made; the listing is the owner's own, of which a model has at most one.
 -- name: ListInventoryAvatars :many
-SELECT a.id, a.name, a.personality, a.created_at, a.updated_at, s.source, s.vrm_meta,
+SELECT a.id, a.name, a.personality, a.created_at, a.updated_at, s.source, s.vrm_meta, s.model_path,
        (s.created_by IS DISTINCT FROM i.user_id)::boolean AS purchased, l.id AS listing_id, COALESCE(l.status, '')::text AS listing_status
 FROM public.avatars a JOIN public.inventories i ON i.id = a.inventory_id
 JOIN public.avatar_assets s ON s.id = a.asset_id

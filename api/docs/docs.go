@@ -18421,6 +18421,10 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
+                "gender": {
+                    "description": "Gender is read from the model's names, for a warning about the voice; empty when they do not say.",
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -18453,6 +18457,10 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "created_at": {
+                    "type": "string"
+                },
+                "gender": {
+                    "description": "Gender is read from the model's names, for a warning about the voice; empty when they do not say.",
                     "type": "string"
                 },
                 "id": {
@@ -24296,16 +24304,16 @@ const docTemplate = `{
         "domain.TurnKind": {
             "type": "string",
             "enum": [
+                "reverse",
                 "core",
                 "follow_up",
-                "greeting",
-                "reverse"
+                "greeting"
             ],
             "x-enum-varnames": [
+                "TurnReverse",
                 "TurnCore",
                 "TurnFollowUp",
-                "TurnGreeting",
-                "TurnReverse"
+                "TurnGreeting"
             ]
         },
         "domain.Type": {

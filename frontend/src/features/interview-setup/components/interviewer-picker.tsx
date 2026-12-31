@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
+import { voiceMismatch } from "@/features/avatar/lib/voice-mismatch";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import {
   ArrowLeft,
@@ -646,6 +647,12 @@ function InterviewerChoices({
             </Link>
           </Button>
         </div>
+      )}
+
+      {voiceMismatch(chosenAvatar?.gender, chosenVoice?.gender) && (
+        <p role="status" className="text-sm font-medium text-tone-sun">
+          {t("interviewer.voiceMismatch")}
+        </p>
       )}
 
       <SlidingTabs

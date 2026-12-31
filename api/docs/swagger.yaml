@@ -985,6 +985,10 @@ definitions:
     properties:
       created_at:
         type: string
+      gender:
+        description: Gender is read from the model's names, for a warning about the
+          voice; empty when they do not say.
+        type: string
       id:
         type: string
       listing:
@@ -1009,6 +1013,10 @@ definitions:
   domain.AvatarDetail:
     properties:
       created_at:
+        type: string
+      gender:
+        description: Gender is read from the model's names, for a warning about the
+          voice; empty when they do not say.
         type: string
       id:
         type: string
@@ -5185,16 +5193,16 @@ definitions:
     type: object
   domain.TurnKind:
     enum:
+    - reverse
     - core
     - follow_up
     - greeting
-    - reverse
     type: string
     x-enum-varnames:
+    - TurnReverse
     - TurnCore
     - TurnFollowUp
     - TurnGreeting
-    - TurnReverse
   domain.Type:
     enum:
     - practice

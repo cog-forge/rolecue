@@ -534,7 +534,8 @@
         "earlyStopOff": "Không bao giờ dừng phỏng vấn sớm",
         "earlyStopOffHint": "Mọi ứng viên trả lời hết mọi câu hỏi, dù câu trả lời thế nào.",
         "earlyStopAbout": "Giải thích dừng sớm",
-        "earlyStopWhat": "Kết thúc phỏng vấn sớm sau số câu trả lời yếu liên tiếp này, ví dụ: trả lời không liên quan, sai quá nhiều, trả lời “không biết” hoặc bỏ qua câu hỏi."
+        "earlyStopWhat": "Kết thúc phỏng vấn sớm sau số câu trả lời yếu liên tiếp này, ví dụ: trả lời không liên quan, sai quá nhiều, trả lời “không biết” hoặc bỏ qua câu hỏi.",
+        "voiceMismatch": "Giọng này không khớp với model người phỏng vấn (giọng nam cho model nữ hoặc ngược lại)."
       },
       "picker": {
         "loading": "Đang tải các lựa chọn…",

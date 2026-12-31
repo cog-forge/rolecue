@@ -5,6 +5,7 @@ import { PlaceField } from "@/features/locations/place-field";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { voiceMismatch } from "@/features/avatar/lib/voice-mismatch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -321,6 +322,7 @@ export function PostingForm({
   });
 
   const avatarId = useWatch({ control, name: "required_avatar_id" });
+  const voiceId = useWatch({ control, name: "required_voice_id" });
   const rawText = useWatch({ control, name: "raw_text" });
   const fileName = useWatch({ control, name: "file_name" });
   const jdSource = useWatch({ control, name: "jd_source" });
@@ -1165,6 +1167,14 @@ export function PostingForm({
           emptyText={t.rich("interviewer.modelEmpty", { studio: studioLink })}
           hint={t.rich("interviewer.modelHint", { studio: studioLink })}
         />
+        {voiceMismatch(
+          avatars.data?.items.find((avatar) => avatar.id === avatarId)?.gender,
+          voices.data?.items.find((voice) => voice.id === voiceId)?.gender,
+        ) && (
+          <p role="status" className="text-sm font-medium text-tone-sun">
+            {t("interviewer.voiceMismatch")}
+          </p>
+        )}
         <PickerField
           id="posting-voice"
           label={t("interviewer.voiceLabel")}

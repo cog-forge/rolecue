@@ -534,7 +534,8 @@
         "earlyStopOff": "Never stop the interview early",
         "earlyStopOffHint": "Every candidate answers every question, however their answers go.",
         "earlyStopAbout": "About early stop",
-        "earlyStopWhat": "Ends the interview early after this many poor answers in a row, for example off-topic replies, heavily incorrect answers, saying “I don’t know”, or skipping the question."
+        "earlyStopWhat": "Ends the interview early after this many poor answers in a row, for example off-topic replies, heavily incorrect answers, saying “I don’t know”, or skipping the question.",
+        "voiceMismatch": "This voice does not match the interviewer model (male voice on a female model, or the other way round)."
       },
       "picker": {
         "loading": "Loading choices…",
