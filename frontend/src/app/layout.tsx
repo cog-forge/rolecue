@@ -26,11 +26,11 @@ const albertSans = localFont({
   variable: "--font-albert-sans",
 });
 
-// Keep CTA typography unchanged without fetching Google Fonts during builds.
+// The typeface of the CTAs, and of the Vietnamese letters Albert Sans does not have.
 const plusJakartaSans = localFont({
   src: "../assets/fonts/plus-jakarta-sans/plus-jakarta-sans-variable.ttf",
   variable: "--font-cta",
-  weight: "500 800",
+  weight: "200 800",
   style: "normal",
   display: "swap",
 });
