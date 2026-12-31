@@ -539,6 +539,7 @@ func (r *Router) Setup() *gin.Engine {
 	interviews.GET("", r.interviewHandlers.History.List)
 	// What a practice session would cost this Candidate now, their own price included (U24). A static segment,
 	// so it wins over GET /:id.
+	interviews.GET("/practice-roles", r.interviewHandlers.History.PracticeRoles)
 	interviews.GET("/practice-price", r.interviewHandlers.Sessions.PracticePrice)
 	interviews.GET("/:id", r.interviewHandlers.Sessions.Get)
 	interviews.GET("/:id/interviewer", r.applicationHandler.SessionCompanyInterviewer)

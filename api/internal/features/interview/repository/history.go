@@ -22,6 +22,7 @@ func (r *Repository) ListHistory(ctx context.Context, candidateID uuid.UUID, fil
 	rows, err := r.queries.ListCandidateInterviews(ctx, ListCandidateInterviewsParams{
 		CandidateID:   candidateID,
 		InterviewType: interviewType,
+		RoleProfileID: filter.RoleProfileID,
 		StartedFrom:   timestamptz(filter.StartedFrom),
 		StartedTo:     timestamptz(filter.StartedTo),
 		PageOffset:    (filter.Page - 1) * filter.PageSize,
@@ -33,6 +34,7 @@ func (r *Repository) ListHistory(ctx context.Context, candidateID uuid.UUID, fil
 	total, err := r.queries.CountCandidateInterviews(ctx, CountCandidateInterviewsParams{
 		CandidateID:   candidateID,
 		InterviewType: interviewType,
+		RoleProfileID: filter.RoleProfileID,
 		StartedFrom:   timestamptz(filter.StartedFrom),
 		StartedTo:     timestamptz(filter.StartedTo),
 	})
@@ -65,6 +67,41 @@ func (r *Repository) ListHistory(ctx context.Context, candidateID uuid.UUID, fil
 		})
 	}
 	return items, total, nil
+}
+
+// ListPracticeRoles returns one page of the roles the Candidate practised, with the totals of the whole range.
+func (r *Repository) ListPracticeRoles(ctx context.Context, candidateID uuid.UUID, filter domain.HistoryFilter) (domain.PracticeRolePage, error) {
+	rows, err := r.queries.ListCandidatePracticeRoles(ctx, ListCandidatePracticeRolesParams{
+		CandidateID: candidateID,
+		StartedFrom: timestamptz(filter.StartedFrom),
+		StartedTo:   timestamptz(filter.StartedTo),
+		PageOffset:  (filter.Page - 1) * filter.PageSize,
+		PageLimit:   filter.PageSize,
+	})
+	if err != nil {
+		return domain.PracticeRolePage{}, internal(err)
+	}
+	totals, err := r.queries.CountCandidatePracticeRoles(ctx, CountCandidatePracticeRolesParams{
+		CandidateID: candidateID,
+		StartedFrom: timestamptz(filter.StartedFrom),
+		StartedTo:   timestamptz(filter.StartedTo),
+	})
+	if err != nil {
+		return domain.PracticeRolePage{}, internal(err)
+	}
+	items := make([]domain.PracticeRole, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, domain.PracticeRole{
+			RoleProfileID:  row.RoleProfileID,
+			Title:          row.Title,
+			SeniorityLevel: row.SeniorityLevel,
+			SessionCount:   row.SessionCount,
+			LastStartedAt:  row.LastStartedAt.Time,
+			BestScore:      dbnum.Float(row.BestScore),
+			LatestScore:    dbnum.Float(row.LatestScore),
+		})
+	}
+	return domain.PracticeRolePage{Items: items, Total: totals.Roles, SessionTotal: totals.Sessions}, nil
 }
 
 // timestamptz turns an optional time into a query argument; nil becomes NULL.

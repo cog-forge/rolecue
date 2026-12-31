@@ -302,3 +302,73 @@ func TestHistoryStartRange(t *testing.T) {
 		t.Fatalf("history before its start = %+v, want nothing", page)
 	}
 }
+
+// TestPracticeRolesGroupSessionsByRole proves the practised roles are grouped per Role Profile, newest first, with the
+// best score and the score of the newest session, and that another Candidate's practice is never counted.
+func TestPracticeRolesGroupSessionsByRole(t *testing.T) {
+	ctx, pool := openPool(t)
+	s := newSeed(t, ctx, pool)
+	svc := newService(t, pool, 3)
+	alice, bob := s.user("candidate"), s.user("candidate")
+	java, _ := s.confirmedProfile(alice, 4)
+	golang, _ := s.confirmedProfile(alice, 4)
+	bobs, _ := s.confirmedProfile(bob, 4)
+
+	day := func(d int) time.Time { return time.Date(2026, 12, d, 9, 0, 0, 0, time.UTC) }
+	sessions := func(candidate, profile uuid.UUID, scores map[int]any) {
+		s.wallet(candidate, 100)
+		for d, score := range scores {
+			got, _, err := svc.Create(ctx, candidate, "candidate", practiceInput(profile))
+			if err != nil {
+				t.Fatalf("Create() error = %v", err)
+			}
+			s.exec(`UPDATE public.interviews SET started_at = $2, completed_at = $2, evaluation_status = 'completed', score = $3 WHERE id = $1`,
+				got.ID, day(d), score)
+		}
+	}
+	sessions(alice, java, map[int]any{1: 40.5, 5: 87.7, 9: nil})
+	sessions(alice, golang, map[int]any{7: 12.25})
+	sessions(bob, bobs, map[int]any{10: 99})
+
+	roles := func(filter domain.HistoryFilter) domain.PracticeRolePage {
+		t.Helper()
+		page, err := svc.ListPracticeRoles(ctx, alice, "candidate", filter)
+		if err != nil {
+			t.Fatalf("ListPracticeRoles(%+v) error = %v", filter, err)
+		}
+		return page
+	}
+
+	all := roles(allPages(1, 20))
+	if all.Total != 2 || all.SessionTotal != 4 || len(all.Items) != 2 {
+		t.Fatalf("roles = %+v, want 2 roles with 4 sessions", all)
+	}
+	first, second := all.Items[0], all.Items[1]
+	if first.RoleProfileID != java || first.SessionCount != 3 || !first.LastStartedAt.Equal(day(9)) {
+		t.Fatalf("first role = %+v, want the profile practised last with 3 sessions", first)
+	}
+	if first.BestScore == nil || *first.BestScore != 87.7 || first.LatestScore != nil {
+		t.Fatalf("first role scores best=%v latest=%v, want 87.7 and none", first.BestScore, first.LatestScore)
+	}
+	if second.RoleProfileID != golang || second.LatestScore == nil || *second.LatestScore != 12.25 {
+		t.Fatalf("second role = %+v, want the other profile at 12.25", second)
+	}
+
+	// The range bounds the counts and the scores too.
+	to := day(3)
+	early := roles(domain.HistoryFilter{Page: 1, PageSize: 20, StartedTo: &to})
+	if early.Total != 1 || early.SessionTotal != 1 || early.Items[0].LatestScore == nil || *early.Items[0].LatestScore != 40.5 {
+		t.Fatalf("roles before Dec 3 = %+v, want one session at 40.5", early)
+	}
+	if paged := roles(allPages(2, 1)); paged.Total != 2 || len(paged.Items) != 1 || paged.Items[0].RoleProfileID != golang {
+		t.Fatalf("second page = %+v, want the second role", paged)
+	}
+
+	// The sessions of one role, and never those of another Candidate's role.
+	if own := historyPage(t, ctx, svc, alice, domain.HistoryFilter{RoleProfileID: &java, Page: 1, PageSize: 20}); own.Total != 3 {
+		t.Fatalf("sessions of the role = %d, want 3", own.Total)
+	}
+	if foreign := historyPage(t, ctx, svc, alice, domain.HistoryFilter{RoleProfileID: &bobs, Page: 1, PageSize: 20}); foreign.Total != 0 {
+		t.Fatalf("sessions of a foreign role = %d, want 0", foreign.Total)
+	}
+}

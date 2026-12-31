@@ -14,6 +14,7 @@ import (
 // implements it in its own file, so the session contract stays as it is.
 type HistoryRepository interface {
 	ListHistory(ctx context.Context, candidateID uuid.UUID, filter domain.HistoryFilter) ([]domain.HistoryItem, int64, error)
+	ListPracticeRoles(ctx context.Context, candidateID uuid.UUID, filter domain.HistoryFilter) (domain.PracticeRolePage, error)
 }
 
 // historyRepository returns the history contract of the configured repository.
@@ -47,6 +48,30 @@ func (s *Service) ListHistory(ctx context.Context, candidateID uuid.UUID, role s
 		items = []domain.HistoryItem{}
 	}
 	return domain.HistoryPage{Items: items, Total: total, Page: filter.Page, PageSize: filter.PageSize}, nil
+}
+
+// ListPracticeRoles returns one page of the roles the Candidate practised, the most recently practised first. It uses the
+// start range and the page of the filter; the type is always practice and the role filter does not apply.
+func (s *Service) ListPracticeRoles(ctx context.Context, candidateID uuid.UUID, role string, filter domain.HistoryFilter) (domain.PracticeRolePage, error) {
+	if role != candidateRole {
+		return domain.PracticeRolePage{}, apperror.New(apperror.CodeForbidden, "only candidates can read interview history")
+	}
+	if err := validateHistoryFilter(filter); err != nil {
+		return domain.PracticeRolePage{}, err
+	}
+	repo, err := s.historyRepository()
+	if err != nil {
+		return domain.PracticeRolePage{}, err
+	}
+	page, err := repo.ListPracticeRoles(ctx, candidateID, filter)
+	if err != nil {
+		return domain.PracticeRolePage{}, err
+	}
+	if page.Items == nil {
+		page.Items = []domain.PracticeRole{}
+	}
+	page.Page, page.PageSize = filter.Page, filter.PageSize
+	return page, nil
 }
 
 // validateHistoryFilter checks the type, the start range, the page and the page size. The offset is passed to SQL as a
