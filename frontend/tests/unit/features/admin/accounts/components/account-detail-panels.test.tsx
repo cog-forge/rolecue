@@ -241,6 +241,37 @@ describe("AccountCoinsPanel idempotency key lifecycle", () => {
   });
 });
 
+describe("AccountCoinsPanel amount", () => {
+  it("refuses a decimal instead of cutting it to a whole number, and names one coin", () => {
+    wrap(
+      <AccountCoinsPanel
+        user={sampleUser}
+        onUpdated={vi.fn()}
+        errorsT={
+          ((k: string) => k) as unknown as ComponentProps<
+            typeof AccountCoinsPanel
+          >["errorsT"]
+        }
+      />,
+    );
+    const amount = screen.getByLabelText("Amount (coins)");
+    fireEvent.change(screen.getByLabelText(/Audit reason/), {
+      target: { value: "Bonus grant" },
+    });
+
+    fireEvent.change(amount, { target: { value: "1.5" } });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Enter a whole number from 1 to 1,000,000.",
+    );
+    expect(amount).toHaveAttribute("aria-invalid", "true");
+    expect(screen.queryByRole("button", { name: /^Credit \d/ })).toBeNull();
+
+    fireEvent.change(amount, { target: { value: "1" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: "Credit 1 coin" })).toBeEnabled();
+  });
+});
+
 describe("AccountConfigPanel and the custom posting limit", () => {
   beforeEach(() => {
     vi.clearAllMocks();

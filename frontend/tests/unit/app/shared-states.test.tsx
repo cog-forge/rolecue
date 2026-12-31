@@ -11,6 +11,12 @@ import { renderWithIntl } from "../../helpers/intl";
 const sessionMocks = vi.hoisted(() => ({
   role: "recruiter" as "candidate" | "recruiter" | "admin",
 }));
+const auth = vi.hoisted(() => ({
+  session: null as { user: { role: string } } | null,
+}));
+vi.mock("@/lib/auth/client", () => ({
+  authClient: { useSession: () => ({ data: auth.session }) },
+}));
 vi.mock("@/features/auth/components/session-gate", () => ({
   useSessionUser: () => ({ id: "u-1", role: sessionMocks.role }),
 }));
@@ -25,6 +31,20 @@ describe("shared page states", () => {
       "href",
       "/",
     );
+  });
+
+  it("sends someone signed in back to their workspace instead of to Sign in", () => {
+    auth.session = { user: { role: "recruiter" } };
+    const view = renderWithIntl(<NotFound />);
+    expect(
+      screen.getByRole("link", { name: "Return to workspace" }),
+    ).toHaveAttribute("href", "/recruiter/dashboard");
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+    view.unmount();
+
+    auth.session = null;
+    renderWithIntl(<NotFound />);
+    expect(screen.getByRole("link", { name: "Sign in" })).toBeInTheDocument();
   });
 
   it("filters the real 404 destinations without navigating", () => {

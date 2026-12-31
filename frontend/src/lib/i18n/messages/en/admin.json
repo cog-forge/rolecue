@@ -624,7 +624,7 @@
         "exceedsBalance": "Debit exceeds current balance ({balance} coins).",
         "reasonLabel": "Audit reason",
         "reasonPlaceholder": "Required for ledger audit (e.g., Enterprise pilot grant, refund for interrupted session)…",
-        "submitWithAmount": "{direction, select, credit {Credit} other {Debit}} {amount} coins",
+        "submitWithAmount": "{direction, select, credit {Credit} other {Debit}} {amount} {count, plural, one {coin} other {coins}}",
         "submitEmpty": "Apply coin adjustment",
         "previewTitle": "Balance preview",
         "currentBalance": "Current balance",
@@ -632,12 +632,13 @@
         "adjustment": "Adjustment",
         "newBalance": "New balance",
         "ledgerNote": "Admin adjustments are tagged separately as adjustment in the ledger so they never distort PayOS revenue or refund reports.",
-        "toastSuccess": "{direction, select, credit {Credited} other {Debited}} {amount} coins. New balance: {balance}.",
+        "toastSuccess": "{direction, select, credit {Credited} other {Debited}} {amount} {count, plural, one {coin} other {coins}}. New balance: {balance}.",
         "toastFailed": "Could not adjust coin balance.",
         "confirmTitle": "{direction, select, credit {Confirm coin credit} other {Confirm coin debit}}",
-        "confirmDescription": "This will {direction, select, credit {credit} other {debit}} {amount} coins for {name} ({email}) and update their balance from {before} to {after} coins.",
+        "confirmDescription": "This will {direction, select, credit {credit} other {debit}} {amount} {count, plural, one {coin} other {coins}} for {name} ({email}) and update their balance from {before} to {after}.",
         "confirmAction": "{direction, select, credit {Confirm credit} other {Confirm debit}}",
-        "applying": "Applying…"
+        "applying": "Applying…",
+        "invalidAmount": "Enter a whole number from 1 to {max}."
       },
       "configPanel": {
         "title": "Limits and flags for this account",
@@ -1575,8 +1576,8 @@
       },
       "deleteDialog": {
         "title": "Delete topic?",
-        "description": "Delete \"{name}\"? Existing questions stay intact, and any nested subtopics under it will also be removed.",
-        "descriptionWithChildren": "Delete \"{name}\" and its {count, plural, one {# nested subtopic} other {# nested subtopics}}? Existing questions stay intact.",
+        "description": "Delete \"{name}\"? Its questions stay in the bank but lose this topic, and any nested subtopics under it will also be removed.",
+        "descriptionWithChildren": "Delete \"{name}\" and its {count, plural, one {# nested subtopic} other {# nested subtopics}}? Their questions stay in the bank but lose their topic.",
         "cancel": "Cancel",
         "confirm": "Delete topic",
         "deleting": "Deleting…"

@@ -39,6 +39,14 @@ import {
 } from "./role-profile-card";
 import { PageHeader } from "@/components/layout/page-header";
 
+// The colours of the status badges on the cards.
+const statusDot = {
+  draft: "bg-muted-foreground",
+  analyzing: "bg-brand-primary",
+  review: "bg-tone-rose",
+  confirmed: "bg-tone-mint",
+} as const satisfies Record<RoleSummary["status"], string>;
+
 function normalizeSearch(text: string) {
   return text
     .toLowerCase()
@@ -160,6 +168,7 @@ export function RoleProfileLibrary() {
                 ...statusSchema.options.map((value) => ({
                   value,
                   label: statusLabel(labels, value),
+                  dot: statusDot[value],
                 })),
               ]}
               onChange={(value) => {

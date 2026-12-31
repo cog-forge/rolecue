@@ -20,6 +20,13 @@ type historyRepositoryFake struct {
 	calls        int
 	gotCandidate uuid.UUID
 	gotFilter    domain.HistoryFilter
+	roles        domain.PracticeRolePage
+}
+
+func (f *historyRepositoryFake) ListPracticeRoles(_ context.Context, candidateID uuid.UUID, filter domain.HistoryFilter) (domain.PracticeRolePage, error) {
+	f.calls++
+	f.gotCandidate, f.gotFilter = candidateID, filter
+	return f.roles, f.err
 }
 
 func (f *historyRepositoryFake) ListHistory(_ context.Context, candidateID uuid.UUID, filter domain.HistoryFilter) ([]domain.HistoryItem, int64, error) {
@@ -162,4 +169,34 @@ func TestListHistoryNeedsHistoryRepository(t *testing.T) {
 
 	_, err := svc.ListHistory(context.Background(), uuid.New(), "candidate", validHistoryFilter())
 	assertCode(t, err, apperror.CodeInternal)
+}
+
+func TestListPracticeRolesRequiresCandidateAndValidFilter(t *testing.T) {
+	repo := &historyRepositoryFake{}
+	svc := newHistoryTestService(t, repo)
+
+	_, err := svc.ListPracticeRoles(context.Background(), uuid.New(), "recruiter", validHistoryFilter())
+	assertCode(t, err, apperror.CodeForbidden)
+	_, err = svc.ListPracticeRoles(context.Background(), uuid.New(), "candidate", domain.HistoryFilter{Page: 0, PageSize: 20})
+	assertCode(t, err, apperror.CodeValidation)
+	if repo.calls != 0 {
+		t.Fatalf("repository called %d times for refused requests", repo.calls)
+	}
+}
+
+func TestListPracticeRolesEchoesPageAndReturnsEmptyArray(t *testing.T) {
+	repo := &historyRepositoryFake{roles: domain.PracticeRolePage{Total: 12, SessionTotal: 40}}
+	svc := newHistoryTestService(t, repo)
+	candidateID := uuid.New()
+
+	page, err := svc.ListPracticeRoles(context.Background(), candidateID, "candidate", domain.HistoryFilter{Page: 2, PageSize: 10})
+	if err != nil {
+		t.Fatalf("ListPracticeRoles: %v", err)
+	}
+	if page.Items == nil || page.Page != 2 || page.PageSize != 10 || page.Total != 12 || page.SessionTotal != 40 {
+		t.Fatalf("page = %+v, want an empty array with the echoed page and the totals", page)
+	}
+	if repo.gotCandidate != candidateID || repo.gotFilter.Page != 2 {
+		t.Fatalf("repository got candidate %s filter %+v", repo.gotCandidate, repo.gotFilter)
+	}
 }

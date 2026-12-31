@@ -40,6 +40,7 @@ export function DateRangePicker({
   label,
   value,
   onChange,
+  placeholder,
   allowAll = true,
   maxDays,
   className,
@@ -47,6 +48,8 @@ export function DateRangePicker({
   label: string;
   value: DateRange;
   onChange: (range: DateRange) => void;
+  /** What the button says while no period is chosen. Defaults to "All time". */
+  placeholder?: string;
   /** Offers "all time". */
   allowAll?: boolean;
   /** The longest period, when the data has a limit. */
@@ -63,7 +66,9 @@ export function DateRangePicker({
   const to = dayStart(value.to);
   const day = (date: Date) => fmt.date(date, "dayMonthYear");
   const text = active
-    ? t(`preset.${active}`)
+    ? active === "all" && placeholder
+      ? placeholder
+      : t(`preset.${active}`)
     : from && to
       ? sameRange(value, { from: value.from, to: value.from })
         ? day(from)

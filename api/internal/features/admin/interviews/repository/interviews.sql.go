@@ -141,7 +141,7 @@ LEFT JOIN public.job_postings jp ON jp.id = a.job_posting_id
 WHERE ($1::text IS NULL OR i.type::text = $1::text)
   AND ($2::uuid IS NULL OR COALESCE(rp.candidate_id, a.candidate_id) = $2::uuid)
   AND ($3::uuid IS NULL OR a.job_posting_id = $3::uuid)
-ORDER BY i.id
+ORDER BY i.started_at DESC, i.id DESC
 LIMIT $5 OFFSET $4
 `
 

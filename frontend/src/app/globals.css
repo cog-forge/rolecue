@@ -826,8 +826,8 @@ html.dark [data-slot="workspace-sidebar"] {
 /* The sidebar keeps its own typeface, shape and weight in both themes. */
 [data-slot="workspace-sidebar"] {
   --rolecue-font-sans:
-    var(--font-albert-sans), "Albert Sans", "PingFang SC", "Microsoft YaHei",
-    Arial, Helvetica, sans-serif;
+    var(--font-albert-sans), "Albert Sans", var(--font-cta), "PingFang SC",
+    "Microsoft YaHei", Arial, Helvetica, sans-serif;
   --rolecue-font-heading: var(--rolecue-font-sans);
   --radius: 0.625rem;
   --button-weight: 500;
@@ -853,8 +853,8 @@ html[data-theme-reveal]::view-transition-new(root) {
   }
   body {
     --rolecue-font-sans:
-      var(--font-albert-sans), "Albert Sans", "PingFang SC", "Microsoft YaHei",
-      Arial, Helvetica, sans-serif;
+      var(--font-albert-sans), "Albert Sans", var(--font-cta), "PingFang SC",
+      "Microsoft YaHei", Arial, Helvetica, sans-serif;
     --rolecue-font-heading: var(--rolecue-font-sans);
   }
   body {

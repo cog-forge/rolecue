@@ -3567,6 +3567,42 @@ definitions:
         example: 5
         type: integer
     type: object
+  domain.PracticeRole:
+    properties:
+      best_score:
+        description: BestScore is the highest score of the sessions; null while none
+          has one.
+        type: number
+      last_started_at:
+        type: string
+      latest_score:
+        description: LatestScore is the score of the newest session; null when that
+          session has none.
+        type: number
+      role_profile_id:
+        type: string
+      seniority_level:
+        type: string
+      session_count:
+        type: integer
+      title:
+        type: string
+    type: object
+  domain.PracticeRolePage:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/domain.PracticeRole'
+        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      session_total:
+        type: integer
+      total:
+        type: integer
+    type: object
   domain.Previous:
     properties:
       from:
@@ -10101,6 +10137,11 @@ paths:
         in: query
         name: type
         type: string
+      - description: Only practice sessions of this Role Profile
+        format: uuid
+        in: query
+        name: role_profile_id
+        type: string
       - description: Only sessions started at or after this time (RFC3339)
         in: query
         name: started_from
@@ -10931,6 +10972,69 @@ paths:
       security:
       - SessionCookie: []
       summary: Your practice session price
+      tags:
+      - interviews
+  /interviews/practice-roles:
+    get:
+      description: Candidate only. Groups your own practice sessions by Role Profile,
+        the most recently practised first, with the number of sessions, the best score
+        and the score of the newest session (null when it has none). The start range
+        also bounds the counts and the scores. total counts the roles, session_total
+        their sessions. Read the sessions of one role with GET /interviews?type=practice&role_profile_id=.
+        Page size is capped at 100.
+      parameters:
+      - description: Only sessions started at or after this time (RFC3339)
+        in: query
+        name: started_from
+        type: string
+      - description: Only sessions started before this time (RFC3339)
+        in: query
+        name: started_to
+        type: string
+      - default: 1
+        description: Page number
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 20
+        description: Page size
+        in: query
+        maximum: 100
+        minimum: 1
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/domain.PracticeRolePage'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: List the roles the Candidate practised
       tags:
       - interviews
   /interviews/speech-check:

@@ -77,6 +77,7 @@ export function SlidingTabs({
   listClassName,
   triggerClassName,
   panelClassName,
+  bleed = false,
   children,
   "aria-label": ariaLabel,
   "aria-describedby": ariaDescribedBy,
@@ -90,6 +91,9 @@ export function SlidingTabs({
   listClassName?: string;
   triggerClassName?: string;
   panelClassName?: string;
+  // Leaves room beside the panel, which is clipped for the slide, so floating cards keep their edge and shadow.
+  // For tabs that fill a page with a gutter of at least 1rem.
+  bleed?: boolean;
   // The panel of whichever tab is active, for tabs that do not carry their own content.
   children?: React.ReactNode;
   "aria-label"?: string;
@@ -178,7 +182,7 @@ export function SlidingTabs({
       </LayoutGroup>
 
       {hasPanel && (
-        <div className="relative overflow-x-clip">
+        <div className={cn("relative overflow-x-clip", bleed && "-mx-4 px-4")}>
           <AnimatePresence mode="popLayout" initial={false} custom={direction}>
             <motion.div
               key={current.value}

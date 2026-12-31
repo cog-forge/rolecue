@@ -47,7 +47,7 @@ export function InterviewsTable({
       cell: (row) => {
         const TypeIcon = row.type === "recruitment" ? Briefcase : GraduationCap;
         return (
-          <div className="flex min-w-0 max-w-64 flex-col items-start gap-1">
+          <div className="flex min-w-0 max-w-48 flex-col items-start gap-1">
             <Badge
               variant={row.type === "recruitment" ? "outline" : "secondary"}
               className="h-6 gap-1.5 px-2.5"
@@ -81,7 +81,7 @@ export function InterviewsTable({
         row.score === null ? (
           row.type === "recruitment" ? (
             <span
-              className="text-muted-foreground"
+              className="block w-26 whitespace-normal text-muted-foreground"
               title={values("privateScoreTooltip")}
             >
               {values("privateScore")}
