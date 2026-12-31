@@ -318,6 +318,9 @@ export function PostingForm({
       setValue("file_name", file.name, options);
       setValue("raw_text", document.raw_text, options);
       setJdContacts(document.contact_details);
+      // Nothing to overwrite yet: suggest the requirements straight from the file just read.
+      if (getValues("requirements").length === 0 && !locks.requirementsLocked)
+        extract.mutate(document.raw_text);
     },
   });
 
