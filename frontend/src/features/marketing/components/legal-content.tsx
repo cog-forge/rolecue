@@ -10,6 +10,7 @@ import { HashTarget } from "./hash-target";
 import {
   PolicyHeader,
   policyLinkClass,
+  policySectionAsideClass,
   policySectionClass,
   policySectionTitleClass,
 } from "./policy-layout";
@@ -168,7 +169,7 @@ function LegalSection({
 }) {
   return (
     <section aria-labelledby={id} className={policySectionClass}>
-      <div className="lg:sticky lg:top-10 lg:self-start">
+      <div className={policySectionAsideClass}>
         <h2 id={id} className={policySectionTitleClass}>
           {title}
         </h2>

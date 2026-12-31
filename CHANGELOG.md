@@ -41,6 +41,11 @@ What changed for people who use RoleCue. The newest entry is first. The format f
 
 ### Changed
 
+- **A job posting may show how to contact the company.** The Job Posting Policy, version 1.1, no longer bans an email address, a phone
+  number or a link. The rules after it moved up one number, and earlier decisions were renumbered with them.
+- **The menu stays on screen** while you read Pricing, Privacy, Terms and the Job Posting Policy, and it now links to the policy too.
+- **Selling an avatar asks for real text.** A title, description or personality made of symbols or one repeated letter is refused, and
+  you choose the price yourself. The rights declaration is gone.
 - **Interview History** is grouped by time, names a role once, colours practice and recruitment, and shows when time ran out or
   someone left early.
 - **Testing the microphone takes one click.** The speech test starts by itself after you allow the microphone.

@@ -32,6 +32,6 @@ it("renders translated public navigation to all information pages", async () => 
     screen.getAllByRole("link", { name: "Điều khoản" })[0],
   ).toHaveAttribute("href", "/terms");
   expect(
-    screen.getByRole("link", { name: "Chính sách đăng tin" }),
+    screen.getAllByRole("link", { name: "Chính sách đăng tin" })[0],
   ).toHaveAttribute("href", "/posting-policy");
 });

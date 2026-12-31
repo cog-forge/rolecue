@@ -287,8 +287,9 @@ services:
       HOSTNAME: 0.0.0.0
       PORT: 3000
       AUTH_SOCIAL_PROVIDERS: ${AUTH_SOCIAL_PROVIDERS:-}
-      # Shown on the Terms and Privacy pages.
-      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+      # Shown on the Terms and Privacy pages. Empty until the team chooses a public address; the pages then say
+      # there is none yet. The auth service keeps its own value for account emails.
+      SUPPORT_EMAIL: ""
     healthcheck:
       test:
         - CMD

@@ -1739,6 +1739,16 @@ html[data-posting-transition]::view-transition-new(posting-tabs) {
   --workspace-header-height: 3.5rem;
   scroll-padding-top: calc(var(--workspace-header-height) + 0.75rem);
 }
+/* The header of the pricing and policy pages (public-page-shell.tsx) sticks too. The room for it is a
+   margin on what can be scrolled to, not a padding on the page: with a padding the browser takes a
+   button inside the header for covered, and scrolls the page when a menu there closes. */
+:root:has([data-slot="public-header"]) {
+  --workspace-header-height: 4rem;
+}
+[data-slot="public-header"] ~ main,
+[data-slot="public-header"] ~ :is(main, footer) :is(a, button, [id]) {
+  scroll-margin-top: calc(var(--workspace-header-height) + 1.5rem);
+}
 [data-slot="dialog-content"],
 [data-slot="sheet-content"],
 [data-slot="popover-content"] {

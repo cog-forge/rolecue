@@ -6,8 +6,9 @@ export function getEnvironment() {
   });
 }
 
-// The address for questions and complaints, the same one the auth service puts in account emails. It is read on
-// the server while it runs, so changing it needs no build. Client code never sees it: pass it down as a prop.
+// The public address for questions and complaints, never a personal one. The auth service has its own value for the
+// account emails. It is read on the server while it runs, so changing it needs no build. Client code never sees it:
+// pass it down as a prop.
 export function getSupportEmail() {
   const result = z.email().safeParse(process.env.SUPPORT_EMAIL?.trim());
   return result.success ? result.data : undefined;

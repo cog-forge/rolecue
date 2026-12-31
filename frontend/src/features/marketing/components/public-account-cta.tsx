@@ -16,20 +16,25 @@ export function resolvePublicWorkspaceHref(role: unknown): string {
   return routes.dashboard;
 }
 
+// Where the account link of a public page goes: the reader's workspace, or the sign-in page for a guest.
+export function usePublicAccountLink(guestLabel?: string) {
+  const t = useTranslations("public.header");
+  const { data: session } = authClient.useSession();
+  const user = session?.user as { role?: unknown } | undefined;
+  return user
+    ? {
+        href: resolvePublicWorkspaceHref(user.role),
+        label: t("openWorkspace"),
+      }
+    : { href: routes.login, label: guestLabel ?? t("signIn") };
+}
+
 export function PublicHeaderAccountButton({
   className,
 }: {
   className?: string;
 }) {
-  const t = useTranslations("public.header");
-  const { data: session } = authClient.useSession();
-  const signedIn = Boolean(session?.user);
-  const href = signedIn
-    ? resolvePublicWorkspaceHref(
-        (session?.user as { role?: unknown } | undefined)?.role,
-      )
-    : routes.login;
-  const label = signedIn ? t("openWorkspace") : t("signIn");
+  const { href, label } = usePublicAccountLink();
 
   return (
     <Link
@@ -45,15 +50,7 @@ export function PublicHeaderAccountButton({
 }
 
 export function PricingAccountCta({ guestLabel }: { guestLabel: string }) {
-  const t = useTranslations("public.header");
-  const { data: session } = authClient.useSession();
-  const signedIn = Boolean(session?.user);
-  const href = signedIn
-    ? resolvePublicWorkspaceHref(
-        (session?.user as { role?: unknown } | undefined)?.role,
-      )
-    : routes.login;
-  const label = signedIn ? t("openWorkspace") : guestLabel;
+  const { href, label } = usePublicAccountLink(guestLabel);
 
   return (
     <Link

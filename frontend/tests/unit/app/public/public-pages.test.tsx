@@ -85,6 +85,39 @@ describe("public information pages and route states", () => {
     ).toHaveAttribute("aria-current", "page");
   });
 
+  it("offers every page and the account in a menu, for screens the links do not fit on", async () => {
+    mocks.locale = "en";
+    const { PublicPageShell } =
+      await import("@/features/marketing/components/public-page-shell");
+    renderWithIntl(
+      await PublicPageShell({
+        activeKind: "terms",
+        children: <h1>Terms</h1>,
+      }),
+      { locale: "en" },
+    );
+    fireEvent.keyDown(screen.getByRole("button", { name: "Open navigation" }), {
+      key: "Enter",
+    });
+    const items = within(await screen.findByRole("menu")).getAllByRole(
+      "menuitem",
+    );
+    expect(
+      items.map((item) => [item.textContent, item.getAttribute("href")]),
+    ).toEqual([
+      ["Pricing", "/pricing"],
+      ["Privacy", "/privacy"],
+      ["Terms", "/terms"],
+      ["Job Posting Policy", "/posting-policy"],
+      ["Sign in", "/login"],
+    ]);
+    expect(
+      items
+        .filter((item) => item.getAttribute("aria-current") === "page")
+        .map((item) => item.textContent),
+    ).toEqual(["Terms"]);
+  });
+
   it("renders the pricing page with a primary sign-in CTA", async () => {
     mocks.locale = "en";
     const { PricingPage } =
