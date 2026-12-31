@@ -105,6 +105,11 @@ export function RubricForm({
         t("required"),
         t("invalid"),
         metrics.map((m) => m.id),
+        {
+          name: t("nameRule"),
+          guide: t("guideRule"),
+          points: t("pointsRange"),
+        },
       ),
     ),
     defaultValues: rubric
@@ -459,8 +464,11 @@ export function RubricForm({
                             valueAsNumber: true,
                           })}
                           aria-invalid={!!error?.max_points}
-                          aria-describedby={`criterion-error-${i}`}
+                          aria-describedby={`points-error-${i}`}
                         />
+                        <FieldError id={`points-error-${i}`}>
+                          {error?.max_points?.message}
+                        </FieldError>
                       </Field>
                     </div>
                     <Field>
@@ -484,7 +492,6 @@ export function RubricForm({
                       {[
                         error?.name?.message,
                         error?.metric_id?.message,
-                        error?.max_points?.message,
                         error?.scoring_guide?.message,
                       ]
                         .filter(Boolean)

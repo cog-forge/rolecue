@@ -1352,7 +1352,10 @@
         "hint": "Kể lại công việc thực tế đã làm."
       }
     },
-    "restoreHelp": "Barem trở lại thư viện và có thể gán cho câu hỏi."
+    "restoreHelp": "Barem trở lại thư viện và có thể gán cho câu hỏi.",
+    "nameRule": "Nhập ít nhất 3 ký tự, trong đó có chữ.",
+    "guideRule": "Mô tả cách chấm, ít nhất 20 ký tự.",
+    "pointsRange": "Nhập số nguyên từ 1 đến 10."
   },
   "businessSettings": {
     "title": "Cấu hình nghiệp vụ",

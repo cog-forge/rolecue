@@ -1352,7 +1352,10 @@
         "hint": "Describe real hands-on work."
       }
     },
-    "restoreHelp": "The rubric returns to the library and can be assigned to questions again."
+    "restoreHelp": "The rubric returns to the library and can be assigned to questions again.",
+    "nameRule": "Use at least 3 characters, including a letter.",
+    "guideRule": "Say how to score, in at least 20 characters.",
+    "pointsRange": "Enter a whole number from 1 to 10."
   },
   "businessSettings": {
     "title": "Business Settings",
