@@ -57,6 +57,7 @@ describe("workspace navigation", () => {
       "Job Posting Moderation -> /admin/job-postings",
       "Marketplace Review -> /admin/marketplace",
       "Access Audit -> /admin/access-audit",
+      "Limit Requests -> /admin/limit-requests",
       "Interview Sessions -> /admin/interviews",
       "Voice Profiles -> /admin/voices",
       "Interview Guidelines -> /admin/interview-guidelines",

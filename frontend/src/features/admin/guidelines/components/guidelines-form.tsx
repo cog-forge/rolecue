@@ -323,23 +323,32 @@ export function GuidelinesForm({
                     disabled={saving}
                     className="grid-cols-2 gap-1.5 sm:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]"
                   >
-                    {followUpMaxChoices.map((value) => (
-                      <label
-                        key={value}
-                        htmlFor={`max-${value}`}
-                        className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-2 text-center text-sm font-medium tabular-nums transition-[background-color,border-color,color] duration-(--duration-quick) has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary has-[[data-state=checked]]:text-primary-foreground has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-disabled:cursor-not-allowed has-disabled:opacity-60 hover:bg-muted motion-reduce:transition-none"
-                      >
-                        <RadioGroupItem
-                          id={`max-${value}`}
-                          aria-label={tFields(`followUpMax.options.${value}`)}
-                          value={value}
-                          className="absolute inset-0 size-full opacity-0 after:hidden"
-                        />
-                        <span className="pointer-events-none">
-                          {tFields(`followUpMax.options.${value}`)}
-                        </span>
-                      </label>
-                    ))}
+                    {/* Choices above the server ceiling would do nothing; a saved one stays visible. */}
+                    {followUpMaxChoices
+                      .filter(
+                        (value) =>
+                          value === "default" ||
+                          value === field.value ||
+                          Number(value) <=
+                            guidelines.effective_follow_up_ceiling,
+                      )
+                      .map((value) => (
+                        <label
+                          key={value}
+                          htmlFor={`max-${value}`}
+                          className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-2 text-center text-sm font-medium tabular-nums transition-[background-color,border-color,color] duration-(--duration-quick) has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary has-[[data-state=checked]]:text-primary-foreground has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-disabled:cursor-not-allowed has-disabled:opacity-60 hover:bg-muted motion-reduce:transition-none"
+                        >
+                          <RadioGroupItem
+                            id={`max-${value}`}
+                            aria-label={tFields(`followUpMax.options.${value}`)}
+                            value={value}
+                            className="absolute inset-0 size-full opacity-0 after:hidden"
+                          />
+                          <span className="pointer-events-none">
+                            {tFields(`followUpMax.options.${value}`)}
+                          </span>
+                        </label>
+                      ))}
                   </RadioGroup>
                 )}
               />

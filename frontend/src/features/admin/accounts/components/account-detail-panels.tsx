@@ -96,7 +96,10 @@ export function AccountCoinsPanel({
     key: string;
   } | null>(null);
 
-  const parsedAmount = Number.parseInt(amountInput, 10);
+  // Digits only: parseInt would silently turn 1.5 into 1.
+  const parsedAmount = /^\d+$/.test(amountInput.trim())
+    ? Number(amountInput.trim())
+    : Number.NaN;
   const validAmount =
     Number.isInteger(parsedAmount) &&
     parsedAmount >= 1 &&
@@ -287,6 +290,12 @@ export function AccountCoinsPanel({
         </div>
       )}
 
+      {!validAmount && amountInput.trim() !== "" && (
+        <p role="alert" className="text-xs font-medium text-destructive">
+          {t("wholeNumber")}
+        </p>
+      )}
+
       {exceedsBalance && (
         <p
           id="admin-coin-exceeds"
@@ -324,6 +333,7 @@ export function AccountCoinsPanel({
           ? t("submitWithAmount", {
               direction,
               amount: fmt.number(parsedAmount),
+              count: parsedAmount,
             })
           : t("submitEmpty")}
       </Button>

@@ -8,6 +8,7 @@ import { Cue } from "@/components/cue/cue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { routes } from "@/config/routes";
+import { authClient } from "@/lib/auth/client";
 
 export interface NotFoundPageLink {
   label: string;
@@ -31,11 +32,15 @@ export function NotFoundView({
 }: NotFoundViewProps = {}) {
   const t = useTranslations("common.notFound");
   const [query, setQuery] = useState("");
+  const session = authClient.useSession();
   const pages = customPages ?? [
     { label: t("home"), href: routes.home },
     { label: t("jobs"), href: routes.jobs },
     { label: t("pricing"), href: routes.pricing },
-    { label: t("login"), href: routes.login },
+    // Offering "Sign in" to someone already signed in reads as having been signed out.
+    session.data
+      ? { label: t("dashboard"), href: routes.dashboard }
+      : { label: t("login"), href: routes.login },
   ];
   const matches = pages.filter(({ label }) =>
     label.toLowerCase().includes(query.trim().toLowerCase()),

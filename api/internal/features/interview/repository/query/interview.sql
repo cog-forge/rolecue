@@ -152,7 +152,7 @@ WHERE id = @id AND candidate_id = @candidate_id;
 
 -- Locks the posting first, as every interview start does, so concurrent starts for one posting queue up.
 -- name: LockPostingForInterview :one
-SELECT jd_id, interview_slot, required_avatar_id, required_voice_id
+SELECT jd_id, interview_slot, required_avatar_id, required_voice_id, target_question_count
 FROM public.job_postings
 WHERE id = @id
 FOR UPDATE;

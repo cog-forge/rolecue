@@ -61,6 +61,10 @@ export const routes = {
     jobPosting: (id: string) => `/recruiter/job-postings/${segment(id)}`,
     jobPostingQuestions: (id: string) =>
       `/recruiter/job-postings/${segment(id)}/questions`,
+    jobPostingApplications: (id: string) =>
+      `/recruiter/job-postings/${segment(id)}/applications`,
+    jobPostingInterviewResults: (id: string) =>
+      `/recruiter/job-postings/${segment(id)}/interview-results`,
     jobPostingEvaluation: (id: string) =>
       `/recruiter/job-postings/${segment(id)}/evaluation`,
     interviewResults: "/recruiter/interview-results",
@@ -79,6 +83,7 @@ export const routes = {
     interviews: "/admin/interviews",
     interview: (id: string) => `/admin/interviews/${segment(id)}`,
     accessAudit: "/admin/access-audit",
+    limitRequests: "/admin/limit-requests",
     interviewGuidelines: "/admin/interview-guidelines",
     businessSettings: "/admin/business-settings",
     questionTaxonomy: "/admin/question-taxonomy",

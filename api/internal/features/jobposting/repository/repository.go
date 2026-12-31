@@ -440,6 +440,9 @@ func (r *Repository) submit(ctx context.Context, recruiterID, id uuid.UUID, poli
 		if count == 0 {
 			return domain.ErrBankNotReady
 		}
+		if current.InterviewDuration != nil && int64(*current.InterviewDuration) < domain.InterviewQuestionCount(int64(count), current.TargetQuestionCount) {
+			return domain.ErrDurationTooShort
+		}
 		if count > domain.MaxQuestionBankSize {
 			return domain.ErrBankLimitReached
 		}
@@ -468,7 +471,15 @@ func (r *Repository) submit(ctx context.Context, recruiterID, id uuid.UUID, poli
 		if _, _, err := checkReferences(ctx, q, recruiterID, &current.RequiredAvatarID, &current.RequiredVoiceID); err != nil {
 			return err
 		}
-		if err := q.SubmitPosting(ctx, SubmitPostingParams{ID: id, RecruiterID: recruiterID, PolicyVersion: policyVersion}); err != nil {
+		fingerprint, err := q.GetPostingFingerprint(ctx, id)
+		if err != nil {
+			return err
+		}
+		// Sending a rejected posting back exactly as it was would only repeat the Admin's work.
+		if status == domain.StatusRejected && fingerprint.Submitted == fingerprint.Current {
+			return domain.ErrUnchangedSinceRejection
+		}
+		if err := q.SubmitPosting(ctx, SubmitPostingParams{ID: id, RecruiterID: recruiterID, PolicyVersion: policyVersion, Fingerprint: fingerprint.Current}); err != nil {
 			return err
 		}
 		changed = true

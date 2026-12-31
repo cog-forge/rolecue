@@ -571,12 +571,10 @@ describe("submission follows question review", () => {
     mocks.get.mockResolvedValue(envelope(bank()));
     mount();
 
+    // The weights open in place, under the questions they score.
     expect(
-      await screen.findByRole("link", { name: "Evaluation" }),
-    ).toHaveAttribute(
-      "href",
-      `/recruiter/job-postings/${postingId}/evaluation`,
-    );
+      await screen.findByRole("button", { name: "Evaluation Criteria" }),
+    ).toHaveAttribute("aria-expanded", "false");
     expect(mocks.post).not.toHaveBeenCalled();
   });
 
@@ -1022,7 +1020,11 @@ describe("metric coverage of the bank", () => {
     await waitFor(() =>
       expect(screen.queryByText("Not measured:")).not.toBeInTheDocument(),
     );
-    expect(screen.getByRole("meter")).toHaveAttribute("aria-valuenow", "5");
+    // A covered bank shrinks to a count on the Evaluation Criteria button.
+    expect(screen.queryByRole("meter")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Evaluation Criteria\s*5\/5/ }),
+    ).toBeInTheDocument();
     await waitFor(() =>
       expect(
         screen.getByRole("button", { name: "Submit for approval" }),

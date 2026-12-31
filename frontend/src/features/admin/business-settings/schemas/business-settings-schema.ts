@@ -175,7 +175,8 @@ export function validateForm(
       errors[key] = { code: "required" };
       continue;
     }
-    if (!/^\d+$/.test(text)) {
+    // A negative whole number is out of range, not "not a whole number".
+    if (!/^-?\d+$/.test(text)) {
       errors[key] = { code: "integer" };
       continue;
     }

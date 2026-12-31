@@ -58,14 +58,19 @@ export function MarketingHeader() {
   const t = useTranslations("public.header");
   const [isCompact, setIsCompact] = useState(false);
   const { scrollY } = useScroll();
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending } = authClient.useSession();
   const signedIn = Boolean(session?.user);
   const accountHref = signedIn
     ? resolveWorkspaceHref(
         (session?.user as { role?: unknown } | undefined)?.role,
       )
     : routes.login;
-  const accountLabel = signedIn ? t("openWorkspace") : t("signIn");
+  // Until the session is known, neither label is true: the key is there, its words are not.
+  const accountLabel = (
+    <span className={isPending ? "invisible" : undefined}>
+      {signedIn ? t("openWorkspace") : t("signIn")}
+    </span>
+  );
 
   useMotionValueEvent(scrollY, "change", (current) => {
     const shouldBeCompact = current > compactHeaderThreshold;
@@ -150,7 +155,7 @@ export function MarketingHeader() {
                 className={cn(
                   accountLink,
                   landingFocus,
-                  "h-11 px-5 text-base max-[760px]:px-4 max-[760px]:text-sm",
+                  "h-11 min-w-40 px-5 text-base max-[760px]:min-w-0 max-[760px]:px-4 max-[760px]:text-sm",
                 )}
               >
                 <Link href={accountHref}>{accountLabel}</Link>

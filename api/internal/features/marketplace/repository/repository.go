@@ -153,7 +153,9 @@ func (r *Repository) Get(ctx context.Context, id uuid.UUID) (domain.Listing, boo
 	if err != nil {
 		return domain.Listing{}, false, persistenceError(err)
 	}
-	return listingOf(row.AvatarListing, row.AssetStatus, row.SellerName), true, nil
+	out := listingOf(row.AvatarListing, row.AssetStatus, row.SellerName)
+	out.SellerEmail = row.SellerEmail
+	return out, true, nil
 }
 
 func (r *Repository) ListSeller(ctx context.Context, seller uuid.UUID, status *domain.Status, limit, offset int32) ([]domain.Listing, int64, error) {

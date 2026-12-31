@@ -10,6 +10,26 @@ const mocks = vi.hoisted(() => ({
   user: { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", role: "admin" },
 }));
 
+// Next keeps useSearchParams in step with pushState; this does the same.
+vi.mock("next/navigation", async () => {
+  const { useSyncExternalStore } = await import("react");
+  const listeners = new Set<() => void>();
+  const push = window.history.pushState.bind(window.history);
+  window.history.pushState = (...args) => {
+    push(...args);
+    listeners.forEach((listener) => listener());
+  };
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  };
+  return {
+    useSearchParams: () =>
+      new URLSearchParams(
+        useSyncExternalStore(subscribe, () => window.location.search),
+      ),
+  };
+});
 vi.mock("@/lib/api/client", () => ({
   apiClient: {
     get: async (_url: string, options: { params?: unknown }) => ({
@@ -84,6 +104,7 @@ function renderScreen(locale: AppLocale = "en") {
 
 describe("AdminInterviewSessions", () => {
   beforeEach(() => {
+    window.history.replaceState(null, "", "/admin/interviews");
     mocks.list.mockReset();
     mocks.list.mockResolvedValue(page());
   });
@@ -364,5 +385,24 @@ describe("AdminInterviewSessions", () => {
     expect(
       screen.getByRole("button", { name: "Loại phỏng vấn: Tất cả" }),
     ).toBeVisible();
+  });
+});
+
+describe("admin interview filters in the URL", () => {
+  it("reads them back after a reload and names the owner from the rows", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      `/admin/interviews?type=recruitment&candidate=${candidateId}&page=2`,
+    );
+    mocks.list.mockResolvedValue(page([recruitmentRow], 30, 2));
+    renderScreen();
+    await screen.findByText("Owner: Alex Candidate");
+    expect(mocks.list).toHaveBeenCalledWith({
+      page: 2,
+      page_size: 20,
+      type: "recruitment",
+      candidate_id: candidateId,
+    });
   });
 });

@@ -53,11 +53,22 @@ export function createRubricFormSchema(
   required: string,
   invalid: string,
   metricIds: readonly string[],
+  // The API's own rules (an AI grades by these words), worded for the field they sit under.
+  rules: { name: string; guide: string; points: string } = {
+    name: invalid,
+    guide: invalid,
+    points: invalid,
+  },
 ) {
   const text = (max: number) =>
     z.string().trim().min(1, required).max(max, invalid);
+  const named = (max: number) =>
+    text(max).refine(
+      (value) => [...value].length >= 3 && /\p{L}/u.test(value),
+      rules.name,
+    );
   return z.object({
-    name: text(120),
+    name: named(120),
     description: z.string().trim().max(1000, invalid),
     question_type: text(64).regex(/^[a-z][a-z0-9_]*$/, invalid),
     criteria: z
@@ -67,9 +78,16 @@ export function createRubricFormSchema(
           metric_id: z
             .uuid(invalid)
             .refine((id) => metricIds.includes(id), invalid),
-          name: text(160),
-          max_points: z.number().int(invalid).min(1, invalid).max(10, invalid),
-          scoring_guide: text(2000),
+          name: named(160),
+          max_points: z
+            .number(rules.points)
+            .int(rules.points)
+            .min(1, rules.points)
+            .max(10, rules.points),
+          scoring_guide: text(2000).refine(
+            (value) => [...value].length >= 20 && /\p{L}/u.test(value),
+            rules.guide,
+          ),
         }),
       )
       .min(1, required)

@@ -5,6 +5,7 @@ import { PlaceField } from "@/features/locations/place-field";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { voiceMismatch } from "@/features/avatar/lib/voice-mismatch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -313,10 +314,14 @@ export function PostingForm({
       setValue("document_id", document.document_id, options);
       setValue("file_name", file.name, options);
       setValue("raw_text", document.raw_text, options);
+      // Nothing to overwrite yet: suggest the requirements straight from the file just read.
+      if (getValues("requirements").length === 0 && !locks.requirementsLocked)
+        extract.mutate(document.raw_text);
     },
   });
 
   const avatarId = useWatch({ control, name: "required_avatar_id" });
+  const voiceId = useWatch({ control, name: "required_voice_id" });
   const rawText = useWatch({ control, name: "raw_text" });
   const fileName = useWatch({ control, name: "file_name" });
   const jdSource = useWatch({ control, name: "jd_source" });
@@ -1157,6 +1162,14 @@ export function PostingForm({
           emptyText={t.rich("interviewer.modelEmpty", { studio: studioLink })}
           hint={t.rich("interviewer.modelHint", { studio: studioLink })}
         />
+        {voiceMismatch(
+          avatars.data?.items.find((avatar) => avatar.id === avatarId)?.gender,
+          voices.data?.items.find((voice) => voice.id === voiceId)?.gender,
+        ) && (
+          <p role="status" className="text-sm font-medium text-tone-sun">
+            {t("interviewer.voiceMismatch")}
+          </p>
+        )}
         <PickerField
           id="posting-voice"
           label={t("interviewer.voiceLabel")}
@@ -1170,7 +1183,17 @@ export function PostingForm({
           onRetry={() => void voices.refetch()}
           options={(voices.data?.items ?? []).map((voice) => ({
             value: voice.id,
-            label: voiceLabel(voice.name, voice.locale),
+            // The model list does not say who is a man or a woman, so the voices do.
+            label: [
+              voiceLabel(voice.name, voice.locale),
+              /^(female|male)$/i.test(voice.gender ?? "")
+                ? t(
+                    `interviewer.gender.${voice.gender!.toLowerCase() as "female" | "male"}`,
+                  )
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" · "),
           }))}
           current={posting?.required_voice ?? null}
           emptyText={t("interviewer.voiceEmpty")}

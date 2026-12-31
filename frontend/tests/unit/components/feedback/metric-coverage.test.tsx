@@ -153,7 +153,7 @@ describe("MetricCoverage", () => {
     expect(screen.getByText("Chưa có câu đo:")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Hãy gán hướng dẫn chấm điểm phủ mảng này, ví dụ Explain a mechanism.",
+        "Hãy gán barem chấm điểm phủ mảng này, ví dụ Explain a mechanism.",
       ),
     ).toBeInTheDocument();
   });

@@ -46,7 +46,7 @@ import { useGradeColours } from "./grade-bands-context";
 
 type Scored = Pick<
   Report,
-  "overall_score" | "scoring" | "breakdown" | "graded_questions"
+  "overall_score" | "scoring" | "breakdown" | "graded_questions" | "end_reason"
 >;
 
 /** Overall with its outcome and formula, then the session metrics with their weights. */
@@ -74,6 +74,10 @@ export function ScoringSummary({
   const { scoring } = report;
   if (!scoring) return null;
   const breakdown = report.breakdown ?? [];
+  // Every metric can have evidence in a session that was left early; it is still not a complete interview.
+  const endedEarly = !!report.end_reason && report.end_reason !== "completed";
+  const outcome =
+    endedEarly && scoring.outcome === "complete" ? "partial" : scoring.outcome;
   const legacy = scoring.method === "legacy";
   const overall = report.overall_score;
   const formula = overallFormula(report, fmt.number);
@@ -158,26 +162,26 @@ export function ScoringSummary({
         >
           {t("overall")}
         </h2>
-        {scoring.outcome ? (
+        {outcome ? (
           <Badge
             variant={
-              scoring.outcome === "complete"
+              outcome === "complete"
                 ? "positive"
-                : scoring.outcome === "withheld"
+                : outcome === "withheld"
                   ? "secondary"
                   : "outline"
             }
             className="gap-1"
             data-testid="scoring-outcome"
           >
-            {scoring.outcome === "complete" ? (
+            {outcome === "complete" ? (
               <CheckCircle2 className="size-3 shrink-0" aria-hidden="true" />
-            ) : scoring.outcome === "withheld" ? (
+            ) : outcome === "withheld" ? (
               <CircleOff className="size-3 shrink-0" aria-hidden="true" />
             ) : (
               <CircleDashed className="size-3 shrink-0" aria-hidden="true" />
             )}
-            {t(`outcome.${scoring.outcome}`)}
+            {t(`outcome.${outcome}`)}
           </Badge>
         ) : null}
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import { useMemo, useState, type ReactNode } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleCheck, LoaderCircle, XCircle } from "lucide-react";
@@ -15,7 +15,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
+import { policyText, postingPolicy } from "@/lib/posting-policy/posting-policy";
 import { onlyFields } from "@/lib/forms/server-field-errors";
 import { useFormServerErrors } from "@/lib/forms/use-server-field-errors";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
@@ -95,6 +97,15 @@ export function DecisionDialog({
   // A refused rule or reason is explained under its control; anything else is the line above the buttons.
   const shownInFields = useFormServerErrors(setError, error, rejectFields);
   const reject = decision === "reject";
+  // Approving over a broken rule is the Admin's call, but never by one absent-minded click.
+  const locale = useLocale();
+  const [checkedViolations, setCheckedViolations] = useState(false);
+  const violations = (review?.policy_checks ?? []).filter(
+    (check) =>
+      check.status === "violation" &&
+      (check.severity === "block" || check.severity === "must_fix"),
+  );
+  const unconfirmed = !reject && violations.length > 0 && !checkedViolations;
   const reasonError = errors.reject_reason?.message;
   const emphasize = (chunks: ReactNode) => (
     <span className="font-medium text-foreground">{chunks}</span>
@@ -104,6 +115,7 @@ export function DecisionDialog({
     <Dialog
       open={decision !== null}
       onOpenChange={(open) => {
+        if (!open) setCheckedViolations(false);
         if (!open && !pending) onCancel();
       }}
     >
@@ -141,7 +153,7 @@ export function DecisionDialog({
           className="flex min-h-0 flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            if (pending) return;
+            if (pending || unconfirmed) return;
             if (reject)
               void handleSubmit((values) =>
                 onReject({
@@ -152,6 +164,38 @@ export function DecisionDialog({
             else onApprove();
           }}
         >
+          {!reject && violations.length > 0 && (
+            <div className="min-h-0 space-y-2 overflow-y-auto rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
+              <p className="font-medium text-destructive">
+                {t("violationsTitle", { count: violations.length })}
+              </p>
+              <ul className="space-y-1">
+                {violations.map((check) => {
+                  const rule = postingPolicy.rules.find(
+                    (r) => r.id === check.rule_id,
+                  );
+                  return (
+                    <li key={check.rule_id}>
+                      <span className="font-semibold tabular-nums">
+                        {check.rule_id}
+                      </span>{" "}
+                      {rule && policyText(rule.title, locale)}
+                    </li>
+                  );
+                })}
+              </ul>
+              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                <Checkbox
+                  checked={checkedViolations}
+                  onCheckedChange={(value) =>
+                    setCheckedViolations(value === true)
+                  }
+                  disabled={pending}
+                />
+                <span>{t("violationsConfirm")}</span>
+              </label>
+            </div>
+          )}
           {reject && (
             <div className="-mx-4 min-h-0 space-y-4 overflow-y-auto px-4 pb-1">
               <Controller
@@ -243,7 +287,7 @@ export function DecisionDialog({
               type="submit"
               variant={reject ? "destructive" : "default"}
               className="h-9 px-4"
-              disabled={pending}
+              disabled={pending || unconfirmed}
               aria-busy={pending}
             >
               {pending && (

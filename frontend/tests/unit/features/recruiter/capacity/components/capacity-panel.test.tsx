@@ -397,9 +397,7 @@ describe("CapacityPanel close intake", () => {
       name: "Close this posting without funding?",
     });
     expect(
-      within(dialog).getByText(
-        /no funded interview slots\. Closing intake stops new applications with no coin refund/i,
-      ),
+      within(dialog).getByText(/will never go live\. You can't undo this/i),
     ).toBeInTheDocument();
   });
 

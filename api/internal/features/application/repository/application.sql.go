@@ -152,7 +152,7 @@ WHERE jp.recruiter_id = $1
       SELECT 1 FROM public.interviews i WHERE i.application_id = a.id AND i.completed_at IS NOT NULL
   ))
   AND ($5::text IS NULL
-       OR u.name ILIKE '%' || $5::text || '%'
+       OR public.unaccent(u.name) ILIKE '%' || public.unaccent($5::text) || '%'
        OR u.email ILIKE '%' || $5::text || '%')
 `
 
@@ -232,6 +232,30 @@ func (q *Queries) GetFinalReviewOpensAt(ctx context.Context, jobPostingID uuid.U
 	row := q.db.QueryRow(ctx, getFinalReviewOpensAt, jobPostingID)
 	var i GetFinalReviewOpensAtRow
 	err := row.Scan(&i.OpensAt, &i.DbNow, &i.InterviewsAwaiting)
+	return i, err
+}
+
+const getOwnApplicationPosting = `-- name: GetOwnApplicationPosting :one
+SELECT a.job_posting_id, jp.recruiter_id
+FROM public.applications a
+JOIN public.job_postings jp ON jp.id = a.job_posting_id
+WHERE a.id = $1 AND a.candidate_id = $2
+`
+
+type GetOwnApplicationPostingParams struct {
+	ID          uuid.UUID
+	CandidateID uuid.UUID
+}
+
+type GetOwnApplicationPostingRow struct {
+	JobPostingID uuid.UUID
+	RecruiterID  uuid.UUID
+}
+
+func (q *Queries) GetOwnApplicationPosting(ctx context.Context, arg GetOwnApplicationPostingParams) (GetOwnApplicationPostingRow, error) {
+	row := q.db.QueryRow(ctx, getOwnApplicationPosting, arg.ID, arg.CandidateID)
+	var i GetOwnApplicationPostingRow
+	err := row.Scan(&i.JobPostingID, &i.RecruiterID)
 	return i, err
 }
 
@@ -465,7 +489,7 @@ WHERE jp.recruiter_id = $1
       SELECT 1 FROM public.interviews i WHERE i.application_id = a.id AND i.completed_at IS NOT NULL
   ))
   AND ($5::text IS NULL
-       OR u.name ILIKE '%' || $5::text || '%'
+       OR public.unaccent(u.name) ILIKE '%' || public.unaccent($5::text) || '%'
        OR u.email ILIKE '%' || $5::text || '%')
 ORDER BY
   CASE a.status::text
@@ -628,6 +652,27 @@ func (q *Queries) LockPostingByID(ctx context.Context, id uuid.UUID) (string, er
 	return status, err
 }
 
+const recruiterOwnsApplication = `-- name: RecruiterOwnsApplication :one
+SELECT EXISTS (
+    SELECT 1 FROM public.applications a
+    JOIN public.job_postings jp ON jp.id = a.job_posting_id
+    WHERE a.id = $1 AND jp.id = $2 AND jp.recruiter_id = $3
+) AS owns
+`
+
+type RecruiterOwnsApplicationParams struct {
+	ApplicationID uuid.UUID
+	PostingID     uuid.UUID
+	RecruiterID   uuid.UUID
+}
+
+func (q *Queries) RecruiterOwnsApplication(ctx context.Context, arg RecruiterOwnsApplicationParams) (bool, error) {
+	row := q.db.QueryRow(ctx, recruiterOwnsApplication, arg.ApplicationID, arg.PostingID, arg.RecruiterID)
+	var owns bool
+	err := row.Scan(&owns)
+	return owns, err
+}
+
 const rejectCV = `-- name: RejectCV :one
 UPDATE public.applications
 SET status = 'rejected', reject_reason = $1, updated_at = statement_timestamp(), decided_at = statement_timestamp()
@@ -711,6 +756,31 @@ func (q *Queries) ReleaseInterviewReminders(ctx context.Context, ids []uuid.UUID
 	return err
 }
 
+const resetFailedEvaluation = `-- name: ResetFailedEvaluation :execrows
+UPDATE public.interviews i
+SET evaluation_attempts = 0, evaluation_claimed_at = NULL
+FROM public.applications a
+JOIN public.job_postings jp ON jp.id = a.job_posting_id
+WHERE i.application_id = a.id AND a.id = $1 AND jp.id = $2
+  AND jp.recruiter_id = $3 AND i.completed_at IS NOT NULL AND i.evaluation_status = 'failed'
+`
+
+type ResetFailedEvaluationParams struct {
+	ApplicationID uuid.UUID
+	PostingID     uuid.UUID
+	RecruiterID   uuid.UUID
+}
+
+// Gives a failed evaluation of the Recruiter's own posting its attempts back, so the System Handler grades
+// it again. No row: nothing failed, or the posting is somebody else's.
+func (q *Queries) ResetFailedEvaluation(ctx context.Context, arg ResetFailedEvaluationParams) (int64, error) {
+	result, err := q.db.Exec(ctx, resetFailedEvaluation, arg.ApplicationID, arg.PostingID, arg.RecruiterID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const setApplicationDecision = `-- name: SetApplicationDecision :execrows
 UPDATE public.applications
 SET status = $1::text::public.application_status,
@@ -735,6 +805,20 @@ func (q *Queries) SetApplicationDecision(ctx context.Context, arg SetApplication
 		arg.ID,
 		arg.JobPostingID,
 	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setApplicationWithdrawn = `-- name: SetApplicationWithdrawn :execrows
+UPDATE public.applications
+SET status = 'withdrawn', updated_at = statement_timestamp()
+WHERE id = $1 AND status IN ('pending', 'interview_eligible', 'interviewed')
+`
+
+func (q *Queries) SetApplicationWithdrawn(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, setApplicationWithdrawn, id)
 	if err != nil {
 		return 0, err
 	}

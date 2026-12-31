@@ -76,3 +76,10 @@ export async function uploadApplicationCv(
   });
   return createdApplicationEnvelopeSchema.parse(response.data).data;
 }
+
+export async function withdrawApplication(id: string) {
+  const response = await apiClient.post<unknown>(
+    `/applications/${encodeURIComponent(id)}/withdraw`,
+  );
+  return candidateApplicationEnvelopeSchema.parse(response.data).data;
+}

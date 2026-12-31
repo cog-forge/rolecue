@@ -20,6 +20,8 @@ const (
 	MaxTextLength      = 20_000
 	maxStoredTextBytes = 4 * MaxTextLength
 	maxTitleLength     = 200
+	minTitleLength     = 3
+	maxSalary          = 1_000_000
 	maxDetailLength    = 200
 	maxNameLength      = 200
 	maxRequirements    = 100
@@ -45,7 +47,7 @@ const seniorityMessage = "seniority_level must be a built-in level (intern, juni
 
 func validateCreate(in domain.CreateInput) (domain.CreateInput, error) {
 	var err error
-	if in.Title, err = requiredText(in.Title, apperror.FieldIssue{Field: "title"}, maxTitleLength); err != nil {
+	if in.Title, err = postingTitle(in.Title); err != nil {
 		return in, err
 	}
 	if in.RawText, err = checkJDSource(in.DocumentID, in.RawText, in.RawText != ""); err != nil {
@@ -64,6 +66,9 @@ func validateCreate(in domain.CreateInput) (domain.CreateInput, error) {
 		return in, err
 	}
 	if in.EmploymentType, err = optionalText(in.EmploymentType, "employment_type"); err != nil {
+		return in, err
+	}
+	if err = checkEmploymentType(in.EmploymentType); err != nil {
 		return in, err
 	}
 	missing := domain.MissingAmounts(in.SalaryMin, in.SalaryMax)
@@ -108,7 +113,7 @@ func validatePatch(p domain.Edit) (domain.Edit, error) {
 		if p.Title.Value == nil {
 			return p, refuse("title cannot be null", apperror.Field("title", apperror.ReasonRequired))
 		}
-		title, err := requiredText(*p.Title.Value, apperror.FieldIssue{Field: "title"}, maxTitleLength)
+		title, err := postingTitle(*p.Title.Value)
 		if err != nil {
 			return p, err
 		}
@@ -162,6 +167,9 @@ func validatePatch(p domain.Edit) (domain.Edit, error) {
 		return p, err
 	}
 	if p.EmploymentType.Value, err = optionalText(p.EmploymentType.Value, "employment_type"); err != nil {
+		return p, err
+	}
+	if err = checkEmploymentType(p.EmploymentType.Value); err != nil {
 		return p, err
 	}
 	// The salary can change but not be cleared. A posting that never had one keeps its other fields editable:
@@ -342,6 +350,10 @@ func checkNumbers(salaryMin, salaryMax, duration *int32) error {
 		field string
 		value *int32
 	}{{"salary_min", salaryMin}, {"salary_max", salaryMax}} {
+		if salary.value != nil && *salary.value > maxSalary {
+			return apperror.New(apperror.CodeJobPostingSalaryInvalid, "enter a salary of at most 1,000,000 USD").
+				WithFields(apperror.Field(salary.field, apperror.ReasonOutOfRange))
+		}
 		if salary.value != nil && *salary.value < 0 {
 			return apperror.New(apperror.CodeJobPostingSalaryInvalid, "enter the salary as a whole number, 0 or more").
 				WithFields(apperror.Field(salary.field, apperror.ReasonOutOfRange))
@@ -359,6 +371,19 @@ func checkTargetQuestionCount(target *int32) error {
 			apperror.OutOfRange("target_question_count", domain.MinTargetQuestionCount, domain.MaxTargetQuestionCount))
 	}
 	return nil
+}
+
+// postingTitle refuses a title nobody could read: one or two characters, or no letter at all.
+func postingTitle(value string) (string, error) {
+	title, err := requiredText(value, apperror.FieldIssue{Field: "title"}, maxTitleLength)
+	if err != nil {
+		return "", err
+	}
+	if utf8.RuneCountInString(title) < minTitleLength || strings.IndexFunc(title, unicode.IsLetter) < 0 {
+		return "", refuse("title must be at least 3 characters and contain a letter",
+			apperror.FieldIssue{Field: "title", Reason: apperror.ReasonTooShort})
+	}
+	return title, nil
 }
 
 // requiredText trims a required text field; at names the field (and list item) an error refers to.
@@ -391,10 +416,26 @@ func optionalText(value *string, field string) (*string, error) {
 	if trimmed == "" {
 		return nil, nil
 	}
+	// "!!!" is not a place or a kind of employment. A search term may be anything.
+	if field != "search" && !textsafe.Meaningful(trimmed, 1) {
+		return nil, refuse(field+" must contain a letter", apperror.Field(field, apperror.ReasonInvalid))
+	}
 	if utf8.RuneCountInString(trimmed) > maxDetailLength {
 		return nil, refuse(fmt.Sprintf("%s must be at most %d characters", field, maxDetailLength), apperror.TooLong(field, maxDetailLength))
 	}
 	return &trimmed, nil
+}
+
+// checkEmploymentType accepts the kinds the form and the job board know, however they are spelled.
+func checkEmploymentType(value *string) error {
+	if value == nil {
+		return nil
+	}
+	switch strings.NewReplacer("-", "", "_", "", " ", "").Replace(strings.ToLower(*value)) {
+	case "fulltime", "parttime", "contract", "internship", "freelance":
+		return nil
+	}
+	return refuse("employment_type is not one of the known kinds", apperror.Field("employment_type", apperror.ReasonInvalid))
 }
 
 // refinementNote trims the optional generation guidance; an empty note means none.

@@ -1,4 +1,4 @@
-import { Mesh, MeshStandardMaterial, type Object3D } from "three";
+import { Mesh, MeshStandardMaterial, SkinnedMesh, type Object3D } from "three";
 
 // Wrap only diffuse illumination. Three has already applied the light's
 // shadow and distance attenuation here. Red light travels farther in skin.
@@ -30,7 +30,29 @@ const eyeDepth = `
   #endif
 `;
 
+// Converted models (Rocketbox, VALID) carry one matte material for face, teeth and clothes. Find the
+// skin by its colour, so light can travel in it and it can shine a little while cloth stays dry.
+const faceMask = `
+  #include <map_fragment>
+  {
+    float warm = diffuseColor.g / max(diffuseColor.r, 1e-4);
+    roleCueSkin = smoothstep(0.26, 0.36, warm) * (1.0 - smoothstep(0.74, 0.84, warm))
+      * step(diffuseColor.b, diffuseColor.g) * smoothstep(0.02, 0.06, diffuseColor.r);
+  }
+`;
+const faceRoughness = `
+  #include <roughnessmap_fragment>
+  roughnessFactor = mix(roughnessFactor, 0.52, roleCueSkin);
+`;
+
 const shading = {
+  "v1:face": `
+    float faceEdge = 1.0 - saturate(dot(nonPerturbedNormal, geometryViewDir));
+    float faceScatter = faceEdge * faceEdge
+      * saturate(dot(nonPerturbedNormal, keyDirection) + 0.24);
+    outgoingLight += diffuseColor.rgb * vec3(0.24, 0.072, 0.038) * keyColor
+      * faceScatter * roleCueSkin;
+  `,
   "v1:skin": `
     // Soft backscatter at grazing angles, strongest along lit ear and
     // cheek contours. Use the smooth normal so pores do not sparkle.
@@ -80,6 +102,16 @@ function tune(material: MeshStandardMaterial, role: keyof typeof shading) {
   material.customProgramCacheKey = () => "rolecue-" + role;
   material.onBeforeCompile = (shader) => {
     let source = shader.fragmentShader;
+    if (role === "v1:face") {
+      source = source
+        .replace("#include <map_fragment>", faceMask)
+        .replace("#include <roughnessmap_fragment>", faceRoughness)
+        .replace(
+          "#include <lights_physical_pars_fragment>",
+          "$&\nfloat roleCueSkin = 0.0;\n" +
+            skinLight.replace("* 0.38;", "* 0.38 * roleCueSkin;"),
+        );
+    }
     if (role === "v1:skin") {
       source = source.replace(
         "#include <lights_physical_pars_fragment>",
@@ -110,7 +142,83 @@ export function hasAvatarSurfaces(scene: Object3D) {
   return enhanced.has(scene);
 }
 
-export function prepareAvatarSurfaces(scene: Object3D) {
+/** Textures stay sharp on a face that is seen at an angle. */
+const ANISOTROPY = 8;
+const materialsOf = (mesh: Mesh) =>
+  Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+
+// The eyeballs are the triangles that the eye bones move. Give them their own wet material, or they
+// stay as matte as the cheek around them, which reads as a doll.
+function splitEyes(mesh: SkinnedMesh, eyes: ReadonlySet<Object3D>) {
+  const { geometry, material, skeleton } = mesh;
+  const { index, attributes } = geometry;
+  const { skinIndex, skinWeight } = attributes;
+  if (Array.isArray(material) || !index || !skinIndex || !skinWeight) return;
+  if (!(material instanceof MeshStandardMaterial)) return;
+  const bones = new Set(
+    skeleton.bones.flatMap((bone, i) => (eyes.has(bone) ? [i] : [])),
+  );
+  if (!bones.size) return;
+  const onEye = (vertex: number) => {
+    let weight = 0;
+    for (let i = 0; i < 4; i++)
+      if (bones.has(skinIndex.getComponent(vertex, i)))
+        weight += skinWeight.getComponent(vertex, i);
+    return weight > 0.5;
+  };
+  const face: number[] = [];
+  const eye: number[] = [];
+  for (let i = 0; i < index.count; i += 3) {
+    const corners = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
+    (corners.every(onEye) ? eye : face).push(...corners);
+  }
+  if (!eye.length || !face.length) return;
+  geometry.setIndex([...face, ...eye]);
+  geometry.clearGroups();
+  geometry.addGroup(0, face.length, 0);
+  geometry.addGroup(face.length, eye.length, 1);
+  const wet = material.clone();
+  wet.name = material.name + "_eyes";
+  wet.roughness = 0.08;
+  wet.normalMap = null;
+  wet.userData = { roleCueSurface: "v1:eyes" };
+  mesh.material = [material, wet];
+}
+
+/** Tags the skin and eyes of a converted model, which the converter left as plain matte materials. */
+function tagConverted(scene: Object3D, eyes: ReadonlySet<Object3D>) {
+  const meshes: Mesh[] = [];
+  scene.traverse((node) => {
+    if (node instanceof Mesh) meshes.push(node);
+  });
+  if (
+    meshes.some((mesh) =>
+      materialsOf(mesh).some((m) => m.userData.roleCueSurface),
+    )
+  )
+    return;
+  for (const mesh of meshes) {
+    for (const material of materialsOf(mesh)) {
+      if (!(material instanceof MeshStandardMaterial)) continue;
+      if (/(^|_)(head|body)(_|$)/i.test(material.name) && !material.transparent)
+        material.userData.roleCueSurface = "v1:face";
+    }
+    if (mesh instanceof SkinnedMesh) splitEyes(mesh, eyes);
+  }
+}
+
+export function prepareAvatarSurfaces(
+  scene: Object3D,
+  eyes: ReadonlySet<Object3D> = new Set(),
+) {
+  tagConverted(scene, eyes);
+  scene.traverse((node) => {
+    if (node instanceof Mesh)
+      for (const material of materialsOf(node))
+        if (material instanceof MeshStandardMaterial)
+          for (const map of [material.map, material.normalMap])
+            if (map) map.anisotropy = ANISOTROPY;
+  });
   scene.traverse((node) => {
     if (!(node instanceof Mesh)) return;
     const materials = Array.isArray(node.material)
@@ -119,10 +227,18 @@ export function prepareAvatarSurfaces(scene: Object3D) {
     for (const material of materials) {
       if (!(material instanceof MeshStandardMaterial)) continue;
       const role: unknown = material.userData.roleCueSurface;
-      if (role !== "v1:skin" && role !== "v1:eyes" && role !== "v1:hair")
+      if (
+        role !== "v1:skin" &&
+        role !== "v1:face" &&
+        role !== "v1:eyes" &&
+        role !== "v1:hair"
+      )
         continue;
       tune(material, role);
-      if (role === "v1:skin") enhanced.add(scene);
+      // Cut-out hair gets soft strand edges from the antialiasing samples instead of stair steps.
+      if (role === "v1:hair" && material.alphaTest > 0)
+        material.alphaToCoverage = true;
+      if (role === "v1:skin" || role === "v1:face") enhanced.add(scene);
     }
   });
   if (!enhanced.has(scene)) return;

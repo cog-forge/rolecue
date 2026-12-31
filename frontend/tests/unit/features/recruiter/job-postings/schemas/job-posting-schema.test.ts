@@ -292,7 +292,14 @@ describe("createPostingFormSchema", () => {
     ).toMatchObject([
       { path: ["salary_max"], message: validationFor("vi")("salaryLimit") },
     ]);
-    expect(issues({ ...valid, salary_max: "2147483647" })).toEqual([]);
+    expect(issues({ ...valid, salary_max: "1000000" })).toEqual([]);
+    expect(issues({ ...valid, salary_max: "1000001" })).not.toEqual([]);
+  });
+
+  it("refuses a title of one letter or of no letters", () => {
+    expect(issues({ ...valid, title: "a" })).not.toEqual([]);
+    expect(issues({ ...valid, title: "123" })).not.toEqual([]);
+    expect(issues({ ...valid, title: "SRE" })).toEqual([]);
   });
 });
 

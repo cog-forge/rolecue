@@ -66,6 +66,8 @@ export function RoomReview() {
   const [playing, setPlaying] = useState(true);
   const [mood, setMood] = useState<Mood>("idle");
   const [close, setClose] = useState(false);
+  // What the Candidate "says" while the interviewer listens, to try the reactions.
+  const heard = useRef("");
   useEffect(() => () => director.audio?.dispose(), [director]);
   useEffect(() => {
     if (!file) return;
@@ -93,6 +95,7 @@ export function RoomReview() {
     () => ({
       state: mood === "farewell" ? "idle" : mood,
       candidateSpeaking: mood === "listening",
+      heard: () => heard.current,
       emotion: { relaxed: 0.2 },
     }),
     [mood],
@@ -144,7 +147,7 @@ export function RoomReview() {
                 director={director}
                 performance={performance}
                 farewell={mood === "farewell"}
-                fov={close ? 27 : 36}
+                fov={close ? 24 : 30}
               />
               <Clock director={director} report={setTime} frame={time} />
             </Suspense>
@@ -180,6 +183,12 @@ export function RoomReview() {
         <span className="tabular-nums">{time.toFixed(1)} s</span>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-sm">
+        <input
+          aria-label="Lời ứng viên"
+          placeholder="Chọn Nghe, rồi gõ lời ứng viên (tiếng Anh)"
+          className="min-w-72 rounded-md border border-white/30 bg-zinc-900 px-3 py-2"
+          onChange={(event) => (heard.current = event.target.value)}
+        />
         <label className="cursor-pointer rounded-md border border-white/30 px-3 py-2 focus-within:ring">
           Chọn VRM từ máy
           <input

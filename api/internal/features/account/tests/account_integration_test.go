@@ -337,7 +337,7 @@ func TestExportIsOwnerScopedAndHidesRecruitmentScores(t *testing.T) {
 			if i.Score != nil || i.Feedback != nil || len(i.Scores) != 0 || len(i.Criteria) != 0 || i.Turns[0].Feedback != nil {
 				t.Fatalf("recruitment interview exposes recruiter-side results: %+v", i)
 			}
-			if i.Turns[0].Answer == nil || *i.Turns[0].Answer != "secret answer" || i.Recording == nil {
+			if i.Turns[0].Answer != nil || i.Recording != nil {
 				t.Fatalf("recruitment interview = %+v", i)
 			}
 		case practice:

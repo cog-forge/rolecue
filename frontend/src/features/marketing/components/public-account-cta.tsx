@@ -19,14 +19,15 @@ export function resolvePublicWorkspaceHref(role: unknown): string {
 // Where the account link of a public page goes: the reader's workspace, or the sign-in page for a guest.
 export function usePublicAccountLink(guestLabel?: string) {
   const t = useTranslations("public.header");
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending } = authClient.useSession();
   const user = session?.user as { role?: unknown } | undefined;
   return user
     ? {
         href: resolvePublicWorkspaceHref(user.role),
         label: t("openWorkspace"),
+        isPending,
       }
-    : { href: routes.login, label: guestLabel ?? t("signIn") };
+    : { href: routes.login, label: guestLabel ?? t("signIn"), isPending };
 }
 
 export function PublicHeaderAccountButton({
@@ -34,7 +35,7 @@ export function PublicHeaderAccountButton({
 }: {
   className?: string;
 }) {
-  const { href, label } = usePublicAccountLink();
+  const { href, label, isPending } = usePublicAccountLink();
 
   return (
     <Link
@@ -44,20 +45,20 @@ export function PublicHeaderAccountButton({
         className,
       )}
     >
-      {label}
+      <span className={isPending ? "invisible" : undefined}>{label}</span>
     </Link>
   );
 }
 
 export function PricingAccountCta({ guestLabel }: { guestLabel: string }) {
-  const { href, label } = usePublicAccountLink(guestLabel);
+  const { href, label, isPending } = usePublicAccountLink(guestLabel);
 
   return (
     <Link
       href={href}
       className="group inline-flex min-h-12 max-w-full cursor-pointer items-center gap-3 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition-colors duration-(--duration-quick) hover:bg-primary/90 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(color:--ring) motion-reduce:transition-none"
     >
-      {label}{" "}
+      <span className={isPending ? "invisible" : undefined}>{label}</span>{" "}
       <ArrowRight
         aria-hidden="true"
         className="size-4 shrink-0 transition-transform group-hover:translate-x-1 motion-reduce:transition-none"

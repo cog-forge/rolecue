@@ -7,6 +7,7 @@ import { LoaderCircle } from "lucide-react";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -68,6 +69,10 @@ export function FinalDecision({
   const cache = useQueryClient();
   const [approveOpen, setApproveOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
+  const [reviewedEvidence, setReviewedEvidence] = useState(false);
+  // Without a score the decision rests on the recording and the transcript alone.
+  const unscored = (application.interview?.score ?? null) === null;
+  const unconfirmed = unscored && !reviewedEvidence;
   const lockedId = useId();
   const review = application.final_review ?? null;
   const decidable = review?.can_decide === true;
@@ -223,6 +228,7 @@ export function FinalDecision({
             aria-describedby={decidable ? undefined : lockedId}
             onClick={() => {
               approve.reset();
+              setReviewedEvidence(false);
               setApproveOpen(true);
             }}
           >
@@ -258,9 +264,26 @@ export function FinalDecision({
           <DialogHeader>
             <DialogTitle>{t("final.approveTitle")}</DialogTitle>
             <DialogDescription>
-              {t("final.approveBody", { name: application.candidate.name })}
+              {t("final.approveBody", { name: application.candidate.name })}{" "}
+              {t("final.irreversible")}
             </DialogDescription>
           </DialogHeader>
+          {unscored && (
+            <div className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
+              <p className="font-medium text-destructive">
+                {t("final.unscored")}
+              </p>
+              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                <Checkbox
+                  checked={reviewedEvidence}
+                  onCheckedChange={(value) =>
+                    setReviewedEvidence(value === true)
+                  }
+                />
+                <span>{t("final.unscoredConfirm")}</span>
+              </label>
+            </div>
+          )}
           <DialogFooter>
             <Button
               type="button"
@@ -274,7 +297,7 @@ export function FinalDecision({
             <Button
               type="button"
               className="h-11"
-              disabled={approve.isPending}
+              disabled={approve.isPending || unconfirmed}
               aria-busy={approve.isPending}
               onClick={() => approve.mutate()}
             >
@@ -301,7 +324,8 @@ export function FinalDecision({
             : null
         }
         title={t("final.rejectTitle")}
-        description={t("reject.description")}
+        description={t("reject.requiredDescription")}
+        required
         submitLabel={t("final.reject")}
         formLabel={t("final.reject")}
         onCancel={() => setRejectOpen(false)}

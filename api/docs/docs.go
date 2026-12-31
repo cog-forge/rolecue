@@ -4606,6 +4606,71 @@ const docTemplate = `{
                 }
             }
         },
+        "/applications/{id}/withdraw": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Candidate only. Takes a pending, interview_eligible or interviewed Application out of the running (status withdrawn). A decided Application is 409 APPLICATION_NOT_ELIGIBLE.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "applications"
+                ],
+                "summary": "Withdraw one of the Candidate's own Applications",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Application ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/me": {
             "get": {
                 "security": [
@@ -9186,6 +9251,70 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/job-postings/{id}/applications/{applicationId}/evaluation/retry": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Recruiter only, own postings. Queues the failed evaluation of an Application's interview again; the System Handler grades it shortly after. Errors: VALIDATION_ERROR, FORBIDDEN (not a Recruiter), EVALUATION_NOT_RETRYABLE (nothing failed, or the posting is not yours).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "applications"
+                ],
+                "summary": "Grade a failed interview evaluation again",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Job Posting ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Application ID",
+                        "name": "applicationId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "$ref": "#/definitions/response.Envelope"
                         }
@@ -17211,6 +17340,10 @@ const docTemplate = `{
                 "JD_TOO_LONG",
                 "EXTRACTION_FAILED",
                 "INVALID_EXTRACTION_OUTPUT",
+                "JOB_POSTING_UNCHANGED",
+                "EVALUATION_NOT_RETRYABLE",
+                "NOT_A_JOB_DESCRIPTION",
+                "UNSUPPORTED_ROLE",
                 "JOB_POSTING_NOT_FOUND",
                 "VOICE_SYNC_FAILED",
                 "VOICE_PROVIDER_UNAVAILABLE",
@@ -17257,6 +17390,9 @@ const docTemplate = `{
                 "MARKETPLACE_LISTING_NOT_FOUND",
                 "MARKETPLACE_ASSET_NOT_ELIGIBLE",
                 "MARKETPLACE_ASSET_NOT_READY",
+                "MARKETPLACE_CONSENT_MISSING",
+                "JOB_POSTING_DURATION_TOO_SHORT",
+                "AI_FEATURE_DISABLED",
                 "MARKETPLACE_LISTING_EXISTS",
                 "MARKETPLACE_LISTING_STALE",
                 "MARKETPLACE_INVALID_TRANSITION",
@@ -17519,6 +17655,13 @@ const docTemplate = `{
                 "",
                 "",
                 "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
                 ""
             ],
             "x-enum-varnames": [
@@ -17556,6 +17699,10 @@ const docTemplate = `{
                 "CodeJDTooLong",
                 "CodeExtractionFailed",
                 "CodeInvalidExtractionOutput",
+                "CodeJobPostingUnchanged",
+                "CodeEvaluationNotRetryable",
+                "CodeNotJobDescription",
+                "CodeUnsupportedRole",
                 "CodeJobPostingNotFound",
                 "CodeVoiceSyncFailed",
                 "CodeVoiceProviderUnavailable",
@@ -17602,6 +17749,9 @@ const docTemplate = `{
                 "CodeMarketplaceListingNotFound",
                 "CodeMarketplaceAssetNotEligible",
                 "CodeMarketplaceAssetNotReady",
+                "CodeMarketplaceConsentMissing",
+                "CodeJobPostingDurationTooShort",
+                "CodeAIFeatureDisabled",
                 "CodeMarketplaceListingExists",
                 "CodeMarketplaceListingStale",
                 "CodeMarketplaceInvalidTransition",
@@ -18315,6 +18465,7 @@ const docTemplate = `{
                 "interview_eligible",
                 "interviewed",
                 "approved",
+                "withdrawn",
                 "rejected"
             ],
             "x-enum-varnames": [
@@ -18322,6 +18473,7 @@ const docTemplate = `{
                 "StatusInterviewEligible",
                 "StatusInterviewed",
                 "StatusApproved",
+                "StatusWithdrawn",
                 "StatusRejected"
             ]
         },
@@ -18340,6 +18492,10 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "created_at": {
+                    "type": "string"
+                },
+                "gender": {
+                    "description": "Gender is read from the model's names, for a warning about the voice; empty when they do not say.",
                     "type": "string"
                 },
                 "id": {
@@ -18371,6 +18527,10 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "created_at": {
+                    "type": "string"
+                },
+                "gender": {
+                    "description": "Gender is read from the model's names, for a warning about the voice; empty when they do not say.",
                     "type": "string"
                 },
                 "id": {
@@ -23548,6 +23708,13 @@ const docTemplate = `{
                 },
                 "title": {
                     "type": "string"
+                },
+                "unrecognizedRequirements": {
+                    "description": "UnrecognizedRequirements is filled by a save only: names that do not look like a real skill, which\nthe roadmap would silently leave out. A warning, never a refusal, and not stored.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -23935,6 +24102,10 @@ const docTemplate = `{
             "properties": {
                 "created_at": {
                     "type": "string"
+                },
+                "cv_warning": {
+                    "description": "CVWarning says the file does not read like a CV. The application is stored all the same.",
+                    "type": "boolean"
                 },
                 "id": {
                     "type": "string"
@@ -24686,6 +24857,9 @@ const docTemplate = `{
                 },
                 "seller": {
                     "$ref": "#/definitions/handler.SellerPublicView"
+                },
+                "seller_email": {
+                    "type": "string"
                 },
                 "seller_id": {
                     "type": "string"

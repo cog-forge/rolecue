@@ -262,7 +262,7 @@ func (q *Queries) InsertInventoryAvatar(ctx context.Context, arg InsertInventory
 }
 
 const listInventoryAvatars = `-- name: ListInventoryAvatars :many
-SELECT a.id, a.name, a.created_at, a.updated_at, s.source, s.vrm_meta,
+SELECT a.id, a.name, a.created_at, a.updated_at, s.source, s.vrm_meta, s.model_path,
        (s.created_by IS DISTINCT FROM i.user_id)::boolean AS purchased, l.id AS listing_id, COALESCE(l.status, '')::text AS listing_status
 FROM public.avatars a JOIN public.inventories i ON i.id = a.inventory_id
 JOIN public.avatar_assets s ON s.id = a.asset_id
@@ -285,6 +285,7 @@ type ListInventoryAvatarsRow struct {
 	UpdatedAt     pgtype.Timestamptz
 	Source        string
 	VrmMeta       []byte
+	ModelPath     string
 	Purchased     bool
 	ListingID     pgtype.UUID
 	ListingStatus string
@@ -307,6 +308,7 @@ func (q *Queries) ListInventoryAvatars(ctx context.Context, arg ListInventoryAva
 			&i.UpdatedAt,
 			&i.Source,
 			&i.VrmMeta,
+			&i.ModelPath,
 			&i.Purchased,
 			&i.ListingID,
 			&i.ListingStatus,

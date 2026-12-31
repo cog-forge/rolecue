@@ -107,10 +107,14 @@ export type RejectTranslator = ReturnType<
 >;
 
 // `t` is the reject dialog's catalog (recruiter.applications.reject).
-export function createScreeningRejectSchema(t: RejectTranslator) {
+export function createScreeningRejectSchema(
+  t: RejectTranslator,
+  required = false,
+) {
   return z.object({
     reject_reason: z
       .string()
+      .refine((value) => !required || value.trim() !== "", t("reasonRequired"))
       .refine(
         (value) => Array.from(value.trim()).length <= MAX_SCREENING_REASON,
         t("reasonTooLong", { max: MAX_SCREENING_REASON }),

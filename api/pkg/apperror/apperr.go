@@ -43,6 +43,10 @@ const (
 	CodeJDTooLong                  Code = "JD_TOO_LONG"
 	CodeExtractionFailed           Code = "EXTRACTION_FAILED"
 	CodeInvalidExtractionOutput    Code = "INVALID_EXTRACTION_OUTPUT"
+	CodeJobPostingUnchanged        Code = "JOB_POSTING_UNCHANGED"
+	CodeEvaluationNotRetryable     Code = "EVALUATION_NOT_RETRYABLE"
+	CodeNotJobDescription          Code = "NOT_A_JOB_DESCRIPTION"
+	CodeUnsupportedRole            Code = "UNSUPPORTED_ROLE"
 
 	// Question bank domain codes.
 	CodeJobPostingNotFound              Code = "JOB_POSTING_NOT_FOUND"
@@ -101,6 +105,9 @@ const (
 	CodeMarketplaceListingNotFound   Code = "MARKETPLACE_LISTING_NOT_FOUND"
 	CodeMarketplaceAssetNotEligible  Code = "MARKETPLACE_ASSET_NOT_ELIGIBLE"
 	CodeMarketplaceAssetNotReady     Code = "MARKETPLACE_ASSET_NOT_READY"
+	CodeMarketplaceConsentMissing    Code = "MARKETPLACE_CONSENT_MISSING"
+	CodeJobPostingDurationTooShort   Code = "JOB_POSTING_DURATION_TOO_SHORT"
+	CodeAIFeatureDisabled            Code = "AI_FEATURE_DISABLED"
 	CodeMarketplaceListingExists     Code = "MARKETPLACE_LISTING_EXISTS"
 	CodeMarketplaceListingStale      Code = "MARKETPLACE_LISTING_STALE"
 	CodeMarketplaceInvalidTransition Code = "MARKETPLACE_INVALID_TRANSITION"

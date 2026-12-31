@@ -25,6 +25,7 @@ import { usePublicPrices } from "@/lib/pricing/use-public-prices";
 import { avatarKeys, inventoryFailure, purchaseSlots } from "../api/inventory";
 import {
   createPurchaseFormSchema,
+  MAX_SLOT_PURCHASE,
   type Capacity,
   type PurchaseForm,
 } from "../schemas/avatar-schema";
@@ -154,11 +155,13 @@ function PurchaseFields({
     handleSubmit,
     formState: { errors },
   } = useForm<PurchaseForm>({
+    mode: "onChange",
     resolver: zodResolver(purchaseSchema),
     defaultValues: { amount: 1 },
   });
   const amount = useWatch({ control, name: "amount" });
-  const valid = Number.isInteger(amount) && amount >= 1;
+  const valid =
+    Number.isInteger(amount) && amount >= 1 && amount <= MAX_SLOT_PURCHASE;
   const total = valid ? amount * slotPriceCoins : null;
   const missing =
     total !== null && typeof balance === "number"
@@ -212,7 +215,8 @@ function PurchaseFields({
               type="number"
               inputMode="numeric"
               min={1}
-              className="h-11 w-20 text-center tabular-nums"
+              max={MAX_SLOT_PURCHASE}
+              className="h-11 w-28 text-center tabular-nums"
               disabled={pending}
               aria-invalid={!!errors.amount}
               aria-describedby={errors.amount ? "slot-amount-error" : undefined}
@@ -225,7 +229,7 @@ function PurchaseFields({
               className="size-11"
               aria-label={t("more")}
               title={t("more")}
-              disabled={pending}
+              disabled={pending || amount >= MAX_SLOT_PURCHASE}
               onClick={() => step(1)}
             >
               <Plus aria-hidden />

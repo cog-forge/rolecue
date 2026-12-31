@@ -183,8 +183,12 @@ export function AvatarSlotCard({
               <time dateTime={avatar.created_at}>
                 {fmt.date(avatar.created_at, "dayMonthYear")}
               </time>
-              {avatar.source === "uploaded" && (
-                <Badge variant="secondary">{t("uploaded")}</Badge>
+              {avatar.purchased ? (
+                <Badge variant="secondary">{t("purchased")}</Badge>
+              ) : (
+                avatar.source === "uploaded" && (
+                  <Badge variant="secondary">{t("uploaded")}</Badge>
+                )
               )}
             </p>
           </div>
@@ -217,7 +221,7 @@ function SaleState({ avatar, canSell }: { avatar: Avatar; canSell: boolean }) {
         variant="ghost"
         className={cn(
           place,
-          "justify-between bg-muted px-4 text-brand-primary-ink",
+          "h-auto justify-between bg-muted px-3 py-2 whitespace-normal text-brand-primary-ink",
         )}
       >
         <Link
@@ -225,7 +229,7 @@ function SaleState({ avatar, canSell }: { avatar: Avatar; canSell: boolean }) {
         >
           <span className="flex min-w-0 items-center gap-1.5">
             <Store aria-hidden />
-            <span className="truncate">
+            <span className="text-left leading-tight">
               {t("listed", { status: statuses(avatar.listing.status) })}
             </span>
           </span>

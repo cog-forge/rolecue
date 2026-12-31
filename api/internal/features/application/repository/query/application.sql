@@ -67,7 +67,7 @@ WHERE jp.recruiter_id = @recruiter_id
       SELECT 1 FROM public.interviews i WHERE i.application_id = a.id AND i.completed_at IS NOT NULL
   ))
   AND (sqlc.narg(search)::text IS NULL
-       OR u.name ILIKE '%' || sqlc.narg(search)::text || '%'
+       OR public.unaccent(u.name) ILIKE '%' || public.unaccent(sqlc.narg(search)::text) || '%'
        OR u.email ILIKE '%' || sqlc.narg(search)::text || '%')
 ORDER BY
   CASE a.status::text
@@ -95,7 +95,7 @@ WHERE jp.recruiter_id = @recruiter_id
       SELECT 1 FROM public.interviews i WHERE i.application_id = a.id AND i.completed_at IS NOT NULL
   ))
   AND (sqlc.narg(search)::text IS NULL
-       OR u.name ILIKE '%' || sqlc.narg(search)::text || '%'
+       OR public.unaccent(u.name) ILIKE '%' || public.unaccent(sqlc.narg(search)::text) || '%'
        OR u.email ILIKE '%' || sqlc.narg(search)::text || '%');
 
 -- name: CountPendingRecruiterApplications :one
@@ -242,3 +242,31 @@ RETURNING a.id;
 UPDATE public.applications
 SET interview_reminder_sent_at = NULL
 WHERE id = ANY(@ids::uuid[]);
+
+-- Gives a failed evaluation of the Recruiter's own posting its attempts back, so the System Handler grades
+-- it again. No row: nothing failed, or the posting is somebody else's.
+-- name: ResetFailedEvaluation :execrows
+UPDATE public.interviews i
+SET evaluation_attempts = 0, evaluation_claimed_at = NULL
+FROM public.applications a
+JOIN public.job_postings jp ON jp.id = a.job_posting_id
+WHERE i.application_id = a.id AND a.id = @application_id AND jp.id = @posting_id
+  AND jp.recruiter_id = @recruiter_id AND i.completed_at IS NOT NULL AND i.evaluation_status = 'failed';
+
+-- name: GetOwnApplicationPosting :one
+SELECT a.job_posting_id, jp.recruiter_id
+FROM public.applications a
+JOIN public.job_postings jp ON jp.id = a.job_posting_id
+WHERE a.id = @id AND a.candidate_id = @candidate_id;
+
+-- name: SetApplicationWithdrawn :execrows
+UPDATE public.applications
+SET status = 'withdrawn', updated_at = statement_timestamp()
+WHERE id = @id AND status IN ('pending', 'interview_eligible', 'interviewed');
+
+-- name: RecruiterOwnsApplication :one
+SELECT EXISTS (
+    SELECT 1 FROM public.applications a
+    JOIN public.job_postings jp ON jp.id = a.job_posting_id
+    WHERE a.id = @application_id AND jp.id = @posting_id AND jp.recruiter_id = @recruiter_id
+) AS owns;

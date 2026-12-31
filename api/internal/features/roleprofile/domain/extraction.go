@@ -82,6 +82,11 @@ type ExtractedSkill struct {
 // ExtractionCandidate is an untrusted proposal, including when decoded successfully.
 // Nil collections indicate missing/null structural data; empty arrays are valid.
 type ExtractionCandidate struct {
+	// DocumentType and SoftwareRole are the model's judgment of what was sent. Empty and nil mean it did
+	// not say, which refuses nothing.
+	DocumentType string `json:"documentType,omitempty"`
+	SoftwareRole *bool  `json:"isSoftwareRole,omitempty"`
+
 	Title           string           `json:"title"`
 	SeniorityLevel  *Seniority       `json:"seniorityLevel,omitempty"`
 	Skills          []ExtractedSkill `json:"skills"`

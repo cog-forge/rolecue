@@ -22,7 +22,7 @@ import {
 // Money reads the same in every UI language; coin counts group like any other number in the
 // active locale ("1,500" / "1.500").
 export function formatUSD(cents: number | null | undefined): string {
-  if (cents == null || Number.isNaN(cents)) return "$0.00";
+  if (cents == null || Number.isNaN(cents)) return "$0";
   return formatUsdCents(Math.round(cents));
 }
 

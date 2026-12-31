@@ -118,6 +118,7 @@ func TestAdminBillingSQLCQueries_RevenueAndFilters(t *testing.T) {
 		Status:         repository.TransactionStatusSuccess,
 		PayosOrderCode: &orderSuccess1,
 		ExpectedVnd:    vnd(50000),
+		PriceUsdCents:  vnd(50000),
 	})
 	require.NoError(t, err)
 
@@ -131,6 +132,7 @@ func TestAdminBillingSQLCQueries_RevenueAndFilters(t *testing.T) {
 		Status:         repository.TransactionStatusSuccess,
 		PayosOrderCode: &orderSuccess2,
 		ExpectedVnd:    vnd(100000),
+		PriceUsdCents:  vnd(100000),
 	})
 	require.NoError(t, err)
 
@@ -144,6 +146,7 @@ func TestAdminBillingSQLCQueries_RevenueAndFilters(t *testing.T) {
 		Status:         repository.TransactionStatusPending,
 		PayosOrderCode: &orderPending,
 		ExpectedVnd:    vnd(100000),
+		PriceUsdCents:  vnd(100000),
 	})
 	require.NoError(t, err)
 
@@ -157,6 +160,7 @@ func TestAdminBillingSQLCQueries_RevenueAndFilters(t *testing.T) {
 		Status:         repository.TransactionStatusFailed,
 		PayosOrderCode: &orderFailed,
 		ExpectedVnd:    vnd(50000),
+		PriceUsdCents:  vnd(50000),
 	})
 	require.NoError(t, err)
 
@@ -170,6 +174,7 @@ func TestAdminBillingSQLCQueries_RevenueAndFilters(t *testing.T) {
 		Status:         repository.TransactionStatusCancelled,
 		PayosOrderCode: &orderCancelled,
 		ExpectedVnd:    vnd(50000),
+		PriceUsdCents:  vnd(50000),
 	})
 	require.NoError(t, err)
 
@@ -296,11 +301,12 @@ func TestAdminBillingSQLCQueries_MixedPackageInferenceAndWildcardEscape(t *testi
 		Status:         repository.TransactionStatusSuccess,
 		PayosOrderCode: &order1,
 		ExpectedVnd:    vnd(40000),
+		PriceUsdCents:  vnd(40000),
 	})
 	require.NoError(t, err)
 
 	// Case 2: a description without the "(N VND)" suffix. The stored price (55,000) wins over the package's
-	// current one (60,000): revenue is read from expected_vnd, never from the text or the price list.
+	// current one (60,000): revenue is read from price_usd_cents, never from the text or the price list.
 	order2 := "800002"
 	descNoSuffix := "Deposit: Starter Pack v2"
 	txNoSuffix, err := q.InsertTransaction(ctx, repository.InsertTransactionParams{
@@ -312,6 +318,7 @@ func TestAdminBillingSQLCQueries_MixedPackageInferenceAndWildcardEscape(t *testi
 		Status:         repository.TransactionStatusSuccess,
 		PayosOrderCode: &order2,
 		ExpectedVnd:    vnd(55000),
+		PriceUsdCents:  vnd(55000),
 	})
 	require.NoError(t, err)
 
@@ -328,6 +335,7 @@ func TestAdminBillingSQLCQueries_MixedPackageInferenceAndWildcardEscape(t *testi
 		Status:         repository.TransactionStatusSuccess,
 		PayosOrderCode: &order3,
 		ExpectedVnd:    vnd(500000),
+		PriceUsdCents:  vnd(500000),
 	})
 	require.NoError(t, err)
 

@@ -188,15 +188,15 @@ test("an approved posting summarises its applications and links to the review in
   await expect(
     page
       .getByRole("navigation", { name: "Posting sections" })
-      .getByRole("link", { name: "Evaluation" }),
-  ).toHaveAttribute("href", `/recruiter/job-postings/${postingId}/evaluation`);
+      .getByRole("link", { name: "Questions & Evaluation" }),
+  ).toHaveAttribute("href", `/recruiter/job-postings/${postingId}/questions`);
   await expect(
     page
       .getByRole("navigation", { name: "Posting sections" })
       .getByRole("link", { name: "Interview Results" }),
   ).toHaveAttribute(
     "href",
-    `/recruiter/interview-results?posting=${postingId}`,
+    `/recruiter/job-postings/${postingId}/interview-results`,
   );
   // A funded posting shows its slots in the capacity card, not in the header.
   await expect(page.getByText("Interview slots:")).toHaveCount(0);

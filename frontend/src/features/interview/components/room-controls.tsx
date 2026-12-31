@@ -88,7 +88,7 @@ export function RoomDock({
     <div
       inert={concealed}
       className={cn(
-        "pointer-events-none absolute inset-x-3 bottom-3 z-40 mx-auto max-[26rem]:inset-x-2 flex max-w-2xl flex-col items-center gap-3 pb-[env(safe-area-inset-bottom)] *:pointer-events-auto motion-safe:transition-[opacity,translate] motion-safe:duration-300 lg:bottom-5",
+        "pointer-events-none absolute inset-x-3 bottom-3 z-40 mx-auto max-[26rem]:inset-x-2 flex max-w-3xl flex-col items-center gap-3 pb-[env(safe-area-inset-bottom)] *:pointer-events-auto motion-safe:transition-[opacity,translate] motion-safe:duration-300 lg:bottom-5",
         // The conversation takes the right side: stay clear of it.
         transcriptOpen && "lg:right-98",
         concealed && "translate-y-2 opacity-0",
@@ -110,7 +110,7 @@ export function RoomDock({
       <div ref={setAbove} className="grid w-full gap-3 empty:hidden" />
       <Toolbar.Root
         aria-label={t("toolbar")}
-        className={`flex w-full max-w-[42rem] items-center justify-between gap-1 rounded-full p-1.5 max-sm:flex-wrap max-sm:gap-0.5 max-sm:rounded-[1.75rem] max-[26rem]:gap-0 max-[26rem]:p-1 ${roomGlass}`}
+        className={`flex w-full max-w-[46rem] items-center justify-between gap-1 rounded-full p-1.5 max-sm:flex-wrap max-sm:gap-0.5 max-sm:rounded-[1.75rem] max-[26rem]:gap-0 max-[26rem]:p-1 ${roomGlass}`}
       >
         <div className="flex shrink-0 items-center gap-1 max-sm:gap-0.5 max-[26rem]:gap-0">
           <RoomControlButton
@@ -202,8 +202,9 @@ export function RoomDock({
             className="mx-1 h-6 w-px bg-white/20 max-sm:hidden"
           />
         </div>
-        {/* On a phone the answer and help buttons move to their own row when they do not fit. */}
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-1 empty:hidden max-sm:order-last max-sm:min-w-fit max-sm:basis-auto max-sm:gap-0.5 max-[26rem]:gap-0">
+        {/* The bar keeps one width in every state: buttons come and go inside this middle part, which never
+            pushes the sides. On a phone it is a row of its own. */}
+        <div className="@container flex min-w-0 flex-1 items-center justify-end gap-1 max-sm:order-last max-sm:basis-full max-sm:gap-0.5 max-[26rem]:gap-0">
           {answer?.(above)}
         </div>
         <div className="flex shrink-0 items-center">

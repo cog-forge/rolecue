@@ -67,6 +67,9 @@ export async function loadVrm(access: AvatarModelSource, signal: AbortSignal) {
   VRMUtils.combineSkeletons(vrm.scene);
   VRMUtils.rotateVRM0(vrm);
   fitGlasses(vrm.scene);
-  prepareAvatarSurfaces(vrm.scene);
+  const eyes = (["leftEye", "rightEye"] as const).flatMap(
+    (name) => vrm.humanoid?.getRawBoneNode(name) ?? [],
+  );
+  prepareAvatarSurfaces(vrm.scene, new Set(eyes));
   return vrm;
 }

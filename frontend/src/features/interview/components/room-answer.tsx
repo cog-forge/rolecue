@@ -119,6 +119,7 @@ function Other({ className, ...props }: ComponentProps<typeof Button>) {
  * button and the help menu.
  */
 export function RoomAnswer({
+  onHeard,
   view,
   session,
   microphone,
@@ -129,6 +130,7 @@ export function RoomAnswer({
   above,
   quiet,
 }: {
+  onHeard?: (words: string) => void;
   /** The Candidate types instead of speaking. It lasts over several questions. */
   typing: boolean;
   onTypingChange: (typing: boolean) => void;
@@ -174,6 +176,7 @@ export function RoomAnswer({
   // A new question starts with a fresh recorder, draft and notices.
   return (
     <AnswerTurn
+      onHeard={onHeard}
       cameraLost={cameraLost}
       history={history}
       key={view.turn ? turnKey(view.turn) : "none"}
@@ -189,6 +192,7 @@ export function RoomAnswer({
 }
 
 function AnswerTurn({
+  onHeard,
   cameraLost,
   history,
   view,
@@ -199,6 +203,7 @@ function AnswerTurn({
   above,
   quiet,
 }: {
+  onHeard?: (words: string) => void;
   above: HTMLElement | null;
   quiet: boolean;
   view: InterviewSessionView;
@@ -360,6 +365,10 @@ function AnswerTurn({
     (view.nudge === "playing" && !view.deviceReason) ||
     !micReady;
   const live = useLiveCaption(recorded.status, held);
+  // The interviewer listens too: the avatar reacts to the words as they come.
+  useEffect(() => {
+    onHeard?.(live.text);
+  }, [onHeard, live.text]);
   useEffect(() => {
     if (held) recorder.pause();
     else recorder.resume();
@@ -763,7 +772,9 @@ function AnswerTurn({
             onClick={() => answerByVoice()}
           >
             <Mic aria-hidden />
-            <span className="max-sm:sr-only">{t("answer.speak")}</span>
+            <span className="max-sm:sr-only @max-[31rem]:sr-only">
+              {t("answer.speak")}
+            </span>
           </Other>
           <Main disabled={!answerable || !text.trim()} onClick={sendText}>
             <Send aria-hidden className="max-[26rem]:hidden" />
@@ -788,7 +799,9 @@ function AnswerTurn({
             onClick={() => answerByVoice("replace")}
           >
             <RotateCcw aria-hidden />
-            <span className="max-sm:sr-only">{t("draft.replace")}</span>
+            <span className="max-sm:sr-only @max-[31rem]:sr-only">
+              {t("draft.replace")}
+            </span>
           </Other>
           <Other
             aria-label={t("draft.append")}
@@ -800,7 +813,9 @@ function AnswerTurn({
             onClick={() => answerByVoice("append")}
           >
             <Plus aria-hidden />
-            <span className="max-sm:sr-only">{t("draft.append")}</span>
+            <span className="max-sm:sr-only @max-[31rem]:sr-only">
+              {t("draft.append")}
+            </span>
           </Other>
           <Main disabled={locked || !words.trim()} onClick={sendDraft}>
             <Send aria-hidden className="max-[26rem]:hidden" />

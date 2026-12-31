@@ -37,7 +37,11 @@ function steps(
   const hasBank = count > 0;
   const gradingReady = posting?.grading_ready ?? hasBank;
   const coverageBlocked = Boolean(posting?.coverage_blocked);
-  const readyToSubmit = gradingReady && !coverageBlocked;
+  // A bank short of the number of questions the posting asks for is not finished.
+  const target = posting?.target_question_count ?? null;
+  const bankComplete =
+    hasBank && gradingReady && (target === null || count >= target);
+  const readyToSubmit = bankComplete && !coverageBlocked;
 
   const requirements: Step = posting
     ? {
@@ -50,7 +54,6 @@ function steps(
         detail: t("detail.requirementsReview"),
         state: "current",
       };
-  const target = posting?.target_question_count ?? null;
   const bank: Step = generating
     ? { id: "bank", detail: t("detail.generating"), state: "current" }
     : hasBank
@@ -61,7 +64,7 @@ function steps(
               ? `${count} / ${target}`
               : t("detail.questionCount", { count })
             : t("detail.gradingIncomplete"),
-          state: gradingReady ? "done" : "current",
+          state: bankComplete ? "done" : "current",
         }
       : {
           id: "bank",
@@ -99,7 +102,7 @@ function steps(
     state:
       live || inReview
         ? "done"
-        : hasBank && gradingReady && !generating
+        : bankComplete && !generating
           ? "current"
           : "upcoming",
   };

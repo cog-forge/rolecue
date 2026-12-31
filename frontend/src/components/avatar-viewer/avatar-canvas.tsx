@@ -86,7 +86,7 @@ export default function AvatarCanvas({
 
   if (executive)
     return (
-      <Canvas {...roomCanvas} dpr={[1, 1.75]}>
+      <Canvas {...roomCanvas} dpr={[1.5, 2]}>
         <ContextLifecycle onStatus={onStatus} />
         <Suspense fallback={null}>
           {vrm && (

@@ -1232,6 +1232,9 @@ func validateContent(raw string) (string, error) {
 	if textsafe.LooksLikeInjection(cleaned) {
 		return "", refuse("content contains unsafe instructions", "content", apperror.ReasonUnsafe)
 	}
+	if !textsafe.Meaningful(cleaned, 10) {
+		return "", refuse("content must be a question", "content", apperror.ReasonTooShort)
+	}
 	return cleaned, nil
 }
 

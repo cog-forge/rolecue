@@ -139,7 +139,9 @@ describe("loading and access", () => {
     expect(field(/^Practice interview/)).toHaveValue("5");
     expect(field(/^Core questions per interview/)).toHaveValue("8");
     expect(screen.getAllByText("Allowed 1–20").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Default 8").length).toBeGreaterThan(0);
+    expect(screen.getAllByPlaceholderText("Default 8").length).toBeGreaterThan(
+      0,
+    );
     expect(screen.getByRole("heading", { name: "Prices" })).toBeVisible();
     expect(
       screen.getByRole("heading", { name: "Interview content" }),
@@ -231,8 +233,12 @@ describe("editing and saving", () => {
     mount();
     await screen.findByText("Nothing saved yet");
     type(/^Core questions per interview/, "25");
+    // Out of range is said as it is typed; an empty box waits for Save.
+    expect(
+      screen.getByText("Enter a number from 1 to 20."),
+    ).toBeInTheDocument();
     type(/^Practice interview/, "");
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText("Enter a number.")).toBeNull();
     fireEvent.click(saveButton());
     expect(await screen.findByText("Enter a number.")).toBeInTheDocument();
     expect(

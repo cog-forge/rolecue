@@ -5,26 +5,22 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/utils";
-import {
-  defaultInterviewResultFilters,
-  interviewResultsHref,
-} from "@/features/recruiter/applications/utils/application-filters";
 import type { PostingStatus } from "../schemas/job-posting-schema";
-import { postingInboxHref, takesApplications } from "../utils/posting-guidance";
+import { takesApplications } from "../utils/posting-guidance";
 import { PostingNavigationContext } from "./posting-navigation";
 
 export type PostingTab =
   | "overview"
   | "applications"
   | "interview-results"
-  | "questions"
-  | "evaluation";
+  // Questions and their evaluation weights are one tab.
+  | "questions";
 
 const tabClass =
   "inline-flex min-h-11 items-center border-b-2 border-transparent text-sm whitespace-nowrap transition-colors duration-(--duration-quick) outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
-// The sections of one posting, as real links so each has its own address. Applications opens the
-// review inbox for this posting and stays off until the posting can take applications.
+// The sections of one posting, as real links so each has its own address. Applications and Interview
+// Results stay off until the posting can take applications.
 export function PostingTabs({
   postingId,
   active,
@@ -49,25 +45,17 @@ export function PostingTabs({
     {
       id: "applications",
       label: t("applications"),
-      href: postingInboxHref(postingId),
+      href: routes.recruiter.jobPostingApplications(postingId),
     },
     {
       id: "interview-results",
       label: t("interviewResults"),
-      href: interviewResultsHref({
-        ...defaultInterviewResultFilters,
-        posting: postingId,
-      }),
+      href: routes.recruiter.jobPostingInterviewResults(postingId),
     },
     {
       id: "questions",
-      label: t("questions"),
+      label: t("questionsAndEvaluation"),
       href: routes.recruiter.jobPostingQuestions(postingId),
-    },
-    {
-      id: "evaluation",
-      label: t("evaluation"),
-      href: routes.recruiter.jobPostingEvaluation(postingId),
     },
   ];
   const selectedHref =

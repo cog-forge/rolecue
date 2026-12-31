@@ -41,6 +41,9 @@ type RoleProfile struct {
 	RoleReview
 	Status    ProfileStatus `json:"status"`
 	CreatedAt time.Time     `json:"createdAt"`
+	// UnrecognizedRequirements is filled by a save only: names that do not look like a real skill, which
+	// the roadmap would silently leave out. A warning, never a refusal, and not stored.
+	UnrecognizedRequirements []string `json:"unrecognizedRequirements,omitempty"`
 }
 
 type SaveRoleProfile struct {

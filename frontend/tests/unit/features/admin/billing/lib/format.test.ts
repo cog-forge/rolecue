@@ -14,20 +14,20 @@ import { formattersFor } from "@tests/helpers/intl";
 describe("Billing Format Utilities", () => {
   describe("formatUSD", () => {
     it("formats amounts in VND with dot separators and space before ₫", () => {
-      expect(formatUSD(100000)).toBe("$1,000.00");
-      expect(formatUSD(50000)).toBe("$500.00");
-      expect(formatUSD(2600000)).toBe("$26,000.00");
-      expect(formatUSD(0)).toBe("\$0\.00");
-      expect(formatUSD(100)).toBe("\$1\.00");
+      expect(formatUSD(100000)).toBe("$1,000");
+      expect(formatUSD(50000)).toBe("$500");
+      expect(formatUSD(2600000)).toBe("$26,000");
+      expect(formatUSD(0)).toBe("\$0");
+      expect(formatUSD(100)).toBe("\$1");
     });
 
     it("handles negative amounts correctly", () => {
-      expect(formatUSD(-50000)).toBe("-$500.00");
+      expect(formatUSD(-50000)).toBe("-$500");
     });
 
     it("handles null and undefined gracefully", () => {
-      expect(formatUSD(null)).toBe("\$0\.00");
-      expect(formatUSD(undefined)).toBe("\$0\.00");
+      expect(formatUSD(null)).toBe("\$0");
+      expect(formatUSD(undefined)).toBe("\$0");
     });
   });
 

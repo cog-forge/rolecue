@@ -176,7 +176,7 @@ async function fillDetails() {
 }
 async function fillAndExtract() {
   await uploadPdf();
-  fireEvent.click(screen.getByRole("button", { name: "Suggest requirements" }));
+  // Reading the PDF already asked for the suggestion.
   expect(await screen.findByLabelText("Requirement 1")).toHaveValue("Go");
   await fillDetails();
 }
@@ -440,8 +440,8 @@ describe("NewJobPosting", () => {
     expect(
       await screen.findByLabelText("Text read from the PDF"),
     ).toBeInTheDocument();
-    // The failed ticket, then the retry's ticket and complete.
-    expect(mocks.post).toHaveBeenCalledTimes(3);
+    // The failed ticket, the retry's ticket and complete, then the suggestion.
+    expect(mocks.post).toHaveBeenCalledTimes(4);
     expect(put).toHaveBeenCalledWith(expect.objectContaining({ data: file }));
   });
 

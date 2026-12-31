@@ -14,7 +14,8 @@
         "interview_eligible": "Interview eligible",
         "interviewed": "Interview completed",
         "approved": "Approved",
-        "rejected": "Not selected"
+        "rejected": "Not selected",
+        "withdrawn": "Withdrawn"
       },
       "emptyTitle": "No applications yet"
     },
@@ -438,7 +439,7 @@
       "timedOutTitle": "This interview ended because time ran out",
       "timedOutText": "The interview time limit was reached and your answers were saved. Questions left unanswered when time ran out count as 0.",
       "stoppedEarlyTitle": "This interview ended early",
-      "stoppedEarlyText": "Several answers in a row did not cover what was asked, so the interview ended before the last question. Your answers were saved and are evaluated; questions you did not answer count as 0.",
+      "stoppedEarlyText": "Several answers in a row did not cover what was asked, so the interview ended before the last question. Your answers were saved and are evaluated; questions you did not answer count as 0. The check that ends a session runs live and is quick; scores are graded afterwards, so an answer in that run can still earn points.",
       "answered": "{answered} of {total} questions answered; {unanswered, plural, =0 {none left unanswered} one {# question not answered} other {# questions not answered}}."
     },
     "exportPdf": "Export PDF",
@@ -497,7 +498,8 @@
       "unanswered": {
         "recording_failed": "Recording failed: the answer could not be turned into text. Not counted.",
         "timed_out": "Time ran out before an answer. Counted as 0 points.",
-        "not_answered": "Not answered. Not counted in the overall score."
+        "not_answered": "Not answered. Not counted in the overall score.",
+        "counted_zero": "Not answered. Counted as 0 points because the interview was left or stopped early."
       },
       "editColours": "Grade colours",
       "notAsked": "Not asked"
@@ -586,6 +588,7 @@
     "invalidLink": "This interview room link is invalid.",
     "retryInterviewer": "Retry interviewer",
     "status": {
+      "evaluating": "We are evaluating your answers…",
       "connecting": "Connecting to your interviewer…",
       "reconnecting": "Connection lost. Reconnecting…",
       "loading": "Preparing the question…",
@@ -869,7 +872,8 @@
       "default": "Your interviewer"
     },
     "liveCaption": {
-      "label": "Live caption"
+      "label": "Live caption",
+      "draft": "Rough preview"
     },
     "more": {
       "title": "More",
@@ -934,7 +938,8 @@
       "sell": "Sell this avatar",
       "sellLabel": "Sell {name}",
       "listed": "Listing: {status}",
-      "bought": "Bought, so it can't be sold again"
+      "bought": "Bought, so it can't be sold again",
+      "purchased": "Purchased"
     },
     "preview": {
       "license": "Uploaded model",
@@ -983,6 +988,7 @@
       "nameInvalid": "Name must be at most {max} characters and contain no null characters.",
       "amountRequired": "Enter a number of slots.",
       "amountInteger": "Enter a whole number of slots.",
+      "amountMax": "Buy at most {max} slots at a time.",
       "amountMin": "Buy at least 1 slot."
     }
   },
@@ -1166,7 +1172,11 @@
       "retryAnalysis": "Try again",
       "retryHint": "If an earlier attempt is still running, retry will keep that attempt and won’t start another.",
       "originalTitle": "Original job description",
-      "originalMissing": "Original text is not available for this legacy Role Profile."
+      "originalMissing": "Original text is not available for this legacy Role Profile.",
+      "unrecognized": {
+        "title": "Some requirements are not recognised",
+        "description": "They do not look like skills and will be left out of the roadmap: {names}"
+      }
     },
     "original": {
       "label": "Original PDF",
@@ -1401,7 +1411,8 @@
       "interview_eligible": "Interview eligible",
       "interviewed": "Interview completed",
       "approved": "Approved",
-      "rejected": "Not selected"
+      "rejected": "Not selected",
+      "withdrawn": "Withdrawn"
     },
     "actions": {
       "start": "Start interview",
@@ -1475,7 +1486,8 @@
         "interviewed": "Your interview is complete. The recruiter will review it next.",
         "interviewEnded": "Your interview has ended. The recruiter will review it next.",
         "approved": "The recruiter approved your application.",
-        "rejected": "This application was not selected for this role."
+        "rejected": "This application was not selected for this role.",
+        "withdrawn": "You withdrew this application."
       },
       "reason": "Reason: {reason}",
       "result": {
@@ -1486,7 +1498,7 @@
       "resumeNote": "Pick up where you left off. Resuming uses no new interview slot.",
       "startNote": "Free for you.",
       "endReason": {
-        "completed": "Every question answered",
+        "completed": "Reached the last question",
         "left": "You left early",
         "abandoned": "Ended after a period without activity",
         "timed_out": "Ended when the time ran out",
@@ -1536,7 +1548,11 @@
       "viewMine": "View my applications",
       "tryAgain": "Try again",
       "sending": "Sending…",
-      "send": "Send application"
+      "send": "Send application",
+      "notCv": {
+        "title": "Is this your CV?",
+        "description": "The file does not read like a CV. It was sent; if it is the wrong one, withdraw the application and tell the recruiter."
+      }
     },
     "applyErrors": {
       "ALREADY_APPLIED": "You already applied to this posting.",
@@ -1576,6 +1592,14 @@
       "showAll": "Show all applications",
       "count": "{count, plural, one {# application} other {# applications}}",
       "all": "All"
+    },
+    "withdraw": {
+      "action": "Withdraw application",
+      "title": "Withdraw this application?",
+      "body": "The recruiter will see that you withdrew. You cannot undo this or apply to this posting again.",
+      "keep": "Keep it",
+      "done": "Application withdrawn",
+      "failed": "We couldn't withdraw your application."
     }
   },
   "avatarUpload": {
@@ -1923,7 +1947,12 @@
         "environment": "Room",
         "chosen": "Chosen",
         "notChosen": "Not chosen yet"
-      }
+      },
+      "noQuestions": {
+        "message": "This role has no practice questions yet, so it cannot be practiced. Prepare them on its roadmap page, or go back and choose another role.",
+        "action": "Prepare questions"
+      },
+      "voiceMismatch": "This voice does not match the interviewer model (male voice on a female model, or the other way round)."
     },
     "readiness": {
       "generic": {
@@ -1977,7 +2006,8 @@
           "interview_eligible": "Interview eligible",
           "interviewed": "Interview completed",
           "approved": "Approved",
-          "rejected": "Not selected"
+          "rejected": "Not selected",
+          "withdrawn": "Withdrawn"
         },
         "interviewerTitle": "Your interviewer",
         "timeRule": "The interview lasts {minutes} minutes. Questions left unanswered when the time runs out count as 0."

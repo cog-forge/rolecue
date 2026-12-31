@@ -22,6 +22,7 @@ import { applyErrorMessage, canRetryApply } from "../utils/api-error";
 import type { Formatters } from "@/lib/i18n/formatters";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useTranslations } from "next-intl";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 
 const isPdf = (file: File) =>
   file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
@@ -84,6 +85,10 @@ export function CvApplyForm({
       // The posting now says "already applied", so the board shows the Applied state.
       void cache.invalidateQueries({ queryKey: jobBoardKeys.details(user.id) });
       void cache.invalidateQueries({ queryKey: jobBoardKeys.lists(user.id) });
+      if (created.cv_warning)
+        gooeyToast.warning(t("notCv.title"), {
+          description: t("notCv.description"),
+        });
       onApplied(created);
     },
   });

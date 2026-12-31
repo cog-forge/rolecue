@@ -259,3 +259,25 @@ func TestDocumentCandidateAuthorization(t *testing.T) {
 		})
 	}
 }
+
+type checkerFunc func(names []string) []string
+
+func (f checkerFunc) Unrecognized(_ context.Context, _, _ string, names []string) []string {
+	return f(names)
+}
+
+// A name that is not a skill is reported back with the saved profile; the save itself still happens.
+func TestSaveWarnsAboutUnrecognizedRequirements(t *testing.T) {
+	app, repo, _ := fixture(t)
+	app.WithRequirementChecker(checkerFunc(func(names []string) []string { return names[1:] }))
+	review := repo.profile.RoleReview
+	review.Requirements = append(append([]domain.RoleRequirement(nil), review.Requirements...),
+		domain.RoleRequirement{Name: "Vo co truyen", Target: "Proficient", Kind: "technology"})
+	saved, err := app.Save(context.Background(), uuid.New(), "candidate", repo.profile.ID, domain.SaveRoleProfile{RoleReview: review})
+	if err != nil || !repo.saved {
+		t.Fatalf("save = %v, stored %t", err, repo.saved)
+	}
+	if len(saved.UnrecognizedRequirements) != 1 || saved.UnrecognizedRequirements[0] != "Vo co truyen" {
+		t.Fatalf("warnings = %v", saved.UnrecognizedRequirements)
+	}
+}

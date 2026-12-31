@@ -14,7 +14,8 @@
         "interview_eligible": "Đủ điều kiện phỏng vấn",
         "interviewed": "Đã phỏng vấn",
         "approved": "Đã duyệt",
-        "rejected": "Không được chọn"
+        "rejected": "Không được chọn",
+        "withdrawn": "Đã rút"
       },
       "emptyTitle": "Chưa có đơn ứng tuyển"
     },
@@ -438,7 +439,7 @@
       "timedOutTitle": "Buổi phỏng vấn đã kết thúc vì hết giờ",
       "timedOutText": "Đã hết thời gian phỏng vấn và các câu trả lời đã được lưu. Câu chưa trả lời khi hết giờ tính 0 điểm.",
       "stoppedEarlyTitle": "Buổi phỏng vấn đã kết thúc sớm",
-      "stoppedEarlyText": "Nhiều câu trả lời liên tiếp chưa đúng trọng tâm câu hỏi, nên buổi phỏng vấn kết thúc trước câu cuối. Câu trả lời của bạn đã được lưu và được chấm; những câu chưa trả lời tính 0 điểm.",
+      "stoppedEarlyText": "Nhiều câu trả lời liên tiếp chưa đúng trọng tâm câu hỏi, nên buổi phỏng vấn kết thúc trước câu cuối. Câu trả lời của bạn đã được lưu và được chấm; những câu chưa trả lời tính 0 điểm. Bước dừng sớm đánh giá nhanh ngay lúc phỏng vấn; điểm được chấm sau, nên một câu trong chuỗi đó vẫn có thể có điểm.",
       "answered": "Đã trả lời {answered}/{total} câu; {unanswered, plural, =0 {không còn câu nào chưa trả lời} other {# câu chưa trả lời}}."
     },
     "exportPdf": "Xuất PDF",
@@ -497,7 +498,8 @@
       "unanswered": {
         "recording_failed": "Lỗi ghi âm: không chuyển được câu trả lời thành chữ. Không tính điểm.",
         "timed_out": "Hết giờ trước khi trả lời. Tính 0 điểm.",
-        "not_answered": "Chưa trả lời. Không tính vào điểm tổng."
+        "not_answered": "Chưa trả lời. Không tính vào điểm tổng.",
+        "counted_zero": "Chưa trả lời. Tính 0 điểm vì buổi phỏng vấn bị bỏ dở hoặc dừng sớm."
       },
       "editColours": "Màu điểm",
       "notAsked": "Chưa được hỏi"
@@ -586,6 +588,7 @@
     "invalidLink": "Liên kết phòng phỏng vấn này không hợp lệ.",
     "retryInterviewer": "Tải lại người phỏng vấn",
     "status": {
+      "evaluating": "Đang đánh giá câu trả lời của bạn…",
       "connecting": "Đang kết nối với người phỏng vấn…",
       "reconnecting": "Mất kết nối. Đang kết nối lại…",
       "loading": "Đang chuẩn bị câu hỏi…",
@@ -869,7 +872,8 @@
       "default": "Người phỏng vấn của bạn"
     },
     "liveCaption": {
-      "label": "Chữ tạm"
+      "label": "Chữ tạm",
+      "draft": "Bản nháp"
     },
     "more": {
       "title": "Thêm",
@@ -934,7 +938,8 @@
       "sell": "Bán avatar này",
       "sellLabel": "Bán {name}",
       "listed": "Tin bán: {status}",
-      "bought": "Đã mua nên không thể bán lại"
+      "bought": "Đã mua nên không thể bán lại",
+      "purchased": "Đã mua"
     },
     "preview": {
       "license": "Mô hình tải lên",
@@ -983,6 +988,7 @@
       "nameInvalid": "Tên tối đa {max} ký tự và không được chứa ký tự null.",
       "amountRequired": "Hãy nhập số ô.",
       "amountInteger": "Hãy nhập số ô là số nguyên.",
+      "amountMax": "Mỗi lần mua tối đa {max} slot.",
       "amountMin": "Hãy mua ít nhất 1 ô."
     }
   },
@@ -1166,7 +1172,11 @@
       "retryAnalysis": "Thử lại",
       "retryHint": "Nếu lần thử trước vẫn đang chạy, việc thử lại sẽ giữ nguyên lần đó và không bắt đầu thêm lần mới.",
       "originalTitle": "Bản mô tả công việc gốc",
-      "originalMissing": "Không có văn bản gốc cho hồ sơ vị trí cũ này."
+      "originalMissing": "Không có văn bản gốc cho hồ sơ vị trí cũ này.",
+      "unrecognized": {
+        "title": "Có yêu cầu không nhận ra được",
+        "description": "Trông không giống kỹ năng nên sẽ không có trong lộ trình: {names}"
+      }
     },
     "original": {
       "label": "PDF gốc",
@@ -1401,7 +1411,8 @@
       "interview_eligible": "Đủ điều kiện phỏng vấn",
       "interviewed": "Đã phỏng vấn",
       "approved": "Đã duyệt",
-      "rejected": "Không được chọn"
+      "rejected": "Không được chọn",
+      "withdrawn": "Đã rút"
     },
     "actions": {
       "start": "Bắt đầu phỏng vấn",
@@ -1475,7 +1486,8 @@
         "interviewed": "Bạn đã hoàn thành buổi phỏng vấn. Nhà tuyển dụng sẽ xem xét tiếp theo.",
         "interviewEnded": "Buổi phỏng vấn của bạn đã kết thúc. Nhà tuyển dụng sẽ xem xét tiếp theo.",
         "approved": "Nhà tuyển dụng đã duyệt đơn ứng tuyển của bạn.",
-        "rejected": "Đơn ứng tuyển này không được chọn cho vị trí này."
+        "rejected": "Đơn ứng tuyển này không được chọn cho vị trí này.",
+        "withdrawn": "Bạn đã rút đơn ứng tuyển này."
       },
       "reason": "Lý do: {reason}",
       "result": {
@@ -1486,7 +1498,7 @@
       "resumeNote": "Tiếp tục từ chỗ bạn đã dừng. Việc tiếp tục không tốn thêm lượt phỏng vấn mới.",
       "startNote": "Miễn phí cho bạn.",
       "endReason": {
-        "completed": "Đã trả lời mọi câu hỏi",
+        "completed": "Đã đến câu cuối",
         "left": "Bạn đã rời sớm",
         "abandoned": "Kết thúc do không có hoạt động",
         "timed_out": "Kết thúc do hết giờ",
@@ -1536,7 +1548,11 @@
       "viewMine": "Xem đơn ứng tuyển của tôi",
       "tryAgain": "Thử lại",
       "sending": "Đang gửi…",
-      "send": "Gửi đơn ứng tuyển"
+      "send": "Gửi đơn ứng tuyển",
+      "notCv": {
+        "title": "Đây có phải CV của bạn?",
+        "description": "Nội dung file không giống CV. Đơn đã được gửi; nếu nhầm file, hãy rút đơn và báo nhà tuyển dụng."
+      }
     },
     "applyErrors": {
       "ALREADY_APPLIED": "Bạn đã ứng tuyển tin tuyển dụng này rồi.",
@@ -1576,6 +1592,14 @@
       "showAll": "Hiện tất cả đơn",
       "count": "{count} đơn ứng tuyển",
       "all": "Tất cả"
+    },
+    "withdraw": {
+      "action": "Rút đơn",
+      "title": "Rút đơn ứng tuyển này?",
+      "body": "Nhà tuyển dụng sẽ thấy bạn đã rút. Không thể hoàn tác và không thể nộp lại cho tin này.",
+      "keep": "Giữ lại",
+      "done": "Đã rút đơn",
+      "failed": "Không thể rút đơn."
     }
   },
   "avatarUpload": {
@@ -1923,7 +1947,12 @@
         "environment": "Phòng",
         "chosen": "Đã chọn",
         "notChosen": "Chưa chọn"
-      }
+      },
+      "noQuestions": {
+        "message": "Vị trí này chưa có câu hỏi luyện tập nên chưa thể phỏng vấn. Chuẩn bị câu hỏi ở trang lộ trình, hoặc quay lại chọn vị trí khác.",
+        "action": "Chuẩn bị câu hỏi"
+      },
+      "voiceMismatch": "Giọng này không khớp với model người phỏng vấn (giọng nam cho model nữ hoặc ngược lại)."
     },
     "readiness": {
       "generic": {
@@ -1977,7 +2006,8 @@
           "interview_eligible": "Đủ điều kiện phỏng vấn",
           "interviewed": "Đã phỏng vấn xong",
           "approved": "Đã được duyệt",
-          "rejected": "Không được chọn"
+          "rejected": "Không được chọn",
+          "withdrawn": "Đã rút"
         },
         "interviewerTitle": "Người phỏng vấn của bạn",
         "timeRule": "Buổi phỏng vấn dài {minutes} phút. Câu chưa trả lời khi hết giờ tính 0 điểm."

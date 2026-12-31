@@ -50,7 +50,10 @@ export function isHttpsProfileUrl(value: string) {
     const url = new URL(value);
     return (
       url.protocol === "https:" &&
-      !!url.hostname &&
+      // A website ends in a top-level domain: "https://." is not one.
+      /^[^.\s]+(\.[^.\s]+)*\.(\p{L}{2,}|xn--[a-z0-9-]+)\.?$/iu.test(
+        url.hostname,
+      ) &&
       !url.username &&
       !url.password
     );

@@ -15,7 +15,9 @@ const (
 	StatusInterviewEligible ApplicationStatus = "interview_eligible"
 	StatusInterviewed       ApplicationStatus = "interviewed"
 	StatusApproved          ApplicationStatus = "approved"
-	StatusRejected          ApplicationStatus = "rejected"
+	// StatusWithdrawn is the Candidate's own way out, before any decision.
+	StatusWithdrawn ApplicationStatus = "withdrawn"
+	StatusRejected  ApplicationStatus = "rejected"
 )
 
 // InterviewWindow is how long, by default, a CV-approved Candidate has to complete the recruitment interview.
@@ -143,7 +145,7 @@ type Detail struct {
 // ValidStatus reports whether value is an Application status.
 func ValidStatus(value ApplicationStatus) bool {
 	switch value {
-	case StatusPending, StatusInterviewEligible, StatusInterviewed, StatusApproved, StatusRejected:
+	case StatusPending, StatusInterviewEligible, StatusInterviewed, StatusApproved, StatusRejected, StatusWithdrawn:
 		return true
 	}
 	return false

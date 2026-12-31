@@ -671,6 +671,17 @@
       "removeConfirmAction": "Remove override",
       "removing": "Removing…",
       "downgradeNote": "Lowering a limit below current usage never deletes anything: the account keeps its questions but cannot add or restore until it is under the limit."
+    },
+    "definitions": {
+      "archive_retention_days": "Days archived questions are kept (0 = forever)",
+      "max_active_questions": "Active questions a recruiter can keep in the Question Bank",
+      "max_bulk_items": "Questions in one bulk save or bulk action",
+      "max_custom_fields": "Custom fields a recruiter can define",
+      "max_custom_labels": "Labels a recruiter can create",
+      "max_custom_options": "Custom statuses, difficulties, question types, seniority levels and archive reasons a recruiter can add (per list)",
+      "max_labels_per_question": "Labels on one question",
+      "max_saved_filters": "Saved filters a recruiter can keep",
+      "semantic_dedup_enabled": "AI paraphrase check when saving to the bank"
     }
   },
   "topics": {

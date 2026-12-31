@@ -92,10 +92,10 @@ export function createLiveCaption({
     next.continuous = true;
     next.interimResults = true;
     next.onresult = (event) => {
-      let text = "";
-      for (let i = 0; i < event.results.length; i += 1)
-        text += event.results[i][0].transcript;
-      current = text;
+      // Each result is a phrase of its own; without a space two sentences run together.
+      current = join(
+        ...Array.from(event.results, (result) => result[0].transcript),
+      );
       publish({});
     };
     next.onerror = (event) => {

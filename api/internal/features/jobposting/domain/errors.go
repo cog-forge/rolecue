@@ -21,7 +21,8 @@ var (
 	// CheckPolicyVersion.
 	ErrPolicyNotAccepted = apperror.New(apperror.CodeJobPostingPolicyNotAccepted, "Read and accept the current Job Posting Policy before submitting.")
 
-	ErrNotRejected = apperror.New(apperror.CodeJobPostingNotRejected, "only a rejected job posting can be sent for review again")
+	ErrUnchangedSinceRejection = apperror.New(apperror.CodeJobPostingUnchanged, "Make the requested changes before sending this posting again.")
+	ErrNotRejected             = apperror.New(apperror.CodeJobPostingNotRejected, "only a rejected job posting can be sent for review again")
 
 	ErrResubmitRequired = apperror.New(apperror.CodeJobPostingNotPending, "a rejected job posting is sent for review again with resubmit")
 
@@ -79,6 +80,9 @@ func EarlyStopRunError(max int) error {
 // 0 means neither is known yet.
 func InterviewQuestionCount(bankQuestions int64, target *int32) int64 {
 	if bankQuestions > 0 {
+		if target != nil && *target > 0 && int64(*target) < bankQuestions {
+			return int64(*target)
+		}
 		return bankQuestions
 	}
 	if target != nil && *target > 0 {
@@ -130,11 +134,16 @@ func SalaryRequired(fields ...string) error {
 
 // CheckSalary is the cross-field rule shared by create and the merged result of an edit.
 func CheckSalary(min, max *int32) error {
-	if min != nil && max != nil && *min > *max {
+	// A maximum of zero offers nothing.
+	if max != nil && *max == 0 || min != nil && max != nil && *min > *max {
 		return ErrSalaryRange
 	}
 	return nil
 }
+
+// ErrDurationTooShort refuses a submission whose time limit leaves under a minute for each question.
+var ErrDurationTooShort = apperror.New(apperror.CodeJobPostingDurationTooShort,
+	"the interview needs at least one minute per question")
 
 // Fields and reasons of an InputIssue.
 const (

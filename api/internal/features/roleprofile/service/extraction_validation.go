@@ -89,7 +89,10 @@ func ValidateCandidate(c domain.ExtractionCandidate) (domain.StructuredJD, error
 // ValidateReviewed applies the shared competency contract to user-reviewed input.
 // Unlike extraction, persistence requires an explicitly selected seniority.
 func ValidateReviewed(jd domain.StructuredJD) (domain.StructuredJD, error) {
-	return validateStructure(domain.ExtractionCandidate(jd), true)
+	return validateStructure(domain.ExtractionCandidate{
+		Title: jd.Title, SeniorityLevel: jd.SeniorityLevel, Skills: jd.Skills,
+		Technologies: jd.Technologies, DomainKnowledge: jd.DomainKnowledge,
+	}, true)
 }
 
 func validateStructure(c domain.ExtractionCandidate, reviewed bool) (domain.StructuredJD, error) {

@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { isAxiosError } from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { ArrowLeft, ArrowRight, FileText, MapIcon } from "lucide-react";
 import {
   Accordion,
@@ -103,6 +104,12 @@ export function RoleProfileDetail({
     mutationFn: async (action: ReviewAction) => {
       if (action.kind === "confirm") setConfirmationPhase("saving");
       const saved = await saveRoleProfile(id, action.review);
+      if (saved.unrecognizedRequirements?.length)
+        gooeyToast.warning(t("unrecognized.title"), {
+          description: t("unrecognized.description", {
+            names: saved.unrecognizedRequirements.join(", "),
+          }),
+        });
       if (action.kind === "save") return saved;
       update(saved);
       setConfirmationPhase("waiting");

@@ -125,8 +125,8 @@ func rubricBody(name string) map[string]any {
 	return map[string]any{
 		"name": name, "description": "d", "question_type": "concept_explanation",
 		"criteria": []map[string]any{
-			{"metric_id": accuracyID.String(), "name": "Mechanism", "max_points": 2, "scoring_guide": "0 = no; 1 = partly; 2 = fully"},
-			{"metric_id": depthID.String(), "name": "Limits", "max_points": 3, "scoring_guide": "0 = no; 1 = a bit; 2 = most; 3 = all"},
+			{"metric_id": accuracyID.String(), "name": "Mechanism", "max_points": 2, "scoring_guide": "0 = not addressed; 1 = partly; 2 = fully explained"},
+			{"metric_id": depthID.String(), "name": "Limits", "max_points": 3, "scoring_guide": "0 = no; 1 = a bit; 2 = most of it; 3 = all"},
 		},
 	}
 }
@@ -278,7 +278,7 @@ func TestRubricAPICopyIsIndependentOfItsSource(t *testing.T) {
 	for i, c := range copyCriteria {
 		entry := map[string]any{"id": c["id"], "metric_id": c["metric_id"], "name": c["name"], "max_points": c["max_points"], "scoring_guide": c["scoring_guide"]}
 		if i == 0 {
-			entry["name"], entry["max_points"], entry["scoring_guide"] = "Edited", 1, "0 = no; 1 = yes"
+			entry["name"], entry["max_points"], entry["scoring_guide"] = "Edited", 1, "0 = the point is missing; 1 = it is there"
 		}
 		edited = append(edited, entry)
 	}
@@ -430,7 +430,7 @@ func TestRubricAPIReferencedRubricIsLockedButCanBeArchived(t *testing.T) {
 	token := view.data()["updated_at"]
 	for name, body := range map[string]map[string]any{
 		"rename":        {"name": "nope"},
-		"change points": {"criteria": []map[string]any{{"metric_id": accuracyID.String(), "name": "x", "max_points": 5, "scoring_guide": "0 = a"}}},
+		"change points": {"criteria": []map[string]any{{"metric_id": accuracyID.String(), "name": "Changed", "max_points": 5, "scoring_guide": "0 = not addressed; 1 = addressed"}}},
 		"description":   {"description": "nope"},
 		"question type": {"question_type": "other_type"},
 	} {
@@ -654,7 +654,7 @@ func TestRubricAPIRubricOfAnApprovedPostingIsFrozenEvenForAnAdmin(t *testing.T) 
 	if res := api.call(admin, http.MethodPatch, path, map[string]any{"updated_at": token, "name": "changed after approval"}); res.status != http.StatusConflict || res.code() != string(apperror.CodeRubricLocked) {
 		t.Fatalf("admin edit = %d %q, want 409 RUBRIC_LOCKED", res.status, res.code())
 	}
-	if res := api.call(admin, http.MethodPatch, path, map[string]any{"updated_at": token, "criteria": []map[string]any{{"metric_id": accuracyID.String(), "name": "x", "max_points": 9, "scoring_guide": "0 = a"}}}); res.code() != string(apperror.CodeRubricLocked) {
+	if res := api.call(admin, http.MethodPatch, path, map[string]any{"updated_at": token, "criteria": []map[string]any{{"metric_id": accuracyID.String(), "name": "Changed", "max_points": 9, "scoring_guide": "0 = not addressed; 1 = addressed"}}}); res.code() != string(apperror.CodeRubricLocked) {
 		t.Fatalf("admin criteria edit = %d %q, want RUBRIC_LOCKED", res.status, res.code())
 	}
 	if res := api.call(admin, http.MethodDelete, path, nil); res.status != http.StatusConflict || res.code() != string(apperror.CodeRubricInUse) {

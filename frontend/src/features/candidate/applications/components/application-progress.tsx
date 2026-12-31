@@ -36,7 +36,8 @@ export function progressSteps(
   >,
 ): StepState[] {
   const { status } = application;
-  if (status === "rejected") {
+  // Withdrawn ends the run where it stood, like a rejection.
+  if (status === "rejected" || status === "withdrawn") {
     const end = application.interview
       ? 3
       : application.interview_deadline

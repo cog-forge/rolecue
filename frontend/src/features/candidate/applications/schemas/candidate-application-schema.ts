@@ -9,6 +9,7 @@ export const candidateApplicationStatuses = [
   "interviewed",
   "approved",
   "rejected",
+  "withdrawn",
 ] as const;
 export const candidateApplicationStatusSchema = z.enum(
   candidateApplicationStatuses,
@@ -99,6 +100,8 @@ export const createdApplicationSchema = z.object({
   job_posting_id: z.uuid(),
   status: candidateApplicationStatusSchema,
   created_at: z.iso.datetime({ offset: true }),
+  // The file did not read like a CV; the application was sent all the same.
+  cv_warning: z.boolean().optional(),
 });
 export type CreatedApplication = z.infer<typeof createdApplicationSchema>;
 

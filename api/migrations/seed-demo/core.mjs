@@ -69,7 +69,7 @@ export const day = 24 * hour;
 export const mediaPrefix = "rolecue-demo/v1";
 
 export function recordKey(interviewId) {
-  return `${mediaPrefix}/recordings/${interviewId}.webm`;
+  return `${mediaPrefix}/recordings/v2/${interviewId}.webm`;
 }
 
 export function cvKey(applicationId) {

@@ -43,7 +43,7 @@ import { adminQuestionBankKeys } from "@/features/admin/question-bank/api/keys";
 import { topicDotClass } from "@/features/recruiter/reusable-bank/utils/badge-styles";
 
 const ADMIN_TOPICS_KEY = adminQuestionBankKeys.topics();
-const MAX_DEPTH = 6;
+const MAX_DEPTH = 8; // question_topics_depth_check (migration 000072)
 
 async function listAdminTopics(signal?: AbortSignal) {
   const res = await apiClient.get<unknown>("/admin/question-topics", {

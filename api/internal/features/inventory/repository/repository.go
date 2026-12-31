@@ -179,6 +179,7 @@ func (r *Repository) List(ctx context.Context, owner uuid.UUID, limit, offset in
 	for _, row := range rows {
 		avatar := avatarOf(row.ID, row.Name, row.CreatedAt, row.UpdatedAt, row.Source, row.VrmMeta)
 		avatar.Purchased = row.Purchased
+		avatar.Gender = domain.ModelGender(row.ModelPath, row.VrmMeta)
 		if row.ListingID.Valid {
 			avatar.Listing = &domain.AvatarListing{ID: row.ListingID.Bytes, Status: row.ListingStatus}
 		}

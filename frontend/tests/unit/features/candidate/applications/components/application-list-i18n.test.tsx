@@ -95,11 +95,11 @@ describe("CandidateApplicationList in Vietnamese", () => {
     // Submitted date in the Vietnamese calendar format.
     expect(rows[0]).toHaveTextContent("Đã nộp 20 thg 10, 2026");
     expect(rows[0]).toHaveTextContent("Duyệt CV");
-    // Posting title, company, location and the recruiter's own note stay as stored.
+    // Posting title and the recruiter's own note stay as stored; the company line is not repeated here.
     expect(
       screen.getByRole("link", { name: "Backend Engineer 1" }),
     ).toBeInTheDocument();
-    expect(rows[0]).toHaveTextContent("Acme Robotics · Hanoi");
+    expect(rows[0]).not.toHaveTextContent("Acme Robotics · Hanoi");
     expect(rows[1]).toHaveTextContent(
       "Ghi chú của nhà tuyển dụng: Missing Go experience",
     );

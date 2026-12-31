@@ -116,6 +116,10 @@ func (a *TaskAdapter) Extract(ctx context.Context, jd string) (rd.ExtractionCand
 			return rd.ExtractionCandidate{}, err
 		}
 		c, err := e.Extract(ctx, jd)
+		// A refusal is an answer, not bad output: the next provider is not asked to overrule it.
+		if err == nil && rs.Refused(c) != nil {
+			return c, nil
+		}
 		if err == nil {
 			var structured rd.StructuredJD
 			structured, err = rs.ValidateCandidate(c)

@@ -3,11 +3,7 @@ import { useTranslations } from "next-intl";
 import { site } from "@/config/site";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/utils";
-import {
-  hugeText,
-  landingContainer,
-  landingFocus,
-} from "../rolecue-landing-styles";
+import { landingContainer, landingFocus } from "../rolecue-landing-styles";
 
 export function LandingFooter() {
   const t = useTranslations("public.pages");
@@ -22,7 +18,7 @@ export function LandingFooter() {
       <div
         className={cn(
           landingContainer,
-          "flex flex-wrap items-center justify-between gap-x-7 gap-y-2 pt-5",
+          "flex flex-wrap items-center justify-between gap-x-7 gap-y-2 py-8 sm:py-10",
         )}
       >
         <span>© 2026 {site.name}</span>
@@ -43,16 +39,6 @@ export function LandingFooter() {
             </Link>
           ))}
         </nav>
-      </div>
-      <div
-        aria-hidden="true"
-        className={cn(
-          "mt-6 mb-[-0.13em] ml-[-0.03em] text-[clamp(90px,24.5vw,400px)] whitespace-nowrap text-(--landing-footer-mark) select-none",
-          hugeText,
-          "normal-case",
-        )}
-      >
-        {site.name}.
       </div>
     </footer>
   );

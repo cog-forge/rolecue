@@ -60,7 +60,7 @@ export function PackageGrid({
         <div
           role="status"
           aria-label={t("packages.loading")}
-          className="grid gap-3 sm:grid-cols-3"
+          className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-3"
         >
           {[1, 2, 3].map((i) => (
             <Card key={i} className="min-h-64 p-5">
@@ -93,7 +93,7 @@ export function PackageGrid({
           }}
         />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-3">
           {activePackages.map((pkg, index) => {
             const accent = index % 3 === 1;
             const dark = index % 3 === 2;

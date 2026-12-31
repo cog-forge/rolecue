@@ -101,7 +101,7 @@ describe("CandidateApplicationList", () => {
     });
   });
 
-  it("shows the company, progress and next action of each application", async () => {
+  it("shows the progress and next action of each application, without the company line", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-29T08:00:00Z"));
     try {
@@ -128,7 +128,7 @@ describe("CandidateApplicationList", () => {
       const [eligible, rejected] = within(list)
         .getAllByRole("listitem")
         .filter((row) => row.parentElement === list);
-      expect(eligible).toHaveTextContent("Acme · Ha Noi");
+      expect(eligible).not.toHaveTextContent("Acme · Ha Noi");
       const progress = within(eligible).getByRole("list", {
         name: "Application progress",
       });

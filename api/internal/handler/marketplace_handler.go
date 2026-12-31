@@ -98,6 +98,7 @@ type AdminListingView struct {
 	AssetReady  bool             `json:"asset_ready"`
 	Seller      SellerPublicView `json:"seller"`
 	SellerID    uuid.UUID        `json:"seller_id"`
+	SellerEmail string           `json:"seller_email,omitempty"`
 	Status      string           `json:"status" enums:"draft,pending,active,rejected,delisted,suspended"`
 	Title       string           `json:"title"`
 	Description *string          `json:"description"`
@@ -116,7 +117,7 @@ type AdminListingView struct {
 func adminListingView(l domain.Listing) AdminListingView {
 	return AdminListingView{
 		ID: l.ID, AssetID: l.AssetID, AssetReady: l.AssetStatus == "ready", Seller: SellerPublicView{DisplayName: l.SellerName},
-		SellerID: l.SellerID, Status: string(l.Status), Title: l.Title, Description: l.Description,
+		SellerID: l.SellerID, SellerEmail: l.SellerEmail, Status: string(l.Status), Title: l.Title, Description: l.Description,
 		PriceCoins: l.PriceCoins, ReviewedBy: l.ReviewedBy,
 		ReviewedAt: l.ReviewedAt, ReviewNote: l.ReviewNote, ImageSharingConsentAt: l.ImageSharingConsentAt,
 		ImageSharingConsentVersion: l.ImageSharingConsentVersion,

@@ -72,7 +72,8 @@ export function HiringAdvice({
 
   // The feature is optional: while it loads, when the server has it off, and when the read fails, the screen
   // simply has no advice card. After the final decision (readOnly), only stored advice is shown.
-  if (!state.data?.available) return null;
+  // Stored advice stays readable when the server can no longer produce a new one.
+  if (!state.data || (!state.data.available && !state.data.advice)) return null;
 
   const advice = state.data.advice;
   if (!advice && readOnly) return null;

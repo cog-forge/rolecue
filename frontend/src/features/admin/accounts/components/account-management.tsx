@@ -1,5 +1,4 @@
 "use client";
-import { QuotaDialog } from "@/features/quota/quota-dialog";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { TableSkeleton } from "@/components/ui/skeleton-presets";
@@ -9,6 +8,9 @@ import { useRef } from "react";
 import { useRouter } from "next/navigation";
 import { UsersRound, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { routes } from "@/config/routes";
+import { Inbox } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
 import { DataPanel, PanelPagination } from "@/components/data-table/data-panel";
@@ -20,6 +22,7 @@ import { AccountsToolbar } from "./accounts-toolbar";
 import { AccountLockDialog } from "./account-lock-dialog";
 
 export function AccountManagement() {
+  const tQuota = useTranslations("common.quota");
   const tCommon = useTranslations("common");
   const t = useTranslations("admin.accounts");
   const {
@@ -62,7 +65,16 @@ export function AccountManagement() {
         description={t("description")}
         actions={
           <>
-            <QuotaDialog admin />
+            <Button
+              asChild
+              variant="outline"
+              className="min-h-11 text-brand-primary-ink"
+            >
+              <Link href={routes.admin.limitRequests}>
+                <Inbox aria-hidden />
+                {tQuota("queue")}
+              </Link>
+            </Button>
           </>
         }
       />
