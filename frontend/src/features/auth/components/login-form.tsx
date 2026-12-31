@@ -43,6 +43,7 @@ import {
 } from "../utils/auth-navigation";
 import { providerName, type SocialProvider } from "../utils/social-providers";
 import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/use-formatters";
 
 const providerOptions: readonly {
   name: string;
@@ -59,6 +60,20 @@ const providerOptions: readonly {
     className: "text-rolecue-brand",
   },
 ];
+
+type LockInfo = { reason?: string; until?: string; support?: string };
+
+// The extra fields the auth service adds to a locked-account error.
+function lockInfo(error: unknown): LockInfo {
+  const body = (error ?? {}) as Record<string, unknown>;
+  const text = (value: unknown) =>
+    typeof value === "string" && value ? value : undefined;
+  return {
+    reason: text(body.lockReason),
+    until: text(body.lockExpiresAt),
+    support: text(body.supportEmail),
+  };
+}
 
 export function LoginForm({
   defaultEmail = "",
@@ -89,6 +104,8 @@ export function LoginForm({
   const [verificationEmail, setVerificationEmail] = useState("");
   const [verificationMessage, setVerificationMessage] = useState("");
   const [isResending, setIsResending] = useState(false);
+  const [lockDetail, setLockInfo] = useState<LockInfo | null>(null);
+  const fmt = useFormatters();
   const [locked, setLocked] = useState(
     oauthFailed && isAccountLockedError({ code: oauthError }),
   );
@@ -135,6 +152,7 @@ export function LoginForm({
     } catch (error) {
       const accountLocked = isAccountLockedError(error);
       setLocked(accountLocked);
+      setLockInfo(accountLocked ? lockInfo(error) : null);
       // The reason shows right under the fields the user just typed in, not in a corner toast.
       // An unverified address has its own box below; a second error box would only repeat it.
       if (!accountLocked && !isEmailVerificationError(error)) {
@@ -219,6 +237,26 @@ export function LoginForm({
           <p className="mt-2 leading-relaxed text-muted-foreground">
             {te("auth.accountLocked")}
           </p>
+          {lockDetail?.reason && (
+            <p className="mt-2 [overflow-wrap:anywhere]">
+              {t("lockReason", { reason: lockDetail.reason })}
+            </p>
+          )}
+          {lockDetail?.until && (
+            <p className="mt-1">
+              {t("lockUntil", { date: fmt.date(lockDetail.until, "moment") })}
+            </p>
+          )}
+          {lockDetail?.support && (
+            <p className="mt-1">
+              <a
+                className="font-medium underline underline-offset-4"
+                href={`mailto:${lockDetail.support}`}
+              >
+                {t("lockSupport", { email: lockDetail.support })}
+              </a>
+            </p>
+          )}
         </div>
       ) : oauthFailed && !retried ? (
         <div

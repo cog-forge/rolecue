@@ -7,6 +7,7 @@ import { createAccountNotifications } from "./account-notifications";
 import { createAuditLog } from "./audit-log";
 import { createMailer } from "./email";
 import { enforceInternalAdmin } from "./internal-admin";
+import { lockDetails } from "./lock-details";
 import { forceRevokeOtherSessions } from "./password-change-sessions";
 import { enforcePasswordPolicy } from "./password-policy";
 import { rateLimitIpAddress, rateLimitOptions } from "./rate-limit";
@@ -39,7 +40,11 @@ export function createAuth(config: AuthEnv, database: Pool) {
   });
   return betterAuth({
     ...authOptions,
-    plugins: [...authOptions.plugins, audit.plugin],
+    plugins: [
+      ...authOptions.plugins,
+      audit.plugin,
+      lockDetails(config.email.supportEmail),
+    ],
     databaseHooks: audit.databaseHooks,
     hooks: {
       before: createBeforeHooks(config.adminSecret),
