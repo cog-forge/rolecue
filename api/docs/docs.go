@@ -17325,6 +17325,7 @@ const docTemplate = `{
                 "MARKETPLACE_LISTING_NOT_FOUND",
                 "MARKETPLACE_ASSET_NOT_ELIGIBLE",
                 "MARKETPLACE_ASSET_NOT_READY",
+                "MARKETPLACE_CONSENT_MISSING",
                 "MARKETPLACE_LISTING_EXISTS",
                 "MARKETPLACE_LISTING_STALE",
                 "MARKETPLACE_INVALID_TRANSITION",
@@ -17591,6 +17592,7 @@ const docTemplate = `{
                 "",
                 "",
                 "",
+                "",
                 ""
             ],
             "x-enum-varnames": [
@@ -17678,6 +17680,7 @@ const docTemplate = `{
                 "CodeMarketplaceListingNotFound",
                 "CodeMarketplaceAssetNotEligible",
                 "CodeMarketplaceAssetNotReady",
+                "CodeMarketplaceConsentMissing",
                 "CodeMarketplaceListingExists",
                 "CodeMarketplaceListingStale",
                 "CodeMarketplaceInvalidTransition",
@@ -19493,10 +19496,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "price_usd_cents": {
-                    "type": "integer"
-                },
-                "price_vnd": {
-                    "description": "PriceVND is the stored price and exactly what PayOS collects. PriceUSDCents is what people are shown,\nconverted at the current rate when the package is read.",
                     "type": "integer"
                 }
             }
@@ -24794,6 +24793,9 @@ const docTemplate = `{
                 },
                 "seller": {
                     "$ref": "#/definitions/handler.SellerPublicView"
+                },
+                "seller_email": {
+                    "type": "string"
                 },
                 "seller_id": {
                     "type": "string"

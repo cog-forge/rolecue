@@ -105,6 +105,7 @@ const (
 	CodeMarketplaceListingNotFound   Code = "MARKETPLACE_LISTING_NOT_FOUND"
 	CodeMarketplaceAssetNotEligible  Code = "MARKETPLACE_ASSET_NOT_ELIGIBLE"
 	CodeMarketplaceAssetNotReady     Code = "MARKETPLACE_ASSET_NOT_READY"
+	CodeMarketplaceConsentMissing    Code = "MARKETPLACE_CONSENT_MISSING"
 	CodeMarketplaceListingExists     Code = "MARKETPLACE_LISTING_EXISTS"
 	CodeMarketplaceListingStale      Code = "MARKETPLACE_LISTING_STALE"
 	CodeMarketplaceInvalidTransition Code = "MARKETPLACE_INVALID_TRANSITION"

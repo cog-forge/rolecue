@@ -216,7 +216,7 @@
       "library": {
         "label": "Các mục thư viện",
         "questions": "Câu hỏi",
-        "scoringGuides": "Thang chấm điểm",
+        "scoringGuides": "Barem chấm điểm",
         "documents": "Tài liệu phỏng vấn"
       },
       "candidates": {
@@ -262,7 +262,7 @@
         "aiCosts": "Chi phí AI",
         "interviewGuidelines": "Hướng dẫn phỏng vấn",
         "questionBank": "Ngân hàng câu hỏi",
-        "scoringRubrics": "Hướng dẫn chấm điểm",
+        "scoringRubrics": "Barem chấm điểm",
         "roadmaps": "Lộ trình luyện tập",
         "marketplace": "Chợ avatar",
         "marketplaceReview": "Duyệt chợ avatar",
@@ -407,12 +407,12 @@
     "loadingLabel": "Đang tải hồ sơ của bạn"
   },
   "rubricReview": {
-    "search": "Tìm hướng dẫn chấm điểm",
-    "rubric": "Hướng dẫn chấm điểm",
-    "choose": "Chọn hướng dẫn chấm điểm",
-    "unavailable": "Hướng dẫn chấm điểm không còn khả dụng",
-    "none": "Không có hướng dẫn chấm điểm",
-    "noMatches": "Không có hướng dẫn chấm điểm phù hợp.",
+    "search": "Tìm barem chấm điểm",
+    "rubric": "Barem chấm điểm",
+    "choose": "Chọn barem chấm điểm",
+    "unavailable": "Barem chấm điểm không còn khả dụng",
+    "none": "Không có barem chấm điểm",
+    "noMatches": "Không có barem chấm điểm phù hợp.",
     "points": "{count} điểm"
   },
   "coverage": {
@@ -421,8 +421,8 @@
     "count": "{covered}/{total}",
     "ok": "Đã phủ đủ các mảng đánh giá",
     "missing": "Chưa có câu đo:",
-    "hintRecruiter": "Hãy gán hướng dẫn chấm điểm phủ {count, plural, other {mảng này}}, ví dụ {rubrics}.",
-    "hintRecruiterNoRubric": "Hãy thêm câu hỏi có hướng dẫn chấm điểm phủ mảng này.",
+    "hintRecruiter": "Hãy gán barem chấm điểm phủ {count, plural, other {mảng này}}, ví dụ {rubrics}.",
+    "hintRecruiterNoRubric": "Hãy thêm câu hỏi có barem chấm điểm phủ mảng này.",
     "hintAdmin": "Nhà tuyển dụng cần chỉnh bộ câu hỏi phỏng vấn trước khi duyệt.",
     "exceeds": "Mỗi buổi phỏng vấn hỏi {limit} câu; bộ này cần {min} câu để phủ hết.",
     "blockedRecruiter": "Hãy phủ đủ mảng đánh giá để gửi duyệt.",

@@ -50,6 +50,7 @@ var httpStatusByCode = map[apperror.Code]int{
 	apperror.CodeMarketplaceListingNotFound:       http.StatusNotFound,
 	apperror.CodeMarketplaceAssetNotEligible:      http.StatusUnprocessableEntity,
 	apperror.CodeMarketplaceAssetNotReady:         http.StatusConflict,
+	apperror.CodeMarketplaceConsentMissing:        http.StatusConflict,
 	apperror.CodeMarketplaceListingExists:         http.StatusConflict,
 	apperror.CodeMarketplaceListingStale:          http.StatusConflict,
 	apperror.CodeMarketplaceInvalidTransition:     http.StatusConflict,

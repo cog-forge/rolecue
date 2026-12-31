@@ -132,6 +132,8 @@ type Listing struct {
 	ID          uuid.UUID
 	SellerID    uuid.UUID
 	SellerName  string
+	// SellerEmail is read with one listing, for the Admin who reviews it; never part of a public view.
+	SellerEmail string
 	AssetID     uuid.UUID
 	AssetStatus string
 	Payload

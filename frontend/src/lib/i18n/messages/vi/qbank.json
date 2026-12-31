@@ -205,7 +205,7 @@
     "level": "Cấp độ",
     "difficulty": "Độ khó",
     "type": "Loại",
-    "scoringGuide": "Thang chấm điểm",
+    "scoringGuide": "Barem chấm điểm",
     "guideUnavailable": "{name} (không khả dụng)",
     "none": "Không có",
     "yes": "Có",
@@ -244,7 +244,7 @@
       "fields": {
         "content": "Câu hỏi",
         "expected_answer": "Đáp án tham chiếu",
-        "rubric_id": "Thang chấm điểm",
+        "rubric_id": "Barem chấm điểm",
         "difficulty": "Độ khó",
         "question_type": "Loại",
         "level_id": "Cấp bậc",
@@ -325,7 +325,7 @@
     "answer": "Đáp án tham chiếu",
     "words": "{n} từ",
     "draftHint": "Có thể bỏ trống. Thiếu đáp án hoặc thang chấm thì câu hỏi được lưu là bản nháp.",
-    "scoringGuide": "Thang chấm điểm",
+    "scoringGuide": "Barem chấm điểm",
     "topic": "Chủ đề",
     "level": "Cấp độ",
     "difficulty": "Độ khó",
@@ -671,6 +671,17 @@
       "removeConfirmAction": "Gỡ ngoại lệ",
       "removing": "Đang gỡ…",
       "downgradeNote": "Hạ giới hạn xuống dưới mức đang dùng sẽ không xoá gì: tài khoản giữ nguyên câu hỏi nhưng chưa thể thêm hoặc khôi phục cho đến khi xuống dưới giới hạn."
+    },
+    "definitions": {
+      "archive_retention_days": "Số ngày giữ câu hỏi đã lưu trữ (0 = mãi mãi)",
+      "max_active_questions": "Số câu hỏi đang dùng mà nhà tuyển dụng được giữ trong Question Bank",
+      "max_bulk_items": "Số câu hỏi trong một lần lưu hoặc thao tác hàng loạt",
+      "max_custom_fields": "Số trường tùy chỉnh nhà tuyển dụng được tạo",
+      "max_custom_labels": "Số nhãn nhà tuyển dụng được tạo",
+      "max_custom_options": "Số trạng thái, độ khó, loại câu hỏi, cấp bậc và lý do lưu trữ tùy chỉnh được thêm (mỗi danh sách)",
+      "max_labels_per_question": "Số nhãn trên một câu hỏi",
+      "max_saved_filters": "Số bộ lọc đã lưu được giữ",
+      "semantic_dedup_enabled": "AI kiểm tra câu hỏi diễn đạt lại khi lưu vào ngân hàng"
     }
   },
   "topics": {
@@ -739,11 +750,11 @@
   "scoring": {
     "title": "Chấm điểm",
     "checkAnswer": "Đã có đáp án tham chiếu",
-    "checkGuide": "Hướng dẫn chấm điểm",
+    "checkGuide": "Barem chấm điểm",
     "pointsShort": "{count} đ",
     "locked": "Đang dùng bởi {count} câu trong tin tuyển dụng",
-    "empty": "Chưa có hướng dẫn chấm điểm. Hãy tạo một hướng dẫn cho câu hỏi này, hoặc chọn hướng dẫn có sẵn ở bảng chi tiết.",
-    "loadFailed": "Không tải được hướng dẫn chấm điểm này.",
+    "empty": "Chưa có barem chấm điểm. Hãy tạo một hướng dẫn cho câu hỏi này, hoặc chọn hướng dẫn có sẵn ở bảng chi tiết.",
+    "loadFailed": "Không tải được barem chấm điểm này.",
     "sharedWarning": "Còn {count} câu khác trong ngân hàng dùng hướng dẫn này. Sửa sẽ đổi cách chấm của cả các câu đó. Dùng “Tùy chỉnh bản sao” để chỉ đổi câu hỏi này.",
     "edit": "Sửa hướng dẫn",
     "customise": "Tùy chỉnh bản sao",
@@ -752,8 +763,8 @@
     "create": "Hướng dẫn mới",
     "detach": "Gỡ",
     "copyName": "{name} (bản sao)",
-    "editorNew": "Hướng dẫn chấm điểm mới",
-    "editorEdit": "Sửa hướng dẫn chấm điểm",
+    "editorNew": "Barem chấm điểm mới",
+    "editorEdit": "Sửa barem chấm điểm",
     "retry": "Thử lại"
   },
   "capacity": {

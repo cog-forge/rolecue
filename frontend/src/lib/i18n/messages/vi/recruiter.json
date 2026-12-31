@@ -1184,7 +1184,7 @@
       "readOnlyIntakeClosed": "Tin tuyển dụng này đã ngừng nhận đơn nên các câu hỏi phỏng vấn chỉ để xem.",
       "readOnlyClosed": "Tin tuyển dụng này đã đóng nên các câu hỏi phỏng vấn chỉ để xem.",
       "submitted": "Đã gửi duyệt. Bạn vẫn có thể chỉnh sửa câu hỏi cho đến khi quản trị viên xem xét tin tuyển dụng.",
-      "review": "Kiểm tra hướng dẫn chấm điểm và đáp án tham khảo của từng câu, sau đó gửi tin tuyển dụng đi duyệt.",
+      "review": "Kiểm tra barem chấm điểm và đáp án tham khảo của từng câu, sau đó gửi tin tuyển dụng đi duyệt.",
       "needsQuestion": "Tin tuyển dụng cần có ít nhất một câu hỏi trước khi bạn có thể gửi duyệt."
     },
     "submit": {
@@ -1278,7 +1278,7 @@
       "review": "Cấu hình chấm điểm câu {number}",
       "answer": "Đáp án tham khảo",
       "noAnswer": "Chưa có đáp án tham khảo.",
-      "noRubric": "Chưa có hướng dẫn chấm điểm · cần cấu hình",
+      "noRubric": "Chưa có barem chấm điểm · cần cấu hình",
       "questionLabel": "Câu hỏi {number}",
       "counter": "{words} từ · {characters} ký tự",
       "mustReview": "Cần xem lại đáp án kỳ vọng",
@@ -1337,7 +1337,7 @@
       "reviewUpdated": "Xem lại các câu vừa đổi",
       "closeDraftHint": "Bạn sẽ mất các chỉnh sửa chưa lưu trong cửa sổ này. Bạn muốn bỏ các chỉnh sửa đó?",
       "discardDraft": "Bỏ chỉnh sửa chưa lưu",
-      "viewInGroup": "Xem trong nhóm hướng dẫn chấm điểm",
+      "viewInGroup": "Xem trong nhóm barem chấm điểm",
       "difficulty": "Độ khó",
       "reviewShort": "Cấu hình chấm điểm",
       "viewShort": "Xem cấu hình chấm điểm",
@@ -1443,7 +1443,7 @@
     },
     "importModal": {
       "title": "Thêm từ Ngân hàng câu hỏi",
-      "description": "Chỉ hiển thị các câu đang hoạt động đã có hướng dẫn chấm điểm và đáp án tham khảo. Tin này còn chỗ cho {remaining} câu nữa; mỗi lần nhập tối đa {max} câu.",
+      "description": "Chỉ hiển thị các câu đang hoạt động đã có barem chấm điểm và đáp án tham khảo. Tin này còn chỗ cho {remaining} câu nữa; mỗi lần nhập tối đa {max} câu.",
       "searchPlaceholder": "Tìm trong Ngân hàng câu hỏi…",
       "missingCoverageHint": "Còn {count} mảng đánh giá chưa được phủ.",
       "filterMissingAreas": "Lọc Ngân hàng theo mảng còn thiếu",

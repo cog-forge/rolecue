@@ -1281,7 +1281,7 @@
     "metric": "Metric đánh giá",
     "chooseMetric": "Chọn metric",
     "maxPoints": "Điểm tối đa",
-    "scoringGuide": "Hướng dẫn chấm",
+    "scoringGuide": "Barem chấm",
     "guidePlaceholder": "Mô tả từng mức điểm từ 0 đến tối đa.",
     "addCriterion": "Thêm tiêu chí",
     "summary": "Tổng quan",

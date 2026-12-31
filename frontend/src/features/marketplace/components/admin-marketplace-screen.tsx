@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { routes } from "@/config/routes";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   AlertTriangle,
@@ -311,8 +312,19 @@ function ReviewListing({
           )}
           <dl className="grid gap-5 rounded-2xl bg-card p-6 text-sm shadow-card ring-1 ring-border/70 sm:grid-cols-2">
             {[
-              { label: t("sellerId"), value: snapshot.seller_id },
-              { label: t("assetId"), value: snapshot.asset_id },
+              {
+                label: t("seller"),
+                value: (
+                  <Link
+                    href={routes.admin.users}
+                    className="underline underline-offset-4"
+                  >
+                    {[snapshot.seller.display_name, snapshot.seller_email]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </Link>
+                ),
+              },
               {
                 label: t("created"),
                 value: fmt.date(snapshot.created_at, "localDateTime"),
@@ -373,9 +385,19 @@ function ReviewListing({
           </p>
           {snapshot.status === "pending" && (
             <div className="space-y-2">
+              {!snapshot.image_sharing_consent_at && (
+                <p role="alert" className="text-sm text-destructive">
+                  {t("consentBlocksApproval")}
+                </p>
+              )}
               <Button
                 className="min-h-11 w-full"
-                disabled={!snapshot.asset_ready || stale || reloading}
+                disabled={
+                  !snapshot.asset_ready ||
+                  !snapshot.image_sharing_consent_at ||
+                  stale ||
+                  reloading
+                }
                 onClick={() => setAction("approve")}
               >
                 {t("approve")}

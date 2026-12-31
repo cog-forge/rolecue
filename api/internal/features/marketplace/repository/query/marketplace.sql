@@ -44,7 +44,7 @@ WHERE inv.user_id = $1 AND a.created_by = $1 AND a.status = 'ready'
 ORDER BY av.created_at DESC, av.id;
 
 -- name: GetListing :one
-SELECT sqlc.embed(l), a.status AS asset_status, u.name AS seller_name
+SELECT sqlc.embed(l), a.status AS asset_status, u.name AS seller_name, u.email AS seller_email
 FROM public.avatar_listings l
 JOIN public.avatar_assets a ON a.id = l.asset_id
 JOIN public.users u ON u.id = l.seller_id
@@ -115,6 +115,7 @@ WHERE (sqlc.narg(status)::text IS NULL OR l.status = sqlc.narg(status)::text);
 UPDATE public.avatar_listings l
 SET status = 'active', reviewed_by = sqlc.arg(admin_id), reviewed_at = now(), review_note = NULL, updated_at = now()
 WHERE l.id = sqlc.arg(id) AND l.status = 'pending' AND l.updated_at = sqlc.arg(expected_updated_at)
+  AND l.image_sharing_consent_at IS NOT NULL
   AND EXISTS (SELECT 1 FROM public.avatar_assets a WHERE a.id = l.asset_id AND a.status = 'ready')
 RETURNING id;
 
