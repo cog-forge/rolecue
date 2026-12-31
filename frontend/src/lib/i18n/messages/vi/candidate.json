@@ -1551,7 +1551,11 @@
       "viewMine": "Xem đơn ứng tuyển của tôi",
       "tryAgain": "Thử lại",
       "sending": "Đang gửi…",
-      "send": "Gửi đơn ứng tuyển"
+      "send": "Gửi đơn ứng tuyển",
+      "notCv": {
+        "title": "Đây có phải CV của bạn?",
+        "description": "Nội dung file không giống CV. Đơn đã được gửi; nếu nhầm file, hãy rút đơn và báo nhà tuyển dụng."
+      }
     },
     "applyErrors": {
       "ALREADY_APPLIED": "Bạn đã ứng tuyển tin tuyển dụng này rồi.",

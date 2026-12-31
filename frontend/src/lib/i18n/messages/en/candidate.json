@@ -1551,7 +1551,11 @@
       "viewMine": "View my applications",
       "tryAgain": "Try again",
       "sending": "Sending…",
-      "send": "Send application"
+      "send": "Send application",
+      "notCv": {
+        "title": "Is this your CV?",
+        "description": "The file does not read like a CV. It was sent; if it is the wrong one, withdraw the application and tell the recruiter."
+      }
     },
     "applyErrors": {
       "ALREADY_APPLIED": "You already applied to this posting.",

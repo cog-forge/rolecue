@@ -24122,6 +24122,10 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
+                "cv_warning": {
+                    "description": "CVWarning says the file does not read like a CV. The application is stored all the same.",
+                    "type": "boolean"
+                },
                 "id": {
                     "type": "string"
                 },

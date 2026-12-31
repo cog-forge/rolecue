@@ -28,6 +28,8 @@ type Submission struct {
 	JobPostingID uuid.UUID         `json:"job_posting_id"`
 	Status       ApplicationStatus `json:"status"`
 	CreatedAt    time.Time         `json:"created_at"`
+	// CVWarning says the file does not read like a CV. The application is stored all the same.
+	CVWarning bool `json:"cv_warning,omitempty"`
 }
 
 // The CV is the request's file (the multipart part "file", or the upload behind cv_upload_id).
