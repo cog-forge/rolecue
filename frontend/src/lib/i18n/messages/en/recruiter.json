@@ -270,7 +270,7 @@
       "loadFailed": "We couldn't load the applications. Open the <inbox>review inbox</inbox> to see them.",
       "summary": "<count>{total}</count> {total, plural, one {application} other {applications}}, <count>{waiting}</count> awaiting review",
       "reviewWaiting": "Review {waiting} awaiting {waiting, plural, one {CV} other {CVs}}",
-      "open": "Open for applications"
+      "open": "View applications"
     },
     "preview": {
       "loading": "Loading 3D preview…",
