@@ -637,7 +637,8 @@
         "confirmTitle": "{direction, select, credit {Xác nhận cộng xu} other {Xác nhận trừ xu}}",
         "confirmDescription": "Thao tác này sẽ {direction, select, credit {cộng} other {trừ}} {amount} xu cho {name} ({email}), cập nhật số dư từ {before} thành {after} xu.",
         "confirmAction": "{direction, select, credit {Xác nhận cộng xu} other {Xác nhận trừ xu}}",
-        "applying": "Đang áp dụng…"
+        "applying": "Đang áp dụng…",
+        "invalidAmount": "Nhập số nguyên từ 1 đến {max}."
       },
       "configPanel": {
         "title": "Giới hạn và tính năng của tài khoản này",
@@ -1575,8 +1576,8 @@
       },
       "deleteDialog": {
         "title": "Xóa chủ đề này?",
-        "description": "Xóa \"{name}\"? Các câu hỏi hiện có vẫn được giữ nguyên và các chủ đề con bên dưới cũng sẽ bị xóa.",
-        "descriptionWithChildren": "Xóa \"{name}\" cùng {count} chủ đề con bên dưới? Các câu hỏi hiện có vẫn được giữ nguyên.",
+        "description": "Xóa \"{name}\"? Các câu hỏi vẫn còn trong ngân hàng nhưng sẽ không còn chủ đề này, và các chủ đề con bên dưới cũng bị xóa.",
+        "descriptionWithChildren": "Xóa \"{name}\" cùng {count} chủ đề con bên dưới? Các câu hỏi vẫn còn trong ngân hàng nhưng sẽ không còn chủ đề.",
         "cancel": "Hủy",
         "confirm": "Xóa chủ đề",
         "deleting": "Đang xóa…"

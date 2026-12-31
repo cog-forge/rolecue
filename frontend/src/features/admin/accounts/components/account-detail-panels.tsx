@@ -96,11 +96,13 @@ export function AccountCoinsPanel({
     key: string;
   } | null>(null);
 
-  const parsedAmount = Number.parseInt(amountInput, 10);
+  const parsedAmount = Number(amountInput);
   const validAmount =
     Number.isInteger(parsedAmount) &&
     parsedAmount >= 1 &&
     parsedAmount <= 1_000_000;
+  // A decimal or an amount out of range is refused, never cut to a whole number.
+  const invalidAmount = amountInput.trim() !== "" && !validAmount;
   const signedDelta = validAmount
     ? direction === "credit"
       ? parsedAmount
@@ -141,6 +143,7 @@ export function AccountCoinsPanel({
         t("toastSuccess", {
           direction: res.delta > 0 ? "credit" : "debit",
           amount: fmt.number(Math.abs(res.delta)),
+          count: Math.abs(res.delta),
           balance: fmt.number(res.user.coinBalance),
         }),
       );
@@ -238,10 +241,25 @@ export function AccountCoinsPanel({
           placeholder={t("amountPlaceholder")}
           value={amountInput}
           disabled={mut.isPending}
-          aria-invalid={exceedsBalance}
-          aria-describedby={exceedsBalance ? "admin-coin-exceeds" : undefined}
+          aria-invalid={exceedsBalance || invalidAmount}
+          aria-describedby={
+            invalidAmount
+              ? "admin-coin-invalid"
+              : exceedsBalance
+                ? "admin-coin-exceeds"
+                : undefined
+          }
           onChange={(e) => setAmountInput(e.target.value)}
         />
+        {invalidAmount && (
+          <p
+            id="admin-coin-invalid"
+            role="alert"
+            className="text-xs font-medium text-destructive"
+          >
+            {t("invalidAmount", { max: fmt.number(1_000_000) })}
+          </p>
+        )}
         <div className="flex flex-wrap gap-1.5">
           {COIN_PRESETS.map((preset) => (
             <Button
@@ -324,6 +342,7 @@ export function AccountCoinsPanel({
           ? t("submitWithAmount", {
               direction,
               amount: fmt.number(parsedAmount),
+              count: parsedAmount,
             })
           : t("submitEmpty")}
       </Button>
@@ -397,6 +416,7 @@ export function AccountCoinsPanel({
               {t("confirmDescription", {
                 direction,
                 amount: validAmount ? fmt.number(parsedAmount) : "0",
+                count: validAmount ? parsedAmount : 0,
                 name: accountName(user),
                 email: user.email,
                 before: fmt.number(user.coinBalance),
