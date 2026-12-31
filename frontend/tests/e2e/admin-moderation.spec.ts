@@ -18,7 +18,7 @@ const recruiter = {
   email: "rec@example.com",
 };
 
-// Two problems and one unchecked rule; the other eleven pass. Rule 10 was retired.
+// Two problems and one unchecked rule; the other eleven pass.
 function reviewResult(language: string) {
   const results: Record<string, [status: string, suggestion: string]> = {
     "JP-08": ["violation", "State the salary range in the JD."],
@@ -26,9 +26,9 @@ function reviewResult(language: string) {
     "JP-10": ["unchecked", ""],
   };
   const severity = (rule: number) =>
-    [1, 2, 3, 4, 5, 12, 14].includes(rule)
+    [1, 2, 3, 4, 5, 11, 13].includes(rule)
       ? "block"
-      : rule === 15
+      : rule === 14
         ? "advice"
         : "must_fix";
   return {
@@ -36,19 +36,17 @@ function reviewResult(language: string) {
     summary: "The salary in the posting is not the one in the JD.",
     language,
     policy_version: "1.1",
-    policy_checks: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15].map(
-      (rule) => {
-        const rule_id = `JP-${String(rule).padStart(2, "0")}`;
-        const [status, suggestion] = results[rule_id] ?? ["pass", ""];
-        return {
-          rule_id,
-          severity: severity(rule),
-          status,
-          evidence: rule_id === "JP-09" ? "Details in the interview" : "",
-          suggestion,
-        };
-      },
-    ),
+    policy_checks: Array.from({ length: 14 }, (_, index) => {
+      const rule_id = `JP-${String(index + 1).padStart(2, "0")}`;
+      const [status, suggestion] = results[rule_id] ?? ["pass", ""];
+      return {
+        rule_id,
+        severity: severity(index + 1),
+        status,
+        evidence: rule_id === "JP-09" ? "Details in the interview" : "",
+        suggestion,
+      };
+    }),
     field_comparison: [
       ["title", "Go Backend Engineer", "Go Backend Engineer", "match"],
       ["seniority_level", "senior", "", "not_in_jd"],
