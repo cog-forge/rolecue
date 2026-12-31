@@ -369,6 +369,11 @@ type GenerationInput struct {
 	// proposed question equal to one of them is dropped by validation.
 	Size     int
 	Existing []string
+	// FocusRequirements, when set, are the requirement names a posting top-up writes its questions for, least
+	// covered first. PromptExisting then replaces Existing in the prompt with the stored questions about them;
+	// validation still compares against all of Existing.
+	FocusRequirements []string
+	PromptExisting    []string
 	// ExistingCoverage holds the metric IDs already covered by existing posting questions so top-up
 	// coverage checks evaluate existing + new together.
 	ExistingCoverage []evaluationdomain.CoverageQuestion

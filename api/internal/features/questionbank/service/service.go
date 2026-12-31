@@ -308,6 +308,9 @@ func (s *Service) GenerateWithCount(ctx context.Context, recruiterID uuid.UUID, 
 	questions, err := s.draft(ctx, posting.JDID, &recruiterID, &postingID, nil, false, func(in *domain.GenerationInput) {
 		in.Size = count
 		in.Existing = existingContents
+		if len(existingContents) > 0 {
+			in.FocusRequirements, in.PromptExisting = planTopUp(in.Requirements, existingContents, count)
+		}
 		in.ExistingCoverage = existingCoverage
 		in.UncoveredMetricNames = uncoveredMetricNames
 	})
