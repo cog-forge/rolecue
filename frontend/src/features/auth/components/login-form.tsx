@@ -70,7 +70,11 @@ function lockInfo(error: unknown): LockInfo {
     typeof value === "string" && value ? value : undefined;
   return {
     reason: text(body.lockReason),
-    until: text(body.lockExpiresAt),
+    // The auth client turns ISO strings into Date objects.
+    until:
+      body.lockExpiresAt instanceof Date
+        ? body.lockExpiresAt.toISOString()
+        : text(body.lockExpiresAt),
     support: text(body.supportEmail),
   };
 }
