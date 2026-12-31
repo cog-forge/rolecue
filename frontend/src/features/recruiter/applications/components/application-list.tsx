@@ -183,9 +183,14 @@ export function useApplicationPage(
     const values = params.getAll(key);
     record[key] = values.length === 1 ? values[0] : values;
   }
-  const filters = interviewResults
+  // Inside a posting's own tab the posting comes from the path, and filtering stays on that tab.
+  const tabPosting = pathname.match(
+    /^\/recruiter\/job-postings\/([^/]+)\/interview-results$/,
+  )?.[1];
+  const parsed = interviewResults
     ? parseInterviewResultFilters(record)
     : parseApplicationFilters(record);
+  const filters = tabPosting ? { ...parsed, posting: tabPosting } : parsed;
   // The single-posting list takes its posting from the path, never from the URL filter.
   const scoped: ApplicationFilters = {
     ...filters,
@@ -205,10 +210,12 @@ export function useApplicationPage(
     placeholderData: keepPreviousData,
   });
   const href = (next: ApplicationFilters) =>
-    interviewResults
-      ? interviewResultsHref(next)
-      : `${pathname}${applicationSearch(next)}`;
-  return { filters: scoped, query, href };
+    tabPosting
+      ? `${pathname}${applicationSearch({ ...next, posting: null }, "interviewed")}`
+      : interviewResults
+        ? interviewResultsHref(next)
+        : `${pathname}${applicationSearch(next)}`;
+  return { filters: scoped, query, href, inTab: tabPosting !== undefined };
 }
 
 // One posting's Applications, used on the posting's page. On wide screens a row opens the review
@@ -251,10 +258,11 @@ export function ApplicationToolbar({
 }) {
   const t = useTranslations("recruiter.applications");
   const tCommon = useTranslations("common");
-  const { filters, query, href } = useApplicationPage(
+  const { filters, query, href, inTab } = useApplicationPage(
     postingId,
     interviewResults,
   );
+  const fixedPosting = !!postingId || inTab;
   const statuses = interviewResults ? interviewResultStatuses : statusFilters;
   const [search, setSearch] = useTypedFilter(
     filters.search,
@@ -265,7 +273,7 @@ export function ApplicationToolbar({
   const filtered =
     filters.search !== "" ||
     filters.status !== first ||
-    (!postingId && filters.posting !== null);
+    (!fixedPosting && filters.posting !== null);
   return (
     <FilterBar
       label={t("toolbar.searchLabel")}
@@ -317,7 +325,7 @@ export function ApplicationToolbar({
           : undefined
       }
       // The search stays on the left; the posting filter takes the far side.
-      actions={!postingId && <PostingFilter filters={filters} href={href} />}
+      actions={!fixedPosting && <PostingFilter filters={filters} href={href} />}
     />
   );
 }

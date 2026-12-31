@@ -221,7 +221,8 @@
       "evaluation": "Đánh giá",
       "unavailable": "Khả dụng sau khi quản trị viên duyệt tin và bạn nạp lượt phỏng vấn",
       "unavailableHint": "(khả dụng sau khi quản trị viên duyệt tin và bạn nạp lượt phỏng vấn)",
-      "reverseQuestions": "Câu hỏi ngược"
+      "reverseQuestions": "Câu hỏi ngược",
+      "back": "Tin tuyển dụng"
     },
     "progress": {
       "label": "Tiến trình tin tuyển dụng",

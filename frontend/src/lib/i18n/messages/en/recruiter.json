@@ -221,7 +221,8 @@
       "evaluation": "Evaluation",
       "unavailable": "Available once an administrator approves the posting and you fund interview slots",
       "unavailableHint": "(available once an administrator approves the posting and you fund interview slots)",
-      "reverseQuestions": "Reverse questions"
+      "reverseQuestions": "Reverse questions",
+      "back": "Postings"
     },
     "progress": {
       "label": "Posting progress",

@@ -1156,7 +1156,7 @@ describe("JobPostingDetail", () => {
     );
   });
 
-  it("opens the review inbox for this posting from the Applications tab once approved", async () => {
+  it("opens the Applications tab inside the posting once approved", async () => {
     serve({ ...base, status: "open", interview_slot: 5 });
     mount();
     const tabs = await screen.findByRole("navigation", {
@@ -1164,7 +1164,10 @@ describe("JobPostingDetail", () => {
     });
     expect(
       within(tabs).getByRole("link", { name: "Applications" }),
-    ).toHaveAttribute("href", `/recruiter/applications?posting=${postingId}`);
+    ).toHaveAttribute(
+      "href",
+      `/recruiter/job-postings/${postingId}/applications`,
+    );
   });
 
   it.each([
