@@ -1938,6 +1938,10 @@
         "environment": "Phòng",
         "chosen": "Đã chọn",
         "notChosen": "Chưa chọn"
+      },
+      "noQuestions": {
+        "message": "Vị trí này chưa có câu hỏi luyện tập nên chưa thể phỏng vấn. Chuẩn bị câu hỏi ở trang lộ trình, hoặc quay lại chọn vị trí khác.",
+        "action": "Chuẩn bị câu hỏi"
       }
     },
     "readiness": {

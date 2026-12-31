@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import {
   ArrowLeft,
@@ -302,6 +303,11 @@ function InterviewerChoices({
       environment: values.environment,
     };
   };
+  // A role with no questions refuses every save, so say so up front instead of offering a retry.
+  const noQuestions =
+    saved.blockers.some((b) => b.code === "question_bank_not_ready") ||
+    (isAxiosError<{ error?: { code?: string } }>(save.error) &&
+      save.error.response?.data.error?.code === "QUESTION_BANK_NOT_READY");
   const persist = (patch: Partial<SetupDraft>) => save.mutate(current(patch));
   const saveState = save.isPending ? "saving" : save.isError ? "error" : "idle";
 
@@ -628,6 +634,20 @@ function InterviewerChoices({
     <form className="space-y-8" onSubmit={(event) => void submit(event)}>
       <SetupHeader title={t("interviewer.title")} />
 
+      {noQuestions && (
+        <div
+          role="alert"
+          className="flex flex-col items-start gap-3 rounded-xl bg-tone-rose-soft p-4 text-sm"
+        >
+          <p>{t("interviewer.noQuestions.message")}</p>
+          <Button asChild className="h-auto min-h-11 whitespace-normal py-2">
+            <Link href={routes.roleProfiles.roadmap(roleProfileId)}>
+              {t("interviewer.noQuestions.action")}
+            </Link>
+          </Button>
+        </div>
+      )}
+
       <SlidingTabs
         aria-label={t("interviewer.tabs.label")}
         tabs={tabs}
@@ -635,7 +655,7 @@ function InterviewerChoices({
         onValueChange={(next) => setTab(next as SetupTab)}
       />
 
-      {saveState !== "idle" && (
+      {saveState !== "idle" && !noQuestions && (
         <SaveStatus
           state={saveState}
           error={save.error}
