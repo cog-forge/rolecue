@@ -373,6 +373,21 @@ export function QuestionBankWorkspace({
   const setColumns = (next: ColumnKey[]) =>
     savePrefs.mutate({ ...prefs, view: { ...prefs.view, columns: next } });
   const showColumn = (c: ColumnKey) => columns.includes(c);
+  // The summary column takes what the fixed columns leave, so the table must be wide enough for all of
+  // them plus a readable question; on a narrow screen it scrolls sideways instead of squeezing to nothing.
+  const columnRem: Partial<Record<ColumnKey, number>> = {
+    key: 6,
+    labels: 14,
+    difficulty: 7,
+    level: 7,
+    type: 9,
+    used: 5,
+    updated: 11,
+  };
+  const tableMinWidth = columns.reduce(
+    (rem, column) => rem + (columnRem[column] ?? 0),
+    2.5 + 16,
+  );
 
   // ---- pinned fields ----
   const pin = useMutation({
@@ -832,7 +847,10 @@ export function QuestionBankWorkspace({
           key={`${tab}-${page}`}
           className="overflow-x-auto rounded-lg motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-(--duration-fast) bg-card shadow-card ring-1 ring-border/70"
         >
-          <Table className="min-w-[46rem] table-fixed [&_td]:px-3 [&_td]:py-3 [&_th]:px-3">
+          <Table
+            className="table-fixed [&_td]:px-3 [&_td]:py-3 [&_th]:px-3"
+            style={{ minWidth: `${tableMinWidth}rem` }}
+          >
             <TableHeader>
               <TableRow>
                 <TableHead className="w-10">

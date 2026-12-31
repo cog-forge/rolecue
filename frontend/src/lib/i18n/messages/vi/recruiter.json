@@ -877,7 +877,9 @@
     "window": {
       "label": "Kỳ báo cáo",
       "from": "Từ ngày",
-      "to": "Đến ngày"
+      "to": "Đến ngày",
+      "orderError": "Ngày bắt đầu phải trước hoặc trùng ngày kết thúc.",
+      "boundsError": "Chọn ngày trong vòng một năm gần đây, tính đến hôm nay."
     },
     "compare": {
       "up": "Tăng {percent}",

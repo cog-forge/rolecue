@@ -25,6 +25,7 @@ import {
   getPosting,
   jobPostingKeys,
 } from "@/features/recruiter/job-postings/api/job-postings";
+import { SubmitForReview } from "./submit-for-review";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { Notice } from "@/features/recruiter/job-postings/components/notice";
 import { PostingProgress } from "@/features/recruiter/job-postings/components/posting-progress";
@@ -190,6 +191,11 @@ export function EvaluationCriteria({ postingId }: { postingId: string }) {
         back={back}
         title={t("title")}
         description={t("description")}
+        actions={
+          posting.data && (
+            <SubmitForReview posting={posting.data} dirty={dirty} />
+          )
+        }
       />
       {posting.data && (
         <PostingProgress posting={posting.data} postingId={postingId} />

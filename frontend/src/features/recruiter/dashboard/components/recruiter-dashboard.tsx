@@ -64,6 +64,8 @@ export function RecruiterDashboard() {
             label={t("window.label")}
             fromLabel={t("window.from")}
             toLabel={t("window.to")}
+            orderError={t("window.orderError")}
+            boundsError={t("window.boundsError")}
             range={range}
             onChange={setRange}
           />
@@ -153,17 +155,35 @@ function RangePicker({
   label,
   fromLabel,
   toLabel,
+  orderError,
+  boundsError,
   range,
   onChange,
 }: {
   label: string;
   fromLabel: string;
   toLabel: string;
+  orderError: string;
+  boundsError: string;
   range: OverviewRange;
   onChange: (range: OverviewRange) => void;
 }) {
   const today = dayKey(daysAgo(0));
   const earliest = dayKey(daysAgo(MAX_RANGE_DAYS - 1));
+  // min and max only limit the calendar popup: a typed date can still be outside them. The fields keep
+  // what was typed, and the chart keeps the last valid range until both dates make sense.
+  const [draft, setDraft] = useState(range);
+  const problem =
+    draft.from > draft.to
+      ? orderError
+      : draft.from < earliest || draft.to > today
+        ? boundsError
+        : null;
+  const change = (next: OverviewRange) => {
+    setDraft(next);
+    if (next.from <= next.to && next.from >= earliest && next.to <= today)
+      onChange(next);
+  };
   return (
     <div
       role="group"
@@ -174,11 +194,11 @@ function RangePicker({
         {fromLabel}
         <Input
           type="date"
-          value={range.from}
+          value={draft.from}
           min={earliest}
-          max={range.to}
+          max={draft.to}
           onChange={(e) =>
-            e.target.value && onChange({ ...range, from: e.target.value })
+            e.target.value && change({ ...draft, from: e.target.value })
           }
           className="h-9 w-40 text-sm text-foreground"
         />
@@ -187,15 +207,20 @@ function RangePicker({
         {toLabel}
         <Input
           type="date"
-          value={range.to}
-          min={range.from}
+          value={draft.to}
+          min={draft.from}
           max={today}
           onChange={(e) =>
-            e.target.value && onChange({ ...range, to: e.target.value })
+            e.target.value && change({ ...draft, to: e.target.value })
           }
           className="h-9 w-40 text-sm text-foreground"
         />
       </label>
+      {problem && (
+        <p role="alert" className="w-full text-destructive">
+          {problem}
+        </p>
+      )}
     </div>
   );
 }

@@ -877,7 +877,9 @@
     "window": {
       "label": "Reporting period",
       "from": "From",
-      "to": "To"
+      "to": "To",
+      "orderError": "From must be on or before To.",
+      "boundsError": "Choose dates within the last year, up to today."
     },
     "compare": {
       "up": "{percent} up",
