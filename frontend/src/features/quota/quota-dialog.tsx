@@ -9,7 +9,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
-import { Check, X, Gauge, Inbox } from "lucide-react";
+import { Check, X, Gauge } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,6 +21,7 @@ import {
   DialogHeader,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { PageHeader } from "@/components/layout/page-header";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { apiClient } from "@/lib/api/client";
 import {
@@ -67,13 +68,18 @@ const quotaFieldNames: FieldMessageOptions = {
         ? "text"
         : null,
 };
-export function QuotaDialog({
-  admin = false,
-  initial = ai,
-}: {
-  admin?: boolean;
-  initial?: Key;
-}) {
+// The Admin's queue is a page of its own: each request gets a card with room to decide it.
+export function LimitRequests() {
+  const t = useTranslations("common.quota");
+  return (
+    <section className="w-full space-y-6">
+      <PageHeader title={t("queue")} description={t("review")} />
+      <Content admin initial={ai} />
+    </section>
+  );
+}
+
+export function QuotaDialog({ initial = ai }: { initial?: Key }) {
   const t = useTranslations("common.quota");
   const [open, setOpen] = useState(false);
   return (
@@ -84,8 +90,8 @@ export function QuotaDialog({
           variant="outline"
           className="min-h-11 text-brand-primary-ink"
         >
-          {admin ? <Inbox /> : <Gauge />}
-          {t(admin ? "queue" : "open")}
+          <Gauge />
+          {t("open")}
         </Button>
       </DialogTrigger>
       <DialogContent
@@ -93,12 +99,10 @@ export function QuotaDialog({
         className="max-h-[85dvh] overflow-y-auto sm:max-w-xl"
       >
         <DialogHeader>
-          <DialogTitle>{t(admin ? "queue" : "title")}</DialogTitle>
-          <DialogDescription>
-            {t(admin ? "review" : "description")}
-          </DialogDescription>
+          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
-        {open && <Content admin={admin} initial={initial} />}
+        {open && <Content admin={false} initial={initial} />}
       </DialogContent>
     </Dialog>
   );
@@ -130,7 +134,11 @@ function Content({ admin, initial }: { admin: boolean; initial: Key }) {
   const current = limits?.[key];
   const pending = requests.some((r) => r.key === key && r.status === "pending");
   return (
-    <div className="min-w-0 space-y-4">
+    <div
+      className={
+        admin ? "grid min-w-0 gap-4 lg:grid-cols-2" : "min-w-0 space-y-4"
+      }
+    >
       {!admin && limits && (
         <>
           <div className="flex flex-wrap gap-2">
@@ -171,18 +179,24 @@ function Content({ admin, initial }: { admin: boolean; initial: Key }) {
       {requests.map((r) => (
         <article
           key={r.id}
-          className="space-y-2 border-t pt-4 text-sm [overflow-wrap:anywhere]"
+          className={
+            admin
+              ? "space-y-3 rounded-2xl bg-card p-5 text-sm shadow-card ring-1 ring-border/70 [overflow-wrap:anywhere]"
+              : "space-y-2 border-t pt-4 text-sm [overflow-wrap:anywhere]"
+          }
         >
           <div className="flex flex-wrap justify-between gap-2">
             <strong>{r.email ?? t(r.key)}</strong>
             <span className={colors[r.status]}>{t(r.status)}</span>
           </div>
           <p className="text-xs text-muted-foreground">
-            {date(r.created, "calendarDayTime")}
+            {date(r.created, "localDateTime")}
           </p>
-          <p className="font-medium tabular-nums">
-            {admin && t(r.key) + " · "}
-            {t("change", { current: r.current, value: r.requested })}
+          <p className="flex flex-wrap items-center gap-2 font-medium tabular-nums">
+            {admin && <span>{t(r.key)}</span>}
+            <span className="rounded-full bg-brand-primary/10 px-3 py-1 text-base font-bold text-brand-primary-ink">
+              {t("change", { current: r.current, value: r.requested })}
+            </span>
           </p>
           <p className="whitespace-pre-wrap">{r.reason}</p>
           {r.approved && (
@@ -254,6 +268,12 @@ function QuotaForm({
         });
     },
   });
+  // A decision cannot be undone, so it is read back before it is sent.
+  const [decision, setDecision] = useState<{
+    approve: boolean;
+    value: number;
+    text: string;
+  } | null>(null);
   function submit(approve: boolean) {
     const { value, text } = getValues();
     if ((!item || !approve) && !text.trim()) {
@@ -271,7 +291,9 @@ function QuotaForm({
       );
       return;
     }
-    save.mutate({ approve, value, text: text.trim() });
+    const next = { approve, value, text: text.trim() };
+    if (item) setDecision(next);
+    else save.mutate(next);
   }
   return (
     <form
@@ -333,6 +355,49 @@ function QuotaForm({
           {t(save.isPending ? "saving" : item ? "approve" : "send")}
         </Button>
       </div>
+      {item && (
+        <Dialog
+          open={decision !== null}
+          onOpenChange={(next) => !next && setDecision(null)}
+        >
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>
+                {t(decision?.approve ? "confirmApprove" : "confirmReject")}
+              </DialogTitle>
+              <DialogDescription>
+                {t(decision?.approve ? "approveSummary" : "rejectSummary", {
+                  email: item.email ?? "",
+                  limit: t(item.key),
+                  current: item.current,
+                  value: decision?.value ?? item.requested,
+                })}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11"
+                onClick={() => setDecision(null)}
+              >
+                {t("cancel")}
+              </Button>
+              <Button
+                type="button"
+                variant={decision?.approve ? "default" : "destructive"}
+                className="min-h-11"
+                onClick={() => {
+                  if (decision) save.mutate(decision);
+                  setDecision(null);
+                }}
+              >
+                {t(decision?.approve ? "approve" : "reject")}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </form>
   );
 }

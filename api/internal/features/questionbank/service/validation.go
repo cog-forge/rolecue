@@ -20,6 +20,9 @@ func refuse(message, field, reason string) error {
 	return apperror.Invalid(message, apperror.Field(field, reason))
 }
 
+// Low on purpose: generated questions pass here too. It only refuses a dot or a number.
+const minQuestionRunes = 2
+
 // normalizeContent validates a question written by a Recruiter.
 func normalizeContent(content string) (string, error) {
 	content = strings.TrimSpace(content)
@@ -37,8 +40,14 @@ func normalizeContent(content string) (string, error) {
 		}
 		return "", apperror.New(apperror.CodeQuestionContentLength, "content must contain 1 to 1000 characters").WithFields(issue)
 	}
+	if !textsafe.Meaningful(content, minQuestionRunes) {
+		return "", refuse("content must be a question", "content", apperror.ReasonTooShort)
+	}
 	return content, nil
 }
+
+// A model answer is what the grader compares with; "x" gives it nothing.
+const minExpectedAnswerRunes = 10
 
 // normalizeExpectedAnswer validates and cleans a model-written expected answer. Out-of-bounds text is an
 // error; text that looks like a prompt injection is not stored (cleared: false, answer nil) so the question
@@ -80,6 +89,9 @@ func normalizeQuestionPatch(p domain.QuestionPatch) (domain.QuestionPatch, error
 			return p, e
 		}
 		p.Content = &text
+	}
+	if p.SetExpectedAnswer && p.ExpectedAnswer != nil && !textsafe.Meaningful(*p.ExpectedAnswer, minExpectedAnswerRunes) {
+		return p, refuse("expected answer must say what a good answer contains", "expected_answer", apperror.ReasonTooShort)
 	}
 	if p.SetExpectedAnswer && p.ExpectedAnswer != nil {
 		p.ExpectedAnswer, err = normalizeExpectedAnswer(*p.ExpectedAnswer)

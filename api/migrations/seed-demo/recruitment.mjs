@@ -582,7 +582,7 @@ export function recruitmentFixtures(add, transaction, time, catalog) {
       location: plan.location,
       employment_type: index % 5 === 3 ? "contract" : "full_time",
       salary_min: 800 + 100 * postingIndex,
-      salary_max: 1400 + 150 * postingIndex,
+      salary_max: 1400 + 200 * postingIndex,
       salary_currency: "USD",
       interview_duration: specification.duration ?? 30,
       published_at: fundedAt,

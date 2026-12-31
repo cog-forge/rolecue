@@ -25,6 +25,28 @@ export class Spring {
   }
 }
 
+/**
+ * Two springs, one behind the other. One alone pulls hardest at the very first frame, which reads as a
+ * twitch; with two the force builds up as well, as in an arm.
+ */
+export class Soft {
+  private readonly first: Spring;
+  private readonly then: Spring;
+  constructor(value: number) {
+    this.first = new Spring(value);
+    this.then = new Spring(value);
+  }
+
+  get value() {
+    return this.then.value;
+  }
+
+  follow(goal: number, pace: number, dt: number) {
+    const ahead = this.first.follow(goal, pace * 1.7, dt);
+    return this.then.follow(ahead, pace * 1.7, dt);
+  }
+}
+
 /** 0 to 1 the way a hand travels: it speeds up and slows down without a jerk. */
 export function ease(t: number) {
   const x = clamp(t, 0, 1);

@@ -67,10 +67,13 @@ export function VideoAnalysis({
   const errorMessage = useApplicationErrorMessage();
   const [confirmOpen, setConfirmOpen] = useState(false);
   // The screen shows the panel only when the server has the feature on; until then there is nothing to show.
-  if (!state.data?.available) return null;
+  // A stored result stays readable when the server can no longer run a new analysis.
+  if (!state.data || (!state.data.available && !state.data.analysis))
+    return null;
 
   const analysis = state.data.analysis;
   const canAsk =
+    state.data.available &&
     recordingReady &&
     (analysis === null ||
       (analysis.status === "failed" &&

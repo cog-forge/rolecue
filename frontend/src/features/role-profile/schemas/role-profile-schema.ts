@@ -71,6 +71,7 @@ export const roleProfileSchema = z
     id: z.uuid(),
     rawText: z.string(),
     hasOriginalDocument: z.boolean(),
+    unrecognizedRequirements: z.array(z.string()).optional(),
     status: statusSchema,
     createdAt: z.string(),
   })

@@ -41,7 +41,13 @@ type RoadmapPreparer interface {
 	Prepare(ctx context.Context, candidate, profile, jdID uuid.UUID) error
 }
 
+// RequirementChecker tells which requirement names do not look like a real skill. It never fails.
+type RequirementChecker interface {
+	Unrecognized(ctx context.Context, title, seniority string, names []string) []string
+}
+
 type RoleProfileApplication struct {
+	checker      RequirementChecker
 	extraction   *ExtractionService
 	questionBank PracticeQuestionGenerator
 	roadmap      RoadmapPreparer
@@ -55,6 +61,12 @@ func NewRoleProfileApplication(extraction *ExtractionService, repo RoleProfileRe
 		return nil, fmt.Errorf("invalid Role Profile application configuration")
 	}
 	return &RoleProfileApplication{extraction: extraction, questionBank: questionBank, repository: repo, timeout: timeout}, nil
+}
+
+// WithRequirementChecker makes Save warn about requirement names that do not look like a skill.
+func (a *RoleProfileApplication) WithRequirementChecker(checker RequirementChecker) *RoleProfileApplication {
+	a.checker = checker
+	return a
 }
 
 // WithRoadmap makes Confirm generate the Roadmap and its bank through preparer instead of generating the
@@ -126,7 +138,20 @@ func (a *RoleProfileApplication) Save(ctx context.Context, user uuid.UUID, role 
 		return domain.RoleProfile{}, err
 	}
 	input.RoleReview = review
-	return a.repository.SaveProfile(ctx, user, id, input)
+	saved, err := a.repository.SaveProfile(ctx, user, id, input)
+	if err != nil || a.checker == nil || len(saved.Requirements) == 0 {
+		return saved, err
+	}
+	names := make([]string, len(saved.Requirements))
+	for i, requirement := range saved.Requirements {
+		names[i] = requirement.Name
+	}
+	seniority := ""
+	if saved.SeniorityLevel != nil {
+		seniority = string(*saved.SeniorityLevel)
+	}
+	saved.UnrecognizedRequirements = a.checker.Unrecognized(ctx, saved.Title, seniority, names)
+	return saved, nil
 }
 func (a *RoleProfileApplication) Confirm(ctx context.Context, user uuid.UUID, role string, id uuid.UUID) (domain.RoleProfile, error) {
 	if err := requireCandidate(role); err != nil {
@@ -211,6 +236,14 @@ func (a *RoleProfileApplication) Analyze(ctx context.Context, user uuid.UUID, ro
 	a.release(ctx, profile)
 	done(err, logger.String("gate", gate))
 	var appErr *apperror.AppError
+	// A text that was refused leaves no draft behind: nothing could ever be made of it.
+	if errors.As(err, &appErr) && (appErr.Code == apperror.CodeNotJobDescription || appErr.Code == apperror.CodeUnsupportedRole) {
+		if deleteErr := a.Delete(context.WithoutCancel(ctx), user, role, id); deleteErr != nil {
+			logger.FromContext(ctx).Warn("refused role profile draft not removed",
+				logger.Op("roleprofile.analyze"), profileID, logger.Cause(deleteErr))
+		}
+		return domain.RoleProfile{}, err
+	}
 	if errors.As(err, &appErr) && appErr.Code == apperror.CodeValidation {
 		err = apperror.New(apperror.CodeInvalidExtractionOutput, "Analysis returned unusable requirements. Please retry.")
 	}

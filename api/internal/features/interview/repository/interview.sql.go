@@ -1238,17 +1238,18 @@ func (q *Queries) LockOwnedInterview(ctx context.Context, arg LockOwnedInterview
 }
 
 const lockPostingForInterview = `-- name: LockPostingForInterview :one
-SELECT jd_id, interview_slot, required_avatar_id, required_voice_id
+SELECT jd_id, interview_slot, required_avatar_id, required_voice_id, target_question_count
 FROM public.job_postings
 WHERE id = $1
 FOR UPDATE
 `
 
 type LockPostingForInterviewRow struct {
-	JdID             uuid.UUID
-	InterviewSlot    *int32
-	RequiredAvatarID *uuid.UUID
-	RequiredVoiceID  *uuid.UUID
+	JdID                uuid.UUID
+	InterviewSlot       *int32
+	RequiredAvatarID    *uuid.UUID
+	RequiredVoiceID     *uuid.UUID
+	TargetQuestionCount *int32
 }
 
 // Locks the posting first, as every interview start does, so concurrent starts for one posting queue up.
@@ -1260,6 +1261,7 @@ func (q *Queries) LockPostingForInterview(ctx context.Context, id uuid.UUID) (Lo
 		&i.InterviewSlot,
 		&i.RequiredAvatarID,
 		&i.RequiredVoiceID,
+		&i.TargetQuestionCount,
 	)
 	return i, err
 }

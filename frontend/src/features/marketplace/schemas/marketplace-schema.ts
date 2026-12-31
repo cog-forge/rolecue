@@ -55,6 +55,7 @@ export const adminListingSchema = z.object({
   ...privateFields,
   seller,
   seller_id: z.string().uuid(),
+  seller_email: z.string().optional(),
   asset_ready: z.boolean(),
   reviewed_by: z.string().uuid().nullable(),
   // When the seller agreed to share the avatar's personal image, and to which wording (null before the consent existed).

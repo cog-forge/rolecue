@@ -1749,3 +1749,13 @@ html[data-posting-transition]::view-transition-new(posting-tabs) {
 @utility top-header-* {
   top: calc(var(--workspace-header-height, 0px) + --spacing(--value(integer)));
 }
+
+/* In-page links glide to their section and stop below the floating header. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+section[id] {
+  scroll-margin-top: 6rem;
+}

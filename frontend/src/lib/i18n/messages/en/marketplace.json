@@ -198,5 +198,11 @@
   },
   "availability": "Collection",
   "availableAll": "All avatars",
-  "availableOnly": "Not in my collection"
+  "availableOnly": "Not in my collection",
+  "listingGone": {
+    "title": "This listing is no longer available",
+    "description": "It was removed or paused by the seller or a moderator.",
+    "back": "Back to the Marketplace"
+  },
+  "consentBlocksApproval": "The seller has not consented to sharing this avatar's image. Reject it and ask them to resubmit with consent."
 }

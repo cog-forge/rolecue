@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { SectionHeading } from "@/components/ui/section-heading";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   CircleAlert,
   LoaderCircle,
@@ -170,8 +170,19 @@ function formatEntitlementValue(
   return String(value);
 }
 
+// The API describes each limit in English; the screen names it in the viewer's language.
+function useDefinitionName() {
+  const t = useTranslations("qbank.admin.definitions");
+  const locale = useLocale();
+  return (def: EntitlementDefinition) => {
+    const key = def.key.replace(/^qbank\./, "") as Parameters<typeof t>[0];
+    return locale !== "en" && t.has(key) ? t(key) : def.description;
+  };
+}
+
 function Defaults({ defs }: { defs: EntitlementDefinition[] }) {
   const t = useTranslations("qbank.admin");
+  const definitionName = useDefinitionName();
   const cache = useQueryClient();
   const errorMessage = useApiErrorMessage();
   const [confirming, setConfirming] = useState<PendingDefaultChange | null>(
@@ -217,13 +228,13 @@ function Defaults({ defs }: { defs: EntitlementDefinition[] }) {
             >
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium" title={d.key}>
-                  {d.description}
+                  {definitionName(d)}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Cell
                   def={d}
-                  ariaLabel={t("defaultAriaLabel", { name: d.description })}
+                  ariaLabel={t("defaultAriaLabel", { name: definitionName(d) })}
                   value={d.system_default}
                   disabled={managedElsewhere || save.isPending}
                   pending={save.isPending && save.variables?.key === d.key}
@@ -269,7 +280,7 @@ function Defaults({ defs }: { defs: EntitlementDefinition[] }) {
             <DialogDescription>
               {confirming
                 ? t("confirmDefaultDescription", {
-                    name: confirming.def.description,
+                    name: definitionName(confirming.def),
                     from: formatEntitlementValue(
                       confirming.def.system_default,
                       t,

@@ -29,6 +29,7 @@ import { useNow } from "../utils/use-now";
 import { CompanyInterviewer } from "./company-interviewer";
 import { ApplicationProgress } from "./application-progress";
 import { CandidateApplicationStatusBadge } from "./application-status";
+import { WithdrawApplication } from "./withdraw-application";
 import { PostingContent } from "./posting-content";
 import { MyCv } from "./my-cv";
 import { ShortWindowNotice } from "./short-window-notice";
@@ -186,6 +187,7 @@ function ApplicationContent({
             </span>
           </>
         }
+        actions={<WithdrawApplication application={application} />}
       />
 
       <div className="min-w-0 space-y-4">
@@ -211,7 +213,7 @@ function ApplicationContent({
               {(canStart || status === "approved") && (
                 <Cue
                   mood={status === "approved" ? "cheer" : "hello"}
-                  className="-my-3 hidden w-32 shrink-0 sm:block"
+                  className="-my-1 hidden w-20 shrink-0 self-center sm:block"
                 />
               )}
             </div>
@@ -275,7 +277,9 @@ function ApplicationContent({
         )}
         {application.blocker &&
           application.blocker !== "awaiting_final_decision" &&
-          application.blocker !== "awaiting_cv_review" && (
+          application.blocker !== "awaiting_cv_review" &&
+          // The headline and the reason already say how it ended.
+          application.blocker !== "application_decided" && (
             <div
               role="status"
               className="flex items-start gap-2.5 rounded-2xl bg-muted p-4 text-sm text-foreground"
@@ -331,6 +335,7 @@ function StatusMessage({
         ? t("message.interviewed")
         : t("message.interviewEnded");
   else if (status === "approved") text = t("message.approved");
+  else if (status === "withdrawn") text = t("message.withdrawn");
   else text = t("message.rejected");
 
   return (

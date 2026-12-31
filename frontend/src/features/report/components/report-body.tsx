@@ -232,7 +232,13 @@ export function ReportBody({
                 ),
               )}
               {report.unanswered_question && (
-                <UnansweredItem question={report.unanswered_question} />
+                <UnansweredItem
+                  question={report.unanswered_question}
+                  countedAsZero={
+                    report.end_reason === "left" ||
+                    report.end_reason === "stopped_early"
+                  }
+                />
               )}
             </ol>
           </CardContent>
@@ -353,8 +359,10 @@ function ReportStatusBadge({
 // The question that was open when the session ended: it has no answer, and says why.
 function UnansweredItem({
   question,
+  countedAsZero,
 }: {
   question: NonNullable<Report["unanswered_question"]>;
+  countedAsZero: boolean;
 }) {
   const t = useTranslations("candidate.report.scoring.unanswered");
   const fmt = useFormatters();
@@ -370,7 +378,11 @@ function UnansweredItem({
         <span className="min-w-0 self-center">{question.question}</span>
       </h3>
       <p className="text-sm text-muted-foreground sm:ms-10.5">
-        {t(question.reason)}
+        {t(
+          countedAsZero && question.reason === "not_answered"
+            ? "counted_zero"
+            : question.reason,
+        )}
       </p>
     </li>
   );

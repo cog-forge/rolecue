@@ -88,9 +88,9 @@ describe("AdminRevenueView", () => {
       name: "Headline figures",
     });
     const revenue = within(kpis).getByRole("group", { name: "Revenue" });
-    expect(revenue).toHaveTextContent("$2,000.00");
+    expect(revenue).toHaveTextContent("$2,000");
     expect(revenue).toHaveTextContent("33%");
-    expect(revenue).toHaveTextContent("+$500.00");
+    expect(revenue).toHaveTextContent("+$500");
 
     const payers = within(kpis).getByRole("group", { name: "Paying users" });
     expect(payers).toHaveTextContent("2");

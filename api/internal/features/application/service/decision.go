@@ -35,6 +35,9 @@ func (s *Service) Decide(ctx context.Context, recruiterID uuid.UUID, role string
 	}
 	if decision == domain.DecisionApprove {
 		normalized = nil
+	} else if normalized == nil {
+		// The Candidate is told the outcome and why.
+		return domain.Detail{}, apperror.New(apperror.CodeValidation, "a reason is required to reject an application")
 	}
 	repository, ok := s.repository.(DecisionRepository)
 	if !ok {

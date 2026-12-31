@@ -36,7 +36,10 @@ cues is how the interviewer performs the question: an array of 0 to 4 objects, e
 {"word":n,"emotion":"name"} or {"word":n,"gesture":"name"}, where word is the 0-based index of
 the word of the question the cue starts on. emotion is one of neutral, friendly, curious,
 encouraging, thinking. gesture is one of nod, explain_hand, lean_in, greet, listen. Use only
-these names; an empty array is fine. When follow_up is false, cues is [].`
+these names. When follow_up is true, start with a cue at word 0 that shows how an attentive
+interviewer takes the last answer: friendly when it was clear and good, curious when it raised a
+point worth probing, encouraging when the candidate struggled. The face never states a score.
+When follow_up is false, cues is [].`
 
 func guideline(change func(*domain.BehaviorGuideline)) domain.BehaviorGuideline {
 	g := domain.DefaultBehaviorGuideline()

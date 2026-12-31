@@ -1,5 +1,4 @@
 "use client";
-import { usePlaceName } from "@/features/locations/places";
 import { ArrowButton } from "@/components/ui/arrow-button";
 import { EmptyState } from "@/components/ui/empty-state";
 
@@ -235,13 +234,6 @@ function ApplicationItem({
     interview_deadline: deadline,
     reject_reason: reason,
   } = application;
-  const placeName = usePlaceName();
-  const where = [
-    application.company_name,
-    placeName(application.job_posting_location),
-  ]
-    .filter(Boolean)
-    .join(" · ");
   const resuming = application.interview?.status === "in_progress";
   const passed =
     status === "interview_eligible" &&
@@ -259,11 +251,6 @@ function ApplicationItem({
           </Link>
           <CandidateApplicationStatusBadge status={status} />
         </div>
-        {where && (
-          <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-            {where}
-          </p>
-        )}
         <p className="text-xs text-muted-foreground tabular-nums">
           {t.rich("list.submitted", {
             date: formatSubmitted(application.created_at, fmt),

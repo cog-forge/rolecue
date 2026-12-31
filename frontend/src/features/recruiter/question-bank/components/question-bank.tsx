@@ -48,12 +48,12 @@ import { BulkSaveToBankDialog } from "@/features/recruiter/reusable-bank/compone
 import { ImportFromBankDialog } from "@/features/recruiter/reusable-bank/components/import-from-bank-dialog";
 import { InputWarningsNotice } from "@/features/recruiter/job-postings/components/input-warnings-notice";
 import { Notice } from "@/features/recruiter/job-postings/components/notice";
-import { MetricCoverage } from "@/components/feedback/metric-coverage";
 import { coverageBlocks } from "@/lib/api/coverage-schema";
 import { PageHeader, pillClass } from "@/components/layout/page-header";
 import { PostingProgress } from "@/features/recruiter/job-postings/components/posting-progress";
 import { PostingTabs } from "@/features/recruiter/job-postings/components/posting-tabs";
 import { PostingStatus } from "@/features/recruiter/job-postings/components/posting-status";
+import { WeightsSection } from "./weights-section";
 import { WithdrawReviewDialog } from "@/features/recruiter/job-postings/components/withdraw-review-dialog";
 import {
   addQuestion,
@@ -699,7 +699,10 @@ export function QuestionBank({ postingId }: { postingId: string }) {
             active="questions"
             status={query.data.posting_status}
           />
-          <MetricCoverage coverage={query.data.coverage} audience="recruiter" />
+          <WeightsSection
+            postingId={postingId}
+            coverage={query.data.coverage}
+          />
 
           {query.data.review_withdrawn_at &&
             !query.data.review_submitted &&
@@ -794,7 +797,15 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                                 </span>
                               </TooltipTrigger>
                               <TooltipContent>
-                                {th("targetReachedHint", { current, target })}
+                                {th(
+                                  current > target
+                                    ? "overTargetHint"
+                                    : "targetReachedHint",
+                                  {
+                                    current,
+                                    target,
+                                  },
+                                )}
                               </TooltipContent>
                             </Tooltip>
                           ) : (
@@ -835,7 +846,15 @@ export function QuestionBank({ postingId }: { postingId: string }) {
                                   </span>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                  {th("targetReachedHint", { current, target })}
+                                  {th(
+                                    current > target
+                                      ? "overTargetHint"
+                                      : "targetReachedHint",
+                                    {
+                                      current,
+                                      target,
+                                    },
+                                  )}
                                 </TooltipContent>
                               </Tooltip>
                             ) : (
@@ -960,7 +979,13 @@ export function QuestionBank({ postingId }: { postingId: string }) {
 
                 {bank.editable && targetReached && target != null && (
                   <p className="text-xs font-medium text-tone-mint">
-                    {th("targetReachedHint", { current, target })}
+                    {th(
+                      current > target ? "overTargetHint" : "targetReachedHint",
+                      {
+                        current,
+                        target,
+                      },
+                    )}
                   </p>
                 )}
                 {bank.editable && bank.generation_size === 0 && (

@@ -30,6 +30,8 @@ export function InterviewsTable({
   const columns: DataTableColumn<AdminInterviewRow>[] = [
     {
       id: "owner",
+      // Tighter cells, so the Details column stays on screen at 1440px.
+      className: "px-3 py-4",
       header: t("owner"),
       cell: (row) => (
         <PersonCell
@@ -43,11 +45,13 @@ export function InterviewsTable({
     },
     {
       id: "interview",
+      // Tighter cells, so the Details column stays on screen at 1440px.
+      className: "px-3 py-4",
       header: t("interview"),
       cell: (row) => {
         const TypeIcon = row.type === "recruitment" ? Briefcase : GraduationCap;
         return (
-          <div className="flex min-w-0 max-w-64 flex-col items-start gap-1">
+          <div className="flex min-w-0 max-w-52 flex-col items-start gap-1">
             <Badge
               variant={row.type === "recruitment" ? "outline" : "secondary"}
               className="h-6 gap-1.5 px-2.5"
@@ -76,6 +80,8 @@ export function InterviewsTable({
     },
     {
       id: "score",
+      // Tighter cells, so the Details column stays on screen at 1440px.
+      className: "px-3 py-4",
       header: t("score"),
       cell: (row) =>
         row.score === null ? (
@@ -95,6 +101,8 @@ export function InterviewsTable({
     },
     {
       id: "report",
+      // Tighter cells, so the Details column stays on screen at 1440px.
+      className: "px-3 py-4",
       header: t("report"),
       cell: (row) => {
         const Icon = row.has_report ? CheckCircle2 : CircleOff;
@@ -111,6 +119,8 @@ export function InterviewsTable({
     },
     {
       id: "recording",
+      // Tighter cells, so the Details column stays on screen at 1440px.
+      className: "px-3 py-4",
       header: t("recording"),
       cell: (row) => {
         const Icon = row.has_recording ? CheckCircle2 : CircleOff;
@@ -133,7 +143,7 @@ export function InterviewsTable({
       getRowId={(row) => row.id}
       label={t("label")}
       rowActionLabel={t("details")}
-      rowActionClassName="w-28"
+      rowActionClassName="w-24 px-3"
       rowAction={(row) => (
         <Link
           data-row-link

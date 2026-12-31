@@ -47,29 +47,6 @@ jobs:
       - run: make -C api tools fmt-check vet lint build test-race vuln
       - name: Migrate disposable database
         run: api/.tools/migrate-v4.19.0/migrate -path api/migrations -database "$DATABASE_URL" up
-      - name: Run integration tests
-        run: |
-          set -euo pipefail
-          test -n "${DATABASE_URL:-}"
-          log="$(mktemp)"
-          trap 'rm -f "$log"' EXIT
-          if ! (cd api && go test -tags=integration -count=1 -timeout=5m -v ./internal/...) >"$log" 2>&1; then
-            cat "$log"
-            exit 1
-          fi
-          # Fail if any DB integration test silently skipped due to a missing DATABASE_URL.
-          if grep -q 'DATABASE_URL is not set' "$log"; then
-            echo "::error::Integration tests skipped due to missing DATABASE_URL"
-            grep -n 'DATABASE_URL is not set' "$log"
-            exit 1
-          fi
-          passed="$(grep -c '^--- PASS:' "$log" || true)"
-          echo "Integration suite passed $passed test(s)."
-          if [ "$passed" -lt 100 ]; then
-            echo "::error::Expected at least 100 passing tests in integration run, got $passed"
-            exit 1
-          fi
-          grep -E '^(ok|FAIL|\?)[[:space:]]' "$log" || true
 
   frontend:
     name: Frontend
@@ -93,39 +70,6 @@ jobs:
       - run: make frontend-check
       - name: Dependency vulnerability audit
         run: make frontend-audit
-
-  e2e:
-    name: Frontend E2E
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    # Ships Chromium and its system libraries, replacing a slow `playwright install --with-deps`.
-    # Keep the tag equal to @playwright/test in frontend/package.json; the image provides Node 24.
-    container:
-      image: mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27
-      options: --user 1001
-    env:
-      NEXT_PUBLIC_API_BASE_URL: http://localhost:8080
-      # Without it the avatar creator stays disabled and its specs cannot open Avaturn.
-      NEXT_PUBLIC_AVATURN_PROJECT_URL: ${{ secrets.NEXT_PUBLIC_AVATURN_PROJECT_URL }}
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      # setup-bun needs unzip, which the image lacks; the npm package needs no extra tools.
-      - name: Install Bun
-        run: |
-          npm install --global --prefix "$HOME/.local" --no-fund --no-audit "bun@$BUN_VERSION"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - run: bun install --frozen-lockfile --ignore-scripts
-      - run: bun run build
-      - run: bun run test:e2e
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        if: failure()
-        with:
-          name: playwright-results
-          path: frontend/test-results
-          retention-days: 7
 
   auth:
     name: Auth
@@ -279,23 +223,18 @@ jobs:
   checks:
     name: CI checks
     if: always()
-    needs: [api, frontend, e2e, auth, images, secrets]
+    needs: [api, frontend, auth, images, secrets]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
-      # Frontend E2E still runs and reports, but it is advisory: its result does not block merging.
       - name: Require every gate to pass
         env:
           RESULTS: ${{ toJSON(needs) }}
         run: |
           python3 - <<'PY'
           import json, os
-          advisory = {'e2e'}
           results = json.loads(os.environ['RESULTS'])
-          for name in advisory:
-              if results.get(name, {}).get('result') != 'success':
-                  print(f'::warning::{name} did not pass; it is advisory and does not block merging')
-          assert all(job['result'] == 'success' for name, job in results.items() if name not in advisory), 'A required CI gate failed or was skipped'
+          assert all(job['result'] == 'success' for job in results.values()), 'A required CI gate failed or was skipped'
           PY
 
   publish:

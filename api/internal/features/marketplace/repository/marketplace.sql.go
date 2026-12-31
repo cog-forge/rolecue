@@ -16,6 +16,7 @@ const approveListing = `-- name: ApproveListing :one
 UPDATE public.avatar_listings l
 SET status = 'active', reviewed_by = $1, reviewed_at = now(), review_note = NULL, updated_at = now()
 WHERE l.id = $2 AND l.status = 'pending' AND l.updated_at = $3
+  AND l.image_sharing_consent_at IS NOT NULL
   AND EXISTS (SELECT 1 FROM public.avatar_assets a WHERE a.id = l.asset_id AND a.status = 'ready')
 RETURNING id
 `
@@ -302,7 +303,7 @@ func (q *Queries) GetCatalogListing(ctx context.Context, arg GetCatalogListingPa
 }
 
 const getListing = `-- name: GetListing :one
-SELECT l.id, l.seller_id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.status, l.rights_note, l.reviewed_by, l.reviewed_at, l.review_note, l.created_at, l.updated_at, l.image_sharing_consent_at, l.image_sharing_consent_version, a.status AS asset_status, u.name AS seller_name
+SELECT l.id, l.seller_id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.status, l.rights_note, l.reviewed_by, l.reviewed_at, l.review_note, l.created_at, l.updated_at, l.image_sharing_consent_at, l.image_sharing_consent_version, a.status AS asset_status, u.name AS seller_name, u.email AS seller_email
 FROM public.avatar_listings l
 JOIN public.avatar_assets a ON a.id = l.asset_id
 JOIN public.users u ON u.id = l.seller_id
@@ -313,6 +314,7 @@ type GetListingRow struct {
 	AvatarListing AvatarListing
 	AssetStatus   string
 	SellerName    string
+	SellerEmail   string
 }
 
 func (q *Queries) GetListing(ctx context.Context, id uuid.UUID) (GetListingRow, error) {
@@ -337,6 +339,7 @@ func (q *Queries) GetListing(ctx context.Context, id uuid.UUID) (GetListingRow, 
 		&i.AvatarListing.ImageSharingConsentVersion,
 		&i.AssetStatus,
 		&i.SellerName,
+		&i.SellerEmail,
 	)
 	return i, err
 }

@@ -42,6 +42,10 @@ func ProvideRoleProfileService(cfg *config.Config, extraction *service.Extractio
 	if err != nil {
 		return nil, err
 	}
+	// A nil check must not become a non-nil interface.
+	if check := ai.NewPostingInputCheck(context.Background(), cfg); check != nil {
+		app.WithRequirementChecker(check)
+	}
 	return app.WithRoadmap(roadmap).WithDocumentDeleter(store), nil
 }
 

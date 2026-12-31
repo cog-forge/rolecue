@@ -41,7 +41,7 @@ export function LoginView({ children, scene = "login" }: LoginViewProps) {
           aria-hidden="true"
           className="relative hidden min-h-screen lg:block lg:w-1/2 p-3"
         >
-          <div className="flex h-full w-full flex-col justify-center overflow-hidden rounded-3xl bg-hero px-12 text-hero-foreground xl:px-20">
+          <div className="flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-3xl bg-hero px-12 text-center text-hero-foreground xl:px-20">
             <div className="grid w-64 *:col-start-1 *:row-start-1 xl:w-80">
               <Cue
                 mood={moods[scene]}

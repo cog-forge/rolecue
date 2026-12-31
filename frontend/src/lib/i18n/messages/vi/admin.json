@@ -241,6 +241,8 @@
       "approveDescription": "<emphasis>{title}</emphasis> sẽ được duyệt. Ứng viên có thể tìm thấy tin sau khi nhà tuyển dụng nạp lượt phỏng vấn.",
       "rejectDescription": "<emphasis>{title}</emphasis> sẽ không được đăng. Nhà tuyển dụng sẽ xem được các quy tắc và lý do bạn đưa ra.",
       "approveForm": "Duyệt tin tuyển dụng",
+      "violationsTitle": "Đánh giá AI cho biết {count, plural, other {# quy tắc bắt buộc}} đang bị vi phạm:",
+      "violationsConfirm": "Tôi đã kiểm tra và vẫn duyệt",
       "rejectForm": "Từ chối tin tuyển dụng",
       "reasonLabel": "Lý do gửi nhà tuyển dụng",
       "required": "(bắt buộc)",
@@ -637,7 +639,8 @@
         "confirmTitle": "{direction, select, credit {Xác nhận cộng xu} other {Xác nhận trừ xu}}",
         "confirmDescription": "Thao tác này sẽ {direction, select, credit {cộng} other {trừ}} {amount} xu cho {name} ({email}), cập nhật số dư từ {before} thành {after} xu.",
         "confirmAction": "{direction, select, credit {Xác nhận cộng xu} other {Xác nhận trừ xu}}",
-        "applying": "Đang áp dụng…"
+        "applying": "Đang áp dụng…",
+        "wholeNumber": "Nhập số xu nguyên từ 1 đến 1.000.000."
       },
       "configPanel": {
         "title": "Giới hạn và tính năng của tài khoản này",
@@ -815,6 +818,7 @@
       "none": "Danh mục chưa có giọng nói nào.",
       "byStatus": "{status, select, active {Không có giọng nói nào đang hoạt động.} inactive {Không có giọng nói nào đã ngừng hoạt động.} other {Không có giọng nói nào.}}",
       "hint": "Dùng “{action}” để thêm giọng nói từ nhà cung cấp dịch vụ chuyển văn bản thành giọng nói.",
+      "inactiveHint": "Giọng nói chuyển sang ngừng hoạt động khi bạn vô hiệu một giọng đang được buổi phỏng vấn hoặc tin tuyển dụng sử dụng, hoặc khi đồng bộ thấy nhà cung cấp đã bỏ giọng đó.",
       "syncNow": "Đồng bộ giọng nói ngay"
     },
     "usage": {
@@ -1278,7 +1282,7 @@
     "metric": "Metric đánh giá",
     "chooseMetric": "Chọn metric",
     "maxPoints": "Điểm tối đa",
-    "scoringGuide": "Hướng dẫn chấm",
+    "scoringGuide": "Barem chấm",
     "guidePlaceholder": "Mô tả từng mức điểm từ 0 đến tối đa.",
     "addCriterion": "Thêm tiêu chí",
     "summary": "Tổng quan",
@@ -1349,7 +1353,10 @@
         "hint": "Kể lại công việc thực tế đã làm."
       }
     },
-    "restoreHelp": "Barem trở lại thư viện và có thể gán cho câu hỏi."
+    "restoreHelp": "Barem trở lại thư viện và có thể gán cho câu hỏi.",
+    "nameRule": "Nhập ít nhất 3 ký tự, trong đó có chữ.",
+    "guideRule": "Mô tả cách chấm, ít nhất 20 ký tự.",
+    "pointsRange": "Nhập số nguyên từ 1 đến 10."
   },
   "businessSettings": {
     "title": "Cấu hình nghiệp vụ",
@@ -1575,8 +1582,8 @@
       },
       "deleteDialog": {
         "title": "Xóa chủ đề này?",
-        "description": "Xóa \"{name}\"? Các câu hỏi hiện có vẫn được giữ nguyên và các chủ đề con bên dưới cũng sẽ bị xóa.",
-        "descriptionWithChildren": "Xóa \"{name}\" cùng {count} chủ đề con bên dưới? Các câu hỏi hiện có vẫn được giữ nguyên.",
+        "description": "Xoá \"{name}\"? Câu hỏi được giữ lại nhưng mất chủ đề này, các chủ đề con cũng bị xoá.",
+        "descriptionWithChildren": "Xoá \"{name}\" và {count} chủ đề con? Câu hỏi được giữ lại nhưng mất chủ đề.",
         "cancel": "Hủy",
         "confirm": "Xóa chủ đề",
         "deleting": "Đang xóa…"

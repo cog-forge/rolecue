@@ -177,7 +177,7 @@ WITH enriched AS (
         END)::text AS package_or_feature,
         (CASE
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
-                COALESCE(t.expected_vnd, 0)
+                COALESCE(t.price_usd_cents, 0)
             ELSE 0::bigint
         END)::bigint AS paid_usd_cents,
         (CASE
@@ -278,7 +278,7 @@ SELECT
     END)::text AS package_or_feature,
     (CASE
         WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
-            COALESCE(t.expected_vnd, 0)
+            COALESCE(t.price_usd_cents, 0)
         ELSE 0::bigint
     END)::bigint AS paid_usd_cents,
     (CASE
@@ -361,7 +361,7 @@ WITH enriched AS (
         END)::text AS package_or_feature,
         (CASE
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
-                COALESCE(t.expected_vnd, 0)
+                COALESCE(t.price_usd_cents, 0)
             ELSE 0::bigint
         END)::bigint AS paid_usd_cents,
         (CASE
@@ -478,7 +478,7 @@ WITH enriched AS (
         END)::text AS package_or_feature,
         (CASE
             WHEN t.payos_order_code IS NOT NULL AND t.payos_order_code <> '' THEN
-                COALESCE(t.expected_vnd, 0)
+                COALESCE(t.price_usd_cents, 0)
             ELSE 0::bigint
         END)::bigint AS paid_usd_cents,
         (CASE

@@ -86,6 +86,9 @@ func (s *Service) Get(ctx context.Context, user authdomain.User, id uuid.UUID) (
 	}}, nil
 }
 
+// maxSlotPurchase caps one purchase, so a typo cannot spend a whole wallet.
+const maxSlotPurchase = 100
+
 // PurchaseSlot buys 1 or more slots at PricePerSlot each. The repository checks the
 // balance, debits it and adds the slots in one transaction, so a low balance or a missing wallet is
 // INSUFFICIENT_BALANCE and writes nothing.
@@ -95,6 +98,9 @@ func (s *Service) PurchaseSlot(ctx context.Context, user authdomain.User, amount
 	}
 	if amount < 1 {
 		return domain.SlotPurchase{}, apperror.New(apperror.CodeValidation, "amount must be at least 1")
+	}
+	if amount > maxSlotPurchase {
+		return domain.SlotPurchase{}, apperror.New(apperror.CodeValidation, "amount must be at most 100")
 	}
 	purchase, err := s.repository.PurchaseSlot(ctx, user.ID, amount, idempotencyKey)
 	if err != nil {

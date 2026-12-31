@@ -3,6 +3,7 @@ import {
   CalendarClock,
   CircleCheck,
   CircleX,
+  LogOut,
   ClipboardCheck,
   Clock,
   type LucideIcon,
@@ -19,6 +20,7 @@ const toneClass: Record<CandidateApplicationStatus, string> = {
   approved:
     "bg-(--rolecue-status-on-bg) text-(--rolecue-status-on-ink) ring-(--rolecue-status-on-ink)/25",
   rejected: "bg-tone-rose-soft text-tone-rose ring-tone-rose/25", // gate-ignore: semantic status chip, distinct from every other state (UI-RULES §1b)
+  withdrawn: "bg-muted text-muted-foreground ring-border",
 };
 
 const statusIcon: Record<CandidateApplicationStatus, LucideIcon> = {
@@ -27,6 +29,7 @@ const statusIcon: Record<CandidateApplicationStatus, LucideIcon> = {
   interviewed: ClipboardCheck,
   approved: CircleCheck,
   rejected: CircleX,
+  withdrawn: LogOut,
 };
 
 // Status is always text plus an icon, never colour alone.

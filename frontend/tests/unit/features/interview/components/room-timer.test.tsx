@@ -119,7 +119,6 @@ describe("RoomStatus time up", () => {
     renderWithIntl(
       <RoomStatus
         view={view({ phase: "COMPLETED", ...patch })}
-        interviewId="aaaaaaaa-aaaa-4aaa-8aaa-000000000001"
         playback="idle"
         onPlay={() => {}}
         onRetry={() => {}}
@@ -132,9 +131,8 @@ describe("RoomStatus time up", () => {
     expect(screen.getByRole("heading")).toHaveTextContent(
       "The interview ended early",
     );
-    expect(
-      screen.getByRole("link", { name: "View report" }),
-    ).toBeInTheDocument();
+    // The report opens on its own, so there is nothing to press.
+    expect(screen.getByText(/evaluating your answers/)).toBeInTheDocument();
   });
 
   it("says the time is up and the answers were saved", () => {
@@ -142,9 +140,8 @@ describe("RoomStatus time up", () => {
     expect(screen.getByRole("heading")).toHaveTextContent(
       "Time is up, your answers were saved",
     );
-    expect(
-      screen.getByRole("link", { name: "View report" }),
-    ).toBeInTheDocument();
+    // The report opens on its own, so there is nothing to press.
+    expect(screen.getByText(/evaluating your answers/)).toBeInTheDocument();
   });
 
   it("keeps the recording upload of a recruitment room under the notice", () => {

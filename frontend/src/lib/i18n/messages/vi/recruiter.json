@@ -142,6 +142,7 @@
     "validation": {
       "pdfRequired": "Hãy tải lên mô tả công việc dưới dạng PDF.",
       "titleRequired": "Hãy nhập tiêu đề cho tin tuyển dụng.",
+      "titleShort": "Nhập tiêu đề ít nhất {min} ký tự, cho biết đó là công việc gì.",
       "titleMax": "Tiêu đề tối đa {max} ký tự.",
       "requirementNameRequired": "Hãy đặt tên cho yêu cầu.",
       "requirementNameMax": "Tên yêu cầu tối đa {max} ký tự.",
@@ -161,8 +162,8 @@
       "interviewDuration": "Hãy nhập giới hạn thời gian phỏng vấn là số phút nguyên từ 1 trở lên.",
       "interviewDurationLimit": "Hãy nhập giới hạn thời gian phỏng vấn tối đa {max} phút.",
       "earlyStopRunLimit": "Hãy đặt dừng sớm là số câu hỏi nguyên từ 1 đến {max}, hoặc tắt tính năng này.",
-      "targetQuestionCount": "Hãy nhập mục tiêu số câu hỏi là số nguyên từ 1 đến {max}.",
-      "targetQuestionCountLimit": "Hãy nhập mục tiêu số câu hỏi tối đa {max}.",
+      "targetQuestionCount": "Nhập tổng số câu hỏi phỏng vấn, từ 1 đến {max}.",
+      "targetQuestionCountLimit": "Nhập tổng số câu hỏi phỏng vấn không quá {max}.",
       "avatarRequired": "Hãy chọn mô hình người phỏng vấn mà ứng viên sẽ gặp.",
       "voiceRequired": "Hãy chọn giọng nói của người phỏng vấn.",
       "seniorityRequired": "Hãy chọn cấp bậc của vị trí.",
@@ -172,7 +173,7 @@
       "salaryMaxRequired": "Hãy nhập mức lương tối đa.",
       "targetQuestionCountRequired": "Hãy nhập số câu hỏi phỏng vấn.",
       "requirementDuplicate": "Yêu cầu này đã có trong danh sách.",
-      "salaryLimit": "Hãy nhập số không vượt quá 2.147.483.647.",
+      "salaryLimit": "Nhập mức lương không quá 1.000.000.",
       "salaryOrder": "Mức lương tối đa phải lớn hơn hoặc bằng mức tối thiểu.",
       "confirmRequired": "Hãy xác nhận bạn đã xem lại các yêu cầu trước khi gửi.",
       "windowHours": "Nhập số giờ nguyên từ 1 đến {max}.",
@@ -216,11 +217,11 @@
       "label": "Các phần của tin tuyển dụng",
       "overview": "Tổng quan",
       "applications": "Đơn ứng tuyển",
-      "questions": "Câu hỏi",
-      "evaluation": "Đánh giá",
       "unavailable": "Khả dụng sau khi quản trị viên duyệt tin và bạn nạp lượt phỏng vấn",
       "unavailableHint": "(khả dụng sau khi quản trị viên duyệt tin và bạn nạp lượt phỏng vấn)",
-      "reverseQuestions": "Câu hỏi ngược"
+      "reverseQuestions": "Câu hỏi ngược",
+      "back": "Tin tuyển dụng",
+      "questionsAndEvaluation": "Câu hỏi & Đánh giá"
     },
     "progress": {
       "label": "Tiến trình tin tuyển dụng",
@@ -512,6 +513,10 @@
         "modelPlaceholder": "Chọn một mô hình",
         "modelEmpty": "Bạn chưa có mô hình người phỏng vấn nào. <studio>Tạo một mô hình trong Avatar Studio cá nhân</studio>",
         "modelHint": "Tạo hoặc quản lý mô hình trong <studio>Avatar Studio cá nhân</studio>.",
+        "gender": {
+          "female": "Nữ",
+          "male": "Nam"
+        },
         "voiceLabel": "Giọng người phỏng vấn",
         "previewShort": "Nghe thử",
         "previewStopShort": "Dừng",
@@ -528,7 +533,8 @@
         "earlyStopOff": "Không bao giờ dừng phỏng vấn sớm",
         "earlyStopOffHint": "Mọi ứng viên trả lời hết mọi câu hỏi, dù câu trả lời thế nào.",
         "earlyStopAbout": "Giải thích dừng sớm",
-        "earlyStopWhat": "Kết thúc phỏng vấn sớm sau số câu trả lời yếu liên tiếp này, ví dụ: trả lời không liên quan, sai quá nhiều, trả lời “không biết” hoặc bỏ qua câu hỏi."
+        "earlyStopWhat": "Kết thúc phỏng vấn sớm sau số câu trả lời yếu liên tiếp này, ví dụ: trả lời không liên quan, sai quá nhiều, trả lời “không biết” hoặc bỏ qua câu hỏi.",
+        "voiceMismatch": "Giọng này không khớp với model người phỏng vấn (giọng nam cho model nữ hoặc ngược lại)."
       },
       "picker": {
         "loading": "Đang tải các lựa chọn…",
@@ -573,7 +579,8 @@
       "interview_eligible": "Đủ điều kiện phỏng vấn",
       "interviewed": "Đã phỏng vấn",
       "approved": "Đã duyệt",
-      "rejected": "Đã từ chối"
+      "rejected": "Đã từ chối",
+      "withdrawn": "Đã rút"
     },
     "errors": {
       "APPLICATION_NOT_PENDING": "Đơn ứng tuyển này đã được quyết định. Hãy tải lại để xem trạng thái hiện tại.",
@@ -630,7 +637,8 @@
         "interview_eligible": "Chưa có ứng viên nào được mời phỏng vấn.",
         "interviewed": "Chưa có ứng viên nào hoàn tất phỏng vấn.",
         "approved": "Bạn chưa duyệt ứng viên nào.",
-        "rejected": "Chưa có đơn ứng tuyển nào bị từ chối."
+        "rejected": "Chưa có đơn ứng tuyển nào bị từ chối.",
+        "withdrawn": "Đã rút"
       },
       "emptySearch": "Không có đơn ứng tuyển nào khớp với “{query}”.",
       "showAll": "Hiện tất cả đơn ứng tuyển",
@@ -725,7 +733,10 @@
       "optional": "(tùy chọn)",
       "hint": "Để trống nếu bạn từ chối mà không nêu lý do.",
       "rejecting": "Đang từ chối…",
-      "reasonTooLong": "Lý do tối đa {max} ký tự."
+      "reasonTooLong": "Lý do tối đa {max} ký tự.",
+      "requiredDescription": "Đơn sẽ được đánh dấu từ chối. Ứng viên sẽ đọc lý do của bạn.",
+      "requiredHint": "Ghi lý do để ứng viên biết.",
+      "reasonRequired": "Nhập lý do."
     },
     "final": {
       "heading": "Quyết định cuối cùng",
@@ -738,6 +749,9 @@
       "reject": "Từ chối đơn ứng tuyển",
       "approvedToast": "Đã duyệt đơn ứng tuyển",
       "rejectedToast": "Đã từ chối đơn ứng tuyển",
+      "irreversible": "Không thể hoàn tác.",
+      "unscored": "Ứng viên này chưa có điểm phỏng vấn.",
+      "unscoredConfirm": "Tôi đã xem bản ghi và bản chép lời",
       "approveTitle": "Duyệt đơn ứng tuyển này?",
       "approveBody": "Đơn ứng tuyển của {name} sẽ được đánh dấu là đã duyệt.",
       "rejectTitle": "Từ chối đơn ứng tuyển này?",
@@ -777,6 +791,9 @@
       "notFinished": "Ứng viên chưa hoàn tất buổi phỏng vấn.",
       "evaluationLoading": "Đang tải đánh giá…",
       "evaluationFailed": "Không thể tải đánh giá. Hãy thử lại.",
+      "retryEvaluation": "Chấm lại",
+      "retryQueued": "Đã xếp hàng. Điểm sẽ hiện ở đây sau vài phút.",
+      "retryFailed": "Không xếp được lần chấm lại. Hãy thử lại.",
       "noBreakdownFailed": "Đánh giá không thành công nên không có điểm chi tiết.",
       "noBreakdownYet": "Điểm chi tiết chưa sẵn sàng.",
       "aiGenerated": "Tóm tắt do AI tạo",
@@ -866,7 +883,9 @@
     "window": {
       "label": "Kỳ báo cáo",
       "from": "Từ ngày",
-      "to": "Đến ngày"
+      "to": "Đến ngày",
+      "orderError": "Ngày bắt đầu phải trước hoặc trùng ngày kết thúc.",
+      "boundsError": "Chọn ngày trong vòng một năm gần đây, tính đến hôm nay."
     },
     "compare": {
       "up": "Tăng {percent}",
@@ -903,7 +922,8 @@
       "interview_eligible": "Đã qua CV, chờ phỏng vấn",
       "interviewed": "Đã phỏng vấn",
       "approved": "Đã duyệt",
-      "rejected": "Đã từ chối"
+      "rejected": "Đã từ chối",
+      "withdrawn": "Đã rút"
     },
     "top": {
       "title": "Tin được quan tâm nhất",
@@ -1047,7 +1067,7 @@
     "closeDialog": {
       "title": "Đóng nhận đơn cho tin tuyển dụng này?",
       "description": "Các đơn ứng tuyển đang chờ sẽ bị từ chối. Ứng viên đã được duyệt phỏng vấn vẫn giữ lượt và vẫn có thể phỏng vấn. Sẽ không nhận thêm đơn ứng tuyển mới.",
-      "descriptionUnfunded": "Tin tuyển dụng này chưa nạp lượt phỏng vấn. Đóng nhận đơn sẽ ngừng nhận đơn mới và không có khoản hoàn xu nào.",
+      "descriptionUnfunded": "Tin này sẽ không bao giờ được đăng. Không thể hoàn tác.",
       "summaryLabel": "Tóm tắt ảnh hưởng khi đóng",
       "fundedSlots": "Lượt đã nạp",
       "approvedCvs": "Ứng viên đã duyệt",
@@ -1173,7 +1193,7 @@
       "readOnlyIntakeClosed": "Tin tuyển dụng này đã ngừng nhận đơn nên các câu hỏi phỏng vấn chỉ để xem.",
       "readOnlyClosed": "Tin tuyển dụng này đã đóng nên các câu hỏi phỏng vấn chỉ để xem.",
       "submitted": "Đã gửi duyệt. Bạn vẫn có thể chỉnh sửa câu hỏi cho đến khi quản trị viên xem xét tin tuyển dụng.",
-      "review": "Kiểm tra hướng dẫn chấm điểm và đáp án tham khảo của từng câu, sau đó gửi tin tuyển dụng đi duyệt.",
+      "review": "Kiểm tra barem chấm điểm và đáp án tham khảo của từng câu, sau đó gửi tin tuyển dụng đi duyệt.",
       "needsQuestion": "Tin tuyển dụng cần có ít nhất một câu hỏi trước khi bạn có thể gửi duyệt."
     },
     "submit": {
@@ -1267,7 +1287,7 @@
       "review": "Cấu hình chấm điểm câu {number}",
       "answer": "Đáp án tham khảo",
       "noAnswer": "Chưa có đáp án tham khảo.",
-      "noRubric": "Chưa có hướng dẫn chấm điểm · cần cấu hình",
+      "noRubric": "Chưa có barem chấm điểm · cần cấu hình",
       "questionLabel": "Câu hỏi {number}",
       "counter": "{words} từ · {characters} ký tự",
       "mustReview": "Cần xem lại đáp án kỳ vọng",
@@ -1326,7 +1346,7 @@
       "reviewUpdated": "Xem lại các câu vừa đổi",
       "closeDraftHint": "Bạn sẽ mất các chỉnh sửa chưa lưu trong cửa sổ này. Bạn muốn bỏ các chỉnh sửa đó?",
       "discardDraft": "Bỏ chỉnh sửa chưa lưu",
-      "viewInGroup": "Xem trong nhóm hướng dẫn chấm điểm",
+      "viewInGroup": "Xem trong nhóm barem chấm điểm",
       "difficulty": "Độ khó",
       "reviewShort": "Cấu hình chấm điểm",
       "viewShort": "Xem cấu hình chấm điểm",
@@ -1359,7 +1379,8 @@
       "inconsistentSaveStay": "Lưu & ở lại trang này",
       "inconsistentSaveReview": "Lưu & xem lại câu hỏi",
       "saveAndSetupQuestions": "Lưu & Thiết lập câu hỏi",
-      "withdrawnToast": "Đã rút yêu cầu duyệt. Bạn có thể sửa tin và gửi duyệt lại."
+      "withdrawnToast": "Đã rút yêu cầu duyệt. Bạn có thể sửa tin và gửi duyệt lại.",
+      "overTargetHint": "Ngân hàng có {current} câu; mỗi buổi phỏng vấn hỏi {target} câu, mọi ứng viên cùng một bộ."
     },
     "difficulty": {
       "easy": "Dễ",
@@ -1431,7 +1452,7 @@
     },
     "importModal": {
       "title": "Thêm từ Ngân hàng câu hỏi",
-      "description": "Chỉ hiển thị các câu đang hoạt động đã có hướng dẫn chấm điểm và đáp án tham khảo. Tin này còn chỗ cho {remaining} câu nữa; mỗi lần nhập tối đa {max} câu.",
+      "description": "Chỉ hiển thị các câu đang hoạt động đã có barem chấm điểm và đáp án tham khảo. Tin này còn chỗ cho {remaining} câu nữa; mỗi lần nhập tối đa {max} câu.",
       "searchPlaceholder": "Tìm trong Ngân hàng câu hỏi…",
       "missingCoverageHint": "Còn {count} mảng đánh giá chưa được phủ.",
       "filterMissingAreas": "Lọc Ngân hàng theo mảng còn thiếu",

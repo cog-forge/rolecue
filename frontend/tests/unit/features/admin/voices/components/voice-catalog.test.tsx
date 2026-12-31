@@ -818,7 +818,7 @@ describe("VoiceCatalog in Vietnamese", () => {
       await screen.findByText("Không có giọng nói nào đã ngừng hoạt động."),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Dùng “Đồng bộ từ nhà cung cấp” để thêm giọng nói/),
+      screen.getByText(/khi đồng bộ thấy nhà cung cấp đã bỏ giọng đó/),
     ).toBeInTheDocument();
   });
 });

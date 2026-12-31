@@ -38,7 +38,7 @@ describe("RegisterForm validation while typing", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Use at least 8 characters",
     );
-    type("Password", "abcdefgh");
+    type("Password", "abcdefg1");
     await waitFor(() =>
       expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
     );

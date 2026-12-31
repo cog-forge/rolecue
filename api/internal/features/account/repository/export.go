@@ -167,8 +167,9 @@ func (r *Repository) ExportApplications(ctx context.Context, id uuid.UUID) ([]do
 }
 
 // ExportInterviews lists the Candidate's own interviews with turns and, for practice interviews,
-// scores. A recruitment interview carries the questions and the Candidate's answers only. A recording
-// key is set only for a recording whose upload finished (record_status ready).
+// scores. A recruitment interview carries the questions only: its answers, scores and recording are shown
+// to the posting's Recruiter alone, as the privacy page says. A recording key is set only for a recording
+// whose upload finished (record_status ready).
 func (r *Repository) ExportInterviews(ctx context.Context, id uuid.UUID) ([]domain.ExportInterview, error) {
 	rows, err := r.queries.ExportInterviews(ctx, id)
 	if err != nil {
@@ -187,7 +188,7 @@ func (r *Repository) ExportInterviews(ctx context.Context, id uuid.UUID) ([]doma
 		item := &out[n]
 		if item.Type != "practice" {
 			// The report view hides score, feedback and breakdown from a recruitment Candidate.
-			item.Score, item.ScoreOutcome, item.Feedback = nil, nil, nil
+			item.Score, item.ScoreOutcome, item.Feedback, item.RecordKey = nil, nil, nil, nil
 		}
 		if err := r.loadTurns(ctx, item); err != nil {
 			return nil, err
@@ -222,7 +223,7 @@ func (r *Repository) loadTurns(ctx context.Context, item *domain.ExportInterview
 			Feedback: row.Feedback, AskedAt: timePtr(row.AskedAt), AnsweredAt: timePtr(row.AnsweredAt),
 		}
 		if item.Type != "practice" {
-			t.Feedback = nil
+			t.Feedback, t.Answer, t.Heard = nil, nil, nil
 		} else if row.TelemetryInputMode != nil {
 			t.Telemetry = &domain.ExportTurnTelemetry{
 				InputMode:          *row.TelemetryInputMode,

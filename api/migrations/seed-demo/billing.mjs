@@ -2,9 +2,10 @@ import { id, day, hour } from "./core.mjs";
 import { users, workspaces, edge, poolUsers } from "./accounts.mjs";
 import { packages } from "./catalog.mjs";
 
-// Catalog prices are written in VND (what PayOS collects); the database keeps them in USD cents at this rate.
+// Catalog prices are written in VND (what PayOS collects); the database keeps them in USD cents, rounded up
+// to whole dollars.
 const VND_PER_USD = 25_585;
-const cents = (vnd) => Math.round((vnd * 100) / VND_PER_USD);
+const cents = (vnd) => Math.ceil(vnd / VND_PER_USD) * 100;
 const usd = (vnd) => `$${(cents(vnd) / 100).toFixed(2)}`;
 
 export function billingFixtures(add, transaction, time) {

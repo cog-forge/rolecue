@@ -229,7 +229,7 @@ var (
 		"the interview has no completed evaluation with an overall score yet, so AI cannot advise on it")
 	ErrNotInterviewed = apperror.New(apperror.CodeApplicationNotInterviewed,
 		"AI advice is available for an application that has been interviewed and not yet decided")
-	ErrNotEnabled  = apperror.New(apperror.CodeAIServiceBusy, "AI hiring advice is not enabled")
+	ErrNotEnabled  = apperror.New(apperror.CodeAIFeatureDisabled, "AI hiring advice is not enabled")
 	ErrUnavailable = apperror.New(apperror.CodeAIServiceBusy,
 		"the AI could not give advice right now; try again in a few minutes")
 )

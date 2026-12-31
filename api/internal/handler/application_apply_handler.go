@@ -280,3 +280,39 @@ func (h *ApplicationHandler) DetailMine(c *gin.Context) {
 	}
 	response.OK(c, application)
 }
+
+// WithdrawMine godoc
+// @Summary Withdraw one of the Candidate's own Applications
+// @Description Candidate only. Takes a pending, interview_eligible or interviewed Application out of the running (status withdrawn). A decided Application is 409 APPLICATION_NOT_ELIGIBLE.
+// @Tags applications
+// @Produce json
+// @Security SessionCookie
+// @Param id path string true "Application ID" format(uuid)
+// @Success 200 {object} response.Envelope
+// @Failure 401,403,404,409,500 {object} response.Envelope
+// @Router /applications/{id}/withdraw [post]
+func (h *ApplicationHandler) WithdrawMine(c *gin.Context) {
+	user, ok := middleware.CurrentUser(c)
+	if !ok {
+		response.Error(c, apperror.New(apperror.CodeInvalidToken, "authentication required"))
+		return
+	}
+	applicationID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.Error(c, apperror.New(apperror.CodeValidation, "invalid application ID"))
+		return
+	}
+	service, ok := h.service.(interface {
+		Withdraw(context.Context, uuid.UUID, string, uuid.UUID) (domain.CandidateApplication, error)
+	})
+	if !ok {
+		response.Error(c, apperror.New(apperror.CodeInternal, "withdrawal is not configured"))
+		return
+	}
+	application, err := service.Withdraw(c.Request.Context(), user.ID, user.Role, applicationID)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, application)
+}

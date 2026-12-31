@@ -141,6 +141,7 @@ export function InterviewResultDetail({
             interview={interview}
             onRefresh={() => void refresh()}
             isRefreshing={query.isFetching}
+            target={{ postingId, applicationId }}
           />
         )}
         <div className="min-w-0 space-y-4">

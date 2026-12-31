@@ -64,6 +64,16 @@ const application = (
   },
   cv: null,
   final_review: { opens_at: "2099-01-01T08:00:00Z", can_decide: false },
+  interview: {
+    id: "66666666-6666-4666-8666-666666666666",
+    started_at: "2026-10-20T09:00:00Z",
+    completed_at: "2026-10-20T09:30:00Z",
+    status: "completed",
+    score: 82,
+    score_outcome: "complete",
+    record_status: "ready",
+    end_reason: "completed",
+  },
   ...over,
 });
 
@@ -213,7 +223,7 @@ describe("FinalDecision", () => {
     );
   });
 
-  it("rejects without a reason field when the reason is empty", async () => {
+  it("does not reject until a reason is written", async () => {
     mocks.post.mockResolvedValue(decided("rejected"));
     mount(
       application({
@@ -221,15 +231,24 @@ describe("FinalDecision", () => {
       }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Reject application" }));
-    fireEvent.click(
-      within(
-        await screen.findByRole("dialog", { name: "Reject this application?" }),
-      ).getByRole("button", { name: "Reject application" }),
-    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Reject this application?",
+    });
+    const confirm = within(dialog).getByRole("button", {
+      name: "Reject application",
+    });
+    fireEvent.click(confirm);
+    expect(await within(dialog).findByText("Enter a reason.")).toBeVisible();
+    expect(mocks.post).not.toHaveBeenCalled();
+    fireEvent.change(within(dialog).getByRole("textbox"), {
+      target: { value: "Missed the bar." },
+    });
+    fireEvent.click(confirm);
 
     await waitFor(() =>
       expect(mocks.post).toHaveBeenCalledWith(decisionPath, {
         decision: "reject",
+        reason: "Missed the bar.",
       }),
     );
   });
@@ -368,5 +387,26 @@ describe("FinalDecision", () => {
     expect(
       screen.queryByRole("button", { name: "Approve application" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("approving without a score", () => {
+  it("waits for the Recruiter to say the evidence was reviewed", async () => {
+    mocks.post.mockResolvedValue(decided("approved"));
+    mount(
+      application({
+        final_review: { opens_at: "2026-10-21T08:00:00Z", can_decide: true },
+        interview: null,
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Approve application" }),
+    );
+    const confirm = await screen.findByRole("button", {
+      name: "Confirm approval",
+    });
+    expect(confirm).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: /recording/ }));
+    expect(confirm).toBeEnabled();
   });
 });

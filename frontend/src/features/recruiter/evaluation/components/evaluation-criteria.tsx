@@ -25,6 +25,7 @@ import {
   getPosting,
   jobPostingKeys,
 } from "@/features/recruiter/job-postings/api/job-postings";
+import { SubmitForReview } from "./submit-for-review";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { Notice } from "@/features/recruiter/job-postings/components/notice";
 import { PostingProgress } from "@/features/recruiter/job-postings/components/posting-progress";
@@ -81,7 +82,14 @@ const metricDotColors = [
   "bg-tone-teal",
 ] as const;
 
-export function EvaluationCriteria({ postingId }: { postingId: string }) {
+export function EvaluationCriteria({
+  postingId,
+  embedded = false,
+}: {
+  postingId: string;
+  /** Inside the Questions tab: only the weights, without a header, step bar or tabs of its own. */
+  embedded?: boolean;
+}) {
   const t = useTranslations("recruiter.evaluation");
   const tCommon = useTranslations("common");
   const navT = useTranslations("common.shell.nav.items");
@@ -130,7 +138,7 @@ export function EvaluationCriteria({ postingId }: { postingId: string }) {
   if (weights.isPending || metrics.isPending)
     return (
       <section className="w-full space-y-6">
-        <PageHeader back={back} title={t("title")} />
+        {!embedded && <PageHeader back={back} title={t("title")} />}
         <div role="status" className="space-y-3">
           <Skeleton className="h-64 rounded-xl" />
           <span className="sr-only">{t("loading")}</span>
@@ -142,7 +150,7 @@ export function EvaluationCriteria({ postingId }: { postingId: string }) {
     const failure = denied ? "denied" : notFound ? "notFound" : "failed";
     return (
       <section className="w-full space-y-6">
-        <PageHeader back={back} title={t("title")} />
+        {!embedded && <PageHeader back={back} title={t("title")} />}
         <ErrorState
           title={t(`loadError.${failure}.title`)}
           description={
@@ -186,19 +194,28 @@ export function EvaluationCriteria({ postingId }: { postingId: string }) {
     ]).then(() => setVersion((value) => value + 1));
   return (
     <section className="w-full space-y-6">
-      <PageHeader
-        back={back}
-        title={t("title")}
-        description={t("description")}
-      />
-      {posting.data && (
-        <PostingProgress posting={posting.data} postingId={postingId} />
+      {!embedded && (
+        <>
+          <PageHeader
+            back={back}
+            title={t("title")}
+            description={t("description")}
+            actions={
+              posting.data && (
+                <SubmitForReview posting={posting.data} dirty={dirty} />
+              )
+            }
+          />
+          {posting.data && (
+            <PostingProgress posting={posting.data} postingId={postingId} />
+          )}
+          <PostingTabs
+            postingId={postingId}
+            active="questions"
+            status={saved.posting_status}
+          />
+        </>
       )}
-      <PostingTabs
-        postingId={postingId}
-        active="evaluation"
-        status={saved.posting_status}
-      />
       <div className="space-y-6">
         {notice && (
           <Notice role="status" tone="info">
@@ -208,6 +225,8 @@ export function EvaluationCriteria({ postingId }: { postingId: string }) {
         {saved.editable ? (
           <WeightsForm
             key={version}
+            // The Questions tab already shows the coverage above the weights.
+            showCoverage={!embedded}
             postingId={postingId}
             metrics={metrics.data}
             saved={saved}
@@ -257,6 +276,7 @@ function WeightsForm({
   onReset,
   onStale,
   onDirtyChange,
+  showCoverage,
 }: {
   postingId: string;
   metrics: readonly Metric[];
@@ -266,6 +286,7 @@ function WeightsForm({
   onReset: (defaults: PostingWeights) => void;
   onStale: () => void;
   onDirtyChange: (dirty: boolean) => void;
+  showCoverage: boolean;
 }) {
   const t = useTranslations("recruiter.evaluation");
   const tCommon = useTranslations("common");
@@ -383,7 +404,9 @@ function WeightsForm({
         save.mutate(evaluation.body);
       })}
     >
-      <MetricCoverage coverage={saved.coverage} audience="recruiter" />
+      {showCoverage && (
+        <MetricCoverage coverage={saved.coverage} audience="recruiter" />
+      )}
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pb-3">
           <div className="flex items-center gap-2">

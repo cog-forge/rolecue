@@ -32,6 +32,7 @@ const itemKeys = {
   "Job Posting Moderation": "jobPostingModeration",
   "Interview Sessions": "interviewSessions",
   "Access Audit": "accessAudit",
+  "Limit Requests": "limitRequests",
   "Voice Profiles": "voiceProfiles",
   "Interview Guidelines": "interviewGuidelines",
   "Business Settings": "businessSettings",

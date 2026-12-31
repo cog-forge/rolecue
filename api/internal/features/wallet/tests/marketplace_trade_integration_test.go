@@ -39,7 +39,7 @@ func TestMarketplaceTradeInHistoryAndAdminFinance(t *testing.T) {
 	q := repository.New(tx)
 	order, topup := "910001", "Deposit: Trade Pack (50000 VND)"
 	_, err = q.InsertTransaction(ctx, repository.InsertTransactionParams{TxTo: buyer.String(), Amount: 100, Currency: "VND",
-		Description: &topup, Status: repository.TransactionStatusSuccess, PayosOrderCode: &order, ExpectedVnd: vnd(50000)})
+		Description: &topup, Status: repository.TransactionStatusSuccess, PayosOrderCode: &order, ExpectedVnd: vnd(50000), PriceUsdCents: vnd(50000)})
 	require.NoError(t, err)
 
 	// The title deliberately contains "refund": a description must never decide what a trade is.

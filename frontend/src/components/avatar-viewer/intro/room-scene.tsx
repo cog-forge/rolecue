@@ -109,7 +109,13 @@ export function RoomScene({
         for (let i = 0; i < 24; i++)
           body.update(0.05, input, camera.position, mood);
       body.update(dt, input, camera.position, mood);
-      face.updateSeated(Math.min(dt, 0.05), input, reduced, body.look);
+      face.updateSeated(
+        Math.min(dt, 0.05),
+        input,
+        reduced,
+        body.look,
+        body.feeling,
+      );
       if (pen.current) {
         pen.current.position.copy(body.pen.tip);
         pen.current.quaternion.copy(body.pen.along);

@@ -24,8 +24,9 @@ const (
 // its container, or audio the transcriber cannot decode. It is the caller's mistake, not an outage.
 var ErrSpeechAudio = errors.New("speech check: unsupported audio")
 
-// defaultSpeechCheckTimeout bounds one check when the live STT timeout is not configured.
-const defaultSpeechCheckTimeout = 30 * time.Second
+// maxSpeechCheckTimeout bounds one check. Someone is watching "Checking..." and can simply try again, so it
+// does not wait out a busy provider the way a live answer does.
+const maxSpeechCheckTimeout = 10 * time.Second
 
 // SpeechResult is what a speech check reports. Text is set only for SpeechOK.
 type SpeechResult struct {
@@ -41,10 +42,10 @@ type SpeechChecker struct {
 	timeout     time.Duration
 }
 
-// NewSpeechChecker returns a checker over t. A zero timeout selects the 30 second default.
+// NewSpeechChecker returns a checker over t. The timeout is at most 10 seconds.
 func NewSpeechChecker(t Transcriber, timeout time.Duration) *SpeechChecker {
-	if timeout <= 0 {
-		timeout = defaultSpeechCheckTimeout
+	if timeout <= 0 || timeout > maxSpeechCheckTimeout {
+		timeout = maxSpeechCheckTimeout
 	}
 	return &SpeechChecker{transcriber: t, timeout: timeout}
 }

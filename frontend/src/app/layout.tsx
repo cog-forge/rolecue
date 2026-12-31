@@ -72,7 +72,7 @@ export default async function RootLayout({
   // Keep inline theme script in sync with workspacePathPrefixes so dark mode never flashes.
   const themeInitScript = `var t="system";try{var p=JSON.parse(localStorage.getItem("rolecue.workspace-preferences")||"null");t=p?.state?.theme??p?.theme??t;if(t!=="light"&&t!=="dark"&&t!=="system")t="system"}catch{}var w=new RegExp(${JSON.stringify(workspacePathRegexSource())}).test(location.pathname);document.documentElement.classList.toggle("dark",w&&(t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches)))`;
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script
           nonce={nonce}

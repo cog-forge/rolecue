@@ -46,7 +46,8 @@ export function AdminInterviewSessions() {
     pills.push({
       id: "candidate",
       label: t("filters.candidate", {
-        name: labels.candidate ?? t("table.noName"),
+        // After a reload the name is read back from the filtered rows.
+        name: labels.candidate ?? (rows[0]?.owner.name || t("table.noName")),
       }),
       removeLabel: t("filters.removeCandidate"),
       onRemove: () => filterCandidate(null, null),
@@ -55,7 +56,10 @@ export function AdminInterviewSessions() {
     pills.push({
       id: "posting",
       label: t("filters.jobPosting", {
-        title: labels.jobPosting ?? t("table.noPosting"),
+        title:
+          labels.jobPosting ??
+          rows[0]?.job_posting?.title ??
+          t("table.noPosting"),
       }),
       removeLabel: t("filters.removeJobPosting"),
       onRemove: () => filterJobPosting(null, null),

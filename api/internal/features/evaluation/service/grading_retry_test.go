@@ -128,8 +128,8 @@ func TestAGradeIsNotReusedForADifferentAnswer(t *testing.T) {
 
 func TestOnlyTransientFailuresAreRetried(t *testing.T) {
 	for name, failure := range map[string]error{
-		"auth rejected": llmerr.NewFailure("auth_rejected"), "invalid output": llmerr.NewFailure(llmerr.ReasonInvalidOutput),
-		"unclassified": errors.New("provider down"),
+		"auth rejected": llmerr.NewFailure("auth_rejected"),
+		"unclassified":  errors.New("provider down"),
 	} {
 		t.Run(name, func(t *testing.T) {
 			repo := workedExampleRepository()

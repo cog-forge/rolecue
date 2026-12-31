@@ -14,10 +14,11 @@ describe("PostingTabs", () => {
     expect(
       screen.getByRole("navigation", { name: "Posting sections" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Questions" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    expect(
+      screen.getByRole("link", { name: "Questions & Evaluation" }),
+    ).toHaveAttribute("aria-current", "page");
+    // The weights live in that tab, not in one of their own.
+    expect(screen.queryByRole("link", { name: "Evaluation" })).toBeNull();
     expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute(
       "href",
       `/recruiter/job-postings/${postingId}`,

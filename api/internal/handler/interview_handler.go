@@ -204,6 +204,17 @@ func (h *InterviewHandler) AppendTurn(c *gin.Context) {
 		response.Error(c, apperror.New(apperror.CodeValidation, "invalid request body"))
 		return
 	}
+	// A recruitment answer is spoken in the room, where it is recorded and timed: typed or pasted text is
+	// accepted here for practice only.
+	current, err := h.service.Get(c.Request.Context(), user.ID, user.Role, id)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	if current.Type == domain.TypeRecruitment {
+		response.Error(c, apperror.New(apperror.CodeForbidden, "recruitment answers are given in the interview room"))
+		return
+	}
 	session, err := h.service.AppendTurn(c.Request.Context(), user.ID, user.Role, id, *request.Position, *request.Answer)
 	if err != nil {
 		response.Error(c, err)

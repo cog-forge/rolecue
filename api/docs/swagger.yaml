@@ -36,6 +36,10 @@ definitions:
     - JD_TOO_LONG
     - EXTRACTION_FAILED
     - INVALID_EXTRACTION_OUTPUT
+    - JOB_POSTING_UNCHANGED
+    - EVALUATION_NOT_RETRYABLE
+    - NOT_A_JOB_DESCRIPTION
+    - UNSUPPORTED_ROLE
     - JOB_POSTING_NOT_FOUND
     - VOICE_SYNC_FAILED
     - VOICE_PROVIDER_UNAVAILABLE
@@ -82,6 +86,9 @@ definitions:
     - MARKETPLACE_LISTING_NOT_FOUND
     - MARKETPLACE_ASSET_NOT_ELIGIBLE
     - MARKETPLACE_ASSET_NOT_READY
+    - MARKETPLACE_CONSENT_MISSING
+    - JOB_POSTING_DURATION_TOO_SHORT
+    - AI_FEATURE_DISABLED
     - MARKETPLACE_LISTING_EXISTS
     - MARKETPLACE_LISTING_STALE
     - MARKETPLACE_INVALID_TRANSITION
@@ -344,6 +351,13 @@ definitions:
     - ""
     - ""
     - ""
+    - ""
+    - ""
+    - ""
+    - ""
+    - ""
+    - ""
+    - ""
     x-enum-varnames:
     - CodeRoleConflict
     - CodeInvalidPDF
@@ -379,6 +393,10 @@ definitions:
     - CodeJDTooLong
     - CodeExtractionFailed
     - CodeInvalidExtractionOutput
+    - CodeJobPostingUnchanged
+    - CodeEvaluationNotRetryable
+    - CodeNotJobDescription
+    - CodeUnsupportedRole
     - CodeJobPostingNotFound
     - CodeVoiceSyncFailed
     - CodeVoiceProviderUnavailable
@@ -425,6 +443,9 @@ definitions:
     - CodeMarketplaceListingNotFound
     - CodeMarketplaceAssetNotEligible
     - CodeMarketplaceAssetNotReady
+    - CodeMarketplaceConsentMissing
+    - CodeJobPostingDurationTooShort
+    - CodeAIFeatureDisabled
     - CodeMarketplaceListingExists
     - CodeMarketplaceListingStale
     - CodeMarketplaceInvalidTransition
@@ -951,6 +972,7 @@ definitions:
     - interview_eligible
     - interviewed
     - approved
+    - withdrawn
     - rejected
     type: string
     x-enum-varnames:
@@ -958,6 +980,7 @@ definitions:
     - StatusInterviewEligible
     - StatusInterviewed
     - StatusApproved
+    - StatusWithdrawn
     - StatusRejected
   domain.AssetRef:
     properties:
@@ -969,6 +992,10 @@ definitions:
   domain.Avatar:
     properties:
       created_at:
+        type: string
+      gender:
+        description: Gender is read from the model's names, for a warning about the
+          voice; empty when they do not say.
         type: string
       id:
         type: string
@@ -994,6 +1021,10 @@ definitions:
   domain.AvatarDetail:
     properties:
       created_at:
+        type: string
+      gender:
+        description: Gender is read from the model's names, for a warning about the
+          voice; empty when they do not say.
         type: string
       id:
         type: string
@@ -4703,6 +4734,13 @@ definitions:
         $ref: '#/definitions/domain.ProfileStatus'
       title:
         type: string
+      unrecognizedRequirements:
+        description: |-
+          UnrecognizedRequirements is filled by a save only: names that do not look like a real skill, which
+          the roadmap would silently leave out. A warning, never a refusal, and not stored.
+        items:
+          type: string
+        type: array
     type: object
   domain.RoleProfileRef:
     properties:
@@ -4991,6 +5029,10 @@ definitions:
     properties:
       created_at:
         type: string
+      cv_warning:
+        description: CVWarning says the file does not read like a CV. The application
+          is stored all the same.
+        type: boolean
       id:
         type: string
       job_posting_id:
@@ -5163,16 +5205,16 @@ definitions:
     type: object
   domain.TurnKind:
     enum:
+    - reverse
     - core
     - follow_up
     - greeting
-    - reverse
     type: string
     x-enum-varnames:
+    - TurnReverse
     - TurnCore
     - TurnFollowUp
     - TurnGreeting
-    - TurnReverse
   domain.Type:
     enum:
     - practice
@@ -5505,6 +5547,8 @@ definitions:
         type: string
       seller:
         $ref: '#/definitions/handler.SellerPublicView'
+      seller_email:
+        type: string
       seller_id:
         type: string
       status:
@@ -9772,6 +9816,50 @@ paths:
       summary: Read the locked company interviewer for eligible preflight
       tags:
       - applications
+  /applications/{id}/withdraw:
+    post:
+      description: Candidate only. Takes a pending, interview_eligible or interviewed
+        Application out of the running (status withdrawn). A decided Application is
+        409 APPLICATION_NOT_ELIGIBLE.
+      parameters:
+      - description: Application ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Withdraw one of the Candidate's own Applications
+      tags:
+      - applications
   /auth/me:
     get:
       produces:
@@ -12602,6 +12690,51 @@ paths:
       security:
       - SessionCookie: []
       summary: Record the final decision on an interviewed Application
+      tags:
+      - applications
+  /job-postings/{id}/applications/{applicationId}/evaluation/retry:
+    post:
+      description: 'Recruiter only, own postings. Queues the failed evaluation of
+        an Application''s interview again; the System Handler grades it shortly after.
+        Errors: VALIDATION_ERROR, FORBIDDEN (not a Recruiter), EVALUATION_NOT_RETRYABLE
+        (nothing failed, or the posting is not yours).'
+      parameters:
+      - description: Job Posting ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Application ID
+        format: uuid
+        in: path
+        name: applicationId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Grade a failed interview evaluation again
       tags:
       - applications
   /job-postings/{id}/applications/{applicationId}/recording:

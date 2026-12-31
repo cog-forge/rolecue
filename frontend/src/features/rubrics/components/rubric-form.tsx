@@ -105,6 +105,11 @@ export function RubricForm({
         t("required"),
         t("invalid"),
         metrics.map((m) => m.id),
+        {
+          name: t("nameRule"),
+          guide: t("guideRule"),
+          points: t("pointsRange"),
+        },
       ),
     ),
     defaultValues: rubric
@@ -398,8 +403,11 @@ export function RubricForm({
                         maxLength={160}
                         {...form.register(`criteria.${i}.name`)}
                         aria-invalid={!!error?.name}
-                        aria-describedby={`criterion-error-${i}`}
+                        aria-describedby={`name-error-${i}`}
                       />
+                      <FieldError id={`name-error-${i}`}>
+                        {error?.name?.message}
+                      </FieldError>
                     </Field>
                     <div className="grid gap-4 sm:grid-cols-[1fr_140px]">
                       <Field>
@@ -424,7 +432,7 @@ export function RubricForm({
                                 onBlur={metricField.onBlur}
                                 className="h-11 w-full bg-card data-[size=default]:h-11"
                                 aria-invalid={!!error?.metric_id}
-                                aria-describedby={`criterion-error-${i}`}
+                                aria-describedby={`metric-error-${i}`}
                               >
                                 <SelectValue placeholder={t("chooseMetric")} />
                               </SelectTrigger>
@@ -441,6 +449,9 @@ export function RubricForm({
                             </Select>
                           )}
                         />
+                        <FieldError id={`metric-error-${i}`}>
+                          {error?.metric_id?.message}
+                        </FieldError>
                       </Field>
                       <Field>
                         <FieldLabel
@@ -459,8 +470,11 @@ export function RubricForm({
                             valueAsNumber: true,
                           })}
                           aria-invalid={!!error?.max_points}
-                          aria-describedby={`criterion-error-${i}`}
+                          aria-describedby={`points-error-${i}`}
                         />
+                        <FieldError id={`points-error-${i}`}>
+                          {error?.max_points?.message}
+                        </FieldError>
                       </Field>
                     </div>
                     <Field>
@@ -481,14 +495,7 @@ export function RubricForm({
                       />
                     </Field>
                     <FieldError id={`criterion-error-${i}`}>
-                      {[
-                        error?.name?.message,
-                        error?.metric_id?.message,
-                        error?.max_points?.message,
-                        error?.scoring_guide?.message,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
+                      {error?.scoring_guide?.message}
                     </FieldError>
                   </CardContent>
                 </Card>

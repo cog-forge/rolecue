@@ -295,7 +295,7 @@ func TestFinalDecisionClosesPostingAndRefundsOnce(t *testing.T) {
 
 	// The last live Application becomes terminal: the posting closes and the unused slots are refunded
 	// (3 funded, 1 consumed by the first interview, so 2 back).
-	if _, err := svc.Decide(ctx, owner, "recruiter", postingID, second, domain.DecisionReject, nil); err != nil {
+	if _, err := svc.Decide(ctx, owner, "recruiter", postingID, second, domain.DecisionReject, new("Not a fit for this role.")); err != nil {
 		t.Fatal(err)
 	}
 	if status, _ := s.postingState(postingID); status != "closed" {
@@ -317,7 +317,7 @@ func TestFinalDecisionClosesPostingAndRefundsOnce(t *testing.T) {
 	}
 
 	// A repeated decision is refused and must not refund again.
-	_, err = svc.Decide(ctx, owner, "recruiter", postingID, second, domain.DecisionReject, nil)
+	_, err = svc.Decide(ctx, owner, "recruiter", postingID, second, domain.DecisionReject, new("Not a fit for this role."))
 	assertCode(t, err, apperror.CodeApplicationNotInterviewed)
 	if n := len(s.postingRows(postingID)); n != 2 {
 		t.Fatalf("coin rows = %d after a repeated decision, want 2", n)

@@ -142,6 +142,7 @@
     "validation": {
       "pdfRequired": "Upload the job description as a PDF.",
       "titleRequired": "Enter a title for the posting.",
+      "titleShort": "Enter a title of at least {min} characters that says what the job is.",
       "titleMax": "Keep the title to {max} characters or fewer.",
       "requirementNameRequired": "Name the requirement.",
       "requirementNameMax": "Keep the name to {max} characters or fewer.",
@@ -161,8 +162,8 @@
       "interviewDuration": "Enter the interview time limit as a whole number of minutes, 1 or more.",
       "interviewDurationLimit": "Enter an interview time limit of {max} minutes or less.",
       "earlyStopRunLimit": "Set the early stop to a whole number of questions from 1 to {max}, or turn it off.",
-      "targetQuestionCount": "Enter a question pool target as a whole number from 1 to {max}.",
-      "targetQuestionCountLimit": "Enter a question pool target of {max} or less.",
+      "targetQuestionCount": "Enter the total number of interview questions, from 1 to {max}.",
+      "targetQuestionCountLimit": "Enter a total number of interview questions of {max} or less.",
       "avatarRequired": "Choose the interviewer model candidates will meet.",
       "voiceRequired": "Choose the interviewer voice.",
       "seniorityRequired": "Choose the seniority of the role.",
@@ -172,7 +173,7 @@
       "salaryMaxRequired": "Enter the maximum salary.",
       "targetQuestionCountRequired": "Enter the number of interview questions.",
       "requirementDuplicate": "This requirement is already in the list.",
-      "salaryLimit": "Enter a number up to 2,147,483,647.",
+      "salaryLimit": "Enter a salary of at most 1,000,000.",
       "salaryOrder": "The maximum salary must be at least the minimum.",
       "confirmRequired": "Confirm that you reviewed the requirements before submitting.",
       "windowHours": "Enter a whole number of hours from 1 to {max}.",
@@ -216,11 +217,11 @@
       "label": "Posting sections",
       "overview": "Overview",
       "applications": "Applications",
-      "questions": "Questions",
-      "evaluation": "Evaluation",
       "unavailable": "Available once an administrator approves the posting and you fund interview slots",
       "unavailableHint": "(available once an administrator approves the posting and you fund interview slots)",
-      "reverseQuestions": "Reverse questions"
+      "reverseQuestions": "Reverse questions",
+      "back": "Postings",
+      "questionsAndEvaluation": "Questions & Evaluation"
     },
     "progress": {
       "label": "Posting progress",
@@ -270,7 +271,7 @@
       "loadFailed": "We couldn't load the applications. Open the <inbox>review inbox</inbox> to see them.",
       "summary": "<count>{total}</count> {total, plural, one {application} other {applications}}, <count>{waiting}</count> awaiting review",
       "reviewWaiting": "Review {waiting} awaiting {waiting, plural, one {CV} other {CVs}}",
-      "open": "Open for applications"
+      "open": "View applications"
     },
     "preview": {
       "loading": "Loading 3D preview…",
@@ -512,6 +513,10 @@
         "modelPlaceholder": "Choose a model",
         "modelEmpty": "You don't have an interviewer model yet. <studio>Create one in Personal Avatar Studio</studio>",
         "modelHint": "Create or manage models in <studio>Personal Avatar Studio</studio>.",
+        "gender": {
+          "female": "Female",
+          "male": "Male"
+        },
         "voiceLabel": "Interviewer voice",
         "previewShort": "Listen",
         "previewStopShort": "Stop",
@@ -528,7 +533,8 @@
         "earlyStopOff": "Never stop the interview early",
         "earlyStopOffHint": "Every candidate answers every question, however their answers go.",
         "earlyStopAbout": "About early stop",
-        "earlyStopWhat": "Ends the interview early after this many poor answers in a row, for example off-topic replies, heavily incorrect answers, saying “I don’t know”, or skipping the question."
+        "earlyStopWhat": "Ends the interview early after this many poor answers in a row, for example off-topic replies, heavily incorrect answers, saying “I don’t know”, or skipping the question.",
+        "voiceMismatch": "This voice does not match the interviewer model (male voice on a female model, or the other way round)."
       },
       "picker": {
         "loading": "Loading choices…",
@@ -573,7 +579,8 @@
       "interview_eligible": "Interview eligible",
       "interviewed": "Interviewed",
       "approved": "Approved",
-      "rejected": "Rejected"
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
     },
     "errors": {
       "APPLICATION_NOT_PENDING": "This application has already been decided. Refresh to see its current status.",
@@ -630,7 +637,8 @@
         "interview_eligible": "No candidates are cleared to interview.",
         "interviewed": "No candidates have finished an interview yet.",
         "approved": "You haven't approved anyone yet.",
-        "rejected": "No applications were rejected."
+        "rejected": "No applications were rejected.",
+        "withdrawn": "No applications were withdrawn."
       },
       "emptySearch": "No applications match “{query}”.",
       "showAll": "Show all applications",
@@ -725,7 +733,10 @@
       "optional": "(optional)",
       "hint": "Leave it empty to reject without a reason.",
       "rejecting": "Rejecting…",
-      "reasonTooLong": "Keep the reason to {max} characters or fewer."
+      "reasonTooLong": "Keep the reason to {max} characters or fewer.",
+      "requiredDescription": "This application will be marked rejected. The Candidate sees your reason.",
+      "requiredHint": "Say why, so the Candidate knows.",
+      "reasonRequired": "Enter a reason."
     },
     "final": {
       "heading": "Final decision",
@@ -738,6 +749,9 @@
       "reject": "Reject application",
       "approvedToast": "Application approved",
       "rejectedToast": "Application rejected",
+      "irreversible": "You can't undo this.",
+      "unscored": "This candidate has no interview score.",
+      "unscoredConfirm": "I reviewed the recording and transcript",
       "approveTitle": "Approve this application?",
       "approveBody": "{name}'s application will be marked approved.",
       "rejectTitle": "Reject this application?",
@@ -777,6 +791,9 @@
       "notFinished": "The Candidate has not finished the interview yet.",
       "evaluationLoading": "Loading the evaluation…",
       "evaluationFailed": "We couldn't load the evaluation. Try again.",
+      "retryEvaluation": "Retry evaluation",
+      "retryQueued": "Queued. The score appears here within a few minutes.",
+      "retryFailed": "We couldn't queue the evaluation. Try again.",
       "noBreakdownFailed": "The evaluation failed, so there is no breakdown.",
       "noBreakdownYet": "The breakdown is not ready yet.",
       "aiGenerated": "AI-generated summary",
@@ -866,7 +883,9 @@
     "window": {
       "label": "Reporting period",
       "from": "From",
-      "to": "To"
+      "to": "To",
+      "orderError": "From must be on or before To.",
+      "boundsError": "Choose dates within the last year, up to today."
     },
     "compare": {
       "up": "{percent} up",
@@ -903,7 +922,8 @@
       "interview_eligible": "Cleared for interview",
       "interviewed": "Interviewed",
       "approved": "Approved",
-      "rejected": "Rejected"
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
     },
     "top": {
       "title": "Top postings",
@@ -1047,7 +1067,7 @@
     "closeDialog": {
       "title": "Close intake for this posting?",
       "description": "Applications still pending will be rejected. Candidates already approved for an interview keep their place and can still interview. No new applications will be accepted.",
-      "descriptionUnfunded": "This posting has no funded interview slots. Closing intake stops new applications with no coin refund.",
+      "descriptionUnfunded": "This posting will never go live. You can't undo this.",
       "summaryLabel": "Closing impact summary",
       "fundedSlots": "Funded slots",
       "approvedCvs": "Approved candidates",
@@ -1359,7 +1379,8 @@
       "inconsistentSaveStay": "Save & stay here",
       "inconsistentSaveReview": "Save & review questions",
       "saveAndSetupQuestions": "Save & Set Up Questions",
-      "withdrawnToast": "Submission withdrawn. You can edit the posting and submit it again."
+      "withdrawnToast": "Submission withdrawn. You can edit the posting and submit it again.",
+      "overTargetHint": "{current} questions in the bank; each interview asks {target} of them, the same ones for every candidate."
     },
     "difficulty": {
       "easy": "Easy",

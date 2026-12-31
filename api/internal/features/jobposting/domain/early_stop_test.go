@@ -7,7 +7,7 @@ import (
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 )
 
-// Before the bank exists the target is the interview's question count; the bank wins once it exists.
+// The interview asks the target, or the whole bank when the bank is smaller or there is no target.
 func TestInterviewQuestionCount(t *testing.T) {
 	target := int32(8)
 	if got := InterviewQuestionCount(0, nil); got != 0 {
@@ -16,8 +16,11 @@ func TestInterviewQuestionCount(t *testing.T) {
 	if got := InterviewQuestionCount(0, &target); got != 8 {
 		t.Errorf("target only = %d, want 8", got)
 	}
-	if got := InterviewQuestionCount(12, &target); got != 12 {
-		t.Errorf("bank and target = %d, want the bank, 12", got)
+	if got := InterviewQuestionCount(5, &target); got != 5 {
+		t.Errorf("small bank = %d, want the bank, 5", got)
+	}
+	if got := InterviewQuestionCount(12, &target); got != 8 {
+		t.Errorf("large bank = %d, want the target, 8", got)
 	}
 }
 
