@@ -62,7 +62,7 @@ describe("AdminRevenueView in Vietnamese", () => {
 
     const kpis = await screen.findByRole("region", { name: "Chỉ số chính" });
     const revenue = within(kpis).getByRole("group", { name: "Doanh thu" });
-    expect(revenue).toHaveTextContent("$2,000");
+    expect(revenue).toHaveTextContent("$2,000.00");
 
     const payers = within(kpis).getByRole("group", {
       name: "Người dùng đã thanh toán",

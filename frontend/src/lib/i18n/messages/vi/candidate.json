@@ -1368,7 +1368,7 @@
       "tooltip": "Thêm xu",
       "tooltipUnavailable": "Không thể tải số dư · Thêm xu",
       "dialogTitle": "Thêm xu",
-      "dialogDescription": "Giá tính bằng USD. PayOS thu số tiền tương ứng bằng VND theo tỷ giá hiện tại.",
+      "dialogDescription": "Thanh toán một lần · PayOS",
       "confirmTitle": "Bạn có chắc chắn muốn mua gói này?",
       "confirmSummary": "{name}: {coins} · {price}",
       "confirmRedirect": "Bạn sẽ được chuyển sang trang thanh toán PayOS.",

@@ -9205,6 +9205,70 @@ const docTemplate = `{
                 }
             }
         },
+        "/job-postings/{id}/applications/{applicationId}/evaluation/retry": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Recruiter only, own postings. Queues the failed evaluation of an Application's interview again; the System Handler grades it shortly after. Errors: VALIDATION_ERROR, FORBIDDEN (not a Recruiter), EVALUATION_NOT_RETRYABLE (nothing failed, or the posting is not yours).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "applications"
+                ],
+                "summary": "Grade a failed interview evaluation again",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Job Posting ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Application ID",
+                        "name": "applicationId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
         "/job-postings/{id}/applications/{applicationId}/recording": {
             "get": {
                 "security": [
@@ -17211,6 +17275,10 @@ const docTemplate = `{
                 "JD_TOO_LONG",
                 "EXTRACTION_FAILED",
                 "INVALID_EXTRACTION_OUTPUT",
+                "JOB_POSTING_UNCHANGED",
+                "EVALUATION_NOT_RETRYABLE",
+                "NOT_A_JOB_DESCRIPTION",
+                "UNSUPPORTED_ROLE",
                 "JOB_POSTING_NOT_FOUND",
                 "VOICE_SYNC_FAILED",
                 "VOICE_PROVIDER_UNAVAILABLE",
@@ -17519,6 +17587,10 @@ const docTemplate = `{
                 "",
                 "",
                 "",
+                "",
+                "",
+                "",
+                "",
                 ""
             ],
             "x-enum-varnames": [
@@ -17556,6 +17628,10 @@ const docTemplate = `{
                 "CodeJDTooLong",
                 "CodeExtractionFailed",
                 "CodeInvalidExtractionOutput",
+                "CodeJobPostingUnchanged",
+                "CodeEvaluationNotRetryable",
+                "CodeNotJobDescription",
+                "CodeUnsupportedRole",
                 "CodeJobPostingNotFound",
                 "CodeVoiceSyncFailed",
                 "CodeVoiceProviderUnavailable",
@@ -19417,6 +19493,10 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "price_usd_cents": {
+                    "type": "integer"
+                },
+                "price_vnd": {
+                    "description": "PriceVND is the stored price and exactly what PayOS collects. PriceUSDCents is what people are shown,\nconverted at the current rate when the package is read.",
                     "type": "integer"
                 }
             }

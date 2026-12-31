@@ -65,7 +65,7 @@ func TestCreateDepositCheckoutStoresTheExpectedPrice(t *testing.T) {
 	repo, gateway := new(MockRepo), new(MockPayOS)
 	packageID := uuid.New()
 	repo.On("GetCoinPackageByID", mock.Anything, packageID).Return(domain.CoinPackage{
-		ID: packageID, Name: "Starter", PriceUSDCents: 200, CoinAmount: 100, IsActive: true,
+		ID: packageID, Name: "Starter", PriceVND: 50000, CoinAmount: 100, IsActive: true,
 	}, nil)
 	repo.On("InsertTransaction", mock.Anything, (*repository.Queries)(nil), mock.MatchedBy(func(tx domain.Transaction) bool {
 		return tx.ExpectedVND != nil && *tx.ExpectedVND == 50000 && *tx.PriceUSDCents == 200 && tx.Amount == 100

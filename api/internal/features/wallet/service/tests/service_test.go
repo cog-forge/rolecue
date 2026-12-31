@@ -199,12 +199,12 @@ func TestCreateDepositCheckout_Success(t *testing.T) {
 	txID := uuid.New()
 
 	pkg := domain.CoinPackage{
-		ID:            packageID,
-		Name:          "Starter Pack",
-		PriceUSDCents: 200,
-		CoinAmount:    100,
-		Currency:      "VND",
-		IsActive:      true,
+		ID:         packageID,
+		Name:       "Starter Pack",
+		PriceVND:   50000,
+		CoinAmount: 100,
+		Currency:   "VND",
+		IsActive:   true,
 	}
 
 	createdTx := domain.Transaction{
@@ -233,7 +233,7 @@ func TestCreateDepositCheckout_Success(t *testing.T) {
 
 	assert.NoError(t, err)
 	assert.Equal(t, "https://payos.vn/checkout/abc", resp.CheckoutURL)
-	assert.Equal(t, pkg.PriceUSDCents, resp.Amount)
+	assert.Equal(t, int32(200), resp.Amount) // 50,000 VND shown as dollars
 	assert.Equal(t, pkg.CoinAmount, resp.CoinAmount)
 	assert.Equal(t, txID, resp.TransactionID)
 	mockRepo.AssertExpectations(t)
@@ -266,7 +266,7 @@ func TestCreateDepositCheckout_PayOSError_LeavesOrderPending(t *testing.T) {
 	txID := uuid.New()
 
 	pkg := domain.CoinPackage{
-		ID: packageID, Name: "Pack", PriceUSDCents: 20000, CoinAmount: 50, Currency: "VND", IsActive: true,
+		ID: packageID, Name: "Pack", PriceVND: 5000000, CoinAmount: 50, Currency: "VND", IsActive: true,
 	}
 	createdTx := domain.Transaction{ID: txID, To: &userID, Amount: 50, Status: domain.StatusPending}
 
@@ -897,14 +897,18 @@ func TestListPackages_Success(t *testing.T) {
 	svc := service.NewService(mockRepo, mockPayOS)
 
 	packages := []domain.CoinPackage{
-		{ID: uuid.New(), Name: "Starter", PriceUSDCents: 20000, CoinAmount: 50, Currency: "VND", IsActive: true},
-		{ID: uuid.New(), Name: "Pro", PriceUSDCents: 50000, CoinAmount: 150, Currency: "VND", IsActive: true},
+		{ID: uuid.New(), Name: "Starter", PriceVND: 5000000, CoinAmount: 50, Currency: "VND", IsActive: true},
+		{ID: uuid.New(), Name: "Pro", PriceVND: 12500000, CoinAmount: 150, Currency: "VND", IsActive: true},
 	}
 	mockRepo.On("ListCoinPackages", mock.Anything).Return(packages, nil)
+	svc.SetRates(fixedRate{rate: 25_000})
 
 	result, err := svc.ListPackages(context.Background())
 	assert.NoError(t, err)
 	assert.Len(t, result, 2)
+	// 5,000,000 VND at 25,000 per dollar is 200 dollars, shown next to the stored price.
+	assert.Equal(t, int32(5_000_000), result[0].PriceVND)
+	assert.Equal(t, int32(20_000), result[0].PriceUSDCents)
 	mockRepo.AssertExpectations(t)
 }
 
@@ -1369,7 +1373,7 @@ func TestCreateDepositCheckout_TruncatesVietnameseDescriptionOnRuneBoundary(t *t
 	// Byte index 25 falls inside a multi-byte Vietnamese character, so byte slicing corrupts UTF-8.
 	pkgName := "Gói Khởi Nghiệp Ưu Đãi Đặc Biệt Tháng 12"
 	repo.On("GetCoinPackageByID", mock.Anything, pkgID).Return(domain.CoinPackage{
-		ID: pkgID, Name: pkgName, PriceUSDCents: 100000, CoinAmount: 100, IsActive: true,
+		ID: pkgID, Name: pkgName, PriceVND: 25000000, CoinAmount: 100, IsActive: true,
 	}, nil)
 	repo.On("InsertTransaction", mock.Anything, mock.Anything, mock.Anything).Return(domain.Transaction{
 		ID: uuid.New(), Amount: 100, Currency: "VND", Status: domain.StatusPending,

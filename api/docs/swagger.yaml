@@ -36,6 +36,10 @@ definitions:
     - JD_TOO_LONG
     - EXTRACTION_FAILED
     - INVALID_EXTRACTION_OUTPUT
+    - JOB_POSTING_UNCHANGED
+    - EVALUATION_NOT_RETRYABLE
+    - NOT_A_JOB_DESCRIPTION
+    - UNSUPPORTED_ROLE
     - JOB_POSTING_NOT_FOUND
     - VOICE_SYNC_FAILED
     - VOICE_PROVIDER_UNAVAILABLE
@@ -344,6 +348,10 @@ definitions:
     - ""
     - ""
     - ""
+    - ""
+    - ""
+    - ""
+    - ""
     x-enum-varnames:
     - CodeRoleConflict
     - CodeInvalidPDF
@@ -379,6 +387,10 @@ definitions:
     - CodeJDTooLong
     - CodeExtractionFailed
     - CodeInvalidExtractionOutput
+    - CodeJobPostingUnchanged
+    - CodeEvaluationNotRetryable
+    - CodeNotJobDescription
+    - CodeUnsupportedRole
     - CodeJobPostingNotFound
     - CodeVoiceSyncFailed
     - CodeVoiceProviderUnavailable
@@ -1735,6 +1747,11 @@ definitions:
       name:
         type: string
       price_usd_cents:
+        type: integer
+      price_vnd:
+        description: |-
+          PriceVND is the stored price and exactly what PayOS collects. PriceUSDCents is what people are shown,
+          converted at the current rate when the package is read.
         type: integer
     type: object
   domain.CompanyInterviewer:
@@ -12602,6 +12619,51 @@ paths:
       security:
       - SessionCookie: []
       summary: Record the final decision on an interviewed Application
+      tags:
+      - applications
+  /job-postings/{id}/applications/{applicationId}/evaluation/retry:
+    post:
+      description: 'Recruiter only, own postings. Queues the failed evaluation of
+        an Application''s interview again; the System Handler grades it shortly after.
+        Errors: VALIDATION_ERROR, FORBIDDEN (not a Recruiter), EVALUATION_NOT_RETRYABLE
+        (nothing failed, or the posting is not yours).'
+      parameters:
+      - description: Job Posting ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Application ID
+        format: uuid
+        in: path
+        name: applicationId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Envelope'
+      security:
+      - SessionCookie: []
+      summary: Grade a failed interview evaluation again
       tags:
       - applications
   /job-postings/{id}/applications/{applicationId}/recording:

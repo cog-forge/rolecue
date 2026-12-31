@@ -6,7 +6,7 @@ describe("describeTransaction", () => {
     expect(describeTransaction("Deposit: Standard ($1000.00)")).toEqual({
       kind: "topup",
       title: "Standard pack",
-      detail: "$1,000",
+      detail: "$1,000.00",
     });
     expect(
       describeTransaction(

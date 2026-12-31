@@ -154,13 +154,11 @@ export function formatVnd(amount: number) {
   return `${formatVndAmount(amount)} ₫`;
 }
 
-// Prices and money are stored in USD cents and read the same in every UI language. A whole amount, like
-// every coin package, has no decimals ("$12"); a sum that has cents keeps them ("$169.41").
+// Prices and money are stored in USD cents and read the same in every UI language ("$0.74").
 export function formatUsdCents(cents: number) {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
   }).format(cents / 100);
 }
 

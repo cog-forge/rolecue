@@ -471,7 +471,8 @@ export function Settings() {
       onValueChange={(next) => {
         window.location.hash = next;
       }}
-      tabs={sectionIds.map((value) => ({
+      // The VND rate is a server-side detail (live feeds set it); only a direct #fx link still edits the fallback.
+      tabs={sectionIds.filter((value) => value !== "fx").map((value) => ({
         value,
         label: t(`sections.${value}`),
       }))}

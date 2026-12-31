@@ -161,7 +161,7 @@ describe("AdminBillingView in Vietnamese", () => {
     const revenue = await within(summary).findByRole("group", {
       name: "Doanh thu",
     });
-    expect(revenue).toHaveTextContent("$500");
+    expect(revenue).toHaveTextContent("$500.00");
     expect(revenue).toHaveTextContent("1.500 lượt nạp xu đã thanh toán");
     expect(
       within(summary).getByRole("group", { name: "Thất bại hoặc đã hủy" }),

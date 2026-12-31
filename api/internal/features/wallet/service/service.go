@@ -130,7 +130,33 @@ func (s *Service) ListTransactions(ctx context.Context, userID uuid.UUID, filter
 }
 
 func (s *Service) ListPackages(ctx context.Context) ([]domain.CoinPackage, error) {
-	return s.repo.ListCoinPackages(ctx)
+	packages, err := s.repo.ListCoinPackages(ctx)
+	if err != nil || len(packages) == 0 {
+		return packages, err
+	}
+	rate, err := s.rate(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for i := range packages {
+		packages[i].PriceUSDCents = usdCents(packages[i].PriceVND, rate)
+	}
+	return packages, nil
+}
+
+func (s *Service) rate(ctx context.Context) (float64, error) {
+	if s.rates == nil {
+		return 0, apperror.New(apperror.CodePayOSError, "exchange rate unavailable, try again later")
+	}
+	rate, err := s.rates.VNDPerUSD(ctx)
+	if err != nil {
+		return 0, apperror.Wrap(apperror.CodePayOSError, "exchange rate unavailable, try again later", err)
+	}
+	return rate, nil
+}
+
+func usdCents(vnd int32, rate float64) int32 {
+	return int32(math.Round(float64(vnd) * 100 / rate))
 }
 
 func (s *Service) CreateDepositCheckout(ctx context.Context, userID uuid.UUID, packageID uuid.UUID, returnURL, cancelURL string) (domain.DepositCheckoutResponse, error) {
@@ -142,15 +168,14 @@ func (s *Service) CreateDepositCheckout(ctx context.Context, userID uuid.UUID, p
 		return domain.DepositCheckoutResponse{}, apperror.New(apperror.CodeCoinPackageNotFound, "coin package is inactive")
 	}
 
-	// Prices are in USD; PayOS collects VND, converted at the rate of this checkout.
-	if s.rates == nil {
-		return domain.DepositCheckoutResponse{}, apperror.New(apperror.CodePayOSError, "exchange rate unavailable, try again later")
-	}
-	rate, err := s.rates.VNDPerUSD(ctx)
+	// Prices are kept in VND, which PayOS collects as is. The USD figure is the one the buyer is shown at
+	// the rate of this checkout, and is stored with the transaction so it never changes afterwards.
+	rate, err := s.rate(ctx)
 	if err != nil {
-		return domain.DepositCheckoutResponse{}, apperror.Wrap(apperror.CodePayOSError, "exchange rate unavailable, try again later", err)
+		return domain.DepositCheckoutResponse{}, err
 	}
-	amountVND := int(math.Round(float64(cp.PriceUSDCents) * rate / 100))
+	amountVND := int(cp.PriceVND)
+	cp.PriceUSDCents = usdCents(cp.PriceVND, rate)
 
 	orderCode, err := generateOrderCode()
 	if err != nil {

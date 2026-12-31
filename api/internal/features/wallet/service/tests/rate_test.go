@@ -30,7 +30,7 @@ func TestCreateDepositCheckoutNeedsAnExchangeRate(t *testing.T) {
 	repo, gateway := new(MockRepo), new(MockPayOS)
 	packageID := uuid.New()
 	repo.On("GetCoinPackageByID", mock.Anything, packageID).Return(domain.CoinPackage{
-		ID: packageID, Name: "Starter", PriceUSDCents: 74, CoinAmount: 20, IsActive: true,
+		ID: packageID, Name: "Starter", PriceVND: 18500, CoinAmount: 20, IsActive: true,
 	}, nil)
 	svc := service.NewService(repo, gateway)
 	svc.SetRates(fixedRate{err: errors.New("feed down")})

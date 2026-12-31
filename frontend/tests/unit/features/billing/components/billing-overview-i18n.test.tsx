@@ -125,7 +125,7 @@ describe("BillingOverview in Vietnamese", () => {
 
     // Ledger wording is mapped to labels; VND keeps its Vietnamese format.
     expect(await screen.findByText("Gói Standard")).toBeInTheDocument();
-    expect(screen.getByText(/\$1,000/)).toBeInTheDocument();
+    expect(screen.getByText(/\$1,000\.00/)).toBeInTheDocument();
     expect(screen.getByText("Đơn hàng #100200")).toBeInTheDocument();
     expect(screen.getByText("Phỏng vấn luyện tập")).toBeInTheDocument();
     // Text the API wrote that we cannot map is shown as stored.

@@ -1368,7 +1368,7 @@
       "tooltip": "Add coins",
       "tooltipUnavailable": "Balance unavailable · Add coins",
       "dialogTitle": "Add coins",
-      "dialogDescription": "Prices are in USD. PayOS charges the same amount in VND at the current rate.",
+      "dialogDescription": "One-time payment · PayOS",
       "confirmTitle": "Are you sure you want to buy this package?",
       "confirmSummary": "{name}: {coins} · {price}",
       "confirmRedirect": "You will be redirected to PayOS.",
