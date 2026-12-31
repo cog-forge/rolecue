@@ -626,7 +626,7 @@
         "exceedsBalance": "Debit exceeds current balance ({balance} coins).",
         "reasonLabel": "Audit reason",
         "reasonPlaceholder": "Required for ledger audit (e.g., Enterprise pilot grant, refund for interrupted session)…",
-        "submitWithAmount": "{direction, select, credit {Credit} other {Debit}} {amount} coins",
+        "submitWithAmount": "{direction, select, credit {Credit} other {Debit}} {amount} {count, plural, one {coin} other {coins}}",
         "submitEmpty": "Apply coin adjustment",
         "previewTitle": "Balance preview",
         "currentBalance": "Current balance",
@@ -639,7 +639,8 @@
         "confirmTitle": "{direction, select, credit {Confirm coin credit} other {Confirm coin debit}}",
         "confirmDescription": "This will {direction, select, credit {credit} other {debit}} {amount} coins for {name} ({email}) and update their balance from {before} to {after} coins.",
         "confirmAction": "{direction, select, credit {Confirm credit} other {Confirm debit}}",
-        "applying": "Applying…"
+        "applying": "Applying…",
+        "wholeNumber": "Enter a whole number of coins from 1 to 1,000,000."
       },
       "configPanel": {
         "title": "Limits and flags for this account",

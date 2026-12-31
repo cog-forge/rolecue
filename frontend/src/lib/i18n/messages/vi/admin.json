@@ -639,7 +639,8 @@
         "confirmTitle": "{direction, select, credit {Xác nhận cộng xu} other {Xác nhận trừ xu}}",
         "confirmDescription": "Thao tác này sẽ {direction, select, credit {cộng} other {trừ}} {amount} xu cho {name} ({email}), cập nhật số dư từ {before} thành {after} xu.",
         "confirmAction": "{direction, select, credit {Xác nhận cộng xu} other {Xác nhận trừ xu}}",
-        "applying": "Đang áp dụng…"
+        "applying": "Đang áp dụng…",
+        "wholeNumber": "Nhập số xu nguyên từ 1 đến 1.000.000."
       },
       "configPanel": {
         "title": "Giới hạn và tính năng của tài khoản này",
