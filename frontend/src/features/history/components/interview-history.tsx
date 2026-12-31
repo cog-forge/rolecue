@@ -242,6 +242,7 @@ function HistoryPanel({
           actions={
             <DateRangePicker
               label={t("period")}
+              placeholder={t("choosePeriod")}
               value={range}
               onChange={(next) => go({ range: next })}
             />

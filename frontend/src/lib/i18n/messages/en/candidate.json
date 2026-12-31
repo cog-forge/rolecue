@@ -150,7 +150,10 @@
     "showMore": "Show more",
     "openReportShort": "Open report",
     "openSession": "Open report of {title}, {date}",
-    "continueSession": "Continue {title}, {date}"
+    "continueSession": "Continue {title}, {date}",
+    "finished": "Finished",
+    "withoutScore": "No score",
+    "choosePeriod": "Select dates"
   },
   "interviewHub": {
     "title": "Interviews",

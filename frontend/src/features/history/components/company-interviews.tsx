@@ -12,7 +12,7 @@ import { subjectTone } from "@/lib/tone";
 import type { HistoryItem } from "../schemas/history-schema";
 import { HistoryResult } from "./history-result";
 
-/** The Candidate's interviews for a job, newest first. They have no score to show, only how they ended. */
+/** The Candidate's interviews for a job, newest first. They have no score to show, and how they ended is in their details. */
 export function CompanyInterviews({ items }: { items: HistoryItem[] }) {
   const t = useTranslations("candidate.history");
   return (

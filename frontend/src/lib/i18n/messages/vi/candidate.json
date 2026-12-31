@@ -150,7 +150,10 @@
     "showMore": "Xem thêm",
     "openReportShort": "Mở báo cáo",
     "openSession": "Mở báo cáo của {title}, {date}",
-    "continueSession": "Tiếp tục {title}, {date}"
+    "continueSession": "Tiếp tục {title}, {date}",
+    "finished": "Đã kết thúc",
+    "withoutScore": "Không có điểm",
+    "choosePeriod": "Chọn ngày"
   },
   "interviewHub": {
     "title": "Phỏng vấn",

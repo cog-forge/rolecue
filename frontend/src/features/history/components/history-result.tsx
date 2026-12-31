@@ -2,83 +2,50 @@
 
 import { useTranslations } from "next-intl";
 import { motion, useReducedMotion } from "motion/react";
-import {
-  AlarmClockOff,
-  CheckCircle2,
-  CircleAlert,
-  Clock,
-  LoaderCircle,
-  LogOut,
-  MoonStar,
-  OctagonMinus,
-} from "lucide-react";
+import { Clock, LoaderCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { formatScore } from "@/features/report/utils/scoring";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { cn } from "@/lib/utils";
 import type { HistoryItem } from "../schemas/history-schema";
 
-const states = {
+// Only what is still going on gets a badge, so a list of finished interviews stays quiet.
+const running = {
   in_progress: { icon: Clock, tone: "bg-tone-sky-soft text-tone-sky" },
   pending: {
     icon: LoaderCircle,
     tone: "bg-brand-secondary text-brand-secondary-foreground",
   },
-  failed: { icon: CircleAlert, tone: "bg-tone-rose-soft text-tone-rose" },
-  completed: { icon: CheckCircle2, tone: "bg-tone-mint-soft text-tone-mint" },
-} as const;
-
-const endings = {
-  timed_out: { icon: AlarmClockOff, tone: "bg-tone-sun-soft text-tone-sun" },
-  abandoned: { icon: MoonStar, tone: "bg-tone-sun-soft text-tone-sun" },
-  left: { icon: LogOut, tone: "bg-tone-rose-soft text-tone-rose" },
-  stopped_early: {
-    icon: OctagonMinus,
-    tone: "bg-tone-lilac-soft text-tone-lilac",
-  },
 } as const;
 
 /**
- * The one result of an interview. A row never shows two: how a practice ended is told by its report, and here only
- * the score or, without one, why there is none. A company interview has no score to show, so it says how it ended.
+ * The one result of an interview, in as few kinds as possible: running, being evaluated, a score or none. Why there is
+ * no score and how the interview ended (left early, time ran out, evaluation failed) is told by its details.
  */
 export function HistoryResult({ item }: { item: HistoryItem }) {
   const t = useTranslations("candidate.history");
   const fmt = useFormatters();
   const recruitment = item.type === "recruitment";
-  // That its evaluation failed is not the Candidate's to see: a company interview reads as finished.
-  const status =
-    recruitment && item.status === "failed" ? "completed" : item.status;
 
-  if (status !== "completed") {
-    const state = states[status];
+  // The evaluation of a company interview is the Recruiter's: for the Candidate it is finished once it ended.
+  if (
+    item.status === "in_progress" ||
+    (item.status === "pending" && !recruitment)
+  ) {
+    const state = running[item.status];
     return (
       <Badge data-testid="history-result" className={cn("gap-1.5", state.tone)}>
         <state.icon
           aria-hidden
-          className={cn(status === "pending" && "motion-safe:animate-spin")}
+          className={cn(
+            item.status === "pending" && "motion-safe:animate-spin",
+          )}
         />
-        {t(`status.${status}`)}
+        {t(`status.${item.status}`)}
       </Badge>
     );
   }
-  if (recruitment) {
-    const reason =
-      item.end_reason && item.end_reason !== "completed"
-        ? item.end_reason
-        : null;
-    const ending = reason ? endings[reason] : states.completed;
-    return (
-      <Badge
-        data-testid="history-result"
-        className={cn("gap-1.5", ending.tone)}
-      >
-        <ending.icon aria-hidden />
-        {t(reason ? `endReason.${reason}` : "status.completed")}
-      </Badge>
-    );
-  }
-  if (item.score !== null)
+  if (!recruitment && item.score !== null)
     return (
       <ScoreMeter
         value={item.score}
@@ -87,7 +54,7 @@ export function HistoryResult({ item }: { item: HistoryItem }) {
     );
   return (
     <span data-testid="history-result" className="text-muted-foreground">
-      {t(item.score_outcome === "withheld" ? "scoreWithheld" : "noScore")}
+      {t(recruitment ? "finished" : "withoutScore")}
     </span>
   );
 }

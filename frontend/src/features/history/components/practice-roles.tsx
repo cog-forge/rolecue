@@ -125,7 +125,7 @@ function RoleScore({ label, value }: { label: string; value: number | null }) {
       {value === null ? (
         <span className="text-lg leading-tight font-normal text-muted-foreground">
           <span aria-hidden>—</span>
-          <span className="sr-only">{t("noScore")}</span>
+          <span className="sr-only">{t("withoutScore")}</span>
         </span>
       ) : (
         <span className="font-heading text-lg leading-tight font-bold tabular-nums">

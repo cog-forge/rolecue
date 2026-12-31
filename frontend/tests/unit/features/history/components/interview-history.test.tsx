@@ -187,7 +187,7 @@ describe("InterviewHistory", () => {
     expect(first).toHaveTextContent("Mid-level · 3 sessions · Last practiced");
     expect(first).toHaveTextContent("Best 87.70");
     // The newest session has no score, which is not the same as zero.
-    expect(first).toHaveTextContent("Latest —No score yet");
+    expect(first).toHaveTextContent("Latest —No score");
 
     const second = screen.getByRole("button", { name: /^Practice role 2/ });
     expect(second).toHaveAttribute("aria-expanded", "false");
@@ -234,9 +234,9 @@ describe("InterviewHistory", () => {
           .getAllByTestId("history-result")
           .map((result) => result.textContent),
       ),
-    ).toEqual([["62.50 / 100"], ["Evaluation failed"], ["No overall score"]]);
-    // How it ended is told by the report.
-    expect(screen.queryByText("You left early")).toBeNull();
+    ).toEqual([["62.50 / 100"], ["No score"], ["No score"]]);
+    // How it ended, and why there is no score, is told by the report.
+    expect(screen.queryByText(/left early|evaluation failed/i)).toBeNull();
   });
 
   it("opens the report of a session and continues one that is still running", async () => {
@@ -289,6 +289,23 @@ describe("InterviewHistory", () => {
       });
   });
 
+  it("asks to select dates until a period is chosen", async () => {
+    serve({ roles: [role()], sessions: [practice(1)] });
+    const view = renderHistory();
+    expect(
+      await screen.findByRole("button", { name: "Period: Select dates" }),
+    ).toBeInTheDocument();
+    view.unmount();
+
+    mocks.search = new URLSearchParams("from=2026-10-01&to=2026-10-31");
+    renderHistory();
+    expect(
+      await screen.findByRole("button", {
+        name: "Period: Oct 1, 2026 – Oct 31, 2026",
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("offers a reset when the period holds nothing", async () => {
     mocks.search = new URLSearchParams("type=recruitment&from=2026-10-01");
     serve({});
@@ -326,13 +343,14 @@ describe("InterviewHistory", () => {
     expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
   });
 
-  it("says how a company interview ended, links its Application and never shows a score", async () => {
+  it("says only that a company interview is finished, links its Application and never shows a score", async () => {
     mocks.search = new URLSearchParams("type=recruitment");
     serve({
       companies: [
         company(1, { end_reason: "timed_out" }),
-        // That the evaluation failed is not the Candidate's to see.
+        // Neither the evaluation nor its failure is the Candidate's to see.
         company(2, { status: "failed", evaluation_status: "failed" }),
+        company(4, { status: "pending", evaluation_status: "pending" }),
         company(3, { status: "in_progress", completed_at: null }),
       ],
     });
@@ -346,7 +364,7 @@ describe("InterviewHistory", () => {
           .getAllByTestId("history-result")
           .map((result) => result.textContent),
       ),
-    ).toEqual([["Time ran out"], ["Completed"], ["In progress"]]);
+    ).toEqual([["Finished"], ["Finished"], ["Finished"], ["In progress"]]);
     // The rows carry score 72: a recruitment score must not reach the screen.
     expect(screen.queryByText(/\/ 100/)).toBeNull();
     expect(
@@ -358,7 +376,7 @@ describe("InterviewHistory", () => {
       within(rows[0]!).getByRole("link", { name: "View application" }),
     ).toHaveAttribute("href", `/applications/${APPLICATION}`);
     expect(
-      within(rows[2]!).getByRole("link", { name: "Continue" }),
+      within(rows[3]!).getByRole("link", { name: "Continue" }),
     ).toHaveAttribute("href", `/interviews/${company(3).id}/room`);
   });
 

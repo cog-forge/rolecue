@@ -171,7 +171,7 @@ test("company interviews have their own tab, kept in the URL, and never show a s
     .getByRole("listitem");
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("Backend Engineer");
-  await expect(row).toContainText("Completed");
+  await expect(row).toContainText("Finished");
   await expect(row).not.toContainText("/ 100");
   await expect(
     row.getByRole("link", { name: "View application" }),
