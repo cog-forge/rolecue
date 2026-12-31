@@ -273,7 +273,8 @@
         "myQuestions": "Câu hỏi của tôi",
         "newQuestion": "Tạo câu hỏi",
         "questionBankManage": "Cài đặt ngân hàng câu hỏi",
-        "interviewDocuments": "Tài liệu phỏng vấn"
+        "interviewDocuments": "Tài liệu phỏng vấn",
+        "limitRequests": "Yêu cầu tăng hạn mức"
       }
     },
     "badges": {

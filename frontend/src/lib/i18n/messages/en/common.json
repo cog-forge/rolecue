@@ -273,7 +273,8 @@
         "myQuestions": "My Questions",
         "newQuestion": "New Question",
         "questionBankManage": "Question Bank Settings",
-        "interviewDocuments": "Interview Documents"
+        "interviewDocuments": "Interview Documents",
+        "limitRequests": "Limit Requests"
       }
     },
     "badges": {

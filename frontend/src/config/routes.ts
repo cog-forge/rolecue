@@ -79,6 +79,7 @@ export const routes = {
     interviews: "/admin/interviews",
     interview: (id: string) => `/admin/interviews/${segment(id)}`,
     accessAudit: "/admin/access-audit",
+    limitRequests: "/admin/limit-requests",
     interviewGuidelines: "/admin/interview-guidelines",
     businessSettings: "/admin/business-settings",
     questionTaxonomy: "/admin/question-taxonomy",

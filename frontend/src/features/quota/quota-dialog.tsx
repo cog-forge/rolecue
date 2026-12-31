@@ -9,7 +9,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
-import { Check, X, Gauge, Inbox } from "lucide-react";
+import { Check, X, Gauge } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,6 +21,7 @@ import {
   DialogHeader,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { PageHeader } from "@/components/layout/page-header";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { apiClient } from "@/lib/api/client";
 import {
@@ -67,13 +68,18 @@ const quotaFieldNames: FieldMessageOptions = {
         ? "text"
         : null,
 };
-export function QuotaDialog({
-  admin = false,
-  initial = ai,
-}: {
-  admin?: boolean;
-  initial?: Key;
-}) {
+// The Admin's queue is a page of its own: each request gets a card with room to decide it.
+export function LimitRequests() {
+  const t = useTranslations("common.quota");
+  return (
+    <section className="w-full space-y-6">
+      <PageHeader title={t("queue")} description={t("review")} />
+      <Content admin initial={ai} />
+    </section>
+  );
+}
+
+export function QuotaDialog({ initial = ai }: { initial?: Key }) {
   const t = useTranslations("common.quota");
   const [open, setOpen] = useState(false);
   return (
@@ -84,8 +90,8 @@ export function QuotaDialog({
           variant="outline"
           className="min-h-11 text-brand-primary-ink"
         >
-          {admin ? <Inbox /> : <Gauge />}
-          {t(admin ? "queue" : "open")}
+          <Gauge />
+          {t("open")}
         </Button>
       </DialogTrigger>
       <DialogContent
@@ -93,12 +99,10 @@ export function QuotaDialog({
         className="max-h-[85dvh] overflow-y-auto sm:max-w-xl"
       >
         <DialogHeader>
-          <DialogTitle>{t(admin ? "queue" : "title")}</DialogTitle>
-          <DialogDescription>
-            {t(admin ? "review" : "description")}
-          </DialogDescription>
+          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
-        {open && <Content admin={admin} initial={initial} />}
+        {open && <Content admin={false} initial={initial} />}
       </DialogContent>
     </Dialog>
   );
@@ -130,7 +134,11 @@ function Content({ admin, initial }: { admin: boolean; initial: Key }) {
   const current = limits?.[key];
   const pending = requests.some((r) => r.key === key && r.status === "pending");
   return (
-    <div className="min-w-0 space-y-4">
+    <div
+      className={
+        admin ? "grid min-w-0 gap-4 lg:grid-cols-2" : "min-w-0 space-y-4"
+      }
+    >
       {!admin && limits && (
         <>
           <div className="flex flex-wrap gap-2">
@@ -171,7 +179,11 @@ function Content({ admin, initial }: { admin: boolean; initial: Key }) {
       {requests.map((r) => (
         <article
           key={r.id}
-          className="space-y-2 border-t pt-4 text-sm [overflow-wrap:anywhere]"
+          className={
+            admin
+              ? "space-y-3 rounded-2xl bg-card p-5 text-sm shadow-card ring-1 ring-border/70 [overflow-wrap:anywhere]"
+              : "space-y-2 border-t pt-4 text-sm [overflow-wrap:anywhere]"
+          }
         >
           <div className="flex flex-wrap justify-between gap-2">
             <strong>{r.email ?? t(r.key)}</strong>
@@ -180,9 +192,11 @@ function Content({ admin, initial }: { admin: boolean; initial: Key }) {
           <p className="text-xs text-muted-foreground">
             {date(r.created, "localDateTime")}
           </p>
-          <p className="font-medium tabular-nums">
-            {admin && t(r.key) + " · "}
-            {t("change", { current: r.current, value: r.requested })}
+          <p className="flex flex-wrap items-center gap-2 font-medium tabular-nums">
+            {admin && <span>{t(r.key)}</span>}
+            <span className="rounded-full bg-brand-primary/10 px-3 py-1 text-base font-bold text-brand-primary-ink">
+              {t("change", { current: r.current, value: r.requested })}
+            </span>
           </p>
           <p className="whitespace-pre-wrap">{r.reason}</p>
           {r.approved && (

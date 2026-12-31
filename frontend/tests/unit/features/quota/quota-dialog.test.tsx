@@ -2,7 +2,7 @@ import { it, expect, vi } from "vitest";
 import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderWithIntl } from "@tests/helpers/intl";
-import { QuotaDialog } from "@/features/quota/quota-dialog";
+import { LimitRequests, QuotaDialog } from "@/features/quota/quota-dialog";
 vi.mock("@/features/auth/components/session-gate", () => ({
   useSessionUser: () => ({ id: "test" }),
 }));
@@ -46,10 +46,9 @@ it("requires a note to reject and sends the admin decision", async () => {
   post.mockReset();
   renderWithIntl(
     <QueryClientProvider client={new QueryClient()}>
-      <QuotaDialog admin />
+      <LimitRequests />
     </QueryClientProvider>,
   );
-  fireEvent.click(screen.getByRole("button"));
   const reject = await screen.findByRole("button", { name: "Reject" });
   fireEvent.click(reject);
   expect(await screen.findByRole("alert")).toHaveTextContent("Enter a reason.");
@@ -74,10 +73,9 @@ it("allows a different approved total within bounds", async () => {
   post.mockReset();
   renderWithIntl(
     <QueryClientProvider client={new QueryClient()}>
-      <QuotaDialog admin />
+      <LimitRequests />
     </QueryClientProvider>,
   );
-  fireEvent.click(screen.getByRole("button"));
   const field = await screen.findByRole("spinbutton");
   const approve = screen.getByRole("button", { name: "Approve" });
   fireEvent.change(field, { target: { value: "100" } });
