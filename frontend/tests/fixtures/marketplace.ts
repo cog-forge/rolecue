@@ -58,6 +58,7 @@ export function adminListing(
     seller: { display_name: "Mai Nguyen" },
     seller_id: sellerId,
     asset_ready: true,
+    image_sharing_consent_at: version,
     reviewed_by: null,
     preview_url: `/admin/marketplace/listings/${listingId}/preview`,
     ...overrides,
