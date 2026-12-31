@@ -24191,16 +24191,16 @@ const docTemplate = `{
         "domain.TurnKind": {
             "type": "string",
             "enum": [
+                "reverse",
                 "core",
                 "follow_up",
-                "greeting",
-                "reverse"
+                "greeting"
             ],
             "x-enum-varnames": [
+                "TurnReverse",
                 "TurnCore",
                 "TurnFollowUp",
-                "TurnGreeting",
-                "TurnReverse"
+                "TurnGreeting"
             ]
         },
         "domain.Type": {
@@ -24656,9 +24656,6 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
-                "default_personality": {
-                    "type": "string"
-                },
                 "description": {
                     "type": "string"
                 },
@@ -24958,9 +24955,6 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
-                "default_personality": {
-                    "type": "string"
-                },
                 "description": {
                     "type": "string"
                 },
@@ -25154,15 +25148,11 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "avatar_id",
-                "default_personality",
                 "price_coins",
                 "title"
             ],
             "properties": {
                 "avatar_id": {
-                    "type": "string"
-                },
-                "default_personality": {
                     "type": "string"
                 },
                 "description": {
@@ -25254,15 +25244,11 @@ const docTemplate = `{
         "handler.EditListingRequest": {
             "type": "object",
             "required": [
-                "default_personality",
                 "expected_updated_at",
                 "price_coins",
                 "title"
             ],
             "properties": {
-                "default_personality": {
-                    "type": "string"
-                },
                 "description": {
                     "type": "string"
                 },
@@ -26095,9 +26081,6 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "created_at": {
-                    "type": "string"
-                },
-                "default_personality": {
                     "type": "string"
                 },
                 "description": {

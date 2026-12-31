@@ -143,7 +143,7 @@ func (w *world) copyOf(owner, asset uuid.UUID) uuid.UUID {
 
 func payload(title string, price int32) domain.Payload {
 	d := "A calm interviewer"
-	return domain.Payload{Title: title, Description: &d, DefaultPersonality: "Calm and precise, one question at a time.", PriceCoins: price}
+	return domain.Payload{Title: title, Description: &d, PriceCoins: price}
 }
 
 func (w *world) draft(seller, avatar uuid.UUID, title string, price int32) domain.Listing {
@@ -275,7 +275,7 @@ func TestSubmitRefusesADraftSavedUnderOlderRules(t *testing.T) {
 	seller := w.user("candidate")
 	avatar, _ := w.avatar(seller)
 	l := w.draft(seller, avatar, "Alex", 20)
-	for column, old := range map[string]string{"title": ".", "description": "..........", "default_personality": "aaaaaaaaaaaaaaaaaaaaaaaaa"} {
+	for column, old := range map[string]string{"title": ".", "description": ".........."} {
 		var before string
 		if err := w.pool.QueryRow(w.ctx, `SELECT `+column+` FROM public.avatar_listings WHERE id = $1`, l.ID).Scan(&before); err != nil {
 			t.Fatal(err)

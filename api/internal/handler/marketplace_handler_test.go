@@ -34,14 +34,14 @@ func sampleListing(status domain.Status) domain.Listing {
 	now := time.Now()
 	admin := uuid.New()
 	return domain.Listing{ID: uuid.New(), SellerID: uuid.New(), SellerName: "Seller", AssetID: uuid.New(), AssetStatus: "ready",
-		Payload: domain.Payload{Title: "t", Description: &desc, DefaultPersonality: "p", PriceCoins: 5},
+		Payload: domain.Payload{Title: "t", Description: &desc, PriceCoins: 5},
 		Status:  status, ReviewedBy: &admin, ReviewedAt: &now, ReviewNote: &note, CreatedAt: now, UpdatedAt: now}
 }
 
 // The catalog DTO is an allow-list: a new field must be added here on purpose.
 func TestCatalogViewExposesOnlyBuyerFields(t *testing.T) {
 	got := strings.Join(keysOf(t, catalogItemView(domain.CatalogItem{ID: uuid.New(), AssetID: uuid.New()})), ",")
-	want := "already_owned,created_at,default_personality,description,id,is_own_listing,preview_url,price_coins,seller,title"
+	want := "already_owned,created_at,description,id,is_own_listing,preview_url,price_coins,seller,title"
 	if got != want {
 		t.Fatalf("catalog keys\n got %s\nwant %s", got, want)
 	}

@@ -44,7 +44,6 @@ const values = {
   avatar_id: avatarId,
   title: " Refund Bot ",
   description: "",
-  default_personality: "Calm and precise, one question at a time.",
   price_coins: 20,
 };
 beforeEach(() => vi.resetAllMocks());
@@ -258,9 +257,8 @@ describe("form boundaries", () => {
     ["title", "123", "realWords"],
     ["description", "Good", "descriptionLength"],
     ["description", ".".repeat(20), "realWords"],
-    ["default_personality", "calm", "personalityLength"],
-    ["default_personality", "ha".repeat(20), "realWords"],
-    ["default_personality", "a".repeat(2001), "personalityLength"],
+    ["description", "ha".repeat(20), "realWords"],
+    ["description", "a".repeat(2001), "descriptionLength"],
   ])("refuses a %s of %j", (field, value, message) =>
     expect(
       listingFormSchema
@@ -272,7 +270,6 @@ describe("form boundaries", () => {
     { title: "Mèo" },
     { description: "" },
     { description: "Điềm đạm, hỏi kỹ" },
-    { default_personality: "Thân thiện, hỏi từng câu một." },
   ])("takes short real text: %j", (change) =>
     expect(listingFormSchema.safeParse({ ...values, ...change }).success).toBe(
       true,
@@ -281,9 +278,8 @@ describe("form boundaries", () => {
   it("uses supplied translated validation messages", () => {
     const schema = createListingFormSchema((key) => `vi:${key}`);
     expect(
-      schema.safeParse({ ...values, default_personality: "" }).error?.issues[0]
-        .message,
-    ).toBe("vi:personalityLength");
+      schema.safeParse({ ...values, title: "" }).error?.issues[0].message,
+    ).toBe("vi:titleLength");
   });
 });
 it("treats network/5xx failures as uncertain, confirmed 409 as refusals", () => {

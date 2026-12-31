@@ -5147,16 +5147,16 @@ definitions:
     type: object
   domain.TurnKind:
     enum:
+    - reverse
     - core
     - follow_up
     - greeting
-    - reverse
     type: string
     x-enum-varnames:
+    - TurnReverse
     - TurnCore
     - TurnFollowUp
     - TurnGreeting
-    - TurnReverse
   domain.Type:
     enum:
     - practice
@@ -5461,8 +5461,6 @@ definitions:
         type: boolean
       created_at:
         type: string
-      default_personality:
-        type: string
       description:
         type: string
       id:
@@ -5676,8 +5674,6 @@ definitions:
         type: boolean
       created_at:
         type: string
-      default_personality:
-        type: string
       description:
         type: string
       id:
@@ -5826,8 +5822,6 @@ definitions:
     properties:
       avatar_id:
         type: string
-      default_personality:
-        type: string
       description:
         type: string
       price_coins:
@@ -5836,7 +5830,6 @@ definitions:
         type: string
     required:
     - avatar_id
-    - default_personality
     - price_coins
     - title
     type: object
@@ -5900,8 +5893,6 @@ definitions:
     type: object
   handler.EditListingRequest:
     properties:
-      default_personality:
-        type: string
       description:
         type: string
       expected_updated_at:
@@ -5911,7 +5902,6 @@ definitions:
       title:
         type: string
     required:
-    - default_personality
     - expected_updated_at
     - price_coins
     - title
@@ -6473,8 +6463,6 @@ definitions:
       can_submit:
         type: boolean
       created_at:
-        type: string
-      default_personality:
         type: string
       description:
         type: string

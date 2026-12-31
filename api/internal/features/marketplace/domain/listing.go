@@ -19,7 +19,6 @@ const (
 	MinTitle       = 3
 	MaxTitle       = 100
 	MinDescription = 10
-	MinPersonality = 20
 	MaxText        = 2000
 	MinPriceCoins  = 1
 	MaxPriceCoins  = 1_000_000
@@ -68,10 +67,9 @@ func (s Status) Purchasable() bool { return s == StatusActive }
 
 // Payload is what a seller writes and an Admin reviews.
 type Payload struct {
-	Title              string
-	Description        *string
-	DefaultPersonality string
-	PriceCoins         int32
+	Title       string
+	Description *string
+	PriceCoins  int32
 }
 
 func invalid(msg string) error { return apperror.New(apperror.CodeValidation, msg) }
@@ -131,9 +129,6 @@ func (p Payload) NormalizeWithin(minPrice, maxPrice int32) (Payload, error) {
 	if p.Title, err = contentText("title", title, MinTitle, MaxTitle, nameLetters); err != nil {
 		return Payload{}, err
 	}
-	if p.DefaultPersonality, err = contentText("default_personality", p.DefaultPersonality, MinPersonality, MaxText, sentenceLetters); err != nil {
-		return Payload{}, err
-	}
 	if p.Description != nil && strings.TrimSpace(*p.Description) == "" {
 		p.Description = nil
 	}
@@ -180,17 +175,16 @@ type Listing struct {
 
 // CatalogItem is the buyer's view of an active listing.
 type CatalogItem struct {
-	ID                 uuid.UUID
-	AssetID            uuid.UUID
-	ModelPath          string `json:"-"`
-	Title              string
-	Description        *string
-	DefaultPersonality string
-	PriceCoins         int32
-	SellerName         string
-	AlreadyOwned       bool
-	IsOwnListing       bool
-	CreatedAt          time.Time
+	ID           uuid.UUID
+	AssetID      uuid.UUID
+	ModelPath    string `json:"-"`
+	Title        string
+	Description  *string
+	PriceCoins   int32
+	SellerName   string
+	AlreadyOwned bool
+	IsOwnListing bool
+	CreatedAt    time.Time
 }
 
 // EligibleAvatar is an avatar the seller may start a listing from.

@@ -22,7 +22,6 @@ const publicFields = {
   id: z.string().uuid(),
   title: z.string(),
   description: z.string().nullable(),
-  default_personality: z.string(),
   price_coins: z.number().int().positive(),
   preview_url: z.string().nullable(),
   created_at: timestamp,
@@ -131,7 +130,6 @@ const content = (
 export const listingTextLimits = {
   title: { min: 3, max: 100, letters: 2 },
   description: { min: 10, max: 2000, letters: 5 },
-  default_personality: { min: 20, max: 2000, letters: 5 },
 } as const;
 // The price range a listing may carry when nothing narrower is known: the API's hard limits (the database CHECK).
 // An Admin can narrow it (GET /public/pricing); the API enforces the range either way.
@@ -142,7 +140,6 @@ export function createListingFormSchema(
     key:
       | "required"
       | "titleLength"
-      | "personalityLength"
       | "descriptionLength"
       | "realWords"
       | "priceInvalid",
@@ -168,10 +165,6 @@ export function createListingFormSchema(
           }),
         ]),
       ),
-    default_personality: content(listingTextLimits.default_personality, {
-      length: message("personalityLength"),
-      words: message("realWords"),
-    }),
     price_coins: z
       .number({ error: message("priceInvalid") })
       .int(message("priceInvalid"))

@@ -15,7 +15,6 @@ export function catalogItem(overrides: Partial<CatalogItem> = {}): CatalogItem {
     id: listingId,
     title: "Refund Bot",
     description: "A calm interview companion.",
-    default_personality: "Ask one clear question at a time.",
     price_coins: 20,
     seller: { display_name: "Mai Nguyen" },
     already_owned: false,

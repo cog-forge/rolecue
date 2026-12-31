@@ -68,7 +68,6 @@ export function avatarFixtures(add, transaction, time) {
       title,
       description:
         "RoleCue course demo listing. " + avatarDesigns[avatar.model],
-      default_personality: avatarDesigns[avatar.model],
       price_coins: price,
       status,
       reviewed_by: reviewed ? users.admin[ownerIndex % names.length].id : null,

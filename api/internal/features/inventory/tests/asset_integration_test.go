@@ -285,8 +285,8 @@ func TestDeletingAListedAvatarIsRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 	asset, _ := s.assetByKey(key)
-	s.exec(`INSERT INTO public.avatar_listings (seller_id, asset_id, title, default_personality, price_coins)
-		VALUES ($1, $2, 'Alex', 'calm', 5)`, seller.ID, asset.ID)
+	s.exec(`INSERT INTO public.avatar_listings (seller_id, asset_id, title, price_coins)
+		VALUES ($1, $2, 'Alex', 5)`, seller.ID, asset.ID)
 	store := &signingStore{}
 
 	wantCode(t, service.NewService(repository.NewRepository(pool), store).Delete(ctx, seller, created.ID), apperror.CodeAvatarInUse)
@@ -341,8 +341,8 @@ func TestListSaysWhatCanBeSold(t *testing.T) {
 		t.Fatalf("an own avatar without a listing = %+v", own)
 	}
 	asset, _ := s.assetByKey(key)
-	s.exec(`INSERT INTO public.avatar_listings (seller_id, asset_id, title, default_personality, price_coins)
-		VALUES ($1, $2, 'Alex', 'calm', 5)`, seller.ID, asset.ID)
+	s.exec(`INSERT INTO public.avatar_listings (seller_id, asset_id, title, price_coins)
+		VALUES ($1, $2, 'Alex', 5)`, seller.ID, asset.ID)
 	s.grant(buyer, asset.ID)
 	if own := first(seller.ID); own.Purchased || own.Listing == nil || own.Listing.Status != "draft" {
 		t.Fatalf("a listed avatar = %+v", own)

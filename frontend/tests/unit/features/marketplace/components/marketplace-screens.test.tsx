@@ -212,6 +212,15 @@ describe("catalog", () => {
     expect(await screen.findByRole("alert")).toBeVisible();
     expect(screen.queryByText("Backend text must stay hidden")).toBeNull();
   });
+  it("says so on a card whose creator wrote no description", async () => {
+    mocks.get.mockResolvedValue(
+      ok(pageOf([catalogItem({ description: null })])),
+    );
+    mount(<CatalogScreen />);
+    expect(
+      await screen.findByText("The creator has not added a description."),
+    ).toBeVisible();
+  });
 });
 describe("checkout", () => {
   it("deduplicates a double click, retries an uncertain result with the original key and refreshes inventory/wallet", async () => {
@@ -400,7 +409,7 @@ describe("seller", () => {
     mocks.put.mockImplementation(async () => {
       const saved = {
         ...rejected,
-        default_personality: "Friendly, asks for one example at a time.",
+        description: "A friendly face for a first interview.",
         updated_at: nextVersion,
       };
       mocks.get.mockResolvedValue(ok(saved));
@@ -417,8 +426,8 @@ describe("seller", () => {
     );
     mount(<ListingFormScreen id={listingId} />);
     expect(await screen.findByText("Describe the interviewer.")).toBeVisible();
-    fireEvent.change(screen.getByLabelText("Interviewer personality"), {
-      target: { value: "Friendly, asks for one example at a time." },
+    fireEvent.change(screen.getByLabelText("About this avatar"), {
+      target: { value: "A friendly face for a first interview." },
     });
     expect(
       screen.getByRole("button", { name: "Submit for review" }),
@@ -598,7 +607,7 @@ describe("admin", () => {
     mocks.get.mockResolvedValue(ok(adminListing({ asset_ready: false })));
     mount(<AdminMarketplaceDetail id={listingId} />);
     expect(
-      await screen.findByText("Ask one clear question at a time."),
+      await screen.findByText("A calm interview companion."),
     ).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Approve listing" }),

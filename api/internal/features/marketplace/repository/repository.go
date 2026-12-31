@@ -57,9 +57,8 @@ func statusArg(s *domain.Status) *string {
 func listingOf(l AvatarListing, assetStatus, sellerName string) domain.Listing {
 	return domain.Listing{
 		ID: l.ID, SellerID: l.SellerID, SellerName: sellerName, AssetID: l.AssetID, AssetStatus: assetStatus,
-		Payload: domain.Payload{Title: l.Title, Description: l.Description, DefaultPersonality: l.DefaultPersonality,
-			PriceCoins: l.PriceCoins},
-		Status: domain.Status(l.Status), ReviewedBy: optionalUUID(l.ReviewedBy), ReviewedAt: optionalTime(l.ReviewedAt),
+		Payload: domain.Payload{Title: l.Title, Description: l.Description, PriceCoins: l.PriceCoins},
+		Status:  domain.Status(l.Status), ReviewedBy: optionalUUID(l.ReviewedBy), ReviewedAt: optionalTime(l.ReviewedAt),
 		ReviewNote: l.ReviewNote, ImageSharingConsentAt: optionalTime(l.ImageSharingConsentAt),
 		ImageSharingConsentVersion: l.ImageSharingConsentVersion, CreatedAt: l.CreatedAt.Time, UpdatedAt: l.UpdatedAt.Time,
 	}
@@ -121,7 +120,7 @@ func (r *Repository) OwnedAvatarAsset(ctx context.Context, avatar, owner uuid.UU
 // found is false when that guard matched nothing; a second listing for one asset is MARKETPLACE_LISTING_EXISTS.
 func (r *Repository) Create(ctx context.Context, seller, avatar uuid.UUID, p domain.Payload) (id uuid.UUID, found bool, err error) {
 	id, err = r.queries.CreateListing(ctx, CreateListingParams{SellerID: seller, AvatarID: avatar, Title: p.Title,
-		Description: p.Description, DefaultPersonality: p.DefaultPersonality, PriceCoins: p.PriceCoins})
+		Description: p.Description, PriceCoins: p.PriceCoins})
 	var pgErr *pgconn.PgError
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
@@ -193,7 +192,7 @@ func (r *Repository) ListAdmin(ctx context.Context, status *domain.Status, limit
 
 func (r *Repository) Update(ctx context.Context, id, seller uuid.UUID, expected time.Time, p domain.Payload) (bool, error) {
 	return matched(r.queries.UpdateListingPayload(ctx, UpdateListingPayloadParams{ID: id, SellerID: seller, ExpectedUpdatedAt: stamp(expected),
-		Title: p.Title, Description: p.Description, DefaultPersonality: p.DefaultPersonality, PriceCoins: p.PriceCoins}))
+		Title: p.Title, Description: p.Description, PriceCoins: p.PriceCoins}))
 }
 
 func (r *Repository) Submit(ctx context.Context, id, seller uuid.UUID, expected time.Time, consentVersion string) (bool, error) {
@@ -221,8 +220,8 @@ func (r *Repository) Suspend(ctx context.Context, id, admin uuid.UUID, reason st
 	return matched(r.queries.SuspendListing(ctx, SuspendListingParams{ID: id, AdminID: pgtype.UUID{Bytes: admin, Valid: true}, Reason: &reason}))
 }
 
-func catalogItem(id, asset uuid.UUID, title string, desc *string, persona string, price int32, created pgtype.Timestamptz, seller string, own, owned bool) domain.CatalogItem {
-	return domain.CatalogItem{ID: id, AssetID: asset, Title: title, Description: desc, DefaultPersonality: persona, PriceCoins: price,
+func catalogItem(id, asset uuid.UUID, title string, desc *string, price int32, created pgtype.Timestamptz, seller string, own, owned bool) domain.CatalogItem {
+	return domain.CatalogItem{ID: id, AssetID: asset, Title: title, Description: desc, PriceCoins: price,
 		SellerName: seller, IsOwnListing: own, AlreadyOwned: owned, CreatedAt: created.Time}
 }
 
@@ -243,7 +242,7 @@ func (r *Repository) Catalog(ctx context.Context, caller uuid.UUID, pattern *str
 	}
 	out := make([]domain.CatalogItem, 0, len(rows))
 	for _, x := range rows {
-		out = append(out, catalogItem(x.ID, x.AssetID, x.Title, x.Description, x.DefaultPersonality, x.PriceCoins, x.CreatedAt, x.SellerName, x.IsOwnListing, x.AlreadyOwned))
+		out = append(out, catalogItem(x.ID, x.AssetID, x.Title, x.Description, x.PriceCoins, x.CreatedAt, x.SellerName, x.IsOwnListing, x.AlreadyOwned))
 	}
 	return out, total, nil
 }
@@ -256,7 +255,7 @@ func (r *Repository) CatalogItem(ctx context.Context, caller, id uuid.UUID) (dom
 	if err != nil {
 		return domain.CatalogItem{}, false, persistenceError(err)
 	}
-	item := catalogItem(x.ID, x.AssetID, x.Title, x.Description, x.DefaultPersonality, x.PriceCoins, x.CreatedAt, x.SellerName, x.IsOwnListing, x.AlreadyOwned)
+	item := catalogItem(x.ID, x.AssetID, x.Title, x.Description, x.PriceCoins, x.CreatedAt, x.SellerName, x.IsOwnListing, x.AlreadyOwned)
 	item.ModelPath = x.ModelPath
 	return item, true, nil
 }

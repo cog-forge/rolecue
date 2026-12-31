@@ -159,7 +159,6 @@ function ListingEditor({
         : "",
     title: item?.title ?? "",
     description: item?.description ?? "",
-    default_personality: item?.default_personality ?? "",
     // Empty for a new listing, so the seller chooses a price instead of keeping a default.
     price_coins: item?.price_coins ?? Number.NaN,
   });
@@ -226,13 +225,6 @@ function ListingEditor({
       name: "description" as const,
       label: t("description"),
       placeholder: t("descriptionPlaceholder"),
-      multiline: true,
-    },
-    {
-      name: "default_personality" as const,
-      label: t("personality"),
-      placeholder: t("personalityPlaceholder"),
-      hint: t("personalityHint"),
       multiline: true,
     },
   ];
@@ -351,7 +343,7 @@ function ListingEditor({
                     <Textarea
                       id={`listing-${field.name}`}
                       placeholder={field.placeholder}
-                      rows={field.name === "description" ? 4 : 5}
+                      rows={4}
                       disabled={pending}
                       aria-invalid={!!errors[field.name]}
                       aria-describedby={`listing-${field.name}-help`}
@@ -369,15 +361,11 @@ function ListingEditor({
                     />
                   )}
                   <div id={`listing-${field.name}-help`}>
-                    {errors[field.name] ? (
+                    {errors[field.name] && (
                       <p role="alert" className="text-sm text-destructive">
                         {errors[field.name]?.message}
                       </p>
-                    ) : field.hint ? (
-                      <p className="text-xs leading-relaxed text-muted-foreground">
-                        {field.hint}
-                      </p>
-                    ) : null}
+                    )}
                   </div>
                 </div>
               ))}
@@ -453,10 +441,7 @@ function ListingEditor({
                 <h2 className="break-words text-2xl font-bold">
                   {snapshot.title}
                 </h2>
-                <ListingCopy
-                  description={snapshot.description}
-                  personality={snapshot.default_personality}
-                />
+                <ListingCopy description={snapshot.description} />
               </div>
             )
           )}

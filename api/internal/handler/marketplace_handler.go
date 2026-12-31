@@ -51,22 +51,21 @@ func NewMarketplaceHandler(service MarketplaceService) *MarketplaceHandler {
 
 // SellerListingView is the seller's own listing. It never carries a model key or URL.
 type SellerListingView struct {
-	ID                 uuid.UUID  `json:"id"`
-	AssetID            uuid.UUID  `json:"asset_id"`
-	Status             string     `json:"status" enums:"draft,pending,active,rejected,delisted,suspended"`
-	Title              string     `json:"title"`
-	Description        *string    `json:"description"`
-	DefaultPersonality string     `json:"default_personality"`
-	PriceCoins         int32      `json:"price_coins"`
-	ReviewNote         *string    `json:"review_note"`
-	ReviewedAt         *time.Time `json:"reviewed_at"`
-	PreviewURL         string     `json:"preview_url"`
-	CanEdit            bool       `json:"can_edit"`
-	CanDelete          bool       `json:"can_delete"`
-	CanSubmit          bool       `json:"can_submit"`
-	CanDelist          bool       `json:"can_delist"`
-	CreatedAt          time.Time  `json:"created_at"`
-	UpdatedAt          time.Time  `json:"updated_at"`
+	ID          uuid.UUID  `json:"id"`
+	AssetID     uuid.UUID  `json:"asset_id"`
+	Status      string     `json:"status" enums:"draft,pending,active,rejected,delisted,suspended"`
+	Title       string     `json:"title"`
+	Description *string    `json:"description"`
+	PriceCoins  int32      `json:"price_coins"`
+	ReviewNote  *string    `json:"review_note"`
+	ReviewedAt  *time.Time `json:"reviewed_at"`
+	PreviewURL  string     `json:"preview_url"`
+	CanEdit     bool       `json:"can_edit"`
+	CanDelete   bool       `json:"can_delete"`
+	CanSubmit   bool       `json:"can_submit"`
+	CanDelist   bool       `json:"can_delist"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
 }
 
 // reasonVisible reports whether review_note is shown to the seller: only the reason of a rejection or suspension.
@@ -77,7 +76,7 @@ func reasonVisible(s domain.Status) bool {
 func sellerListingView(l domain.Listing) SellerListingView {
 	v := SellerListingView{
 		ID: l.ID, AssetID: l.AssetID, Status: string(l.Status), Title: l.Title, Description: l.Description,
-		DefaultPersonality: l.DefaultPersonality, PriceCoins: l.PriceCoins,
+		PriceCoins: l.PriceCoins,
 		PreviewURL: "/marketplace/my-listings/" + l.ID.String() + "/preview", CanEdit: l.Status.CanEdit(), CanDelete: l.Status.CanDelete(), CanSubmit: l.Status.CanSubmit(),
 		CanDelist: l.Status.CanDelist(), CreatedAt: l.CreatedAt, UpdatedAt: l.UpdatedAt,
 	}
@@ -94,19 +93,18 @@ type SellerPublicView struct {
 
 // AdminListingView is the exact payload under review plus the review trail. No model key, no email.
 type AdminListingView struct {
-	ID                 uuid.UUID        `json:"id"`
-	AssetID            uuid.UUID        `json:"asset_id"`
-	AssetReady         bool             `json:"asset_ready"`
-	Seller             SellerPublicView `json:"seller"`
-	SellerID           uuid.UUID        `json:"seller_id"`
-	Status             string           `json:"status" enums:"draft,pending,active,rejected,delisted,suspended"`
-	Title              string           `json:"title"`
-	Description        *string          `json:"description"`
-	DefaultPersonality string           `json:"default_personality"`
-	PriceCoins         int32            `json:"price_coins"`
-	ReviewedBy         *uuid.UUID       `json:"reviewed_by"`
-	ReviewedAt         *time.Time       `json:"reviewed_at"`
-	ReviewNote         *string          `json:"review_note"`
+	ID          uuid.UUID        `json:"id"`
+	AssetID     uuid.UUID        `json:"asset_id"`
+	AssetReady  bool             `json:"asset_ready"`
+	Seller      SellerPublicView `json:"seller"`
+	SellerID    uuid.UUID        `json:"seller_id"`
+	Status      string           `json:"status" enums:"draft,pending,active,rejected,delisted,suspended"`
+	Title       string           `json:"title"`
+	Description *string          `json:"description"`
+	PriceCoins  int32            `json:"price_coins"`
+	ReviewedBy  *uuid.UUID       `json:"reviewed_by"`
+	ReviewedAt  *time.Time       `json:"reviewed_at"`
+	ReviewNote  *string          `json:"review_note"`
 	// When the seller last agreed to share the avatar's personal image, and to which wording; null before that consent existed.
 	ImageSharingConsentAt      *time.Time `json:"image_sharing_consent_at"`
 	ImageSharingConsentVersion *string    `json:"image_sharing_consent_version"`
@@ -119,7 +117,7 @@ func adminListingView(l domain.Listing) AdminListingView {
 	return AdminListingView{
 		ID: l.ID, AssetID: l.AssetID, AssetReady: l.AssetStatus == "ready", Seller: SellerPublicView{DisplayName: l.SellerName},
 		SellerID: l.SellerID, Status: string(l.Status), Title: l.Title, Description: l.Description,
-		DefaultPersonality: l.DefaultPersonality, PriceCoins: l.PriceCoins, ReviewedBy: l.ReviewedBy,
+		PriceCoins: l.PriceCoins, ReviewedBy: l.ReviewedBy,
 		ReviewedAt: l.ReviewedAt, ReviewNote: l.ReviewNote, ImageSharingConsentAt: l.ImageSharingConsentAt,
 		ImageSharingConsentVersion: l.ImageSharingConsentVersion,
 		PreviewURL:                 "/admin/marketplace/listings/" + l.ID.String() + "/preview", CreatedAt: l.CreatedAt, UpdatedAt: l.UpdatedAt,
@@ -128,21 +126,19 @@ func adminListingView(l domain.Listing) AdminListingView {
 
 // CatalogItemView is what a buyer sees of an active listing: no review data, model key or email.
 type CatalogItemView struct {
-	ID                 uuid.UUID        `json:"id"`
-	Title              string           `json:"title"`
-	Description        *string          `json:"description"`
-	DefaultPersonality string           `json:"default_personality"`
-	PriceCoins         int32            `json:"price_coins"`
-	Seller             SellerPublicView `json:"seller"`
-	AlreadyOwned       bool             `json:"already_owned"`
-	IsOwnListing       bool             `json:"is_own_listing"`
-	PreviewURL         string           `json:"preview_url"`
-	CreatedAt          time.Time        `json:"created_at"`
+	ID           uuid.UUID        `json:"id"`
+	Title        string           `json:"title"`
+	Description  *string          `json:"description"`
+	PriceCoins   int32            `json:"price_coins"`
+	Seller       SellerPublicView `json:"seller"`
+	AlreadyOwned bool             `json:"already_owned"`
+	IsOwnListing bool             `json:"is_own_listing"`
+	PreviewURL   string           `json:"preview_url"`
+	CreatedAt    time.Time        `json:"created_at"`
 }
 
 func catalogItemView(i domain.CatalogItem) CatalogItemView {
-	return CatalogItemView{ID: i.ID, Title: i.Title, Description: i.Description, DefaultPersonality: i.DefaultPersonality,
-		PriceCoins: i.PriceCoins, Seller: SellerPublicView{DisplayName: i.SellerName}, AlreadyOwned: i.AlreadyOwned,
+	return CatalogItemView{ID: i.ID, Title: i.Title, Description: i.Description, PriceCoins: i.PriceCoins, Seller: SellerPublicView{DisplayName: i.SellerName}, AlreadyOwned: i.AlreadyOwned,
 		IsOwnListing: i.IsOwnListing, PreviewURL: "/marketplace/listings/" + i.ID.String() + "/preview", CreatedAt: i.CreatedAt}
 }
 
@@ -154,15 +150,13 @@ type EligibleAvatarView struct {
 
 // ListingPayloadRequest carries the fields a seller writes. seller and asset are not accepted.
 type ListingPayloadRequest struct {
-	Title              *string `json:"title" binding:"required"`
-	Description        *string `json:"description"`
-	DefaultPersonality *string `json:"default_personality" binding:"required"`
-	PriceCoins         *int32  `json:"price_coins" binding:"required"`
+	Title       *string `json:"title" binding:"required"`
+	Description *string `json:"description"`
+	PriceCoins  *int32  `json:"price_coins" binding:"required"`
 }
 
 func (r ListingPayloadRequest) payload() domain.Payload {
-	return domain.Payload{Title: *r.Title, Description: r.Description, DefaultPersonality: *r.DefaultPersonality,
-		PriceCoins: *r.PriceCoins}
+	return domain.Payload{Title: *r.Title, Description: r.Description, PriceCoins: *r.PriceCoins}
 }
 
 // CreateListingRequest starts a draft from one of the caller's own avatars.
@@ -224,7 +218,7 @@ func marketplaceBody(c *gin.Context, target any, validate func() bool) bool {
 }
 
 func (r ListingPayloadRequest) complete() bool {
-	return r.Title != nil && r.DefaultPersonality != nil && r.PriceCoins != nil
+	return r.Title != nil && r.PriceCoins != nil
 }
 
 // marketplacePaging reads limit and offset (each at most once) with the Marketplace bounds.

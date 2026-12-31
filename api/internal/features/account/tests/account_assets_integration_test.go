@@ -48,8 +48,8 @@ func TestEraseSellerKeepsTheSharedAssetOfABuyer(t *testing.T) {
 	f.avatarOn(seller.ID, private)
 	f.avatarOn(buyer.ID, shared)
 	for _, asset := range []uuid.UUID{shared, listedOnly} {
-		f.exec(`INSERT INTO public.avatar_listings (seller_id, asset_id, title, default_personality, price_coins)
-			VALUES ($1, $2, 'Listed', 'calm', 5)`, seller.ID, asset)
+		f.exec(`INSERT INTO public.avatar_listings (seller_id, asset_id, title, price_coins)
+			VALUES ($1, $2, 'Listed', 5)`, seller.ID, asset)
 	}
 
 	if err := f.svc.Erase(f.ctx, seller, accountdomain.ErasureRequest{Confirm: "DELETE", ForfeitBalance: true}, nil); err != nil {
