@@ -675,7 +675,7 @@ func (q *Queries) ListRequirements(ctx context.Context, jdID uuid.UUID) ([]ListR
 
 const lockOwnedPosting = `-- name: LockOwnedPosting :one
 SELECT jp.jd_id, jp.status::text AS status, jp.salary_min, jp.salary_max, jp.required_voice_id, jp.required_avatar_id,
-       jp.review_submitted, jp.early_stop_run, jp.target_question_count
+       jp.review_submitted, jp.early_stop_run, jp.target_question_count, jp.interview_duration
 FROM public.job_postings jp
 WHERE jp.id = $1 AND jp.recruiter_id = $2
 FOR UPDATE
@@ -696,6 +696,7 @@ type LockOwnedPostingRow struct {
 	ReviewSubmitted     bool
 	EarlyStopRun        *int32
 	TargetQuestionCount *int32
+	InterviewDuration   *int32
 }
 
 // The row lock serializes an edit with an Admin decision and with question-bank generation, which
@@ -714,6 +715,7 @@ func (q *Queries) LockOwnedPosting(ctx context.Context, arg LockOwnedPostingPara
 		&i.ReviewSubmitted,
 		&i.EarlyStopRun,
 		&i.TargetQuestionCount,
+		&i.InterviewDuration,
 	)
 	return i, err
 }

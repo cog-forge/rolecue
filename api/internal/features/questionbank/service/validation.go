@@ -46,6 +46,9 @@ func normalizeContent(content string) (string, error) {
 	return content, nil
 }
 
+// A model answer is what the grader compares with; "x" gives it nothing.
+const minExpectedAnswerRunes = 10
+
 // normalizeExpectedAnswer validates and cleans a model-written expected answer. Out-of-bounds text is an
 // error; text that looks like a prompt injection is not stored (cleared: false, answer nil) so the question
 // stays flagged as needing grading configuration instead of carrying text that will later be read by the
@@ -86,6 +89,9 @@ func normalizeQuestionPatch(p domain.QuestionPatch) (domain.QuestionPatch, error
 			return p, e
 		}
 		p.Content = &text
+	}
+	if p.SetExpectedAnswer && p.ExpectedAnswer != nil && !textsafe.Meaningful(*p.ExpectedAnswer, minExpectedAnswerRunes) {
+		return p, refuse("expected answer must say what a good answer contains", "expected_answer", apperror.ReasonTooShort)
 	}
 	if p.SetExpectedAnswer && p.ExpectedAnswer != nil {
 		p.ExpectedAnswer, err = normalizeExpectedAnswer(*p.ExpectedAnswer)

@@ -68,6 +68,9 @@ func validateCreate(in domain.CreateInput) (domain.CreateInput, error) {
 	if in.EmploymentType, err = optionalText(in.EmploymentType, "employment_type"); err != nil {
 		return in, err
 	}
+	if err = checkEmploymentType(in.EmploymentType); err != nil {
+		return in, err
+	}
 	missing := domain.MissingAmounts(in.SalaryMin, in.SalaryMax)
 	if err := domain.SalaryRequired(missing...); err != nil {
 		return in, err
@@ -164,6 +167,9 @@ func validatePatch(p domain.Edit) (domain.Edit, error) {
 		return p, err
 	}
 	if p.EmploymentType.Value, err = optionalText(p.EmploymentType.Value, "employment_type"); err != nil {
+		return p, err
+	}
+	if err = checkEmploymentType(p.EmploymentType.Value); err != nil {
 		return p, err
 	}
 	// The salary can change but not be cleared. A posting that never had one keeps its other fields editable:
@@ -410,10 +416,26 @@ func optionalText(value *string, field string) (*string, error) {
 	if trimmed == "" {
 		return nil, nil
 	}
+	// "!!!" is not a place or a kind of employment. A search term may be anything.
+	if field != "search" && !textsafe.Meaningful(trimmed, 1) {
+		return nil, refuse(field+" must contain a letter", apperror.Field(field, apperror.ReasonInvalid))
+	}
 	if utf8.RuneCountInString(trimmed) > maxDetailLength {
 		return nil, refuse(fmt.Sprintf("%s must be at most %d characters", field, maxDetailLength), apperror.TooLong(field, maxDetailLength))
 	}
 	return &trimmed, nil
+}
+
+// checkEmploymentType accepts the kinds the form and the job board know, however they are spelled.
+func checkEmploymentType(value *string) error {
+	if value == nil {
+		return nil
+	}
+	switch strings.NewReplacer("-", "", "_", "", " ", "").Replace(strings.ToLower(*value)) {
+	case "fulltime", "parttime", "contract", "internship", "freelance":
+		return nil
+	}
+	return refuse("employment_type is not one of the known kinds", apperror.Field("employment_type", apperror.ReasonInvalid))
 }
 
 // refinementNote trims the optional generation guidance; an empty note means none.

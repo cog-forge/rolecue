@@ -106,7 +106,7 @@ WHERE jp.recruiter_id = @recruiter_id
 -- statement: one that waited for the lock still sees those tables as they were when it started.
 -- name: LockOwnedPosting :one
 SELECT jp.jd_id, jp.status::text AS status, jp.salary_min, jp.salary_max, jp.required_voice_id, jp.required_avatar_id,
-       jp.review_submitted, jp.early_stop_run, jp.target_question_count
+       jp.review_submitted, jp.early_stop_run, jp.target_question_count, jp.interview_duration
 FROM public.job_postings jp
 WHERE jp.id = @id AND jp.recruiter_id = @recruiter_id
 FOR UPDATE;
