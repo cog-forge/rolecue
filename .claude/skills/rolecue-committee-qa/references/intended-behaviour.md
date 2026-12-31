@@ -2,7 +2,7 @@
 
 The team decided these on purpose. Read the linked file for the reason.
 
-- Money is shown only in USD (cents included); coin prices are stored in VND and converted: `docs/CURRENCY.md`.
+- Money is shown only in USD, coin packages are whole dollars, PayOS charges the converted VND: `docs/CURRENCY.md`.
 
 ## Roadmap counts a shown, unanswered question
 

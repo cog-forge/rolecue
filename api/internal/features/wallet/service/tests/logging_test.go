@@ -180,7 +180,7 @@ func TestCreateDepositCheckoutLogsTheCheckout(t *testing.T) {
 	ctx, logs := observedContext()
 	mockRepo, mockPayOS := new(MockRepo), new(MockPayOS)
 	userID, packageID, txID := uuid.New(), uuid.New(), uuid.New()
-	pkg := domain.CoinPackage{ID: packageID, Name: "Starter Pack", PriceVND: 50000, CoinAmount: 100, Currency: "VND", IsActive: true}
+	pkg := domain.CoinPackage{ID: packageID, Name: "Starter Pack", PriceUSDCents: 200, CoinAmount: 100, Currency: "VND", IsActive: true}
 	mockRepo.On("GetCoinPackageByID", mock.Anything, packageID).Return(pkg, nil)
 	mockRepo.On("InsertTransaction", mock.Anything, (*repository.Queries)(nil), mock.Anything).Return(domain.Transaction{
 		ID: txID, To: &userID, Amount: 100, Status: domain.StatusPending,

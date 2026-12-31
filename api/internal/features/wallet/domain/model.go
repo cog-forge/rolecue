@@ -43,16 +43,13 @@ type Transaction struct {
 
 // CoinPackage represents a top-up package.
 type CoinPackage struct {
-	ID   uuid.UUID `json:"id"`
-	Name string    `json:"name"`
-	// PriceVND is the stored price and exactly what PayOS collects. PriceUSDCents is what people are shown,
-	// converted at the current rate when the package is read.
-	PriceVND      int32  `json:"price_vnd"`
-	PriceUSDCents int32  `json:"price_usd_cents"`
-	Description   string `json:"description,omitempty"`
-	CoinAmount    int32  `json:"coin_amount"`
-	Currency      string `json:"currency"`
-	IsActive      bool   `json:"is_active"`
+	ID            uuid.UUID `json:"id"`
+	Name          string    `json:"name"`
+	PriceUSDCents int32     `json:"price_usd_cents"`
+	Description   string    `json:"description,omitempty"`
+	CoinAmount    int32     `json:"coin_amount"`
+	Currency      string    `json:"currency"`
+	IsActive      bool      `json:"is_active"`
 }
 
 // DepositCheckoutResponse contains the PayOS checkout URL and details.

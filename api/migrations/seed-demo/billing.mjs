@@ -2,9 +2,10 @@ import { id, day, hour } from "./core.mjs";
 import { users, workspaces, edge, poolUsers } from "./accounts.mjs";
 import { packages } from "./catalog.mjs";
 
-// Coin prices are kept in VND (what PayOS collects). Past top-ups also record the USD figure the buyer saw.
+// Catalog prices are written in VND (what PayOS collects); the database keeps them in USD cents, rounded up
+// to whole dollars.
 const VND_PER_USD = 25_585;
-const cents = (vnd) => Math.round((vnd * 100) / VND_PER_USD);
+const cents = (vnd) => Math.ceil(vnd / VND_PER_USD) * 100;
 const usd = (vnd) => `$${(cents(vnd) / 100).toFixed(2)}`;
 
 export function billingFixtures(add, transaction, time) {
@@ -12,9 +13,9 @@ export function billingFixtures(add, transaction, time) {
     add("coin_packages", {
       id: id("coin-package", name),
       name,
-      price: vnd,
+      price: cents(vnd),
       amount: coins,
-      currency: "VND",
+      currency: "USD",
       description: `${coins} coins for RoleCue interviews and avatar features.`,
       is_active: active,
     });

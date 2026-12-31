@@ -272,13 +272,13 @@ func (r *Repository) ListCoinPackages(ctx context.Context) ([]domain.CoinPackage
 			desc = *row.Description
 		}
 		packages = append(packages, domain.CoinPackage{
-			ID:          row.ID,
-			Name:        row.Name,
-			PriceVND:    row.Price,
-			Description: desc,
-			CoinAmount:  row.Amount,
-			Currency:    row.Currency,
-			IsActive:    row.IsActive,
+			ID:            row.ID,
+			Name:          row.Name,
+			PriceUSDCents: row.Price,
+			Description:   desc,
+			CoinAmount:    row.Amount,
+			Currency:      row.Currency,
+			IsActive:      row.IsActive,
 		})
 	}
 	return packages, nil
@@ -297,13 +297,13 @@ func (r *Repository) GetCoinPackageByID(ctx context.Context, id uuid.UUID) (doma
 		desc = *row.Description
 	}
 	return domain.CoinPackage{
-		ID:          row.ID,
-		Name:        row.Name,
-		PriceVND:    row.Price,
-		Description: desc,
-		CoinAmount:  row.Amount,
-		Currency:    row.Currency,
-		IsActive:    row.IsActive,
+		ID:            row.ID,
+		Name:          row.Name,
+		PriceUSDCents: row.Price,
+		Description:   desc,
+		CoinAmount:    row.Amount,
+		Currency:      row.Currency,
+		IsActive:      row.IsActive,
 	}, nil
 }
 

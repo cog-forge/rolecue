@@ -4,14 +4,14 @@ Read this before reporting anything about money.
 
 | What you see | Why it is intended |
 |---|---|
-| Every price on screen is in **USD**, often with cents ($0.74) | The product shows one currency. Coin prices are stored in **VND** and converted for display at the current rate, so the USD figure is not round and moves with the rate. |
+| Every price on screen is in **USD** and coin packages are whole dollars ($1, $3, $12) | We sell in USD. |
 | The UI never mentions VND | Decided 2026-12-31. VND is handled underneath. |
-| `coin_packages.price` is VND (19000, 59000) | It is the source of truth. PayOS collects exactly this amount. |
-| `transactions` has `currency = 'USD'` plus `expected_vnd` | `expected_vnd` is what PayOS was asked for; `price_usd_cents` is what the buyer saw at that moment and never changes. |
-| Salaries are typed and shown in USD, multiples of 100 in demo data | Salaries are never charged, so they have no VND side. |
-| PayOS's own payment page shows VND | It is PayOS's page. |
+| **PayOS charges VND**, not a round number | PayOS only collects VND. The server converts the USD price at checkout with the current rate and keeps both amounts (`transactions.price_usd_cents`, `expected_vnd`). |
+| The VND charged for the same package changes over time | It follows the exchange rate. |
+| Salaries are multiples of 100 USD in demo data | Converted salaries were rounded (migration 000133). |
+| Old transactions and revenue totals have cents | They are what was actually paid; history is never rounded. |
 
 The rate comes from public feeds, with the newest row in `ai_fx_rates` as fallback (`api/internal/pkg/fxrate`).
 
-Still a bug: a VND number formatted as USD (or the reverse), VND wording in our UI, or totals that
-disagree between pages.
+Still a bug: a VND number formatted as USD (or the reverse), VND wording in our UI, totals that disagree
+between pages, or a new demo package price that is not a whole dollar.
