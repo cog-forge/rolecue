@@ -871,7 +871,8 @@
       "default": "Your interviewer"
     },
     "liveCaption": {
-      "label": "Live caption"
+      "label": "Live caption",
+      "draft": "Rough preview"
     },
     "more": {
       "title": "More",

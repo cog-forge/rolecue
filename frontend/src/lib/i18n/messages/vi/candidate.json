@@ -871,7 +871,8 @@
       "default": "Người phỏng vấn của bạn"
     },
     "liveCaption": {
-      "label": "Chữ tạm"
+      "label": "Chữ tạm",
+      "draft": "Bản nháp"
     },
     "more": {
       "title": "Thêm",

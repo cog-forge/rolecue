@@ -40,6 +40,10 @@ export function RoomSubtitle({
           aria-live="off"
           className="text-sm leading-relaxed text-pretty text-white/75"
         >
+          {/* The browser's own guess, often wrong: say so, so it is not read as what will be sent. */}
+          <span className="mr-2 text-xs uppercase opacity-70">
+            {t("liveCaption.draft")}
+          </span>
           {caption.length > TAIL ? `…${caption.slice(-TAIL)}` : caption}
         </p>
       )}
