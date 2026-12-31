@@ -772,7 +772,7 @@ function AnswerTurn({
             onClick={() => answerByVoice()}
           >
             <Mic aria-hidden />
-            <span className="max-sm:sr-only">{t("answer.speak")}</span>
+            <span className="max-sm:sr-only @max-[31rem]:sr-only">{t("answer.speak")}</span>
           </Other>
           <Main disabled={!answerable || !text.trim()} onClick={sendText}>
             <Send aria-hidden className="max-[26rem]:hidden" />
@@ -797,7 +797,7 @@ function AnswerTurn({
             onClick={() => answerByVoice("replace")}
           >
             <RotateCcw aria-hidden />
-            <span className="max-sm:sr-only">{t("draft.replace")}</span>
+            <span className="max-sm:sr-only @max-[31rem]:sr-only">{t("draft.replace")}</span>
           </Other>
           <Other
             aria-label={t("draft.append")}
@@ -809,7 +809,7 @@ function AnswerTurn({
             onClick={() => answerByVoice("append")}
           >
             <Plus aria-hidden />
-            <span className="max-sm:sr-only">{t("draft.append")}</span>
+            <span className="max-sm:sr-only @max-[31rem]:sr-only">{t("draft.append")}</span>
           </Other>
           <Main disabled={locked || !words.trim()} onClick={sendDraft}>
             <Send aria-hidden className="max-[26rem]:hidden" />
