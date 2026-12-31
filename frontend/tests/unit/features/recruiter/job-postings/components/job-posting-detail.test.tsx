@@ -1080,11 +1080,8 @@ describe("JobPostingDetail", () => {
     serve({ ...base, interview_slot: 5 });
     mount();
     expect(
-      await screen.findByRole("link", { name: "Evaluation" }),
-    ).toHaveAttribute(
-      "href",
-      `/recruiter/job-postings/${postingId}/evaluation`,
-    );
+      await screen.findByRole("link", { name: "Questions & Evaluation" }),
+    ).toHaveAttribute("href", `/recruiter/job-postings/${postingId}/questions`);
     // A funded posting no longer repeats the slot count in its header; the capacity card shows it.
     expect(screen.queryByText("Interview slots:")).not.toBeInTheDocument();
   });
@@ -1144,7 +1141,7 @@ describe("JobPostingDetail", () => {
       within(tabs).getByRole("link", { name: "Overview" }),
     ).toHaveAttribute("aria-current", "page");
     expect(
-      within(tabs).getByRole("link", { name: "Questions" }),
+      within(tabs).getByRole("link", { name: "Questions & Evaluation" }),
     ).toHaveAttribute("href", `/recruiter/job-postings/${postingId}/questions`);
     const applications = within(tabs).getByRole("link", {
       name: /Applications/,

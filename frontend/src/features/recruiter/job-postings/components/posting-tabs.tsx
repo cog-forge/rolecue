@@ -13,8 +13,8 @@ export type PostingTab =
   | "overview"
   | "applications"
   | "interview-results"
-  | "questions"
-  | "evaluation";
+  // Questions and their evaluation weights are one tab.
+  | "questions";
 
 const tabClass =
   "inline-flex min-h-11 items-center border-b-2 border-transparent text-sm whitespace-nowrap transition-colors duration-(--duration-quick) outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -54,13 +54,8 @@ export function PostingTabs({
     },
     {
       id: "questions",
-      label: t("questions"),
+      label: t("questionsAndEvaluation"),
       href: routes.recruiter.jobPostingQuestions(postingId),
-    },
-    {
-      id: "evaluation",
-      label: t("evaluation"),
-      href: routes.recruiter.jobPostingEvaluation(postingId),
     },
   ];
   const selectedHref =

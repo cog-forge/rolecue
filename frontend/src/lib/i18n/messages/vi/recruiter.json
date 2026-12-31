@@ -217,12 +217,11 @@
       "label": "Các phần của tin tuyển dụng",
       "overview": "Tổng quan",
       "applications": "Đơn ứng tuyển",
-      "questions": "Câu hỏi",
-      "evaluation": "Đánh giá",
       "unavailable": "Khả dụng sau khi quản trị viên duyệt tin và bạn nạp lượt phỏng vấn",
       "unavailableHint": "(khả dụng sau khi quản trị viên duyệt tin và bạn nạp lượt phỏng vấn)",
       "reverseQuestions": "Câu hỏi ngược",
-      "back": "Tin tuyển dụng"
+      "back": "Tin tuyển dụng",
+      "questionsAndEvaluation": "Câu hỏi & Đánh giá"
     },
     "progress": {
       "label": "Tiến trình tin tuyển dụng",

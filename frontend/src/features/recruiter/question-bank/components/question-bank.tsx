@@ -54,6 +54,7 @@ import { PageHeader, pillClass } from "@/components/layout/page-header";
 import { PostingProgress } from "@/features/recruiter/job-postings/components/posting-progress";
 import { PostingTabs } from "@/features/recruiter/job-postings/components/posting-tabs";
 import { PostingStatus } from "@/features/recruiter/job-postings/components/posting-status";
+import { WeightsSection } from "./weights-section";
 import { WithdrawReviewDialog } from "@/features/recruiter/job-postings/components/withdraw-review-dialog";
 import {
   addQuestion,
@@ -700,6 +701,7 @@ export function QuestionBank({ postingId }: { postingId: string }) {
             status={query.data.posting_status}
           />
           <MetricCoverage coverage={query.data.coverage} audience="recruiter" />
+          <WeightsSection postingId={postingId} />
 
           {query.data.review_withdrawn_at &&
             !query.data.review_submitted &&

@@ -534,12 +534,12 @@ for (const reduced of [false, true])
         .evaluate((el) => getComputedStyle(el).viewTransitionName),
     ).toBe("none");
     const nav = page.getByRole("navigation", { name: "Posting sections" });
-    await nav.getByRole("link", { name: "Evaluation", exact: true }).click();
+    await nav.getByRole("link", { name: "Overview", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: "Evaluation Criteria", exact: true }),
+      page.getByRole("heading", { name: "Backend Engineer", exact: true }),
     ).toBeVisible();
     await expect(
-      nav.getByRole("link", { name: "Evaluation", exact: true }),
+      nav.getByRole("link", { name: "Overview", exact: true }),
     ).toHaveAttribute("aria-current", "page");
     await expect
       .poll(() =>
@@ -562,7 +562,7 @@ for (const reduced of [false, true])
     const indicator = nav.locator(".t-tabs-pill");
     const line = await indicator.boundingBox();
     const link = await nav
-      .getByRole("link", { name: "Evaluation", exact: true })
+      .getByRole("link", { name: "Overview", exact: true })
       .boundingBox();
     expect(Math.abs(line!.x - link!.x)).toBeLessThan(1);
     expect(Math.abs(line!.width - link!.width)).toBeLessThan(1);
@@ -572,8 +572,14 @@ for (const reduced of [false, true])
           (el) => getComputedStyle(el).transitionDuration,
         ),
       ).toBe("0s");
+    await nav.getByRole("link", { name: "Questions & Evaluation" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Interview Questions", exact: true }),
+    ).toBeVisible();
+    // The weights sit in the same tab; unsaved ones still ask before leaving.
+    await page.getByRole("button", { name: "Evaluation Criteria" }).click();
     await page.getByLabel("Technical Accuracy", { exact: true }).fill("90");
-    await nav.getByRole("link", { name: "Questions", exact: true }).click();
+    await nav.getByRole("link", { name: "Overview", exact: true }).click();
     const guard = page.getByRole("dialog", { name: "Leave without saving?" });
     await expect(guard).toBeVisible();
     await guard.getByRole("button", { name: "Stay on this page" }).click();
@@ -581,20 +587,12 @@ for (const reduced of [false, true])
       page.getByLabel("Technical Accuracy", { exact: true }),
     ).toHaveValue("90");
     await expect(
-      nav.getByRole("link", { name: "Evaluation", exact: true }),
+      nav.getByRole("link", { name: "Questions & Evaluation" }),
     ).toHaveAttribute("aria-current", "page");
     await page.getByLabel("Technical Accuracy", { exact: true }).fill("100");
     await expect(
       page.getByRole("button", { name: "Save criteria", exact: true }),
     ).toBeDisabled();
-    await nav.getByRole("link", { name: "Overview", exact: true }).click();
-    await expect(
-      page.getByRole("heading", { name: "Backend Engineer", exact: true }),
-    ).toBeVisible();
-    await nav.getByRole("link", { name: "Questions", exact: true }).click();
-    await expect(
-      page.getByRole("heading", { name: "Interview Questions", exact: true }),
-    ).toBeVisible();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -607,39 +605,22 @@ test("a later tab click wins while another tab is still warming", async ({
 }) => {
   await mock(page);
   await page.route(
-    `http://localhost:8080/job-postings/${postingId}/evaluation-weights`,
+    `http://localhost:8080/job-postings/${postingId}/capacity`,
     async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 650));
-      await route.fulfill({
-        headers,
-        json: {
-          success: true,
-          data: {
-            configured: false,
-            using_defaults: true,
-            editable: true,
-            posting_status: "pending",
-            total: 100,
-            weights: [
-              {
-                metric_id: metric,
-                name: "Technical Accuracy",
-                percentage: 100,
-              },
-            ],
-          },
-        },
-      });
+      await route.fallback();
     },
   );
   await page.goto(`/recruiter/job-postings/${postingId}/questions`);
   const nav = page.getByRole("navigation", { name: "Posting sections" });
-  await nav.getByRole("link", { name: "Evaluation", exact: true }).click();
-  await expect(nav).toHaveAttribute("aria-busy", "true");
   await nav.getByRole("link", { name: "Overview", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Backend Engineer", exact: true }),
-  ).toBeVisible();
+  await expect(nav).toHaveAttribute("aria-busy", "true");
+  await nav.getByRole("link", { name: "Questions & Evaluation" }).click();
   await expect(nav).not.toHaveAttribute("aria-busy", "true");
-  await expect(page).toHaveURL(new RegExp(`/job-postings/${postingId}$`));
+  await expect(
+    page.getByRole("heading", { name: "Interview Questions", exact: true }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(
+    new RegExp(`/job-postings/${postingId}/questions$`),
+  );
 });

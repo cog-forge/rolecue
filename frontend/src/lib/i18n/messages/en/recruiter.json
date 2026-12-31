@@ -217,12 +217,11 @@
       "label": "Posting sections",
       "overview": "Overview",
       "applications": "Applications",
-      "questions": "Questions",
-      "evaluation": "Evaluation",
       "unavailable": "Available once an administrator approves the posting and you fund interview slots",
       "unavailableHint": "(available once an administrator approves the posting and you fund interview slots)",
       "reverseQuestions": "Reverse questions",
-      "back": "Postings"
+      "back": "Postings",
+      "questionsAndEvaluation": "Questions & Evaluation"
     },
     "progress": {
       "label": "Posting progress",

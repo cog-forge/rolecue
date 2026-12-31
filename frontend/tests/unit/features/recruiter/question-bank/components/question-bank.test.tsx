@@ -571,12 +571,10 @@ describe("submission follows question review", () => {
     mocks.get.mockResolvedValue(envelope(bank()));
     mount();
 
+    // The weights open in place, under the questions they score.
     expect(
-      await screen.findByRole("link", { name: "Evaluation" }),
-    ).toHaveAttribute(
-      "href",
-      `/recruiter/job-postings/${postingId}/evaluation`,
-    );
+      await screen.findByRole("button", { name: "Evaluation Criteria" }),
+    ).toHaveAttribute("aria-expanded", "false");
     expect(mocks.post).not.toHaveBeenCalled();
   });
 
