@@ -41,6 +41,10 @@ var reactionPools = map[ReactionState][]string{
 		"Okay, thanks for explaining.",
 		"Okay, I follow you.",
 		"That gives me a clear picture.",
+		"Thank you for sharing that with me.",
+		"Thanks, I can picture that now.",
+		"Okay, I can follow the reasoning there.",
+		"I appreciate you walking me through that.",
 	},
 	ReactionProbe: {
 		"Let me dig into that a little.",
@@ -53,6 +57,10 @@ var reactionPools = map[ReactionState][]string{
 		"Let me pick up on one point there.",
 		"I'd like to explore that a bit further.",
 		"Okay, one more thing on that.",
+		"Let's stay with that for a moment.",
+		"I'd like to hear more about that.",
+		"Let's explore that together a bit more.",
+		"I'm curious about one part of that.",
 	},
 	ReactionNeutral: {
 		"Okay, thank you.",
@@ -63,6 +71,10 @@ var reactionPools = map[ReactionState][]string{
 		"Okay, moving on.",
 		"Thanks, let's take the next one.",
 		"Alright, thanks for that.",
+		"Let's take the next one together.",
+		"Thanks, here's the next one.",
+		"I appreciate it. Let's continue.",
+		"Okay, let's look at another question.",
 	},
 	// Each line reads on its own, as it stands in for the reaction, and claims no more than "the next area":
 	// the topic may merely be unknown.
@@ -75,6 +87,9 @@ var reactionPools = map[ReactionState][]string{
 		"Alright, changing direction a little.",
 		"Okay, let's shift to another subject.",
 		"Thanks for that. Moving on to the next area.",
+		"Thanks. Let's look at something different together.",
+		"Okay, now I'm curious about another area.",
+		"Thank you. Let's talk about something else.",
 	},
 }
 

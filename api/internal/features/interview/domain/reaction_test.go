@@ -13,7 +13,7 @@ var bannedReactionWords = []string{
 }
 
 func TestReactionPoolsFollowTheRules(t *testing.T) {
-	wantSize := map[ReactionState]int{ReactionClear: 12, ReactionProbe: 10, ReactionNeutral: 8}
+	wantSize := map[ReactionState]int{ReactionClear: 16, ReactionProbe: 14, ReactionNeutral: 12}
 	for _, state := range reactionStates {
 		pool := ReactionPool(state)
 		if len(pool) != wantSize[state] {
