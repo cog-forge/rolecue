@@ -67,7 +67,7 @@ WHERE jp.recruiter_id = @recruiter_id
       SELECT 1 FROM public.interviews i WHERE i.application_id = a.id AND i.completed_at IS NOT NULL
   ))
   AND (sqlc.narg(search)::text IS NULL
-       OR u.name ILIKE '%' || sqlc.narg(search)::text || '%'
+       OR public.unaccent(u.name) ILIKE '%' || public.unaccent(sqlc.narg(search)::text) || '%'
        OR u.email ILIKE '%' || sqlc.narg(search)::text || '%')
 ORDER BY
   CASE a.status::text
@@ -95,7 +95,7 @@ WHERE jp.recruiter_id = @recruiter_id
       SELECT 1 FROM public.interviews i WHERE i.application_id = a.id AND i.completed_at IS NOT NULL
   ))
   AND (sqlc.narg(search)::text IS NULL
-       OR u.name ILIKE '%' || sqlc.narg(search)::text || '%'
+       OR public.unaccent(u.name) ILIKE '%' || public.unaccent(sqlc.narg(search)::text) || '%'
        OR u.email ILIKE '%' || sqlc.narg(search)::text || '%');
 
 -- name: CountPendingRecruiterApplications :one

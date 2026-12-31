@@ -143,7 +143,8 @@
     "jobs": "Find jobs",
     "pricing": "Pricing",
     "login": "Sign in",
-    "noResults": "No pages match your search."
+    "noResults": "No pages match your search.",
+    "dashboard": "Dashboard"
   },
   "emptyState": {
     "title": "No items found",

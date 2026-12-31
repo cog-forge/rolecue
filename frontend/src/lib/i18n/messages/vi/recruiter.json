@@ -731,7 +731,10 @@
       "optional": "(tùy chọn)",
       "hint": "Để trống nếu bạn từ chối mà không nêu lý do.",
       "rejecting": "Đang từ chối…",
-      "reasonTooLong": "Lý do tối đa {max} ký tự."
+      "reasonTooLong": "Lý do tối đa {max} ký tự.",
+      "requiredDescription": "Đơn sẽ được đánh dấu từ chối. Ứng viên sẽ đọc lý do của bạn.",
+      "requiredHint": "Ghi lý do để ứng viên biết.",
+      "reasonRequired": "Nhập lý do."
     },
     "final": {
       "heading": "Quyết định cuối cùng",

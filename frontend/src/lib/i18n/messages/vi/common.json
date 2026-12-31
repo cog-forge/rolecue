@@ -143,7 +143,8 @@
     "jobs": "Tìm việc làm",
     "pricing": "Bảng giá",
     "login": "Đăng nhập",
-    "noResults": "Không có trang phù hợp."
+    "noResults": "Không có trang phù hợp.",
+    "dashboard": "Bảng điều khiển"
   },
   "emptyState": {
     "title": "Chưa có dữ liệu",

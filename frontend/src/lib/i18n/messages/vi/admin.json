@@ -1582,8 +1582,8 @@
       },
       "deleteDialog": {
         "title": "Xóa chủ đề này?",
-        "description": "Xóa \"{name}\"? Các câu hỏi hiện có vẫn được giữ nguyên và các chủ đề con bên dưới cũng sẽ bị xóa.",
-        "descriptionWithChildren": "Xóa \"{name}\" cùng {count} chủ đề con bên dưới? Các câu hỏi hiện có vẫn được giữ nguyên.",
+        "description": "Xoá \"{name}\"? Câu hỏi được giữ lại nhưng mất chủ đề này, các chủ đề con cũng bị xoá.",
+        "descriptionWithChildren": "Xoá \"{name}\" và {count} chủ đề con? Câu hỏi được giữ lại nhưng mất chủ đề.",
         "cancel": "Hủy",
         "confirm": "Xóa chủ đề",
         "deleting": "Đang xóa…"

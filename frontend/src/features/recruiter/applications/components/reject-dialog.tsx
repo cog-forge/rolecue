@@ -33,9 +33,12 @@ export function RejectDialog({
   description,
   submitLabel,
   formLabel,
+  required = false,
   onCancel,
   onSubmit,
 }: {
+  /** The final decision: the Candidate reads why, so it cannot be left empty. */
+  required?: boolean;
   open: boolean;
   pending: boolean;
   error: string | null;
@@ -61,6 +64,7 @@ export function RejectDialog({
         <RejectForm
           submitLabel={submitLabel}
           formLabel={formLabel}
+          required={required}
           pending={pending}
           error={error}
           onCancel={onCancel}
@@ -72,6 +76,7 @@ export function RejectDialog({
 }
 
 function RejectForm({
+  required,
   submitLabel,
   formLabel,
   pending,
@@ -79,6 +84,7 @@ function RejectForm({
   onCancel,
   onSubmit,
 }: {
+  required: boolean;
   submitLabel: string;
   formLabel: string;
   pending: boolean;
@@ -89,7 +95,10 @@ function RejectForm({
   const fmt = useFormatters();
   const t = useTranslations("recruiter.applications.reject");
   const tCommon = useTranslations("common");
-  const schema = useMemo(() => createScreeningRejectSchema(t), [t]);
+  const schema = useMemo(
+    () => createScreeningRejectSchema(t, required),
+    [t, required],
+  );
   const reasonId = useId();
   const hintId = useId();
   const errorId = useId();
@@ -122,7 +131,9 @@ function RejectForm({
       <div className="space-y-2">
         <label htmlFor={reasonId} className="text-sm font-medium">
           {t("reasonLabel")}{" "}
-          <span className="text-muted-foreground">{t("optional")}</span>
+          {!required && (
+            <span className="text-muted-foreground">{t("optional")}</span>
+          )}
         </label>
         <Textarea
           id={reasonId}
@@ -138,7 +149,7 @@ function RejectForm({
           id={hintId}
           className="flex justify-between gap-3 text-xs text-muted-foreground"
         >
-          <span>{t("hint")}</span>
+          <span>{t(required ? "requiredHint" : "hint")}</span>
           <span className="tabular-nums">
             {Array.from((reason ?? "").trim()).length}/
             {fmt.number(MAX_SCREENING_REASON)}

@@ -120,7 +120,7 @@ func TestDecideGateErrorsPassThroughWithoutADetailRead(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := svc.Decide(context.Background(), recruiterID, "recruiter", postingID, applicationID, domain.DecisionReject, nil); appErrorCode(err) != want.Code {
+		if _, err := svc.Decide(context.Background(), recruiterID, "recruiter", postingID, applicationID, domain.DecisionReject, refReason()); appErrorCode(err) != want.Code {
 			t.Fatalf("got %v, want %s", err, want.Code)
 		}
 		if repo.detailCalls != 0 {
@@ -137,4 +137,10 @@ func TestDecideNeedsTheDecisionRepository(t *testing.T) {
 	if _, err := svc.Decide(context.Background(), recruiterID, "recruiter", postingID, applicationID, domain.DecisionApprove, nil); appErrorCode(err) != apperror.CodeInternal {
 		t.Fatalf("got %v, want INTERNAL_ERROR", err)
 	}
+}
+
+// A rejection needs a reason before the gate is even asked.
+func refReason() *string {
+	reason := "Missed the bar."
+	return &reason
 }

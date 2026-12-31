@@ -223,7 +223,7 @@ describe("FinalDecision", () => {
     );
   });
 
-  it("rejects without a reason field when the reason is empty", async () => {
+  it("does not reject until a reason is written", async () => {
     mocks.post.mockResolvedValue(decided("rejected"));
     mount(
       application({
@@ -231,15 +231,24 @@ describe("FinalDecision", () => {
       }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Reject application" }));
-    fireEvent.click(
-      within(
-        await screen.findByRole("dialog", { name: "Reject this application?" }),
-      ).getByRole("button", { name: "Reject application" }),
-    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Reject this application?",
+    });
+    const confirm = within(dialog).getByRole("button", {
+      name: "Reject application",
+    });
+    fireEvent.click(confirm);
+    expect(await within(dialog).findByText("Enter a reason.")).toBeVisible();
+    expect(mocks.post).not.toHaveBeenCalled();
+    fireEvent.change(within(dialog).getByRole("textbox"), {
+      target: { value: "Missed the bar." },
+    });
+    fireEvent.click(confirm);
 
     await waitFor(() =>
       expect(mocks.post).toHaveBeenCalledWith(decisionPath, {
         decision: "reject",
+        reason: "Missed the bar.",
       }),
     );
   });

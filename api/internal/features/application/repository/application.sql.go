@@ -152,7 +152,7 @@ WHERE jp.recruiter_id = $1
       SELECT 1 FROM public.interviews i WHERE i.application_id = a.id AND i.completed_at IS NOT NULL
   ))
   AND ($5::text IS NULL
-       OR u.name ILIKE '%' || $5::text || '%'
+       OR public.unaccent(u.name) ILIKE '%' || public.unaccent($5::text) || '%'
        OR u.email ILIKE '%' || $5::text || '%')
 `
 
@@ -465,7 +465,7 @@ WHERE jp.recruiter_id = $1
       SELECT 1 FROM public.interviews i WHERE i.application_id = a.id AND i.completed_at IS NOT NULL
   ))
   AND ($5::text IS NULL
-       OR u.name ILIKE '%' || $5::text || '%'
+       OR public.unaccent(u.name) ILIKE '%' || public.unaccent($5::text) || '%'
        OR u.email ILIKE '%' || $5::text || '%')
 ORDER BY
   CASE a.status::text

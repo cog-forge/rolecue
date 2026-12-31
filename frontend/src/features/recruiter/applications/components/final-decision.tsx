@@ -324,7 +324,8 @@ export function FinalDecision({
             : null
         }
         title={t("final.rejectTitle")}
-        description={t("reject.description")}
+        description={t("reject.requiredDescription")}
+        required
         submitLabel={t("final.reject")}
         formLabel={t("final.reject")}
         onCancel={() => setRejectOpen(false)}

@@ -1582,8 +1582,8 @@
       },
       "deleteDialog": {
         "title": "Delete topic?",
-        "description": "Delete \"{name}\"? Existing questions stay intact, and any nested subtopics under it will also be removed.",
-        "descriptionWithChildren": "Delete \"{name}\" and its {count, plural, one {# nested subtopic} other {# nested subtopics}}? Existing questions stay intact.",
+        "description": "Delete \"{name}\"? Its questions are kept but lose this topic, and any nested subtopics are removed too.",
+        "descriptionWithChildren": "Delete \"{name}\" and its {count, plural, one {# nested subtopic} other {# nested subtopics}}? Their questions are kept but lose their topic.",
         "cancel": "Cancel",
         "confirm": "Delete topic",
         "deleting": "Deleting…"
