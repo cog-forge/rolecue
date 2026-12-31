@@ -48,7 +48,6 @@ import { BulkSaveToBankDialog } from "@/features/recruiter/reusable-bank/compone
 import { ImportFromBankDialog } from "@/features/recruiter/reusable-bank/components/import-from-bank-dialog";
 import { InputWarningsNotice } from "@/features/recruiter/job-postings/components/input-warnings-notice";
 import { Notice } from "@/features/recruiter/job-postings/components/notice";
-import { MetricCoverage } from "@/components/feedback/metric-coverage";
 import { coverageBlocks } from "@/lib/api/coverage-schema";
 import { PageHeader, pillClass } from "@/components/layout/page-header";
 import { PostingProgress } from "@/features/recruiter/job-postings/components/posting-progress";
@@ -700,8 +699,10 @@ export function QuestionBank({ postingId }: { postingId: string }) {
             active="questions"
             status={query.data.posting_status}
           />
-          <MetricCoverage coverage={query.data.coverage} audience="recruiter" />
-          <WeightsSection postingId={postingId} />
+          <WeightsSection
+            postingId={postingId}
+            coverage={query.data.coverage}
+          />
 
           {query.data.review_withdrawn_at &&
             !query.data.review_submitted &&

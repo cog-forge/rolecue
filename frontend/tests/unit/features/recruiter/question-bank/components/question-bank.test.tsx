@@ -1020,7 +1020,11 @@ describe("metric coverage of the bank", () => {
     await waitFor(() =>
       expect(screen.queryByText("Not measured:")).not.toBeInTheDocument(),
     );
-    expect(screen.getByRole("meter")).toHaveAttribute("aria-valuenow", "5");
+    // A covered bank shrinks to a count on the Evaluation Criteria button.
+    expect(screen.queryByRole("meter")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Evaluation Criteria\s*5\/5/ }),
+    ).toBeInTheDocument();
     await waitFor(() =>
       expect(
         screen.getByRole("button", { name: "Submit for approval" }),
