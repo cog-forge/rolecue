@@ -497,7 +497,8 @@
       "unanswered": {
         "recording_failed": "Lỗi ghi âm: không chuyển được câu trả lời thành chữ. Không tính điểm.",
         "timed_out": "Hết giờ trước khi trả lời. Tính 0 điểm.",
-        "not_answered": "Chưa trả lời. Không tính vào điểm tổng."
+        "not_answered": "Chưa trả lời. Không tính vào điểm tổng.",
+        "counted_zero": "Chưa trả lời. Tính 0 điểm vì buổi phỏng vấn bị bỏ dở hoặc dừng sớm."
       },
       "editColours": "Màu điểm",
       "notAsked": "Chưa được hỏi"

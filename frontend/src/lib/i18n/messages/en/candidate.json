@@ -497,7 +497,8 @@
       "unanswered": {
         "recording_failed": "Recording failed: the answer could not be turned into text. Not counted.",
         "timed_out": "Time ran out before an answer. Counted as 0 points.",
-        "not_answered": "Not answered. Not counted in the overall score."
+        "not_answered": "Not answered. Not counted in the overall score.",
+        "counted_zero": "Not answered. Counted as 0 points because the interview was left or stopped early."
       },
       "editColours": "Grade colours",
       "notAsked": "Not asked"
