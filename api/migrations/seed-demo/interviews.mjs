@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { SeedError, id, recordKey } from "./core.mjs";
 
 // What happened to each assigned question, in position order:
@@ -385,11 +386,8 @@ function telemetry(add, interviewId, position, action, answer, at) {
   });
 }
 
-// A two-second, video-only synthetic clip. Its exact bytes keep the S3 ETag
-// stable for replaying the recruitment recording fixture after a DB reset.
-export const sampleRecording = Buffer.from(
-  "GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAMGEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHGTbuMU6uEElTDZ1OsggEiTbuMU6uEHFO7a1OsggLw7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmoCrXsYMPQkBNgIRMYXZmV0GETGF2ZkSJiECfQAAAAAAAFlSua9euAQAAAAAAAE7XgQFzxYgAAAAAAAAAAZyBACK1nIN1bmSIgQCGhVZfVlA4g4EBI+ODhAnvIargkLCBoLqBWpqBAlWwhFW5gQFV7oEA7AEAAAAAAAACAAASVMNn0HNzzWPAi2PFiAAAAAAAAAABZ8iYRaOHRU5DT0RFUkSHi0xhdmMgbGlidnB4Z8ihRaOIRFVSQVRJT05Eh5MwMDowMDowMi4wMDAwMDAwMDAAH0O2dUFz54EAo9GBAACA8AUAnQEqoABaAABHCIWFiIWEiAICAnWqA/gCBpoT4Iaqk13EOqpNdxDqqTXcQ6qk13EOqpNdxBgA/v7W8H/ziWOp3d2f/zYFc1z7mgCjmIEApwARAgAFEKwAGAAYWC/0AAiAgQAAAKOYgQFNABECAAUQrAAYABhYL/QACICBAAAAo5iBAfQAEQIABRCsABgAGFgv9AAIgIEAAACjmIECmwARAgAFEKwAGAAYWC/0AAiAgQAAAKOYgQNBABECAAUQrAAYABhYL/QACICBAAAAo5iBA+gAEQIABRCsABgAGFgv9AAIgIEAAACjl4EEjwDxAQAFEBAUYABhYL/QACICBAAAo5iBBTUAEQIABRCsABgAGFgv9AAIgIEAAACjmIEF3AARAgAFEKwAGAAYWC/0AAiAgQAAAKOYgQaDABECAAUQrAAYABhYL/QACICBAAAAo5iBBykAEQIABRCsABgAGFgv9AAIgIEAAAAcU7trkbuPs4EAt4r3gQHxggF38IED",
-  "base64",
-);
+// A six-second clip with picture and sound, so a demo recording can be watched and analysed. It is
+// committed, so its S3 ETag stays the same when the fixture is replayed after a DB reset.
+export const sampleRecording = readFileSync(new URL("./sample-recording.webm", import.meta.url));
 export const recordingETag =
   '"' + createHash("md5").update(sampleRecording).digest("hex") + '"';
