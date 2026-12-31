@@ -1173,7 +1173,11 @@
       "retryAnalysis": "Thử lại",
       "retryHint": "Nếu lần thử trước vẫn đang chạy, việc thử lại sẽ giữ nguyên lần đó và không bắt đầu thêm lần mới.",
       "originalTitle": "Bản mô tả công việc gốc",
-      "originalMissing": "Không có văn bản gốc cho hồ sơ vị trí cũ này."
+      "originalMissing": "Không có văn bản gốc cho hồ sơ vị trí cũ này.",
+      "unrecognized": {
+        "title": "Có yêu cầu không nhận ra được",
+        "description": "Trông không giống kỹ năng nên sẽ không có trong lộ trình: {names}"
+      }
     },
     "original": {
       "label": "PDF gốc",

@@ -4718,6 +4718,13 @@ definitions:
         $ref: '#/definitions/domain.ProfileStatus'
       title:
         type: string
+      unrecognizedRequirements:
+        description: |-
+          UnrecognizedRequirements is filled by a save only: names that do not look like a real skill, which
+          the roadmap would silently leave out. A warning, never a refusal, and not stored.
+        items:
+          type: string
+        type: array
     type: object
   domain.RoleProfileRef:
     properties:

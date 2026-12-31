@@ -23646,6 +23646,13 @@ const docTemplate = `{
                 },
                 "title": {
                     "type": "string"
+                },
+                "unrecognizedRequirements": {
+                    "description": "UnrecognizedRequirements is filled by a save only: names that do not look like a real skill, which\nthe roadmap would silently leave out. A warning, never a refusal, and not stored.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },

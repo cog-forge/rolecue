@@ -1173,7 +1173,11 @@
       "retryAnalysis": "Try again",
       "retryHint": "If an earlier attempt is still running, retry will keep that attempt and won’t start another.",
       "originalTitle": "Original job description",
-      "originalMissing": "Original text is not available for this legacy Role Profile."
+      "originalMissing": "Original text is not available for this legacy Role Profile.",
+      "unrecognized": {
+        "title": "Some requirements are not recognised",
+        "description": "They do not look like skills and will be left out of the roadmap: {names}"
+      }
     },
     "original": {
       "label": "Original PDF",
