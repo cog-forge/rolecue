@@ -110,7 +110,7 @@ export function RoomDock({
       <div ref={setAbove} className="grid w-full gap-3 empty:hidden" />
       <Toolbar.Root
         aria-label={t("toolbar")}
-        className={`flex w-full max-w-[42rem] items-center justify-between gap-1 rounded-full p-1.5 max-sm:flex-wrap max-sm:gap-0.5 max-sm:rounded-[1.75rem] max-[26rem]:gap-0 max-[26rem]:p-1 ${roomGlass}`}
+        className={`flex w-fit max-w-full items-center justify-center gap-1 rounded-full p-1.5 max-sm:w-full max-sm:justify-between max-sm:flex-wrap max-sm:gap-0.5 max-sm:rounded-[1.75rem] max-[26rem]:gap-0 max-[26rem]:p-1 ${roomGlass}`}
       >
         <div className="flex shrink-0 items-center gap-1 max-sm:gap-0.5 max-[26rem]:gap-0">
           <RoomControlButton
@@ -203,7 +203,7 @@ export function RoomDock({
           />
         </div>
         {/* On a phone the answer and help buttons move to their own row when they do not fit. */}
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-1 empty:hidden max-sm:order-last max-sm:min-w-fit max-sm:basis-auto max-sm:gap-0.5 max-[26rem]:gap-0">
+        <div className="flex shrink-0 items-center justify-center gap-1 empty:hidden sm:mx-2 max-sm:min-w-0 max-sm:flex-1 max-sm:shrink max-sm:order-last max-sm:min-w-fit max-sm:basis-auto max-sm:gap-0.5 max-[26rem]:gap-0">
           {answer?.(above)}
         </div>
         <div className="flex shrink-0 items-center">
