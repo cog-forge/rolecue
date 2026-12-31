@@ -34,7 +34,7 @@ func (f *fixture) avatarOn(user, asset uuid.UUID) {
 		ON CONFLICT (user_id) DO UPDATE SET slot = public.inventories.slot RETURNING id`, user).Scan(&inv); err != nil {
 		f.t.Fatal(err)
 	}
-	f.exec(`INSERT INTO public.avatars (inventory_id, name, asset_id, personality) VALUES ($1, 'Avatar', $2, 'calm')`, inv, asset)
+	f.exec(`INSERT INTO public.avatars (inventory_id, name, asset_id) VALUES ($1, 'Avatar', $2)`, inv, asset)
 }
 
 // TestEraseSellerKeepsTheSharedAssetOfABuyer erases a seller whose model another account also uses: the seller's

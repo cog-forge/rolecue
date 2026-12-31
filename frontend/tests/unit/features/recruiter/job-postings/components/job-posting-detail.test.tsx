@@ -175,7 +175,6 @@ function serve(
           {
             id: avatarId,
             name: "Linh",
-            personality: "Calm",
             created_at: "2026-10-01T00:00:00Z",
             updated_at: "2026-10-01T00:00:00Z",
           },

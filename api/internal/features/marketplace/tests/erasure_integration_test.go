@@ -157,7 +157,7 @@ func TestEraseKeepsAnObjectAnotherAssetStillStores(t *testing.T) {
 	if err := w.pool.QueryRow(w.ctx, `INSERT INTO public.avatar_assets (created_by, model_path) VALUES ($1, $2) RETURNING id`, b, key).Scan(&assetB); err != nil {
 		t.Fatal(err)
 	}
-	w.exec(`INSERT INTO public.avatars (inventory_id, name, asset_id, personality) VALUES ($1, 'Legacy', $2, 'calm')`, w.inventory(b), assetB)
+	w.exec(`INSERT INTO public.avatars (inventory_id, name, asset_id) VALUES ($1, 'Legacy', $2)`, w.inventory(b), assetB)
 
 	if err := w.erase(svc, a); err != nil {
 		t.Fatal(err)
@@ -266,7 +266,7 @@ func TestEraseWaitsForAPurchaseInFlightAndKeepsTheModel(t *testing.T) {
 	if _, err := tx.Exec(w.ctx, `SELECT id FROM public.avatar_assets WHERE id = $1 FOR SHARE`, s.listing.AssetID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := tx.Exec(w.ctx, `INSERT INTO public.avatars (inventory_id, name, asset_id, personality) VALUES ($1, 'Bought', $2, 'calm')`,
+	if _, err := tx.Exec(w.ctx, `INSERT INTO public.avatars (inventory_id, name, asset_id) VALUES ($1, 'Bought', $2)`,
 		w.inventory(buyer), s.listing.AssetID); err != nil {
 		t.Fatal(err)
 	}

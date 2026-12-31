@@ -72,7 +72,7 @@ func (h *AvatarCreateHandler) CreateVRMUpload(c *gin.Context) {
 // @Security SessionCookie
 // @Param Origin header string true "Trusted frontend origin"
 // @Param uploadId path string true "Upload ID" format(uuid)
-// @Param body body domain.VRMCompleteInput true "Name and personality of the avatar, and rights_confirmed: true"
+// @Param body body domain.VRMCompleteInput true "Name of the avatar, and rights_confirmed: true"
 // @Success 201 {object} response.Envelope{data=domain.Avatar}
 // @Failure 400,401,403,409,413,422,429 {object} response.Envelope
 // @Failure 500 {object} response.Envelope

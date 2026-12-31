@@ -79,7 +79,7 @@ func (r *Repository) Checkout(ctx context.Context, req domain.PurchaseRequest) (
 	}
 
 	avatar, err := q.GrantPurchasedAvatar(ctx, GrantPurchasedAvatarParams{
-		Name: listing.Title, AssetID: listing.AssetID, Personality: listing.DefaultPersonality, UserID: req.Buyer,
+		Name: listing.Title, AssetID: listing.AssetID, UserID: req.Buyer,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.PurchaseResult{}, apperror.New(apperror.CodeInventoryFull, "avatar inventory is full")
@@ -106,7 +106,7 @@ func (r *Repository) Checkout(ctx context.Context, req domain.PurchaseRequest) (
 		return domain.PurchaseResult{}, persistenceError(err)
 	}
 	return domain.PurchaseResult{
-		Avatar:  &domain.PurchasedAvatar{ID: avatar.ID, Name: avatar.Name, Personality: avatar.Personality, CreatedAt: avatar.CreatedAt.Time, UpdatedAt: avatar.UpdatedAt.Time},
+		Avatar:  &domain.PurchasedAvatar{ID: avatar.ID, Name: avatar.Name, CreatedAt: avatar.CreatedAt.Time, UpdatedAt: avatar.UpdatedAt.Time},
 		Receipt: domain.Receipt{TransactionID: receipt.TransactionID, Amount: receipt.Amount, Currency: domain.CoinCurrency, CreatedAt: receipt.CreatedAt},
 		Balance: balance,
 	}, nil
@@ -127,7 +127,7 @@ func (r *Repository) replay(ctx context.Context, tx pgx.Tx, q *Queries, req doma
 		avatar, err := q.GetBuyerAvatarOfAsset(ctx, GetBuyerAvatarOfAssetParams{UserID: req.Buyer, AssetID: assetID})
 		switch {
 		case err == nil:
-			result.Avatar = &domain.PurchasedAvatar{ID: avatar.ID, Name: avatar.Name, Personality: avatar.Personality, CreatedAt: avatar.CreatedAt.Time, UpdatedAt: avatar.UpdatedAt.Time}
+			result.Avatar = &domain.PurchasedAvatar{ID: avatar.ID, Name: avatar.Name, CreatedAt: avatar.CreatedAt.Time, UpdatedAt: avatar.UpdatedAt.Time}
 		case !errors.Is(err, pgx.ErrNoRows):
 			return domain.PurchaseResult{}, persistenceError(err)
 		}

@@ -215,15 +215,15 @@ SELECT EXISTS (
 -- The owned avatar of a purchase: it points at the shared asset (avatars has no model path of its own). The caller has
 -- the asset locked FOR SHARE. Zero rows means the inventory is full; the caller rolls the transaction back.
 -- name: GrantPurchasedAvatar :one
-INSERT INTO public.avatars (inventory_id, name, asset_id, personality)
-SELECT i.id, sqlc.arg(name)::text, sqlc.arg(asset_id)::uuid, sqlc.arg(personality)::text
+INSERT INTO public.avatars (inventory_id, name, asset_id)
+SELECT i.id, sqlc.arg(name)::text, sqlc.arg(asset_id)::uuid
 FROM public.inventories i
 WHERE i.user_id = sqlc.arg(user_id)
   AND (SELECT count(*) FROM public.avatars a WHERE a.inventory_id = i.id) < i.slot
-RETURNING id, name, personality, created_at, updated_at;
+RETURNING id, name, created_at, updated_at;
 
 -- name: GetBuyerAvatarOfAsset :one
-SELECT a.id, a.name, a.personality, a.created_at, a.updated_at
+SELECT a.id, a.name, a.created_at, a.updated_at
 FROM public.avatars a JOIN public.inventories i ON i.id = a.inventory_id
 WHERE i.user_id = $1 AND a.asset_id = $2
 ORDER BY a.created_at DESC, a.id DESC

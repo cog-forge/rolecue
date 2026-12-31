@@ -1032,7 +1032,7 @@ func purchaseView(r domain.PurchaseResult) PurchaseView {
 		Balance:     r.Balance, Replayed: r.Replayed,
 	}
 	if r.Avatar != nil {
-		v.Avatar = &invdomain.Avatar{ID: r.Avatar.ID, Name: r.Avatar.Name, Personality: r.Avatar.Personality, CreatedAt: r.Avatar.CreatedAt, UpdatedAt: r.Avatar.UpdatedAt}
+		v.Avatar = &invdomain.Avatar{ID: r.Avatar.ID, Name: r.Avatar.Name, CreatedAt: r.Avatar.CreatedAt, UpdatedAt: r.Avatar.UpdatedAt}
 	}
 	return v
 }

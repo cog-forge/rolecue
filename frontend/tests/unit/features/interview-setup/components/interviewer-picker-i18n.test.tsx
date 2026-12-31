@@ -44,7 +44,6 @@ function api(avatars: { id: string; name: string }[]) {
           data: {
             items: avatars.map((avatar) => ({
               ...avatar,
-              personality: "Calm and precise; asks for trade-offs.",
               created_at: "2026-10-20T08:00:00Z",
               updated_at: "2026-10-20T08:00:00Z",
             })),
@@ -111,11 +110,8 @@ it("translates the picker chrome and keeps avatar and voice names as data", asyn
       name: "Chọn người phỏng vấn",
     }),
   ).toBeInTheDocument();
-  // The avatar's name and personality are stored text, shown unchanged.
+  // The avatar's name is stored text, shown unchanged.
   expect(await screen.findByRole("radio", { name: /Mia/ })).toBeInTheDocument();
-  expect(
-    screen.getByText("Calm and precise; asks for trade-offs."),
-  ).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Mở Avatar Studio" })).toBeVisible();
   expect(
     screen.getByRole("tablist", { name: "Thiết lập phỏng vấn" }),

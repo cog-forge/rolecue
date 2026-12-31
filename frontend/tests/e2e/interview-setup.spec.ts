@@ -169,7 +169,6 @@ async function mockApi(page: Page, options: Options = {}) {
           {
             id: miaId,
             name: "Mia",
-            personality: "Calm and precise; asks about trade-offs.",
             created_at: "2026-10-20T08:00:00Z",
             updated_at: "2026-10-20T08:00:00Z",
           },
@@ -180,7 +179,6 @@ async function mockApi(page: Page, options: Options = {}) {
       return reply(route, {
         id: miaId,
         name: "Mia",
-        personality: "Calm and precise; asks about trade-offs.",
         created_at: "2026-10-20T08:00:00Z",
         updated_at: "2026-10-20T08:00:00Z",
         model_access: {

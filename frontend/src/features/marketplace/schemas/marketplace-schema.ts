@@ -80,7 +80,6 @@ export const receiptSchema = z.object({
     .object({
       id: z.string().uuid(),
       name: z.string(),
-      personality: z.string(),
       created_at: timestamp,
       updated_at: timestamp,
     })

@@ -71,7 +71,6 @@ export function purchaseReceipt(
     avatar: {
       id: avatarId,
       name: "Refund Bot",
-      personality: "Ask one clear question at a time.",
       created_at: version,
       updated_at: version,
     },

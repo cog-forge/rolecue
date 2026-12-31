@@ -4,38 +4,17 @@ import { onlyFields } from "@/lib/forms/server-field-errors";
 import { useFormServerErrors } from "@/lib/forms/use-server-field-errors";
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
   createAvatarMetadataSchema,
   type AvatarMetadata,
 } from "../schemas/avatar-schema";
 
-// The preset text becomes the avatar's stored personality, which feeds the (English) interviewer,
-// so only the button labels are translated.
-export const personalities = [
-  {
-    label: "presetSupportive",
-    value:
-      "Patient and encouraging. Ask clear questions and help me feel comfortable sharing my thought process.",
-  },
-  {
-    label: "presetDirect",
-    value:
-      "Concise and professional. Ask focused questions and challenge me to explain my decisions clearly.",
-  },
-  {
-    label: "presetTechnical",
-    value:
-      "Curious and analytical. Explore technical tradeoffs and ask thoughtful follow-up questions.",
-  },
-] as const;
-
-const detailsServerFields = onlyFields("name", "personality");
+const detailsServerFields = onlyFields("name");
 export function AvatarDetailsForm({
   disabled,
   onStart,
@@ -45,7 +24,7 @@ export function AvatarDetailsForm({
   disabled: boolean;
   onStart: (metadata: AvatarMetadata) => Promise<void>;
   initialValues?: AvatarMetadata;
-  // A save the API refused for these fields; each message shows under its field.
+  // A save the API refused for the name; its message shows under the field.
   serverError?: unknown;
 }) {
   const t = useTranslations("candidate.avatarStudio.details");
@@ -53,17 +32,14 @@ export function AvatarDetailsForm({
   const schema = useMemo(() => createAvatarMetadataSchema(v), [v]);
   const {
     register,
-    control,
-    setValue,
     setError,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<AvatarMetadata>({
     resolver: zodResolver(schema),
-    defaultValues: initialValues ?? { name: "", personality: "" },
+    defaultValues: initialValues ?? { name: "" },
   });
   useFormServerErrors(setError, serverError, detailsServerFields);
-  const personality = useWatch({ control, name: "personality" });
   return (
     <form
       aria-label={t("label")}
@@ -93,59 +69,6 @@ export function AvatarDetailsForm({
             className="text-sm text-destructive"
           >
             {errors.name.message}
-          </p>
-        )}
-      </div>
-      <div className="space-y-2">
-        <label htmlFor="avatar-personality" className="text-sm font-medium">
-          {t("personalityLabel")}
-        </label>
-        <div
-          role="group"
-          aria-label={t("presetsLabel")}
-          className="flex flex-wrap gap-2 py-1"
-        >
-          {personalities.map((preset) => (
-            <Button
-              key={preset.label}
-              type="button"
-              variant="outline"
-              className="min-h-11 px-3 text-xs aria-pressed:border-rolecue-brand aria-pressed:bg-rolecue-brand/10"
-              aria-pressed={personality === preset.value}
-              disabled={disabled || isSubmitting}
-              onClick={() =>
-                setValue("personality", preset.value, {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                })
-              }
-            >
-              {t(preset.label)}
-            </Button>
-          ))}
-        </div>
-        <Textarea
-          id="avatar-personality"
-          rows={4}
-          placeholder={t("personalityPlaceholder")}
-          {...register("personality")}
-          aria-invalid={!!errors.personality}
-          aria-describedby={`avatar-personality-hint${errors.personality ? " avatar-personality-error" : ""}`}
-          disabled={disabled || isSubmitting}
-        />
-        <p
-          id="avatar-personality-hint"
-          className="text-xs text-muted-foreground"
-        >
-          {t("hint")}
-        </p>
-        {errors.personality && (
-          <p
-            id="avatar-personality-error"
-            role="alert"
-            className="text-sm text-destructive"
-          >
-            {errors.personality.message}
           </p>
         )}
       </div>

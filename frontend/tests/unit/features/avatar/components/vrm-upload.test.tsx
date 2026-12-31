@@ -57,7 +57,6 @@ function vrmFile(avatarPermission: string) {
 const avatar = {
   id: "7f3c1d52-9a41-4f43-bd36-0d2a8d8c3c11",
   name: "Mia",
-  personality: "Friendly and direct",
   source: "uploaded",
   created_at: "2026-12-18T10:00:00Z",
   updated_at: "2026-12-18T10:00:00Z",
@@ -112,9 +111,6 @@ describe("VRM upload rights confirmation", () => {
     fireEvent.change(screen.getByLabelText("Avatar name"), {
       target: { value: "Mia" },
     });
-    fireEvent.change(screen.getByLabelText("Personality"), {
-      target: { value: "Friendly and direct" },
-    });
     fireEvent.click(screen.getByRole("button", { name: "Save avatar" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Confirm this before saving.",
@@ -129,7 +125,6 @@ describe("VRM upload rights confirmation", () => {
       "/inventory/avatars/vrm-uploads/upload-1/complete",
       {
         name: "Mia",
-        personality: "Friendly and direct",
         rights_confirmed: true,
       },
       expect.anything(),
@@ -168,38 +163,14 @@ describe("VRM upload rights confirmation", () => {
   });
 });
 
-describe("VRM upload personality", () => {
-  it("fills the text from a starting point and marks the one in use", async () => {
+describe("VRM upload name", () => {
+  it("asks only for a name and refuses to save without one", async () => {
     await openDetails("everyone");
-    const text = screen.getByLabelText("Personality") as HTMLTextAreaElement;
-    const supportive = screen.getByRole("button", { name: "Supportive" });
-    const direct = screen.getByRole("button", { name: "Direct" });
-
-    fireEvent.click(supportive);
-    expect(text.value).toMatch(/^Patient and encouraging/);
-    expect(supportive).toHaveAttribute("aria-pressed", "true");
-    expect(direct).toHaveAttribute("aria-pressed", "false");
-
-    fireEvent.click(direct);
-    expect(text.value).toMatch(/^Concise and professional/);
-    expect(direct).toHaveAttribute("aria-pressed", "true");
-    expect(supportive).toHaveAttribute("aria-pressed", "false");
-  });
-
-  it("stops marking a starting point once the text is edited", async () => {
-    await openDetails("everyone");
-    const supportive = screen.getByRole("button", { name: "Supportive" });
-    fireEvent.click(supportive);
-    fireEvent.change(screen.getByLabelText("Personality"), {
-      target: { value: "Warm, but asks hard follow-ups." },
-    });
-    expect(supportive).toHaveAttribute("aria-pressed", "false");
-  });
-
-  it("refuses to save without a personality and sends the one typed", async () => {
-    await openDetails("everyone");
+    expect(screen.getAllByRole("textbox")).toEqual([
+      screen.getByLabelText("Avatar name"),
+    ]);
     fireEvent.change(screen.getByLabelText("Avatar name"), {
-      target: { value: "Mia" },
+      target: { value: " " },
     });
     fireEvent.click(
       screen.getByRole("checkbox", {
@@ -207,15 +178,9 @@ describe("VRM upload personality", () => {
       }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Save avatar" }));
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Name is required.",
+    );
     expect(mocks.upload).not.toHaveBeenCalled();
-
-    fireEvent.click(screen.getByRole("button", { name: "Technical" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save avatar" }));
-    await waitFor(() => expect(mocks.post).toHaveBeenCalledOnce());
-    expect(mocks.post.mock.calls[0][1]).toMatchObject({
-      name: "Mia",
-      personality: expect.stringMatching(/\S/),
-    });
   });
 });

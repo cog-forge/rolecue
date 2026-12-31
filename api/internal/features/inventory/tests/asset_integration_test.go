@@ -99,7 +99,7 @@ func (s *seed) grant(owner authdomain.User, asset uuid.UUID) uuid.UUID {
 		s.t.Fatal(err)
 	}
 	var avatar uuid.UUID
-	if err := s.pool.QueryRow(s.ctx, `INSERT INTO public.avatars (inventory_id, name, asset_id, personality) VALUES ($1, 'Granted', $2, 'calm') RETURNING id`, inventory, asset).Scan(&avatar); err != nil {
+	if err := s.pool.QueryRow(s.ctx, `INSERT INTO public.avatars (inventory_id, name, asset_id) VALUES ($1, 'Granted', $2) RETURNING id`, inventory, asset).Scan(&avatar); err != nil {
 		s.t.Fatal(err)
 	}
 	return avatar
@@ -113,7 +113,7 @@ func TestCreateWritesTheAssetAndTheAvatarTogether(t *testing.T) {
 	key := newKey()
 	s.registerKey(key)
 
-	avatar, err := repository.NewRepository(pool).Create(ctx, owner.ID, "Alex", "calm", key)
+	avatar, err := repository.NewRepository(pool).Create(ctx, owner.ID, "Alex", key)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,13 +139,13 @@ func TestCreateOnAFullInventoryLeavesNoAsset(t *testing.T) {
 	for range 3 {
 		key := newKey()
 		s.registerKey(key)
-		if _, err := repo.Create(ctx, owner.ID, "Fill", "calm", key); err != nil {
+		if _, err := repo.Create(ctx, owner.ID, "Fill", key); err != nil {
 			t.Fatal(err)
 		}
 	}
 	key := newKey()
 	s.registerKey(key)
-	_, err := repo.Create(ctx, owner.ID, "Overflow", "calm", key)
+	_, err := repo.Create(ctx, owner.ID, "Overflow", key)
 	wantCode(t, err, apperror.CodeInventoryFull)
 	if n := s.countAssets(key); n != 0 {
 		t.Fatalf("a refused creation left %d assets", n)
@@ -170,7 +170,7 @@ func TestConcurrentCreatesNeverPassTheSlots(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, errs[i] = repo.Create(ctx, owner.ID, "Race", "calm", keys[i])
+			_, errs[i] = repo.Create(ctx, owner.ID, "Race", keys[i])
 		}()
 	}
 	wg.Wait()
@@ -203,7 +203,7 @@ func TestModelAccessGoesThroughTheAssetAndOwnership(t *testing.T) {
 	seller, buyer, stranger := s.candidate(nil), s.candidate(nil), s.candidate(nil)
 	key := newKey()
 	s.registerKey(key)
-	created, err := repository.NewRepository(pool).Create(ctx, seller.ID, "Alex", "calm", key)
+	created, err := repository.NewRepository(pool).Create(ctx, seller.ID, "Alex", key)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -247,7 +247,7 @@ func TestDeletingAnAvatarKeepsAnAssetThatIsStillUsed(t *testing.T) {
 	seller, buyer := s.candidate(nil), s.candidate(nil)
 	key := newKey()
 	s.registerKey(key)
-	created, err := repository.NewRepository(pool).Create(ctx, seller.ID, "Alex", "calm", key)
+	created, err := repository.NewRepository(pool).Create(ctx, seller.ID, "Alex", key)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -280,7 +280,7 @@ func TestDeletingAListedAvatarIsRefused(t *testing.T) {
 	seller := s.candidate(nil)
 	key := newKey()
 	s.registerKey(key)
-	created, err := repository.NewRepository(pool).Create(ctx, seller.ID, "Alex", "calm", key)
+	created, err := repository.NewRepository(pool).Create(ctx, seller.ID, "Alex", key)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -326,7 +326,7 @@ func TestListSaysWhatCanBeSold(t *testing.T) {
 	key := newKey()
 	s.registerKey(key)
 	repo := repository.NewRepository(pool)
-	if _, err := repo.Create(ctx, seller.ID, "Alex", "calm", key); err != nil {
+	if _, err := repo.Create(ctx, seller.ID, "Alex", key); err != nil {
 		t.Fatal(err)
 	}
 	first := func(owner uuid.UUID) domain.Avatar {

@@ -4,7 +4,7 @@ The synchronous implementation follows this flow: receive GLB → Blender → pr
 
 ## Flow
 
-`POST /inventory/avatars` accepts multipart `file` + `metadata` (`name`, `personality`). The handler streams within a bounded size and route deadline. The service validates the Avaturn T2 profile and lip-sync morphs, checks capacity, runs the pinned Blender/VRM exporter, and uploads the resulting VRM. The repository rechecks capacity under the inventory row lock and inserts the avatar. Existing inventory detail returns the presigned asset URL.
+`POST /inventory/avatars` accepts multipart `file` + `metadata` (`name`). The handler streams within a bounded size and route deadline. The service validates the Avaturn T2 profile and lip-sync morphs, checks capacity, runs the pinned Blender/VRM exporter, and uploads the resulting VRM. The repository rechecks capacity under the inventory row lock and inserts the avatar. Existing inventory detail returns the presigned asset URL.
 
 There is no generation table, migration, worker, source GLB staging, polling, retry/cancel endpoint, or persistent deduplication. Conversion errors return directly; no avatar row is written. Charging is outside scope and belongs to KAN-124.
 

@@ -22,7 +22,7 @@ type AvatarConverter interface {
 
 type AvatarCreator interface {
 	Summary(context.Context, uuid.UUID) (domain.Capacity, error)
-	Create(context.Context, uuid.UUID, string, string, string) (domain.Avatar, error)
+	Create(context.Context, uuid.UUID, string, string) (domain.Avatar, error)
 	CountRecentAvatars(context.Context, uuid.UUID, time.Time) (int64, error)
 	// ModelKeyReferenced reports whether any asset stores the object key.
 	ModelKeyReferenced(context.Context, string) (bool, error)
@@ -105,7 +105,7 @@ func (s *AvatarConversionService) Create(ctx context.Context, user authdomain.Us
 	if err != nil {
 		return domain.Avatar{}, apperror.Wrap(apperror.CodeAvatarPersistenceFailed, "unable to store converted avatar", err)
 	}
-	avatar, err := s.repo.Create(ctx, user.ID, metadata.Name, metadata.Personality, key)
+	avatar, err := s.repo.Create(ctx, user.ID, metadata.Name, key)
 	if err != nil {
 		// The request may already be cancelled; cleanup still gets a short deadline.
 		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)

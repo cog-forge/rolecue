@@ -129,11 +129,10 @@ type Receipt struct {
 
 // PurchasedAvatar is the buyer's avatar row of the purchased asset (same fields as the inventory DTO).
 type PurchasedAvatar struct {
-	ID          uuid.UUID
-	Name        string
-	Personality string
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	ID        uuid.UUID
+	Name      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 // PurchaseResult is the outcome of a checkout. Avatar is nil only on a replay when the buyer no longer owns an

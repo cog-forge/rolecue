@@ -26,7 +26,7 @@ func TestCreateUploadedStoresTheSourceAndMeta(t *testing.T) {
 	s.registerKey(key)
 	repo := repository.NewRepository(pool)
 
-	created, err := repo.CreateUploaded(ctx, owner.ID, "Mia", "warm", key, uploadedMeta())
+	created, err := repo.CreateUploaded(ctx, owner.ID, "Mia", key, uploadedMeta())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +58,7 @@ func TestCreateKeepsConvertedAvatarsWithoutMeta(t *testing.T) {
 	s.registerKey(key)
 	repo := repository.NewRepository(pool)
 
-	created, err := repo.Create(ctx, owner.ID, "Alex", "calm", key)
+	created, err := repo.Create(ctx, owner.ID, "Alex", key)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,13 +86,13 @@ func TestUploadedAvatarsDoNotUseTheConversionQuota(t *testing.T) {
 	uploaded, converted := newKey(), newKey()
 	s.registerKey(uploaded)
 	s.registerKey(converted)
-	if _, err := repo.CreateUploaded(ctx, owner.ID, "Up", "calm", uploaded, uploadedMeta()); err != nil {
+	if _, err := repo.CreateUploaded(ctx, owner.ID, "Up", uploaded, uploadedMeta()); err != nil {
 		t.Fatal(err)
 	}
 	if n, err := repo.CountRecentAvatars(ctx, owner.ID, since); err != nil || n != 0 {
 		t.Fatalf("after an upload the quota count = %d, err %v; want 0", n, err)
 	}
-	if _, err := repo.Create(ctx, owner.ID, "Conv", "calm", converted); err != nil {
+	if _, err := repo.Create(ctx, owner.ID, "Conv", converted); err != nil {
 		t.Fatal(err)
 	}
 	if n, err := repo.CountRecentAvatars(ctx, owner.ID, since); err != nil || n != 1 {

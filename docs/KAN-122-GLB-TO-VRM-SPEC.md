@@ -9,7 +9,7 @@ Candidate/Recruiter gửi GLB T2 cuối cùng do Avaturn export. API chạy Blen
 `POST /inventory/avatars` nhận multipart gồm:
 
 - `file`: GLB T2 có lip-sync, tối đa theo `AVATAR_MAX_INPUT_BYTES`.
-- `metadata`: JSON `{ "name": "...", "personality": "..." }`.
+- `metadata`: JSON `{ "name": "..." }`.
 
 Chỉ Candidate/Recruiter đã xác thực và có trusted Origin. API validate input, kiểm tra inventory còn chỗ, convert, upload VRM và insert avatar. Trả `201` cùng avatar metadata khi thành công. Không trả object key; consumer dùng `GET /inventory/avatars/{id}` để lấy model access URL hiện có.
 

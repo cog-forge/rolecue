@@ -168,13 +168,13 @@ func TestCheckoutMovesCoinsAndGrantsOneAvatar(t *testing.T) {
 	if w.txRows(buyer) != 1 || w.owned(buyer, s.listing.AssetID) != 1 {
 		t.Fatalf("rows tx=%d owned=%d", w.txRows(buyer), w.owned(buyer, s.listing.AssetID))
 	}
-	var name, personality string
+	var name string
 	var asset uuid.UUID
-	if err := w.pool.QueryRow(w.ctx, `SELECT name, personality, asset_id FROM public.avatars WHERE id = $1`, res.Avatar.ID).Scan(&name, &personality, &asset); err != nil {
+	if err := w.pool.QueryRow(w.ctx, `SELECT name, asset_id FROM public.avatars WHERE id = $1`, res.Avatar.ID).Scan(&name, &asset); err != nil {
 		t.Fatal(err)
 	}
-	if name != "Alex the interviewer" || personality != "Calm and precise, one question at a time." || asset != s.listing.AssetID {
-		t.Errorf("avatar %q %q asset=%v", name, personality, asset)
+	if name != "Alex the interviewer" || asset != s.listing.AssetID {
+		t.Errorf("avatar %q asset=%v", name, asset)
 	}
 	// The seller keeps the original avatar and the asset is shared, never copied or changed.
 	if w.owned(s.seller, s.listing.AssetID) != 1 || w.count(`SELECT count(*) FROM public.avatar_assets WHERE id = $1 AND created_by = $2`, s.listing.AssetID, s.seller) != 1 {
@@ -610,7 +610,7 @@ func TestPurchasedAvatarsDoNotUseTheConversionQuota(t *testing.T) {
 	if count(buyer) != 0 || count(s.seller) != 1 {
 		t.Fatalf("before: buyer=%d seller=%d", count(buyer), count(s.seller))
 	}
-	if _, err := repo.Create(w.ctx, buyer, "Mine", "calm", "mp-test/"+uuid.NewString()+".vrm"); err != nil {
+	if _, err := repo.Create(w.ctx, buyer, "Mine", "mp-test/"+uuid.NewString()+".vrm"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := w.buy(buyer, s, 20, newKey(t, s.listing.ID, 20)); err != nil {

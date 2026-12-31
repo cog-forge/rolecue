@@ -48,7 +48,7 @@ func TestAvaturnPipeline(t *testing.T) {
 	runner := &converter.Blender{Binary: "blender", Timeout: 120 * time.Second, MaxOutput: 100 << 20, CommercialUsage: "personalNonProfit"}
 	svc := NewAvatarConversionService(repo, store, runner, config.AvatarConversionConfig{Enabled: true, MaxInputBytes: 50 << 20})
 	user := inventoryUser()
-	_, err = svc.Create(context.Background(), user, source, info.Size(), domain.CreateAvatarInput{Name: "Avaturn test", Personality: "Friendly"})
+	_, err = svc.Create(context.Background(), user, source, info.Size(), domain.CreateAvatarInput{Name: "Avaturn test"})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -11,7 +11,6 @@ export type Role = "candidate" | "recruiter" | "admin";
 export const savedAvatar = {
   id: "9b9e9289-994d-4e62-9e65-034b9a907331",
   name: "Alex",
-  personality: "Supportive and precise",
   created_at: "2026-10-13T00:00:00Z",
   updated_at: "2026-10-13T00:00:00Z",
 };
@@ -19,7 +18,6 @@ export const savedAvatar = {
 export const avatarItem = (n: number) => ({
   id: `1111111${n}-1111-4111-8111-111111111111`,
   name: `Avatar ${n}`,
-  personality: `A calm interviewer number ${n} who asks follow-up questions.`,
   created_at: "2026-10-20T00:00:00Z",
   updated_at: "2026-10-20T00:00:00Z",
 });
@@ -101,7 +99,6 @@ export async function mockAvatarApi(
       expect(body).toContain(
         JSON.stringify({
           name: savedAvatar.name,
-          personality: savedAvatar.personality,
         }),
       );
       const reply = options.create ?? { status: 201 };

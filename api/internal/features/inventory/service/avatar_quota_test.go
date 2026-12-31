@@ -65,7 +65,7 @@ func TestParallelCreatesWithOneFreeSlotRunOneConversion(t *testing.T) {
 			for range requests {
 				go func() {
 					_, err := svc.Create(context.Background(), user, bytes.NewReader(source), int64(len(source)),
-						domain.CreateAvatarInput{Name: "Test", Personality: "Friendly"})
+						domain.CreateAvatarInput{Name: "Test"})
 					results <- err
 				}()
 			}
@@ -104,7 +104,7 @@ func TestDailyQuotaCountsPersistedAvatars(t *testing.T) {
 	runner := &conversionRunner{}
 	svc := quotaService(t, repo, runner, config.AvatarConversionConfig{UserDailyQuota: 2})
 	_, err := svc.Create(context.Background(), inventoryUser(), bytes.NewReader(source), int64(len(source)),
-		domain.CreateAvatarInput{Name: "Test", Personality: "Friendly"})
+		domain.CreateAvatarInput{Name: "Test"})
 	if !apperror.IsCode(err, apperror.CodeAvatarConversionQuota) || runner.calls != 0 {
 		t.Fatalf("Create() error = %v, conversions = %d, want the quota refusal before any conversion", err, runner.calls)
 	}
@@ -118,7 +118,7 @@ func TestDailyQuotaCountsFailedConversions(t *testing.T) {
 	user := inventoryUser()
 	create := func() error {
 		_, err := svc.Create(context.Background(), user, bytes.NewReader(source), int64(len(source)),
-			domain.CreateAvatarInput{Name: "Test", Personality: "Friendly"})
+			domain.CreateAvatarInput{Name: "Test"})
 		return err
 	}
 	for range 2 {
@@ -133,7 +133,7 @@ func TestDailyQuotaCountsFailedConversions(t *testing.T) {
 	other := inventoryUser()
 	other.ID = uuid.New()
 	if _, err := svc.Create(context.Background(), other, bytes.NewReader(source), int64(len(source)),
-		domain.CreateAvatarInput{Name: "Test", Personality: "Friendly"}); !apperror.IsCode(err, apperror.CodeAvatarConversionFailed) {
+		domain.CreateAvatarInput{Name: "Test"}); !apperror.IsCode(err, apperror.CodeAvatarConversionFailed) {
 		t.Fatalf("other user error = %v, want to reach the converter", err)
 	}
 }

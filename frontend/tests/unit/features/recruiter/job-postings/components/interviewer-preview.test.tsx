@@ -54,7 +54,6 @@ const avatar = (
     data: {
       id,
       name,
-      personality: "Calm and precise",
       created_at: "2026-10-01T00:00:00Z",
       updated_at: "2026-10-01T00:00:00Z",
       model_access: {

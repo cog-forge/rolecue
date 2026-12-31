@@ -206,7 +206,7 @@ func (q *Queries) EnsureBuyerInventory(ctx context.Context, arg EnsureBuyerInven
 }
 
 const getBuyerAvatarOfAsset = `-- name: GetBuyerAvatarOfAsset :one
-SELECT a.id, a.name, a.personality, a.created_at, a.updated_at
+SELECT a.id, a.name, a.created_at, a.updated_at
 FROM public.avatars a JOIN public.inventories i ON i.id = a.inventory_id
 WHERE i.user_id = $1 AND a.asset_id = $2
 ORDER BY a.created_at DESC, a.id DESC
@@ -219,11 +219,10 @@ type GetBuyerAvatarOfAssetParams struct {
 }
 
 type GetBuyerAvatarOfAssetRow struct {
-	ID          uuid.UUID
-	Name        string
-	Personality string
-	CreatedAt   pgtype.Timestamptz
-	UpdatedAt   pgtype.Timestamptz
+	ID        uuid.UUID
+	Name      string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
 }
 
 func (q *Queries) GetBuyerAvatarOfAsset(ctx context.Context, arg GetBuyerAvatarOfAssetParams) (GetBuyerAvatarOfAssetRow, error) {
@@ -232,7 +231,6 @@ func (q *Queries) GetBuyerAvatarOfAsset(ctx context.Context, arg GetBuyerAvatarO
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
-		&i.Personality,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -447,43 +445,35 @@ func (q *Queries) GetUserEmail(ctx context.Context, id uuid.UUID) (string, error
 }
 
 const grantPurchasedAvatar = `-- name: GrantPurchasedAvatar :one
-INSERT INTO public.avatars (inventory_id, name, asset_id, personality)
-SELECT i.id, $1::text, $2::uuid, $3::text
+INSERT INTO public.avatars (inventory_id, name, asset_id)
+SELECT i.id, $1::text, $2::uuid
 FROM public.inventories i
-WHERE i.user_id = $4
+WHERE i.user_id = $3
   AND (SELECT count(*) FROM public.avatars a WHERE a.inventory_id = i.id) < i.slot
-RETURNING id, name, personality, created_at, updated_at
+RETURNING id, name, created_at, updated_at
 `
 
 type GrantPurchasedAvatarParams struct {
-	Name        string
-	AssetID     uuid.UUID
-	Personality string
-	UserID      uuid.UUID
+	Name    string
+	AssetID uuid.UUID
+	UserID  uuid.UUID
 }
 
 type GrantPurchasedAvatarRow struct {
-	ID          uuid.UUID
-	Name        string
-	Personality string
-	CreatedAt   pgtype.Timestamptz
-	UpdatedAt   pgtype.Timestamptz
+	ID        uuid.UUID
+	Name      string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
 }
 
 // The owned avatar of a purchase: it points at the shared asset (avatars has no model path of its own). The caller has
 // the asset locked FOR SHARE. Zero rows means the inventory is full; the caller rolls the transaction back.
 func (q *Queries) GrantPurchasedAvatar(ctx context.Context, arg GrantPurchasedAvatarParams) (GrantPurchasedAvatarRow, error) {
-	row := q.db.QueryRow(ctx, grantPurchasedAvatar,
-		arg.Name,
-		arg.AssetID,
-		arg.Personality,
-		arg.UserID,
-	)
+	row := q.db.QueryRow(ctx, grantPurchasedAvatar, arg.Name, arg.AssetID, arg.UserID)
 	var i GrantPurchasedAvatarRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
-		&i.Personality,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

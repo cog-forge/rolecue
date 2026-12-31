@@ -123,8 +123,8 @@ func (w *world) avatar(owner uuid.UUID) (avatar, asset uuid.UUID) {
 		owner, "mp-test/"+uuid.NewString()+".vrm").Scan(&asset); err != nil {
 		w.t.Fatal(err)
 	}
-	if err := w.pool.QueryRow(w.ctx, `INSERT INTO public.avatars (inventory_id, name, asset_id, personality)
-		VALUES ($1, 'Mine', $2, 'calm') RETURNING id`, inv, asset).Scan(&avatar); err != nil {
+	if err := w.pool.QueryRow(w.ctx, `INSERT INTO public.avatars (inventory_id, name, asset_id)
+		VALUES ($1, 'Mine', $2) RETURNING id`, inv, asset).Scan(&avatar); err != nil {
 		w.t.Fatal(err)
 	}
 	return avatar, asset
@@ -134,8 +134,8 @@ func (w *world) avatar(owner uuid.UUID) (avatar, asset uuid.UUID) {
 func (w *world) copyOf(owner, asset uuid.UUID) uuid.UUID {
 	w.t.Helper()
 	var id uuid.UUID
-	if err := w.pool.QueryRow(w.ctx, `INSERT INTO public.avatars (inventory_id, name, asset_id, personality)
-		VALUES ($1, 'Bought', $2, 'calm') RETURNING id`, w.inventory(owner), asset).Scan(&id); err != nil {
+	if err := w.pool.QueryRow(w.ctx, `INSERT INTO public.avatars (inventory_id, name, asset_id)
+		VALUES ($1, 'Bought', $2) RETURNING id`, w.inventory(owner), asset).Scan(&id); err != nil {
 		w.t.Fatal(err)
 	}
 	return id

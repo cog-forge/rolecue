@@ -172,7 +172,6 @@ test("the preview falls back to 2D without WebGL, also at 390 px", async ({
   await expect(dialog.getByRole("alert")).toContainText(
     "3D preview isn't available on this device or browser.",
   );
-  await expect(dialog.getByText(avatarItem(1).personality)).toBeVisible();
   expect(await noHorizontalScroll(page)).toBe(true);
 });
 
@@ -201,7 +200,6 @@ test("the inventory speaks Vietnamese when NEXT_LOCALE is vi and keeps avatar da
       .getByRole("list", { name: "Ô avatar, đã dùng 2/5" })
       .getByRole("listitem"),
   ).toHaveCount(5);
-  await expect(page.getByText(avatarItem(1).personality)).toBeVisible();
   await expect(page.getByText("Avatar 1", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Mua ô avatar" }).click();
   await expect(

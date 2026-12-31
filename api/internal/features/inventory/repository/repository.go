@@ -85,17 +85,17 @@ func capacityOf(row GetInventoryCapacityRow) domain.Capacity {
 	return domain.Capacity{Capacity: row.Slot, Used: row.Used, Available: available, IsFull: row.Used >= int64(row.Slot)}
 }
 
-func (r *Repository) Create(ctx context.Context, owner uuid.UUID, name, personality, modelPath string) (domain.Avatar, error) {
-	return r.create(ctx, owner, name, personality, modelPath, domain.SourceConverted, nil)
+func (r *Repository) Create(ctx context.Context, owner uuid.UUID, name, modelPath string) (domain.Avatar, error) {
+	return r.create(ctx, owner, name, modelPath, domain.SourceConverted, nil)
 }
 
 // CreateUploaded stores a ready-made VRM the owner uploaded: same asset-plus-avatar unit as Create, marked as
 // uploaded and carrying the sanitized VRM meta.
-func (r *Repository) CreateUploaded(ctx context.Context, owner uuid.UUID, name, personality, modelPath string, meta domain.VRMMeta) (domain.Avatar, error) {
-	return r.create(ctx, owner, name, personality, modelPath, domain.SourceUploaded, &meta)
+func (r *Repository) CreateUploaded(ctx context.Context, owner uuid.UUID, name, modelPath string, meta domain.VRMMeta) (domain.Avatar, error) {
+	return r.create(ctx, owner, name, modelPath, domain.SourceUploaded, &meta)
 }
 
-func (r *Repository) create(ctx context.Context, owner uuid.UUID, name, personality, modelPath, source string, meta *domain.VRMMeta) (domain.Avatar, error) {
+func (r *Repository) create(ctx context.Context, owner uuid.UUID, name, modelPath, source string, meta *domain.VRMMeta) (domain.Avatar, error) {
 	var metaJSON []byte
 	if meta != nil {
 		encoded, err := json.Marshal(meta)
@@ -120,7 +120,7 @@ func (r *Repository) create(ctx context.Context, owner uuid.UUID, name, personal
 	if err != nil {
 		return domain.Avatar{}, persistenceError(err)
 	}
-	row, err := queries.InsertInventoryAvatar(ctx, InsertInventoryAvatarParams{UserID: owner, Name: name, Personality: personality, AssetID: assetID})
+	row, err := queries.InsertInventoryAvatar(ctx, InsertInventoryAvatarParams{UserID: owner, Name: name, AssetID: assetID})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domain.Avatar{}, apperror.New(apperror.CodeInventoryFull, "avatar inventory is full")
@@ -130,13 +130,13 @@ func (r *Repository) create(ctx context.Context, owner uuid.UUID, name, personal
 	if err := tx.Commit(ctx); err != nil {
 		return domain.Avatar{}, persistenceError(err)
 	}
-	return domain.Avatar{ID: row.ID, Name: row.Name, Personality: row.Personality, CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time, Source: source, VRM: meta}, nil
+	return domain.Avatar{ID: row.ID, Name: row.Name, CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time, Source: source, VRM: meta}, nil
 }
 
 // avatarOf builds the public avatar from a row. A meta document that no longer decodes is dropped rather than
 // failing the whole list: the model itself is unaffected.
-func avatarOf(id uuid.UUID, name, personality string, created, updated pgtype.Timestamptz, source string, meta []byte) domain.Avatar {
-	avatar := domain.Avatar{ID: id, Name: name, Personality: personality, CreatedAt: created.Time, UpdatedAt: updated.Time, Source: source}
+func avatarOf(id uuid.UUID, name string, created, updated pgtype.Timestamptz, source string, meta []byte) domain.Avatar {
+	avatar := domain.Avatar{ID: id, Name: name, CreatedAt: created.Time, UpdatedAt: updated.Time, Source: source}
 	if len(meta) > 0 {
 		var decoded domain.VRMMeta
 		if json.Unmarshal(meta, &decoded) == nil {
@@ -177,7 +177,7 @@ func (r *Repository) List(ctx context.Context, owner uuid.UUID, limit, offset in
 	}
 	items := make([]domain.Avatar, 0, len(rows))
 	for _, row := range rows {
-		avatar := avatarOf(row.ID, row.Name, row.Personality, row.CreatedAt, row.UpdatedAt, row.Source, row.VrmMeta)
+		avatar := avatarOf(row.ID, row.Name, row.CreatedAt, row.UpdatedAt, row.Source, row.VrmMeta)
 		avatar.Purchased = row.Purchased
 		if row.ListingID.Valid {
 			avatar.Listing = &domain.AvatarListing{ID: row.ListingID.Bytes, Status: row.ListingStatus}
@@ -215,7 +215,7 @@ func (r *Repository) Get(ctx context.Context, owner, id uuid.UUID) (domain.Store
 	if err := tx.Commit(ctx); err != nil {
 		return domain.StoredAvatar{}, persistenceError(err)
 	}
-	return domain.StoredAvatar{Avatar: avatarOf(row.ID, row.Name, row.Personality, row.CreatedAt, row.UpdatedAt, row.Source, row.VrmMeta), ModelPath: row.ModelPath}, nil
+	return domain.StoredAvatar{Avatar: avatarOf(row.ID, row.Name, row.CreatedAt, row.UpdatedAt, row.Source, row.VrmMeta), ModelPath: row.ModelPath}, nil
 }
 
 // PurchaseSlot debits amount slots at PricePerSlot through the shared ledger and adds them to the

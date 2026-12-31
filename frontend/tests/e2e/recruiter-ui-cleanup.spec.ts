@@ -52,7 +52,6 @@ const postings = [
 const avatar = {
   id: avatarId,
   name: "Linh · Technical interviewer",
-  personality: "Calm and precise",
   created_at: createdAt,
   updated_at: createdAt,
 };

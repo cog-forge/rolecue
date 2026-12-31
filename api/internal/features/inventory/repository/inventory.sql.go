@@ -122,7 +122,7 @@ func (q *Queries) EnsureInventory(ctx context.Context, arg EnsureInventoryParams
 }
 
 const getInventoryAvatar = `-- name: GetInventoryAvatar :one
-SELECT a.id, a.name, a.personality, s.model_path, a.created_at, a.updated_at, s.source, s.vrm_meta
+SELECT a.id, a.name, s.model_path, a.created_at, a.updated_at, s.source, s.vrm_meta
 FROM public.avatars a
 JOIN public.inventories i ON i.id = a.inventory_id
 JOIN public.avatar_assets s ON s.id = a.asset_id
@@ -135,14 +135,13 @@ type GetInventoryAvatarParams struct {
 }
 
 type GetInventoryAvatarRow struct {
-	ID          uuid.UUID
-	Name        string
-	Personality string
-	ModelPath   string
-	CreatedAt   pgtype.Timestamptz
-	UpdatedAt   pgtype.Timestamptz
-	Source      string
-	VrmMeta     []byte
+	ID        uuid.UUID
+	Name      string
+	ModelPath string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+	Source    string
+	VrmMeta   []byte
 }
 
 // The model key comes from the asset. Access is decided by inventory ownership alone: the creator of the asset,
@@ -153,7 +152,6 @@ func (q *Queries) GetInventoryAvatar(ctx context.Context, arg GetInventoryAvatar
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
-		&i.Personality,
 		&i.ModelPath,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -229,42 +227,34 @@ func (q *Queries) InsertAvatarAsset(ctx context.Context, arg InsertAvatarAssetPa
 }
 
 const insertInventoryAvatar = `-- name: InsertInventoryAvatar :one
-INSERT INTO public.avatars (inventory_id, name, asset_id, personality)
-SELECT i.id, $1::text, $2::uuid, $3::text
+INSERT INTO public.avatars (inventory_id, name, asset_id)
+SELECT i.id, $1::text, $2::uuid
 FROM public.inventories i
-WHERE i.user_id = $4
+WHERE i.user_id = $3
   AND (SELECT count(*) FROM public.avatars a WHERE a.inventory_id = i.id) < i.slot
-RETURNING id, name, personality, created_at, updated_at
+RETURNING id, name, created_at, updated_at
 `
 
 type InsertInventoryAvatarParams struct {
-	Name        string
-	AssetID     uuid.UUID
-	Personality string
-	UserID      uuid.UUID
+	Name    string
+	AssetID uuid.UUID
+	UserID  uuid.UUID
 }
 
 type InsertInventoryAvatarRow struct {
-	ID          uuid.UUID
-	Name        string
-	Personality string
-	CreatedAt   pgtype.Timestamptz
-	UpdatedAt   pgtype.Timestamptz
+	ID        uuid.UUID
+	Name      string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
 }
 
 // The avatar points at its asset. Zero rows means the inventory is full (the caller rolls the asset back).
 func (q *Queries) InsertInventoryAvatar(ctx context.Context, arg InsertInventoryAvatarParams) (InsertInventoryAvatarRow, error) {
-	row := q.db.QueryRow(ctx, insertInventoryAvatar,
-		arg.Name,
-		arg.AssetID,
-		arg.Personality,
-		arg.UserID,
-	)
+	row := q.db.QueryRow(ctx, insertInventoryAvatar, arg.Name, arg.AssetID, arg.UserID)
 	var i InsertInventoryAvatarRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
-		&i.Personality,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -272,7 +262,7 @@ func (q *Queries) InsertInventoryAvatar(ctx context.Context, arg InsertInventory
 }
 
 const listInventoryAvatars = `-- name: ListInventoryAvatars :many
-SELECT a.id, a.name, a.personality, a.created_at, a.updated_at, s.source, s.vrm_meta,
+SELECT a.id, a.name, a.created_at, a.updated_at, s.source, s.vrm_meta,
        (s.created_by IS DISTINCT FROM i.user_id)::boolean AS purchased, l.id AS listing_id, COALESCE(l.status, '')::text AS listing_status
 FROM public.avatars a JOIN public.inventories i ON i.id = a.inventory_id
 JOIN public.avatar_assets s ON s.id = a.asset_id
@@ -291,7 +281,6 @@ type ListInventoryAvatarsParams struct {
 type ListInventoryAvatarsRow struct {
 	ID            uuid.UUID
 	Name          string
-	Personality   string
 	CreatedAt     pgtype.Timestamptz
 	UpdatedAt     pgtype.Timestamptz
 	Source        string
@@ -314,7 +303,6 @@ func (q *Queries) ListInventoryAvatars(ctx context.Context, arg ListInventoryAva
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
-			&i.Personality,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Source,

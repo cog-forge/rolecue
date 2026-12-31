@@ -948,7 +948,6 @@
       "retry": "Thử lại",
       "viewerLabel": "Xem trước 3D của {name}",
       "viewerFallback": "avatar của bạn",
-      "personality": "Tính cách",
       "created": "Ngày tạo",
       "loading": "Đang tải thông tin avatar…",
       "delete": "Xóa avatar"
@@ -982,8 +981,6 @@
     "validation": {
       "nameRequired": "Vui lòng nhập tên.",
       "nameInvalid": "Tên tối đa {max} ký tự và không được chứa ký tự null.",
-      "personalityRequired": "Vui lòng nhập tính cách.",
-      "personalityInvalid": "Tính cách tối đa {max} ký tự và không được chứa ký tự null.",
       "amountRequired": "Hãy nhập số ô.",
       "amountInteger": "Hãy nhập số ô là số nguyên.",
       "amountMin": "Hãy mua ít nhất 1 ô."
@@ -1688,7 +1685,6 @@
       "asideLabel": "Thông tin avatar của bạn",
       "asideTitle": "Avatar của bạn",
       "name": "Tên",
-      "personality": "Tính cách",
       "beforeTitle": "Trước khi hoàn tất",
       "beforeBody": "Hãy dùng avatar có hỗ trợ hoạt ảnh khuôn mặt (T2). RoleCue cần loại này để người phỏng vấn có biểu cảm sinh động.",
       "finalTitle": "Bước cuối cùng",
@@ -1705,7 +1701,6 @@
       "eyebrow": "Đã lưu vào kho avatar cá nhân",
       "title": "Đã lưu {name}",
       "body": "Avatar cá nhân của bạn đã nằm trong kho. Bạn có thể xem trước ở chế độ 3D hoặc tạo thêm một nhân vật khác.",
-      "personality": "Tính cách",
       "preview": "Xem trước 3D",
       "back": "Về kho avatar",
       "another": "Tạo avatar khác"
@@ -1746,7 +1741,7 @@
       "label": "Tiến trình tạo avatar",
       "details": {
         "title": "Thông tin",
-        "description": "Tên và tính cách"
+        "description": "Tên avatar"
       },
       "create": {
         "title": "Tạo",
@@ -1771,18 +1766,9 @@
     },
     "details": {
       "label": "Thông tin avatar",
-      "step": "Bước 01 / Thông tin",
-      "title": "Hãy tạo nét riêng cho người phỏng vấn của bạn.",
-      "intro": "Bắt đầu bằng một cái tên và một tính cách. Bạn sẽ tạo diện mạo ở bước tiếp theo.",
+      "title": "Bắt đầu bằng một cái tên.",
       "nameLabel": "Tên avatar",
       "namePlaceholder": "Đặt tên cho người phỏng vấn của bạn",
-      "personalityLabel": "Tính cách",
-      "presetsLabel": "Gợi ý tính cách",
-      "presetSupportive": "Hỗ trợ",
-      "presetDirect": "Thẳng thắn",
-      "presetTechnical": "Kỹ thuật",
-      "personalityPlaceholder": "Mô tả phong cách và tính cách của người phỏng vấn",
-      "hint": "Chọn một gợi ý hoặc tự viết. Bạn có thể chỉnh sửa nội dung ở trên.",
       "checking": "Đang kiểm tra khả năng tạo…",
       "open": "Mở trình tạo Avaturn",
       "footnote": "Sẽ không có gì được lưu cho đến khi bạn hoàn tất trong Avaturn và RoleCue xác nhận đã lưu."
@@ -1797,7 +1783,7 @@
       "gettingReady": "Đang chuẩn bị studio của bạn",
       "frameTitle": "Trình tạo avatar Avaturn",
       "restartTitle": "Khởi động lại trình tạo Avaturn?",
-      "restartBody": "Tải lại có thể làm mất các chỉnh sửa diện mạo hiện tại trong Avaturn. Tên và tính cách bạn đã đặt trong RoleCue vẫn được giữ lại ở đây.",
+      "restartBody": "Tải lại có thể làm mất các chỉnh sửa diện mạo hiện tại trong Avaturn. Tên bạn đã đặt vẫn được giữ lại ở đây.",
       "keepEditing": "Tiếp tục chỉnh sửa",
       "restart": "Khởi động lại trình tạo"
     }

@@ -7,29 +7,22 @@ import {
 
 describe("avatar metadata", () => {
   it("trims and counts code points like the Go validation", () => {
-    expect(
-      avatarMetadataSchema.parse({ name: "  Mia  ", personality: " Calm " }),
-    ).toEqual({ name: "Mia", personality: "Calm" });
+    expect(avatarMetadataSchema.parse({ name: "  Mia  " })).toEqual({
+      name: "Mia",
+    });
     expect(
       avatarMetadataSchema.safeParse({
         name: "😀".repeat(100),
-        personality: "x",
       }).success,
     ).toBe(true);
     expect(
       avatarMetadataSchema.safeParse({
         name: "a".repeat(101),
-        personality: "x",
       }).success,
     ).toBe(false);
   });
 
-  it.each([
-    { name: "   ", personality: "x" },
-    { name: "Mia", personality: "" },
-    { name: "M\0ia", personality: "x" },
-    { name: "Mia", personality: "x".repeat(2001) },
-  ])("rejects %j", (value) => {
+  it.each([{ name: "   " }, { name: "M\0ia" }, {}])("rejects %j", (value) => {
     expect(avatarMetadataSchema.safeParse(value).success).toBe(false);
   });
 });
@@ -47,7 +40,6 @@ describe("avatar detail", () => {
   const detail = {
     id: "11111111-1111-4111-8111-111111111111",
     name: "Mia",
-    personality: "Calm",
     created_at: "2026-10-27T10:00:00Z",
     updated_at: "2026-10-27T10:00:00Z",
     model_access: {

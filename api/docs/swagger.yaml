@@ -976,8 +976,6 @@ definitions:
         $ref: '#/definitions/domain.AvatarListing'
       name:
         type: string
-      personality:
-        type: string
       purchased:
         description: Purchased and Listing say why an avatar can or cannot be sold.
           They are set only in the list of the inventory.
@@ -1002,8 +1000,6 @@ definitions:
       model_access:
         $ref: '#/definitions/domain.ModelAccess'
       name:
-        type: string
-      personality:
         type: string
       purchased:
         description: Purchased and Listing say why an avatar can or cannot be sold.
@@ -5224,8 +5220,6 @@ definitions:
   domain.VRMCompleteInput:
     properties:
       name:
-        type: string
-      personality:
         type: string
       rights_confirmed:
         type: boolean
@@ -11082,7 +11076,7 @@ paths:
         name: file
         required: true
         type: file
-      - description: JSON with name and personality
+      - description: JSON with the name of the avatar
         in: formData
         name: metadata
         required: true
@@ -11334,7 +11328,7 @@ paths:
         name: uploadId
         required: true
         type: string
-      - description: 'Name and personality of the avatar, and rights_confirmed: true'
+      - description: 'Name of the avatar, and rights_confirmed: true'
         in: body
         name: body
         required: true

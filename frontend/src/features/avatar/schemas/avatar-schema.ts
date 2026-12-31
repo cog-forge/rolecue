@@ -8,8 +8,6 @@ import { z } from "zod";
 type MetadataMessages = {
   nameRequired: string;
   nameInvalid: string;
-  personalityRequired: string;
-  personalityInvalid: string;
 };
 
 function metadataText(required: string, invalid: string, max: number) {
@@ -26,11 +24,6 @@ function metadataText(required: string, invalid: string, max: number) {
 function buildMetadataSchema(messages: MetadataMessages) {
   return z.object({
     name: metadataText(messages.nameRequired, messages.nameInvalid, 100),
-    personality: metadataText(
-      messages.personalityRequired,
-      messages.personalityInvalid,
-      2000,
-    ),
   });
 }
 
@@ -58,8 +51,6 @@ export function createAvatarMetadataSchema(t: AvatarValidation) {
   return buildMetadataSchema({
     nameRequired: t("nameRequired"),
     nameInvalid: t("nameInvalid", { max: 100 }),
-    personalityRequired: t("personalityRequired"),
-    personalityInvalid: t("personalityInvalid", { max: 2000 }),
   });
 }
 
@@ -75,8 +66,6 @@ export function createPurchaseFormSchema(t: AvatarValidation) {
 export const avatarMetadataSchema = buildMetadataSchema({
   nameRequired: "nameRequired",
   nameInvalid: "nameInvalid",
-  personalityRequired: "personalityRequired",
-  personalityInvalid: "personalityInvalid",
 });
 export type AvatarMetadata = z.infer<typeof avatarMetadataSchema>;
 
@@ -122,7 +111,6 @@ export type VrmMeta = z.infer<typeof vrmMetaSchema>;
 const avatarSchema = z.object({
   id: z.uuid(),
   name: z.string(),
-  personality: z.string(),
   // Absent on the purchase receipt and on older responses, which are all converted avatars.
   source: z.enum(["converted", "uploaded"]).optional(),
   vrm: vrmMetaSchema.nullish(),

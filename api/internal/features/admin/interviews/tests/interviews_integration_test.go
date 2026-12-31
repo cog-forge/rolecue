@@ -153,7 +153,7 @@ func (s *seed) avatar(ownerID uuid.UUID, name string) uuid.UUID {
 	s.later(`DELETE FROM public.avatar_assets s WHERE s.model_path = 'avatars/test.glb'
 		AND NOT EXISTS (SELECT 1 FROM public.avatars a WHERE a.asset_id = s.id)`)
 	s.exec(`WITH s AS (INSERT INTO public.avatar_assets (model_path) VALUES ('avatars/test.glb') RETURNING id)
-		INSERT INTO public.avatars (id, inventory_id, name, asset_id, personality) SELECT $1::uuid, $2::uuid, $3::text, s.id, 'calm' FROM s`,
+		INSERT INTO public.avatars (id, inventory_id, name, asset_id) SELECT $1::uuid, $2::uuid, $3::text, s.id FROM s`,
 		id, inventoryID, name)
 	s.later(`DELETE FROM public.avatars WHERE id = $1`, id)
 	return id

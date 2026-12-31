@@ -46,6 +46,8 @@ What changed for people who use RoleCue. The newest entry is first. The format f
 - **The menu stays on screen** while you read Pricing, Privacy, Terms and the Job Posting Policy, and it now links to the policy too.
 - **Selling an avatar asks for real text.** A title, description or personality made of symbols or one repeated letter is refused, and
   you choose the price yourself. The rights declaration is gone.
+- **An avatar no longer has a personality.** The text never changed how an interview went, so it is gone from creating an avatar and
+  from every page that showed it.
 - **The interviewer repeats itself less**, with more short lines between your answer and the next question.
 - **Interview History** is grouped by time, names a role once, colours practice and recruitment, and shows when time ran out or
   someone left early.

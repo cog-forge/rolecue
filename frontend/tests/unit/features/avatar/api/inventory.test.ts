@@ -149,7 +149,6 @@ describe("uploadVrmAvatar", () => {
   const avatar = {
     id: "7f3c1d52-9a41-4f43-bd36-0d2a8d8c3c11",
     name: "Mia",
-    personality: "Calm",
     source: "uploaded",
     created_at: "2026-12-17T10:00:00Z",
     updated_at: "2026-12-17T10:00:00Z",
@@ -165,7 +164,7 @@ describe("uploadVrmAvatar", () => {
     const onUploaded = vi.fn();
     const created = await uploadVrmAvatar(
       file,
-      { name: " Mia ", personality: "Calm", rights_confirmed: true },
+      { name: " Mia ", rights_confirmed: true },
       { onUploaded },
     );
     expect(upload.uploadToStorage).toHaveBeenCalledWith(
@@ -176,7 +175,7 @@ describe("uploadVrmAvatar", () => {
     );
     expect(mocks.post).toHaveBeenCalledWith(
       "/inventory/avatars/vrm-uploads/upload-1/complete",
-      { name: "Mia", personality: "Calm", rights_confirmed: true },
+      { name: "Mia", rights_confirmed: true },
       expect.objectContaining({ timeout: 0 }),
     );
     expect(onUploaded).toHaveBeenCalledOnce();
@@ -188,7 +187,6 @@ describe("uploadVrmAvatar", () => {
     await expect(
       uploadVrmAvatar(file, {
         name: "Mia",
-        personality: "Calm",
         rights_confirmed: true,
       }),
     ).rejects.toThrow("PUT failed");
@@ -199,7 +197,6 @@ describe("uploadVrmAvatar", () => {
     await expect(
       uploadVrmAvatar(file, {
         name: "Mia",
-        personality: "Calm",
         rights_confirmed: false,
       }),
     ).rejects.toThrow();

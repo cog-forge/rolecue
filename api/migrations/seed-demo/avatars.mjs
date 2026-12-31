@@ -51,7 +51,6 @@ export function avatarFixtures(add, transaction, time) {
         inventory_id: avatar.inventory,
         asset_id: avatar.asset,
         name: models[avatar.model][0],
-        personality: avatarDesigns[avatar.model],
         created_at: at,
         updated_at: at,
       });
@@ -90,7 +89,6 @@ export function avatarFixtures(add, transaction, time) {
         inventory_id: id("inventory", buyer.id),
         asset_id: avatar.asset,
         name: title,
-        personality: avatarDesigns[avatar.model],
         created_at: time(-5 * day),
         updated_at: time(-5 * day),
       });
@@ -119,7 +117,6 @@ export function avatarFixtures(add, transaction, time) {
       inventory_id: id("inventory", recruiter.id),
       asset_id: source.asset,
       name: title,
-      personality: avatarDesigns[source.model],
       created_at: at,
       updated_at: at,
     });
@@ -181,7 +178,6 @@ function uploadedAvatar(add, time) {
     inventory_id: id("inventory", owner.id),
     asset_id: uploaded.asset(),
     name: "Minh (own upload)",
-    personality: avatarDesigns[uploaded.model],
     created_at: at,
     updated_at: at,
   });

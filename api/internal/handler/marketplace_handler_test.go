@@ -95,14 +95,14 @@ func TestAdminViewCarriesReviewPayloadWithoutEmail(t *testing.T) {
 func TestPurchaseViewExposesOnlyReceiptFields(t *testing.T) {
 	now := time.Now()
 	res := domain.PurchaseResult{
-		Avatar:  &domain.PurchasedAvatar{ID: uuid.New(), Name: "n", Personality: "p", CreatedAt: now, UpdatedAt: now},
+		Avatar:  &domain.PurchasedAvatar{ID: uuid.New(), Name: "n", CreatedAt: now, UpdatedAt: now},
 		Receipt: domain.Receipt{TransactionID: uuid.New(), Amount: 20, Currency: "COIN", CreatedAt: now}, Balance: 30,
 	}
 	v := purchaseView(res)
 	if got, want := strings.Join(keysOf(t, v), ","), "avatar,balance,replayed,transaction"; got != want {
 		t.Fatalf("keys %s want %s", got, want)
 	}
-	if got, want := strings.Join(keysOf(t, v.Avatar), ","), "created_at,id,name,personality,updated_at"; got != want {
+	if got, want := strings.Join(keysOf(t, v.Avatar), ","), "created_at,id,name,updated_at"; got != want {
 		t.Fatalf("avatar keys %s want %s", got, want)
 	}
 	if got, want := strings.Join(keysOf(t, v.Transaction), ","), "amount,created_at,currency,id"; got != want {

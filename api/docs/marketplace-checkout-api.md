@@ -25,7 +25,7 @@ The same shape for a first purchase and for a replay.
 
 ```json
 { "data": {
-  "avatar": { "id": "…", "name": "Alex the interviewer", "personality": "calm and precise", "created_at": "…", "updated_at": "…" },
+  "avatar": { "id": "…", "name": "Alex the interviewer", "created_at": "…", "updated_at": "…" },
   "transaction": { "id": "…", "amount": 20, "currency": "COIN", "created_at": "…" },
   "balance": 30,
   "replayed": false
@@ -75,7 +75,7 @@ failure; a rerun is replay-safe. No storage or file IO happens inside it.
    listing price: 409 `MARKETPLACE_PRICE_CHANGED`; buyer already owns an avatar of this asset: 409
    `MARKETPLACE_ALREADY_OWNED`; no free inventory slot (same rule as avatar creation): 409 `INVENTORY_FULL`; balance
    too low or no wallet: 422 `INSUFFICIENT_BALANCE`.
-3. Then the avatar row `(inventory_id, name = listing title, personality = listing default_personality, asset_id)` is inserted
+3. Then the avatar row `(inventory_id, name = listing title, asset_id)` is inserted
    for the buyer, the coins move (buyer wallet `-price`, seller wallet `+price`, seller wallet created if missing) and one
    `transactions` row is written (`from` buyer, `to` seller, `COIN`, `success`, the key). The avatar only references the shared
    asset (`asset_id`); the model path lives in `avatar_assets` alone, and the asset and the seller's own avatar are never touched. The debit, the credit, the row and the avatar commit or roll back

@@ -6511,7 +6511,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "JSON with name and personality",
+                        "description": "JSON with the name of the avatar",
                         "name": "metadata",
                         "in": "formData",
                         "required": true
@@ -6722,7 +6722,7 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "description": "Name and personality of the avatar, and rights_confirmed: true",
+                        "description": "Name of the avatar, and rights_confirmed: true",
                         "name": "body",
                         "in": "body",
                         "required": true,
@@ -18351,9 +18351,6 @@ const docTemplate = `{
                 "name": {
                     "type": "string"
                 },
-                "personality": {
-                    "type": "string"
-                },
                 "purchased": {
                     "description": "Purchased and Listing say why an avatar can or cannot be sold. They are set only in the list of the inventory.",
                     "type": "boolean"
@@ -18386,9 +18383,6 @@ const docTemplate = `{
                     "$ref": "#/definitions/domain.ModelAccess"
                 },
                 "name": {
-                    "type": "string"
-                },
-                "personality": {
                     "type": "string"
                 },
                 "purchased": {
@@ -24301,9 +24295,6 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "name": {
-                    "type": "string"
-                },
-                "personality": {
                     "type": "string"
                 },
                 "rights_confirmed": {
