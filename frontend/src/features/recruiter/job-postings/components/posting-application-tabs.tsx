@@ -10,7 +10,6 @@ import { ErrorState } from "@/components/ui/error-state";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import {
-  ApplicationList,
   ApplicationResults,
   ApplicationToolbar,
 } from "@/features/recruiter/applications/components/application-list";
@@ -62,7 +61,17 @@ export function PostingApplicationTabs({
       />
       <Suspense>
         {view === "applications" ? (
-          <ApplicationList postingId={postingId} />
+          <div className="space-y-4">
+            <ApplicationToolbar postingId={postingId} />
+            <ApplicationResults
+              postingId={postingId}
+              onOpen={(application) =>
+                router.push(
+                  routes.recruiter.application(postingId, application.id),
+                )
+              }
+            />
+          </div>
         ) : (
           <div className="space-y-4">
             <ApplicationToolbar interviewResults />
