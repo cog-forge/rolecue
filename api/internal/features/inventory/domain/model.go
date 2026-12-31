@@ -70,10 +70,10 @@ type Avatar struct {
 	Source string   `json:"source,omitempty"`
 	VRM    *VRMMeta `json:"vrm,omitempty"`
 	// Purchased and Listing say why an avatar can or cannot be sold. They are set only in the list of the inventory.
-	Purchased bool           `json:"purchased,omitempty"`
+	Purchased bool `json:"purchased,omitempty"`
 	// Gender is read from the model's names, for a warning about the voice; empty when they do not say.
-	Gender string `json:"gender,omitempty"`
-	Listing   *AvatarListing `json:"listing,omitempty"`
+	Gender  string         `json:"gender,omitempty"`
+	Listing *AvatarListing `json:"listing,omitempty"`
 }
 
 // AvatarListing is the owner's own Marketplace listing of an avatar's model.

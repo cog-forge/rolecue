@@ -20,7 +20,10 @@ describe("enforcePasswordPolicy", () => {
       }),
     ).not.toThrow();
     expect(() =>
-      enforcePasswordPolicy({ path: "/sign-in/email", body: { password: "1" } }),
+      enforcePasswordPolicy({
+        path: "/sign-in/email",
+        body: { password: "1" },
+      }),
     ).not.toThrow();
   });
 });

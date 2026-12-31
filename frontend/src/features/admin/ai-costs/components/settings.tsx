@@ -472,10 +472,12 @@ export function Settings() {
         window.location.hash = next;
       }}
       // The VND rate is a server-side detail (live feeds set it); only a direct #fx link still edits the fallback.
-      tabs={sectionIds.filter((value) => value !== "fx").map((value) => ({
-        value,
-        label: t(`sections.${value}`),
-      }))}
+      tabs={sectionIds
+        .filter((value) => value !== "fx")
+        .map((value) => ({
+          value,
+          label: t(`sections.${value}`),
+        }))}
       listClassName="overflow-x-auto"
       triggerClassName="min-h-10 px-3 py-2 sm:px-4"
     >
