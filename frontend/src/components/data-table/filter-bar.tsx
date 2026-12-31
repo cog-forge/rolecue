@@ -346,7 +346,8 @@ export function FilterSelect<T extends string>({
   label: string;
   value: T;
   rest: T;
-  options: readonly { value: T; label: string }[];
+  /** `dot` is the colour class of a status, the same as on its badge in the list. */
+  options: readonly { value: T; label: string; dot?: string }[];
   disabled?: boolean;
   onChange: (value: T) => void;
   className?: string;
@@ -368,7 +369,18 @@ export function FilterSelect<T extends string>({
         <SelectContent position="popper" align="start">
           {options.map((option) => (
             <SelectItem key={option.value} value={option.value}>
-              {option.label}
+              {option.dot ? (
+                <span className="flex items-center gap-2">
+                  <span
+                    aria-hidden
+                    data-slot="status-dot"
+                    className={cn("size-2 shrink-0 rounded-full", option.dot)}
+                  />
+                  {option.label}
+                </span>
+              ) : (
+                option.label
+              )}
             </SelectItem>
           ))}
         </SelectContent>
