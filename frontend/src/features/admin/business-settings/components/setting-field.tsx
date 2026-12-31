@@ -62,7 +62,7 @@ export function SettingField({
   const formatThousands =
     settingUnits[name] === "coins" || settingUnits[name] === "count";
   return (
-    <div className="grid gap-3 py-4 @min-[35rem]/section:grid-cols-[minmax(0,1fr)_12rem] @min-[35rem]/section:gap-6 @min-[45rem]/section:grid-cols-[minmax(0,1fr)_14rem]">
+    <div className="grid gap-3 py-4 @min-[35rem]/section:grid-cols-[minmax(0,1fr)_17rem] @min-[35rem]/section:gap-6 @min-[45rem]/section:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0 space-y-1.5">
         <div className="flex items-center gap-2">
           {changed && (
