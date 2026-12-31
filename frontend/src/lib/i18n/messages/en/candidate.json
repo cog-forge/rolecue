@@ -14,7 +14,8 @@
         "interview_eligible": "Interview eligible",
         "interviewed": "Interview completed",
         "approved": "Approved",
-        "rejected": "Not selected"
+        "rejected": "Not selected",
+        "withdrawn": "Withdrawn"
       },
       "emptyTitle": "No applications yet"
     },
@@ -1413,7 +1414,8 @@
       "interview_eligible": "Interview eligible",
       "interviewed": "Interview completed",
       "approved": "Approved",
-      "rejected": "Not selected"
+      "rejected": "Not selected",
+      "withdrawn": "Withdrawn"
     },
     "actions": {
       "start": "Start interview",
@@ -1487,7 +1489,8 @@
         "interviewed": "Your interview is complete. The recruiter will review it next.",
         "interviewEnded": "Your interview has ended. The recruiter will review it next.",
         "approved": "The recruiter approved your application.",
-        "rejected": "This application was not selected for this role."
+        "rejected": "This application was not selected for this role.",
+        "withdrawn": "You withdrew this application."
       },
       "reason": "Reason: {reason}",
       "result": {
@@ -1588,6 +1591,14 @@
       "showAll": "Show all applications",
       "count": "{count, plural, one {# application} other {# applications}}",
       "all": "All"
+    },
+    "withdraw": {
+      "action": "Withdraw application",
+      "title": "Withdraw this application?",
+      "body": "The recruiter will see that you withdrew. You cannot undo this or apply to this posting again.",
+      "keep": "Keep it",
+      "done": "Application withdrawn",
+      "failed": "We couldn't withdraw your application."
     }
   },
   "avatarUpload": {
@@ -2005,7 +2016,8 @@
           "interview_eligible": "Interview eligible",
           "interviewed": "Interview completed",
           "approved": "Approved",
-          "rejected": "Not selected"
+          "rejected": "Not selected",
+          "withdrawn": "Withdrawn"
         },
         "interviewerTitle": "Your interviewer",
         "timeRule": "The interview lasts {minutes} minutes. Questions left unanswered when the time runs out count as 0."

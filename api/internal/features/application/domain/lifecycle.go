@@ -107,6 +107,8 @@ func ExpiredForRejection(status ApplicationStatus, deadline *time.Time, hasResul
 }
 
 var (
+	ErrApplicationNotWithdrawable = apperror.New(apperror.CodeApplicationNotEligible,
+		"the application is already decided and cannot be withdrawn")
 	ErrApplicationNotInterviewed = apperror.New(apperror.CodeApplicationNotInterviewed,
 		"application has no completed interview to decide on")
 	ErrFinalReviewLocked = apperror.New(apperror.CodeFinalReviewLocked,

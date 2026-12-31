@@ -8,6 +8,7 @@ export const applicationStatuses = [
   "interviewed",
   "approved",
   "rejected",
+  "withdrawn",
 ] as const;
 export const applicationStatusSchema = z.enum(applicationStatuses);
 export type ApplicationStatus = z.infer<typeof applicationStatusSchema>;

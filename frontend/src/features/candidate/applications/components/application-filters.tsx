@@ -19,6 +19,7 @@ const statusDot: Record<CandidateApplicationStatus, string> = {
   interviewed: "bg-tone-lilac",
   approved: "bg-tone-mint",
   rejected: "bg-tone-rose",
+  withdrawn: "bg-muted-foreground",
 };
 
 export function ApplicationFilters({

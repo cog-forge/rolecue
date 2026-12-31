@@ -8,6 +8,7 @@ const toneClass: Record<Status, string> = {
   interviewed: "bg-tone-lilac-soft text-tone-lilac ring-tone-lilac/25",
   approved: "bg-tone-mint-soft text-tone-mint ring-tone-mint/25",
   rejected: "bg-tone-rose-soft text-tone-rose ring-tone-rose/25",
+  withdrawn: "bg-muted text-muted-foreground ring-border",
 };
 const dotClass: Record<Status, string> = {
   pending: "bg-chart-1",
@@ -15,6 +16,7 @@ const dotClass: Record<Status, string> = {
   interviewed: "bg-chart-4",
   approved: "bg-chart-2",
   rejected: "bg-chart-5",
+  withdrawn: "bg-muted-foreground",
 };
 
 // Status is always text plus a dot, never colour alone (team design rule).

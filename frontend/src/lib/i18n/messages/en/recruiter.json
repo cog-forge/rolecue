@@ -579,7 +579,8 @@
       "interview_eligible": "Interview eligible",
       "interviewed": "Interviewed",
       "approved": "Approved",
-      "rejected": "Rejected"
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
     },
     "errors": {
       "APPLICATION_NOT_PENDING": "This application has already been decided. Refresh to see its current status.",
@@ -636,7 +637,8 @@
         "interview_eligible": "No candidates are cleared to interview.",
         "interviewed": "No candidates have finished an interview yet.",
         "approved": "You haven't approved anyone yet.",
-        "rejected": "No applications were rejected."
+        "rejected": "No applications were rejected.",
+        "withdrawn": "No applications were withdrawn."
       },
       "emptySearch": "No applications match “{query}”.",
       "showAll": "Show all applications",
@@ -920,7 +922,8 @@
       "interview_eligible": "Cleared for interview",
       "interviewed": "Interviewed",
       "approved": "Approved",
-      "rejected": "Rejected"
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
     },
     "top": {
       "title": "Top postings",

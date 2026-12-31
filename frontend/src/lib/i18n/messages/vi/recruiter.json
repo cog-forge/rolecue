@@ -579,7 +579,8 @@
       "interview_eligible": "Đủ điều kiện phỏng vấn",
       "interviewed": "Đã phỏng vấn",
       "approved": "Đã duyệt",
-      "rejected": "Đã từ chối"
+      "rejected": "Đã từ chối",
+      "withdrawn": "Đã rút"
     },
     "errors": {
       "APPLICATION_NOT_PENDING": "Đơn ứng tuyển này đã được quyết định. Hãy tải lại để xem trạng thái hiện tại.",
@@ -636,7 +637,8 @@
         "interview_eligible": "Chưa có ứng viên nào được mời phỏng vấn.",
         "interviewed": "Chưa có ứng viên nào hoàn tất phỏng vấn.",
         "approved": "Bạn chưa duyệt ứng viên nào.",
-        "rejected": "Chưa có đơn ứng tuyển nào bị từ chối."
+        "rejected": "Chưa có đơn ứng tuyển nào bị từ chối.",
+        "withdrawn": "Đã rút"
       },
       "emptySearch": "Không có đơn ứng tuyển nào khớp với “{query}”.",
       "showAll": "Hiện tất cả đơn ứng tuyển",
@@ -920,7 +922,8 @@
       "interview_eligible": "Đã qua CV, chờ phỏng vấn",
       "interviewed": "Đã phỏng vấn",
       "approved": "Đã duyệt",
-      "rejected": "Đã từ chối"
+      "rejected": "Đã từ chối",
+      "withdrawn": "Đã rút"
     },
     "top": {
       "title": "Tin được quan tâm nhất",

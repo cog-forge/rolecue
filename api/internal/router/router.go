@@ -524,6 +524,7 @@ func (r *Router) Setup() *gin.Engine {
 	candidateApplications := router.Group("/applications", r.authHandler.RequireAuth(r.cfg.CORS.AllowOrigins), middleware.RequireOnboarding(), middleware.RequireRole("candidate"))
 	candidateApplications.GET("", r.applicationHandler.ListMine)
 	candidateApplications.GET("/:id", r.applicationHandler.DetailMine)
+	candidateApplications.POST("/:id/withdraw", r.applicationHandler.WithdrawMine)
 	candidateApplications.GET("/:id/interviewer", r.applicationHandler.CompanyInterviewer)
 
 	// Interview sessions. Roles are checked in the services: sessions, history and recording are

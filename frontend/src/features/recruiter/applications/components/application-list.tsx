@@ -247,6 +247,7 @@ const stageDotClass: Record<ApplicationStatusFilter, string> = {
   interviewed: "bg-chart-4",
   approved: "bg-chart-2",
   rejected: "bg-chart-5",
+  withdrawn: "bg-muted-foreground",
 };
 
 export function ApplicationToolbar({

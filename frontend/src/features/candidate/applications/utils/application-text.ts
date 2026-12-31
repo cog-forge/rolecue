@@ -9,6 +9,7 @@ export const statusLabel: Record<CandidateApplicationStatus, string> = {
   interviewed: "Interview completed",
   approved: "Approved",
   rejected: "Not selected",
+  withdrawn: "Withdrawn",
 };
 
 export function formatSubmitted(iso: string, fmt: Formatters) {

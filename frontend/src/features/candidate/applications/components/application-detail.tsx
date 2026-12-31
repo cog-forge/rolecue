@@ -29,6 +29,7 @@ import { useNow } from "../utils/use-now";
 import { CompanyInterviewer } from "./company-interviewer";
 import { ApplicationProgress } from "./application-progress";
 import { CandidateApplicationStatusBadge } from "./application-status";
+import { WithdrawApplication } from "./withdraw-application";
 import { PostingContent } from "./posting-content";
 import { MyCv } from "./my-cv";
 import { ShortWindowNotice } from "./short-window-notice";
@@ -186,6 +187,7 @@ function ApplicationContent({
             </span>
           </>
         }
+        actions={<WithdrawApplication application={application} />}
       />
 
       <div className="min-w-0 space-y-4">
@@ -333,6 +335,7 @@ function StatusMessage({
         ? t("message.interviewed")
         : t("message.interviewEnded");
   else if (status === "approved") text = t("message.approved");
+  else if (status === "withdrawn") text = t("message.withdrawn");
   else text = t("message.rejected");
 
   return (

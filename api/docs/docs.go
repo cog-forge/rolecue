@@ -4606,6 +4606,71 @@ const docTemplate = `{
                 }
             }
         },
+        "/applications/{id}/withdraw": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Candidate only. Takes a pending, interview_eligible or interviewed Application out of the running (status withdrawn). A decided Application is 409 APPLICATION_NOT_ELIGIBLE.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "applications"
+                ],
+                "summary": "Withdraw one of the Candidate's own Applications",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Application ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/me": {
             "get": {
                 "security": [
@@ -17326,6 +17391,8 @@ const docTemplate = `{
                 "MARKETPLACE_ASSET_NOT_ELIGIBLE",
                 "MARKETPLACE_ASSET_NOT_READY",
                 "MARKETPLACE_CONSENT_MISSING",
+                "JOB_POSTING_DURATION_TOO_SHORT",
+                "AI_FEATURE_DISABLED",
                 "MARKETPLACE_LISTING_EXISTS",
                 "MARKETPLACE_LISTING_STALE",
                 "MARKETPLACE_INVALID_TRANSITION",
@@ -17593,6 +17660,8 @@ const docTemplate = `{
                 "",
                 "",
                 "",
+                "",
+                "",
                 ""
             ],
             "x-enum-varnames": [
@@ -17681,6 +17750,8 @@ const docTemplate = `{
                 "CodeMarketplaceAssetNotEligible",
                 "CodeMarketplaceAssetNotReady",
                 "CodeMarketplaceConsentMissing",
+                "CodeJobPostingDurationTooShort",
+                "CodeAIFeatureDisabled",
                 "CodeMarketplaceListingExists",
                 "CodeMarketplaceListingStale",
                 "CodeMarketplaceInvalidTransition",
@@ -18394,6 +18465,7 @@ const docTemplate = `{
                 "interview_eligible",
                 "interviewed",
                 "approved",
+                "withdrawn",
                 "rejected"
             ],
             "x-enum-varnames": [
@@ -18401,6 +18473,7 @@ const docTemplate = `{
                 "StatusInterviewEligible",
                 "StatusInterviewed",
                 "StatusApproved",
+                "StatusWithdrawn",
                 "StatusRejected"
             ]
         },

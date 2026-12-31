@@ -9,6 +9,7 @@ export const candidateApplicationStatuses = [
   "interviewed",
   "approved",
   "rejected",
+  "withdrawn",
 ] as const;
 export const candidateApplicationStatusSchema = z.enum(
   candidateApplicationStatuses,

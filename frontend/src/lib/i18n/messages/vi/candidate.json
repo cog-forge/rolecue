@@ -14,7 +14,8 @@
         "interview_eligible": "Đủ điều kiện phỏng vấn",
         "interviewed": "Đã phỏng vấn",
         "approved": "Đã duyệt",
-        "rejected": "Không được chọn"
+        "rejected": "Không được chọn",
+        "withdrawn": "Đã rút"
       },
       "emptyTitle": "Chưa có đơn ứng tuyển"
     },
@@ -1413,7 +1414,8 @@
       "interview_eligible": "Đủ điều kiện phỏng vấn",
       "interviewed": "Đã phỏng vấn",
       "approved": "Đã duyệt",
-      "rejected": "Không được chọn"
+      "rejected": "Không được chọn",
+      "withdrawn": "Đã rút"
     },
     "actions": {
       "start": "Bắt đầu phỏng vấn",
@@ -1487,7 +1489,8 @@
         "interviewed": "Bạn đã hoàn thành buổi phỏng vấn. Nhà tuyển dụng sẽ xem xét tiếp theo.",
         "interviewEnded": "Buổi phỏng vấn của bạn đã kết thúc. Nhà tuyển dụng sẽ xem xét tiếp theo.",
         "approved": "Nhà tuyển dụng đã duyệt đơn ứng tuyển của bạn.",
-        "rejected": "Đơn ứng tuyển này không được chọn cho vị trí này."
+        "rejected": "Đơn ứng tuyển này không được chọn cho vị trí này.",
+        "withdrawn": "Bạn đã rút đơn ứng tuyển này."
       },
       "reason": "Lý do: {reason}",
       "result": {
@@ -1588,6 +1591,14 @@
       "showAll": "Hiện tất cả đơn",
       "count": "{count} đơn ứng tuyển",
       "all": "Tất cả"
+    },
+    "withdraw": {
+      "action": "Rút đơn",
+      "title": "Rút đơn ứng tuyển này?",
+      "body": "Nhà tuyển dụng sẽ thấy bạn đã rút. Không thể hoàn tác và không thể nộp lại cho tin này.",
+      "keep": "Giữ lại",
+      "done": "Đã rút đơn",
+      "failed": "Không thể rút đơn."
     }
   },
   "avatarUpload": {
@@ -2005,7 +2016,8 @@
           "interview_eligible": "Đủ điều kiện phỏng vấn",
           "interviewed": "Đã phỏng vấn xong",
           "approved": "Đã được duyệt",
-          "rejected": "Không được chọn"
+          "rejected": "Không được chọn",
+          "withdrawn": "Đã rút"
         },
         "interviewerTitle": "Người phỏng vấn của bạn",
         "timeRule": "Buổi phỏng vấn dài {minutes} phút. Câu chưa trả lời khi hết giờ tính 0 điểm."

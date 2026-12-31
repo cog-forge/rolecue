@@ -252,3 +252,14 @@ FROM public.applications a
 JOIN public.job_postings jp ON jp.id = a.job_posting_id
 WHERE i.application_id = a.id AND a.id = @application_id AND jp.id = @posting_id
   AND jp.recruiter_id = @recruiter_id AND i.completed_at IS NOT NULL AND i.evaluation_status = 'failed';
+
+-- name: GetOwnApplicationPosting :one
+SELECT a.job_posting_id, jp.recruiter_id
+FROM public.applications a
+JOIN public.job_postings jp ON jp.id = a.job_posting_id
+WHERE a.id = @id AND a.candidate_id = @candidate_id;
+
+-- name: SetApplicationWithdrawn :execrows
+UPDATE public.applications
+SET status = 'withdrawn', updated_at = statement_timestamp()
+WHERE id = @id AND status IN ('pending', 'interview_eligible', 'interviewed');
