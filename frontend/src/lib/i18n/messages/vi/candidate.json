@@ -988,6 +988,7 @@
       "personalityInvalid": "Tính cách tối đa {max} ký tự và không được chứa ký tự null.",
       "amountRequired": "Hãy nhập số ô.",
       "amountInteger": "Hãy nhập số ô là số nguyên.",
+      "amountMax": "Mỗi lần mua tối đa {max} slot.",
       "amountMin": "Hãy mua ít nhất 1 ô."
     }
   },

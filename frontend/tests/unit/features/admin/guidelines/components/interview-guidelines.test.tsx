@@ -296,23 +296,31 @@ describe("editing and saving", () => {
 });
 
 describe("follow-up maximum", () => {
-  it("states the effective count and that the ceiling cannot be raised", async () => {
+  it("offers only the choices the server ceiling allows", async () => {
     mocks.get.mockResolvedValue(settings({ ceiling: 1 }));
     mount();
     await screen.findByText("Nothing saved yet");
     expect(
       screen.getByText(/at most 1 follow-up per question/),
     ).toBeInTheDocument();
-    fireEvent.click(radio(/^3$/));
+    expect(radio(/^1$/)).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: /^[023]$/ })).toBeNull();
+  });
+
+  it("keeps a saved choice above the ceiling and says it is capped", async () => {
+    mocks.get.mockResolvedValue(
+      settings({
+        version: 2,
+        values: { ...defaults, follow_up_max: 3 },
+        ceiling: 1,
+      }),
+    );
+    mount();
     expect(
-      screen.getByText(/The server's ceiling is 1, so 3 still means at most 1/),
+      await screen.findByText(
+        /The server's ceiling is 1, so 3 still means at most 1/,
+      ),
     ).toBeInTheDocument();
-    fireEvent.click(radio(/^1$/));
-    expect(
-      screen.getByText(/at most 1 follow-up per question/),
-    ).toBeInTheDocument();
-    // KAN-392: follow-ups cannot be turned off.
-    expect(screen.queryByRole("radio", { name: /^0/ })).toBeNull();
   });
 });
 

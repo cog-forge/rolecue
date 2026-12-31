@@ -988,6 +988,7 @@
       "personalityInvalid": "Personality must be at most {max} characters and contain no null characters.",
       "amountRequired": "Enter a number of slots.",
       "amountInteger": "Enter a whole number of slots.",
+      "amountMax": "Buy at most {max} slots at a time.",
       "amountMin": "Buy at least 1 slot."
     }
   },

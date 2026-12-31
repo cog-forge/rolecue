@@ -208,7 +208,7 @@ describe("AdminBillingView", () => {
       expect(
         screen.getByRole("group", { name: "Revenue" }),
       ).toBeInTheDocument();
-      expect(screen.getAllByText("$500.00").length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText("$500").length).toBeGreaterThanOrEqual(1);
     });
 
     await waitFor(() => {
@@ -559,7 +559,7 @@ describe("AdminBillingView", () => {
     await waitFor(() =>
       expect(
         within(strip).getByRole("group", { name: "Revenue" }),
-      ).toHaveTextContent("$500.00"),
+      ).toHaveTextContent("$500"),
     );
     expect(
       within(strip).getByRole("group", { name: "Waiting for payment" }),

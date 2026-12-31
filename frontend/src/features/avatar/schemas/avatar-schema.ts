@@ -1,6 +1,9 @@
 import type { useTranslations } from "next-intl";
 import { z } from "zod";
 
+// One purchase is capped so a typo cannot spend a whole wallet (the API enforces the same).
+export const MAX_SLOT_PURCHASE = 100;
+
 // The slot price is an Admin setting read from GET /public/pricing (see usePublicPrices); the API checks the
 // balance, so it stays authoritative.
 
@@ -38,6 +41,7 @@ type PurchaseMessages = {
   amountRequired: string;
   amountInteger: string;
   amountMin: string;
+  amountMax: string;
 };
 
 function buildPurchaseSchema(messages: PurchaseMessages) {
@@ -45,7 +49,8 @@ function buildPurchaseSchema(messages: PurchaseMessages) {
     amount: z
       .number({ error: messages.amountRequired })
       .int(messages.amountInteger)
-      .min(1, messages.amountMin),
+      .min(1, messages.amountMin)
+      .max(MAX_SLOT_PURCHASE, messages.amountMax),
   });
 }
 
@@ -68,6 +73,7 @@ export function createPurchaseFormSchema(t: AvatarValidation) {
     amountRequired: t("amountRequired"),
     amountInteger: t("amountInteger"),
     amountMin: t("amountMin"),
+    amountMax: t("amountMax", { max: MAX_SLOT_PURCHASE }),
   });
 }
 
@@ -84,6 +90,7 @@ export const purchaseFormSchema = buildPurchaseSchema({
   amountRequired: "amountRequired",
   amountInteger: "amountInteger",
   amountMin: "amountMin",
+  amountMax: "amountMax",
 });
 export type PurchaseForm = z.infer<typeof purchaseFormSchema>;
 
