@@ -160,8 +160,8 @@ function ListingEditor({
     title: item?.title ?? "",
     description: item?.description ?? "",
     default_personality: item?.default_personality ?? "",
-    price_coins: item?.price_coins ?? 1,
-    rights_note: item?.rights_note ?? "",
+    // Empty for a new listing, so the seller chooses a price instead of keeping a default.
+    price_coins: item?.price_coins ?? Number.NaN,
   });
   const form = useForm<ListingFormValues>({
     resolver: zodResolver(schema),
@@ -208,6 +208,11 @@ function ListingEditor({
       setConfirmReload(false);
     }
   }
+  // A draft saved under older rules can hold text that is refused now: show what to fix before asking to submit it.
+  async function openSubmit() {
+    if (await form.trigger(undefined, { shouldFocus: true }))
+      setAction("submit");
+  }
   const pending = save.isPending || reloading;
   const errors = form.formState.errors;
   const fields = [
@@ -228,13 +233,6 @@ function ListingEditor({
       label: t("personality"),
       placeholder: t("personalityPlaceholder"),
       hint: t("personalityHint"),
-      multiline: true,
-    },
-    {
-      name: "rights_note" as const,
-      label: t("rights"),
-      placeholder: t("rightsPlaceholder"),
-      hint: t("rightsHint"),
       multiline: true,
     },
   ];
@@ -442,7 +440,7 @@ function ListingEditor({
                     variant="outline"
                     className="min-h-11"
                     disabled={pending || stale || form.formState.isDirty}
-                    onClick={() => setAction("submit")}
+                    onClick={() => void openSubmit()}
                   >
                     {t("submit")}
                   </Button>
@@ -459,12 +457,6 @@ function ListingEditor({
                   description={snapshot.description}
                   personality={snapshot.default_personality}
                 />
-                <section className="space-y-2 border-t pt-6">
-                  <h2 className="font-bold">{t("rights")}</h2>
-                  <p className="whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground">
-                    {snapshot.rights_note}
-                  </p>
-                </section>
               </div>
             )
           )}

@@ -44,9 +44,8 @@ const values = {
   avatar_id: avatarId,
   title: " Refund Bot ",
   description: "",
-  default_personality: "calm",
+  default_personality: "Calm and precise, one question at a time.",
   price_coins: 20,
-  rights_note: "I own this model",
 };
 beforeEach(() => vi.resetAllMocks());
 it("scopes every cache to the session", () =>
@@ -59,7 +58,7 @@ it("parses catalog without requiring a success flag, only returning public field
       pageOf([
         {
           ...catalogItem(),
-          rights_note: "secret",
+          review_note: "secret",
           model_url: "secret",
           seller_id: "private",
         },
@@ -89,7 +88,7 @@ it("parses catalog without requiring a success flag, only returning public field
     },
     signal,
   });
-  expect(result.items[0]).not.toHaveProperty("rights_note");
+  expect(result.items[0]).not.toHaveProperty("review_note");
   expect(result.items[0]).not.toHaveProperty("model_url");
   expect(result.items[0]).not.toHaveProperty("seller_id");
 });
@@ -237,10 +236,11 @@ it("permits image endpoints only, never model grants or external URLs", () => {
 describe("form boundaries", () => {
   it("trims fields, allows empty description, and counts emoji as code points", () => {
     expect(
-      listingFormSchema.parse({ ...values, title: "🙂".repeat(100) }).title,
-    ).toHaveLength(200);
+      listingFormSchema.parse({ ...values, title: `An${"🙂".repeat(98)}` })
+        .title,
+    ).toHaveLength(198);
     expect(
-      listingFormSchema.safeParse({ ...values, title: "🙂".repeat(101) })
+      listingFormSchema.safeParse({ ...values, title: `An${"🙂".repeat(99)}` })
         .success,
     ).toBe(false);
   });
@@ -251,11 +251,39 @@ describe("form boundaries", () => {
         listingFormSchema.safeParse({ ...values, price_coins }).success,
       ).toBe(false),
   );
+  it.each([
+    ["title", ".", "titleLength"],
+    ["title", "...", "realWords"],
+    ["title", "aaa", "realWords"],
+    ["title", "123", "realWords"],
+    ["description", "Good", "descriptionLength"],
+    ["description", ".".repeat(20), "realWords"],
+    ["default_personality", "calm", "personalityLength"],
+    ["default_personality", "ha".repeat(20), "realWords"],
+    ["default_personality", "a".repeat(2001), "personalityLength"],
+  ])("refuses a %s of %j", (field, value, message) =>
+    expect(
+      listingFormSchema
+        .safeParse({ ...values, [field]: value })
+        .error?.issues.map((issue) => [issue.path[0], issue.message]),
+    ).toEqual([[field, message]]),
+  );
+  it.each([
+    { title: "Mèo" },
+    { description: "" },
+    { description: "Điềm đạm, hỏi kỹ" },
+    { default_personality: "Thân thiện, hỏi từng câu một." },
+  ])("takes short real text: %j", (change) =>
+    expect(listingFormSchema.safeParse({ ...values, ...change }).success).toBe(
+      true,
+    ),
+  );
   it("uses supplied translated validation messages", () => {
     const schema = createListingFormSchema((key) => `vi:${key}`);
     expect(
-      schema.safeParse({ ...values, rights_note: "" }).error?.issues[0].message,
-    ).toBe("vi:textLength");
+      schema.safeParse({ ...values, default_personality: "" }).error?.issues[0]
+        .message,
+    ).toBe("vi:personalityLength");
   });
 });
 it("treats network/5xx failures as uncertain, confirmed 409 as refusals", () => {

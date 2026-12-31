@@ -143,7 +143,7 @@ func (w *world) copyOf(owner, asset uuid.UUID) uuid.UUID {
 
 func payload(title string, price int32) domain.Payload {
 	d := "A calm interviewer"
-	return domain.Payload{Title: title, Description: &d, DefaultPersonality: "calm and precise", RightsNote: "I made this avatar myself.", PriceCoins: price}
+	return domain.Payload{Title: title, Description: &d, DefaultPersonality: "Calm and precise, one question at a time.", PriceCoins: price}
 }
 
 func (w *world) draft(seller, avatar uuid.UUID, title string, price int32) domain.Listing {
@@ -269,6 +269,30 @@ func TestSellerLifecycle(t *testing.T) {
 	}
 }
 
+// Drafts saved before the text rules exist in the database. They stay readable, but a review needs real content.
+func TestSubmitRefusesADraftSavedUnderOlderRules(t *testing.T) {
+	w := newWorld(t)
+	seller := w.user("candidate")
+	avatar, _ := w.avatar(seller)
+	l := w.draft(seller, avatar, "Alex", 20)
+	for column, old := range map[string]string{"title": ".", "description": "..........", "default_personality": "aaaaaaaaaaaaaaaaaaaaaaaaa"} {
+		var before string
+		if err := w.pool.QueryRow(w.ctx, `SELECT `+column+` FROM public.avatar_listings WHERE id = $1`, l.ID).Scan(&before); err != nil {
+			t.Fatal(err)
+		}
+		w.exec(`UPDATE public.avatar_listings SET `+column+` = $2 WHERE id = $1`, l.ID, old)
+		_, err := w.svc.Submit(w.ctx, seller, l.ID, l.UpdatedAt, true)
+		wantCode(t, err, apperror.CodeValidation)
+		if still, err := w.svc.MyListing(w.ctx, seller, l.ID); err != nil || still.Status != domain.StatusDraft {
+			t.Fatalf("%s: %+v %v", column, still, err)
+		}
+		w.exec(`UPDATE public.avatar_listings SET `+column+` = $2 WHERE id = $1`, l.ID, before)
+	}
+	if got, err := w.svc.Submit(w.ctx, seller, l.ID, l.UpdatedAt, true); err != nil || got.Status != domain.StatusPending {
+		t.Fatalf("submit after the fix: %+v %v", got, err)
+	}
+}
+
 func TestEligibility(t *testing.T) {
 	w := newWorld(t)
 	seller, buyer, other := w.user("candidate"), w.user("recruiter"), w.user("candidate")
@@ -361,7 +385,7 @@ func TestReviewIsByExactPayload(t *testing.T) {
 	_, err = w.svc.Approve(w.ctx, admin, "admin", l.ID, resubmitted.UpdatedAt)
 	wantCode(t, err, apperror.CodeMarketplaceAssetNotReady)
 	detail, err := w.svc.AdminGet(w.ctx, "admin", l.ID)
-	if err != nil || detail.AssetStatus != "blocked" || detail.RightsNote == "" || detail.SellerName == "" {
+	if err != nil || detail.AssetStatus != "blocked" || detail.SellerName == "" {
 		t.Fatalf("admin detail: %+v %v", detail, err)
 	}
 	w.exec(`UPDATE public.avatar_assets SET status = 'ready' WHERE id = $1`, resubmitted.AssetID)

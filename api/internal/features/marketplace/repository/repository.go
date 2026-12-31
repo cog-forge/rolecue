@@ -58,7 +58,7 @@ func listingOf(l AvatarListing, assetStatus, sellerName string) domain.Listing {
 	return domain.Listing{
 		ID: l.ID, SellerID: l.SellerID, SellerName: sellerName, AssetID: l.AssetID, AssetStatus: assetStatus,
 		Payload: domain.Payload{Title: l.Title, Description: l.Description, DefaultPersonality: l.DefaultPersonality,
-			RightsNote: l.RightsNote, PriceCoins: l.PriceCoins},
+			PriceCoins: l.PriceCoins},
 		Status: domain.Status(l.Status), ReviewedBy: optionalUUID(l.ReviewedBy), ReviewedAt: optionalTime(l.ReviewedAt),
 		ReviewNote: l.ReviewNote, ImageSharingConsentAt: optionalTime(l.ImageSharingConsentAt),
 		ImageSharingConsentVersion: l.ImageSharingConsentVersion, CreatedAt: l.CreatedAt.Time, UpdatedAt: l.UpdatedAt.Time,
@@ -121,7 +121,7 @@ func (r *Repository) OwnedAvatarAsset(ctx context.Context, avatar, owner uuid.UU
 // found is false when that guard matched nothing; a second listing for one asset is MARKETPLACE_LISTING_EXISTS.
 func (r *Repository) Create(ctx context.Context, seller, avatar uuid.UUID, p domain.Payload) (id uuid.UUID, found bool, err error) {
 	id, err = r.queries.CreateListing(ctx, CreateListingParams{SellerID: seller, AvatarID: avatar, Title: p.Title,
-		Description: p.Description, DefaultPersonality: p.DefaultPersonality, PriceCoins: p.PriceCoins, RightsNote: p.RightsNote})
+		Description: p.Description, DefaultPersonality: p.DefaultPersonality, PriceCoins: p.PriceCoins})
 	var pgErr *pgconn.PgError
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
@@ -193,7 +193,7 @@ func (r *Repository) ListAdmin(ctx context.Context, status *domain.Status, limit
 
 func (r *Repository) Update(ctx context.Context, id, seller uuid.UUID, expected time.Time, p domain.Payload) (bool, error) {
 	return matched(r.queries.UpdateListingPayload(ctx, UpdateListingPayloadParams{ID: id, SellerID: seller, ExpectedUpdatedAt: stamp(expected),
-		Title: p.Title, Description: p.Description, DefaultPersonality: p.DefaultPersonality, PriceCoins: p.PriceCoins, RightsNote: p.RightsNote}))
+		Title: p.Title, Description: p.Description, DefaultPersonality: p.DefaultPersonality, PriceCoins: p.PriceCoins}))
 }
 
 func (r *Repository) Submit(ctx context.Context, id, seller uuid.UUID, expected time.Time, consentVersion string) (bool, error) {

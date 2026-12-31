@@ -295,12 +295,6 @@ function ReviewListing({
               personality={snapshot.default_personality}
             />
           </div>
-          <section className="space-y-2 rounded-2xl bg-card p-6 shadow-card ring-1 ring-border/70">
-            <h2 className="font-bold">{t("rights")}</h2>
-            <p className="whitespace-pre-wrap break-words text-sm leading-7">
-              {snapshot.rights_note}
-            </p>
-          </section>
           {snapshot.review_note && (
             <section className="space-y-2">
               <h2 className="font-bold">{t("reviewNote")}</h2>

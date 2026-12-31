@@ -394,13 +394,13 @@ describe("seller", () => {
   it("edits rejected payload using the original token, then submits the saved token", async () => {
     const rejected = sellerListing({
       status: "rejected",
-      review_note: "Clarify the license.",
+      review_note: "Describe the interviewer.",
     });
     mocks.get.mockImplementation(() => Promise.resolve(ok(rejected)));
     mocks.put.mockImplementation(async () => {
       const saved = {
         ...rejected,
-        rights_note: "Updated commercial license",
+        default_personality: "Friendly, asks for one example at a time.",
         updated_at: nextVersion,
       };
       mocks.get.mockResolvedValue(ok(saved));
@@ -416,9 +416,9 @@ describe("seller", () => {
       }),
     );
     mount(<ListingFormScreen id={listingId} />);
-    expect(await screen.findByText("Clarify the license.")).toBeVisible();
-    fireEvent.change(screen.getByLabelText("Rights declaration"), {
-      target: { value: "Updated commercial license" },
+    expect(await screen.findByText("Describe the interviewer.")).toBeVisible();
+    fireEvent.change(screen.getByLabelText("Interviewer personality"), {
+      target: { value: "Friendly, asks for one example at a time." },
     });
     expect(
       screen.getByRole("button", { name: "Submit for review" }),
@@ -432,7 +432,7 @@ describe("seller", () => {
       ).toBeEnabled(),
     );
     fireEvent.click(screen.getByRole("button", { name: "Submit for review" }));
-    const dialog = screen.getByRole("dialog");
+    const dialog = await screen.findByRole("dialog");
     const confirmSubmit = within(dialog).getByRole("button", {
       name: "Submit for review",
     });
@@ -450,6 +450,26 @@ describe("seller", () => {
       expected_updated_at: nextVersion,
       image_sharing_consent: true,
     });
+  });
+  it("shows what to fix in an old draft instead of asking to submit it", async () => {
+    mocks.get.mockResolvedValue(
+      ok(sellerListing({ title: ".", description: "..........." })),
+    );
+    mount(<ListingFormScreen id={listingId} />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Submit for review" }),
+    );
+    expect(
+      await screen.findByText("Enter a title of 3 to 100 characters."),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        "Write real words, not just symbols or repeated characters.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByLabelText("Listing title")).toHaveFocus();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(mocks.post).not.toHaveBeenCalled();
   });
   it("limits the price to the range an Admin set and says what it is", async () => {
     const base = mocks.get.getMockImplementation();
@@ -574,13 +594,11 @@ describe("admin", () => {
       dialog.getByRole("button", { name: "Reject listing" }),
     ).toBeDisabled();
   });
-  it("shows the exact private rights payload only in admin detail and disables approval for unready assets", async () => {
+  it("shows the listing text to the Admin and disables approval for unready assets", async () => {
     mocks.get.mockResolvedValue(ok(adminListing({ asset_ready: false })));
     mount(<AdminMarketplaceDetail id={listingId} />);
     expect(
-      await screen.findByText(
-        "I created this avatar and own its commercial rights.",
-      ),
+      await screen.findByText("Ask one clear question at a time."),
     ).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Approve listing" }),

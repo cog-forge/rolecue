@@ -58,7 +58,6 @@ type SellerListingView struct {
 	Description        *string    `json:"description"`
 	DefaultPersonality string     `json:"default_personality"`
 	PriceCoins         int32      `json:"price_coins"`
-	RightsNote         string     `json:"rights_note"`
 	ReviewNote         *string    `json:"review_note"`
 	ReviewedAt         *time.Time `json:"reviewed_at"`
 	PreviewURL         string     `json:"preview_url"`
@@ -78,7 +77,7 @@ func reasonVisible(s domain.Status) bool {
 func sellerListingView(l domain.Listing) SellerListingView {
 	v := SellerListingView{
 		ID: l.ID, AssetID: l.AssetID, Status: string(l.Status), Title: l.Title, Description: l.Description,
-		DefaultPersonality: l.DefaultPersonality, PriceCoins: l.PriceCoins, RightsNote: l.RightsNote,
+		DefaultPersonality: l.DefaultPersonality, PriceCoins: l.PriceCoins,
 		PreviewURL: "/marketplace/my-listings/" + l.ID.String() + "/preview", CanEdit: l.Status.CanEdit(), CanDelete: l.Status.CanDelete(), CanSubmit: l.Status.CanSubmit(),
 		CanDelist: l.Status.CanDelist(), CreatedAt: l.CreatedAt, UpdatedAt: l.UpdatedAt,
 	}
@@ -105,7 +104,6 @@ type AdminListingView struct {
 	Description        *string          `json:"description"`
 	DefaultPersonality string           `json:"default_personality"`
 	PriceCoins         int32            `json:"price_coins"`
-	RightsNote         string           `json:"rights_note"`
 	ReviewedBy         *uuid.UUID       `json:"reviewed_by"`
 	ReviewedAt         *time.Time       `json:"reviewed_at"`
 	ReviewNote         *string          `json:"review_note"`
@@ -121,14 +119,14 @@ func adminListingView(l domain.Listing) AdminListingView {
 	return AdminListingView{
 		ID: l.ID, AssetID: l.AssetID, AssetReady: l.AssetStatus == "ready", Seller: SellerPublicView{DisplayName: l.SellerName},
 		SellerID: l.SellerID, Status: string(l.Status), Title: l.Title, Description: l.Description,
-		DefaultPersonality: l.DefaultPersonality, PriceCoins: l.PriceCoins, RightsNote: l.RightsNote, ReviewedBy: l.ReviewedBy,
+		DefaultPersonality: l.DefaultPersonality, PriceCoins: l.PriceCoins, ReviewedBy: l.ReviewedBy,
 		ReviewedAt: l.ReviewedAt, ReviewNote: l.ReviewNote, ImageSharingConsentAt: l.ImageSharingConsentAt,
 		ImageSharingConsentVersion: l.ImageSharingConsentVersion,
 		PreviewURL:                 "/admin/marketplace/listings/" + l.ID.String() + "/preview", CreatedAt: l.CreatedAt, UpdatedAt: l.UpdatedAt,
 	}
 }
 
-// CatalogItemView is what a buyer sees of an active listing: no rights_note, review data, model key or email.
+// CatalogItemView is what a buyer sees of an active listing: no review data, model key or email.
 type CatalogItemView struct {
 	ID                 uuid.UUID        `json:"id"`
 	Title              string           `json:"title"`
@@ -160,12 +158,11 @@ type ListingPayloadRequest struct {
 	Description        *string `json:"description"`
 	DefaultPersonality *string `json:"default_personality" binding:"required"`
 	PriceCoins         *int32  `json:"price_coins" binding:"required"`
-	RightsNote         *string `json:"rights_note" binding:"required"`
 }
 
 func (r ListingPayloadRequest) payload() domain.Payload {
 	return domain.Payload{Title: *r.Title, Description: r.Description, DefaultPersonality: *r.DefaultPersonality,
-		PriceCoins: *r.PriceCoins, RightsNote: *r.RightsNote}
+		PriceCoins: *r.PriceCoins}
 }
 
 // CreateListingRequest starts a draft from one of the caller's own avatars.
@@ -227,7 +224,7 @@ func marketplaceBody(c *gin.Context, target any, validate func() bool) bool {
 }
 
 func (r ListingPayloadRequest) complete() bool {
-	return r.Title != nil && r.DefaultPersonality != nil && r.PriceCoins != nil && r.RightsNote != nil
+	return r.Title != nil && r.DefaultPersonality != nil && r.PriceCoins != nil
 }
 
 // marketplacePaging reads limit and offset (each at most once) with the Marketplace bounds.
@@ -598,7 +595,7 @@ func (h *MarketplaceHandler) AdminList(c *gin.Context) {
 
 // AdminGet godoc
 // @Summary Get a listing under review
-// @Description Admin only. The exact payload (including rights_note), seller display name, asset readiness and review trail. updated_at is the version to send back to approve or reject.
+// @Description Admin only. The exact payload, seller display name, asset readiness and review trail. updated_at is the version to send back to approve or reject.
 // @Tags admin-marketplace
 // @Produce json
 // @Security SessionCookie

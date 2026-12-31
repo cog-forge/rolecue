@@ -25,8 +25,8 @@ ORDER BY av.created_at, av.id
 LIMIT 1;
 
 -- name: CreateListing :one
-INSERT INTO public.avatar_listings (seller_id, asset_id, title, description, default_personality, price_coins, rights_note)
-SELECT sqlc.arg(seller_id)::uuid, a.id, sqlc.arg(title), sqlc.narg(description), sqlc.arg(default_personality), sqlc.arg(price_coins), sqlc.arg(rights_note)
+INSERT INTO public.avatar_listings (seller_id, asset_id, title, description, default_personality, price_coins)
+SELECT sqlc.arg(seller_id)::uuid, a.id, sqlc.arg(title), sqlc.narg(description), sqlc.arg(default_personality), sqlc.arg(price_coins)
 FROM public.avatars av
 JOIN public.inventories inv ON inv.id = av.inventory_id
 JOIN public.avatar_assets a ON a.id = av.asset_id
@@ -66,7 +66,7 @@ WHERE l.seller_id = $1 AND (sqlc.narg(status)::text IS NULL OR l.status = sqlc.n
 -- name: UpdateListingPayload :one
 UPDATE public.avatar_listings
 SET title = sqlc.arg(title), description = sqlc.narg(description), default_personality = sqlc.arg(default_personality),
-    price_coins = sqlc.arg(price_coins), rights_note = sqlc.arg(rights_note), updated_at = now()
+    price_coins = sqlc.arg(price_coins), updated_at = now()
 WHERE id = sqlc.arg(id) AND seller_id = sqlc.arg(seller_id) AND status IN ('draft', 'rejected')
   AND updated_at = sqlc.arg(expected_updated_at)
 RETURNING id;

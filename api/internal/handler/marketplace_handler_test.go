@@ -34,7 +34,7 @@ func sampleListing(status domain.Status) domain.Listing {
 	now := time.Now()
 	admin := uuid.New()
 	return domain.Listing{ID: uuid.New(), SellerID: uuid.New(), SellerName: "Seller", AssetID: uuid.New(), AssetStatus: "ready",
-		Payload: domain.Payload{Title: "t", Description: &desc, DefaultPersonality: "p", RightsNote: "secret rights", PriceCoins: 5},
+		Payload: domain.Payload{Title: "t", Description: &desc, DefaultPersonality: "p", PriceCoins: 5},
 		Status:  status, ReviewedBy: &admin, ReviewedAt: &now, ReviewNote: &note, CreatedAt: now, UpdatedAt: now}
 }
 
@@ -46,7 +46,7 @@ func TestCatalogViewExposesOnlyBuyerFields(t *testing.T) {
 		t.Fatalf("catalog keys\n got %s\nwant %s", got, want)
 	}
 	raw, _ := json.Marshal(catalogItemView(domain.CatalogItem{AssetID: uuid.New()}))
-	for _, banned := range []string{"rights_note", "review_note", "reviewed", "email", "model", ".vrm", "seller_id"} {
+	for _, banned := range []string{"review_note", "reviewed", "email", "model", ".vrm", "seller_id"} {
 		if strings.Contains(string(raw), banned) {
 			t.Errorf("catalog JSON must not contain %q: %s", banned, raw)
 		}
@@ -78,7 +78,7 @@ func TestSellerViewHidesReviewNoteUnlessRejectedOrSuspended(t *testing.T) {
 
 func TestAdminViewCarriesReviewPayloadWithoutEmail(t *testing.T) {
 	raw, _ := json.Marshal(adminListingView(sampleListing(domain.StatusPending)))
-	for _, want := range []string{"rights_note", "asset_ready", "updated_at", "display_name", "image_sharing_consent_at", "image_sharing_consent_version"} {
+	for _, want := range []string{"asset_ready", "updated_at", "display_name", "image_sharing_consent_at", "image_sharing_consent_version"} {
 		if !strings.Contains(string(raw), want) {
 			t.Errorf("admin JSON must contain %q", want)
 		}

@@ -32,8 +32,8 @@ func TestMarketplaceTradeInHistoryAndAdminFinance(t *testing.T) {
 	var asset, listing uuid.UUID
 	require.NoError(t, tx.QueryRow(ctx, `INSERT INTO public.avatar_assets (created_by, model_path) VALUES ($1, $2) RETURNING id`,
 		seller, "trade-test/"+uuid.NewString()+".vrm").Scan(&asset))
-	require.NoError(t, tx.QueryRow(ctx, `INSERT INTO public.avatar_listings (seller_id, asset_id, title, default_personality, price_coins, status, rights_note)
-		VALUES ($1, $2, 'Refund Bot', 'calm', 30, 'active', 'mine') RETURNING id`, seller, asset).Scan(&listing))
+	require.NoError(t, tx.QueryRow(ctx, `INSERT INTO public.avatar_listings (seller_id, asset_id, title, default_personality, price_coins, status)
+		VALUES ($1, $2, 'Refund Bot', 'calm', 30, 'active') RETURNING id`, seller, asset).Scan(&listing))
 
 	// A VND top-up is the only revenue.
 	q := repository.New(tx)

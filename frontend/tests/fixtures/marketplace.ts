@@ -36,7 +36,6 @@ export function sellerListing(
     ...common,
     asset_id: avatarId,
     status: "draft",
-    rights_note: "I created this avatar and own its commercial rights.",
     review_note: null,
     reviewed_at: null,
     updated_at: version,

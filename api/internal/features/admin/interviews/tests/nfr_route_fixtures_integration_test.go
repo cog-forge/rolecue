@@ -70,8 +70,8 @@ func newMatrixFixtures(t *testing.T, s *seed) matrixFixtures {
 		f.unlistedAvatars[role], _ = seedMatrixAvatar(s, inv, owner)
 		listing, photo, upload := uuid.New(), uuid.New(), uuid.New()
 		f.listings[role], f.photos[role], f.photoUploads[role] = listing, photo, upload
-		s.exec(`INSERT INTO public.avatar_listings (id,seller_id,asset_id,title,price_coins,rights_note,default_personality)
-		        VALUES ($1,$2,$3,'Matrix Listing',5,'Owned test asset','calm')`, listing, owner, asset)
+		s.exec(`INSERT INTO public.avatar_listings (id,seller_id,asset_id,title,price_coins,default_personality)
+		        VALUES ($1,$2,$3,'Matrix Listing',5,'Calm, asks one question at a time')`, listing, owner, asset)
 		s.later(`DELETE FROM public.avatar_listings WHERE id=$1`, listing)
 		s.exec(`UPDATE public.users SET profile_photo_key=$2 WHERE id=$1`, owner, photo)
 		s.exec(`INSERT INTO public.upload_grants (key,owner_id,purpose) VALUES ($1,$2,'profile_photo')`, upload, owner)

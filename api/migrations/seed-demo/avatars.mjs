@@ -72,8 +72,6 @@ export function avatarFixtures(add, transaction, time) {
       default_personality: avatarDesigns[avatar.model],
       price_coins: price,
       status,
-      rights_note:
-        "Classroom demonstration using an existing RoleCue VRM. Source attribution and embedded terms retained.",
       reviewed_by: reviewed ? users.admin[ownerIndex % names.length].id : null,
       reviewed_at: reviewed ? time(-38 * day) : null,
       review_note:

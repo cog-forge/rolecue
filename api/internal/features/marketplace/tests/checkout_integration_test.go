@@ -173,7 +173,7 @@ func TestCheckoutMovesCoinsAndGrantsOneAvatar(t *testing.T) {
 	if err := w.pool.QueryRow(w.ctx, `SELECT name, personality, asset_id FROM public.avatars WHERE id = $1`, res.Avatar.ID).Scan(&name, &personality, &asset); err != nil {
 		t.Fatal(err)
 	}
-	if name != "Alex the interviewer" || personality != "calm and precise" || asset != s.listing.AssetID {
+	if name != "Alex the interviewer" || personality != "Calm and precise, one question at a time." || asset != s.listing.AssetID {
 		t.Errorf("avatar %q %q asset=%v", name, personality, asset)
 	}
 	// The seller keeps the original avatar and the asset is shared, never copied or changed.

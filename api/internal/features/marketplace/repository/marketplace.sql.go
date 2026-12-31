@@ -116,12 +116,12 @@ func (q *Queries) CountSellerListings(ctx context.Context, arg CountSellerListin
 }
 
 const createListing = `-- name: CreateListing :one
-INSERT INTO public.avatar_listings (seller_id, asset_id, title, description, default_personality, price_coins, rights_note)
-SELECT $1::uuid, a.id, $2, $3, $4, $5, $6
+INSERT INTO public.avatar_listings (seller_id, asset_id, title, description, default_personality, price_coins)
+SELECT $1::uuid, a.id, $2, $3, $4, $5
 FROM public.avatars av
 JOIN public.inventories inv ON inv.id = av.inventory_id
 JOIN public.avatar_assets a ON a.id = av.asset_id
-WHERE av.id = $7 AND inv.user_id = $1
+WHERE av.id = $6 AND inv.user_id = $1
   AND a.created_by = $1 AND a.status = 'ready'
 RETURNING id
 `
@@ -132,7 +132,6 @@ type CreateListingParams struct {
 	Description        *string
 	DefaultPersonality string
 	PriceCoins         int32
-	RightsNote         string
 	AvatarID           uuid.UUID
 }
 
@@ -143,7 +142,6 @@ func (q *Queries) CreateListing(ctx context.Context, arg CreateListingParams) (u
 		arg.Description,
 		arg.DefaultPersonality,
 		arg.PriceCoins,
-		arg.RightsNote,
 		arg.AvatarID,
 	)
 	var id uuid.UUID
@@ -302,7 +300,7 @@ func (q *Queries) GetCatalogListing(ctx context.Context, arg GetCatalogListingPa
 }
 
 const getListing = `-- name: GetListing :one
-SELECT l.id, l.seller_id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.status, l.rights_note, l.reviewed_by, l.reviewed_at, l.review_note, l.created_at, l.updated_at, l.image_sharing_consent_at, l.image_sharing_consent_version, a.status AS asset_status, u.name AS seller_name
+SELECT l.id, l.seller_id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.status, l.reviewed_by, l.reviewed_at, l.review_note, l.created_at, l.updated_at, l.image_sharing_consent_at, l.image_sharing_consent_version, a.status AS asset_status, u.name AS seller_name
 FROM public.avatar_listings l
 JOIN public.avatar_assets a ON a.id = l.asset_id
 JOIN public.users u ON u.id = l.seller_id
@@ -327,7 +325,6 @@ func (q *Queries) GetListing(ctx context.Context, id uuid.UUID) (GetListingRow, 
 		&i.AvatarListing.DefaultPersonality,
 		&i.AvatarListing.PriceCoins,
 		&i.AvatarListing.Status,
-		&i.AvatarListing.RightsNote,
 		&i.AvatarListing.ReviewedBy,
 		&i.AvatarListing.ReviewedAt,
 		&i.AvatarListing.ReviewNote,
@@ -508,7 +505,7 @@ func (q *Queries) IsSellerLocked(ctx context.Context, id uuid.UUID) (bool, error
 }
 
 const listAdminListings = `-- name: ListAdminListings :many
-SELECT l.id, l.seller_id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.status, l.rights_note, l.reviewed_by, l.reviewed_at, l.review_note, l.created_at, l.updated_at, l.image_sharing_consent_at, l.image_sharing_consent_version, a.status AS asset_status, u.name AS seller_name
+SELECT l.id, l.seller_id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.status, l.reviewed_by, l.reviewed_at, l.review_note, l.created_at, l.updated_at, l.image_sharing_consent_at, l.image_sharing_consent_version, a.status AS asset_status, u.name AS seller_name
 FROM public.avatar_listings l
 JOIN public.avatar_assets a ON a.id = l.asset_id
 JOIN public.users u ON u.id = l.seller_id
@@ -547,7 +544,6 @@ func (q *Queries) ListAdminListings(ctx context.Context, arg ListAdminListingsPa
 			&i.AvatarListing.DefaultPersonality,
 			&i.AvatarListing.PriceCoins,
 			&i.AvatarListing.Status,
-			&i.AvatarListing.RightsNote,
 			&i.AvatarListing.ReviewedBy,
 			&i.AvatarListing.ReviewedAt,
 			&i.AvatarListing.ReviewNote,
@@ -698,7 +694,7 @@ func (q *Queries) ListEligibleAvatars(ctx context.Context, userID uuid.UUID) ([]
 }
 
 const listSellerListings = `-- name: ListSellerListings :many
-SELECT l.id, l.seller_id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.status, l.rights_note, l.reviewed_by, l.reviewed_at, l.review_note, l.created_at, l.updated_at, l.image_sharing_consent_at, l.image_sharing_consent_version, a.status AS asset_status, u.name AS seller_name
+SELECT l.id, l.seller_id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.status, l.reviewed_by, l.reviewed_at, l.review_note, l.created_at, l.updated_at, l.image_sharing_consent_at, l.image_sharing_consent_version, a.status AS asset_status, u.name AS seller_name
 FROM public.avatar_listings l
 JOIN public.avatar_assets a ON a.id = l.asset_id
 JOIN public.users u ON u.id = l.seller_id
@@ -743,7 +739,6 @@ func (q *Queries) ListSellerListings(ctx context.Context, arg ListSellerListings
 			&i.AvatarListing.DefaultPersonality,
 			&i.AvatarListing.PriceCoins,
 			&i.AvatarListing.Status,
-			&i.AvatarListing.RightsNote,
 			&i.AvatarListing.ReviewedBy,
 			&i.AvatarListing.ReviewedAt,
 			&i.AvatarListing.ReviewNote,
@@ -921,9 +916,9 @@ func (q *Queries) SuspendListing(ctx context.Context, arg SuspendListingParams) 
 const updateListingPayload = `-- name: UpdateListingPayload :one
 UPDATE public.avatar_listings
 SET title = $1, description = $2, default_personality = $3,
-    price_coins = $4, rights_note = $5, updated_at = now()
-WHERE id = $6 AND seller_id = $7 AND status IN ('draft', 'rejected')
-  AND updated_at = $8
+    price_coins = $4, updated_at = now()
+WHERE id = $5 AND seller_id = $6 AND status IN ('draft', 'rejected')
+  AND updated_at = $7
 RETURNING id
 `
 
@@ -932,7 +927,6 @@ type UpdateListingPayloadParams struct {
 	Description        *string
 	DefaultPersonality string
 	PriceCoins         int32
-	RightsNote         string
 	ID                 uuid.UUID
 	SellerID           uuid.UUID
 	ExpectedUpdatedAt  pgtype.Timestamptz
@@ -944,7 +938,6 @@ func (q *Queries) UpdateListingPayload(ctx context.Context, arg UpdateListingPay
 		arg.Description,
 		arg.DefaultPersonality,
 		arg.PriceCoins,
-		arg.RightsNote,
 		arg.ID,
 		arg.SellerID,
 		arg.ExpectedUpdatedAt,

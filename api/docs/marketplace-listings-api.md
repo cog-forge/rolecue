@@ -39,31 +39,34 @@ service checks the role again.
 
 ## Request bodies
 
-- **Create**: `{ avatar_id, title, description?, default_personality, price_coins, rights_note }`. `seller_id` is the session
+- **Create**: `{ avatar_id, title, description?, default_personality, price_coins }`. `seller_id` is the session
   user and is never accepted; the asset is resolved from `avatar_id`.
-- **Edit** (`PUT`, full replacement): `{ expected_updated_at, title, description?, default_personality, price_coins, rights_note }`.
+- **Edit** (`PUT`, full replacement): `{ expected_updated_at, title, description?, default_personality, price_coins }`.
 - **Submit**: `{ expected_updated_at, image_sharing_consent }`. `image_sharing_consent` must be `true`: the seller agrees to
   share the avatar's personal image (an avatar made from a photo can carry their face, which is personal data) with other
   users. Missing or `false` is 400 `VALIDATION_ERROR` and nothing is written. Every submit and resubmit records
   `image_sharing_consent_at` (now) and `image_sharing_consent_version` (the wording, `domain.ImageSharingConsentVersion`) on
-  the listing; bump that version whenever the consent text in the frontend changes.
+  the listing; bump that version whenever the consent text in the frontend changes. A submit also checks the stored text
+  against the rules below, so a draft saved under older rules is refused until the seller edits it.
 - **Delist / Approve**: `{ expected_updated_at }`.
 - **Reject**: `{ expected_updated_at, reason }`. **Suspend**: `{ reason }`.
 - `expected_updated_at` is the `updated_at` (RFC 3339, microsecond precision) of the listing as the caller last loaded it.
   Send it back unchanged.
 
-Validation (400 `VALIDATION_ERROR`, never a raw database error): `title` 1..100 characters, `description` 0..2000 (blank is
-stored as null), `default_personality` 1..2000, `rights_note` 1..2000, `price_coins` integer 1..1,000,000, `reason` 1..2000.
-Text is trimmed.
+Validation (400 `VALIDATION_ERROR`, never a raw database error): `title` 3..100 characters, `description` 10..2000 or blank
+(stored as null), `default_personality` 20..2000, `price_coins` integer 1..1,000,000, `reason` 1..2000. Text is trimmed.
+`title`, `description` and `default_personality` must be real words, not symbols or repeated characters: at least 2
+different letters in a title and 5 in the other two. The frontend applies the same rules (`marketplace-schema.ts`). The
+database keeps the older, looser checks, so listings from before these rules stay valid and visible.
 
 ## Responses
 
-**Seller listing** (`my-listings`): `id, asset_id, status, title, description, default_personality, price_coins, rights_note,
-review_note, reviewed_at, preview_url, can_edit, can_submit, can_delist, created_at, updated_at`. `review_note` and
+**Seller listing** (`my-listings`): `id, asset_id, status, title, description, default_personality, price_coins, review_note,
+reviewed_at, preview_url, can_edit, can_submit, can_delist, created_at, updated_at`. `review_note` and
 `reviewed_at` are filled only while the status is `rejected` or `suspended` (the reason to show the seller).
 
 **Admin listing**: `id, asset_id, asset_ready, seller{display_name}, seller_id, status, title, description,
-default_personality, price_coins, rights_note, reviewed_by, reviewed_at, review_note, image_sharing_consent_at,
+default_personality, price_coins, reviewed_by, reviewed_at, review_note, image_sharing_consent_at,
 image_sharing_consent_version, preview_url, created_at, updated_at`. The consent fields are null for a listing not submitted
 since the consent existed; buyers never see them.
 
@@ -154,9 +157,9 @@ same avatar; the Admin sees the preview on the review page and rejects such a li
 
 ## Privacy
 
-No response contains a model key, `model_path`, a signed model URL or any user's email. Buyers never see `rights_note`,
-`review_note`, `reviewed_by` or the seller id; they see the seller display name only. Admins see `rights_note` and the seller id
-and display name, no email. A seller sees their own `rights_note` and the reason of a rejection or suspension.
+No response contains a model key, `model_path`, a signed model URL or any user's email. Buyers never see `review_note`,
+`reviewed_by` or the seller id; they see the seller display name only. Admins see the seller id and display name, no email.
+A seller sees the reason of a rejection or suspension.
 
 ## Error codes
 

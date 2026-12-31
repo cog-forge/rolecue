@@ -11,7 +11,6 @@ const listing = {
   created_at: "2026-12-05T11:39:00Z",
   asset_id: id(2, "a"),
   status: "active",
-  rights_note: "mine",
   review_note: null,
   reviewed_at: "2026-12-05T11:39:00Z",
   updated_at: "2026-12-05T11:39:00Z",
