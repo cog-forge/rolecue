@@ -6,9 +6,9 @@ import {
 } from "@/features/history/utils/history-params";
 
 describe("parseHistoryFilters", () => {
-  it("defaults to every type on page 1", () => {
+  it("defaults to practice on page 1", () => {
     expect(parseHistoryFilters(new URLSearchParams())).toEqual({
-      type: undefined,
+      type: "practice",
       range: ANY_TIME,
       page: 1,
     });
@@ -24,7 +24,7 @@ describe("parseHistoryFilters", () => {
     "falls back to page 1 for page %j",
     (page) => {
       expect(parseHistoryFilters(new URLSearchParams({ page }))).toEqual({
-        type: undefined,
+        type: "practice",
         range: ANY_TIME,
         page: 1,
       });
@@ -33,7 +33,7 @@ describe("parseHistoryFilters", () => {
 
   it("ignores an unknown type instead of sending it to the API", () => {
     expect(parseHistoryFilters(new URLSearchParams("type=questions"))).toEqual({
-      type: undefined,
+      type: "practice",
       range: ANY_TIME,
       page: 1,
     });
@@ -48,7 +48,7 @@ describe("the period in the URL", () => {
       page: 1,
     };
     const href = historyHref(filters);
-    expect(href).toBe("/history?type=practice&from=2026-12-01&to=2026-12-27");
+    expect(href).toBe("/history?from=2026-12-01&to=2026-12-27");
     expect(
       parseHistoryFilters(new URLSearchParams(href.split("?")[1])),
     ).toEqual(filters);
@@ -64,14 +64,11 @@ describe("the period in the URL", () => {
 
 describe("historyHref", () => {
   it("keeps the plain history address for the default view", () => {
-    expect(historyHref({ type: undefined, page: 1 })).toBe("/history");
+    expect(historyHref({ type: "practice", page: 1 })).toBe("/history");
   });
 
   it("adds only the parameters that are set", () => {
-    expect(historyHref({ type: "practice", page: 1 })).toBe(
-      "/history?type=practice",
-    );
-    expect(historyHref({ type: undefined, page: 2 })).toBe("/history?page=2");
+    expect(historyHref({ type: "practice", page: 2 })).toBe("/history?page=2");
     expect(historyHref({ type: "recruitment", page: 4 })).toBe(
       "/history?type=recruitment&page=4",
     );

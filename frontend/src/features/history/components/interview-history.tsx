@@ -1,187 +1,274 @@
 "use client";
-import { EmptyState } from "@/components/ui/empty-state";
 
-import { ErrorState } from "@/components/ui/error-state";
-
+import { useEffect, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-
-import { useEffect } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   keepPreviousData,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { motion, useReducedMotion } from "motion/react";
-import {
-  AlarmClockOff,
-  Briefcase,
-  CheckCircle2,
-  ChevronRight,
-  CircleAlert,
-  Clock,
-  GraduationCap,
-  Inbox,
-  LoaderCircle,
-  LogOut,
-  MoonStar,
-  OctagonMinus,
-  Play,
-} from "lucide-react";
+import { Briefcase, GraduationCap, Play, Search } from "lucide-react";
 import { ArrowButton } from "@/components/ui/arrow-button";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { PageHeader } from "@/components/layout/page-header";
-import { Skeleton } from "@/components/ui/skeleton";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
-import { IconTile } from "@/components/ui/icon-tile";
-import { ANY_TIME } from "@/lib/date-range";
-import { subjectTone } from "@/lib/tone";
-import { cn } from "@/lib/utils";
-import {
-  DataPanel,
-  openRow,
-  PanelPagination,
-} from "@/components/data-table/data-panel";
-import { FilterBar, FilterDropdown } from "@/components/data-table/filter-bar";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SlidingTabs } from "@/components/ui/sliding-tabs";
+import { PageHeader } from "@/components/layout/page-header";
+import { DataPanel, PanelPagination } from "@/components/data-table/data-panel";
+import { FilterBar } from "@/components/data-table/filter-bar";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
-import { formatScore } from "@/features/report/utils/scoring";
-import { historyKeys, listInterviewHistory } from "../api/history";
-import { HISTORY_PAGE_SIZE, type HistoryItem } from "../schemas/history-schema";
+import type { ReportType } from "@/features/report/schemas/report-schema";
+import { ANY_TIME } from "@/lib/date-range";
+import {
+  historyKeys,
+  listInterviewHistory,
+  listPracticeRoles,
+} from "../api/history";
+import {
+  HISTORY_PAGE_SIZE,
+  PRACTICE_ROLES_PAGE_SIZE,
+} from "../schemas/history-schema";
 import { isAccessDenied } from "../utils/api-status";
 import {
   historyHref,
-  historyTypeFilters,
   parseHistoryFilters,
   type HistoryFilters,
-  type HistoryTypeFilter,
 } from "../utils/history-params";
-import { useFormatters } from "@/lib/i18n/use-formatters";
+import { CompanyInterviews } from "./company-interviews";
+import { PracticeRoles } from "./practice-roles";
 
-// The Candidate's own interviews, newest first. Type and page come from the URL, so reload and
-// back keep the view.
+// The Candidate's own interviews: practice grouped by role on one tab, company interviews on the other. The tab, the
+// period and the page come from the URL, so reload and back keep the view.
 export function InterviewHistory() {
   const t = useTranslations("candidate.history");
   const user = useSessionUser();
   const cache = useQueryClient();
-  const params = useSearchParams();
-  const filters = parseHistoryFilters(params);
+  const filters = parseHistoryFilters(useSearchParams());
+  const range = filters.range ?? ANY_TIME;
+  const practice = filters.type === "practice";
 
-  const query = useQuery({
-    queryKey: historyKeys.list(user.id, filters),
-    queryFn: ({ signal }) => listInterviewHistory(filters, signal),
+  // Both load, each tab shows how many interviews the other one holds. The hidden one stays on its first page.
+  const rolesFilters = { range, page: practice ? filters.page : 1 };
+  const roles = useQuery({
+    queryKey: historyKeys.roles(user.id, rolesFilters),
+    queryFn: ({ signal }) => listPracticeRoles(rolesFilters, signal),
     refetchOnMount: "always",
     retry: false,
     placeholderData: keepPreviousData,
   });
-  const denied = isAccessDenied(query.error);
+  const companyFilters: HistoryFilters = {
+    type: "recruitment",
+    range,
+    page: practice ? 1 : filters.page,
+  };
+  const company = useQuery({
+    queryKey: historyKeys.list(user.id, companyFilters),
+    queryFn: ({ signal }) => listInterviewHistory(companyFilters, signal),
+    refetchOnMount: "always",
+    retry: false,
+    placeholderData: keepPreviousData,
+  });
+
+  const denied = isAccessDenied(roles.error) || isAccessDenied(company.error);
   useEffect(() => {
     if (denied) void cache.invalidateQueries({ queryKey: ["auth", "me"] });
   }, [cache, denied]);
 
+  // The URL changes at once, without waiting for the server to render the route again, so the tab and the
+  // skeleton react to the click itself.
+  const go = (next: Partial<HistoryFilters>) => {
+    const href = historyHref({ type: filters.type, range, page: 1, ...next });
+    // A tab reports its click and then its focus: the same address twice would need Back twice.
+    if (href === window.location.pathname + window.location.search) return;
+    window.history.pushState(null, "", href);
+  };
+  const panel = { filters, go };
+
   return (
     <section className="w-full space-y-6">
       <PageHeader title={t("heading")} />
-
       {denied ? (
-        <ErrorState
-          title={t("denied")}
-          description={t("checking")}
-        ></ErrorState>
-      ) : query.isError ? (
-        <ErrorState
-          title={t("error")}
-          description={t("tryLater")}
-          onRetry={() => void query.refetch()}
-          retryLabel={t("retry")}
-          isRetrying={query.isFetching}
-        ></ErrorState>
+        <ErrorState title={t("denied")} description={t("checking")} />
       ) : (
-        <HistoryPanel
-          filters={filters}
-          loading={query.isPending || query.isPlaceholderData}
-          items={query.data?.items ?? []}
-          total={query.data?.total ?? 0}
+        <SlidingTabs
+          bleed
+          aria-label={t("tabs.label")}
+          value={filters.type}
+          onValueChange={(type) => go({ type: type as ReportType })}
+          tabs={[
+            {
+              value: "practice",
+              label: (
+                <TabLabel
+                  text={t("tabs.practice")}
+                  count={roles.data?.session_total}
+                />
+              ),
+              content: (
+                <HistoryPanel
+                  {...panel}
+                  query={roles}
+                  total={roles.data?.total ?? 0}
+                  pageSize={PRACTICE_ROLES_PAGE_SIZE}
+                  summary={t("roles", { count: roles.data?.total ?? 0 })}
+                  empty={
+                    <EmptyState
+                      variant="plain"
+                      icons={[GraduationCap]}
+                      cue="hello"
+                      title={t("emptyPractice")}
+                      description={t("emptyPracticeText")}
+                      action={{
+                        label: t("startPractice"),
+                        href: routes.interviews.root,
+                        icon: Play,
+                      }}
+                    />
+                  }
+                >
+                  <PracticeRoles
+                    // Another page or period is another list, whose first role starts open.
+                    key={JSON.stringify(rolesFilters)}
+                    roles={roles.data?.items ?? []}
+                    range={range}
+                  />
+                </HistoryPanel>
+              ),
+            },
+            {
+              value: "recruitment",
+              label: (
+                <TabLabel
+                  text={t("tabs.recruitment")}
+                  count={company.data?.total}
+                />
+              ),
+              content: (
+                <HistoryPanel
+                  {...panel}
+                  query={company}
+                  total={company.data?.total ?? 0}
+                  pageSize={HISTORY_PAGE_SIZE}
+                  summary={t("summary", { total: company.data?.total ?? 0 })}
+                  empty={
+                    <EmptyState
+                      variant="plain"
+                      icons={[Briefcase]}
+                      cue="hello"
+                      title={t("emptyRecruitment")}
+                      description={t("emptyRecruitmentText")}
+                      action={{
+                        label: t("findJobs"),
+                        href: routes.jobs,
+                        icon: Search,
+                      }}
+                    />
+                  }
+                >
+                  <CompanyInterviews items={company.data?.items ?? []} />
+                </HistoryPanel>
+              ),
+            },
+          ]}
         />
       )}
     </section>
   );
 }
 
+function TabLabel({ text, count }: { text: string; count?: number }) {
+  return (
+    <>
+      {`${text} `}
+      {/* The room for the number is kept while it loads, so the tabs do not move. */}
+      <span className="min-w-7 rounded-full bg-muted px-2 py-0.5 text-center text-xs font-semibold text-muted-foreground tabular-nums in-data-active:bg-brand-secondary in-data-active:text-brand-secondary-foreground">
+        {count ?? "\u00a0"}
+      </span>
+    </>
+  );
+}
+
+/** What both tabs share: the period, the count, the pages and the states around the list. */
 function HistoryPanel({
   filters,
-  loading,
-  items,
+  go,
+  query,
   total,
+  pageSize,
+  summary,
+  empty,
+  children,
 }: {
   filters: HistoryFilters;
-  loading: boolean;
-  items: HistoryItem[];
+  go: (next: Partial<HistoryFilters>) => void;
+  query: {
+    isPending: boolean;
+    isPlaceholderData: boolean;
+    isError: boolean;
+    isFetching: boolean;
+    data?: { items: unknown[] };
+    refetch: () => unknown;
+  };
   total: number;
+  pageSize: number;
+  summary: string;
+  /** Shown when there is nothing at all, whatever the period. */
+  empty: ReactNode;
+  children: ReactNode;
 }) {
   const t = useTranslations("candidate.history");
-  const page = filters.page;
   const range = filters.range ?? ANY_TIME;
-  const dated = Boolean(range.from || range.to);
-  const current: HistoryTypeFilter = filters.type ?? "all";
-  // The URL changes at once, without waiting for the server to render the route again, so the tab and the
-  // skeleton react to the click itself.
-  const go = (next: HistoryFilters) =>
-    window.history.pushState(null, "", historyHref(next));
-  const pastEnd = !loading && items.length === 0 && page > 1;
-  const empty = !loading && items.length === 0 && page === 1;
+  const loading = query.isPending || query.isPlaceholderData;
+  if (query.isError)
+    return (
+      <ErrorState
+        title={t("error")}
+        description={t("tryLater")}
+        onRetry={() => void query.refetch()}
+        retryLabel={t("retry")}
+        isRetrying={query.isFetching}
+      />
+    );
+  const blank = !loading && query.data?.items.length === 0;
   return (
     <DataPanel
       toolbar={
         <FilterBar
-          label={t("filter")}
-          count={loading ? null : t("summary", { total })}
+          label={t("period")}
+          count={loading ? null : summary}
           actions={
             <DateRangePicker
               label={t("period")}
               value={range}
-              onChange={(next) =>
-                go({ type: filters.type, range: next, page: 1 })
-              }
-            />
-          }
-          segments={
-            <FilterDropdown<HistoryTypeFilter>
-              label={t("filter")}
-              rest="all"
-              value={current}
-              disabled={loading}
-              onChange={(type) =>
-                go({ type: type === "all" ? undefined : type, range, page: 1 })
-              }
-              options={historyTypeFilters.map((type) => ({
-                id: type,
-                label: t(`types.${type}`),
-              }))}
+              onChange={(next) => go({ range: next })}
             />
           }
         />
       }
       footer={
-        total > 0 && (
+        // One page needs no pages; a page past the end still offers the way back.
+        total > pageSize && (
           <PanelPagination
-            page={page}
-            pageSize={HISTORY_PAGE_SIZE}
+            page={filters.page}
+            pageSize={pageSize}
             total={total}
             disabled={loading}
             label={t("pagination")}
-            onPageChange={(next) =>
-              go({ type: filters.type, range, page: next })
-            }
+            onPageChange={(page) => go({ page })}
           />
         )
       }
     >
       {loading ? (
-        <HistorySkeleton label={t("loading")} />
-      ) : pastEnd ? (
+        <div role="status" aria-label={t("loading")} className="space-y-3">
+          {Array.from({ length: 4 }, (_, index) => (
+            <Skeleton key={index} className="h-20 rounded-2xl" />
+          ))}
+        </div>
+      ) : blank && filters.page > 1 ? (
         <EmptyState
           variant="plain"
           cue="think"
@@ -195,281 +282,19 @@ function HistoryPanel({
             label={t("firstPage")}
           />
         </EmptyState>
-      ) : empty ? (
+      ) : blank && (range.from || range.to) ? (
         <EmptyState
           variant="plain"
-          icons={[Inbox]}
-          cue="hello"
-          title={
-            dated
-              ? t("emptyPeriod")
-              : filters.type === "practice"
-                ? t("emptyPractice")
-                : filters.type === "recruitment"
-                  ? t("emptyRecruitment")
-                  : t("empty")
-          }
-          description={t("emptyDescription")}
-          onResetFilters={
-            filters.type || dated
-              ? () => go({ type: undefined, page: 1 })
-              : undefined
-          }
-          action={
-            filters.type !== "recruitment"
-              ? {
-                  label: t("startPractice"),
-                  href: routes.interviews.root,
-                  icon: Play,
-                }
-              : undefined
-          }
-          secondaryAction={{
-            label: t("dashboard"),
-            href: routes.dashboard,
-          }}
+          cue="think"
+          title={t("emptyPeriod")}
+          description=""
+          onResetFilters={() => go({ range: ANY_TIME })}
         />
+      ) : blank ? (
+        empty
       ) : (
-        <HistoryList items={items} />
+        children
       )}
     </DataPanel>
-  );
-}
-
-const reasonChip = {
-  timed_out: { icon: AlarmClockOff, tone: "bg-tone-sun-soft text-tone-sun" },
-  abandoned: { icon: MoonStar, tone: "bg-tone-sun-soft text-tone-sun" },
-  left: { icon: LogOut, tone: "bg-tone-rose-soft text-tone-rose" },
-  stopped_early: {
-    icon: OctagonMinus,
-    tone: "bg-tone-lilac-soft text-tone-lilac",
-  },
-} as const;
-
-const titleOf = (item: HistoryItem) =>
-  item.job_posting_title ?? item.role_profile_title ?? "";
-
-function HistoryList({ items }: { items: HistoryItem[] }) {
-  const t = useTranslations("candidate.history");
-  return (
-    <div role="group" aria-label={t("list")}>
-      <ul className="divide-y overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70">
-        {items.map((item, index) => {
-          const previous = items[index - 1];
-          return (
-            <HistoryRow
-              key={item.id}
-              item={item}
-              // Several goes at one role in a row name the role once.
-              repeated={
-                previous !== undefined &&
-                previous.type === item.type &&
-                titleOf(previous) === titleOf(item)
-              }
-            />
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
-function HistoryRow({
-  item,
-  repeated,
-}: {
-  item: HistoryItem;
-  repeated: boolean;
-}) {
-  const t = useTranslations("candidate.history");
-  const fmt = useFormatters();
-  const recruitment = item.type === "recruitment";
-  const title = titleOf(item);
-  const started = fmt.date(item.started_at, "localDateTime");
-  const reason =
-    item.end_reason && item.end_reason !== "completed" ? item.end_reason : null;
-  const chip = reason && reasonChip[reason];
-  return (
-    <li
-      onClick={openRow}
-      className="grid cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 p-4 transition-colors duration-(--duration-quick) hover:bg-muted/60 has-[a[data-row-link]:focus-visible]:bg-muted/60 motion-reduce:transition-none md:grid-cols-[auto_minmax(0,1fr)_9rem_10rem_1.25rem] md:px-5"
-    >
-      {repeated ? (
-        <span aria-hidden className="w-10" />
-      ) : (
-        <IconTile
-          icon={recruitment ? Briefcase : GraduationCap}
-          tone={recruitment ? subjectTone.application : subjectTone.practice}
-        />
-      )}
-      <div className="min-w-0 space-y-1.5">
-        <Link
-          data-row-link
-          href={routes.reports.detail(item.id)}
-          aria-label={t("openReport", { title })}
-          className="block rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          <span
-            className={cn(
-              "font-semibold [overflow-wrap:anywhere]",
-              repeated && "sr-only",
-            )}
-          >
-            {title}
-          </span>
-          {repeated && (
-            <time dateTime={item.started_at} className="font-medium">
-              {started}
-            </time>
-          )}
-        </Link>
-        {(!repeated || chip) && (
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-muted-foreground">
-            {!repeated && (
-              <>
-                <Badge
-                  className={
-                    recruitment
-                      ? "bg-tone-peach-soft text-tone-peach"
-                      : "bg-brand-secondary text-brand-secondary-foreground"
-                  }
-                >
-                  {t(`types.${item.type}`)}
-                </Badge>
-                <time dateTime={item.started_at} className="tabular-nums">
-                  {started}
-                </time>
-              </>
-            )}
-            {chip && (
-              <Badge
-                data-testid="history-end-reason"
-                className={cn("gap-1.5", chip.tone)}
-              >
-                <chip.icon aria-hidden />
-                {t(`endReason.${reason}`)}
-              </Badge>
-            )}
-          </div>
-        )}
-      </div>
-      <div className="max-md:order-last max-md:col-start-2 max-md:col-end-4">
-        <HistoryResult item={item} />
-      </div>
-      <div className="flex justify-end max-md:order-last max-md:col-start-2 max-md:col-end-4 max-md:justify-start max-md:empty:hidden">
-        {item.status === "in_progress" ? (
-          <Button asChild className="h-10 px-4">
-            <Link href={routes.interviews.room(item.id)}>{t("continue")}</Link>
-          </Button>
-        ) : item.application_id ? (
-          <Button asChild variant="outline" className="h-10 px-4">
-            <Link href={routes.application(item.application_id)}>
-              {t("application")}
-            </Link>
-          </Button>
-        ) : null}
-      </div>
-      <ChevronRight aria-hidden className="size-5 text-muted-foreground" />
-    </li>
-  );
-}
-
-// What came out of it: the score of a practice, else where it stands. A finished recruitment interview has no score to
-// show, and that it is finished is the normal case, so it stays quiet. That its evaluation failed is not the
-// Candidate's to see: it reads as finished.
-function HistoryResult({ item }: { item: HistoryItem }) {
-  const t = useTranslations("candidate.history");
-  const fmt = useFormatters();
-  const submitted = item.type === "recruitment" && item.status === "failed";
-  if (item.status !== "completed" && !submitted)
-    return <HistoryStatusBadge status={item.status} />;
-  if (item.type === "practice" && item.score !== null)
-    return (
-      <ScoreMeter
-        value={item.score}
-        label={t("scoreValue", { score: formatScore(item.score, fmt.number) })}
-      />
-    );
-  const endedEarly =
-    item.end_reason !== null &&
-    item.end_reason !== undefined &&
-    item.end_reason !== "completed";
-  return (
-    <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-      {!endedEarly && <CheckCircle2 aria-hidden className="size-4 shrink-0" />}
-      {item.type === "practice"
-        ? t(item.score_outcome === "withheld" ? "scoreWithheld" : "noScore")
-        : t(endedEarly ? "status.ended" : "status.completed")}
-    </span>
-  );
-}
-
-function HistoryStatusBadge({
-  status,
-}: {
-  status: Exclude<HistoryItem["status"], "completed">;
-}) {
-  const t = useTranslations("candidate.history");
-  if (status === "failed") {
-    return (
-      <Badge
-        variant="destructive"
-        className="h-6 gap-1.5 border-destructive/30 px-2.5"
-      >
-        <CircleAlert className="size-3.5 shrink-0" aria-hidden="true" />
-        {t("status.failed")}
-      </Badge>
-    );
-  }
-  if (status === "pending") {
-    return (
-      <Badge
-        variant="outline"
-        className="h-6 gap-1.5 border-transparent bg-brand-secondary px-2.5 text-brand-secondary-foreground"
-      >
-        <LoaderCircle
-          className="size-3.5 shrink-0 motion-safe:animate-spin"
-          aria-hidden="true"
-        />
-        {t("status.pending")}
-      </Badge>
-    );
-  }
-  return (
-    <Badge
-      variant="secondary"
-      className="h-6 gap-1.5 border-border/80 px-2.5 text-secondary-foreground"
-    >
-      <Clock className="size-3.5 shrink-0" aria-hidden="true" />
-      {t("status.in_progress")}
-    </Badge>
-  );
-}
-
-function HistorySkeleton({ label }: { label: string }) {
-  return (
-    <div role="status" aria-label={label} className="space-y-2">
-      {Array.from({ length: 6 }, (_, index) => (
-        <Skeleton key={index} className="h-20 rounded-2xl" />
-      ))}
-    </div>
-  );
-}
-
-// The score as a number and a bar that fills in. The number carries the meaning; the bar is for the eye.
-function ScoreMeter({ value, label }: { value: number; label: string }) {
-  const reduce = useReducedMotion();
-  return (
-    <div className="w-32 space-y-1.5">
-      <p className="text-sm font-medium tabular-nums">{label}</p>
-      <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-muted">
-        <motion.div
-          className="h-full rounded-full bg-primary"
-          initial={reduce ? false : { width: 0 }}
-          animate={{ width: `${Math.max(0, Math.min(100, value))}%` }}
-          transition={{ duration: reduce ? 0 : 0.7, ease: [0.22, 1, 0.36, 1] }}
-        />
-      </div>
-    </div>
   );
 }

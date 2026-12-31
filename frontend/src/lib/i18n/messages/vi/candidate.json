@@ -103,28 +103,17 @@
     "error": "Không thể tải lịch sử phỏng vấn",
     "tryLater": "Vui lòng thử lại sau ít phút.",
     "retry": "Thử lại",
-    "filter": "Lọc phỏng vấn theo loại",
-    "types": {
-      "all": "Tất cả phỏng vấn",
-      "practice": "Luyện tập",
-      "recruitment": "Tuyển dụng"
-    },
     "pastEnd": "Trang này nằm ngoài lịch sử phỏng vấn của bạn.",
     "firstPage": "Về trang đầu",
-    "empty": "Bạn chưa có buổi phỏng vấn nào.",
     "emptyPractice": "Bạn chưa có buổi phỏng vấn luyện tập nào.",
     "emptyRecruitment": "Bạn chưa có buổi phỏng vấn tuyển dụng nào.",
-    "emptyDescription": "Các buổi phỏng vấn luyện tập và tuyển dụng sẽ xuất hiện tại đây.",
     "continue": "Tiếp tục",
     "startPractice": "Bắt đầu luyện tập",
-    "dashboard": "Về trang tổng quan",
-    "list": "Các buổi phỏng vấn của bạn",
     "pagination": "Phân trang lịch sử phỏng vấn",
     "status": {
       "in_progress": "Đang diễn ra",
       "pending": "Đang đánh giá",
       "completed": "Đã hoàn thành",
-      "ended": "Đã kết thúc",
       "failed": "Đánh giá không thành công"
     },
     "application": "Xem đơn ứng tuyển",
@@ -140,7 +129,28 @@
       "stopped_early": "Kết thúc sớm"
     },
     "period": "Khoảng thời gian",
-    "emptyPeriod": "Không có buổi phỏng vấn nào trong khoảng thời gian này."
+    "emptyPeriod": "Không có buổi phỏng vấn nào trong khoảng thời gian này.",
+    "tabs": {
+      "label": "Loại phỏng vấn",
+      "practice": "Luyện tập",
+      "recruitment": "Phỏng vấn với công ty"
+    },
+    "emptyPracticeText": "Luyện tập một vị trí, các buổi sẽ xuất hiện tại đây.",
+    "emptyRecruitmentText": "Các buổi phỏng vấn cho việc bạn ứng tuyển sẽ xuất hiện tại đây.",
+    "findJobs": "Tìm việc",
+    "practiceList": "Các buổi luyện tập theo vị trí",
+    "companyList": "Các buổi phỏng vấn với công ty",
+    "roles": "{count} vị trí",
+    "sessions": "{count} buổi",
+    "lastPracticed": "Luyện lần cuối {date}",
+    "best": "Cao nhất",
+    "latest": "Gần nhất",
+    "sessionsOf": "Các buổi luyện tập của {title}",
+    "showAll": "Xem tất cả {count} buổi",
+    "showMore": "Xem thêm",
+    "openReportShort": "Mở báo cáo",
+    "openSession": "Mở báo cáo của {title}, {date}",
+    "continueSession": "Tiếp tục {title}, {date}"
   },
   "interviewHub": {
     "title": "Phỏng vấn",

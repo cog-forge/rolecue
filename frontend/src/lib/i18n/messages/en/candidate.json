@@ -103,28 +103,17 @@
     "error": "We couldn't load your interview history",
     "tryLater": "Please try again in a moment.",
     "retry": "Try again",
-    "filter": "Filter interviews by type",
-    "types": {
-      "all": "All interviews",
-      "practice": "Practice",
-      "recruitment": "Recruitment"
-    },
     "pastEnd": "This page is past the end of your history.",
     "firstPage": "Go to the first page",
-    "empty": "You have no interviews yet.",
     "emptyPractice": "You have no practice interviews yet.",
     "emptyRecruitment": "You have no recruitment interviews yet.",
-    "emptyDescription": "Your practice and recruitment interviews will be listed here.",
     "continue": "Continue",
     "startPractice": "Start practice",
-    "dashboard": "Go to the dashboard",
-    "list": "Your interviews",
     "pagination": "Interview history pagination",
     "status": {
       "in_progress": "In progress",
       "pending": "Evaluating",
       "completed": "Completed",
-      "ended": "Ended",
       "failed": "Evaluation failed"
     },
     "application": "View application",
@@ -140,7 +129,28 @@
       "stopped_early": "Ended early"
     },
     "period": "Period",
-    "emptyPeriod": "No interviews in this period."
+    "emptyPeriod": "No interviews in this period.",
+    "tabs": {
+      "label": "Kind of interview",
+      "practice": "Practice",
+      "recruitment": "Company interviews"
+    },
+    "emptyPracticeText": "Practice a role and its sessions will be listed here.",
+    "emptyRecruitmentText": "Interviews for the jobs you apply to will be listed here.",
+    "findJobs": "Find jobs",
+    "practiceList": "Your practice, by role",
+    "companyList": "Your company interviews",
+    "roles": "{count, plural, one {# role} other {# roles}}",
+    "sessions": "{count, plural, one {# session} other {# sessions}}",
+    "lastPracticed": "Last practiced {date}",
+    "best": "Best",
+    "latest": "Latest",
+    "sessionsOf": "Practice sessions of {title}",
+    "showAll": "Show all {count} sessions",
+    "showMore": "Show more",
+    "openReportShort": "Open report",
+    "openSession": "Open report of {title}, {date}",
+    "continueSession": "Continue {title}, {date}"
   },
   "interviewHub": {
     "title": "Interviews",

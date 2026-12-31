@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { MotionFade } from "@/components/motion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
+import { historyHref } from "@/features/history/utils/history-params";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import {
   getInterviewReport,
@@ -95,7 +96,7 @@ export function ReportOverview({ reportId }: { reportId: string }) {
   return (
     <section className="w-full space-y-5 pb-6">
       <Link
-        href={routes.history}
+        href={historyHref({ type: query.data?.type ?? "practice", page: 1 })}
         className="group inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ArrowLeft
