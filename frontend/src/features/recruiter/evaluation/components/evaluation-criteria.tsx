@@ -225,6 +225,8 @@ export function EvaluationCriteria({
         {saved.editable ? (
           <WeightsForm
             key={version}
+            // The Questions tab already shows the coverage above the weights.
+            showCoverage={!embedded}
             postingId={postingId}
             metrics={metrics.data}
             saved={saved}
@@ -274,6 +276,7 @@ function WeightsForm({
   onReset,
   onStale,
   onDirtyChange,
+  showCoverage,
 }: {
   postingId: string;
   metrics: readonly Metric[];
@@ -283,6 +286,7 @@ function WeightsForm({
   onReset: (defaults: PostingWeights) => void;
   onStale: () => void;
   onDirtyChange: (dirty: boolean) => void;
+  showCoverage: boolean;
 }) {
   const t = useTranslations("recruiter.evaluation");
   const tCommon = useTranslations("common");
@@ -400,7 +404,9 @@ function WeightsForm({
         save.mutate(evaluation.body);
       })}
     >
-      <MetricCoverage coverage={saved.coverage} audience="recruiter" />
+      {showCoverage && (
+        <MetricCoverage coverage={saved.coverage} audience="recruiter" />
+      )}
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pb-3">
           <div className="flex items-center gap-2">
