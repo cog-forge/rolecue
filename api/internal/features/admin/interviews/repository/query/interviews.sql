@@ -19,7 +19,7 @@ LEFT JOIN public.job_postings jp ON jp.id = a.job_posting_id
 WHERE (sqlc.narg(interview_type)::text IS NULL OR i.type::text = sqlc.narg(interview_type)::text)
   AND (sqlc.narg(candidate_id)::uuid IS NULL OR COALESCE(rp.candidate_id, a.candidate_id) = sqlc.narg(candidate_id)::uuid)
   AND (sqlc.narg(job_posting_id)::uuid IS NULL OR a.job_posting_id = sqlc.narg(job_posting_id)::uuid)
-ORDER BY i.id
+ORDER BY i.started_at DESC, i.id DESC
 LIMIT @page_limit OFFSET @page_offset;
 
 -- name: CountAdminInterviews :one

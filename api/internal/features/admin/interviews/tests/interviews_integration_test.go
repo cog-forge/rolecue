@@ -319,6 +319,7 @@ func TestListPaginationTotals(t *testing.T) {
 	var all []uuid.UUID
 	for i := 0; i < 5; i++ {
 		all = append(all, s.interview(interviewSpec{roleProfileID: rp, interviewType: domain.TypePractice}))
+		s.exec(`UPDATE public.interviews SET started_at = '2026-12-01T09:00:00Z'::timestamptz + make_interval(days => $2) WHERE id = $1`, all[i], i)
 	}
 
 	var collected []uuid.UUID
@@ -338,6 +339,11 @@ func TestListPaginationTotals(t *testing.T) {
 	}
 	if !sameSet(collected, all...) {
 		t.Fatalf("pages returned %v, want every interview once (%v)", collected, all)
+	}
+	for i, id := range collected {
+		if id != all[len(all)-1-i] {
+			t.Fatalf("interview %d of the pages = %s, want the newest first", i, id)
+		}
 	}
 
 	beyond := listAll(t, svc, domain.ListFilter{CandidateID: uuidPtr(c), Page: 4, PageSize: 2})
