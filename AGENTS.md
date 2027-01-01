@@ -4,7 +4,7 @@ For every AI coding agent working in this repository. `frontend/AGENTS.md` adds 
 
 ## Fixing bugs: a fixed bug must not come back
 
-Follow [pipelines/bug-fixing/README.md](pipelines/bug-fixing/README.md).
+Follow [pipelines/bug-fixing/README.md](pipelines/bug-fixing/README.md) and the `rolecue-bug-fixing` skill (`.claude/skills/rolecue-bug-fixing/SKILL.md`).
 
 1. Search `docs/solutions/` first, then reproduce the bug **on the running app** with the report's own steps.
 2. Find the root cause and every other path with the same rule: another handler, the legacy `LLM_*` AI route,
