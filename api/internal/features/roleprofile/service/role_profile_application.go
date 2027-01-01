@@ -156,6 +156,9 @@ func (a *RoleProfileApplication) Save(ctx context.Context, user uuid.UUID, role 
 	if err != nil {
 		return domain.RoleProfile{}, err
 	}
+	if err = checkTargets(review.Requirements, profile.Requirements); err != nil {
+		return domain.RoleProfile{}, err
+	}
 	if err = ValidateEvidence(review, profile.RawText); err != nil {
 		return domain.RoleProfile{}, err
 	}

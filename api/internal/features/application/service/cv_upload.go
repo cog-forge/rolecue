@@ -43,7 +43,7 @@ func (s *Service) CreateCVUpload(ctx context.Context, candidateID uuid.UUID, rol
 
 // ApplyWithUpload takes the uploaded CV and applies with it: Apply checks the PDF again, stores it under
 // a new key and inserts the Application.
-func (s *Service) ApplyWithUpload(ctx context.Context, candidateID uuid.UUID, role string, postingID, uploadID uuid.UUID) (domain.Submission, error) {
+func (s *Service) ApplyWithUpload(ctx context.Context, candidateID uuid.UUID, role string, postingID, uploadID uuid.UUID, sendAnyway bool) (domain.Submission, error) {
 	if role != candidateRole {
 		return domain.Submission{}, apperror.New(apperror.CodeForbidden, "only candidates can apply to job postings")
 	}
@@ -54,5 +54,5 @@ func (s *Service) ApplyWithUpload(ctx context.Context, candidateID uuid.UUID, ro
 	if err != nil {
 		return domain.Submission{}, err
 	}
-	return s.Apply(ctx, candidateID, role, postingID, upload.Data)
+	return s.Apply(ctx, candidateID, role, postingID, upload.Data, sendAnyway)
 }

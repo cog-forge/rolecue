@@ -23,7 +23,7 @@ func TestApplyHappyPathStoresPendingAndShowsItToTheRecruiter(t *testing.T) {
 	owner, candidate := s.user("recruiter"), s.user("candidate")
 	postingID := s.posting(owner, "open", slot(3))
 
-	got, err := svc.Apply(ctx, candidate, "candidate", postingID, pdfBytes(64))
+	got, err := svc.Apply(ctx, candidate, "candidate", postingID, pdfBytes(64), false)
 	if err != nil {
 		t.Fatalf("Apply() error = %v", err)
 	}
@@ -63,10 +63,10 @@ func TestSecondApplyToSamePostingIsAlreadyApplied(t *testing.T) {
 	candidate := s.user("candidate")
 	postingID := s.posting(s.user("recruiter"), "open", slot(3))
 
-	if _, err := svc.Apply(ctx, candidate, "candidate", postingID, pdfBytes(32)); err != nil {
+	if _, err := svc.Apply(ctx, candidate, "candidate", postingID, pdfBytes(32), false); err != nil {
 		t.Fatal(err)
 	}
-	_, err := svc.Apply(ctx, candidate, "candidate", postingID, pdfBytes(32))
+	_, err := svc.Apply(ctx, candidate, "candidate", postingID, pdfBytes(32), false)
 	assertCode(t, err, apperror.CodeAlreadyApplied)
 
 	if n := applicationCount(t, s, postingID); n != 1 {
@@ -95,7 +95,7 @@ func TestConcurrentApplySameCandidateStoresOneRow(t *testing.T) {
 		go func(i int) {
 			defer wg.Done()
 			<-start
-			_, errs[i] = svc.Apply(ctx, candidate, "candidate", postingID, pdfBytes(32))
+			_, errs[i] = svc.Apply(ctx, candidate, "candidate", postingID, pdfBytes(32), false)
 		}(i)
 	}
 	close(start)
@@ -133,7 +133,7 @@ func TestThirtyCandidatesApplyBeyondInterviewSlot(t *testing.T) {
 	postingID := s.posting(s.user("recruiter"), "open", slot(3))
 
 	for i := 0; i < 30; i++ {
-		if _, err := svc.Apply(ctx, s.user("candidate"), "candidate", postingID, pdfBytes(16)); err != nil {
+		if _, err := svc.Apply(ctx, s.user("candidate"), "candidate", postingID, pdfBytes(16), false); err != nil {
 			t.Fatalf("candidate %d: Apply() error = %v, want success (submissions are not capped by interview_slot)", i, err)
 		}
 	}
@@ -154,7 +154,7 @@ func TestApplyNeedsAnOpenPosting(t *testing.T) {
 		store := &fakeCVStore{}
 		svc := newApplyService(t, pool, store)
 		postingID := s.posting(owner, status, slot(3))
-		_, err := svc.Apply(ctx, s.user("candidate"), "candidate", postingID, pdfBytes(16))
+		_, err := svc.Apply(ctx, s.user("candidate"), "candidate", postingID, pdfBytes(16), false)
 		assertCode(t, err, apperror.CodeIntakeNotOpen)
 		if n := applicationCount(t, s, postingID); n != 0 {
 			t.Fatalf("%s posting stored %d Applications, want 0", status, n)
@@ -178,7 +178,7 @@ func TestApplyToAnApprovedUnfundedPostingIsRefusedUntilFunded(t *testing.T) {
 	s.wallet(owner, 20)
 	postingID := s.posting(owner, "open", nil)
 
-	_, err := svc.Apply(ctx, candidate, "candidate", postingID, pdfBytes(16))
+	_, err := svc.Apply(ctx, candidate, "candidate", postingID, pdfBytes(16), false)
 	assertCode(t, err, apperror.CodeIntakeNotOpen)
 	if n := applicationCount(t, s, postingID); n != 0 {
 		t.Fatalf("unfunded posting stored %d Applications, want 0", n)
@@ -203,7 +203,7 @@ func TestApplyToAnApprovedUnfundedPostingIsRefusedUntilFunded(t *testing.T) {
 	if _, err := svc.FundCapacity(ctx, owner, "recruiter", postingID, 3); err != nil {
 		t.Fatal(err)
 	}
-	got, err := svc.Apply(ctx, candidate, "candidate", postingID, pdfBytes(16))
+	got, err := svc.Apply(ctx, candidate, "candidate", postingID, pdfBytes(16), false)
 	if err != nil {
 		t.Fatalf("Apply() after funding error = %v", err)
 	}
@@ -239,7 +239,7 @@ func TestApplyHidesPendingRejectedAndLockedPostings(t *testing.T) {
 		store := &fakeCVStore{}
 		svc := newApplyService(t, pool, store)
 		postingID := s.posting(owner, status, nil)
-		_, err := svc.Apply(ctx, s.user("candidate"), "candidate", postingID, pdfBytes(16))
+		_, err := svc.Apply(ctx, s.user("candidate"), "candidate", postingID, pdfBytes(16), false)
 		assertCode(t, err, apperror.CodeJobPostingNotFound)
 		if n := applicationCount(t, s, postingID); n != 0 {
 			t.Fatalf("%s posting stored %d Applications, want 0", status, n)
@@ -254,7 +254,7 @@ func TestApplyHidesPendingRejectedAndLockedPostings(t *testing.T) {
 	lockedPosting := s.posting(locked, "open", slot(3))
 	s.lockRecruiter(locked)
 	svc := newApplyService(t, pool, &fakeCVStore{})
-	_, err := svc.Apply(ctx, s.user("candidate"), "candidate", lockedPosting, pdfBytes(16))
+	_, err := svc.Apply(ctx, s.user("candidate"), "candidate", lockedPosting, pdfBytes(16), false)
 	assertCode(t, err, apperror.CodeJobPostingNotFound)
 }
 
@@ -275,7 +275,7 @@ func TestApplyRejectsNonPDFAndStoresNothing(t *testing.T) {
 		store := &fakeCVStore{}
 		svc := newApplyService(t, pool, store)
 		candidate := s.user("candidate")
-		_, err := svc.Apply(ctx, candidate, "candidate", postingID, data)
+		_, err := svc.Apply(ctx, candidate, "candidate", postingID, data, false)
 		assertCode(t, err, apperror.CodeValidation)
 		if store.uploadCount() != 0 {
 			t.Fatalf("%s: uploaded %d objects, want none", name, store.uploadCount())
@@ -294,7 +294,7 @@ func TestApplyFailedUploadStoresNothing(t *testing.T) {
 	store := &fakeCVStore{uploadErr: context.DeadlineExceeded}
 	svc := newApplyService(t, pool, store)
 
-	_, err := svc.Apply(ctx, candidate, "candidate", postingID, pdfBytes(16))
+	_, err := svc.Apply(ctx, candidate, "candidate", postingID, pdfBytes(16), false)
 	assertCode(t, err, apperror.CodeInternal)
 	if n := applicationCount(t, s, postingID); n != 0 {
 		t.Fatalf("stored %d Applications after a failed upload, want 0", n)
@@ -313,7 +313,7 @@ func TestApplyForbiddenForRecruiterAndAdmin(t *testing.T) {
 	postingID := s.posting(owner, "open", nil)
 
 	for _, role := range []string{"recruiter", "admin"} {
-		_, err := svc.Apply(ctx, owner, role, postingID, pdfBytes(16))
+		_, err := svc.Apply(ctx, owner, role, postingID, pdfBytes(16), false)
 		assertCode(t, err, apperror.CodeForbidden)
 	}
 	if store.uploadCount() != 0 || applicationCount(t, s, postingID) != 0 {
@@ -466,7 +466,7 @@ func TestCandidateViewsNeverExposeTheCVKey(t *testing.T) {
 	svc := newApplyService(t, pool, store)
 	candidate := s.user("candidate")
 	postingID := s.posting(s.user("recruiter"), "open", slot(3))
-	sub, err := svc.Apply(ctx, candidate, "candidate", postingID, pdfBytes(16))
+	sub, err := svc.Apply(ctx, candidate, "candidate", postingID, pdfBytes(16), false)
 	if err != nil {
 		t.Fatal(err)
 	}

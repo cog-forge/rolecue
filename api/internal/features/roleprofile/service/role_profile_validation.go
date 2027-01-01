@@ -204,7 +204,12 @@ func BuildReview(jd domain.StructuredJD) (domain.RoleReview, TargetReport) {
 			if seen[strings.ToLower(name)] {
 				continue
 			}
-			result.Requirements = append(result.Requirements, domain.RoleRequirement{Name: name, Target: domain.Unspecified, Kind: group.kind})
+			item := domain.RoleRequirement{Name: name, Target: domain.Unspecified, Kind: group.kind}
+			if jd.PreferredNames[strings.ToLower(name)] {
+				value := domain.Preferred
+				item.Type = &value
+			}
+			result.Requirements = append(result.Requirements, item)
 			seen[strings.ToLower(name)] = true
 		}
 	}

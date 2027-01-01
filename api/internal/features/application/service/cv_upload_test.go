@@ -31,18 +31,18 @@ func TestApplyWithUploadStoresTheVerifiedCV(t *testing.T) {
 	}
 	uploads.Put(ticket.UploadID, cvContentType, validCV())
 
-	_, err = svc.ApplyWithUpload(ctx, uuid.New(), candidateRole, postingID, ticket.UploadID)
+	_, err = svc.ApplyWithUpload(ctx, uuid.New(), candidateRole, postingID, ticket.UploadID, false)
 	if !apperror.IsCode(err, apperror.CodeValidation) {
 		t.Fatalf("another Candidate's upload: %v, want VALIDATION_ERROR", err)
 	}
-	got, err := svc.ApplyWithUpload(ctx, candidateID, candidateRole, postingID, ticket.UploadID)
+	got, err := svc.ApplyWithUpload(ctx, candidateID, candidateRole, postingID, ticket.UploadID, false)
 	if err != nil || got != repo.submission {
 		t.Fatalf("ApplyWithUpload() = %+v, %v", got, err)
 	}
 	if stored := store.objects[repo.insertedKey]; !bytes.Equal(stored, validCV()) || repo.insertedKey == ticket.UploadID.String() {
 		t.Fatal("the verified CV must be stored under a new key")
 	}
-	if _, err := svc.ApplyWithUpload(ctx, candidateID, candidateRole, postingID, ticket.UploadID); !apperror.IsCode(err, apperror.CodeValidation) {
+	if _, err := svc.ApplyWithUpload(ctx, candidateID, candidateRole, postingID, ticket.UploadID, false); !apperror.IsCode(err, apperror.CodeValidation) {
 		t.Fatalf("reused upload: %v, want VALIDATION_ERROR", err)
 	}
 }
@@ -70,7 +70,7 @@ func TestCVUploadKeepsTheCVChecks(t *testing.T) {
 		t.Fatal(err)
 	}
 	uploads.Put(ticket.UploadID, cvContentType, []byte("hello")) // declared a PDF, is not one
-	if _, err := svc.ApplyWithUpload(ctx, candidateID, candidateRole, postingID, ticket.UploadID); !apperror.IsCode(err, apperror.CodeValidation) {
+	if _, err := svc.ApplyWithUpload(ctx, candidateID, candidateRole, postingID, ticket.UploadID, false); !apperror.IsCode(err, apperror.CodeValidation) {
 		t.Fatalf("not a PDF: %v", err)
 	}
 	if store.uploads != 0 || repo.insertCalls != 0 {

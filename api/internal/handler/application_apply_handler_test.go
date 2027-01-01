@@ -34,6 +34,7 @@ type candidateSpy struct {
 	err         error
 
 	applyCalls   int
+	sendAnyway   bool
 	applyUser    uuid.UUID
 	applyRole    string
 	applyPosting uuid.UUID
@@ -46,7 +47,8 @@ type candidateSpy struct {
 	stagedCalls  int
 }
 
-func (s *candidateSpy) Apply(_ context.Context, userID uuid.UUID, role string, postingID uuid.UUID, data []byte) (applicationdomain.Submission, error) {
+func (s *candidateSpy) Apply(_ context.Context, userID uuid.UUID, role string, postingID uuid.UUID, data []byte, sendAnyway bool) (applicationdomain.Submission, error) {
+	s.sendAnyway = sendAnyway
 	s.applyCalls++
 	s.applyUser, s.applyRole, s.applyPosting, s.applyData = userID, role, postingID, data
 	return s.submission, s.err
@@ -57,7 +59,7 @@ func (s *candidateSpy) CreateCVUpload(_ context.Context, userID uuid.UUID, role 
 	return uploadgrant.Ticket{UploadID: uuid.New()}, s.err
 }
 
-func (s *candidateSpy) ApplyWithUpload(_ context.Context, userID uuid.UUID, role string, postingID, uploadID uuid.UUID) (applicationdomain.Submission, error) {
+func (s *candidateSpy) ApplyWithUpload(_ context.Context, userID uuid.UUID, role string, postingID, uploadID uuid.UUID, _ bool) (applicationdomain.Submission, error) {
 	s.stagedCalls++
 	s.applyUser, s.applyRole, s.applyPosting, s.uploadID = userID, role, postingID, uploadID
 	return s.submission, s.err

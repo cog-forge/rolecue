@@ -76,6 +76,7 @@ func TidyCandidate(c domain.ExtractionCandidate, normalizedJD string) domain.Ext
 			skill.EvidenceText, skill.Target = nil, domain.Unspecified
 		}
 	}
+	c.PreferredNames = preferredNames(append(append([]string{}, c.Technologies...), c.DomainKnowledge...), normalizedJD)
 	return c
 }
 
@@ -194,7 +195,7 @@ func validateStructure(c domain.ExtractionCandidate, reviewed bool) (domain.Stru
 	if len(skills)+len(technologies)+len(domains) == 0 {
 		return invalid("at least one nonblank competency is required")
 	}
-	return domain.StructuredJD{Title: strings.TrimSpace(c.Title), SeniorityLevel: seniority, Skills: skills, Technologies: technologies, DomainKnowledge: domains}, nil
+	return domain.StructuredJD{Title: strings.TrimSpace(c.Title), SeniorityLevel: seniority, Skills: skills, Technologies: technologies, DomainKnowledge: domains, PreferredNames: c.PreferredNames}, nil
 }
 
 func validSkillCategory(category domain.SkillCategory) bool {
