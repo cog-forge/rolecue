@@ -29,6 +29,7 @@ FROM public.core_questions cq
 LEFT JOIN public.rubrics r ON r.id = cq.rubric_id
 WHERE cq.jd_id = $1
   AND NOT (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = $2::uuid)
+           AND NOT cq.answer_review_needed
            AND cq.expected_answer IS NOT NULL AND cq.expected_answer ~ '\S'
            AND char_length(cq.expected_answer) <= $3::int
            AND cardinality(regexp_split_to_array(btrim(cq.expected_answer), '\s+')) <= $4::int)
@@ -169,6 +170,7 @@ SELECT jp.id, jp.jd_id, jp.title, jp.status::text AS status, jp.reject_reason, j
        (SELECT count(*) FROM public.core_questions cq WHERE cq.jd_id = jp.jd_id) AS core_question_count,
        (SELECT count(*) FROM public.core_questions cq LEFT JOIN public.rubrics r ON r.id = cq.rubric_id
         WHERE cq.jd_id = jp.jd_id AND NOT (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = jp.recruiter_id)
+           AND NOT cq.answer_review_needed
            AND cq.expected_answer IS NOT NULL AND cq.expected_answer ~ '\S'
            AND char_length(cq.expected_answer) <= $1::int
            AND cardinality(regexp_split_to_array(btrim(cq.expected_answer), '\s+')) <= $2::int)) AS grading_incomplete_count,
@@ -389,7 +391,8 @@ func (q *Queries) ListPostings(ctx context.Context, arg ListPostingsParams) ([]L
 const listReviewQuestions = `-- name: ListReviewQuestions :many
 SELECT cq.id, cq.content, cq.expected_answer, cq.rubric_id, r.name AS rubric_name, cq.admin_comment,
        NOT (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = $1::uuid)
-            AND cq.expected_answer IS NOT NULL AND cq.expected_answer ~ '\S'
+            AND NOT cq.answer_review_needed
+           AND cq.expected_answer IS NOT NULL AND cq.expected_answer ~ '\S'
             AND char_length(cq.expected_answer) <= $2::int
             AND cardinality(regexp_split_to_array(btrim(cq.expected_answer), '\s+')) <= $3::int) AS grading_incomplete
 FROM public.core_questions cq

@@ -44,6 +44,7 @@ export const bankQuestionSchema = coreQuestionSchema.extend({
         "rubric_unavailable",
         "missing_expected_answer",
         "expected_answer_invalid",
+        "answer_review",
       ]),
     )
     .default(["missing_rubric", "missing_expected_answer"]),
