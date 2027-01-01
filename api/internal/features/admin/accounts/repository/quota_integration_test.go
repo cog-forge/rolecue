@@ -42,6 +42,11 @@ func TestQuotaLifecycle(t *testing.T) {
 		t.Fatal("accepted excessive value")
 	}
 	in.Value = 80
+	for _, reason := range []string{"!!!", ".....", "12345", "abc"} {
+		if _, err = r.RequestQuota(ctx, u, domain.QuotaInput{Key: in.Key, Value: 30, Reason: reason}); err == nil {
+			t.Fatalf("accepted the reason %q", reason)
+		}
+	}
 	id, err := r.RequestQuota(ctx, u, in)
 	if err != nil {
 		t.Fatal(err)

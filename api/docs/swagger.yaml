@@ -1923,6 +1923,10 @@ definitions:
         items:
           $ref: '#/definitions/domain.ExportApplication'
         type: array
+      avatars:
+        items:
+          $ref: '#/definitions/domain.ExportAvatar'
+        type: array
       generated_at:
         type: string
       interview_setups:
@@ -1943,6 +1947,10 @@ definitions:
         description: LinkTTLSeconds is the lifetime of every download link in the
           package.
         type: integer
+      marketplace_listings:
+        items:
+          $ref: '#/definitions/domain.ExportListing'
+        type: array
       practice_question_bank:
         description: PracticeQuestionBank holds a Candidate's private practice questions
           (Phase 5), strictly omitting rubric_id and expected_answer.
@@ -1961,6 +1969,11 @@ definitions:
         items:
           $ref: '#/definitions/domain.ExportRoleProfile'
         type: array
+      wallet:
+        allOf:
+        - $ref: '#/definitions/domain.ExportWallet'
+        description: 'Wallet, Avatars and MarketplaceListings are the account''s own,
+          for both roles: deleting the account loses them.'
     type: object
   domain.DepositCheckoutResponse:
     properties:
@@ -2321,6 +2334,19 @@ definitions:
       updated_at:
         type: string
     type: object
+  domain.ExportAvatar:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      personality:
+        type: string
+      purchased:
+        type: boolean
+    type: object
   domain.ExportCandidateGoal:
     properties:
       created_at:
@@ -2442,6 +2468,29 @@ definitions:
       updated_at:
         type: string
       voice_id:
+        type: string
+    type: object
+  domain.ExportListing:
+    properties:
+      created_at:
+        type: string
+      default_personality:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      price_coins:
+        type: integer
+      review_note:
+        type: string
+      rights_note:
+        type: string
+      status:
+        type: string
+      title:
+        type: string
+      updated_at:
         type: string
     type: object
   domain.ExportPosting:
@@ -2614,6 +2663,30 @@ definitions:
       weight:
         type: number
     type: object
+  domain.ExportTransaction:
+    properties:
+      coins:
+        description: Coins moved, for a top-up as well; PriceUSDCents is the money
+          paid for a top-up.
+        type: integer
+      created_at:
+        type: string
+      description:
+        type: string
+      direction:
+        enum:
+        - in
+        - out
+        type: string
+      id:
+        type: string
+      order_code:
+        type: string
+      price_usd_cents:
+        type: integer
+      status:
+        type: string
+    type: object
   domain.ExportTurn:
     properties:
       answer:
@@ -2666,6 +2739,15 @@ definitions:
         type: boolean
       word_count:
         type: integer
+    type: object
+  domain.ExportWallet:
+    properties:
+      balance_coins:
+        type: integer
+      transactions:
+        items:
+          $ref: '#/definitions/domain.ExportTransaction'
+        type: array
     type: object
   domain.FXRate:
     properties:

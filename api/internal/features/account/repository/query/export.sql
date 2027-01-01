@@ -130,3 +130,31 @@ SELECT job_posting_id, target_hires, target_deadline, min_score_threshold,
 FROM public.recruiter_goals
 WHERE recruiter_id = @id
 ORDER BY created_at, job_posting_id;
+
+-- The account's own coin balance; 0 when it never had a wallet.
+-- name: ExportWalletBalance :one
+SELECT COALESCE((SELECT balance FROM public.wallets WHERE user_id = @id), 0)::int AS balance;
+
+-- The account's own payments and coin movements. The other side of a Marketplace trade is another
+-- person, so only the direction is read, never an id.
+-- name: ExportTransactions :many
+SELECT id, description, amount, status::text AS status, payos_order_code, price_usd_cents, created_at,
+       CASE WHEN "to" = sqlc.arg(id)::uuid::text THEN 'in' ELSE 'out' END::text AS direction
+FROM public.transactions
+WHERE "from" = sqlc.arg(id)::uuid::text OR "to" = sqlc.arg(id)::uuid::text
+ORDER BY created_at, id;
+
+-- name: ExportAvatars :many
+SELECT a.id, a.name, a.personality, a.created_at, (s.created_by IS DISTINCT FROM sqlc.arg(id)::uuid)::bool AS purchased
+FROM public.avatars a
+JOIN public.inventories i ON i.id = a.inventory_id
+JOIN public.avatar_assets s ON s.id = a.asset_id
+WHERE i.user_id = @id
+ORDER BY a.created_at, a.id;
+
+-- The Marketplace listings the account wrote. The reviewer is an administrator and is not part of the copy.
+-- name: ExportListings :many
+SELECT id, title, description, default_personality, price_coins, status, rights_note, review_note, created_at, updated_at
+FROM public.avatar_listings
+WHERE seller_id = @id
+ORDER BY created_at, id;

@@ -60,6 +60,49 @@ func (q *Queries) ExportApplications(ctx context.Context, id uuid.UUID) ([]Expor
 	return items, nil
 }
 
+const exportAvatars = `-- name: ExportAvatars :many
+SELECT a.id, a.name, a.personality, a.created_at, (s.created_by IS DISTINCT FROM $1::uuid)::bool AS purchased
+FROM public.avatars a
+JOIN public.inventories i ON i.id = a.inventory_id
+JOIN public.avatar_assets s ON s.id = a.asset_id
+WHERE i.user_id = $1
+ORDER BY a.created_at, a.id
+`
+
+type ExportAvatarsRow struct {
+	ID          uuid.UUID
+	Name        string
+	Personality string
+	CreatedAt   pgtype.Timestamptz
+	Purchased   bool
+}
+
+func (q *Queries) ExportAvatars(ctx context.Context, id uuid.UUID) ([]ExportAvatarsRow, error) {
+	rows, err := q.db.Query(ctx, exportAvatars, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ExportAvatarsRow
+	for rows.Next() {
+		var i ExportAvatarsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Personality,
+			&i.CreatedAt,
+			&i.Purchased,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const exportCandidateGoals = `-- name: ExportCandidateGoals :many
 SELECT role_profile_id, weekly_sessions_target, target_score, target_date, priority_item_ids, created_at, updated_at
 FROM public.candidate_goals
@@ -254,6 +297,58 @@ func (q *Queries) ExportInterviews(ctx context.Context, id uuid.UUID) ([]ExportI
 			&i.ScoreOutcome,
 			&i.Feedback,
 			&i.RecordKey,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const exportListings = `-- name: ExportListings :many
+SELECT id, title, description, default_personality, price_coins, status, rights_note, review_note, created_at, updated_at
+FROM public.avatar_listings
+WHERE seller_id = $1
+ORDER BY created_at, id
+`
+
+type ExportListingsRow struct {
+	ID                 uuid.UUID
+	Title              string
+	Description        *string
+	DefaultPersonality string
+	PriceCoins         int32
+	Status             string
+	RightsNote         string
+	ReviewNote         *string
+	CreatedAt          pgtype.Timestamptz
+	UpdatedAt          pgtype.Timestamptz
+}
+
+// The Marketplace listings the account wrote. The reviewer is an administrator and is not part of the copy.
+func (q *Queries) ExportListings(ctx context.Context, id uuid.UUID) ([]ExportListingsRow, error) {
+	rows, err := q.db.Query(ctx, exportListings, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ExportListingsRow
+	for rows.Next() {
+		var i ExportListingsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Description,
+			&i.DefaultPersonality,
+			&i.PriceCoins,
+			&i.Status,
+			&i.RightsNote,
+			&i.ReviewNote,
+			&i.CreatedAt,
+			&i.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -665,6 +760,56 @@ func (q *Queries) ExportScores(ctx context.Context, interviewID uuid.UUID) ([]Ex
 	return items, nil
 }
 
+const exportTransactions = `-- name: ExportTransactions :many
+SELECT id, description, amount, status::text AS status, payos_order_code, price_usd_cents, created_at,
+       CASE WHEN "to" = $1::uuid::text THEN 'in' ELSE 'out' END::text AS direction
+FROM public.transactions
+WHERE "from" = $1::uuid::text OR "to" = $1::uuid::text
+ORDER BY created_at, id
+`
+
+type ExportTransactionsRow struct {
+	ID             uuid.UUID
+	Description    *string
+	Amount         int32
+	Status         string
+	PayosOrderCode *string
+	PriceUsdCents  *int64
+	CreatedAt      pgtype.Timestamptz
+	Direction      string
+}
+
+// The account's own payments and coin movements. The other side of a Marketplace trade is another
+// person, so only the direction is read, never an id.
+func (q *Queries) ExportTransactions(ctx context.Context, id uuid.UUID) ([]ExportTransactionsRow, error) {
+	rows, err := q.db.Query(ctx, exportTransactions, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ExportTransactionsRow
+	for rows.Next() {
+		var i ExportTransactionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Description,
+			&i.Amount,
+			&i.Status,
+			&i.PayosOrderCode,
+			&i.PriceUsdCents,
+			&i.CreatedAt,
+			&i.Direction,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const exportTurns = `-- name: ExportTurns :many
 SELECT ct.position, ct.kind, ct.question, ct.answer, ct.heard, ct.feedback, ct.asked_at, ct.answered_at,
        tt.input_mode AS telemetry_input_mode,
@@ -747,4 +892,16 @@ func (q *Queries) ExportTurns(ctx context.Context, interviewID uuid.UUID) ([]Exp
 		return nil, err
 	}
 	return items, nil
+}
+
+const exportWalletBalance = `-- name: ExportWalletBalance :one
+SELECT COALESCE((SELECT balance FROM public.wallets WHERE user_id = $1), 0)::int AS balance
+`
+
+// The account's own coin balance; 0 when it never had a wallet.
+func (q *Queries) ExportWalletBalance(ctx context.Context, id uuid.UUID) (int32, error) {
+	row := q.db.QueryRow(ctx, exportWalletBalance, id)
+	var balance int32
+	err := row.Scan(&balance)
+	return balance, err
 }

@@ -380,3 +380,55 @@ func (r *Repository) ExportCandidateQuestionBank(ctx context.Context, id uuid.UU
 	}
 	return out, nil
 }
+
+// ExportWallet reads the coin balance and every payment or coin movement of the account, oldest first.
+func (r *Repository) ExportWallet(ctx context.Context, id uuid.UUID) (domain.ExportWallet, error) {
+	balance, err := r.queries.ExportWalletBalance(ctx, id)
+	if err != nil {
+		return domain.ExportWallet{}, readFailed(err)
+	}
+	rows, err := r.queries.ExportTransactions(ctx, id)
+	if err != nil {
+		return domain.ExportWallet{}, readFailed(err)
+	}
+	out := domain.ExportWallet{BalanceCoins: balance, Transactions: make([]domain.ExportTransaction, 0, len(rows))}
+	for _, row := range rows {
+		out.Transactions = append(out.Transactions, domain.ExportTransaction{
+			ID: row.ID, Direction: row.Direction, Coins: row.Amount, Status: row.Status,
+			Description: row.Description, OrderCode: row.PayosOrderCode, PriceUSDCents: row.PriceUsdCents, CreatedAt: row.CreatedAt.Time,
+		})
+	}
+	return out, nil
+}
+
+// ExportAvatars lists the avatars in the account's inventory, oldest first.
+func (r *Repository) ExportAvatars(ctx context.Context, id uuid.UUID) ([]domain.ExportAvatar, error) {
+	rows, err := r.queries.ExportAvatars(ctx, id)
+	if err != nil {
+		return nil, readFailed(err)
+	}
+	out := make([]domain.ExportAvatar, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, domain.ExportAvatar{
+			ID: row.ID, Name: row.Name, Personality: row.Personality, Purchased: row.Purchased, CreatedAt: row.CreatedAt.Time,
+		})
+	}
+	return out, nil
+}
+
+// ExportListings lists the Marketplace listings the account wrote, oldest first.
+func (r *Repository) ExportListings(ctx context.Context, id uuid.UUID) ([]domain.ExportListing, error) {
+	rows, err := r.queries.ExportListings(ctx, id)
+	if err != nil {
+		return nil, readFailed(err)
+	}
+	out := make([]domain.ExportListing, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, domain.ExportListing{
+			ID: row.ID, Title: row.Title, Description: row.Description, DefaultPersonality: row.DefaultPersonality,
+			PriceCoins: row.PriceCoins, Status: row.Status, RightsNote: row.RightsNote, ReviewNote: row.ReviewNote,
+			CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time,
+		})
+	}
+	return out, nil
+}

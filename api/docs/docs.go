@@ -19805,6 +19805,12 @@ const docTemplate = `{
                         "$ref": "#/definitions/domain.ExportApplication"
                     }
                 },
+                "avatars": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.ExportAvatar"
+                    }
+                },
                 "generated_at": {
                     "type": "string"
                 },
@@ -19831,6 +19837,12 @@ const docTemplate = `{
                     "description": "LinkTTLSeconds is the lifetime of every download link in the package.",
                     "type": "integer"
                 },
+                "marketplace_listings": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.ExportListing"
+                    }
+                },
                 "practice_question_bank": {
                     "description": "PracticeQuestionBank holds a Candidate's private practice questions (Phase 5), strictly omitting rubric_id and expected_answer.",
                     "type": "array",
@@ -19853,6 +19865,14 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/domain.ExportRoleProfile"
                     }
+                },
+                "wallet": {
+                    "description": "Wallet, Avatars and MarketplaceListings are the account's own, for both roles: deleting the account loses them.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.ExportWallet"
+                        }
+                    ]
                 }
             }
         },
@@ -20352,6 +20372,26 @@ const docTemplate = `{
                 }
             }
         },
+        "domain.ExportAvatar": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "personality": {
+                    "type": "string"
+                },
+                "purchased": {
+                    "type": "boolean"
+                }
+            }
+        },
         "domain.ExportCandidateGoal": {
             "type": "object",
             "properties": {
@@ -20530,6 +20570,41 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "voice_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.ExportListing": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "default_personality": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "price_coins": {
+                    "type": "integer"
+                },
+                "review_note": {
+                    "type": "string"
+                },
+                "rights_note": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "updated_at": {
                     "type": "string"
                 }
             }
@@ -20794,6 +20869,40 @@ const docTemplate = `{
                 }
             }
         },
+        "domain.ExportTransaction": {
+            "type": "object",
+            "properties": {
+                "coins": {
+                    "description": "Coins moved, for a top-up as well; PriceUSDCents is the money paid for a top-up.",
+                    "type": "integer"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "direction": {
+                    "type": "string",
+                    "enum": [
+                        "in",
+                        "out"
+                    ]
+                },
+                "id": {
+                    "type": "string"
+                },
+                "order_code": {
+                    "type": "string"
+                },
+                "price_usd_cents": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
         "domain.ExportTurn": {
             "type": "object",
             "properties": {
@@ -20869,6 +20978,20 @@ const docTemplate = `{
                 },
                 "word_count": {
                     "type": "integer"
+                }
+            }
+        },
+        "domain.ExportWallet": {
+            "type": "object",
+            "properties": {
+                "balance_coins": {
+                    "type": "integer"
+                },
+                "transactions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.ExportTransaction"
+                    }
                 }
             }
         },
