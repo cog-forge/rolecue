@@ -81,6 +81,53 @@ type DataExport struct {
 	QuestionBank []ExportRecruiterQuestion `json:"question_bank,omitempty"`
 	// PracticeQuestionBank holds a Candidate's private practice questions (Phase 5), strictly omitting rubric_id and expected_answer.
 	PracticeQuestionBank []ExportCandidateQuestion `json:"practice_question_bank,omitempty"`
+	// Wallet, Avatars and MarketplaceListings are the account's own, for both roles: deleting the account loses them.
+	Wallet              ExportWallet    `json:"wallet"`
+	Avatars             []ExportAvatar  `json:"avatars"`
+	MarketplaceListings []ExportListing `json:"marketplace_listings"`
+}
+
+// ExportWallet is the coin balance and every payment and coin movement behind it.
+type ExportWallet struct {
+	BalanceCoins int32               `json:"balance_coins"`
+	Transactions []ExportTransaction `json:"transactions"`
+}
+
+// ExportTransaction is one payment or coin movement seen from the account's side. The other person of a trade is
+// never named.
+type ExportTransaction struct {
+	ID        uuid.UUID `json:"id"`
+	Direction string    `json:"direction" enums:"in,out"`
+	// Coins moved, for a top-up as well; PriceUSDCents is the money paid for a top-up.
+	Coins         int32     `json:"coins"`
+	Status        string    `json:"status"`
+	Description   *string   `json:"description"`
+	OrderCode     *string   `json:"order_code,omitempty"`
+	PriceUSDCents *int64    `json:"price_usd_cents,omitempty"`
+	CreatedAt     time.Time `json:"created_at"`
+}
+
+// ExportAvatar is one avatar in the account's inventory; Purchased when someone else made it.
+type ExportAvatar struct {
+	ID          uuid.UUID `json:"id"`
+	Name        string    `json:"name"`
+	Personality string    `json:"personality"`
+	Purchased   bool      `json:"purchased"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
+// ExportListing is a Marketplace listing the account wrote.
+type ExportListing struct {
+	ID                 uuid.UUID `json:"id"`
+	Title              string    `json:"title"`
+	Description        *string   `json:"description"`
+	DefaultPersonality string    `json:"default_personality"`
+	PriceCoins         int32     `json:"price_coins"`
+	Status             string    `json:"status"`
+	RightsNote         string    `json:"rights_note"`
+	ReviewNote         *string   `json:"review_note,omitempty"`
+	CreatedAt          time.Time `json:"created_at"`
+	UpdatedAt          time.Time `json:"updated_at"`
 }
 
 // ExportProfile is the account's own profile data.

@@ -234,6 +234,7 @@ function QuotaForm({
     handleSubmit,
     getValues,
     setError,
+    clearErrors,
     formState: { errors },
   } = useForm<{ value: number; text: string }>({
     defaultValues: { value: item?.requested, text: "" },
@@ -276,22 +277,29 @@ function QuotaForm({
   } | null>(null);
   function submit(approve: boolean) {
     const { value, text } = getValues();
-    if ((!item || !approve) && !text.trim()) {
-      setError("text", { message: t("required") }, { shouldFocus: true });
-      return;
-    }
-    if (
+    const reason = text.trim();
+    // The same rule as the server: at least 5 characters, with a letter.
+    const reasonProblem =
+      item && approve
+        ? null
+        : !reason
+          ? t("required")
+          : Array.from(reason).length < 5 || !/\p{L}/u.test(reason)
+            ? t("reasonTooShort")
+            : null;
+    const valueProblem =
       approve &&
       (!Number.isInteger(value) || value <= current || value > max[quota])
-    ) {
-      setError(
-        "value",
-        { message: t("range", { min: current + 1, max: max[quota] }) },
-        { shouldFocus: true },
-      );
-      return;
-    }
-    const next = { approve, value, text: text.trim() };
+        ? t("range", { min: current + 1, max: max[quota] })
+        : null;
+    // Both problems show at once; the focus goes to the first field of the form.
+    clearErrors();
+    if (reasonProblem)
+      setError("text", { message: reasonProblem }, { shouldFocus: true });
+    if (valueProblem)
+      setError("value", { message: valueProblem }, { shouldFocus: true });
+    if (reasonProblem || valueProblem) return;
+    const next = { approve, value, text: reason };
     if (item) setDecision(next);
     else save.mutate(next);
   }

@@ -34,7 +34,8 @@
     "confirmReject": "Reject this request?",
     "approveSummary": "{email}: {limit} goes from {current} to {value}. This cannot be undone.",
     "rejectSummary": "{email}: {limit} stays at {current}. This cannot be undone.",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "reasonTooShort": "Say why in words, in at least 5 characters."
   },
   "places": {
     "remote": "Remote",
@@ -307,7 +308,9 @@
       "signedInWelcomeAdmin": "Welcome back to your admin workspace.",
       "verifiedTitle": "Email verified",
       "verifiedDescription": "Your account is ready. Welcome to RoleCue.",
-      "accountLocked": "This account is locked. Sign out to use another account, or contact support."
+      "accountLocked": "This account is locked. Sign out to use another account, or contact support.",
+      "linkFailedTitle": "This link did not work",
+      "linkFailedDescription": "The verification link is invalid or has expired."
     },
     "breadcrumb": "Breadcrumb",
     "crumbs": {
@@ -388,7 +391,8 @@
       "name": "Enter a display name between 1 and 100 characters.",
       "companyLength": "Company name must be 200 characters or fewer.",
       "website": "Use an HTTPS website URL without credentials, up to 2048 characters.",
-      "nameLetters": "A name needs at least 2 characters, with a letter."
+      "nameLetters": "A name needs at least 2 characters, with a letter.",
+      "companyLetters": "A company name needs at least 2 characters, with a letter."
     },
     "photo": {
       "label": "Profile photo",

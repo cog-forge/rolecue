@@ -68,8 +68,6 @@ export const reusableBankTemplates = [
   ["What accessibility checks are mandatory for modal dialogs in web applications?", ["accessibility", "frontend"], "junior", "easy", "Trap keyboard focus inside the dialog, support Escape to close, set aria-modal and labelledby, and restore focus to the trigger on close."],
   ["How do you debug memory leaks in a long-running Node.js or Go service?", ["observability", "performance"], "senior", "medium", "Capture periodic heap profiles (pprof or V8 heap snapshots), compare retained object diffs, and inspect unbounded caches or leaked goroutines."],
   ["Explain C++ RAII and how smart pointers prevent resource leaks.", ["c++", "memory"], "mid", "medium", "RAII ties resource lifetime to object scope so destructors release handles deterministically; unique_ptr enforces single ownership."],
-  ["How does garbage collection tuning differ between throughput and low-latency services?", ["runtime", "performance"], "lead", "hard", "Low-latency services minimize stop-the-world pause durations via concurrent marking and lower allocation rates, trading some CPU overhead."],
-  ["How would you audit and minimize external API costs in an AI-assisted SaaS product?", ["architecture", "cost governance"], "lead", "medium", "Eliminate automatic background calls, reuse deterministic local logic where possible, cap request sizes, and meter per-user daily budgets."],
 ];
 
 // The same keyword rules migration 000055 used to backfill question types.
@@ -94,12 +92,11 @@ const tagTopics = {
   "system design": "system-design", architecture: "system-design", caching: "system-design",
   "distributed systems": "system-design", reliability: "system-design",
 };
-// Each recruiter's bank links a few questions: a harder variant, a follow-up, a duplicate and a replacement.
+// Each recruiter's bank links a few questions: a harder variant, a follow-up and a duplicate.
 const links = [
   [19, 1, "variant_of"],
   [21, 3, "follow_up_of"],
   [15, 4, "duplicates"],
-  [13, 25, "replaces"],
 ];
 // nam.recruiter added a custom status and uses it on a few questions.
 export const customStatus = { key: "needs_review", name: "Needs review", color: "#d97706" };
@@ -158,7 +155,6 @@ export function reusableQuestionBankFixtures(add, recruiter, rubric, levelId, ti
   }
   for (const [idx, [content, tags, level, difficulty, answer]] of reusableBankTemplates.entries()) {
     const qId = id("reusable-question", recruiter.id, idx);
-    const isArchived = idx >= 24;
     const missingAnswer = idx === 22;
     const missingRubric = idx === 23;
     const topic = tags.map((tag) => tagTopics[tag]).find(Boolean);
@@ -179,11 +175,6 @@ export function reusableQuestionBankFixtures(add, recruiter, rubric, levelId, ti
       custom_fields: JSON.stringify(customFieldValues(idx)),
       private_notes: idx % 7 === 2 ? "Good opener for mid-level candidates; strong answers mention a metric." : null,
       status_key: custom && [7, 9, 11].includes(idx) ? customStatus.key : null,
-      is_active: !isArchived,
-      archived_at: isArchived ? time(-(4 + idx - 24) * day) : null,
-      archived_by: isArchived ? recruiter.id : null,
-      archive_reason: isArchived ? (idx === 24 ? "outdated" : "duplicate") : null,
-      archive_note: isArchived ? (idx === 24 ? "Replaced by a question about current tooling." : null) : null,
       import_count: idx < 6 ? 1 : 0,
       last_imported_at: idx < 6 ? time(-2 * day) : null,
       created_at: time(-(20 - idx * 0.5) * day),
@@ -203,11 +194,10 @@ export function reusableQuestionBankFixtures(add, recruiter, rubric, levelId, ti
     });
   }
   if (custom) {
-    // Custom values in the other four lists, so every list a recruiter can extend has one.
+    // Custom values in the other lists, so every list a recruiter can extend has one.
     for (const [position, option] of [
       { kind: "difficulty", key: "expert", name: "Expert", color: "#be123c", description: "Staff-level depth." },
       { kind: "question_type", key: "case_study", name: "Case study", color: "#0f766e", description: "A short written scenario." },
-      { kind: "archive_reason", key: "too_easy", name: "Too easy", color: "#6b7280", description: "Every candidate answers it." },
     ].entries()) {
       add("bank_options", {
         id: id("bank-option", recruiter.id, option.kind, option.key),

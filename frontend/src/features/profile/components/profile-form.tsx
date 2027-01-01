@@ -115,6 +115,7 @@ export function ProfileForm({
         name: t("validation.name"),
         nameLetters: t("validation.nameLetters"),
         companyLength: t("validation.companyLength"),
+        companyLetters: t("validation.companyLetters"),
         website: t("validation.website"),
       }),
     [profile, t],

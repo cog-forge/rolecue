@@ -212,7 +212,8 @@
     "changePasswordWrongCurrent": "Mật khẩu hiện tại không đúng.",
     "changePasswordSessionExpired": "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để đổi mật khẩu.",
     "changePasswordRateLimited": "Bạn đã thử quá nhiều lần. Vui lòng chờ vài giây rồi thử lại.",
-    "changePasswordFailed": "Không thể đổi mật khẩu. Vui lòng thử lại."
+    "changePasswordFailed": "Không thể đổi mật khẩu. Vui lòng thử lại.",
+    "passwordUnchanged": "Hãy chọn mật khẩu khác mật khẩu hiện tại."
   },
   "field": {
     "required": "Trường này là bắt buộc.",

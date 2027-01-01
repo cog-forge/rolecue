@@ -38,6 +38,9 @@ type Repository interface {
 	ExportPostings(context.Context, uuid.UUID) ([]domain.ExportPosting, error)
 	ExportRecruiterQuestionBank(context.Context, uuid.UUID) ([]domain.ExportRecruiterQuestion, error)
 	ExportCandidateQuestionBank(context.Context, uuid.UUID) ([]domain.ExportCandidateQuestion, error)
+	ExportWallet(context.Context, uuid.UUID) (domain.ExportWallet, error)
+	ExportAvatars(context.Context, uuid.UUID) ([]domain.ExportAvatar, error)
+	ExportListings(context.Context, uuid.UUID) ([]domain.ExportListing, error)
 }
 
 // Store is the part of the object store the service uses.
@@ -330,6 +333,15 @@ func (s *Service) Export(ctx context.Context, user authdomain.User) (domain.Data
 	out := domain.DataExport{GeneratedAt: now, LinkTTLSeconds: int(domain.ExportLinkTTL / time.Second)}
 	var err error
 	if out.Profile, err = s.repository.ExportProfile(ctx, user.ID); err != nil {
+		return domain.DataExport{}, err
+	}
+	if out.Wallet, err = s.repository.ExportWallet(ctx, user.ID); err != nil {
+		return domain.DataExport{}, err
+	}
+	if out.Avatars, err = s.repository.ExportAvatars(ctx, user.ID); err != nil {
+		return domain.DataExport{}, err
+	}
+	if out.MarketplaceListings, err = s.repository.ExportListings(ctx, user.ID); err != nil {
 		return domain.DataExport{}, err
 	}
 	if user.Role == "recruiter" {

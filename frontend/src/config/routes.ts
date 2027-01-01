@@ -31,6 +31,7 @@ export const routes = {
   applications: "/applications",
   application: (id: string) => `/applications/${segment(id)}`,
   afterEmailVerification: "/dashboard?auth=email-verified",
+  verificationFailed: "/login?verification=failed",
   terms: "/terms",
   privacy: "/privacy",
   postingPolicy: "/posting-policy",

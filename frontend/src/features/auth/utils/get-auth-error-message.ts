@@ -65,6 +65,8 @@ export function getAuthErrorMessage(
       return t("auth.invalidEmail");
     case "INVALID_PASSWORD":
       return t("auth.weakPassword");
+    case "PASSWORD_UNCHANGED":
+      return t("auth.passwordUnchanged");
     case "EMAIL_NOT_VERIFIED":
       return t("auth.emailNotVerified");
     case "TOO_MANY_REQUESTS":

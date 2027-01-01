@@ -31,6 +31,9 @@ type fakeRepo struct {
 	apps      []domain.ExportApplication
 	interview []domain.ExportInterview
 	setups    []domain.ExportInterviewSetup
+	wallet    domain.ExportWallet
+	avatars   []domain.ExportAvatar
+	listings  []domain.ExportListing
 
 	hasPassword, pending bool
 	balance              int32
@@ -88,6 +91,15 @@ func (f *fakeRepo) ExportInterviews(context.Context, uuid.UUID) ([]domain.Export
 }
 func (f *fakeRepo) ExportPostings(context.Context, uuid.UUID) ([]domain.ExportPosting, error) {
 	return f.postings, nil
+}
+func (f *fakeRepo) ExportWallet(context.Context, uuid.UUID) (domain.ExportWallet, error) {
+	return f.wallet, nil
+}
+func (f *fakeRepo) ExportAvatars(context.Context, uuid.UUID) ([]domain.ExportAvatar, error) {
+	return f.avatars, nil
+}
+func (f *fakeRepo) ExportListings(context.Context, uuid.UUID) ([]domain.ExportListing, error) {
+	return f.listings, nil
 }
 func (f *fakeRepo) ExportRecruiterQuestionBank(context.Context, uuid.UUID) ([]domain.ExportRecruiterQuestion, error) {
 	return nil, nil
@@ -252,6 +264,24 @@ func TestExportRecruiterScopeIsProfileAndPostings(t *testing.T) {
 	}
 	if len(out.Postings) != 1 || len(out.Applications) != 0 || len(out.Interviews) != 0 {
 		t.Fatalf("recruiter export = %+v", out)
+	}
+}
+
+// Deleting the account loses the coins and the avatars, so the copy offered before it holds them for both roles.
+func TestExportHoldsTheWalletAndAvatarsForBothRoles(t *testing.T) {
+	repo := &fakeRepo{
+		wallet:   domain.ExportWallet{BalanceCoins: 7, Transactions: []domain.ExportTransaction{{ID: uuid.New(), Direction: "in", Coins: 7}}},
+		avatars:  []domain.ExportAvatar{{ID: uuid.New(), Name: "Mine"}},
+		listings: []domain.ExportListing{{ID: uuid.New(), Title: "For sale"}},
+	}
+	for _, role := range []string{"candidate", "recruiter"} {
+		out, err := newService(repo, &fakeStore{}).Export(context.Background(), user(role))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if out.Wallet.BalanceCoins != 7 || len(out.Wallet.Transactions) != 1 || len(out.Avatars) != 1 || len(out.MarketplaceListings) != 1 {
+			t.Fatalf("%s export = %+v", role, out)
+		}
 	}
 }
 
