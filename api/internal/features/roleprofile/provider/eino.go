@@ -41,7 +41,9 @@ Skills are technical competencies only. Do not extract interpersonal or soft ski
 including communication and teamwork. Set isTechnical to false for any skill that is not a technical
 competency, whatever language the JD uses; such a skill is discarded. Skill category must be programming_language,
 framework, database, tool, technology or other. Requirement may be required or
-preferred only when explicitly supported; otherwise omit requirement. Categorize Go as
+preferred only when explicitly supported; otherwise omit requirement. Everything listed under a heading
+such as Nice to have, Preferred, Bonus or A plus (or its Vietnamese equivalent) is preferred, each item of a
+combined line included. Categorize Go as
 programming_language, PostgreSQL as database, Docker as tool, Kafka as technology,
 Spring Boot as framework, and API design or automated testing as other. Names must be nonblank.
 Read the whole JD, including tables and lists of topics to study or discuss. Every concept the JD says a
