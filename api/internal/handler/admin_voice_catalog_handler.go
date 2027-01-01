@@ -17,7 +17,7 @@ type VoiceCatalogService interface {
 	Get(ctx context.Context, role string, id uuid.UUID) (domain.VoiceProfile, error)
 	Remove(ctx context.Context, adminID uuid.UUID, role string, id uuid.UUID) (domain.VoiceDeleteResult, error)
 	Activate(ctx context.Context, adminID uuid.UUID, role string, id uuid.UUID) (domain.VoiceProfile, error)
-	Sync(ctx context.Context, adminID uuid.UUID, role string) (domain.VoiceSyncResult, error)
+	Sync(ctx context.Context, adminID uuid.UUID, role string, dryRun bool) (domain.VoiceSyncResult, error)
 }
 type VoiceCatalogHandler struct{ service VoiceCatalogService }
 
@@ -220,6 +220,7 @@ func (h *VoiceCatalogHandler) Activate(c *gin.Context) {
 }
 
 // Sync godoc
+// @Param dry_run query bool false "Only count what a sync would change"
 // @Summary Sync the voice catalog from the TTS provider
 // @Description Admin only. Fetches the provider's English voices (the locales are configuration) and upserts them by provider voice ID: new voices are added, changed ones updated, and voices the provider no longer offers are deactivated (is_active=false), never deleted. Voices an Admin deactivated stay inactive. If the provider fails or answers with an invalid or empty list, nothing changes and the call fails. Repeating it changes nothing. Trusted Origin required.
 // @Tags admin-voices
@@ -238,7 +239,7 @@ func (h *VoiceCatalogHandler) Sync(c *gin.Context) {
 	if !ok {
 		return
 	}
-	result, err := h.service.Sync(c.Request.Context(), adminID, role)
+	result, err := h.service.Sync(c.Request.Context(), adminID, role, c.Query("dry_run") == "true")
 	if err != nil {
 		response.Error(c, err)
 		return

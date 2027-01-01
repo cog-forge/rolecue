@@ -789,7 +789,10 @@
       "added": "Added",
       "updated": "Updated",
       "deactivated": "Deactivated",
-      "unchanged": "Unchanged"
+      "unchanged": "Unchanged",
+      "confirmTitle": "Sync voices?",
+      "confirmBody": "Adds {added} new voices (switched off until you activate them), updates {updated} and turns off {deactivated} unused voices the provider no longer lists. Voices in use stay on.",
+      "previewFailed": "Could not check what a sync would change."
     },
     "search": {
       "form": "Search voices",

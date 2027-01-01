@@ -26,7 +26,7 @@ type syncOnlyService struct {
 	calls  int
 }
 
-func (s *syncOnlyService) Sync(_ context.Context, adminID uuid.UUID, role string) (domain.VoiceSyncResult, error) {
+func (s *syncOnlyService) Sync(_ context.Context, adminID uuid.UUID, role string, _ bool) (domain.VoiceSyncResult, error) {
 	s.calls++
 	s.role, s.admin = role, adminID
 	if role != "admin" {
