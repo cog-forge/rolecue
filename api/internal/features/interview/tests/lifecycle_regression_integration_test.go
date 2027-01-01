@@ -642,7 +642,7 @@ func TestKAN75RecruitmentLifecycleAPIRegression(t *testing.T) {
 
 // TestStaleExhaustedEvaluationBecomesFailed covers an evaluation whose last allowed claim went stale
 // because the process stopped mid-run: Complete refuses a new run, and the report stops saying pending.
-func TestStaleExhaustedEvaluationBecomesFailed(t *testing.T) {
+func TestStalePracticeEvaluationIsRetriedPastTheCap(t *testing.T) {
 	ctx, pool := regOpenPool(t)
 	s := newRegSeed(t, ctx, pool)
 	svc := regBuild(t, ctx, pool)
@@ -675,15 +675,13 @@ func TestStaleExhaustedEvaluationBecomesFailed(t *testing.T) {
 		t.Fatalf("evaluation_status = %q during a fresh claim, want pending", status)
 	}
 
-	// The same claim gone stale can never finish, so Complete reports it and the status becomes failed.
+	// A practice session never runs out: its failures are the System's, so a stale claim is taken over.
 	s.exec(`UPDATE interviews SET evaluation_claimed_at = now() - interval '1 day' WHERE id = $1`, created.ID)
-	_, err = svc.interview.Complete(ctx, candidate, "candidate", created.ID)
-	regAssertCode(t, err, apperror.CodeEvaluationAttemptsExceeded)
-	if status := s.evaluationStatus(created.ID); status != "failed" {
-		t.Fatalf("evaluation_status = %q after the stale exhausted claim, want failed", status)
+	if _, err := svc.interview.Complete(ctx, candidate, "candidate", created.ID); err != nil {
+		t.Fatalf("Complete() after the stale claim error = %v, want a retry", err)
 	}
-	if got := s.attempts(created.ID); got != domain.EvaluationMaxAttempts {
-		t.Fatalf("evaluation_attempts = %d, want %d: no new evaluation may start", got, domain.EvaluationMaxAttempts)
+	if got := s.attempts(created.ID); got != domain.EvaluationMaxAttempts+1 {
+		t.Fatalf("evaluation_attempts = %d, want %d", got, domain.EvaluationMaxAttempts+1)
 	}
 	report, err := svc.scoring.Report(ctx, candidate, "candidate", created.ID)
 	if err != nil {

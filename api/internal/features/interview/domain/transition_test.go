@@ -136,3 +136,10 @@ func TestClosingPoolIsACopyAndPickStaysInPool(t *testing.T) {
 		}
 	}
 }
+
+// A practice evaluation failed by the System never runs out of retries; a recruitment one keeps its cap.
+func TestMaxEvaluationAttempts(t *testing.T) {
+	if MaxEvaluationAttempts(TypePractice) <= 1000 || MaxEvaluationAttempts(TypeRecruitment) != EvaluationMaxAttempts {
+		t.Fatalf("practice = %d, recruitment = %d", MaxEvaluationAttempts(TypePractice), MaxEvaluationAttempts(TypeRecruitment))
+	}
+}
