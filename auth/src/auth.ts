@@ -10,7 +10,12 @@ import { enforceInternalAdmin } from "./internal-admin";
 import { lockDetails } from "./lock-details";
 import { forceRevokeOtherSessions } from "./password-change-sessions";
 import { enforcePasswordPolicy } from "./password-policy";
+import {
+  discardResetLinks,
+  passwordResetSafety,
+} from "./password-reset-safety";
 import { rateLimitIpAddress, rateLimitOptions } from "./rate-limit";
+import { syntheticUser } from "./synthetic-user";
 
 // Better Auth accepts one hooks.before handler, so every before-check runs here in order.
 export const createBeforeHooks = (adminSecret: string) =>
@@ -38,10 +43,11 @@ export function createAuth(config: AuthEnv, database: Pool) {
     secret,
     trustedProxies: config.trustedProxies,
   });
-  return betterAuth({
+  const auth = betterAuth({
     ...authOptions,
     plugins: [
       ...authOptions.plugins,
+      passwordResetSafety(),
       audit.plugin,
       lockDetails(config.email.supportEmail),
     ],
@@ -78,6 +84,10 @@ export function createAuth(config: AuthEnv, database: Pool) {
       requireEmailVerification: true,
       minPasswordLength: 8,
       revokeSessionsOnPasswordReset: true,
+      customSyntheticUser: syntheticUser,
+      onPasswordReset: async ({ user }) => {
+        await discardResetLinks(await adapter(), user.id);
+      },
       sendResetPassword: async ({ user, url }) => {
         await mailer.sendPasswordResetEmail(user, url);
       },
@@ -92,4 +102,8 @@ export function createAuth(config: AuthEnv, database: Pool) {
     },
     socialProviders: config.socialProviders,
   });
+  // The reset callback gets no request context, so it reads the adapter from the finished instance.
+  const adapter = async (): Promise<Parameters<typeof discardResetLinks>[0]> =>
+    (await auth.$context).adapter;
+  return auth;
 }
