@@ -11,6 +11,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
+	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
@@ -303,6 +304,10 @@ func normalizeReason(reason *string) (*string, error) {
 	trimmed := strings.TrimSpace(*reason)
 	if trimmed == "" {
 		return nil, nil
+	}
+	// The Candidate reads it: "." told them nothing.
+	if !textsafe.Meaningful(trimmed, textsafe.MinReasonRunes) {
+		return nil, apperror.New(apperror.CodeValidation, fmt.Sprintf("reject_reason must be at least %d characters and say why, or be left empty", textsafe.MinReasonRunes))
 	}
 	if utf8.RuneCountInString(trimmed) > domain.MaxRejectReasonLength {
 		return nil, apperror.New(apperror.CodeValidation, fmt.Sprintf("reject_reason must be at most %d characters", domain.MaxRejectReasonLength))

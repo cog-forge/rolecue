@@ -5,7 +5,7 @@
 //
 // A bug.json names the reports it closes in "source": ["https://discord.com/channels/<guild>/<channel>/<message>"].
 // DONE is refused unless "verify" records the report's own steps run on the running app: failing before the fix
-// and passing after it. A unit test alone is not that proof. Pictures are optional.
+// and passing after it, plus the regression check. A unit test alone is not that proof. Pictures are optional.
 // A message that already has the bot's DONE reply is skipped, so running this twice is safe.
 //
 // The bot token is read from secrets/discord-token.txt (or DISCORD_TOKEN) and never printed.
@@ -29,7 +29,7 @@ function verifiedSources(arg) {
     process.exit(2);
   }
   const bug = JSON.parse(readFileSync(resolve(arg), "utf8"));
-  const missing = ["steps", "before", "after"].filter((k) => !String(bug.verify?.[k] ?? "").trim());
+  const missing = ["steps", "before", "after", "regression"].filter((k) => !String(bug.verify?.[k] ?? "").trim());
   if (missing.length || bug.verify.before.trim() === bug.verify.after.trim()) {
     const why = missing.length ? `missing verify.${missing.join(", verify.")}` : "verify.before equals verify.after";
     console.error(`refused: ${arg}: ${why}. Run the report's steps on the running app before and after the fix.`);

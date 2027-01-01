@@ -22,7 +22,9 @@ post, `DONE`). This is the order of work. Reply to the user in Vietnamese.
    legacy `LLM_*` AI route, form and server.
 3. **Test first:** a failing test where existing coverage owns the behaviour, then the fix.
 4. **Reproduce again** after checking the API is not serving a stale build (`verify.after`). Restore test data.
-5. Not reproducible or not checkable in the app: say so, do not reply `DONE`.
+5. **Regression check** (`verify.regression`): tests of touched packages; every caller of the changed function; a
+   normal valid input and existing data still pass; older `DONE` bugs in the area and matching lessons re-run.
+6. Not reproducible or not checkable in the app: say so, do not reply `DONE`.
 
 ## After the batch
 

@@ -55,6 +55,11 @@ A message with a heart is being fixed by someone: leave it alone. A message that
    steps as in step 1 and record the result in `verify.after`. A passing unit test is not enough: PR #317 had two
    tested fixes that never ran in the app. Review the diff with `ce-code-review`. If the cause was not obvious,
    record it with `ce-compound` (`docs/solutions/`, local only) and search there before the next fix.
+6c. **Check for regressions** and record it in `verify.regression`:
+   - the tests of every package and folder you touched, and the type check and lint of the frontend if it changed;
+   - every other screen and role that uses the changed function (grep its callers), with the normal valid input still
+     accepted: a stricter rule must not refuse good data, including data already in the database;
+   - older bugs marked `DONE` in the same area, and each lesson in `docs/solutions/` that touches it.
 7. **Reply `DONE` to the report.** `reply-done.mjs` refuses without the `verify` record. Put the link of each message that reported the bug (right-click > Copy Message
    Link) in `"source"` in `bug.json` (for a bug-report bug, the `link` in its `posted.json` if you have it), then:
    `node pipelines/bug-fixing/scripts/reply-done.mjs pipelines/bug-fixing/work/<bug>/bug.json` (add `--dry-run` to list the targets).

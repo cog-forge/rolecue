@@ -11,7 +11,8 @@ Follow [pipelines/bug-fixing/README.md](pipelines/bug-fixing/README.md) and the 
    both the server and the form.
 3. Fix, add a regression test, then **run the same steps again on the running app**. A passing unit test alone
    never justifies "done".
-4. Review the diff, and record a non-obvious cause in `docs/solutions/`.
+4. Check for regressions (touched tests, every caller, valid input and existing data, older bugs in the area).
+   Review the diff, and record a non-obvious cause in `docs/solutions/`.
 5. Only then reply `DONE`. `reply-done.mjs` refuses without the `verify` record. If it could not be checked in
    the app, say "not verified".
 
