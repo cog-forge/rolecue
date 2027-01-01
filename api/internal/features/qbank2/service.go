@@ -685,8 +685,23 @@ func (s *Service) AddLink(ctx context.Context, ownerID uuid.UUID, role string, f
 		return invalid("unknown link type")
 	}
 	to, err := s.store.getByRef(ctx, s.pool, ownerID, toRef)
+	if apperror.IsCode(err, apperror.CodeReusableQuestionNotFound) {
+		// The question being linked from is fine; it is the typed code that matches nothing.
+		return refuse("no question has that code", apperror.Field("to", apperror.ReasonNotFound))
+	}
 	if err != nil {
 		return err
+	}
+	// A follow-up or a replacement points one way; the opposite link would contradict it.
+	if typ == "follow_up_of" || typ == "replaces" {
+		var reversed bool
+		if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM public.reusable_question_links
+			WHERE owner_id = $1 AND from_id = $2 AND to_id = $3 AND type = $4)`, ownerID, to.ID, from, typ).Scan(&reversed); err != nil {
+			return err
+		}
+		if reversed {
+			return refuse("the opposite link already exists", apperror.Field("to", apperror.ReasonDuplicate))
+		}
 	}
 	if to.ID == from {
 		return invalid("a question cannot link to itself")

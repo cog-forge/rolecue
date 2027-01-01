@@ -12,3 +12,6 @@ func Meaningful(value string, min int) bool {
 	value = strings.TrimSpace(value)
 	return utf8.RuneCountInString(value) >= min && strings.IndexFunc(value, unicode.IsLetter) >= 0
 }
+
+// MinReasonRunes is the shortest reason a person can act on; "." told the other side nothing.
+const MinReasonRunes = 5

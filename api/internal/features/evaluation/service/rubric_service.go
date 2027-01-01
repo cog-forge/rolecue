@@ -234,6 +234,9 @@ func (s *Rubrics) Create(ctx context.Context, userID uuid.UUID, role string, in 
 	if err != nil {
 		return domain.Rubric{}, err
 	}
+	if err := s.requireFreeName(ctx, access, write.Name, uuid.Nil); err != nil {
+		return domain.Rubric{}, err
+	}
 	write.Scope, write.OwnerID = scopeFor(access)
 	rubric, err := s.repository.CreateRubric(ctx, write)
 	if err != nil {
@@ -257,6 +260,9 @@ func (s *Rubrics) Copy(ctx context.Context, userID uuid.UUID, role string, id uu
 	copyName := defaultCopyName(source.Name)
 	if name != nil {
 		if copyName, err = cleanText("name", *name, domain.MaxRubricNameRunes, true, false); err != nil {
+			return domain.Rubric{}, err
+		}
+		if err := s.requireFreeName(ctx, access, copyName, uuid.Nil); err != nil {
 			return domain.Rubric{}, err
 		}
 	}
@@ -293,6 +299,11 @@ func (s *Rubrics) Update(ctx context.Context, userID uuid.UUID, role string, id 
 	update, err := buildRubricUpdate(patch, metrics)
 	if err != nil {
 		return domain.Rubric{}, err
+	}
+	if update.Name != nil && !strings.EqualFold(*update.Name, current.Name) {
+		if err := s.requireFreeName(ctx, access, *update.Name, id); err != nil {
+			return domain.Rubric{}, err
+		}
 	}
 	rubric, withdrawn, err := s.repository.UpdateRubric(ctx, id, update)
 	if err != nil {
@@ -397,6 +408,26 @@ func requiredText(field string, value *string, max int, multiline bool) (string,
 	return cleanText(field, *value, max, true, multiline)
 }
 
+// requireFreeName refuses a name the caller already sees on another guide, system ones included: two guides
+// with one name cannot be told apart where a question picks its guide.
+func (s *Rubrics) requireFreeName(ctx context.Context, access domain.RubricAccess, name string, except uuid.UUID) error {
+	query, err := normalizeListQuery(domain.RubricListQuery{Search: name, Limit: 100})
+	if err != nil {
+		// A name too long to search for is longer than any stored name.
+		return nil
+	}
+	found, _, err := s.repository.ListRubrics(ctx, access, query)
+	if err != nil {
+		return err
+	}
+	for _, rubric := range found {
+		if rubric.ID != except && strings.EqualFold(rubric.Name, name) {
+			return apperror.Invalid("a scoring guide with this name already exists", apperror.Field("name", apperror.ReasonDuplicate))
+		}
+	}
+	return nil
+}
+
 func buildRubricWrite(in domain.RubricCreate, metrics map[uuid.UUID]bool) (domain.RubricWrite, error) {
 	name, err := requiredText("name", in.Name, domain.MaxRubricNameRunes, false)
 	if err != nil {
@@ -482,6 +513,7 @@ func buildCriteria(inputs []domain.CriterionInput, metrics map[uuid.UUID]bool, a
 	}
 	out := make([]domain.CriterionWrite, 0, len(inputs))
 	seen := make(map[uuid.UUID]bool, len(inputs))
+	names := make(map[string]bool, len(inputs))
 	for i, in := range inputs {
 		label := fmt.Sprintf("criteria[%d]", i)
 		write := domain.CriterionWrite{}
@@ -514,6 +546,10 @@ func buildCriteria(inputs []domain.CriterionInput, metrics map[uuid.UUID]bool, a
 		if err != nil {
 			return nil, err
 		}
+		if names[strings.ToLower(write.Name)] {
+			return nil, validationError("%s.name is used by another criterion of this rubric", label)
+		}
+		names[strings.ToLower(write.Name)] = true
 		if write.ScoringGuide, err = requiredText(label+".scoring_guide", in.ScoringGuide, domain.MaxScoringGuideRunes, true); err == nil && !textsafe.Meaningful(write.ScoringGuide, minScoringGuideRunes) {
 			err = validationError("%s.scoring_guide must say how to score, in at least %d characters", label, minScoringGuideRunes)
 		}

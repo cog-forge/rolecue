@@ -285,7 +285,9 @@
     "importCount": "Số lần nhập vào tin tuyển dụng",
     "postingsUsing": "Tin đang dùng",
     "lastImported": "Lần nhập gần nhất",
-    "usageNote": "Tin tuyển dụng giữ bản sao riêng, nên sửa câu hỏi này không bao giờ đổi tin đang chạy."
+    "usageNote": "Tin tuyển dụng giữ bản sao riêng, nên sửa câu hỏi này không bao giờ đổi tin đang chạy.",
+    "linkNotFound": "Không có câu nào mang mã đó. Nhập mã dạng QB-12.",
+    "linkReversed": "Đã có liên kết theo chiều ngược lại."
   },
   "archive": {
     "capacityFull": "Ngân hàng câu hỏi đã đầy. Hãy lưu trữ bớt một câu hỏi trước."

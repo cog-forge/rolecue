@@ -181,8 +181,8 @@ func TestHostedRejectionPreservesTheLongestEscapedText(t *testing.T) {
 		all = append(all, rule.ID)
 	}
 	for name, reason := range map[string]string{
-		"escaped":    strings.Repeat("'", domain.MaxRejectReasonRunes),
-		"multi-byte": strings.Repeat("\U0001F600", domain.MaxRejectReasonRunes),
+		"escaped":    "a" + strings.Repeat("'", domain.MaxRejectReasonRunes-1),
+		"multi-byte": "a" + strings.Repeat("\U0001F600", domain.MaxRejectReasonRunes-1),
 		"mixed":      strings.Repeat("'&<界", domain.MaxRejectReasonRunes/4),
 	} {
 		t.Run(name, func(t *testing.T) {

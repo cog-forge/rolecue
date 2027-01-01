@@ -4,6 +4,7 @@ package domain
 
 import (
 	"fmt"
+	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -120,7 +121,13 @@ func (p Payload) NormalizeWithin(minPrice, maxPrice int32) (Payload, error) {
 }
 
 // NormalizeReason checks the reason of a reject or suspend (required, at most 2000 characters).
-func NormalizeReason(reason string) (string, error) { return requiredText("reason", reason, MaxText) }
+func NormalizeReason(reason string) (string, error) {
+	text, err := requiredText("reason", reason, MaxText)
+	if err == nil && !textsafe.Meaningful(text, textsafe.MinReasonRunes) {
+		return "", invalid("reason is too short to act on")
+	}
+	return text, err
+}
 
 // Listing is a seller's or Admin's view of one listing. It never carries the model key.
 // ImageSharingConsentVersion names the wording of the consent a seller gives when submitting a listing:

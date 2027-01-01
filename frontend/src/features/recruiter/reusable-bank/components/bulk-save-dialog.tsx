@@ -138,7 +138,12 @@ const CANONICAL_TAG_SUGGESTIONS = [
 ] as const;
 
 function defaultAction(item: BulkSavePreviewItem): DecisionAction {
-  if (item.status === "exact_duplicate" || item.status === "semantic_duplicate")
+  // Anything that looks like a question already there is not saved again unless the recruiter says so.
+  if (
+    item.status === "exact_duplicate" ||
+    item.status === "semantic_duplicate" ||
+    item.status === "similar"
+  )
     return "skip";
   return "save_new";
 }

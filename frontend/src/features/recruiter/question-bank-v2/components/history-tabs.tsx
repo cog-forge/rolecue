@@ -1,5 +1,6 @@
 "use client";
 
+import { readFieldIssues } from "@/lib/forms/server-field-errors";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -466,13 +467,21 @@ function Links({ item }: { item: WorkItem }) {
       });
     }
   };
+  const [linkError, setLinkError] = useState("");
   const add = useMutation({
     mutationFn: () => addLink(item.id, to.trim(), type),
+    onMutate: () => setLinkError(""),
     onSuccess: () => {
       setTo("");
       invalidate();
     },
-    onError: (e) => gooeyToast.error(errorMessage(e)),
+    onError: (e) => {
+      // A code that matches nothing, or the opposite link, is said under the box where it was typed.
+      const issue = readFieldIssues(e).find((i) => i.field === "to");
+      if (issue?.reason === "not_found") return setLinkError(t("linkNotFound"));
+      if (issue?.reason === "duplicate") return setLinkError(t("linkReversed"));
+      gooeyToast.error(errorMessage(e));
+    },
   });
   const remove = useMutation({
     mutationFn: ({ id }: { id: string; otherId: string }) =>
@@ -560,6 +569,11 @@ function Links({ item }: { item: WorkItem }) {
         >
           {t("addLink")}
         </Button>
+        {linkError && (
+          <p role="alert" className="basis-full text-xs text-destructive">
+            {linkError}
+          </p>
+        )}
       </form>
     </div>
   );

@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -40,6 +41,7 @@ type capacitySummarizer interface {
 type previewStore interface {
 	SavePreviewSnapshot(ctx context.Context, ownerID, postingID uuid.UUID, hashes map[string]string, result domain.BulkSavePreviewResult) (uuid.UUID, error)
 	LoadPreviewHashes(ctx context.Context, ownerID, postingID, previewID uuid.UUID) (map[string]string, bool, error)
+	LoadPreviewTargets(ctx context.Context, ownerID, postingID, previewID uuid.UUID) (map[uuid.UUID]uuid.UUID, error)
 }
 
 // sourceHash fingerprints the parts of a posting question a save copies.
@@ -1200,6 +1202,11 @@ func (s *Service) BulkSaveConfirm(ctx context.Context, ownerID uuid.UUID, role s
 	}
 	// FR-S09: items whose source changed since the preview are not saved; they fail as failed_stale.
 	var staleOutcomes []domain.BulkSaveOutcome
+	if ps, ok := s.repo.(previewStore); ok {
+		if err := replaceOnlyMatched(ctx, ps, ownerID, in.PostingID, in.PreviewID, normalized); err != nil {
+			return domain.BulkSaveConfirmResult{}, err
+		}
+	}
 	if ps, ok := s.repo.(previewStore); ok && in.PreviewID != nil {
 		hashes, found, err := ps.LoadPreviewHashes(ctx, ownerID, in.PostingID, *in.PreviewID)
 		if err != nil {
@@ -1280,6 +1287,9 @@ func validateContent(raw string) (string, error) {
 	return cleaned, nil
 }
 
+// minAnswerRunes is the shortest reference answer, the same floor generated answers have.
+const minAnswerRunes = 10
+
 func validateOptionalExpectedAnswer(raw *string) (*string, error) {
 	if raw == nil {
 		return nil, nil
@@ -1293,6 +1303,10 @@ func validateOptionalExpectedAnswer(raw *string) (*string, error) {
 	cleaned := textsafe.CleanContent(*raw)
 	if cleaned == "" {
 		return nil, nil
+	}
+	// The grader compares answers with this text: "x" gives it nothing.
+	if !textsafe.Meaningful(cleaned, minAnswerRunes) {
+		return nil, refuse("expected answer is too short", "expected_answer", apperror.ReasonTooShort)
 	}
 	if textsafe.LooksLikeInjection(cleaned) {
 		return nil, refuse("expected answer contains unsafe instructions", "expected_answer", apperror.ReasonUnsafe)
@@ -1448,6 +1462,30 @@ func (s *Service) DeleteCustomTopic(ctx context.Context, ownerID uuid.UUID, role
 	}
 	if s.cache != nil {
 		s.cache.Bump(cache.NSQBankOwner(ownerID))
+	}
+	return nil
+}
+
+// replaceOnlyMatched refuses a replace or merge into any question the preview did not offer, so a client bug or
+// a hand-made request cannot overwrite an unrelated question.
+func replaceOnlyMatched(ctx context.Context, ps previewStore, ownerID, postingID uuid.UUID, previewID *uuid.UUID, items []domain.BulkSaveConfirmItem) error {
+	writes := func(item domain.BulkSaveConfirmItem) bool {
+		return item.Action == domain.ActionReplaceOld || item.Action == domain.ActionMergeTags
+	}
+	if !slices.ContainsFunc(items, writes) {
+		return nil
+	}
+	var targets map[uuid.UUID]uuid.UUID
+	if previewID != nil {
+		var err error
+		if targets, err = ps.LoadPreviewTargets(ctx, ownerID, postingID, *previewID); err != nil {
+			return err
+		}
+	}
+	for _, item := range items {
+		if writes(item) && (item.TargetID == nil || targets[item.CoreQuestionID] != *item.TargetID) {
+			return invalid("only the question the preview matched can be replaced or merged; run the preview again")
+		}
 	}
 	return nil
 }

@@ -207,7 +207,7 @@ func TestNoMailWhenTheDecisionDidNotHappen(t *testing.T) {
 }
 
 func TestReasonChunksAreEscapedWithinTheLimitAndReassemble(t *testing.T) {
-	reason := strings.Repeat(`<&"'`, 500) // the longest reason: 2000 characters, every one escaped
+	reason := "a&<\"" + strings.Repeat(`<&"'`, 499) // the longest reason: 2000 characters, every one escaped
 	rec := &mailRecorder{}
 	s := newNoticeService(t, newNoticeRepo(domain.StatusRejected, true), rec)
 	if _, err := s.Reject(context.Background(), noticeAdmin, "admin", noticeListing, time.Now(), reason); err != nil {

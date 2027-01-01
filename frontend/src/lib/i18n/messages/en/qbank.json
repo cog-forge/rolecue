@@ -285,7 +285,9 @@
     "importCount": "Times imported into postings",
     "postingsUsing": "Postings using it now",
     "lastImported": "Last imported",
-    "usageNote": "Postings keep their own copy, so editing this question never changes a live posting."
+    "usageNote": "Postings keep their own copy, so editing this question never changes a live posting.",
+    "linkNotFound": "No question has that code. Use a code like QB-12.",
+    "linkReversed": "The opposite link already exists."
   },
   "archive": {
     "capacityFull": "Your Question Bank is full. Archive another question first."
