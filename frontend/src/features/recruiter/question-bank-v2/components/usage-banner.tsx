@@ -38,6 +38,21 @@ export function useBankUsage() {
   return { entitlements: q.data, active, limit, used, pct, level } as const;
 }
 
+/** Whether the account used up a limit, such as its labels; the server refuses the next one either way. */
+export function useAtLimit(key: string, enabled = true) {
+  const user = useSessionUser();
+  const q = useQuery({
+    queryKey: qbankKeys.entitlements(user.id),
+    queryFn: () => getMyEntitlements(),
+    staleTime: 30_000,
+    enabled,
+  });
+  const e = enabled ? q.data?.find((x) => x.key === key) : undefined;
+  const limit = typeof e?.value === "number" ? e.value : null;
+  const used = e?.usage ?? 0;
+  return { full: limit !== null && used >= limit, limit: limit ?? 0, used };
+}
+
 // "312 / 1,000 · Growth plan" with 80% / 95% warnings and the grandfathering explanation when over the limit.
 export function UsageBanner() {
   const t = useTranslations("qbank.usage");

@@ -121,6 +121,8 @@ export function diffCustomFields(
     const aEmpty = isEmptyFieldValue(a);
     const bEmpty = isEmptyFieldValue(b);
     if (aEmpty && bEmpty) continue;
+    // An unticked yes/no field saved with a new question is its default, not something the recruiter did.
+    if (aEmpty && b === false) continue;
     const label = labels[key] ?? humanizeFieldKey(key);
     if (aEmpty) {
       diffs.push({ kind: "added", label, from: "—", to: show(b) });

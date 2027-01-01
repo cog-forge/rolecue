@@ -1,5 +1,6 @@
 "use client";
 
+import { useGuideText } from "@/features/rubrics/hooks/use-guide-text";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
@@ -481,6 +482,7 @@ export function QuestionGrading({
   unanswered?: UnansweredQuestion | null;
 }) {
   const t = useTranslations("candidate.report.scoring");
+  const guideText = useGuideText();
   const fmt = useFormatters();
   if (question.status === "not_gradable")
     return (
@@ -540,7 +542,7 @@ export function QuestionGrading({
         {answer}
         {question.rubric_name ? (
           <p className="text-muted-foreground [overflow-wrap:anywhere]">
-            {t("rubric", { name: question.rubric_name })}
+            {t("rubric", { name: guideText.name(question.rubric_name) })}
           </p>
         ) : null}
         <ol className="divide-y divide-border/70">

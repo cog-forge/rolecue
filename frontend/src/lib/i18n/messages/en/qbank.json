@@ -589,7 +589,8 @@
         "pinNeedsAvailable": "Make the field available first",
         "footnote": "A field you turn off here still works in saved filters; it is only left out of the filter pickers."
       }
-    }
+    },
+    "limitReached": "Limit reached: {used} of {limit}."
   },
   "admin": {
     "setupTitle": "Question Bank Setup",

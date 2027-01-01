@@ -589,7 +589,8 @@
         "pinNeedsAvailable": "Hãy cho phép dùng trường này trước",
         "footnote": "Trường bạn tắt ở đây vẫn hoạt động trong bộ lọc đã lưu; chỉ không xuất hiện trong danh sách chọn của bộ lọc."
       }
-    }
+    },
+    "limitReached": "Đã đạt hạn mức: {used}/{limit}."
   },
   "admin": {
     "setupTitle": "Thiết lập Ngân hàng câu hỏi",
