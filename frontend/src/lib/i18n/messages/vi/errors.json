@@ -223,6 +223,7 @@
     "outOfRangePlain": "Số này nằm ngoài khoảng cho phép.",
     "invalid": "Giá trị này chưa hợp lệ. Hãy kiểm tra lại.",
     "duplicate": "Giá trị này trùng với một mục khác. Hãy dùng giá trị khác.",
+    "out_of_scope": "Chỉ nhận nội dung về kỹ thuật phần mềm. Hãy viết lại hoặc xoá mục này.",
     "unsafe": "Nội dung này giống một câu lệnh cho AI. Hãy viết lại.",
     "notFound": "Mục này không còn tồn tại hoặc không thuộc về bạn. Hãy chọn mục khác.",
     "unavailable": "Hiện không dùng được mục này. Hãy chọn mục khác.",

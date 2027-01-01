@@ -7,6 +7,7 @@ import (
 
 	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
 	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
+	"github.com/cog-forge/rolecue/api/internal/pkg/scope"
 
 	evaluationdomain "github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/questionbank/domain"
@@ -52,6 +53,7 @@ type Generator interface {
 }
 
 type Service struct {
+	scope         scope.Checker
 	repository    Repository
 	generator     Generator
 	maxRetries    int
@@ -67,6 +69,9 @@ type Service struct {
 	budget llmbudget.Guard
 	cache  cache.Store
 }
+
+// SetScopeChecker turns on the software-engineering scope check of what is saved.
+func (s *Service) SetScopeChecker(c scope.Checker) { s.scope = c }
 
 // SetCache installs the optional cache store; nil disables caching.
 func (s *Service) SetCache(c cache.Store) { s.cache = c }
@@ -534,6 +539,9 @@ func (s *Service) Add(ctx context.Context, recruiterID uuid.UUID, role string, p
 	if err != nil {
 		return domain.BankQuestion{}, err
 	}
+	if err := scope.Refuse(ctx, s.scope, []string{content}, scope.Field("content")); err != nil {
+		return domain.BankQuestion{}, err
+	}
 	q, err := s.repository.Add(ctx, recruiterID, postingID, content)
 	if err != nil {
 		return domain.BankQuestion{}, err
@@ -548,6 +556,9 @@ func (s *Service) Update(ctx context.Context, recruiterID uuid.UUID, role string
 	}
 	content, err := normalizeContent(content)
 	if err != nil {
+		return domain.BankQuestion{}, err
+	}
+	if err := scope.Refuse(ctx, s.scope, []string{content}, scope.Field("content")); err != nil {
 		return domain.BankQuestion{}, err
 	}
 	q, err := s.repository.Update(ctx, recruiterID, postingID, questionID, content)

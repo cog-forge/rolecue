@@ -26,6 +26,9 @@ func ProvideReusableBankService(repo *repository.Repository, cfg *config.Config,
 	if classifier, err := ai.NewBankClassifier(context.Background(), cfg); err == nil && classifier != nil {
 		svc.SetClassifier(classifier)
 	}
+	if checker, err := ai.NewScopeChecker(context.Background(), cfg); err == nil {
+		svc.SetScopeChecker(checker)
+	}
 	return svc
 }
 

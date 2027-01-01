@@ -18,6 +18,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/questiontext"
+	"github.com/cog-forge/rolecue/api/internal/pkg/scope"
 	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
@@ -113,11 +114,15 @@ const (
 )
 
 type Service struct {
+	scope      scope.Checker
 	repo       Repository
 	classifier BankClassifier
 	options    OptionPolicy
 	cache      cache.Store
 }
+
+// SetScopeChecker turns on the software-engineering scope check of what is saved.
+func (s *Service) SetScopeChecker(c scope.Checker) { s.scope = c }
 
 func NewService(repo Repository) *Service {
 	return &Service{repo: repo}
@@ -454,6 +459,9 @@ func (s *Service) Create(ctx context.Context, ownerID uuid.UUID, role string, in
 	if err != nil {
 		return domain.Question{}, err
 	}
+	if err := scope.Refuse(ctx, s.scope, []string{content}, scope.Field("content")); err != nil {
+		return domain.Question{}, err
+	}
 
 	normalized := domain.CreateInput{
 		Content:        content,
@@ -497,6 +505,9 @@ func (s *Service) Update(ctx context.Context, ownerID uuid.UUID, role string, id
 	if patch.Content != nil {
 		content, err := validateContent(*patch.Content)
 		if err != nil {
+			return domain.Question{}, err
+		}
+		if err := scope.Refuse(ctx, s.scope, []string{content}, scope.Field("content")); err != nil {
 			return domain.Question{}, err
 		}
 		hash := questiontext.NormalizedHash(content)
@@ -1127,7 +1138,9 @@ func (s *Service) BulkSaveConfirm(ctx context.Context, ownerID uuid.UUID, role s
 	if err != nil {
 		return domain.BulkSaveConfirmResult{}, err
 	}
-	for _, item := range normalized {
+	var saved []string
+	var savedAt []int
+	for i, item := range normalized {
 		src, ok := sources[item.CoreQuestionID]
 		if !ok {
 			return domain.BulkSaveConfirmResult{}, apperror.New(apperror.CodeCoreQuestionNotFound, "one or more selected questions do not belong to this job posting")
@@ -1138,9 +1151,15 @@ func (s *Service) BulkSaveConfirm(ctx context.Context, ownerID uuid.UUID, role s
 		if _, err := validateContent(src.Content); err != nil {
 			return domain.BulkSaveConfirmResult{}, err
 		}
+		if item.Action != domain.ActionMergeTags {
+			saved, savedAt = append(saved, src.Content), append(savedAt, i)
+		}
 		if src.ExpectedAnswer != nil && textsafe.LooksLikeInjection(*src.ExpectedAnswer) {
 			return domain.BulkSaveConfirmResult{}, invalid("expected answer contains unsafe instructions")
 		}
+	}
+	if err := scope.Refuse(ctx, s.scope, saved, func(i int) string { return fmt.Sprintf("items.%d", savedAt[i]) }); err != nil {
+		return domain.BulkSaveConfirmResult{}, err
 	}
 
 	idem, _ := s.repo.(idempotencyStore)

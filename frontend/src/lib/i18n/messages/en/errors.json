@@ -223,6 +223,7 @@
     "outOfRangePlain": "This number is outside the allowed range.",
     "invalid": "This value isn't valid. Check it and try again.",
     "duplicate": "This repeats another entry. Use a different value.",
+    "out_of_scope": "Only software engineering content is accepted. Rewrite or remove this.",
     "unsafe": "This reads like an instruction to the AI. Rewrite it.",
     "notFound": "This item no longer exists or isn't yours. Choose another one.",
     "unavailable": "This item can't be used right now. Choose another one.",

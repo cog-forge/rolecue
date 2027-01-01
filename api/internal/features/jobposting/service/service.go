@@ -12,6 +12,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/features/jobposting/domain"
 	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
+	"github.com/cog-forge/rolecue/api/internal/pkg/scope"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
 	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
@@ -70,6 +71,7 @@ type InputChecker interface {
 }
 
 type Service struct {
+	scope      scope.Checker
 	repository Repository
 	notices    *notices
 	documents  DocumentStore
@@ -80,6 +82,9 @@ type Service struct {
 	cache      cache.Store
 	uploads    uploadgrant.Uploads
 }
+
+// SetScopeChecker turns on the software-engineering scope check of what is saved.
+func (s *Service) SetScopeChecker(c scope.Checker) { s.scope = c }
 
 // SetCache installs the optional cache store; nil disables caching.
 func (s *Service) SetCache(c cache.Store) { s.cache = c }
@@ -189,6 +194,9 @@ func (s *Service) Create(ctx context.Context, recruiterID uuid.UUID, role string
 			return domain.JobPosting{}, err
 		}
 	}
+	if err := s.refuseRequirements(ctx, input.Requirements); err != nil {
+		return domain.JobPosting{}, err
+	}
 	record, err := s.repository.Create(ctx, recruiterID, domain.NewPosting{CreateInput: input, ContentPath: input.DocumentID})
 	if err != nil {
 		return domain.JobPosting{}, err
@@ -281,7 +289,8 @@ func (s *Service) Update(ctx context.Context, recruiterID uuid.UUID, role string
 	// tells whether the contact check has something new to read.
 	var current domain.Record
 	checkNames := s.inputs != nil && patch.Requirements.Present && !patch.RequirementsChecked
-	if checkNames || patch.DocumentID.Present || patch.RawText.Present || patch.Location.Present {
+	checkScope := s.scope != nil && patch.Requirements.Present
+	if checkNames || checkScope || patch.DocumentID.Present || patch.RawText.Present || patch.Location.Present {
 		if current, err = s.repository.Get(ctx, recruiterID, id); err != nil {
 			return domain.JobPosting{}, err
 		}
@@ -307,6 +316,11 @@ func (s *Service) Update(ctx context.Context, recruiterID uuid.UUID, role string
 				return domain.JobPosting{}, domain.ErrTextLocked
 			}
 			document = &domain.NewDocument{RawText: *patch.RawText.Value}
+		}
+	}
+	if checkScope {
+		if err := s.refuseRequirements(ctx, *patch.Requirements.Value); err != nil {
+			return domain.JobPosting{}, err
 		}
 	}
 	if err := s.repository.Update(ctx, recruiterID, id, patch, document); err != nil {
@@ -573,4 +587,9 @@ func newRequirementNames(before, next []domain.PostingRequirement) []string {
 		}
 	}
 	return names
+}
+
+// refuseRequirements refuses requirements of another line of work: questions are generated from them.
+func (s *Service) refuseRequirements(ctx context.Context, rows []domain.PostingRequirement) error {
+	return scope.Refuse(ctx, s.scope, requirementNames(rows), func(i int) string { return fmt.Sprintf("requirements.%d.name", i) })
 }
