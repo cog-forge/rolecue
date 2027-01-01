@@ -23,6 +23,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { useUnsavedChangesGuard } from "@/lib/hooks/use-unsaved-changes-guard";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -157,6 +166,7 @@ export function RoleReviewForm({
     lock.current = true;
     setSaving(!confirming);
     form.clearErrors("root");
+    setConfirmingNow(confirming);
     try {
       const saved = await (confirming ? onConfirm(values) : onSave(values));
       form.reset({
@@ -166,6 +176,7 @@ export function RoleReviewForm({
         refinementNote: saved.refinementNote,
       });
     } catch (error) {
+      setConfirmingNow(false);
       // A refused field shows under its own input; anything this form cannot place keeps the banner.
       const placed = fieldMessages(error, { name: reviewFieldName });
       applyFieldMessages(form.setError, placed);
@@ -176,6 +187,11 @@ export function RoleReviewForm({
       setSaving(false);
     }
   };
+  // Off while confirming: that ends in a navigation, and the answers are already on their way to the server.
+  const [confirmingNow, setConfirmingNow] = useState(false);
+  const guard = useUnsavedChangesGuard(
+    form.formState.isDirty && !confirmingNow,
+  );
   const disabled = busy || form.formState.isSubmitting;
   const submitError = form.formState.errors.root?.message;
   const submitErrorRef = useRef<HTMLParagraphElement>(null);
@@ -420,6 +436,29 @@ export function RoleReviewForm({
           </div>
         </div>
       </div>
+      <Dialog
+        open={guard.leaving}
+        onOpenChange={(open) => {
+          if (!open) guard.stay();
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("leaveDialog.title")}</DialogTitle>
+            <DialogDescription>
+              {t("leaveDialog.description")}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={guard.stay}>
+              {t("leaveDialog.stay")}
+            </Button>
+            <Button type="button" variant="destructive" onClick={guard.leave}>
+              {t("leaveDialog.leave")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </form>
   );
 }

@@ -1244,6 +1244,12 @@
       "loadingPdf": "Opening the PDF…",
       "openPdf": "Open in new tab",
       "missing": "The original text is not available for this older Role Profile."
+    },
+    "leaveDialog": {
+      "title": "Leave without saving?",
+      "description": "Your changes to this Role Profile have not been saved and will be lost.",
+      "stay": "Keep editing",
+      "leave": "Leave"
     }
   },
   "billing": {

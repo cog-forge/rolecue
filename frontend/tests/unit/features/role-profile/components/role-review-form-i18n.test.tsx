@@ -5,6 +5,9 @@ import { renderWithIntl } from "@tests/helpers/intl";
 import { RoleReviewForm } from "@/features/role-profile/components/role-review-form";
 import type { RoleProfile } from "@/features/role-profile/schemas/role-profile-schema";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
 const api = vi.hoisted(() => ({
   getOriginalDocument: vi.fn(),
 }));
