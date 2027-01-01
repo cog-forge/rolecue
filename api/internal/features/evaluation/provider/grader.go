@@ -217,18 +217,19 @@ func buildGradingPrompt(in domain.QuestionGradeInput) gradingPrompt {
 	return prompt
 }
 
-// decodeGrade decodes one reply: a single JSON object with no unknown or missing field, every criterion by a
-// known key. The causes name rules only, never reply text, because they reach the logs.
+// decodeGrade decodes one reply: a single JSON object, every criterion by a known key with its points. Models
+// often add fields of their own, leave evidence or a summary out, or wrap the object in a code fence; none of
+// that changes a grade, so it is accepted and ValidateQuestionGrade judges what is there. The causes name rules only, never reply text, because they reach the logs.
 func decodeGrade(content string, criteria []domain.GradeCriterion) (domain.QuestionGradeCandidate, error) {
 	if !utf8.ValidString(content) || len(content) > maxReplyBytes {
 		return domain.QuestionGradeCandidate{}, invalidGradeOutput(errors.New("invalid or oversized response content"))
 	}
-	if !strings.HasPrefix(strings.TrimSpace(content), "{") {
+	content = stripCodeFence(content)
+	if !strings.HasPrefix(content, "{") {
 		return domain.QuestionGradeCandidate{}, invalidGradeOutput(errors.New("expected a JSON object"))
 	}
 	var reply gradeReply
 	decoder := json.NewDecoder(strings.NewReader(content))
-	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&reply); err != nil {
 		return domain.QuestionGradeCandidate{}, invalidGradeOutput(errors.New("grading reply is not the expected JSON"))
 	}
@@ -236,7 +237,7 @@ func decodeGrade(content string, criteria []domain.GradeCriterion) (domain.Quest
 	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
 		return domain.QuestionGradeCandidate{}, invalidGradeOutput(errors.New("trailing data after the grading reply"))
 	}
-	if reply.InjectionSuspected == nil || reply.Feedback == nil || reply.Summary == nil || reply.Criteria == nil {
+	if reply.InjectionSuspected == nil || reply.Feedback == nil || reply.Criteria == nil {
 		return domain.QuestionGradeCandidate{}, invalidGradeOutput(errors.New("grading reply misses a required field"))
 	}
 	ids := make(map[string]uuid.UUID, len(criteria))
@@ -244,7 +245,7 @@ func decodeGrade(content string, criteria []domain.GradeCriterion) (domain.Quest
 		ids[c.Key] = c.ID
 	}
 	out := domain.QuestionGradeCandidate{
-		Feedback: *reply.Feedback, Summary: *reply.Summary, InjectionSuspected: *reply.InjectionSuspected,
+		Feedback: *reply.Feedback, Summary: value(reply.Summary), InjectionSuspected: *reply.InjectionSuspected,
 		Criteria: make([]domain.CriterionGradeCandidate, 0, len(reply.Criteria)),
 	}
 	for _, check := range reply.ProbeChecks {
@@ -254,18 +255,35 @@ func decodeGrade(content string, criteria []domain.GradeCriterion) (domain.Quest
 		out.RedFlagKeys = append(out.RedFlagKeys, check.Key)
 	}
 	for _, c := range reply.Criteria {
-		if c.Key == nil || c.Points == nil || c.Evidence == nil || c.Feedback == nil {
-			return domain.QuestionGradeCandidate{}, invalidGradeOutput(errors.New("criterion without key, points, evidence or feedback"))
+		if c.Key == nil || c.Points == nil || c.Feedback == nil {
+			return domain.QuestionGradeCandidate{}, invalidGradeOutput(errors.New("criterion without key, points or feedback"))
 		}
 		id, ok := ids[*c.Key]
 		if !ok {
 			return domain.QuestionGradeCandidate{}, invalidGradeOutput(errors.New("criterion with an unknown key"))
 		}
 		out.Criteria = append(out.Criteria, domain.CriterionGradeCandidate{
-			CriterionID: id, Points: *c.Points, Evidence: *c.Evidence, Feedback: *c.Feedback,
+			CriterionID: id, Points: *c.Points, Evidence: value(c.Evidence), Feedback: *c.Feedback,
 		})
 	}
 	return out, nil
+}
+
+// stripCodeFence returns the reply without the markdown fence some models put around JSON.
+func stripCodeFence(content string) string {
+	content = strings.TrimSpace(content)
+	if !strings.HasPrefix(content, "```") || !strings.HasSuffix(content, "```") {
+		return content
+	}
+	content = strings.TrimSuffix(strings.TrimPrefix(content, "```"), "```")
+	return strings.TrimSpace(strings.TrimPrefix(content, "json"))
+}
+
+func value(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
 
 // marshalPrompt encodes the prompt payload without HTML escaping, so the fence markers stay readable.

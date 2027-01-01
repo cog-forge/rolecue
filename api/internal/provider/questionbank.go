@@ -37,6 +37,9 @@ func ProvideQuestionBankService(cfg *config.Config, repo *repository.Repository,
 	svc.SetSettingsSource(settings)
 	svc.SetDuplicateThreshold(cfg.AI.BankCheck.DuplicateThreshold)
 	svc.SetLLMBudget(budget)
+	if checker, err := ai.NewScopeChecker(context.Background(), cfg); err == nil {
+		svc.SetScopeChecker(checker)
+	}
 	svc.SetCache(c)
 	return svc, nil
 }

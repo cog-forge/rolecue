@@ -62,7 +62,7 @@ var stopWords = func() map[string]struct{} {
 // sentence punctuation (?.!:;) ONLY. Internal technical symbols such as C++, C#, .NET, and
 // Node.js are preserved.
 func Canonicalize(raw string) string {
-	s := textsafe.SanitizeOutput(raw)
+	s := textsafe.CleanContent(raw)
 	s = strings.ToLower(s)
 	s = strings.Join(strings.Fields(s), " ")
 	for {

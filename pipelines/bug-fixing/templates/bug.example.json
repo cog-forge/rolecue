@@ -5,6 +5,12 @@
   "fix": "Đã sửa gì, một câu.",
   "before": { "image": "before.png", "caption": "Ảnh trước khi sửa cho thấy gì." },
   "after": { "image": "after.png", "caption": "Ảnh sau khi sửa cho thấy gì." },
+  "verify": {
+    "steps": "The report's own steps, run on the running app (same endpoint, same AI route, same role).",
+    "before": "What was observed on the unfixed app.",
+    "after": "What was observed on the fixed app.",
+    "regression": "Which tests and which neighbouring flows and older bugs were run again, and their result."
+  },
   "pr": "https://github.com/cog-forge/rolecue/pull/264",
   "source": ["https://discord.com/channels/<guild id>/<channel id>/<message id>"]
 }

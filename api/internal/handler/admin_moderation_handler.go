@@ -21,8 +21,8 @@ type ModerationService interface {
 	Get(ctx context.Context, role string, id uuid.UUID) (domain.ReviewPosting, error)
 	ReviewWithAI(ctx context.Context, adminID uuid.UUID, role string, id uuid.UUID, language string) (domain.AIReviewSummary, error)
 	CommentQuestion(ctx context.Context, adminID uuid.UUID, role string, postingID, questionID uuid.UUID, comment string) (domain.QuestionCommentResult, error)
-	Approve(ctx context.Context, adminID uuid.UUID, role string, id uuid.UUID) (domain.ReviewPosting, error)
-	Reject(ctx context.Context, adminID uuid.UUID, role string, id uuid.UUID, reason string, ruleIDs []string) (domain.ReviewPosting, error)
+	Approve(ctx context.Context, adminID uuid.UUID, role string, id uuid.UUID, submission int32) (domain.ReviewPosting, error)
+	Reject(ctx context.Context, adminID uuid.UUID, role string, id uuid.UUID, submission int32, reason string, ruleIDs []string) (domain.ReviewPosting, error)
 }
 type ModerationHandler struct{ service ModerationService }
 
@@ -30,10 +30,17 @@ func NewModerationHandler(service ModerationService) *ModerationHandler {
 	return &ModerationHandler{service: service}
 }
 
+// ApprovePostingRequest is the body of approve: the submission the Admin read.
+type ApprovePostingRequest struct {
+	SubmissionCount int32 `json:"submission_count" binding:"required"`
+}
+
 // RejectPostingRequest is the body of reject. The names match the reject_reason and reject_rule_ids fields
 // returned in the posting. The service refuses a missing field like an empty one, naming the field.
 type RejectPostingRequest struct {
-	RejectReason string `json:"reject_reason" binding:"required"`
+	// SubmissionCount is the submission_count of the posting the Admin read.
+	SubmissionCount int32  `json:"submission_count" binding:"required"`
+	RejectReason    string `json:"reject_reason" binding:"required"`
 	// RuleIDs are the Job Posting Policy rules the posting breaks, 1 to 14.
 	RuleIDs []string `json:"rule_ids" binding:"required" example:"JP-08,JP-09"`
 }
@@ -312,6 +319,7 @@ func (h *ModerationHandler) CommentQuestion(c *gin.Context) {
 // @Security SessionCookie
 // @Param Origin header string true "Trusted frontend origin"
 // @Param id path string true "Job posting ID" format(uuid)
+// @Param request body ApprovePostingRequest true "The submission the Admin read; 409 JOB_POSTING_CHANGED when it is no longer the current one"
 // @Success 200 {object} response.Envelope{data=domain.ReviewPosting}
 // @Failure 400 {object} response.Envelope
 // @Failure 401 {object} response.Envelope
@@ -330,7 +338,11 @@ func (h *ModerationHandler) Approve(c *gin.Context) {
 	if !ok {
 		return
 	}
-	result, err := h.service.Approve(c.Request.Context(), adminID, role, id)
+	var req ApprovePostingRequest
+	if !moderationJSON(c, &req) {
+		return
+	}
+	result, err := h.service.Approve(c.Request.Context(), adminID, role, id, req.SubmissionCount)
 	if err != nil {
 		response.Error(c, err)
 		return
@@ -370,7 +382,7 @@ func (h *ModerationHandler) Reject(c *gin.Context) {
 	if !moderationJSON(c, &req) {
 		return
 	}
-	result, err := h.service.Reject(c.Request.Context(), adminID, role, id, req.RejectReason, req.RuleIDs)
+	result, err := h.service.Reject(c.Request.Context(), adminID, role, id, req.SubmissionCount, req.RejectReason, req.RuleIDs)
 	if err != nil {
 		response.Error(c, err)
 		return

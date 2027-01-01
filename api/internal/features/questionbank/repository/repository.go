@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
+	"slices"
 	"time"
 
 	evaluationdomain "github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
@@ -163,7 +164,7 @@ func listBank(ctx context.Context, q *Queries, jdID, recruiterID uuid.UUID) ([]d
 	hashSet := make(map[string]struct{}, len(rows))
 	for _, row := range rows {
 		bq := domain.NewBankQuestion(row.ID, row.Content, row.Difficulty, row.RubricID,
-			domain.RubricState{Active: row.RubricActive, Permitted: row.RubricPermitted}, row.ExpectedAnswer)
+			domain.RubricState{Active: row.RubricActive, Permitted: row.RubricPermitted}, row.ExpectedAnswer, row.AnswerReviewNeeded)
 		bq.SourceBankQuestionID = row.SourceBankQuestionID
 		bq.AdminComment = row.AdminComment
 		if row.SourceBankQuestionID != nil {
@@ -206,7 +207,7 @@ func bankQuestion(ctx context.Context, q *Queries, recruiterID, id uuid.UUID) (d
 		return domain.BankQuestion{}, persistenceError(err)
 	}
 	bq := domain.NewBankQuestion(row.ID, row.Content, row.Difficulty, row.RubricID,
-		domain.RubricState{Active: row.RubricActive, Permitted: row.RubricPermitted}, row.ExpectedAnswer)
+		domain.RubricState{Active: row.RubricActive, Permitted: row.RubricPermitted}, row.ExpectedAnswer, row.AnswerReviewNeeded)
 	bq.SourceBankQuestionID = row.SourceBankQuestionID
 	bq.AdminComment = row.AdminComment
 	if row.SourceBankQuestionID != nil {
@@ -426,7 +427,10 @@ func (r *Repository) writeLockedQuestion(ctx context.Context, q *Queries, recrui
 	if !equalValue(before.RubricID, after.RubricID) && !patch.SetExpectedAnswer {
 		return domain.BankQuestion{}, apperror.New(apperror.CodeExpectedAnswerReviewRequired, "review the expected answer or explicitly clear it when changing the rubric")
 	}
-	if before.Content == after.Content && before.Difficulty == after.Difficulty && equalValue(before.RubricID, after.RubricID) && equalValue(before.ExpectedAnswer, after.ExpectedAnswer) {
+	waiting := slices.Contains(before.GradingIssues, domain.IssueAnswerReview)
+	gradingChanged := before.Difficulty != after.Difficulty || !equalValue(before.RubricID, after.RubricID)
+	needsReview := domain.AnswerNeedsReview(waiting, before.Content != after.Content, gradingChanged, patch.SetExpectedAnswer, before.ExpectedAnswer, after.ExpectedAnswer)
+	if before.Content == after.Content && before.Difficulty == after.Difficulty && equalValue(before.RubricID, after.RubricID) && equalValue(before.ExpectedAnswer, after.ExpectedAnswer) && waiting == needsReview {
 		return before, nil
 	}
 	inUse, err := q.QuestionInUse(ctx, id)
@@ -444,7 +448,7 @@ func (r *Repository) writeLockedQuestion(ctx context.Context, q *Queries, recrui
 	}
 	if err := q.WriteQuestionGrading(ctx, WriteQuestionGradingParams{
 		ID: id, Content: after.Content, Difficulty: after.Difficulty, RubricID: after.RubricID, ExpectedAnswer: after.ExpectedAnswer,
-		ClearSourceBankLink: clearSourceLink,
+		ClearSourceBankLink: clearSourceLink, AnswerReviewNeeded: needsReview,
 	}); err != nil {
 		return domain.BankQuestion{}, persistenceError(err)
 	}

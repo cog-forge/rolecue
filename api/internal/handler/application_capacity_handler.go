@@ -14,13 +14,15 @@ import (
 // CapacityService is the interview capacity use case the Recruiter's posting page calls.
 type CapacityService interface {
 	GetCapacity(ctx context.Context, recruiterID uuid.UUID, role string, postingID uuid.UUID) (domain.CapacityState, error)
-	FundCapacity(ctx context.Context, recruiterID uuid.UUID, role string, postingID uuid.UUID, slots int32) (domain.CapacityState, error)
+	FundCapacity(ctx context.Context, recruiterID uuid.UUID, role string, postingID uuid.UUID, slots int32, shownPrice ...int32) (domain.CapacityState, error)
 }
 
 // FundCapacityRequest is the funding purchase: the number of interview slots, 1 to 10000.
 type FundCapacityRequest struct {
 	// Slots is the number of interview slots to buy at 1 coin each.
 	Slots int32 `json:"slots" example:"5"`
+	// PricePerSlot is the price the Recruiter was shown. A different current price is refused, not charged.
+	PricePerSlot *int32 `json:"price_per_slot,omitempty" example:"20"`
 }
 
 // capacityService reads the capacity use case from the handler's application service.
@@ -108,7 +110,11 @@ func (h *ApplicationHandler) FundCapacity(c *gin.Context) {
 		response.Error(c, err)
 		return
 	}
-	state, err := service.FundCapacity(c.Request.Context(), user.ID, user.Role, postingID, request.Slots)
+	var shown []int32
+	if request.PricePerSlot != nil {
+		shown = []int32{*request.PricePerSlot}
+	}
+	state, err := service.FundCapacity(c.Request.Context(), user.ID, user.Role, postingID, request.Slots, shown...)
 	if err != nil {
 		response.Error(c, err)
 		return

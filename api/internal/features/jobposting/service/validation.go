@@ -319,10 +319,11 @@ func checkRequirements(rows []domain.PostingRequirement) ([]domain.PostingRequir
 			item.Reason = apperror.ReasonInvalid
 			return nil, refuse("requirement type must be required or preferred", item)
 		}
-		key := strings.ToLower(name) + "\x00" + row.Target
+		// The name alone: "Java" at two targets, kinds or priorities is still one requirement listed twice.
+		key := strings.ToLower(name)
 		if seen[key] {
 			item.Reason = apperror.ReasonDuplicate
-			return nil, refuse("requirements must not repeat the same name and target", item)
+			return nil, refuse("requirements must not repeat the same name", item)
 		}
 		seen[key] = true
 		out = append(out, domain.PostingRequirement{Name: name, Target: row.Target, Type: row.Type})

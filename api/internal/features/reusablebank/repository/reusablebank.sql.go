@@ -106,7 +106,6 @@ LEFT JOIN public.rubrics r ON r.id = rq.rubric_id
 WHERE rq.owner_id = $1::uuid
   AND (
       ($2::text = 'active' AND rq.is_active = true)
-      OR ($2::text = 'archived' AND rq.is_active = false)
       OR ($2::text = 'needs_attention' AND rq.is_active = true AND (
           NOT (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = $1::uuid))
           OR NOT (
@@ -931,7 +930,6 @@ func (q *Queries) GetOwnerQuestionBankLimit(ctx context.Context, arg GetOwnerQue
 const getOwnerSummary = `-- name: GetOwnerSummary :one
 SELECT
     count(*) FILTER (WHERE rq.is_active)::bigint AS active_count,
-    count(*) FILTER (WHERE NOT rq.is_active)::bigint AS archived_count,
     count(*) FILTER (
         WHERE rq.is_active AND (
             NOT (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = $1::uuid))
@@ -956,14 +954,13 @@ type GetOwnerSummaryParams struct {
 
 type GetOwnerSummaryRow struct {
 	ActiveCount         int64
-	ArchivedCount       int64
 	NeedsAttentionCount int64
 }
 
 func (q *Queries) GetOwnerSummary(ctx context.Context, arg GetOwnerSummaryParams) (GetOwnerSummaryRow, error) {
 	row := q.db.QueryRow(ctx, getOwnerSummary, arg.OwnerID, arg.MaxAnswerRunes, arg.MaxAnswerWords)
 	var i GetOwnerSummaryRow
-	err := row.Scan(&i.ActiveCount, &i.ArchivedCount, &i.NeedsAttentionCount)
+	err := row.Scan(&i.ActiveCount, &i.NeedsAttentionCount)
 	return i, err
 }
 
@@ -1622,7 +1619,6 @@ LEFT JOIN public.rubrics r ON r.id = rq.rubric_id
 WHERE rq.owner_id = $1::uuid
   AND (
       ($2::text = 'active' AND rq.is_active = true)
-      OR ($2::text = 'archived' AND rq.is_active = false)
       OR ($2::text = 'needs_attention' AND rq.is_active = true AND (
           NOT (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = $1::uuid))
           OR NOT (

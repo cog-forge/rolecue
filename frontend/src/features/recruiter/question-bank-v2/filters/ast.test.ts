@@ -3,6 +3,7 @@ import {
   clausesOf,
   countClauses,
   decodeAst,
+  dropEmptyRules,
   encodeAst,
   getClause,
   isBasic,
@@ -54,5 +55,21 @@ describe("filter AST (QB2-F02)", () => {
     expect(isBasic(advanced)).toBe(false);
     expect(clausesOf(advanced)).toEqual([]);
     expect(countClauses(advanced)).toBe(2);
+  });
+});
+
+describe("dropEmptyRules", () => {
+  it("drops a rule without a value and keeps value-less operators", () => {
+    expect(
+      dropEmptyRules({
+        or: [
+          { field: "labels", op: "in", values: [] },
+          { field: "difficulty", op: "empty" },
+        ],
+      }),
+    ).toEqual({ or: [{ field: "difficulty", op: "empty" }] });
+    expect(
+      dropEmptyRules({ and: [{ field: "labels", op: "in", values: [] }] }),
+    ).toEqual({});
   });
 });

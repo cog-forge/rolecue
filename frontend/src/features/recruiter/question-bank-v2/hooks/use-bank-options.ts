@@ -14,7 +14,7 @@ import {
   pickable,
 } from "../utils/options";
 
-/** The account's configurable lists (status, difficulty, question type, seniority, archive reason). */
+/** The account's configurable lists (status, difficulty, question type, seniority). */
 export function useBankOptions({ fresh = false }: { fresh?: boolean } = {}) {
   const user = useSessionUser();
   const cache = useQueryClient();

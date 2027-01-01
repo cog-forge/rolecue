@@ -5,6 +5,8 @@
   "api": {
     "ROLE_PROFILE_CONFLICT": "A role profile with these details already exists.",
     "INVALID_PDF": "This file isn't a valid PDF.",
+    "PRICE_CHANGED": "The price has changed. Check the new total and confirm again. Nothing was charged.",
+    "PDF_NO_TEXT": "This PDF has no text we can read (it may be a scan or a blank page). Paste the job description as text instead.",
     "PDF_TOO_LARGE": "That PDF is too large. Choose a smaller file.",
     "PDF_UNAVAILABLE": "PDF reading is temporarily unavailable. Please try again later.",
     "DOCUMENT_STORAGE_UNAVAILABLE": "Document storage is unavailable right now. Try again in a moment.",
@@ -100,6 +102,7 @@
     "PAYMENT_GATEWAY_ERROR": "The payment service had a problem. Try again in a moment.",
     "PAYOS_ERROR": "The payment service had a problem. Try again in a moment.",
     "WEBHOOK_SIGNATURE_INVALID": "We couldn't verify this payment notification.",
+    "JOB_POSTING_CHANGED": "The recruiter changed this posting after you opened it. Review the new version before deciding.",
     "JOB_POSTING_NOT_PENDING": "This posting isn't waiting for review.",
     "QUESTION_BANK_NOT_READY": "The question bank isn't ready yet.",
     "QUESTION_BANK_COVERAGE_INSUFFICIENT": "This interview can't be started right now. Please try again later.",
@@ -123,6 +126,7 @@
     "EVALUATION_WEIGHTS_LOCKED": "The evaluation weights are locked and can't be changed.",
     "APPLICATION_NOT_FOUND": "This application no longer exists.",
     "APPLICATION_NOT_PENDING": "This application has already been reviewed.",
+    "APPLICATION_INTERVIEW_IN_PROGRESS": "Your interview for this application is still open. Finish or leave it before withdrawing.",
     "APPLICATION_NOT_ELIGIBLE": "This application isn't eligible for an interview.",
     "INTAKE_NOT_OPEN": "This posting is no longer accepting applications.",
     "INTERVIEW_CAPACITY_NOT_FUNDED": "Interview slots aren't funded for this posting yet.",
@@ -179,7 +183,8 @@
     "REAUTHENTICATION_FAILED": "The password or code is not correct.",
     "ACCOUNT_HAS_PENDING_PAYMENT": "A top-up is still being processed. Try again once it finishes.",
     "WALLET_FORFEIT_NOT_CONFIRMED": "Confirm that the coins left in your wallet will be lost.",
-    "STORAGE_UPLOAD_FAILED": "The file couldn't be uploaded. Check your connection and try again."
+    "STORAGE_UPLOAD_FAILED": "The file couldn't be uploaded. Check your connection and try again.",
+    "MARKETPLACE_EDIT_REQUIRED": "Edit the rejected listing before submitting it again."
   },
   "auth": {
     "accountLocked": "Your account has been locked by an administrator. Contact support to request a review. You can sign in again once the lock expires or an administrator unlocks your account.",
@@ -222,6 +227,7 @@
     "outOfRangePlain": "This number is outside the allowed range.",
     "invalid": "This value isn't valid. Check it and try again.",
     "duplicate": "This repeats another entry. Use a different value.",
+    "out_of_scope": "Only software engineering content is accepted. Rewrite or remove this.",
     "unsafe": "This reads like an instruction to the AI. Rewrite it.",
     "notFound": "This item no longer exists or isn't yours. Choose another one.",
     "unavailable": "This item can't be used right now. Choose another one.",

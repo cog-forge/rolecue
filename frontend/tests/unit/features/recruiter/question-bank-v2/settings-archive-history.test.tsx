@@ -69,18 +69,6 @@ polyfillSelect();
 
 const sets = () =>
   optionSets({
-    archive_reason: [
-      option("archive_reason", "outdated", "Outdated"),
-      option("archive_reason", "leaked", "Leaked", {
-        hidden: true,
-        position: 10,
-      }),
-      option("archive_reason", "policy", "Policy change", {
-        system: false,
-        position: 20,
-        color: "#7c3aed",
-      }),
-    ],
     difficulty: [
       option("difficulty", "easy", "Easy"),
       option("difficulty", "expert", "Expert", { system: false }),
@@ -120,8 +108,8 @@ describe("BankSettings navigation", () => {
     ]) {
       expect(screen.getByRole("tab", { name })).toBeInTheDocument();
     }
-    // Statuses and archive reasons remain outside the menu.
-    for (const name of ["Statuses", "Archive reasons"])
+    // Statuses remain outside the menu.
+    for (const name of ["Statuses"])
       expect(screen.queryByRole("tab", { name })).toBeNull();
     expect(screen.getByRole("tab", { name: "Topics" })).toHaveAttribute(
       "aria-selected",
@@ -196,7 +184,7 @@ describe("BankSettings navigation", () => {
   });
 
   it("an old link to an unmounted tab falls back to topics", async () => {
-    for (const tab of ["archive_reason", "status"]) {
+    for (const tab of ["status"]) {
       mocks.params = new URLSearchParams({ tab });
       const { unmount } = renderWithProviders(<BankSettings />);
       expect(await screen.findByText("topics panel")).toBeInTheDocument();
@@ -301,20 +289,6 @@ describe("HistoryTabs", () => {
       screen.getByText(/Status changed: Automatic → In review/),
     ).toBeInTheDocument();
     expect(screen.getByText(/Type changed: — → Practical/)).toBeInTheDocument();
-  });
-
-  it("names a custom archive reason and survives one that no longer exists", async () => {
-    mocks.getEvents.mockResolvedValue(
-      events([
-        { type: "archived", new_value: { reason: "policy" } },
-        { type: "archived", new_value: { reason: "deleted_reason" } },
-      ]),
-    );
-    renderWithProviders(<HistoryTabs item={item} />);
-    expect(
-      await screen.findByText("Archived (Policy change)"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Archived (Deleted reason)")).toBeInTheDocument();
   });
 
   it("falls back to the raw field name it has no label for", async () => {

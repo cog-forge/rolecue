@@ -40,6 +40,18 @@ func defaultGradeRetry() llmerr.Policy {
 	}
 }
 
+// gradeAttempt is one call per use; the call after maxRetries others is the last one and is judged leniently.
+func (s *Scoring) gradeAttempt(input domain.QuestionGradeInput, maxRetries int) func(context.Context) (domain.QuestionGrade, error) {
+	attempt := 0
+	return func(ctx context.Context) (domain.QuestionGrade, error) {
+		attempt++
+		if attempt > maxRetries {
+			ctx = withLenientEvidence(ctx)
+		}
+		return s.grader.GradeQuestion(ctx, input)
+	}
+}
+
 type gradeKey struct {
 	interview uuid.UUID
 	position  int32

@@ -123,11 +123,19 @@ func validateStructure(c domain.ExtractionCandidate, reviewed bool) (domain.Stru
 	}
 	skills := make([]domain.ExtractedSkill, 0, len(c.Skills))
 	for _, skill := range c.Skills {
+		// A person's review is refused on a bad value. A model's is repaired: one invented category must not
+		// throw away every other skill it read.
 		if !validSkillCategory(skill.Category) {
-			return invalid("invalid skill category")
+			if reviewed {
+				return invalid("invalid skill category")
+			}
+			skill.Category = domain.Other
 		}
 		if skill.Requirement != "" && skill.Requirement != domain.Required && skill.Requirement != domain.Preferred {
-			return invalid("invalid skill requirement")
+			if reviewed {
+				return invalid("invalid skill requirement")
+			}
+			skill.Requirement = ""
 		}
 		if !utf8.ValidString(skill.Name) {
 			return invalid("invalid UTF-8 skill name")
@@ -147,7 +155,7 @@ func validateStructure(c domain.ExtractionCandidate, reviewed bool) (domain.Stru
 		}
 		if strings.TrimSpace(skill.Target) != "" {
 			canonical, ok := domain.CanonicalTarget(skill.Target)
-			if !ok {
+			if !ok && reviewed {
 				return invalid("skill target must be a JD proficiency level")
 			}
 			skill.Target = canonical
@@ -164,7 +172,7 @@ func validateStructure(c domain.ExtractionCandidate, reviewed bool) (domain.Stru
 		duplicate := false
 		for _, existing := range skills {
 			if strings.EqualFold(existing.Name, skill.Name) {
-				if existing.Category != skill.Category || existing.Requirement != skill.Requirement {
+				if reviewed && (existing.Category != skill.Category || existing.Requirement != skill.Requirement) {
 					return invalid("conflicting duplicate skill metadata")
 				}
 				duplicate = true

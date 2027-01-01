@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -270,6 +271,7 @@ func TestCreateValidation(t *testing.T) {
 	in.Criteria = nil
 	for i := 0; i < domain.MaxRubricCriteria; i++ {
 		c := validCriterion()
+		c.Name = refOf(fmt.Sprintf("Criterion %d", i))
 		c.MaxPoints = refOf(int32(domain.MaxCriterionPoints))
 		c.ScoringGuide = refOf(long(domain.MaxScoringGuideRunes))
 		in.Criteria = append(in.Criteria, c)
@@ -383,6 +385,7 @@ func TestUpdateValidationAndConcurrencyToken(t *testing.T) {
 	// A valid criteria replacement keeps the ids the client sent and passes the token through unchanged.
 	kept := uuid.New()
 	a.ID, b.ID = &kept, nil
+	b.Name = refOf("Names the trade-off")
 	if err := update(domain.RubricPatch{UpdatedAt: refOf(mine.UpdatedAt), Criteria: &[]domain.CriterionInput{a, b}}); err != nil {
 		t.Fatal(err)
 	}

@@ -58,7 +58,7 @@ func mustCreate(t *testing.T, ctx context.Context, core *rbservice.Service, owne
 	return q
 }
 
-// QB2-I02: the work item lifecycle: key, labels, filters, history, archive with reason, restore, bulk.
+// QB2-I02: the work item lifecycle: key, labels, filters, history, versions and links.
 func TestWorkItemLifecycle(t *testing.T) {
 	ctx, pool, svc, core := setup(t)
 	owner := seedUser(t, ctx, pool, "recruiter")
@@ -137,40 +137,8 @@ func TestWorkItemLifecycle(t *testing.T) {
 		t.Fatalf("page2: %v %+v", err, page2)
 	}
 
-	// Archive with a reason, hidden by default, visible with status filter, restore.
-	reason := "outdated"
-	item, _ = svc.Get(ctx, owner, "recruiter", q2.ID.String())
-	if _, err := svc.Patch(ctx, owner, "recruiter", q2.ID, qbank2.PatchInput{ExpectedUpdatedAt: item.UpdatedAt, IsActive: boolPtr(false), ArchiveReason: &reason}); err != nil {
-		t.Fatalf("archive: %v", err)
-	}
-	res, _ = svc.SearchItems(ctx, owner, "recruiter", qbank2.SearchRequest{})
-	if len(res.Items) != 1 {
-		t.Fatalf("archived must be hidden by default, got %d", len(res.Items))
-	}
-	res, _ = svc.SearchItems(ctx, owner, "recruiter", qbank2.SearchRequest{Filter: qbank2.Node{Field: "status", Op: "in", Values: []string{"archived"}}})
-	if len(res.Items) != 1 || res.Items[0].ArchiveReason == nil || *res.Items[0].ArchiveReason != "outdated" {
-		t.Fatalf("archived search: %+v", res.Items)
-	}
-	events, err := svc.Events(ctx, owner, "recruiter", q2.ID)
-	if err != nil || events[0].Type != "archived" {
-		t.Fatalf("events: %v %+v", err, events)
-	}
-	out, err := svc.BulkRestore(ctx, owner, "recruiter", []qbank2.BulkItem{{ID: q2.ID}})
-	if err != nil || out.Items[0].Outcome != "restored" {
-		t.Fatalf("bulk restore: %v %+v", err, out)
-	}
-	out, err = svc.BulkArchive(ctx, owner, "recruiter", []qbank2.BulkItem{{ID: q1.ID}, {ID: q2.ID}, {ID: uuid.New()}}, &reason, nil)
-	if err != nil || out.Items[0].Outcome != "archived" || out.Items[1].Outcome != "archived" || out.Items[2].Outcome != "failed_not_found" {
-		t.Fatalf("bulk archive: %v %+v", err, out)
-	}
-
 	// Versions: editing content writes version 2 and revert makes version 3.
 	cur, _ := svc.Get(ctx, owner, "recruiter", q2.ID.String())
-	restored, err := svc.BulkRestore(ctx, owner, "recruiter", []qbank2.BulkItem{{ID: q2.ID}})
-	if err != nil || restored.Items[0].Outcome != "restored" {
-		t.Fatal(err, restored)
-	}
-	cur, _ = svc.Get(ctx, owner, "recruiter", q2.ID.String())
 	newText := "Explain database transaction isolation levels and their anomalies"
 	cur, err = svc.Patch(ctx, owner, "recruiter", q2.ID, qbank2.PatchInput{ExpectedUpdatedAt: cur.UpdatedAt, Content: &newText})
 	if err != nil {
@@ -198,8 +166,6 @@ func TestWorkItemLifecycle(t *testing.T) {
 		t.Fatal("self link must fail")
 	}
 }
-
-func boolPtr(b bool) *bool { return &b }
 
 // QB2-I03: plan and override limits, with source, and the capacity check through the shared resolver.
 func TestEntitlementsResolutionAndCustomFieldGate(t *testing.T) {
@@ -412,5 +378,30 @@ func TestRecruiterTopLevelCustomTopics(t *testing.T) {
 		if topic.ID == root.ID {
 			t.Fatalf("recruiter B should not see recruiter A's custom root topic")
 		}
+	}
+}
+
+// Archive, create, restore must not pass a lowered limit: bringing an entry back takes room like a new one.
+func TestRestoringALabelNeedsRoom(t *testing.T) {
+	ctx, pool, svc, _ := setup(t)
+	owner := seedUser(t, ctx, pool, "recruiter")
+	admin := seedUser(t, ctx, pool, "admin")
+	if err := svc.AdminSetOverride(ctx, admin, "admin", owner, qbank2.KeyMaxLabels, float64(1), "test: one label", nil); err != nil {
+		t.Fatal(err)
+	}
+	first, err := svc.CreateLabel(ctx, owner, "recruiter", "Concurrency", "teal", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	archived, restore := true, false
+	if _, err := svc.UpdateLabel(ctx, owner, "recruiter", first.ID, qbank2.LabelInput{Archived: &archived}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.CreateLabel(ctx, owner, "recruiter", "Databases", "red", nil); err != nil {
+		t.Fatal(err)
+	}
+	_, err = svc.UpdateLabel(ctx, owner, "recruiter", first.ID, qbank2.LabelInput{Archived: &restore})
+	if !apperror.IsCode(err, apperror.CodeEntitlementLimitReached) {
+		t.Fatalf("restore = %v, want ENTITLEMENT_LIMIT_REACHED", err)
 	}
 }

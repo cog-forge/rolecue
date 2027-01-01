@@ -188,6 +188,16 @@ func (v Values) Validate() error {
 	if v.MarketplaceMinPriceCoins > v.MarketplaceMaxPriceCoins {
 		return apperror.New(apperror.CodeValidation, "marketplace_min_price_coins must not exceed marketplace_max_price_coins")
 	}
+	// An interview and a Roadmap topic both draw from one question bank, so neither can ask for more than it holds.
+	if v.CoreQuestions > v.QuestionBankSize {
+		return apperror.New(apperror.CodeValidation, "core_questions must not exceed question_bank_size")
+	}
+	if v.MinQuestionsPerTopic > v.QuestionBankSize {
+		return apperror.New(apperror.CodeValidation, "min_questions_per_topic must not exceed question_bank_size")
+	}
+	if v.ClarificationsPerQuestion > v.ClarificationsPerSession {
+		return apperror.New(apperror.CodeValidation, "clarifications_per_question must not exceed clarifications_per_session")
+	}
 	return nil
 }
 

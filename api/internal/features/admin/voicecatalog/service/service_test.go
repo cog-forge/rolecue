@@ -86,7 +86,7 @@ func (f *fakeRepository) Activate(_ context.Context, id uuid.UUID) error {
 	return nil
 }
 
-func (f *fakeRepository) Sync(context.Context, string, []domain.ProviderVoice) (domain.VoiceSyncResult, error) {
+func (f *fakeRepository) Sync(context.Context, string, []domain.ProviderVoice, bool) (domain.VoiceSyncResult, error) {
 	return domain.VoiceSyncResult{}, nil
 }
 
@@ -145,7 +145,7 @@ func TestOnlyAdminsReachTheCatalog(t *testing.T) {
 		assertCode(t, err, apperror.CodeForbidden)
 		_, err = svc.Activate(context.Background(), uuid.New(), role, voice.ID)
 		assertCode(t, err, apperror.CodeForbidden)
-		_, err = svc.Sync(context.Background(), uuid.New(), role)
+		_, err = svc.Sync(context.Background(), uuid.New(), role, false)
 		assertCode(t, err, apperror.CodeForbidden)
 		if repo.listCalls != 0 || repo.removeCalls != 0 || repo.activateCalls != 0 || !repo.voices[voice.ID].IsActive {
 			t.Fatalf("role %q reached the repository", role)

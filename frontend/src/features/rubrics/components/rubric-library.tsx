@@ -1,4 +1,5 @@
 "use client";
+import { useGuideText } from "@/features/rubrics/hooks/use-guide-text";
 import { CreateButton } from "@/components/ui/create-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -93,6 +94,7 @@ export function RubricLibrary({
   sectionTabs?: React.ReactNode;
 }) {
   const t = useTranslations("admin.rubrics");
+  const guideText = useGuideText();
   const fmt = useFormatters();
   const user = useSessionUser();
   const cache = useQueryClient();
@@ -511,7 +513,7 @@ export function RubricLibrary({
                             onClick={() => open(r.id)}
                             disabled={action.isPending}
                           >
-                            {r.name}
+                            {guideText.name(r.name)}
                           </Button>
                           {r.locked && (
                             <Badge
@@ -545,7 +547,7 @@ export function RubricLibrary({
                           )}
                         </div>
                         <p className="line-clamp-1 text-sm text-muted-foreground">
-                          {r.description}
+                          {guideText.description(r.name, r.description)}
                         </p>
                         <div className="flex flex-wrap items-center gap-2 text-xs">
                           <span className="inline-flex max-w-full items-center rounded-full border border-transparent bg-brand-secondary px-2.5 py-0.5 font-medium text-brand-secondary-foreground break-all">

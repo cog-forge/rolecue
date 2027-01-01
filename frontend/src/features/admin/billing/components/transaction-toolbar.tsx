@@ -28,6 +28,7 @@ type TransactionToolbarProps = {
   onAmountMinChange: (val: string) => void;
   amountMax: string;
   onAmountMaxChange: (val: string) => void;
+  amountError?: boolean;
   timeWindow: TimeWindow;
   onTimeWindowChange: (window: TimeWindow) => void;
   timeWindowError?: TimeWindowError;
@@ -61,6 +62,7 @@ export function TransactionToolbar({
   onAmountMinChange,
   amountMax,
   onAmountMaxChange,
+  amountError,
   timeWindow,
   onTimeWindowChange,
   timeWindowError,
@@ -116,7 +118,7 @@ export function TransactionToolbar({
         options={[{ value: "all", label: t("allPackages") }, ...packageOptions]}
         onChange={onPackageFilterChange}
       />
-      <div className="col-span-2 flex items-center gap-1.5">
+      <div className="col-span-2 flex flex-wrap items-center gap-1.5">
         <Input
           type="number"
           min={0}
@@ -134,8 +136,14 @@ export function TransactionToolbar({
           onChange={(e) => onAmountMaxChange(e.target.value)}
           placeholder={t("maxAmountPlaceholder")}
           aria-label={t("maxAmountLabel")}
+          aria-invalid={amountError}
           className="h-11 w-full rounded-full bg-card px-4 text-sm shadow-none sm:w-36"
         />
+        {amountError && (
+          <p role="alert" className="basis-full text-xs text-destructive">
+            {t("amountOrder")}
+          </p>
+        )}
       </div>
     </FilterBar>
   );

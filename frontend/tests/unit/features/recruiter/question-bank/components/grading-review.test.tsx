@@ -245,19 +245,25 @@ describe("grading review", () => {
     ).toHaveAttribute("href", `#question-${id}`);
     expect(screen.getByText("Explain a mechanism.")).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Change rubric" }),
+      screen.queryByRole("button", { name: "Change scoring guide" }),
     ).not.toBeInTheDocument();
     fireEvent.click(
       screen.getByRole("checkbox", { name: "Select question 1" }),
     );
-    expect(screen.getByRole("button", { name: "Change rubric" })).toBeEnabled();
-    fireEvent.click(screen.getByRole("button", { name: "Change rubric" }));
+    expect(
+      screen.getByRole("button", { name: "Change scoring guide" }),
+    ).toBeEnabled();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Change scoring guide" }),
+    );
     expect(
       screen.getByRole("dialog", {
-        name: "Apply a rubric to selected questions",
+        name: "Apply a scoring guide to selected questions",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Apply rubric" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Apply scoring guide" }),
+    ).toBeDisabled();
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
   });
 
@@ -345,7 +351,9 @@ describe("grading review", () => {
     fireEvent.click(
       screen.getByRole("checkbox", { name: "Select question 1" }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Change rubric" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Change scoring guide" }),
+    );
     const rubricInput = await screen.findByRole("combobox");
     fireEvent.focus(rubricInput);
     fireEvent.click(rubricInput);
@@ -355,10 +363,12 @@ describe("grading review", () => {
     fireEvent.click(screen.getByRole("option", { name: /Mechanism rubric/i }));
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Apply rubric" }),
+        screen.getByRole("button", { name: "Apply scoring guide" }),
       ).toBeEnabled(),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Apply rubric" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Apply scoring guide" }),
+    );
 
     const reloadBtn = await screen.findByRole("button", {
       name: "Reload current question",

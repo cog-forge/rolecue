@@ -151,21 +151,6 @@ export const addLink = (id: string, to: string, type: string) =>
   send<void>("post", `${BASE}/${id}/links`, { to, type });
 export const removeLink = (id: string, linkId: string) =>
   send<void>("delete", `${BASE}/${id}/links/${linkId}`);
-export const restoreAsVariant = (id: string, content: string) =>
-  send<WorkItem>("post", `${BASE}/${id}/restore-variant`, { content });
-
-export const bulkArchive = (
-  items: { id: string; updated_at?: string }[],
-  reason?: string,
-  note?: string,
-) =>
-  send<{ items: BulkOutcome[] }>("post", `${BASE}/bulk/archive`, {
-    items,
-    reason,
-    note,
-  });
-export const bulkRestore = (items: { id: string; updated_at?: string }[]) =>
-  send<{ items: BulkOutcome[] }>("post", `${BASE}/bulk/restore`, { items });
 export const bulkEdit = (body: {
   items: { id: string; updated_at?: string }[];
   add_labels?: string[];
@@ -234,7 +219,7 @@ export const updateSavedFilter = (id: string, body: Partial<SavedFilter>) =>
 export const deleteSavedFilter = (id: string) =>
   send<void>("delete", `${BASE}/saved-filters/${id}`);
 
-// ---- configurable value lists (status, difficulty, question type, seniority, archive reason) ----
+// ---- configurable value lists (status, difficulty, question type, seniority) ----
 
 export const getOptionSets = (signal?: AbortSignal) =>
   get<{ options: OptionSets }>(`${BASE}/options`, signal).then(

@@ -421,13 +421,10 @@ type patchBody struct {
 	RedFlags          json.RawMessage `json:"red_flags"`
 	PrivateNotes      json.RawMessage `json:"private_notes"`
 	CustomFields      map[string]any  `json:"custom_fields"`
-	IsActive          *bool           `json:"is_active"`
-	ArchiveReason     *string         `json:"archive_reason"`
-	ArchiveNote       *string         `json:"archive_note"`
 }
 
 func (b patchBody) input() (qbank2.PatchInput, string) {
-	in := qbank2.PatchInput{Content: b.Content, CustomFields: b.CustomFields, IsActive: b.IsActive, ArchiveReason: b.ArchiveReason, ArchiveNote: b.ArchiveNote}
+	in := qbank2.PatchInput{Content: b.Content, CustomFields: b.CustomFields}
 	if b.ExpectedUpdatedAt != nil {
 		in.ExpectedUpdatedAt = *b.ExpectedUpdatedAt
 	}
@@ -609,29 +606,6 @@ func (h *QBank2Handler) RemoveLink(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-func (h *QBank2Handler) RestoreVariant(c *gin.Context) {
-	userID, role, ok := reusableBankUser(c)
-	if !ok {
-		return
-	}
-	id, ok := qb2UUID(c, "id")
-	if !ok {
-		return
-	}
-	var b struct {
-		Content string `json:"content"`
-	}
-	if !decodeStrictJSON(c, reusableBankSmallBodyLimit, &b) {
-		return
-	}
-	item, err := h.svc.RestoreAsVariant(c.Request.Context(), userID, role, id, b.Content)
-	if err != nil {
-		response.Error(c, err)
-		return
-	}
-	response.OK(c, item)
-}
-
 // ---- bulk ----
 
 type bulkBody struct {
@@ -661,18 +635,6 @@ func (h *QBank2Handler) bulk(c *gin.Context, run func(ctx *gin.Context, userID u
 		return
 	}
 	response.OK(c, res)
-}
-
-func (h *QBank2Handler) BulkArchive(c *gin.Context) {
-	h.bulk(c, func(c *gin.Context, u uuid.UUID, role string, b bulkBody) (qbank2.BulkResult, error) {
-		return h.svc.BulkArchive(c.Request.Context(), u, role, b.Items, b.Reason, b.Note)
-	})
-}
-
-func (h *QBank2Handler) BulkRestore(c *gin.Context) {
-	h.bulk(c, func(c *gin.Context, u uuid.UUID, role string, b bulkBody) (qbank2.BulkResult, error) {
-		return h.svc.BulkRestore(c.Request.Context(), u, role, b.Items)
-	})
 }
 
 func (h *QBank2Handler) BulkEdit(c *gin.Context) {

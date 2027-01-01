@@ -34,6 +34,7 @@ const posting = (overrides: Record<string, unknown> = {}) => ({
   id,
   title: "Go Backend Engineer",
   status: "pending",
+  submission_count: 1,
   reject_reason: null,
   recruiter: {
     id: "22222222-2222-4222-8222-222222222222",
@@ -246,6 +247,7 @@ describe("PostingReview", () => {
     await waitFor(() =>
       expect(mocks.post).toHaveBeenCalledWith(
         `/admin/job-postings/${id}/approve`,
+        { submission_count: 1 },
       ),
     );
     expect(await screen.findByText("Approved")).toBeInTheDocument();
@@ -298,6 +300,7 @@ describe("PostingReview", () => {
       expect(mocks.post).toHaveBeenCalledWith(
         `/admin/job-postings/${id}/reject`,
         {
+          submission_count: 1,
           reject_reason: "Salary is missing",
           rule_ids: ["JP-08"],
         },
@@ -456,7 +459,11 @@ describe("PostingReview", () => {
     await waitFor(() =>
       expect(mocks.post).toHaveBeenCalledWith(
         `/admin/job-postings/${id}/reject`,
-        { reject_reason: "Thiếu mức lương", rule_ids: ["JP-08"] },
+        {
+          submission_count: 1,
+          reject_reason: "Thiếu mức lương",
+          rule_ids: ["JP-08"],
+        },
       ),
     );
     expect(mocks.toast).toHaveBeenCalledWith(
@@ -635,6 +642,7 @@ describe("PostingReview", () => {
       expect(mocks.post).toHaveBeenCalledExactlyOnceWith(
         `/admin/job-postings/${id}/reject`,
         {
+          submission_count: 1,
           reject_reason: "JP-10: Replace question 2.",
           rule_ids: ["JP-10"],
         },

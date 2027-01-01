@@ -191,7 +191,10 @@ func uuidCompile(col string) func(*builder, string, []string) (string, error) {
 	}
 }
 
-func dateExprCompile(col string) func(*builder, string, []string) (string, error) {
+// A day picked in the filter is a day of the place whose dates the screens show.
+var vietnamTime = time.FixedZone("ICT", 7*60*60)
+
+func dateExprCompile(col string, zone *time.Location) func(*builder, string, []string) (string, error) {
 	return func(b *builder, op string, vals []string) (string, error) {
 		if s, ok := isNullOps(col, op); ok {
 			return s, nil
@@ -200,7 +203,7 @@ func dateExprCompile(col string) func(*builder, string, []string) (string, error
 			if t, err := time.Parse(time.RFC3339, s); err == nil {
 				return t, false, nil
 			}
-			if t, err := time.Parse("2006-01-02", s); err == nil {
+			if t, err := time.ParseInLocation("2006-01-02", s, zone); err == nil {
 				return t, true, nil
 			}
 			return time.Time{}, false, filterErr("invalid date " + s)
@@ -271,7 +274,7 @@ func numberCompile(col string) func(*builder, string, []string) (string, error) 
 			}
 			return fmt.Sprintf("(%s >= %s AND %s <= %s)", col, b.arg(nums[0]), col, b.arg(nums[1])), nil
 		}
-		cmp, ok := map[string]string{"eq": "=", "ne": "<>", "gt": ">", "gte": ">=", "lt": "<", "lte": "<="}[op]
+		cmp, ok := map[string]string{"eq": "=", "ne": "IS DISTINCT FROM", "gt": ">", "gte": ">=", "lt": "<", "lte": "<="}[op]
 		if !ok || len(nums) != 1 {
 			return "", filterErr("operator " + op + " needs one number")
 		}
@@ -348,8 +351,6 @@ func statusCompile(custom map[string]struct{}) func(*builder, string, []string) 
 		parts := make([]string, 0, len(vals))
 		for _, v := range vals {
 			switch v {
-			case StatusArchived:
-				parts = append(parts, "NOT rq.is_active")
 			case StatusReady:
 				parts = append(parts, "("+readySQL+" AND rq.status_key IS NULL)")
 			case StatusDraft:
@@ -428,7 +429,8 @@ func customCompile(def FieldDefinition) func(*builder, string, []string) (string
 		}
 	case "date":
 		return func(b *builder, op string, vals []string) (string, error) {
-			return dateExprCompile("(rq.custom_fields ->> "+b.arg(def.Key)+")::timestamptz")(b, op, vals)
+			// A custom date is a plain day stored without a zone; the database reads it as UTC.
+			return dateExprCompile("(rq.custom_fields ->> "+b.arg(def.Key)+")::timestamptz", time.UTC)(b, op, vals)
 		}
 	case "boolean":
 		return func(b *builder, op string, vals []string) (string, error) {
@@ -506,9 +508,9 @@ func BuildRegistry(defs []FieldDefinition, labels []Label, sets OptionSets) *Reg
 		Options: []FieldOption{{ID: "manual", Label: "Manual"}, {ID: "job_posting", Label: "Job posting"}, {ID: "practice_interview", Label: "Practice interview"}}},
 		compile: enumCompile("rq.source_type", sources)})
 	r.add(&field{desc: FieldDescriptor{Key: "created", Name: "Created", Type: "date", Operators: []string{"between", "within_last", "gte", "lte"}, Source: "builtin", Sortable: true},
-		compile: dateExprCompile("rq.created_at")})
+		compile: dateExprCompile("rq.created_at", vietnamTime)})
 	r.add(&field{desc: FieldDescriptor{Key: "updated", Name: "Updated", Type: "date", Operators: []string{"between", "within_last", "gte", "lte"}, Source: "builtin", Sortable: true},
-		compile: dateExprCompile("rq.updated_at")})
+		compile: dateExprCompile("rq.updated_at", vietnamTime)})
 	r.add(&field{desc: FieldDescriptor{Key: "used", Name: "Times imported", Type: "number", Operators: []string{"eq", "gt", "gte", "lt", "lte", "between"}, Source: "builtin", Sortable: true},
 		compile: numberCompile("rq.import_count")})
 	r.add(&field{desc: FieldDescriptor{Key: "answer_time", Name: "Answer time (s)", Type: "number", Operators: []string{"eq", "gt", "gte", "lt", "lte", "between", "empty", "not_empty"}, Source: "builtin"},
@@ -621,24 +623,6 @@ func (r *Registry) compile(b *builder, n Node) (string, error) {
 	}
 }
 
-// mentionsField reports whether the AST has a clause on the field (used for the implicit "hide archived").
-func mentionsField(n Node, key string) bool {
-	if n.Field == key {
-		return true
-	}
-	for _, c := range n.And {
-		if mentionsField(c, key) {
-			return true
-		}
-	}
-	for _, c := range n.Or {
-		if mentionsField(c, key) {
-			return true
-		}
-	}
-	return n.Not != nil && mentionsField(*n.Not, key)
-}
-
 // stripField removes every clause on one field (for facet counts: all other clauses stay applied).
 func stripField(n Node, key string) Node {
 	switch {
@@ -683,15 +667,12 @@ type whereClause struct {
 }
 
 // buildWhere compiles filter + free text into one WHERE fragment for the owner ($1).
-func (r *Registry) buildWhere(ownerID uuid.UUID, filter Node, text string, hideArchived bool) (whereClause, error) {
+func (r *Registry) buildWhere(ownerID uuid.UUID, filter Node, text string) (whereClause, error) {
 	if err := r.Validate(filter); err != nil {
 		return whereClause{}, err
 	}
 	b := &builder{args: []any{ownerID}}
 	parts := []string{"rq.owner_id = $1"}
-	if hideArchived {
-		parts = append(parts, "rq.is_active")
-	}
 	if !filter.isEmpty() {
 		s, err := r.compile(b, filter)
 		if err != nil {
@@ -756,7 +737,7 @@ func (s *Service) searchUncached(ctx context.Context, ownerID uuid.UUID, req Sea
 	if err != nil {
 		return SearchResult{}, err
 	}
-	where, err := reg.buildWhere(ownerID, req.Filter, req.Text, !mentionsField(req.Filter, "status"))
+	where, err := reg.buildWhere(ownerID, req.Filter, req.Text)
 	if err != nil {
 		return SearchResult{}, err
 	}
@@ -838,7 +819,7 @@ func (s *Service) FieldOptions(ctx context.Context, ownerID uuid.UUID, key, sear
 	if !ok {
 		return nil, nil, filterErr("unknown field " + key)
 	}
-	where, err := reg.buildWhere(ownerID, stripField(filter, key), "", key != "status" && !mentionsField(filter, "status"))
+	where, err := reg.buildWhere(ownerID, stripField(filter, key), "")
 	if err != nil {
 		return nil, nil, err
 	}

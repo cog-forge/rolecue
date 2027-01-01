@@ -31,10 +31,25 @@ export const meters = [
 const meter = z.enum(meters);
 
 export const thresholdForm = z.object({
-  usd: z.union([
-    z.literal(""),
-    decimal(16, 2).refine(positive, "Enter a positive amount."),
-  ]),
+  // One chain rather than a union with "": a union reports "Invalid input" instead of the reason.
+  usd: z
+    .string()
+    .trim()
+    .superRefine((value, ctx) => {
+      if (value === "") return;
+      // A negative number is refused for its sign, not for its decimal places.
+      const result = value.startsWith("-")
+        ? null
+        : decimal(16, 2)
+            .refine(positive, "Enter a positive amount.")
+            .safeParse(value);
+      if (!result?.success)
+        ctx.addIssue({
+          code: "custom",
+          message:
+            result?.error.issues[0]?.message ?? "Enter a positive amount.",
+        });
+    }),
 });
 
 export const priceForm = z.object({

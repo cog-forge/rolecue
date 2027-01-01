@@ -182,7 +182,7 @@ type recordingCatalog struct {
 	synced []string
 }
 
-func (c *recordingCatalog) Sync(_ context.Context, name string, voices []domain.ProviderVoice) (domain.VoiceSyncResult, error) {
+func (c *recordingCatalog) Sync(_ context.Context, name string, voices []domain.ProviderVoice, _ bool) (domain.VoiceSyncResult, error) {
 	result := domain.VoiceSyncResult{Provider: name, Fetched: len(voices)}
 	offered := map[string]bool{}
 	c.synced = c.synced[:0]
@@ -217,7 +217,7 @@ func TestSyncDeactivatesAFilteredOutVoiceAndNeverDeletesIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := svc.Sync(context.Background(), uuid.New(), "admin")
+	got, err := svc.Sync(context.Background(), uuid.New(), "admin", false)
 	if err != nil {
 		t.Fatal(err)
 	}

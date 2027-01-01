@@ -56,6 +56,7 @@ import { useTranslations } from "next-intl";
 const staleFundingCodes = new Set([
   "INTAKE_NOT_OPEN",
   "INTERVIEW_CAPACITY_ALREADY_FUNDED",
+  "PRICE_CHANGED",
 ]);
 
 // The Recruiter's view of one posting's interview capacity. Submitted CVs are shown apart from the
@@ -112,7 +113,8 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
   };
 
   const fund = useMutation({
-    mutationFn: (slots: number) => fundCapacity(postingId, slots),
+    mutationFn: (slots: number) =>
+      fundCapacity(postingId, slots, query.data?.price_per_slot),
     retry: false,
     onSuccess: (funded) => {
       setPendingFundSlots(null);
@@ -359,7 +361,14 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
         {closed &&
           posting.interview_slot !== null &&
           posting.refunded !== null && (
-            <Notice tone="locked" title={t("refunded.title")}>
+            <Notice
+              tone="locked"
+              title={t(
+                posting.refunded === 0
+                  ? "refunded.noneTitle"
+                  : "refunded.title",
+              )}
+            >
               <p className="text-muted-foreground">
                 {posting.refunded === 0
                   ? t("refunded.none")

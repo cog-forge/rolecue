@@ -103,7 +103,10 @@ func (r *Repository) Activate(ctx context.Context, id uuid.UUID) error {
 // the provider's voices that are missing from the list. Any error rolls everything back, so a failed
 // sync leaves the catalog as it was. Deactivation only flips is_active; interviews and postings that
 // reference the voice keep their data.
-func (r *Repository) Sync(ctx context.Context, provider string, voices []domain.ProviderVoice) (domain.VoiceSyncResult, error) {
+// errPreviewOnly rolls a dry run back after it has counted what it would change.
+var errPreviewOnly = errors.New("voice sync preview")
+
+func (r *Repository) Sync(ctx context.Context, provider string, voices []domain.ProviderVoice, dryRun bool) (domain.VoiceSyncResult, error) {
 	result := domain.VoiceSyncResult{Provider: provider, Fetched: len(voices)}
 	payload := make([]syncVoice, 0, len(voices))
 	ids := make([]string, 0, len(voices))
@@ -136,9 +139,12 @@ func (r *Repository) Sync(ctx context.Context, provider string, voices []domain.
 			return err
 		}
 		result.Deactivated = int(deactivated)
+		if dryRun {
+			return errPreviewOnly
+		}
 		return nil
 	})
-	if err != nil {
+	if err != nil && !errors.Is(err, errPreviewOnly) {
 		return domain.VoiceSyncResult{}, persistenceError(err)
 	}
 	result.Unchanged = result.Fetched - result.Added - result.Updated

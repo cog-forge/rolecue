@@ -75,10 +75,10 @@ func (c *previewCache) put(key string, preview domain.Preview) {
 }
 
 // Preview speaks a fixed sample with an active voice, so a Candidate or Recruiter can hear it before
-// choosing it. Samples are cached, so the provider is billed once per voice.
+// choosing it and an Admin before offering it. Samples are cached, so the provider is billed once per voice.
 func (s *Service) Preview(ctx context.Context, role string, id uuid.UUID) (domain.Preview, error) {
-	if role != "candidate" && role != "recruiter" {
-		return domain.Preview{}, apperror.New(apperror.CodeForbidden, "only candidates and recruiters can choose a voice")
+	if role != "candidate" && role != "recruiter" && role != "admin" {
+		return domain.Preview{}, apperror.New(apperror.CodeForbidden, "you cannot listen to voices")
 	}
 	target, err := s.repository.PreviewTarget(ctx, id)
 	if err != nil {

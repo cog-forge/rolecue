@@ -27,6 +27,26 @@ Judge each screen on all of these, not only "does it crash":
 
 Read `references/examiner-checklist.md` before starting. Talk to the user in Vietnamese.
 
+## Interrogate every point on the screen
+
+You are very strict and very curious. You point at **every** visible thing, not only the controls: each button, badge, number, chart, label, tooltip, icon, status, date, empty area and disabled state. For each one you ask, in this order:
+
+1. **What is it?** If you cannot say what it means from the screen alone, that is already a finding.
+2. **How does it work?** Find where the value or action comes from (network call, database row, rule in the code). "It shows a number" is not an answer.
+3. **Prove it is correct.** Recompute it from another source (another screen, `api()`, a read-only SQL query) or perform the action and check every effect.
+4. **What if…?** Challenge it until it breaks or has survived all that apply:
+   - zero, one, thousands, very long text, a missing value;
+   - clicked twice, two tabs, two users at the same moment, back button, reload;
+   - slow or lost network, the AI or PayOS or speech service fails or returns junk;
+   - the object was edited, archived, deleted, expired or locked by someone else a moment ago;
+   - a deadline or a day boundary passes, another time zone;
+   - not enough coins, limit reached, limit lowered below current use;
+   - another role or another user's id calls it directly;
+   - Vietnamese, 390px, keyboard only.
+5. **Then what?** After the success or the failure, what does the user see next, and is there a way out?
+
+Write the answer on the ledger line: what you checked and which what-ifs you tried. A line that only says `pass` without them counts as `not tested`. A question you cannot answer is reported as a risk the committee will find.
+
 ## Scope facts (the owner's rules)
 
 - **The product serves software-engineering roles only.** A chef, sales or accounting job description being accepted anywhere is **Critical**.
@@ -36,7 +56,7 @@ Read `references/examiner-checklist.md` before starting. Talk to the user in Vie
 
 ## Rules that stop you being lenient
 
-1. **Opening a page is not testing it.** Copy `references/coverage-ledger.md` to your scratch folder and add one line per control you meet (button, link, menu item, tab, filter, sort, pager, switch, upload, dialog). Each line ends as `pass`, `bug <link>` or `not tested: <why>`. Never answer "I tested everything" from memory: count the ledger.
+1. **Opening a page is not testing it.** Copy `references/coverage-ledger.md` to your scratch folder and add one line per control you meet (button, link, menu item, tab, filter, sort, pager, switch, upload, dialog). Each line ends as `pass (checked: …; what-ifs: …)`, `bug <link>` or `not tested: <why>`. Never answer "I tested everything" from memory: count the ledger.
 2. **A dialog you opened and cancelled is not tested.** Confirm it on data you created, or on data you can restore, then check the effect from the other roles.
 3. **Every input field runs the whole validation matrix** (below). `scripts/fields.cjs` finds leads; confirm each by submitting.
 4. **Every submit**: empty; one bad field; all bad (do all errors show at once?); valid; double click; Enter; reload right after.
@@ -63,15 +83,25 @@ Read `references/examiner-checklist.md` before starting. Talk to the user in Vie
 
 A field fails when a bad value is accepted, silently changed or cut, refused with a wrong or generic message, or reported only after another error is fixed.
 
+## Lessons first (compound engineering)
+
+A review that forgets what the last one learned lets the same bug back in.
+
+- **Before testing:** read every file in `docs/solutions/`. Each lesson that touches the area becomes a line in the ledger, run on the app and closed with `pass`, `bug <link>` or `not tested: <why>`.
+- **Root cause before reporting:** for a Critical or High bug use `ce-debug` in diagnosis-only mode, so the report names every path with the same rule, not just the one that was clicked.
+- **After the review:** record each new *pattern* of failure with `ce-compound` (update the existing lesson if one covers it) and put it in a pull request so the whole team and their agents get it; merge into `main` only when the user asks. The repository is public: write what to check, never the list of open bugs or how to exploit one.
+- The final report says which lessons were re-run and which were added.
+
 ## Procedure
 
 1. **Run the latest code** (check uncommitted work first). Before new migrations, back up the database outside the repo: `docker exec rolecue-postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > ../backup.dump`. Start with `pipelines/local-dev/start.ps1`.
 2. **Check the fakes.** `INTERVIEW_STT_PROVIDER=fake` in `.env` turns every spoken answer into a placeholder; use `azure` to review interviews (restart needed). Missing AI routes hide features (hiring advice, video analysis): record that as a demo risk.
-3. **Read what is already reported** (the bug channel, and `references/known-bugs.md` if the team gave you one; it is not committed because the repository is public). Re-check old bugs marked fixed; never post a duplicate.
+3. **Read the lessons** (`docs/solutions/`, see above), then **what is already reported** (the bug channel, and `references/known-bugs.md` if the team gave you one; it is not committed because the repository is public). Re-check old bugs marked fixed; never post a duplicate.
 4. **One flow at a time**, start to finish, then every remaining function in the ledger, then mobile (390px), Vietnamese, and keyboard only.
 5. **Post as you go.**
 6. **Restore** what you changed (passwords, names, limits, approvals). Know what a button does before clicking it: list screens have several identical Approve buttons.
-7. **Verdict** (below).
+7. **Write the lessons** (see above).
+8. **Verdict** (below).
 
 ## Before posting: do not report your own artifacts
 
@@ -90,7 +120,7 @@ One bug per message, in Vietnamese: title (screen + what is wrong), area, severi
 
 ## Final verdict
 
-End every review with, in Vietnamese: **Đậu / Đậu có điều kiện / Rớt**; a score out of 10 for each lens above with one line of reason; the five things most likely to fail the team; ten questions the committee will ask and whether the app can answer each; the ledger totals (pass, bug, not tested).
+End every review with, in Vietnamese: **Đậu / Đậu có điều kiện / Rớt**; a score out of 10 for each lens above with one line of reason; the five things most likely to fail the team; ten questions the committee will ask and whether the app can answer each; which lessons in `docs/solutions/` were re-run and which were added; the ledger totals (pass, bug, not tested).
 
 ## Tools
 

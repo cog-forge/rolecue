@@ -97,6 +97,8 @@ const (
 	IssueRubricUnavailable     = "rubric_unavailable"
 	IssueMissingExpectedAnswer = "missing_expected_answer"
 	IssueExpectedAnswerInvalid = "expected_answer_invalid"
+	// IssueAnswerReview: the question was reworded and its reference answer was not.
+	IssueAnswerReview = "answer_review"
 )
 
 // RubricState says whether a question's rubric can still be used: Active is false once the rubric is archived,
@@ -153,8 +155,11 @@ func GradingIssuesOf(rubricID *uuid.UUID, state RubricState, expectedAnswer *str
 
 // NewBankQuestion builds the Recruiter's view of a question, deriving its grading issues.
 // Revision hashes only the core editable fields so saving to the reusable Bank never invalidates open drafts.
-func NewBankQuestion(id uuid.UUID, content, difficulty string, rubricID *uuid.UUID, state RubricState, expectedAnswer *string) BankQuestion {
+func NewBankQuestion(id uuid.UUID, content, difficulty string, rubricID *uuid.UUID, state RubricState, expectedAnswer *string, answerReview ...bool) BankQuestion {
 	issues := GradingIssuesOf(rubricID, state, expectedAnswer)
+	if len(answerReview) > 0 && answerReview[0] {
+		issues = append(issues, IssueAnswerReview)
+	}
 	q := BankQuestion{ID: id, Content: content, Difficulty: difficulty, RubricID: rubricID, ExpectedAnswer: expectedAnswer,
 		GradingIncomplete: len(issues) > 0, GradingIssues: issues}
 	revInput := struct {
@@ -172,6 +177,25 @@ func NewBankQuestion(id uuid.UUID, content, difficulty string, rubricID *uuid.UU
 	data, _ := json.Marshal(revInput)
 	q.Revision = fmt.Sprintf("%x", sha256.Sum256(data))
 	return q
+}
+
+// AnswerNeedsReview says whether a saved edit leaves the reference answer describing an older question.
+// Rewording with the answer untouched does; writing a new answer, or saving the same one again without
+// rewording (the Recruiter confirming it), settles it. No answer means there is nothing to review.
+func AnswerNeedsReview(was, contentChanged, gradingChanged, answerSent bool, before, after *string) bool {
+	if after == nil || strings.TrimSpace(*after) == "" {
+		return false
+	}
+	same := before != nil && *before == *after
+	if contentChanged && same {
+		return true
+	}
+	// The scoring form always resends the answer, so a save that changes another grading field is not a
+	// confirmation of it.
+	if answerSent && (!same || !gradingChanged) {
+		return false
+	}
+	return was
 }
 
 // Bank is a Recruiter's view of a posting's bank. Editable and the limits come from the server, so
@@ -369,6 +393,11 @@ type GenerationInput struct {
 	// proposed question equal to one of them is dropped by validation.
 	Size     int
 	Existing []string
+	// FocusRequirements, when set, are the requirement names a posting top-up writes its questions for, least
+	// covered first. PromptExisting then replaces Existing in the prompt with the stored questions about them;
+	// validation still compares against all of Existing.
+	FocusRequirements []string
+	PromptExisting    []string
 	// ExistingCoverage holds the metric IDs already covered by existing posting questions so top-up
 	// coverage checks evaluate existing + new together.
 	ExistingCoverage []evaluationdomain.CoverageQuestion

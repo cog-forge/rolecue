@@ -1,4 +1,5 @@
 "use client";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 
 import { ErrorState } from "@/components/ui/error-state";
@@ -130,8 +131,13 @@ export function VoiceCatalog({ filters }: { filters: VoiceFilters }) {
       );
     },
   });
+  const preview = useMutation({
+    mutationFn: () => syncVoices(true),
+    retry: false,
+    onError: (error) => setNotice(errorMessage(error, t("sync.previewFailed"))),
+  });
   const sync = useMutation({
-    mutationFn: syncVoices,
+    mutationFn: () => syncVoices(),
     retry: false,
     onSuccess: (result) => {
       void cache.invalidateQueries({ queryKey: voiceKeys.lists(user.id) });
@@ -193,15 +199,35 @@ export function VoiceCatalog({ filters }: { filters: VoiceFilters }) {
             variant="default"
             label={t("sync.action")}
             busyLabel={t("sync.pending")}
-            busy={sync.isPending}
+            busy={sync.isPending || preview.isPending}
             onClick={() => {
               setNotice(null);
-              sync.mutate();
+              preview.mutate();
             }}
           />
         }
       />
 
+      <ConfirmDialog
+        open={Boolean(preview.data)}
+        title={t("sync.confirmTitle")}
+        description={
+          preview.data
+            ? t("sync.confirmBody", {
+                added: preview.data.added,
+                updated: preview.data.updated,
+                deactivated: preview.data.deactivated,
+              })
+            : ""
+        }
+        cancelLabel={tCommon("actions.cancel")}
+        confirmLabel={t("sync.action")}
+        onCancel={preview.reset}
+        onConfirm={() => {
+          preview.reset();
+          sync.mutate();
+        }}
+      />
       {sync.isPending && (
         <p role="status" className="sr-only">
           {t("sync.progress")}

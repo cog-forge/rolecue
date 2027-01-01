@@ -70,7 +70,7 @@ func (m *memoryCatalog) find(provider, id string) *row {
 	return nil
 }
 
-func (m *memoryCatalog) Sync(_ context.Context, name string, voices []domain.ProviderVoice) (domain.VoiceSyncResult, error) {
+func (m *memoryCatalog) Sync(_ context.Context, name string, voices []domain.ProviderVoice, _ bool) (domain.VoiceSyncResult, error) {
 	m.syncs++
 	if m.failOn != nil {
 		return domain.VoiceSyncResult{}, m.failOn
@@ -126,7 +126,7 @@ func newSyncService(t *testing.T, catalog *memoryCatalog, voices *provider.Fake,
 }
 
 func syncAs(svc *service.Service, role string) (domain.VoiceSyncResult, error) {
-	return svc.Sync(context.Background(), uuid.New(), role)
+	return svc.Sync(context.Background(), uuid.New(), role, false)
 }
 
 func wantCode(t *testing.T, err error, code apperror.Code) {
@@ -353,7 +353,7 @@ func TestSyncLogsTheSummaryWithoutSecrets(t *testing.T) {
 		t.Fatal(err)
 	}
 	admin := uuid.New()
-	if _, err := svc.Sync(context.Background(), admin, "admin"); err != nil {
+	if _, err := svc.Sync(context.Background(), admin, "admin", false); err != nil {
 		t.Fatal(err)
 	}
 	entries := logs.FilterMessage("voice catalog synced").All()

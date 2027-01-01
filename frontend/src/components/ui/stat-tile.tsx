@@ -22,7 +22,7 @@ export function StatTile({
       <dt className="text-xs leading-snug text-muted-foreground">{label}</dt>
       <dd className="space-y-1">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="font-heading text-2xl leading-tight font-bold tabular-nums [overflow-wrap:anywhere]">
+          <span className="font-heading text-2xl leading-tight font-bold tabular-nums break-words">
             {value}
           </span>
           {aside}

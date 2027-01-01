@@ -28,6 +28,13 @@ func (r *Repository) WithdrawApplication(ctx context.Context, candidateID, appli
 		if err != nil {
 			return internal(err)
 		}
+		running, err := q.HasRunningInterview(ctx, &applicationID)
+		if err != nil {
+			return internal(err)
+		}
+		if running {
+			return domain.ErrInterviewInProgress
+		}
 		written, err := q.SetApplicationWithdrawn(ctx, applicationID)
 		if err != nil {
 			return internal(err)

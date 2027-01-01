@@ -129,6 +129,7 @@ FROM public.core_questions cq
 LEFT JOIN public.rubrics r ON r.id = cq.rubric_id
 WHERE cq.jd_id = @jd_id
   AND NOT (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = @recruiter_id::uuid)
+           AND NOT cq.answer_review_needed
            AND cq.expected_answer IS NOT NULL AND cq.expected_answer ~ '\S'
            AND char_length(cq.expected_answer) <= @max_runes::int
            AND cardinality(regexp_split_to_array(btrim(cq.expected_answer), '\s+')) <= @max_words::int);

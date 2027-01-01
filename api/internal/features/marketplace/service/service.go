@@ -382,7 +382,7 @@ func (s *Service) diagnoseSeller(ctx context.Context, seller, id uuid.UUID, expe
 	case !l.UpdatedAt.Equal(expected):
 		return stale()
 	case l.Status == domain.StatusRejected && l.ReviewedAt != nil && !l.UpdatedAt.After(*l.ReviewedAt):
-		return illegal("edit the rejected listing before submitting it again")
+		return apperror.New(apperror.CodeMarketplaceEditRequired, "edit the rejected listing before submitting it again")
 	case l.Status == domain.StatusPending && l.ImageSharingConsentAt == nil:
 		return apperror.New(apperror.CodeMarketplaceConsentMissing, "the seller has not consented to sharing the avatar's image")
 	case l.AssetStatus != "ready":

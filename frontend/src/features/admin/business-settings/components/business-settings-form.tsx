@@ -86,10 +86,24 @@ export function BusinessSettingsForm({
     settingGroups[0].id,
   );
   // Close the save confirmation dialog if the server version changed underneath (e.g. 409 conflict).
-  const [seenVersion, setSeenVersion] = useState(settings.version);
-  if (seenVersion !== settings.version) {
-    setSeenVersion(settings.version);
+  const [seen, setSeen] = useState(settings);
+  if (seen.version !== settings.version) {
+    setSeen(settings);
     setConfirming(false);
+    // Someone else saved first: keep only what this Admin edited and take their values for the rest, so that
+    // saving again does not silently put the old values back.
+    setForm((current) => {
+      const next = toForm(settings.values);
+      for (const key of changedKeys(current, seen.values))
+        next[key] = current[key];
+      return next;
+    });
+    setSwitches((current) => {
+      const next = toSwitches(settings.values);
+      for (const key of switchKeys)
+        if (current[key] !== seen.values[key]) next[key] = current[key];
+      return next;
+    });
   }
   useEffect(() => {
     const fromHash = () => {

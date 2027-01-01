@@ -38,7 +38,10 @@ export async function activateVoice(id: string) {
 }
 
 // Safe to repeat: a second sync with the same provider list changes nothing.
-export async function syncVoices() {
-  const response = await apiClient.post<unknown>("/admin/voices/sync");
+// A dry run changes nothing and answers with what a sync would do.
+export async function syncVoices(dryRun = false) {
+  const response = await apiClient.post<unknown>(
+    dryRun ? "/admin/voices/sync?dry_run=true" : "/admin/voices/sync",
+  );
   return syncVoicesEnvelopeSchema.parse(response.data).data;
 }

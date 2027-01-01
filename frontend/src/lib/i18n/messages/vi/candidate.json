@@ -561,7 +561,9 @@
       "recruitment": "Buổi này được tính là buổi phỏng vấn của đơn ứng tuyển. Bản ghi hình vẫn được tải lên như bình thường.",
       "stay": "Tiếp tục phỏng vấn",
       "confirm": "Rời phòng và nộp bài",
-      "submitting": "Đang nộp…"
+      "submitting": "Đang nộp…",
+      "unsent": "Bạn có một câu trả lời chưa gửi. Rời đi bây giờ sẽ mất câu đó.",
+      "sendAndLeave": "Gửi rồi rời"
     },
     "progress": "Câu {position}/{count}",
     "speech": {
@@ -1085,7 +1087,7 @@
       },
       "delete": {
         "title": "Xóa hồ sơ vị trí này?",
-        "description": "Xóa “{title}” và các yêu cầu đã lưu? Thao tác này không thể hoàn tác.",
+        "description": "Xóa “{title}” khỏi danh sách hồ sơ vị trí? Nếu bạn đã luyện tập với hồ sơ này, lịch sử phỏng vấn và báo cáo vẫn được giữ. Thao tác này không thể hoàn tác.",
         "keep": "Giữ hồ sơ",
         "confirm": "Xóa hồ sơ vị trí",
         "pending": "Đang xóa…"
@@ -1239,6 +1241,12 @@
       "loadingPdf": "Đang mở PDF…",
       "openPdf": "Mở trong tab mới",
       "missing": "Hồ sơ vị trí cũ này không có văn bản gốc."
+    },
+    "leaveDialog": {
+      "title": "Rời trang mà không lưu?",
+      "description": "Những thay đổi của hồ sơ vị trí này chưa được lưu và sẽ bị mất.",
+      "stay": "Tiếp tục sửa",
+      "leave": "Rời trang"
     }
   },
   "billing": {
@@ -1528,7 +1536,7 @@
       "keepBrowsing": "Tiếp tục xem tin",
       "viewMine": "Xem đơn ứng tuyển của tôi",
       "title": "Ứng tuyển {title}",
-      "terms": "Nhà tuyển dụng sẽ xem CV của bạn. Bạn chỉ ứng tuyển được một lần và không rút lại được. Nếu CV được duyệt, bạn có {hours} giờ để phỏng vấn."
+      "terms": "Nhà tuyển dụng sẽ xem CV của bạn. Bạn chỉ ứng tuyển được một lần: có thể rút đơn sau đó, nhưng không nộp lại được cho tin này. Nếu CV được duyệt, bạn có {hours} giờ để phỏng vấn."
     },
     "cvForm": {
       "errors": {

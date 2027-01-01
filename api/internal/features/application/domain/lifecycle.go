@@ -107,6 +107,8 @@ func ExpiredForRejection(status ApplicationStatus, deadline *time.Time, hasResul
 }
 
 var (
+	// ErrInterviewInProgress: withdrawing would leave a room that keeps recording for a withdrawn application.
+	ErrInterviewInProgress        = apperror.New(apperror.CodeInterviewInProgress, "your interview for this application is still open; finish or leave it before withdrawing")
 	ErrApplicationNotWithdrawable = apperror.New(apperror.CodeApplicationNotEligible,
 		"the application is already decided and cannot be withdrawn")
 	ErrApplicationNotInterviewed = apperror.New(apperror.CodeApplicationNotInterviewed,

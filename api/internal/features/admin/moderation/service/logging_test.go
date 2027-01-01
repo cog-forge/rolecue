@@ -15,7 +15,7 @@ func TestApproveLogsDecisionWithoutReason(t *testing.T) {
 	repo := postingIn(domain.PostingStatusPending)
 	svc, logs := newObservedService(t, repo)
 	adminID := uuid.New()
-	if _, err := svc.Approve(context.Background(), adminID, "admin", repo.posting.ID); err != nil {
+	if _, err := svc.Approve(context.Background(), adminID, "admin", repo.posting.ID, 0); err != nil {
 		t.Fatalf("Approve: %v", err)
 	}
 	entries := logs.FilterMessage("job posting moderated").All()
@@ -38,7 +38,7 @@ func TestRejectLogsReasonLengthNeverText(t *testing.T) {
 	repo := postingIn(domain.PostingStatusPending)
 	svc, logs := newObservedService(t, repo)
 	reason := "SENTINEL-REASON-7f3a: the salary range is missing"
-	if _, err := svc.Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, reason, []string{"JP-09", "JP-08"}); err != nil {
+	if _, err := svc.Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, 0, reason, []string{"JP-09", "JP-08"}); err != nil {
 		t.Fatalf("Reject: %v", err)
 	}
 	entries := logs.FilterMessage("job posting moderated").All()

@@ -10,6 +10,7 @@ import (
 	"github.com/cloudwego/eino/schema"
 	"github.com/cog-forge/rolecue/api/internal/config"
 	ed "github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/llmerr"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -82,7 +83,7 @@ func TestLegacyGradeQuestionAppliesTheSameValidator(t *testing.T) {
 func TestRejectedGradeLogsTheRuleWithoutText(t *testing.T) {
 	for reply, rule := range map[string]string{
 		`{"criteria":[{"key":"C1","points":2,"evidence":"SECRET-INVENTED-QUOTE","feedback":"SECRET-FEEDBACK"}],"feedback":"","summary":"","injection_suspected":false}`: "quotes text that is not in this question's answers",
-		`{"criteria":[{"key":"C1","points":2,"evidence":"SECRET","feedback":"x"}],"feedback":"SECRET-TOP","summary":"","injection_suspected":false,"extra":"SECRET"}`:   "not the expected JSON",
+		`{"criteria":[{"key":"C1","points":2,"evidence":"SECRET","feedback":"x"}],"feedback":"SECRET-TOP","summary":"","injection_suspected":"SECRET"}`:                 "not the expected JSON",
 	} {
 		core, logs := observer.New(zap.DebugLevel)
 		ctx := logger.ToContext(context.Background(), &logger.Logger{Logger: zap.New(core)})
@@ -102,6 +103,21 @@ func TestRejectedGradeLogsTheRuleWithoutText(t *testing.T) {
 		rendered := fmt.Sprintf("%v", rejected[0].ContextMap())
 		if !strings.Contains(rendered, rule) || strings.Contains(rendered, "SECRET") || strings.Contains(rendered, "full table scan") {
 			t.Fatalf("log = %s, want the rule %q and no text", rendered, rule)
+		}
+	}
+}
+
+// The legacy LLM_* route is the default local and demo setup. Its unusable replies must be marked invalid
+// output too, or grading never retries them and one bad sample loses the whole interview.
+func TestLegacyGradeQuestionInvalidReplyIsRetryable(t *testing.T) {
+	for _, bad := range []string{`not JSON`, `{"criteria":[],"feedback":"","summary":"","injection_suspected":false}`} {
+		m := replyModel{generate: func([]*schema.Message) (*schema.Message, error) {
+			return schema.AssistantMessage(bad, nil), nil
+		}}
+		a := &TaskAdapter{route: &Route{legacy: true, entries: []routeEntry{{model: m}}}}
+		_, err := a.GradeQuestion(context.Background(), gradeAdapterInput())
+		if !llmerr.TransientOrInvalid(err) {
+			t.Errorf("reply %q: err = %v, want a retryable invalid output", bad, err)
 		}
 	}
 }

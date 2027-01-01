@@ -60,7 +60,7 @@ func normalizeExpectedAnswer(raw string) (answer *string, err error) {
 	if strings.ContainsRune(raw, 0) {
 		return nil, invalid("expected answer must not contain null characters")
 	}
-	text := textsafe.SanitizeOutput(raw)
+	text := textsafe.CleanContent(raw)
 	n := utf8.RuneCountInString(text)
 	if n < 1 {
 		return nil, invalid("expected answer is empty")

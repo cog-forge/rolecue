@@ -90,10 +90,12 @@ export function PostingReview({
   });
   useBreadcrumbLabel(id, query.data?.title);
   const decide = useMutation({
-    mutationFn: (input: DecisionInput) =>
-      input.decision === "approve"
-        ? approvePosting(id)
-        : rejectPosting(id, input.reject_reason, input.rule_ids),
+    mutationFn: (input: DecisionInput) => {
+      const seen = query.data?.submission_count ?? 0;
+      return input.decision === "approve"
+        ? approvePosting(id, seen)
+        : rejectPosting(id, seen, input.reject_reason, input.rule_ids);
+    },
     retry: false,
     onSuccess: async (posting, input) => {
       await cache.cancelQueries({ queryKey: key });

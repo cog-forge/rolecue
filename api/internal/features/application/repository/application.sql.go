@@ -367,6 +367,21 @@ func (q *Queries) GetRecruiterApplication(ctx context.Context, arg GetRecruiterA
 	return i, err
 }
 
+const hasRunningInterview = `-- name: HasRunningInterview :one
+SELECT EXISTS (
+    SELECT 1 FROM public.interviews
+    WHERE application_id = $1 AND completed_at IS NULL
+) AS running
+`
+
+// A started, unfinished interview: its room is open and recording.
+func (q *Queries) HasRunningInterview(ctx context.Context, applicationID *uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, hasRunningInterview, applicationID)
+	var running bool
+	err := row.Scan(&running)
+	return running, err
+}
+
 const isPostingOwned = `-- name: IsPostingOwned :one
 SELECT EXISTS (
     SELECT 1 FROM public.job_postings WHERE id = $1 AND recruiter_id = $2

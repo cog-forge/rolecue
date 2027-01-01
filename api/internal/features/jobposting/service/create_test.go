@@ -118,6 +118,10 @@ func TestCreateValidation(t *testing.T) {
 		{"duplicate requirement", func(in *domain.CreateInput) {
 			in.Requirements[1] = domain.PostingRequirement{Name: " go ", Target: "programming_language", Type: domain.Preferred}
 		}, apperror.CodeValidation},
+		{"duplicate name under another target", func(in *domain.CreateInput) {
+			in.Requirements[0] = domain.PostingRequirement{Name: "Go", Target: "programming_language", Type: domain.Required}
+			in.Requirements[1] = domain.PostingRequirement{Name: "go", Target: "tool", Type: domain.Required}
+		}, apperror.CodeValidation},
 		{"too many requirements", func(in *domain.CreateInput) {
 			in.Requirements = nil
 			for i := 0; i <= maxRequirements; i++ {

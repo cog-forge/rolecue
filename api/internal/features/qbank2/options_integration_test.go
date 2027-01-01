@@ -58,7 +58,7 @@ func TestOptionSetsStartWithBuiltIns(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]int{qbank2.KindStatus: 3, qbank2.KindDifficulty: 3, qbank2.KindQuestionType: 6, qbank2.KindArchiveReason: 5}
+	want := map[string]int{qbank2.KindStatus: 3, qbank2.KindDifficulty: 3, qbank2.KindQuestionType: 6}
 	for kind, n := range want {
 		if len(sets[kind]) != n {
 			t.Errorf("%s: %d values, want %d", kind, len(sets[kind]), n)
@@ -309,23 +309,6 @@ func TestCustomStatusWorkflow(t *testing.T) {
 	q2, err = set(q2, nil)
 	if err != nil || q2.Status != qbank2.StatusDraft || q2.StatusKey != nil {
 		t.Fatalf("clear status: %v %+v", err, q2)
-	}
-
-	// Archiving wins over a custom status; the status is kept for the restore.
-	reason := "outdated"
-	archived, err := svc.Patch(ctx, owner, "recruiter", q1.ID, qbank2.PatchInput{ExpectedUpdatedAt: q1.UpdatedAt, IsActive: boolp(false), ArchiveReason: &reason})
-	if err != nil || archived.Status != qbank2.StatusArchived {
-		t.Fatalf("archive: %v %+v", err, archived)
-	}
-	if _, err := svc.Patch(ctx, owner, "recruiter", q1.ID, qbank2.PatchInput{ExpectedUpdatedAt: archived.UpdatedAt, SetStatus: true, StatusKey: &review.Key}); !apperror.IsCode(err, apperror.CodeQuestionBankArchived) {
-		t.Errorf("setting a status on an archived question: %v", err)
-	}
-	if out, err := svc.BulkRestore(ctx, owner, "recruiter", []qbank2.BulkItem{{ID: q1.ID}}); err != nil || out.Items[0].Outcome != "restored" {
-		t.Fatalf("restore: %v %+v", err, out)
-	}
-	restored, _ := svc.Get(ctx, owner, "recruiter", q1.ID.String())
-	if restored.Status != "in_review" {
-		t.Errorf("restored question lost its status: %+v", restored.Status)
 	}
 
 	// Deleting a status moves its questions to another custom status.
@@ -633,48 +616,6 @@ func TestCustomSeniorityIsPrivate(t *testing.T) {
 	_ = pool.QueryRow(ctx, `SELECT count(*) FROM public.levels WHERE id = $1`, levelID).Scan(&left)
 	if left != 0 {
 		t.Error("the level row survived its deletion")
-	}
-}
-
-// QB2-O09: archive reasons are configurable and validated against the account's list.
-func TestArchiveReasons(t *testing.T) {
-	ctx, pool, svc, core := setup(t)
-	owner := seedUser(t, ctx, pool, "recruiter")
-	policy, err := svc.CreateOption(ctx, owner, "recruiter", qbank2.KindArchiveReason, qbank2.OptionInput{Name: "Policy change"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	q := freshQuestion(t, ctx, svc, core, owner, "Describe a time you pushed back on a deadline")
-	bogus := "made_up"
-	if _, err := svc.Patch(ctx, owner, "recruiter", q.ID, qbank2.PatchInput{ExpectedUpdatedAt: q.UpdatedAt, IsActive: boolp(false), ArchiveReason: &bogus}); !apperror.IsCode(err, apperror.CodeValidation) {
-		t.Errorf("unknown reason: %v", err)
-	}
-	archived, err := svc.Patch(ctx, owner, "recruiter", q.ID, qbank2.PatchInput{ExpectedUpdatedAt: q.UpdatedAt, IsActive: boolp(false), ArchiveReason: &policy.Key})
-	if err != nil || archived.ArchiveReason == nil || *archived.ArchiveReason != "policy_change" {
-		t.Fatalf("archive with custom reason: %v %+v", err, archived)
-	}
-	reason, _ := optionByKey(listKind(t, ctx, svc, owner, qbank2.KindArchiveReason), "policy_change")
-	if reason.Usage != 1 {
-		t.Errorf("usage: %d", reason.Usage)
-	}
-	// Bulk archive validates too.
-	q2 := freshQuestion(t, ctx, svc, core, owner, "What would you do on your first week as a tech lead?")
-	if out, err := svc.BulkArchive(ctx, owner, "recruiter", []qbank2.BulkItem{{ID: q2.ID}}, &policy.Key, nil); err != nil || out.Items[0].Outcome != "archived" {
-		t.Errorf("bulk archive with custom reason: %v %+v", err, out)
-	}
-	// Another account's reason key is not valid here.
-	other := seedUser(t, ctx, pool, "recruiter")
-	oq := freshQuestion(t, ctx, svc, core, other, "Explain idempotency keys")
-	if _, err := svc.Patch(ctx, other, "recruiter", oq.ID, qbank2.PatchInput{ExpectedUpdatedAt: oq.UpdatedAt, IsActive: boolp(false), ArchiveReason: &policy.Key}); err == nil {
-		t.Error("another account's archive reason accepted")
-	}
-	// Deleting a reason re-labels archived questions.
-	moved, err := svc.DeleteOption(ctx, owner, "recruiter", qbank2.KindArchiveReason, "policy_change", strp("other"))
-	if err != nil || moved != 2 {
-		t.Fatalf("delete reason: %v %d", err, moved)
-	}
-	if again, _ := svc.Get(ctx, owner, "recruiter", q.ID.String()); again.ArchiveReason == nil || *again.ArchiveReason != "other" || again.Status != qbank2.StatusArchived {
-		t.Errorf("archived question after reason delete: %+v", again)
 	}
 }
 

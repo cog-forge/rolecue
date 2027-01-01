@@ -151,6 +151,7 @@ function validateNumber(
   t: ReturnType<typeof useTranslations<"qbank.admin">>,
 ): string | null {
   const min = def.min_value ?? 0;
+  if (!Number.isInteger(value)) return t("integerError");
   if (value < min) {
     return def.max_value != null
       ? t("rangeError", { min, max: def.max_value })

@@ -223,7 +223,7 @@ describe("createPostingFormSchema", () => {
     );
   });
 
-  it("rejects a repeated requirement with the same kind", () => {
+  it("rejects a repeated requirement name, whatever its kind", () => {
     const requirements = [
       {
         name: "Go",
@@ -241,7 +241,10 @@ describe("createPostingFormSchema", () => {
         type: "required" as const,
       },
     ];
-    expect(issues({ ...valid, requirements })).toEqual(["requirements.1.name"]);
+    expect(issues({ ...valid, requirements })).toEqual([
+      "requirements.1.name",
+      "requirements.2.name",
+    ]);
   });
 
   it("checks salary and interview length as whole numbers", () => {

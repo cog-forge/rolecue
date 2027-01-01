@@ -35,9 +35,9 @@ func TestDecisionNotices(t *testing.T) {
 			decide := func() {
 				var err error
 				if approve {
-					_, err = s.Approve(context.Background(), uuid.New(), "admin", repo.posting.ID)
+					_, err = s.Approve(context.Background(), uuid.New(), "admin", repo.posting.ID, 0)
 				} else {
-					_, err = s.Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, "<Add salary>", citedRules)
+					_, err = s.Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, 0, "<Add salary>", citedRules)
 				}
 				if err != nil {
 					t.Fatal(err)
@@ -91,7 +91,7 @@ func TestNFR6_ModerationNoticeFailure(t *testing.T) {
 	if err := s.SetNotices(dispatcher, "https://rolecue.test", "approved-template", "rejected-template"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Approve(context.Background(), uuid.New(), "admin", repo.posting.ID); err != nil {
+	if _, err := s.Approve(context.Background(), uuid.New(), "admin", repo.posting.ID, 0); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
@@ -137,7 +137,10 @@ func TestSlowNoticeDoesNotBlockDecision(t *testing.T) {
 		t.Fatal(err)
 	}
 	done := make(chan error, 1)
-	go func() { _, err := s.Approve(context.Background(), uuid.New(), "admin", repo.posting.ID); done <- err }()
+	go func() {
+		_, err := s.Approve(context.Background(), uuid.New(), "admin", repo.posting.ID, 0)
+		done <- err
+	}()
 	select {
 	case err := <-done:
 		if err != nil {
@@ -162,7 +165,7 @@ func TestFailedDecisionDoesNotDispatch(t *testing.T) {
 	if err := s.SetNotices(recorder, "https://rolecue.test", "approved-template", "rejected-template"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Approve(context.Background(), uuid.New(), "admin", repo.posting.ID); err == nil {
+	if _, err := s.Approve(context.Background(), uuid.New(), "admin", repo.posting.ID, 0); err == nil {
 		t.Fatal("expected decision failure")
 	}
 	if len(recorder.messages) != 0 {
@@ -178,8 +181,8 @@ func TestHostedRejectionPreservesTheLongestEscapedText(t *testing.T) {
 		all = append(all, rule.ID)
 	}
 	for name, reason := range map[string]string{
-		"escaped":    strings.Repeat("'", domain.MaxRejectReasonRunes),
-		"multi-byte": strings.Repeat("\U0001F600", domain.MaxRejectReasonRunes),
+		"escaped":    "a" + strings.Repeat("'", domain.MaxRejectReasonRunes-1),
+		"multi-byte": "a" + strings.Repeat("\U0001F600", domain.MaxRejectReasonRunes-1),
 		"mixed":      strings.Repeat("'&<界", domain.MaxRejectReasonRunes/4),
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -189,7 +192,7 @@ func TestHostedRejectionPreservesTheLongestEscapedText(t *testing.T) {
 			if err := s.SetNotices(recorder, "https://rolecue.test", "approved", "rejected"); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := s.Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, reason, all); err != nil {
+			if _, err := s.Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, 0, reason, all); err != nil {
 				t.Fatal(err)
 			}
 			variables := recorder.messages[0].Template.Variables
@@ -215,7 +218,7 @@ func TestRejectionNoticeCitesTheRulesInPolicyOrder(t *testing.T) {
 	if err := s.SetNotices(recorder, "https://rolecue.test", "approved", "rejected"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, "Describe the duties", []string{"JP-09", "JP-08", "JP-09"}); err != nil {
+	if _, err := s.Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, 0, "Describe the duties", []string{"JP-09", "JP-08", "JP-09"}); err != nil {
 		t.Fatal(err)
 	}
 	if got := recorder.messages[0].Template.Variables["REJECT_REASON_1"]; got != "[JP-08, JP-09] Describe the duties" {

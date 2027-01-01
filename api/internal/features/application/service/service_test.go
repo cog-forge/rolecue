@@ -178,6 +178,8 @@ func TestRejectCVRejectsBadReasons(t *testing.T) {
 	for name, reason := range map[string]string{
 		"too long":     strings.Repeat("a", domain.MaxRejectReasonLength+1),
 		"invalid utf8": "bad \xff byte",
+		"only a dot":   ".",
+		"no letters":   "123456",
 	} {
 		t.Run(name, func(t *testing.T) {
 			repo := &fakeRepository{}

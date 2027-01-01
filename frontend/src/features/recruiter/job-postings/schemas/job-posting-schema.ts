@@ -486,7 +486,7 @@ export const createPostingFormSchema = (
       if (Array.isArray(values.requirements)) {
         values.requirements.forEach((row, index) => {
           if (!row || typeof row.name !== "string") return;
-          const key = `${row.name.trim().toLowerCase()}\u0000${row.target}`;
+          const key = row.name.trim().toLowerCase();
           if (row.name.trim() && seen.has(key))
             ctx.addIssue({
               code: "custom",
@@ -500,7 +500,13 @@ export const createPostingFormSchema = (
         typeof values.salary_min === "string" ? values.salary_min.trim() : "";
       const max =
         typeof values.salary_max === "string" ? values.salary_max.trim() : "";
-      if (
+      if (max !== "" && Number(max) === 0)
+        ctx.addIssue({
+          code: "custom",
+          path: ["salary_max"],
+          message: t("salaryPositive"),
+        });
+      else if (
         isWholeAtLeast(min, 0) &&
         isWholeAtLeast(max, 0) &&
         Number(min) <= INT32_MAX &&

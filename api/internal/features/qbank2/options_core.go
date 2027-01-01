@@ -15,15 +15,14 @@ import (
 // Configurable vocabularies. Every list has system values with stable keys; an account can rename, recolour,
 // describe, reorder and hide them, and add values of its own. Questions store the key, never the name.
 const (
-	KindStatus        = "status"
-	KindDifficulty    = "difficulty"
-	KindQuestionType  = "question_type"
-	KindSeniority     = "seniority"
-	KindArchiveReason = "archive_reason"
+	KindStatus       = "status"
+	KindDifficulty   = "difficulty"
+	KindQuestionType = "question_type"
+	KindSeniority    = "seniority"
 )
 
 // OptionKinds lists every configurable vocabulary in display order.
-var OptionKinds = []string{KindStatus, KindDifficulty, KindQuestionType, KindSeniority, KindArchiveReason}
+var OptionKinds = []string{KindStatus, KindDifficulty, KindQuestionType, KindSeniority}
 
 const (
 	maxOptionNameRunes = 40
@@ -35,7 +34,7 @@ const (
 
 // Option is one value of a configurable vocabulary as the account sees it.
 type Option struct {
-	Kind         string  `json:"kind" enums:"status,difficulty,question_type,seniority,archive_reason"`
+	Kind         string  `json:"kind" enums:"status,difficulty,question_type,seniority"`
 	Key          string  `json:"key"`
 	Name         string  `json:"name"`
 	DefaultName  string  `json:"default_name"`
@@ -60,7 +59,6 @@ var systemOptions = map[string][]sysOption{
 	KindStatus: {
 		{StatusDraft, "Draft", "#d97706"},
 		{StatusReady, "Ready", "#16a34a"},
-		{StatusArchived, "Archived", "#6b7280"},
 	},
 	KindDifficulty: {
 		{"easy", "Easy", "#16a34a"},
@@ -74,13 +72,6 @@ var systemOptions = map[string][]sysOption{
 		{"problem_solving", "Problem solving", "#7c3aed"},
 		{"system_design", "System design", "#4f46e5"},
 		{"behavioral", "Behavioral", "#db2777"},
-	},
-	KindArchiveReason: {
-		{"outdated", "Outdated", "#6b7280"},
-		{"too_easy", "Too easy", "#d97706"},
-		{"leaked", "Leaked", "#dc2626"},
-		{"duplicate", "Duplicate", "#2563eb"},
-		{"other", "Other", "#6b7280"},
 	},
 }
 

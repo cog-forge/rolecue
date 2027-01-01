@@ -301,7 +301,7 @@ func TestCanHide(t *testing.T) {
 	if canHide(KindStatus) {
 		t.Error("statuses must not be hideable")
 	}
-	for _, k := range []string{KindDifficulty, KindQuestionType, KindSeniority, KindArchiveReason} {
+	for _, k := range []string{KindDifficulty, KindQuestionType, KindSeniority} {
 		if !canHide(k) {
 			t.Errorf("%s must be hideable", k)
 		}
@@ -350,19 +350,19 @@ func TestStatusCompile(t *testing.T) {
 		sql, err := statusCompile(custom)(b, op, vals)
 		return sql, b.args, err
 	}
-	sql, args, err := run("in", "archived")
-	if err != nil || sql != "(NOT rq.is_active)" || len(args) != 0 {
-		t.Errorf("archived: %q %v %v", sql, args, err)
+	// There is no archived status to filter on.
+	if _, _, err := run("in", "archived"); err == nil {
+		t.Error("archived was accepted")
 	}
-	sql, _, err = run("in", "ready")
-	if err != nil || !strings.Contains(sql, "rq.status_key IS NULL") || !strings.Contains(sql, "rq.is_active") {
+	sql, args, err := run("in", "ready")
+	if err != nil || len(args) != 0 || !strings.Contains(sql, "rq.status_key IS NULL") {
 		t.Errorf("ready must exclude custom statuses: %q %v", sql, err)
 	}
 	sql, _, err = run("in", "draft")
 	if err != nil || !strings.Contains(sql, "NOT ") || !strings.Contains(sql, "rq.status_key IS NULL") {
 		t.Errorf("draft: %q %v", sql, err)
 	}
-	sql, args, err = run("in", "in_review", "archived")
+	sql, args, err = run("in", "in_review", "ready")
 	if err != nil || !strings.Contains(sql, "rq.status_key = $1") || !strings.Contains(sql, " OR ") || !reflect.DeepEqual(args, []any{"in_review"}) {
 		t.Errorf("custom: %q %v %v", sql, args, err)
 	}
@@ -412,7 +412,7 @@ func TestBuildRegistryUsesAccountOptions(t *testing.T) {
 	}
 	reg := BuildRegistry(nil, nil, sets)
 	compile := func(f *Node) error {
-		_, err := reg.buildWhere(uuid.Nil, *f, "", false)
+		_, err := reg.buildWhere(uuid.Nil, *f, "")
 		return err
 	}
 	for _, n := range []Node{

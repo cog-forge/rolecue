@@ -51,11 +51,6 @@ export function optionSets(over: Partial<OptionSets> = {}): OptionSets {
         default_color: "#16a34a",
         position: 10,
       }),
-      option("status", "archived", "Archived", {
-        color: "#6b7280",
-        default_color: "#6b7280",
-        position: 20,
-      }),
     ],
     difficulty: [
       option("difficulty", "easy", "Easy", {
@@ -86,10 +81,6 @@ export function optionSets(over: Partial<OptionSets> = {}): OptionSets {
         color: "#7c3aed",
         position: 10,
       }),
-    ],
-    archive_reason: [
-      option("archive_reason", "outdated", "Outdated"),
-      option("archive_reason", "other", "Other", { position: 10 }),
     ],
     ...over,
   };

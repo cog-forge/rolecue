@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ArchiveX, TriangleAlert } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
@@ -21,8 +21,8 @@ export function useCapacityStatus() {
 }
 
 /**
- * What expiring capacity will do: the questions about to be archived, the ones already archived and waiting
- * to be deleted, and until when the current purchases run. Renders nothing when there is nothing to say.
+ * What expiring capacity will do: the questions about to be deleted. Renders nothing when there is nothing
+ * to say.
  */
 export function CapacityNotice({
   action,
@@ -36,50 +36,35 @@ export function CapacityNotice({
   const fmt = useFormatters();
   const { data } = useCapacityStatus();
   if (!data) return null;
-  const { warning, archived, purges_at: purgesAt } = data;
+  const { warning } = data;
   const day = (iso: string) => fmt.date(iso, "calendarDay");
   const fallback = (
     <Button asChild size="sm" className="h-9 cursor-pointer">
       <Link href={routes.recruiter.questionBank}>{t("open")}</Link>
     </Button>
   );
-  if (!warning && archived === 0) return null;
+  if (!warning) return null;
   return (
     <div className="space-y-2">
-      {warning && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center gap-3 rounded-xl border border-destructive/50 bg-destructive/10 p-3 text-sm"
-        >
-          <TriangleAlert
-            className="size-5 shrink-0 text-destructive"
-            aria-hidden
-          />
-          <p className="min-w-0 flex-1">
-            <strong className="block font-semibold">
-              {t("warningTitle", { date: day(warning.archives_at) })}
-            </strong>
-            {t("warningBody", {
-              expired: day(warning.expired_at),
-              count: warning.questions,
-              days: data.purge_days,
-            })}
-          </p>
-          {action ?? fallback}
-        </div>
-      )}
-      {archived > 0 && purgesAt && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center gap-3 rounded-xl border border-tone-sun/25 bg-tone-sun-soft p-3 text-sm"
-        >
-          <ArchiveX className="size-5 shrink-0 text-tone-sun" aria-hidden />
-          <p className="min-w-0 flex-1">
-            {t("archived", { count: archived, date: day(purgesAt) })}
-          </p>
-          {!warning && (action ?? fallback)}
-        </div>
-      )}
+      <div
+        role="alert"
+        className="flex flex-wrap items-center gap-3 rounded-xl border border-destructive/50 bg-destructive/10 p-3 text-sm"
+      >
+        <TriangleAlert
+          className="size-5 shrink-0 text-destructive"
+          aria-hidden
+        />
+        <p className="min-w-0 flex-1">
+          <strong className="block font-semibold">
+            {t("warningTitle", { date: day(warning.deletes_at) })}
+          </strong>
+          {t("warningBody", {
+            expired: day(warning.expired_at),
+            count: warning.questions,
+          })}
+        </p>
+        {action ?? fallback}
+      </div>
     </div>
   );
 }

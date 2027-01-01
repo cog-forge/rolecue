@@ -22,7 +22,7 @@ type Repository interface {
 	Get(ctx context.Context, id uuid.UUID) (domain.VoiceProfile, error)
 	Remove(ctx context.Context, id uuid.UUID) (domain.VoiceDeleteOutcome, error)
 	Activate(ctx context.Context, id uuid.UUID) error
-	Sync(ctx context.Context, provider string, voices []domain.ProviderVoice) (domain.VoiceSyncResult, error)
+	Sync(ctx context.Context, provider string, voices []domain.ProviderVoice, dryRun bool) (domain.VoiceSyncResult, error)
 }
 
 // VoiceProvider is the vendor-neutral view of a text-to-speech provider's voice list. The service never
@@ -147,7 +147,7 @@ func (s *Service) Activate(ctx context.Context, adminID uuid.UUID, role string, 
 // Everything is validated before the first write, and the write is one transaction, so a provider
 // failure or a malformed response leaves the catalog unchanged. Repeating a sync changes nothing.
 // A sync never reactivates a voice: an Admin may have deactivated it on purpose.
-func (s *Service) Sync(ctx context.Context, adminID uuid.UUID, role string) (domain.VoiceSyncResult, error) {
+func (s *Service) Sync(ctx context.Context, adminID uuid.UUID, role string, dryRun bool) (domain.VoiceSyncResult, error) {
 	if err := requireAdmin(role); err != nil {
 		return domain.VoiceSyncResult{}, err
 	}
@@ -165,9 +165,12 @@ func (s *Service) Sync(ctx context.Context, adminID uuid.UUID, role string) (dom
 		s.log.WithContext(ctx).Warn("voice sync rejected provider response", logger.Op("voice.sync"), logger.String("provider", name), logger.Error(err))
 		return domain.VoiceSyncResult{}, apperror.Wrap(apperror.CodeVoiceSyncFailed, "the voice provider returned an invalid voice list", err)
 	}
-	result, err := s.repository.Sync(ctx, name, voices)
+	result, err := s.repository.Sync(ctx, name, voices, dryRun)
 	if err != nil {
 		return domain.VoiceSyncResult{}, err
+	}
+	if dryRun {
+		return result, nil
 	}
 	s.log.WithContext(ctx).Info("voice catalog synced",
 		logger.Op("voice.sync"),

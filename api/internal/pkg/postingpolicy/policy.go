@@ -6,7 +6,7 @@
 // raise the version whenever a rule's meaning changes: a Recruiter accepts one version of the policy.
 //
 // The rules are numbered without a gap. Removing or moving one renumbers the rules after it, so it needs a
-// migration that renumbers the stored decisions and AI reviews with them (see 000137_renumber_posting_policy).
+// migration that renumbers the stored decisions and AI reviews with them (see 000140_renumber_posting_policy).
 package postingpolicy
 
 import (

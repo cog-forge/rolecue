@@ -55,7 +55,6 @@ function Probe() {
       </li>
       <li data-testid="status-medium">{bank.label("status", "ready")}</li>
       <li data-testid="level">{bank.label("seniority", "lvl-mid")}</li>
-      <li data-testid="reason">{bank.label("archive_reason", "too_easy")}</li>
       <li data-testid="loaded">{String(loaded)}</li>
       <li data-testid="page">{p.view.page_size}</li>
     </ul>
@@ -79,7 +78,6 @@ function sets() {
       }),
     ],
     seniority: [option("seniority", "lvl-mid", "mid", { default_name: "mid" })],
-    archive_reason: [option("archive_reason", "too_easy", "Too easy")],
   });
 }
 
@@ -110,7 +108,6 @@ describe("useBankOptions", () => {
     expect(screen.getByTestId("expert")).toHaveTextContent("Expert"); // custom
     expect(screen.getByTestId("status-medium")).toHaveTextContent("Ready");
     expect(screen.getByTestId("level")).toHaveTextContent("Mid-level"); // level names are translated by their default name
-    expect(screen.getByTestId("reason")).toHaveTextContent("Too easy");
   });
 
   it("follows the interface language for built-in values only", async () => {
@@ -122,7 +119,6 @@ describe("useBankOptions", () => {
     expect(screen.getByTestId("hard")).toHaveTextContent("Brutal");
     expect(screen.getByTestId("expert")).toHaveTextContent("Expert");
     expect(screen.getByTestId("level")).toHaveTextContent("Middle");
-    expect(screen.getByTestId("reason")).toHaveTextContent("Quá dễ");
   });
 
   it("never fails on a key no list knows", async () => {

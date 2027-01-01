@@ -102,9 +102,6 @@ function item(n: number, over: Partial<WorkItem> = {}): WorkItem {
     import_count: 0,
     last_imported_at: null,
     postings_using: 0,
-    archived_at: null,
-    archive_reason: null,
-    archive_note: null,
     created_at: "2026-12-01T10:00:00Z",
     updated_at: "2026-12-02T10:00:00Z",
     ...over,
@@ -123,7 +120,6 @@ function result(
       active: items.length,
       draft: 0,
       ready: 0,
-      archived: 0,
       ...counts,
     },
   };
@@ -138,10 +134,6 @@ const customStatuses = () =>
         system: false,
         color: "#7c3aed",
         position: 20,
-      }),
-      option("status", "archived", "Archived", {
-        color: "#6b7280",
-        position: 30,
       }),
     ],
     difficulty: [
@@ -203,32 +195,16 @@ beforeEach(() => {
 });
 
 describe("question list", () => {
-  it("shows the active and archived tabs with their counts, and no other status tabs", async () => {
+  it("shows the active tab with its count and no status tabs", async () => {
     load();
     renderWithProviders(<QuestionBankWorkspace />);
     expect(
-      await screen.findByRole("tab", { name: "All active (2)" }),
+      await screen.findByRole("tab", { name: "All (2)" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("tab", { name: "Archived (0)" }),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /Archived/ })).toBeNull();
     expect(screen.queryByRole("tab", { name: /Draft/ })).toBeNull();
     expect(screen.queryByRole("tab", { name: /Ready/ })).toBeNull();
     expect(screen.queryByRole("tab", { name: /In review/ })).toBeNull();
-  });
-
-  it("filters to archived questions when the Archived tab is chosen", async () => {
-    load();
-    renderWithProviders(<QuestionBankWorkspace />);
-    const tab = await screen.findByRole("tab", { name: "Archived (0)" });
-    fireEvent.mouseDown(tab);
-    fireEvent.click(tab);
-    await waitFor(() => expect(mocks.replace).toHaveBeenCalled());
-    const url = String(mocks.replace.mock.calls.at(-1)?.[0]);
-    const f = new URL(url, "http://x").searchParams.get("f");
-    expect(decodeAst(f)).toMatchObject({
-      and: [{ field: "status", op: "in", values: ["archived"] }],
-    });
   });
 
   it("names and colours difficulty, seniority and type from the account's lists", async () => {

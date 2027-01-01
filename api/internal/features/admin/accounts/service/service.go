@@ -215,6 +215,9 @@ func (s *Service) SetLock(ctx context.Context, actorAdminID uuid.UUID, cookie st
 		if request.Reason == "" || utf8.RuneCountInString(request.Reason) > 500 {
 			return domain.Transition{}, apperror.New(apperror.CodeValidation, "enter a user-visible reason between 1 and 500 characters")
 		}
+		if !textsafe.Meaningful(request.Reason, textsafe.MinReasonRunes) {
+			return domain.Transition{}, apperror.New(apperror.CodeValidation, "write a reason the user can understand, at least 5 characters")
+		}
 		// Expiry must fit the API's RFC3339 timestamp contract.
 		if request.ExpiresIn != nil && (*request.ExpiresIn <= 0 || *request.ExpiresIn > time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC).Unix()-time.Now().Unix()) {
 			return domain.Transition{}, apperror.New(apperror.CodeValidation, "choose a valid positive lock duration")

@@ -197,5 +197,6 @@
     "description": "Người bán hoặc người kiểm duyệt đã gỡ hoặc tạm ngưng mục này.",
     "back": "Về Marketplace"
   },
-  "consentBlocksApproval": "Người bán chưa đồng ý chia sẻ hình ảnh avatar. Hãy từ chối và yêu cầu gửi lại kèm sự đồng ý."
+  "consentBlocksApproval": "Người bán chưa đồng ý chia sẻ hình ảnh avatar. Hãy từ chối và yêu cầu gửi lại kèm sự đồng ý.",
+  "stillNeeded": "Còn thiếu"
 }

@@ -96,7 +96,7 @@ func TestRejectionRecordsTheRulesTheAdminAndTheAIReview(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := svc.Reject(ctx, admin, "admin", id, "Describe the duties", []string{"JP-09", "JP-08"})
+	got, err := svc.Reject(ctx, admin, "admin", id, s.submission(id), "Describe the duties", []string{"JP-09", "JP-08"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +108,7 @@ func TestRejectionRecordsTheRulesTheAdminAndTheAIReview(t *testing.T) {
 		t.Fatalf("stored reject_rule_ids = %v, want %v", stored, want)
 	}
 	// Repeating the decision is safe and leaves the history alone.
-	if _, err := svc.Reject(ctx, admin, "admin", id, "Another reason", []string{"JP-01"}); err != nil {
+	if _, err := svc.Reject(ctx, admin, "admin", id, s.submission(id), "Another reason", []string{"JP-01"}); err != nil {
 		t.Fatal(err)
 	}
 	rows := s.decisions(id)
@@ -134,7 +134,7 @@ func TestApprovalClearsTheRulesAndRecordsTheDecision(t *testing.T) {
 	s.exec(`INSERT INTO public.posting_ai_reviews (job_posting_id, submission_count, policy_version, result) VALUES ($1, 1, '1.0', '{}')`, id)
 
 	for i := 0; i < 2; i++ {
-		got, err := svc.Approve(ctx, admin, "admin", id)
+		got, err := svc.Approve(ctx, admin, "admin", id, s.submission(id))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -236,7 +236,7 @@ func TestLastRejectRulesSurviveAResubmission(t *testing.T) {
 	}
 
 	for _, rules := range [][]string{{"JP-01"}, {"JP-08", "JP-09"}} {
-		if _, err := svc.Reject(ctx, admin, "admin", id, "Not clear", rules); err != nil {
+		if _, err := svc.Reject(ctx, admin, "admin", id, s.submission(id), "Not clear", rules); err != nil {
 			t.Fatal(err)
 		}
 		s.resubmit(id)

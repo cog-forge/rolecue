@@ -107,6 +107,14 @@ func TestSanitizeOutput(t *testing.T) {
 	}
 }
 
+// "<div>" and "Array<string>" are what the question asks about; they used to be deleted on save.
+func TestCleanContentKeepsCode(t *testing.T) {
+	in := "Difference between <div> and <span>? Array<string>, a<b and b>c, ```js\n[x](y)``` https://go.dev"
+	if got := CleanContent("  " + in + "\u200b\n"); got != in {
+		t.Fatalf("CleanContent() = %q, want %q", got, in)
+	}
+}
+
 func TestRedactRemovesIdentifiers(t *testing.T) {
 	in := "I am Nguyen Van An, mail an.nguyen@example.com, call +84 912 345 678 or (555) 123-4567, " +
 		"profile https://www.linkedin.com/in/an-nguyen and github.com/an-nguyen. Call me NGUYEN."

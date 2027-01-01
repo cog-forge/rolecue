@@ -31,12 +31,12 @@ type DB interface {
 type store struct{ db DB }
 
 const workItemSelect = `
-SELECT rq.id, rq.number, rq.source_type, rq.content, rq.expected_answer, rq.is_active, rq.status_key,
+SELECT rq.id, rq.number, rq.source_type, rq.content, rq.expected_answer, rq.status_key,
        rq.topic_id, qt.name, qt.path, rq.level_id, lv.name, rq.difficulty, rq.question_type,
        rq.rubric_id, r.name,
        (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = rq.owner_id)) AS rubric_usable,
        rq.answer_time_seconds, rq.follow_up_probes, rq.red_flags, rq.private_notes, rq.custom_fields,
-       rq.import_count, rq.last_imported_at, rq.archived_at, rq.archive_reason, rq.archive_note,
+       rq.import_count, rq.last_imported_at,
        rq.created_at, rq.updated_at,
        COALESCE((SELECT jsonb_agg(jsonb_build_object('id', bl.id, 'name', bl.name, 'slug', bl.slug, 'color', bl.color) ORDER BY bl.name)
                  FROM public.reusable_question_labels x JOIN public.bank_labels bl ON bl.id = x.label_id
@@ -53,17 +53,16 @@ func key(n int64) string { return fmt.Sprintf("QB-%d", n) }
 func scanItem(row pgx.Row, withSort bool) (WorkItem, string, error) {
 	var (
 		w            WorkItem
-		isActive     bool
 		rubricUsable bool
 		labelsJSON   []byte
 		customJSON   []byte
 		sortValue    string
 	)
-	dest := []any{&w.ID, &w.Number, &w.SourceType, &w.Content, &w.ExpectedAnswer, &isActive, &w.StatusKey,
+	dest := []any{&w.ID, &w.Number, &w.SourceType, &w.Content, &w.ExpectedAnswer, &w.StatusKey,
 		&w.TopicID, &w.TopicName, &w.TopicPath, &w.LevelID, &w.LevelName, &w.Difficulty, &w.QuestionType,
 		&w.RubricID, &w.RubricName, &rubricUsable,
 		&w.AnswerTimeSeconds, &w.FollowUpProbes, &w.RedFlags, &w.PrivateNotes, &customJSON,
-		&w.ImportCount, &w.LastImportedAt, &w.ArchivedAt, &w.ArchiveReason, &w.ArchiveNote,
+		&w.ImportCount, &w.LastImportedAt,
 		&w.CreatedAt, &w.UpdatedAt, &labelsJSON, &w.PostingsUsing}
 	if withSort {
 		dest = append(dest, &sortValue)
@@ -74,11 +73,9 @@ func scanItem(row pgx.Row, withSort bool) (WorkItem, string, error) {
 	w.Key = key(w.Number)
 	w.RubricNeedsUpdate = !rubricUsable
 	w.AnswerMissing = !domain.ExpectedAnswerValid(w.ExpectedAnswer)
-	ready := isActive && rubricUsable && !w.AnswerMissing
+	ready := rubricUsable && !w.AnswerMissing
 	w.ReadyForImport = ready
 	switch {
-	case !isActive:
-		w.Status = StatusArchived
 	case w.StatusKey != nil:
 		w.Status = *w.StatusKey
 	case ready:
@@ -86,7 +83,7 @@ func scanItem(row pgx.Row, withSort bool) (WorkItem, string, error) {
 	default:
 		w.Status = StatusDraft
 	}
-	w.NeedsAttention = isActive && !ready && (w.RubricID != nil && !rubricUsable || w.ExpectedAnswer != nil && w.AnswerMissing)
+	w.NeedsAttention = !ready && (w.RubricID != nil && !rubricUsable || w.ExpectedAnswer != nil && w.AnswerMissing)
 	w.Labels = []LabelRef{}
 	_ = json.Unmarshal(labelsJSON, &w.Labels)
 	w.CustomFields = map[string]any{}
@@ -160,10 +157,10 @@ func (s *store) count(ctx context.Context, sql string, args []any) (int64, error
 	return n, err
 }
 
-// effectiveStatusSQL is the status a question shows: archived, the custom status chosen on purpose, ready or draft.
-const effectiveStatusSQL = `(CASE WHEN NOT rq.is_active THEN 'archived' WHEN rq.status_key IS NOT NULL THEN rq.status_key WHEN ` + readySQL + ` THEN 'ready' ELSE 'draft' END)`
+// effectiveStatusSQL is the status a question shows: the custom status chosen on purpose, ready or draft.
+const effectiveStatusSQL = `(CASE WHEN rq.status_key IS NOT NULL THEN rq.status_key WHEN ` + readySQL + ` THEN 'ready' ELSE 'draft' END)`
 
-// statusCounts feeds the tab badges: one count per status (system and custom) plus "active" (everything not archived).
+// statusCounts feeds the tab badges: one count per status (system and custom) plus "active" (all of them).
 func (s *store) statusCounts(ctx context.Context, ownerID uuid.UUID) (map[string]int64, error) {
 	rows, err := s.db.Query(ctx, `
 		SELECT `+effectiveStatusSQL+` AS st, count(*)
@@ -173,7 +170,7 @@ func (s *store) statusCounts(ctx context.Context, ownerID uuid.UUID) (map[string
 		return nil, err
 	}
 	defer rows.Close()
-	out := map[string]int64{StatusReady: 0, StatusDraft: 0, StatusArchived: 0}
+	out := map[string]int64{StatusReady: 0, StatusDraft: 0}
 	for rows.Next() {
 		var k string
 		var n int64
@@ -186,10 +183,8 @@ func (s *store) statusCounts(ctx context.Context, ownerID uuid.UUID) (map[string
 		return nil, err
 	}
 	var active int64
-	for k, n := range out {
-		if k != StatusArchived {
-			active += n
-		}
+	for _, n := range out {
+		active += n
 	}
 	out["active"] = active
 	return out, nil
@@ -464,9 +459,6 @@ func (s *store) links(ctx context.Context, ownerID, id uuid.UUID) ([]Link, error
 		}
 		l.Other.Key = key(n)
 		l.Other.Status = StatusReady
-		if !active {
-			l.Other.Status = StatusArchived
-		}
 		out = append(out, l)
 	}
 	return out, rows.Err()

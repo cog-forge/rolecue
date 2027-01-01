@@ -184,30 +184,6 @@ const allowedUnused: { key: string; reason: string }[] = [
     reason: "chosen by the entitlement source returned by the server",
   },
   {
-    key: "qbank.filters.numberOps.gt",
-    reason: "chosen by the operator the field supports",
-  },
-  {
-    key: "qbank.filters.numberOps.gte",
-    reason: "chosen by the operator the field supports",
-  },
-  {
-    key: "qbank.filters.numberOps.lt",
-    reason: "chosen by the operator the field supports",
-  },
-  {
-    key: "qbank.filters.numberOps.lte",
-    reason: "chosen by the operator the field supports",
-  },
-  {
-    key: "qbank.filters.opLabel.all",
-    reason: "chosen by the operator the field supports",
-  },
-  {
-    key: "qbank.filters.opLabel.not_in",
-    reason: "chosen by the operator the field supports",
-  },
-  {
     key: "qbank.history.linkTypes.incoming.variant_of",
     reason: "chosen by the link type returned by the server",
   },

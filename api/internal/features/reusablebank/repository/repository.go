@@ -143,7 +143,6 @@ func (r *Repository) ownerMaxCapacity(ctx context.Context, q *Queries, ownerID u
 func mapSummary(row GetOwnerSummaryRow, maxCapacity int) domain.Summary {
 	return domain.Summary{
 		ActiveCount:         row.ActiveCount,
-		ArchivedCount:       row.ArchivedCount,
 		NeedsAttentionCount: row.NeedsAttentionCount,
 		MaxCapacity:         maxCapacity,
 	}
@@ -724,10 +723,8 @@ func (r *Repository) Create(ctx context.Context, ownerID uuid.UUID, in domain.Cr
 	return created, nil
 }
 
-// Update applies Edit, Archive, or Restore under the Global Lock Hierarchy and enforces:
+// Update applies an edit under the Global Lock Hierarchy and enforces:
 //   - optimistic concurrency via expected_updated_at (409 QUESTION_BANK_STALE)
-//   - archived content/metadata edit refusal (409 QUESTION_BANK_ARCHIVED)
-//   - idempotent archive no-op (200 OK without bumping updated_at)
 //   - restore capacity limit (409 QUESTION_BANK_CAPACITY_REACHED) & exact-hash conflict (409 QUESTION_BANK_DUPLICATE_ACTIVE)
 func (r *Repository) Update(ctx context.Context, ownerID, id uuid.UUID, patch domain.UpdatePatch) (domain.Question, error) {
 	var updated domain.Question
@@ -779,64 +776,6 @@ func (r *Repository) Update(ctx context.Context, ownerID, id uuid.UUID, patch do
 			return apperror.New(apperror.CodeQuestionBankStale, "question was modified by another request; reload and retry")
 		}
 
-		// Archived state transitions.
-		if !locked.IsActive {
-			if patch.HasContentOrMetadataChanges() {
-				return apperror.New(apperror.CodeQuestionBankArchived, "restore this archived question before editing it")
-			}
-			if patch.IsActive != nil && !*patch.IsActive {
-				// Idempotent archive no-op: return current state without bumping updated_at.
-				row, err := q.GetReusableQuestionByID(ctx, GetReusableQuestionByIDParams{ID: id, OwnerID: ownerID})
-				if err != nil {
-					return err
-				}
-				updated = questionRow(row).toDomain()
-				return nil
-			}
-			if patch.IsActive == nil {
-				return apperror.New(apperror.CodeQuestionBankArchived, "restore this archived question before editing it")
-			}
-			// Restore (false -> true): enforce capacity cap and active-hash uniqueness.
-			activeCount, err := q.CountActiveByOwner(ctx, ownerID)
-			if err != nil {
-				return err
-			}
-			maxCapacity, err := r.ownerMaxCapacity(ctx, q, ownerID)
-			if err != nil {
-				return err
-			}
-			if activeCount >= int64(maxCapacity) {
-				return apperror.New(apperror.CodeQuestionBankCapacityReached, "question bank capacity limit reached").
-					WithDetails(domain.CapacityConflictDetails{
-						ActiveCount:    activeCount,
-						MaxCapacity:    maxCapacity,
-						RemainingSlots: max(0, int64(maxCapacity)-activeCount),
-						RequestedNew:   1,
-					})
-			}
-			if existing, err := q.GetActiveByNormalizedHash(ctx, GetActiveByNormalizedHashParams{
-				OwnerID:        ownerID,
-				NormalizedHash: locked.NormalizedHash,
-				ExcludeID:      &id,
-			}); err == nil {
-				return apperror.New(apperror.CodeQuestionBankDuplicateActive, "an identical active question already exists in your Question Bank").
-					WithDetails(domain.DuplicateConflictDetails{
-						Existing:        existingFromActiveRow(existing),
-						SimilarityScore: 1.0,
-					})
-			} else if !errors.Is(err, pgx.ErrNoRows) {
-				return err
-			}
-		} else if patch.IsActive != nil && *patch.IsActive && !patch.HasContentOrMetadataChanges() {
-			// Already active with no other changes: idempotent no-op.
-			row, err := q.GetReusableQuestionByID(ctx, GetReusableQuestionByIDParams{ID: id, OwnerID: ownerID})
-			if err != nil {
-				return err
-			}
-			updated = questionRow(row).toDomain()
-			return nil
-		}
-
 		nextContent := locked.Content
 		nextHash := locked.NormalizedHash
 		nextTokens := nonNilStrings(locked.SearchTokens)
@@ -873,13 +812,8 @@ func (r *Repository) Update(ctx context.Context, ownerID, id uuid.UUID, patch do
 		if patch.SetExpectedAnswer {
 			nextAnswer = patch.ExpectedAnswer
 		}
-		nextActive := locked.IsActive
-		if patch.IsActive != nil {
-			nextActive = *patch.IsActive
-		}
-
-		// Exact-hash collision check when editing content on an active item (near-dup check is intentionally skipped on edit).
-		if nextActive && patch.Content != nil && nextHash != locked.NormalizedHash {
+		// Exact-hash collision check when editing content (near-dup check is intentionally skipped on edit).
+		if patch.Content != nil && nextHash != locked.NormalizedHash {
 			if existing, err := q.GetActiveByNormalizedHash(ctx, GetActiveByNormalizedHashParams{
 				OwnerID:        ownerID,
 				NormalizedHash: nextHash,
@@ -908,7 +842,7 @@ func (r *Repository) Update(ctx context.Context, ownerID, id uuid.UUID, patch do
 			QuestionType:   nextQuestionType,
 			RubricID:       nextRubric,
 			ExpectedAnswer: nextAnswer,
-			IsActive:       nextActive,
+			IsActive:       true,
 		}); err != nil {
 			if isActiveHashUniqueViolation(err) {
 				return apperror.New(apperror.CodeQuestionBankDuplicateActive, "an identical active question already exists in your Question Bank")
@@ -1150,13 +1084,13 @@ func (r *Repository) BulkSaveConfirm(ctx context.Context, ownerID uuid.UUID, in 
 				})
 
 			case domain.ActionSaveNew:
-				content := strings.TrimSpace(textsafe.SanitizeOutput(src.Content))
+				content := strings.TrimSpace(textsafe.CleanContent(src.Content))
 				if content == "" || utf8.RuneCountInString(content) > domain.MaxQuestionRunes || textsafe.LooksLikeInjection(content) {
 					return apperror.New(apperror.CodeValidation, "question content contains invalid or disallowed instructions")
 				}
 				var answer *string
 				if src.ExpectedAnswer != nil {
-					cleanAnswer := strings.TrimSpace(textsafe.SanitizeOutput(*src.ExpectedAnswer))
+					cleanAnswer := strings.TrimSpace(textsafe.CleanContent(*src.ExpectedAnswer))
 					if cleanAnswer != "" {
 						if textsafe.LooksLikeInjection(cleanAnswer) {
 							return apperror.New(apperror.CodeValidation, "expected_answer contains disallowed instructions")
@@ -1249,13 +1183,13 @@ func (r *Repository) BulkSaveConfirm(ctx context.Context, ownerID uuid.UUID, in 
 					})
 					continue
 				}
-				content := strings.TrimSpace(textsafe.SanitizeOutput(src.Content))
+				content := strings.TrimSpace(textsafe.CleanContent(src.Content))
 				if content == "" || utf8.RuneCountInString(content) > domain.MaxQuestionRunes || textsafe.LooksLikeInjection(content) {
 					return apperror.New(apperror.CodeValidation, "question content contains invalid or disallowed instructions")
 				}
 				var answer *string
 				if src.ExpectedAnswer != nil {
-					cleanAnswer := strings.TrimSpace(textsafe.SanitizeOutput(*src.ExpectedAnswer))
+					cleanAnswer := strings.TrimSpace(textsafe.CleanContent(*src.ExpectedAnswer))
 					if cleanAnswer != "" {
 						if textsafe.LooksLikeInjection(cleanAnswer) {
 							return apperror.New(apperror.CodeValidation, "expected_answer contains disallowed instructions")

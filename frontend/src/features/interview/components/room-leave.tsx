@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ArrowUpRight, LoaderCircle } from "lucide-react";
@@ -32,7 +32,13 @@ export function RoomLeave({
   exitHref = routes.history,
   submitting,
   onLeave,
+  unsent = false,
+  onSendUnsent,
 }: {
+  /** An answer was heard and transcribed but not sent: leaving would lose it. */
+  unsent?: boolean;
+  /** Sends that answer; false when it cannot be sent now. */
+  onSendUnsent?: () => boolean;
   /** The session can still be ended from this room. */
   live: boolean;
   sessionType: "practice" | "recruitment" | null;
@@ -44,6 +50,13 @@ export function RoomLeave({
 }) {
   const t = useTranslations("candidate.interviewRoom");
   const [open, setOpen] = useState(false);
+  // "Send and leave" waits until the answer is stored before ending the interview.
+  const leaveWhenSent = useRef(false);
+  useEffect(() => {
+    if (unsent || !leaveWhenSent.current) return;
+    leaveWhenSent.current = false;
+    onLeave();
+  }, [unsent, onLeave]);
   // The session does not record what it was charged, so the dialog reads this Candidate's practice price
   // when it opens: an account an Admin priced at 0 is not told its coins are not refunded (U24). Until the
   // price is known the line is left out rather than shown and taken back; a failed read keeps it.
@@ -97,6 +110,11 @@ export function RoomLeave({
               <li>{t("leaveDialog.recruitment")}</li>
             )}
           </ul>
+          {unsent && (
+            <p role="alert" className="text-sm font-medium text-destructive">
+              {t("leaveDialog.unsent")}
+            </p>
+          )}
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline">{t("leaveDialog.stay")}</Button>
@@ -112,6 +130,18 @@ export function RoomLeave({
             >
               {t("leaveDialog.confirm")}
             </Button>
+            {unsent && onSendUnsent && (
+              <Button
+                className="cursor-pointer"
+                disabled={submitting}
+                onClick={() => {
+                  leaveWhenSent.current = onSendUnsent();
+                  setOpen(false);
+                }}
+              >
+                {t("leaveDialog.sendAndLeave")}
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

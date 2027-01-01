@@ -115,7 +115,7 @@ Before `WS-1A`, RoleCue forced Recruiters into an AI-first workflow:
 | `POST /recruiter/question-bank/bulk-save/preview` | Step 1 authoritative preview from owned posting (max 50) |
 | `POST /recruiter/question-bank/bulk-save/confirm` | Step 2 atomic save/replace/skip commit (max 50) |
 | `POST /job-postings/:id/questions/import` | Snapshot 1–50 ready Bank questions into an editable posting |
-| `POST /job-postings/:id/questions/generate` | Target-aware AI fill-remaining / top-up (`count` optional, max 50, cap 100) |
+| `POST /job-postings/:id/questions/generate` | Target-aware AI fill-remaining / top-up (`count` optional, max 50, cap 100); repeats: `spec/SPEC-question-generation-repeats.md` |
 
 ---
 

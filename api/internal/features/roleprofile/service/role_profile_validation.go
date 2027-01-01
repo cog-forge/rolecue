@@ -23,6 +23,9 @@ func ValidateRoleReview(in domain.RoleReview, confirming bool) (domain.RoleRevie
 	if issue, ok := textIssue("title", in.Title, 1, 200); !ok {
 		return invalid("Role title must contain 1–200 characters.", issue)
 	}
+	if !textsafe.Meaningful(in.Title, 2) {
+		return invalid("Role title must name a role.", apperror.Field("title", apperror.ReasonInvalid))
+	}
 	if !boundedText(in.RefinementNote, 0, 2000) {
 		return invalid("Refinement note must contain at most 2000 characters.", apperror.TooLong("refinementNote", 2000))
 	}
@@ -61,6 +64,13 @@ func ValidateRoleReview(in domain.RoleReview, confirming bool) (domain.RoleRevie
 		}
 		if issue, ok := textIssue("requirements.target", item.Target, 1, 2000); !ok {
 			return invalid("Each requirement needs a name and preparation target.", issue.At(index))
+		}
+		// A letter is required so that "....." is not a requirement; "C" and "R" stay valid names.
+		if !textsafe.Meaningful(item.Name, 1) {
+			return invalid("Each requirement needs a name and preparation target.", at("name", apperror.ReasonInvalid))
+		}
+		if !textsafe.Meaningful(item.Target, 1) {
+			return invalid("Each requirement needs a name and preparation target.", at("target", apperror.ReasonInvalid))
 		}
 		if isSoftSkill(item.Name) {
 			return invalid("Keep technical requirements only; remove behavioral or soft skills.", at("name", ReasonSoftSkill))
