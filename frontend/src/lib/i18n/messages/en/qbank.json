@@ -669,7 +669,8 @@
       "max_labels_per_question": "Labels on one question",
       "max_saved_filters": "Saved filters a recruiter can keep",
       "semantic_dedup_enabled": "AI paraphrase check when saving to the bank"
-    }
+    },
+    "integerError": "Enter a whole number."
   },
   "topics": {
     "title": "Topics",
