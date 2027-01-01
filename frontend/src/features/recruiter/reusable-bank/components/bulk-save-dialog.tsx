@@ -1514,8 +1514,8 @@ function BulkSaveToBankDialogInner({
                 }`}
               >
                 {isCapacityExceeded
-                  ? `Saving ${newToSave} new · ${remainingSlots} free slots remaining — remove ${overBy} to save`
-                  : `Saving ${newToSave} new · ${remainingSlots} free slots remaining${
+                  ? `Saving ${newToSave} new — remove ${overBy} to save`
+                  : `Saving ${newToSave} new${
                       effectiveUpdateCount > 0
                         ? ` · ${effectiveUpdateCount} replace/merge (0 slots)`
                         : ""
