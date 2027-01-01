@@ -9,6 +9,7 @@ import (
 	questionbankdomain "github.com/cog-forge/rolecue/api/internal/features/questionbank/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/roleprofile/domain"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
+	"github.com/cog-forge/rolecue/api/internal/pkg/scope"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 )
@@ -54,6 +55,7 @@ type RoleProfileApplication struct {
 	documents    DocumentDeleter
 	repository   RoleProfileRepository
 	timeout      time.Duration
+	scope        scope.Checker
 }
 
 func NewRoleProfileApplication(extraction *ExtractionService, repo RoleProfileRepository, questionBank PracticeQuestionGenerator, timeout time.Duration) (*RoleProfileApplication, error) {
@@ -67,6 +69,26 @@ func NewRoleProfileApplication(extraction *ExtractionService, repo RoleProfileRe
 func (a *RoleProfileApplication) WithRequirementChecker(checker RequirementChecker) *RoleProfileApplication {
 	a.checker = checker
 	return a
+}
+
+// WithScopeChecker refuses a Role Profile of another line of work on Save and Confirm.
+func (a *RoleProfileApplication) WithScopeChecker(checker scope.Checker) *RoleProfileApplication {
+	a.scope = checker
+	return a
+}
+
+// refuseOutOfScope checks the title and the requirement names: the Roadmap and its questions come from them.
+func (a *RoleProfileApplication) refuseOutOfScope(ctx context.Context, review domain.RoleReview) error {
+	texts := []string{review.Title}
+	for _, requirement := range review.Requirements {
+		texts = append(texts, requirement.Name)
+	}
+	return scope.Refuse(ctx, a.scope, texts, func(i int) string {
+		if i == 0 {
+			return "title"
+		}
+		return fmt.Sprintf("requirements.%d.name", i-1)
+	})
 }
 
 // WithRoadmap makes Confirm generate the Roadmap and its bank through preparer instead of generating the
@@ -137,6 +159,9 @@ func (a *RoleProfileApplication) Save(ctx context.Context, user uuid.UUID, role 
 	if err = ValidateEvidence(review, profile.RawText); err != nil {
 		return domain.RoleProfile{}, err
 	}
+	if err = a.refuseOutOfScope(ctx, review); err != nil {
+		return domain.RoleProfile{}, err
+	}
 	input.RoleReview = review
 	saved, err := a.repository.SaveProfile(ctx, user, id, input)
 	if err != nil || a.checker == nil || len(saved.Requirements) == 0 {
@@ -163,6 +188,12 @@ func (a *RoleProfileApplication) Confirm(ctx context.Context, user uuid.UUID, ro
 	}
 	if _, err = ValidateRoleReview(profile.RoleReview, true); err != nil {
 		return domain.RoleProfile{}, err
+	}
+	// A draft saved before the check existed must not become a Roadmap.
+	if profile.Status != domain.Confirmed {
+		if err = a.refuseOutOfScope(ctx, profile.RoleReview); err != nil {
+			return domain.RoleProfile{}, err
+		}
 	}
 	if a.roadmap != nil {
 		// An already confirmed profile is not generated again here: its Roadmap is retried explicitly.
