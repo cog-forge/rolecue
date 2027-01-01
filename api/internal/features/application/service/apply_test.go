@@ -127,7 +127,7 @@ func TestApplyStoresCVAndInsertsPendingApplication(t *testing.T) {
 	store := newApplyCVStore()
 	svc := applyService(t, repo, store)
 
-	got, err := svc.Apply(context.Background(), candidateID, candidateRole, postingID, validCV())
+	got, err := svc.Apply(context.Background(), candidateID, candidateRole, postingID, validCV(), false)
 	if err != nil {
 		t.Fatalf("Apply() error = %v", err)
 	}
@@ -154,7 +154,7 @@ func TestApplyRefusesAnUnfundedPostingBeforeUploadingTheCV(t *testing.T) {
 	store := newApplyCVStore()
 	svc := applyService(t, repo, store)
 
-	_, err := svc.Apply(context.Background(), candidateID, candidateRole, postingID, validCV())
+	_, err := svc.Apply(context.Background(), candidateID, candidateRole, postingID, validCV(), false)
 	if !apperror.IsCode(err, apperror.CodeIntakeNotOpen) {
 		t.Fatalf("Apply() error = %v, want INTAKE_NOT_OPEN", err)
 	}
@@ -181,7 +181,7 @@ func TestApplyRejectsInvalidCVWithoutStoringAnything(t *testing.T) {
 			repo := newApplyRepository()
 			store := newApplyCVStore()
 			svc := applyService(t, repo, store)
-			_, err := svc.Apply(context.Background(), candidateID, candidateRole, postingID, tc.data)
+			_, err := svc.Apply(context.Background(), candidateID, candidateRole, postingID, tc.data, false)
 			if !apperror.IsCode(err, apperror.CodeValidation) {
 				t.Fatalf("Apply() error = %v, want VALIDATION_ERROR", err)
 			}
@@ -197,7 +197,7 @@ func TestApplyIsForbiddenForNonCandidates(t *testing.T) {
 		repo := newApplyRepository()
 		store := newApplyCVStore()
 		svc := applyService(t, repo, store)
-		_, err := svc.Apply(context.Background(), candidateID, role, postingID, validCV())
+		_, err := svc.Apply(context.Background(), candidateID, role, postingID, validCV(), false)
 		if !apperror.IsCode(err, apperror.CodeForbidden) {
 			t.Fatalf("role %q: Apply() error = %v, want FORBIDDEN", role, err)
 		}
@@ -219,7 +219,7 @@ func TestApplyDeletesUploadWhenInsertFails(t *testing.T) {
 		store := newApplyCVStore()
 		svc := applyService(t, repo, store)
 
-		_, err := svc.Apply(context.Background(), candidateID, candidateRole, postingID, validCV())
+		_, err := svc.Apply(context.Background(), candidateID, candidateRole, postingID, validCV(), false)
 		if !errors.Is(err, insertErr) {
 			t.Fatalf("Apply() error = %v, want %v", err, insertErr)
 		}
@@ -243,7 +243,7 @@ func TestApplyMapsPostingAnswers(t *testing.T) {
 			repo := newApplyRepository()
 			repo.insertErr = tc.err
 			svc := applyService(t, repo, newApplyCVStore())
-			_, err := svc.Apply(context.Background(), candidateID, candidateRole, postingID, validCV())
+			_, err := svc.Apply(context.Background(), candidateID, candidateRole, postingID, validCV(), false)
 			if !apperror.IsCode(err, tc.code) {
 				t.Fatalf("Apply() error = %v, want %s", err, tc.code)
 			}
@@ -257,7 +257,7 @@ func TestApplyStopsWhenUploadFails(t *testing.T) {
 	store.uploadErr = errors.New("object storage unavailable")
 	svc := applyService(t, repo, store)
 
-	_, err := svc.Apply(context.Background(), candidateID, candidateRole, postingID, validCV())
+	_, err := svc.Apply(context.Background(), candidateID, candidateRole, postingID, validCV(), false)
 	if !apperror.IsCode(err, apperror.CodeInternal) {
 		t.Fatalf("Apply() error = %v, want INTERNAL_ERROR", err)
 	}
@@ -269,11 +269,11 @@ func TestApplyStopsWhenUploadFails(t *testing.T) {
 func TestApplyNeedsCandidatePersistenceAndCVStorage(t *testing.T) {
 	// The screening fake alone cannot apply, and a linker without upload cannot store a CV.
 	svc := applyService(t, &fakeRepository{}, &fakeCVLinker{})
-	if _, err := svc.Apply(context.Background(), candidateID, candidateRole, postingID, validCV()); !apperror.IsCode(err, apperror.CodeInternal) {
+	if _, err := svc.Apply(context.Background(), candidateID, candidateRole, postingID, validCV(), false); !apperror.IsCode(err, apperror.CodeInternal) {
 		t.Fatalf("Apply() without candidate persistence error = %v, want INTERNAL_ERROR", err)
 	}
 	svc = applyService(t, newApplyRepository(), &fakeCVLinker{})
-	if _, err := svc.Apply(context.Background(), candidateID, candidateRole, postingID, validCV()); !apperror.IsCode(err, apperror.CodeInternal) {
+	if _, err := svc.Apply(context.Background(), candidateID, candidateRole, postingID, validCV(), false); !apperror.IsCode(err, apperror.CodeInternal) {
 		t.Fatalf("Apply() without CV storage error = %v, want INTERNAL_ERROR", err)
 	}
 }

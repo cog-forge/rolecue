@@ -23,7 +23,7 @@ import (
 // submit sends a CV for the Candidate and checks the Application starts pending.
 func submit(t *testing.T, ctx context.Context, svc *service.Service, candidateID, postingID uuid.UUID) uuid.UUID {
 	t.Helper()
-	got, err := svc.Apply(ctx, candidateID, "candidate", postingID, validCV)
+	got, err := svc.Apply(ctx, candidateID, "candidate", postingID, validCV, false)
 	if err != nil {
 		t.Fatalf("Apply() error = %v", err)
 	}

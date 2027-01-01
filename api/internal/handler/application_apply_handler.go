@@ -19,9 +19,9 @@ import (
 // CandidateApplicationService is the Candidate side of ApplicationService: applying with a CV and
 // reading the Candidate's own Applications. The application service implements it.
 type CandidateApplicationService interface {
-	Apply(ctx context.Context, candidateID uuid.UUID, role string, postingID uuid.UUID, data []byte) (domain.Submission, error)
+	Apply(ctx context.Context, candidateID uuid.UUID, role string, postingID uuid.UUID, data []byte, sendAnyway bool) (domain.Submission, error)
 	CreateCVUpload(ctx context.Context, candidateID uuid.UUID, role string, postingID uuid.UUID, input uploadgrant.TicketRequest) (uploadgrant.Ticket, error)
-	ApplyWithUpload(ctx context.Context, candidateID uuid.UUID, role string, postingID, uploadID uuid.UUID) (domain.Submission, error)
+	ApplyWithUpload(ctx context.Context, candidateID uuid.UUID, role string, postingID, uploadID uuid.UUID, sendAnyway bool) (domain.Submission, error)
 	ListMine(ctx context.Context, candidateID uuid.UUID, role string, filter domain.CandidateListFilter) (domain.CandidatePage, error)
 	GetMine(ctx context.Context, candidateID uuid.UUID, role string, applicationID uuid.UUID) (domain.CandidateApplication, error)
 }
@@ -43,7 +43,7 @@ func (h *ApplicationHandler) candidateService(c *gin.Context) (CandidateApplicat
 
 // Apply godoc
 // @Summary Apply to an open Job Posting with your CV
-// @Description Candidate only. Send {"cv_upload_id": ...} as JSON after a presigned CV upload (POST /job-board/{id}/applications/cv-uploads), or, deprecated, one PDF as the multipart part "file" (at most 5 MB). The Application starts pending, is visible to the Recruiter at once and needs no interview. Submissions are not capped by interview capacity. Errors: VALIDATION_ERROR (no single PDF of at most 5 MB), FORBIDDEN (not a Candidate), JOB_POSTING_NOT_FOUND (not open to you), INTAKE_NOT_OPEN (intake closed, or the Recruiter has not funded interview slots yet; nothing is uploaded), ALREADY_APPLIED (you already applied to this posting).
+// @Description Candidate only. Send {"cv_upload_id": ...} as JSON after a presigned CV upload (POST /job-board/{id}/applications/cv-uploads), or, deprecated, one PDF as the multipart part "file" (at most 5 MB). The Application starts pending, is visible to the Recruiter at once and needs no interview. Submissions are not capped by interview capacity. Errors: VALIDATION_ERROR (no single PDF of at most 5 MB), FORBIDDEN (not a Candidate), JOB_POSTING_NOT_FOUND (not open to you), INTAKE_NOT_OPEN (intake closed, or the Recruiter has not funded interview slots yet; nothing is uploaded), ALREADY_APPLIED (you already applied to this posting), PDF_NO_TEXT (nothing to read in the PDF), CV_LOOKS_WRONG (409: the PDF does not read like a CV; send again with send_anyway).
 // @Tags job-board
 // @Accept json,multipart/form-data
 // @Produce json
@@ -84,13 +84,13 @@ func (h *ApplicationHandler) Apply(c *gin.Context) {
 		if !strictJSON(c, &body) {
 			return
 		}
-		submission, err = service.ApplyWithUpload(c.Request.Context(), user.ID, user.Role, postingID, body.CVUploadID)
+		submission, err = service.ApplyWithUpload(c.Request.Context(), user.ID, user.Role, postingID, body.CVUploadID, body.SendAnyway)
 	} else {
-		data, ok := applicationCVFile(c)
+		data, sendAnyway, ok := applicationCVFile(c)
 		if !ok {
 			return
 		}
-		submission, err = service.Apply(c.Request.Context(), user.ID, user.Role, postingID, data)
+		submission, err = service.Apply(c.Request.Context(), user.ID, user.Role, postingID, data, sendAnyway)
 	}
 	if err != nil {
 		response.Error(c, err)
@@ -102,6 +102,8 @@ func (h *ApplicationHandler) Apply(c *gin.Context) {
 // ApplyRequest applies with a presigned CV upload.
 type ApplyRequest struct {
 	CVUploadID uuid.UUID `json:"cv_upload_id"`
+	// SendAnyway sends a PDF that does not read like a CV, after CV_LOOKS_WRONG.
+	SendAnyway bool `json:"send_anyway"`
 }
 
 // CreateCVUpload godoc
@@ -150,10 +152,11 @@ func (h *ApplicationHandler) CreateCVUpload(c *gin.Context) {
 
 // applicationCVFile reads the single "file" part of a multipart body, up to the CV body limit. Every
 // failure is a validation error, the same answer the service gives for a bad PDF.
-func applicationCVFile(c *gin.Context) ([]byte, bool) {
-	fail := func(msg string) ([]byte, bool) {
+// The part send_anyway=true confirms a PDF that does not read like a CV.
+func applicationCVFile(c *gin.Context) ([]byte, bool, bool) {
+	fail := func(msg string) ([]byte, bool, bool) {
 		response.Error(c, apperror.New(apperror.CodeValidation, msg))
-		return nil, false
+		return nil, false, false
 	}
 	const oneFile = "a multipart body with one PDF file is required"
 	const tooLarge = "Choose a PDF up to 5 MB."
@@ -163,6 +166,7 @@ func applicationCVFile(c *gin.Context) ([]byte, bool) {
 		return fail(oneFile)
 	}
 	var data []byte
+	sendAnyway := false
 	for {
 		part, err := reader.NextPart()
 		if errors.Is(err, io.EOF) {
@@ -171,6 +175,15 @@ func applicationCVFile(c *gin.Context) ([]byte, bool) {
 		var limit *http.MaxBytesError
 		if errors.As(err, &limit) {
 			return fail(tooLarge)
+		}
+		if err == nil && part.FormName() == "send_anyway" {
+			value, readErr := io.ReadAll(io.LimitReader(part, 8))
+			_ = part.Close()
+			if readErr != nil {
+				return fail(oneFile)
+			}
+			sendAnyway = string(value) == "true"
+			continue
 		}
 		if err != nil || part.FormName() != "file" || data != nil {
 			return fail(oneFile)
@@ -187,7 +200,7 @@ func applicationCVFile(c *gin.Context) ([]byte, bool) {
 	if data == nil {
 		return fail(oneFile)
 	}
-	return data, true
+	return data, sendAnyway, true
 }
 
 // ListMine godoc

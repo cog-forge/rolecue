@@ -225,6 +225,9 @@ export function ScoringSummary({
           ) : null}
         </div>
       )}
+      {overall !== null && (
+        <p className="text-sm leading-relaxed opacity-80">{t("aiNote")}</p>
+      )}
       {!candidate && context}
       {!candidate && zeroedNote}
       {!candidate && !recruiter && calculation}

@@ -7445,7 +7445,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Candidate only. Send {\"cv_upload_id\": ...} as JSON after a presigned CV upload (POST /job-board/{id}/applications/cv-uploads), or, deprecated, one PDF as the multipart part \"file\" (at most 5 MB). The Application starts pending, is visible to the Recruiter at once and needs no interview. Submissions are not capped by interview capacity. Errors: VALIDATION_ERROR (no single PDF of at most 5 MB), FORBIDDEN (not a Candidate), JOB_POSTING_NOT_FOUND (not open to you), INTAKE_NOT_OPEN (intake closed, or the Recruiter has not funded interview slots yet; nothing is uploaded), ALREADY_APPLIED (you already applied to this posting).",
+                "description": "Candidate only. Send {\"cv_upload_id\": ...} as JSON after a presigned CV upload (POST /job-board/{id}/applications/cv-uploads), or, deprecated, one PDF as the multipart part \"file\" (at most 5 MB). The Application starts pending, is visible to the Recruiter at once and needs no interview. Submissions are not capped by interview capacity. Errors: VALIDATION_ERROR (no single PDF of at most 5 MB), FORBIDDEN (not a Candidate), JOB_POSTING_NOT_FOUND (not open to you), INTAKE_NOT_OPEN (intake closed, or the Recruiter has not funded interview slots yet; nothing is uploaded), ALREADY_APPLIED (you already applied to this posting), PDF_NO_TEXT (nothing to read in the PDF), CV_LOOKS_WRONG (409: the PDF does not read like a CV; send again with send_anyway).",
                 "consumes": [
                     "application/json",
                     "multipart/form-data"
@@ -17323,6 +17323,7 @@ const docTemplate = `{
                 "ROLE_PROFILE_CONFLICT",
                 "INVALID_PDF",
                 "PDF_NO_TEXT",
+                "CV_LOOKS_WRONG",
                 "PRICE_CHANGED",
                 "PDF_TOO_LARGE",
                 "PDF_UNAVAILABLE",
@@ -17529,6 +17530,7 @@ const docTemplate = `{
                 "",
                 "",
                 "",
+                "",
                 "wire string kept as USER_INACTIVE for client compatibility",
                 "",
                 "",
@@ -17692,6 +17694,7 @@ const docTemplate = `{
                 "CodeRoleConflict",
                 "CodeInvalidPDF",
                 "CodePDFNoText",
+                "CodeCVLooksWrong",
                 "CodePriceChanged",
                 "CodePDFTooLarge",
                 "CodePDFUnavailable",
@@ -19484,6 +19487,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "interview_window_hours": {
+                    "type": "integer"
+                },
+                "question_count": {
                     "type": "integer"
                 },
                 "raw_text": {
@@ -24274,10 +24280,6 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
-                "cv_warning": {
-                    "description": "CVWarning says the file does not read like a CV. The application is stored all the same.",
-                    "type": "boolean"
-                },
                 "id": {
                     "type": "string"
                 },
@@ -25078,6 +25080,10 @@ const docTemplate = `{
             "properties": {
                 "cv_upload_id": {
                     "type": "string"
+                },
+                "send_anyway": {
+                    "description": "SendAnyway sends a PDF that does not read like a CV, after CV_LOOKS_WRONG.",
+                    "type": "boolean"
                 }
             }
         },

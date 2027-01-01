@@ -216,7 +216,7 @@ func TestNoticeTriggersRouteEachEventToItsRecipient(t *testing.T) {
 				f.submission = domain.Submission{ID: noticeAppA, JobPostingID: postingID, Status: domain.StatusPending}
 			},
 			run: func(s *Service) error {
-				_, err := s.Apply(context.Background(), candidateID, candidateRole, postingID, validCV())
+				_, err := s.Apply(context.Background(), candidateID, candidateRole, postingID, validCV(), false)
 				return err
 			},
 			want: []wantNotice{
@@ -345,7 +345,7 @@ func TestNoticeLookupFailureNeverFailsTheTrigger(t *testing.T) {
 		run  func(s *Service) error
 	}{
 		{"apply", func(s *Service) error {
-			_, err := s.Apply(context.Background(), candidateID, candidateRole, postingID, validCV())
+			_, err := s.Apply(context.Background(), candidateID, candidateRole, postingID, validCV(), false)
 			return err
 		}},
 		{"approve CV", func(s *Service) error {
@@ -392,7 +392,7 @@ func TestNoticesAreSentOnlyAfterTheWriteSucceeds(t *testing.T) {
 		run  func(s *Service) error
 	}{
 		{"apply", func(f *noticeFake) { f.insertErr = errors.New("insert failed") }, func(s *Service) error {
-			_, err := s.Apply(context.Background(), candidateID, candidateRole, postingID, validCV())
+			_, err := s.Apply(context.Background(), candidateID, candidateRole, postingID, validCV(), false)
 			return err
 		}},
 		{"approve CV", func(f *noticeFake) { f.err = errors.New("slot lost") }, func(s *Service) error {
@@ -470,7 +470,7 @@ func TestRecruiterNoticeLinksToTheRecruiterApplication(t *testing.T) {
 		submission: domain.Submission{ID: noticeAppA, JobPostingID: postingID, Status: domain.StatusPending}}
 	rec := &noticeRecorder{}
 	s := newNoticeService(t, repo, rec, fullNoticeTemplates())
-	if _, err := s.Apply(context.Background(), candidateID, candidateRole, postingID, validCV()); err != nil {
+	if _, err := s.Apply(context.Background(), candidateID, candidateRole, postingID, validCV(), false); err != nil {
 		t.Fatal(err)
 	}
 	want := "https://rolecue.test/recruiter/job-postings/" + postingID.String() + "/applications/" + noticeAppA.String()

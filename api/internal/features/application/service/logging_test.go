@@ -122,7 +122,7 @@ func TestApplyLogsTheSubmissionWithoutTheCV(t *testing.T) {
 	repo.submission = domain.Submission{ID: submissionID, JobPostingID: postingID, Status: domain.StatusPending}
 	store := newApplyCVStore()
 	cv := append(validCV(), []byte(sentinelReason)...)
-	if _, err := applyService(t, repo, store).Apply(ctx, candidateID, candidateRole, postingID, cv); err != nil {
+	if _, err := applyService(t, repo, store).Apply(ctx, candidateID, candidateRole, postingID, cv, false); err != nil {
 		t.Fatal(err)
 	}
 	got := onlyLog(t, logs, "application submitted")
@@ -149,7 +149,7 @@ func TestApplyWarnsWhenTheOrphanedCVCannotBeDeleted(t *testing.T) {
 	repo := newApplyRepository()
 	repo.insertErr = errors.New("insert refused")
 	store := &failingDeleteCVStore{applyCVStore: newApplyCVStore()}
-	if _, err := applyService(t, repo, store).Apply(ctx, candidateID, candidateRole, postingID, validCV()); err == nil {
+	if _, err := applyService(t, repo, store).Apply(ctx, candidateID, candidateRole, postingID, validCV(), false); err == nil {
 		t.Fatal("Apply() error = nil, want the insert error")
 	}
 	warn := logs.FilterMessage("application CV cleanup failed").All()

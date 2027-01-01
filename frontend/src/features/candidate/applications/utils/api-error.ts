@@ -25,6 +25,7 @@ const finalCodes = new Set([
   "INTAKE_NOT_OPEN",
   "JOB_POSTING_NOT_FOUND",
   "FORBIDDEN",
+  "PDF_NO_TEXT",
 ]);
 
 export type ApplyErrorTranslator = ReturnType<
@@ -37,6 +38,7 @@ const applyCodes = [
   "INTAKE_NOT_OPEN",
   "JOB_POSTING_NOT_FOUND",
   "FORBIDDEN",
+  "PDF_NO_TEXT",
 ] as const;
 
 function isApplyCode(code: string): code is (typeof applyCodes)[number] {

@@ -11,6 +11,7 @@ const (
 	CodeRoleConflict            Code = "ROLE_PROFILE_CONFLICT"
 	CodeInvalidPDF              Code = "INVALID_PDF"
 	CodePDFNoText               Code = "PDF_NO_TEXT"
+	CodeCVLooksWrong            Code = "CV_LOOKS_WRONG"
 	CodePriceChanged            Code = "PRICE_CHANGED"
 	CodePDFTooLarge             Code = "PDF_TOO_LARGE"
 	CodePDFUnavailable          Code = "PDF_UNAVAILABLE"

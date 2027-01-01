@@ -63,6 +63,8 @@ export async function uploadApplicationCv(
   postingId: string,
   file: File,
   onProgress?: (percent: number) => void,
+  // The candidate confirmed a file that does not read like a CV.
+  sendAnyway = false,
 ) {
   const applications = `/job-board/${encodeURIComponent(postingId)}/applications`;
   const id = await uploadToStorage(
@@ -73,6 +75,7 @@ export async function uploadApplicationCv(
   );
   const response = await apiClient.post<unknown>(applications, {
     cv_upload_id: id,
+    ...(sendAnyway ? { send_anyway: true } : {}),
   });
   return createdApplicationEnvelopeSchema.parse(response.data).data;
 }

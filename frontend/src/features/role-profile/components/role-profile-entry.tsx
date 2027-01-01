@@ -328,6 +328,14 @@ export function RoleProfileEntry({
           {mutation.error && serverFields.length === 0 && (
             <ErrorState
               variant="compact"
+              // A refused JD is an answer, not a fault of the app.
+              title={
+                ["NOT_A_JOB_DESCRIPTION", "UNSUPPORTED_ROLE"].includes(
+                  readApiError(mutation.error).code ?? "",
+                )
+                  ? t("entry.refusedTitle")
+                  : undefined
+              }
               description={roleError(mutation.error)}
             >
               {draftId && (

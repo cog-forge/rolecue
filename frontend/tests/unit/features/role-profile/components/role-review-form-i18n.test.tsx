@@ -141,7 +141,7 @@ describe("RoleReviewForm in Vietnamese", () => {
 describe("the collapsible job description below the requirements", () => {
   it("is collapsed by default, marks what was found when opened, and points at the requirement being looked at", () => {
     renderForm(profile({ rawText: "About us.\nWe use Go every day.\nBye." }));
-    const toggle = screen.getByRole("button", { name: "Tài liệu đã tải lên" });
+    const toggle = screen.getByRole("button", { name: "Mô tả công việc" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText("We use Go every day.")).toBeNull();
     fireEvent.click(toggle);
@@ -177,9 +177,7 @@ describe("the collapsible job description below the requirements", () => {
   it("goes from the marked text to its requirement", () => {
     Element.prototype.scrollIntoView = vi.fn();
     renderForm(profile({ rawText: "We use Go every day." }));
-    fireEvent.click(
-      screen.getByRole("button", { name: "Tài liệu đã tải lên" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Mô tả công việc" }));
     fireEvent.click(screen.getByText("We use Go every day."));
     expect(screen.getByLabelText("Yêu cầu 01")).toHaveFocus();
   });
@@ -189,7 +187,7 @@ describe("the collapsible job description below the requirements", () => {
     expect(
       screen.queryByRole("button", { name: /Open in new tab/i }),
     ).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Uploaded document" }));
+    fireEvent.click(screen.getByRole("button", { name: "Job description" }));
     expect(screen.queryByRole("tab", { name: "PDF" })).toBeNull();
   });
 

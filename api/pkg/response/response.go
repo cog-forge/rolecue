@@ -32,6 +32,7 @@ type ErrorBody struct {
 var httpStatusByCode = map[apperror.Code]int{
 	apperror.CodeInvalidPDF:                       http.StatusBadRequest,
 	apperror.CodePDFNoText:                        http.StatusBadRequest,
+	apperror.CodeCVLooksWrong:                     http.StatusConflict,
 	apperror.CodePriceChanged:                     http.StatusConflict,
 	apperror.CodePDFTooLarge:                      http.StatusRequestEntityTooLarge,
 	apperror.CodePDFUnavailable:                   http.StatusServiceUnavailable,

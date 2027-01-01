@@ -122,11 +122,32 @@ WHERE a.id = @id AND a.candidate_id = @candidate_id;
 -- What the posting published, for the Candidate who applied to it. It is read through their Application,
 -- so it stays readable after intake closes and the posting leaves the job board.
 -- name: GetCandidatePosting :one
-SELECT jp.jd_id, jp.interview_duration, jp.interview_window_hours, jd.raw_text, jd.content_path
+SELECT jp.jd_id, jp.id AS job_posting_id, jp.target_question_count, jp.interview_duration, jp.interview_window_hours, jd.raw_text, jd.content_path,
+       -- What the interview will ask: the whole bank, or the posting's question target out of a larger one.
+       LEAST((SELECT count(*) FROM public.core_questions cq WHERE cq.jd_id = jp.jd_id),
+             NULLIF(jp.target_question_count, 0))::int AS question_count
 FROM public.applications a
 JOIN public.job_postings jp ON jp.id = a.job_posting_id
 JOIN public.job_descriptions jd ON jd.id = jp.jd_id
 WHERE a.id = @id AND a.candidate_id = @candidate_id;
+
+-- The bank and the scored metrics, read as the interview reads them, to count what it will ask.
+-- name: ListPostingBankMetrics :many
+SELECT cq.id,
+       COALESCE(array_agg(DISTINCT rc.metric_id) FILTER (WHERE rc.metric_id IS NOT NULL), '{}')::uuid[] AS metric_ids
+FROM public.core_questions cq
+LEFT JOIN public.rubric_criteria rc ON rc.rubric_id = cq.rubric_id
+WHERE cq.jd_id = @jd_id
+GROUP BY cq.id
+ORDER BY cq.id;
+
+-- name: ListPostingScoredMetrics :many
+SELECT m.id
+FROM public.metrics m
+WHERE NOT EXISTS (SELECT 1 FROM public.metrics_percentage w WHERE w.job_posting_id = @job_posting_id)
+   OR EXISTS (SELECT 1 FROM public.metrics_percentage w
+              WHERE w.job_posting_id = @job_posting_id AND w.metric_id = m.id AND w.percentage > 0)
+ORDER BY m.id;
 
 -- name: ListCandidatePostingRequirements :many
 SELECT name, target, type::text AS type

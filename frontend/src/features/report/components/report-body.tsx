@@ -111,7 +111,9 @@ export function ReportBody({
           <AlertDescription>{t("flagged.description")}</AlertDescription>
         </Alert>
       )}
-      {!(report.graded_questions ?? []).some((q) => q.counted_as_zero) && (
+      {/* A question counted as zero explains itself, but not why the interviewer stopped. */}
+      {(report.end_reason === "stopped_early" ||
+        !(report.graded_questions ?? []).some((q) => q.counted_as_zero)) && (
         <EndNotice report={report} />
       )}
 

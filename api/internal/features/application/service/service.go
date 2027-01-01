@@ -55,6 +55,8 @@ type Service struct {
 	notices    *notices
 	cache      cache.Store
 	uploads    uploadgrant.Uploads
+	// cvText reads a CV's text; nil uses Poppler.
+	cvText func(context.Context, []byte) (string, error)
 }
 
 // SetCache installs the optional cache store; nil disables caching.

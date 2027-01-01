@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/cog-forge/rolecue/api/internal/features/application/domain"
+	interviewdomain "github.com/cog-forge/rolecue/api/internal/features/interview/domain"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -158,8 +159,12 @@ func (r *Repository) CandidatePosting(ctx context.Context, candidateID, applicat
 	}
 	posting := domain.CandidatePosting{
 		InterviewDuration:    row.InterviewDuration,
+		QuestionCount:        row.QuestionCount,
 		InterviewWindowHours: row.InterviewWindowHours,
 		Requirements:         make([]domain.CandidateRequirement, 0, len(requirements)),
+	}
+	if posting.QuestionCount, err = r.interviewQuestionCount(ctx, row.JdID, row.JobPostingID, row.QuestionCount, row.TargetQuestionCount); err != nil {
+		return domain.CandidatePosting{}, internal(err)
 	}
 	if row.RawText != nil {
 		posting.RawText = *row.RawText
@@ -193,4 +198,30 @@ func (r *Repository) GetCandidateApplication(ctx context.Context, candidateID, a
 		Interview: candidateInterview(row.InterviewID, row.InterviewCompletedAt, row.InterviewEvaluationStatus, row.InterviewEndReason),
 		CVPath:    row.CvPath,
 	}, nil
+}
+
+// interviewQuestionCount is how many questions the interview will ask. A target below the bank can be raised
+// to cover every scored metric, so the same selection as the interview's is run.
+func (r *Repository) interviewQuestionCount(ctx context.Context, jdID, postingID uuid.UUID, count int32, target *int32) (int32, error) {
+	if target == nil || *target <= 0 {
+		return count, nil
+	}
+	rows, err := r.queries.ListPostingBankMetrics(ctx, jdID)
+	if err != nil || int(*target) >= len(rows) {
+		return count, err
+	}
+	active, err := r.queries.ListPostingScoredMetrics(ctx, postingID)
+	if err != nil {
+		return 0, err
+	}
+	bank := make([]interviewdomain.SamplingQuestion, 0, len(rows))
+	for _, row := range rows {
+		bank = append(bank, interviewdomain.SamplingQuestion{ID: row.ID, Metrics: row.MetricIds})
+	}
+	ids, err := interviewdomain.FixedQuestions(bank, active, int(*target))
+	if err != nil {
+		// A bank that cannot cover the metrics cannot be started; the count stays as it is.
+		return count, nil
+	}
+	return int32(len(ids)), nil
 }

@@ -9,7 +9,8 @@
 -- required avatar/voice.
 
 -- Every filter is optional: a NULL argument disables it. search and location are LIKE patterns the
--- service has already escaped; employment_type matches the whole value, ignoring case.
+-- service has already escaped; employment_type matches the whole value, ignoring case and separators
+-- ("full_time" is "Full-time").
 -- All salaries are in USD.
 -- top_skills is a preview for the card: the first five required requirements in the same order the
 -- detail lists them; required_skill_count lets the card say how many more there are.
@@ -35,7 +36,8 @@ WHERE jp.status = 'open' AND jp.interview_slot IS NOT NULL
        OR COALESCE(u.company_name, '') ILIKE '%' || sqlc.narg(search)::text || '%'
        OR EXISTS (SELECT 1 FROM public.requirements r WHERE r.jd_id = jp.jd_id AND r.name ILIKE '%' || sqlc.narg(search)::text || '%'))
   AND (sqlc.narg(location)::text IS NULL OR jp.location ILIKE '%' || sqlc.narg(location)::text || '%')
-  AND (sqlc.narg(employment_type)::text IS NULL OR lower(jp.employment_type) = lower(sqlc.narg(employment_type)::text))
+  AND (sqlc.narg(employment_type)::text IS NULL
+       OR regexp_replace(lower(jp.employment_type), '[^a-z]', '', 'g') = regexp_replace(lower(sqlc.narg(employment_type)::text), '[^a-z]', '', 'g'))
   AND (sqlc.narg(seniority_level)::text IS NULL OR lower(l.name) = lower(sqlc.narg(seniority_level)::text))
   AND (sqlc.narg(min_salary)::int IS NULL OR COALESCE(jp.salary_max, jp.salary_min) >= sqlc.narg(min_salary)::int)
 ORDER BY
@@ -59,7 +61,8 @@ WHERE jp.status = 'open' AND jp.interview_slot IS NOT NULL
        OR COALESCE(u.company_name, '') ILIKE '%' || sqlc.narg(search)::text || '%'
        OR EXISTS (SELECT 1 FROM public.requirements r WHERE r.jd_id = jp.jd_id AND r.name ILIKE '%' || sqlc.narg(search)::text || '%'))
   AND (sqlc.narg(location)::text IS NULL OR jp.location ILIKE '%' || sqlc.narg(location)::text || '%')
-  AND (sqlc.narg(employment_type)::text IS NULL OR lower(jp.employment_type) = lower(sqlc.narg(employment_type)::text))
+  AND (sqlc.narg(employment_type)::text IS NULL
+       OR regexp_replace(lower(jp.employment_type), '[^a-z]', '', 'g') = regexp_replace(lower(sqlc.narg(employment_type)::text), '[^a-z]', '', 'g'))
   AND (sqlc.narg(seniority_level)::text IS NULL OR lower(l.name) = lower(sqlc.narg(seniority_level)::text))
   AND (sqlc.narg(min_salary)::int IS NULL OR COALESCE(jp.salary_max, jp.salary_min) >= sqlc.narg(min_salary)::int);
 

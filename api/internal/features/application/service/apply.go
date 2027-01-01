@@ -39,7 +39,7 @@ type CVStore interface {
 // whose Recruiter has not funded interview slots is refused, before anything is uploaded. The CV is
 // uploaded before the Application is inserted, and the upload is deleted again when the insert fails (KTD6), so a
 // rejected submission stores nothing. The Application starts pending and needs no interview.
-func (s *Service) Apply(ctx context.Context, candidateID uuid.UUID, role string, postingID uuid.UUID, data []byte) (domain.Submission, error) {
+func (s *Service) Apply(ctx context.Context, candidateID uuid.UUID, role string, postingID uuid.UUID, data []byte, sendAnyway bool) (domain.Submission, error) {
 	if role != candidateRole {
 		return domain.Submission{}, apperror.New(apperror.CodeForbidden, "only candidates can apply to job postings")
 	}
@@ -51,6 +51,9 @@ func (s *Service) Apply(ctx context.Context, candidateID uuid.UUID, role string,
 		return domain.Submission{}, err
 	}
 	if err := repository.CheckIntakeFunded(ctx, postingID); err != nil {
+		return domain.Submission{}, err
+	}
+	if err := s.checkCVText(ctx, data, sendAnyway); err != nil {
 		return domain.Submission{}, err
 	}
 	done := logger.Start(ctx, "application.cv_upload", zap.Int("bytes", len(data)))
@@ -94,7 +97,6 @@ func (s *Service) Apply(ctx context.Context, candidateID uuid.UUID, role string,
 	logger.FromContext(ctx).Info("application submitted", logger.Op("application.apply"),
 		zap.String("application_id", submission.ID.String()), zap.String("posting_id", postingID.String()),
 		zap.String("user_id", candidateID.String()), zap.String("status", string(submission.Status)))
-	submission.CVWarning = unlikeCV(ctx, data)
 	s.notify(ctx, noticeSubmitted, submission.ID)
 	s.notify(ctx, noticeNewApplication, submission.ID)
 	return submission, nil

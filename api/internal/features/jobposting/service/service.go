@@ -200,6 +200,9 @@ func (s *Service) Create(ctx context.Context, recruiterID uuid.UUID, role string
 	if err := s.refuseRequirements(ctx, input.Requirements); err != nil {
 		return domain.JobPosting{}, err
 	}
+	if err := s.refuseDescription(ctx, input.RawText); err != nil {
+		return domain.JobPosting{}, err
+	}
 	record, err := s.repository.Create(ctx, recruiterID, domain.NewPosting{CreateInput: input, ContentPath: input.DocumentID})
 	if err != nil {
 		return domain.JobPosting{}, err
@@ -330,6 +333,11 @@ func (s *Service) Update(ctx context.Context, recruiterID uuid.UUID, role string
 	}
 	if checkScope {
 		if err := s.refuseRequirements(ctx, *patch.Requirements.Value); err != nil {
+			return domain.JobPosting{}, err
+		}
+	}
+	if document != nil {
+		if err := s.refuseDescription(ctx, document.RawText); err != nil {
 			return domain.JobPosting{}, err
 		}
 	}
@@ -597,6 +605,11 @@ func newRequirementNames(before, next []domain.PostingRequirement) []string {
 		}
 	}
 	return names
+}
+
+// refuseDescription refuses a JD of another line of work or without meaning. The checker reads its start.
+func (s *Service) refuseDescription(ctx context.Context, text string) error {
+	return scope.Refuse(ctx, s.scope, []string{text}, scope.Field("raw_text"))
 }
 
 // refuseRequirements refuses requirements of another line of work: questions are generated from them.

@@ -135,6 +135,8 @@ const postingFieldName = (field: string) =>
 const employmentTypes = [
   ["fullTime", "Full-time"],
   ["partTime", "Part-time"],
+  ["contract", "Contract"],
+  ["internship", "Internship"],
   ["freelance", "Freelance"],
 ] as const;
 

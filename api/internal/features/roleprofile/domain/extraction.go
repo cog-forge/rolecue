@@ -92,6 +92,9 @@ type ExtractionCandidate struct {
 	Skills          []ExtractedSkill `json:"skills"`
 	Technologies    []string         `json:"technologies"`
 	DomainKnowledge []string         `json:"domainKnowledge"`
+	// PreferredNames holds, in lower case, the technologies and domains the JD only calls nice to have. The
+	// server reads it from the JD; it is never part of the model's reply.
+	PreferredNames map[string]bool `json:"-"`
 }
 
 // StructuredJD is returned only after deterministic domain validation.
@@ -101,4 +104,5 @@ type StructuredJD struct {
 	Skills          []ExtractedSkill `json:"skills"`
 	Technologies    []string         `json:"technologies"`
 	DomainKnowledge []string         `json:"domainKnowledge"`
+	PreferredNames  map[string]bool  `json:"-"`
 }

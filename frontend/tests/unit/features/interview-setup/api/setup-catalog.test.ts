@@ -91,3 +91,33 @@ it("reads each in-progress row once and keeps the newest session per Role Profil
     questionCount: 8,
   });
 });
+
+it("does not count a skipped question as answered", async () => {
+  const session = {
+    ...detail(3, profileA, "2026-10-28T08:00:00Z"),
+    turns: [
+      { kind: "core", skipped: true },
+      { kind: "core", skipped: false },
+      { kind: "follow_up", skipped: true },
+      { kind: "core", skipped: false },
+    ],
+  };
+  mocks.get.mockImplementation((url: string) =>
+    Promise.resolve({
+      data:
+        url === "/interviews"
+          ? {
+              success: true,
+              data: {
+                items: [row(3, "in_progress")],
+                total: 1,
+                page: 1,
+                page_size: 100,
+              },
+            }
+          : { success: true, data: session },
+    }),
+  );
+  const unfinished = await listUnfinishedPractice();
+  expect(unfinished.get(profileA)?.answeredCount).toBe(2);
+});

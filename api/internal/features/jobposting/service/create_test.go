@@ -211,3 +211,26 @@ func TestCreatePassesRepositoryErrorsThrough(t *testing.T) {
 	_, err := newService(t, repo, store).Create(context.Background(), uuid.New(), "recruiter", validCreate(store.putPDF(validText())))
 	assertCode(t, err, apperror.CodeValidation)
 }
+
+type refuseTexts struct{ bad string }
+
+func (r refuseTexts) OutOfScope(_ context.Context, texts []string) []int {
+	var out []int
+	for i, text := range texts {
+		if strings.Contains(text, r.bad) {
+			out = append(out, i)
+		}
+	}
+	return out
+}
+
+func TestCreateRefusesAnOutOfScopeDescription(t *testing.T) {
+	repo, store := &fakeRepository{}, newStore()
+	svc := newService(t, repo, store)
+	svc.SetScopeChecker(refuseTexts{bad: validText()[:20]})
+
+	_, err := svc.Create(context.Background(), uuid.New(), "recruiter", validCreate(store.putPDF(validText())))
+	if !apperror.IsCode(err, apperror.CodeValidation) || repo.createCalls != 0 {
+		t.Fatalf("err=%v creates=%d, want a refusal and nothing stored", err, repo.createCalls)
+	}
+}

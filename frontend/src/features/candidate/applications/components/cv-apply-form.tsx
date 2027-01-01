@@ -18,11 +18,10 @@ import {
   CV_MAX_BYTES,
   type CreatedApplication,
 } from "../schemas/candidate-application-schema";
-import { applyErrorMessage, canRetryApply } from "../utils/api-error";
+import { apiError, applyErrorMessage, canRetryApply } from "../utils/api-error";
 import type { Formatters } from "@/lib/i18n/formatters";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { useTranslations } from "next-intl";
-import { gooeyToast } from "@/components/ui/goey-toaster";
 
 const isPdf = (file: File) =>
   file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
@@ -70,9 +69,12 @@ export function CvApplyForm({
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<CvFileError | null>(null);
   const [progress, setProgress] = useState(0);
+  // "Send it anyway" holds for this file, also when the upload has to be tried again.
+  const [confirmed, setConfirmed] = useState(false);
 
   const upload = useMutation({
-    mutationFn: (cv: File) => uploadApplicationCv(postingId, cv, setProgress),
+    mutationFn: ({ cv, sendAnyway }: { cv: File; sendAnyway: boolean }) =>
+      uploadApplicationCv(postingId, cv, setProgress, sendAnyway),
     onMutate: () => {
       setProgress(0);
       onBusyChange?.(true);
@@ -85,16 +87,15 @@ export function CvApplyForm({
       // The posting now says "already applied", so the board shows the Applied state.
       void cache.invalidateQueries({ queryKey: jobBoardKeys.details(user.id) });
       void cache.invalidateQueries({ queryKey: jobBoardKeys.lists(user.id) });
-      if (created.cv_warning)
-        gooeyToast.warning(t("notCv.title"), {
-          description: t("notCv.description"),
-        });
       onApplied(created);
     },
   });
 
   const busy = upload.isPending;
-  const failed = upload.isError;
+  // Nothing was sent yet: the server asks first when the file does not read like a CV.
+  const notCv =
+    upload.isError && apiError(upload.error).code === "CV_LOOKS_WRONG";
+  const failed = upload.isError && !notCv;
   const retryable = failed && canRetryApply(upload.error);
   const message = failed
     ? applyErrorMessage(upload.error, errorsT, applyT)
@@ -104,6 +105,7 @@ export function CvApplyForm({
 
   const pick = (picked: File | null) => {
     upload.reset();
+    setConfirmed(false);
     const error = picked ? cvFileError(picked) : null;
     setFile(error ? null : picked);
     setFileError(error);
@@ -143,17 +145,26 @@ export function CvApplyForm({
         onRemove={() => pick(null)}
       />
 
+      {notCv && (
+        <div role="alert" className="space-y-1 rounded-xl bg-muted p-3 text-sm">
+          <p className="font-semibold">{t("notCv.title")}</p>
+          <p className="text-muted-foreground">{t("notCv.description")}</p>
+        </div>
+      )}
+
       {message && (
         <div role="alert" className="space-y-2 text-sm text-destructive">
           <p>{message}</p>
-          {failed && !retryable && (
-            <Link
-              href={routes.applications}
-              className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {t("viewMine")}
-            </Link>
-          )}
+          {failed &&
+            !retryable &&
+            apiError(upload.error).code !== "PDF_NO_TEXT" && (
+              <Link
+                href={routes.applications}
+                className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                {t("viewMine")}
+              </Link>
+            )}
         </div>
       )}
 
@@ -163,7 +174,10 @@ export function CvApplyForm({
         disabled={!file || busy || (failed && !retryable)}
         aria-busy={busy}
         onClick={() => {
-          if (file && !busy) upload.mutate(file);
+          if (file && !busy) {
+            if (notCv) setConfirmed(true);
+            upload.mutate({ cv: file, sendAnyway: confirmed || notCv });
+          }
         }}
       >
         {retryable ? (
@@ -179,6 +193,8 @@ export function CvApplyForm({
             />
             {t("sending")}
           </>
+        ) : notCv ? (
+          t("notCv.sendAnyway")
         ) : (
           t("send")
         )}

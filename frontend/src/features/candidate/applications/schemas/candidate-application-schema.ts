@@ -30,6 +30,7 @@ export const candidateApplicationSchema = z.object({
   posting: z
     .object({
       interview_duration: z.number().int().nullable(),
+      question_count: z.number().int().min(0).default(0),
       interview_window_hours: z.number().int().default(24),
       raw_text: z.string(),
       requirements: z.array(boardRequirementSchema),
@@ -101,7 +102,6 @@ export const createdApplicationSchema = z.object({
   status: candidateApplicationStatusSchema,
   created_at: z.iso.datetime({ offset: true }),
   // The file did not read like a CV; the application was sent all the same.
-  cv_warning: z.boolean().optional(),
 });
 export type CreatedApplication = z.infer<typeof createdApplicationSchema>;
 

@@ -85,11 +85,17 @@ func suggestionFrom(jd roleprofiledomain.StructuredJD) domain.Suggestion {
 		}
 		add(skill.Name, target, kind)
 	}
+	priority := func(name string) domain.RequirementType {
+		if jd.PreferredNames[strings.ToLower(name)] {
+			return domain.Preferred
+		}
+		return domain.Required
+	}
 	for _, name := range jd.Technologies {
-		add(name, "technology", domain.Required)
+		add(name, "technology", priority(name))
 	}
 	for _, name := range jd.DomainKnowledge {
-		add(name, "domain_knowledge", domain.Required)
+		add(name, "domain_knowledge", priority(name))
 	}
 	return out
 }

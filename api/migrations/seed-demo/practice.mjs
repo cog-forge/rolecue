@@ -1,10 +1,10 @@
 import { id, hour, day, jdKey } from "./core.mjs";
 import { users } from "./accounts.mjs";
-import { voices, tracks, questionPrompts, recruiterQuestionPrompts, recruitmentBankSize, levelsForDemo, interviewRoom } from "./catalog.mjs";
+import { voices, tracks, questionPrompts, recruiterQuestionPrompts, answerGuides, recruitmentBankSize, levelsForDemo, interviewRoom } from "./catalog.mjs";
 import { ownAvatar } from "./avatars.mjs";
 import { appendInterview } from "./interviews.mjs";
 
-export function jdFixture(add, reference, track, level, rich, hasPdf = false) {
+export function jdFixture(add, reference, track, level, rich, hasPdf = false, roleProfile = false) {
   const jdId = id("jd", reference);
   add("job_descriptions", {
     id: jdId,
@@ -21,7 +21,8 @@ export function jdFixture(add, reference, track, level, rich, hasPdf = false) {
       add("requirements", {
         id: id("requirement", jdId, index),
         jd_id: jdId,
-        target: "technology",
+        // A Role Profile target is a proficiency level; a posting's is the kind of requirement.
+        target: roleProfile ? (index < 2 ? "Proficient" : "Familiar") : "technology",
         name: tool,
         type: index < 2 ? "required" : "preferred",
         kind,
@@ -60,7 +61,7 @@ export function questionBank(add, jdId, track, rubrics, topics = null, extend = 
           id: id("question", jdId, topicIndex, index),
           jd_id: jdId,
           content: prompt(topic.toLowerCase()),
-          expected_answer: expectedAnswer,
+          expected_answer: answerGuides[index](expectedAnswer),
           rubric_id: rubric.id,
           roadmap_item_id: topics?.[topicIndex] ?? null,
           // Spread over the three steps, and differently per topic, so an adaptive swap finds a variant with
@@ -102,6 +103,7 @@ export function practiceFixtures(add, transaction, time, catalog) {
         levelId.get(levelsForDemo[index]),
         status !== "draft",
         profileIndex === 0,
+        true,
       );
       const created = time(-(96 - profileIndex) * day);
       add("role_profiles", {

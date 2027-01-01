@@ -27,7 +27,8 @@ WHERE jp.status = 'open' AND jp.interview_slot IS NOT NULL
        OR COALESCE(u.company_name, '') ILIKE '%' || $3::text || '%'
        OR EXISTS (SELECT 1 FROM public.requirements r WHERE r.jd_id = jp.jd_id AND r.name ILIKE '%' || $3::text || '%'))
   AND ($4::text IS NULL OR jp.location ILIKE '%' || $4::text || '%')
-  AND ($5::text IS NULL OR lower(jp.employment_type) = lower($5::text))
+  AND ($5::text IS NULL
+       OR regexp_replace(lower(jp.employment_type), '[^a-z]', '', 'g') = regexp_replace(lower($5::text), '[^a-z]', '', 'g'))
   AND ($6::text IS NULL OR lower(l.name) = lower($6::text))
   AND ($7::int IS NULL OR COALESCE(jp.salary_max, jp.salary_min) >= $7::int)
 `
@@ -150,7 +151,8 @@ WHERE jp.status = 'open' AND jp.interview_slot IS NOT NULL
        OR COALESCE(u.company_name, '') ILIKE '%' || $3::text || '%'
        OR EXISTS (SELECT 1 FROM public.requirements r WHERE r.jd_id = jp.jd_id AND r.name ILIKE '%' || $3::text || '%'))
   AND ($4::text IS NULL OR jp.location ILIKE '%' || $4::text || '%')
-  AND ($5::text IS NULL OR lower(jp.employment_type) = lower($5::text))
+  AND ($5::text IS NULL
+       OR regexp_replace(lower(jp.employment_type), '[^a-z]', '', 'g') = regexp_replace(lower($5::text), '[^a-z]', '', 'g'))
   AND ($6::text IS NULL OR lower(l.name) = lower($6::text))
   AND ($7::int IS NULL OR COALESCE(jp.salary_max, jp.salary_min) >= $7::int)
 ORDER BY
@@ -198,7 +200,8 @@ type ListOpenPostingsRow struct {
 // Queries never select the question bank, evaluation weights, capacity, the reject reason or the
 // required avatar/voice.
 // Every filter is optional: a NULL argument disables it. search and location are LIKE patterns the
-// service has already escaped; employment_type matches the whole value, ignoring case.
+// service has already escaped; employment_type matches the whole value, ignoring case and separators
+// ("full_time" is "Full-time").
 // All salaries are in USD.
 // top_skills is a preview for the card: the first five required requirements in the same order the
 // detail lists them; required_skill_count lets the card say how many more there are.

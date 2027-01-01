@@ -56,7 +56,16 @@ func exitClass(err error) string {
 	}
 }
 
-func (PopplerParser) Parse(ctx context.Context, data []byte) (text string, err error) {
+func (PopplerParser) Parse(ctx context.Context, data []byte) (string, error) {
+	text, err := ExtractPDFText(ctx, data)
+	if err != nil {
+		return "", err
+	}
+	return NormalizeInput(text)
+}
+
+// ExtractPDFText returns the text layer of a PDF as it is, without the length rules of a JD.
+func ExtractPDFText(ctx context.Context, data []byte) (text string, err error) {
 	// Only counts, tool names and exit classes are logged; stderr and extracted text never are.
 	var tool, exit string
 	var chars int
@@ -129,7 +138,7 @@ func (PopplerParser) Parse(ctx context.Context, data []byte) (text string, err e
 	if len(bytes.TrimSpace(output.Bytes())) == 0 {
 		return "", apperror.New(apperror.CodePDFNoText, "This PDF has no readable text. Scanned PDFs need OCR; paste your JD text instead.")
 	}
-	return NormalizeInput(output.String())
+	return output.String(), nil
 }
 
 // popplerCommand builds a Poppler subprocess with a scrubbed environment so untrusted PDFs never run

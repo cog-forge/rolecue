@@ -189,6 +189,23 @@ export const recruiterQuestionPrompts = [
   (topic) =>
     `What would make you reconsider your initial approach to ${topic}?`,
 ];
+// What a strong answer to each prompt above must do, in the same order; the topic line is the reference point.
+export const answerGuides = [
+  "Explains the idea in plain words with one concrete example.",
+  "Names one concrete trade-off, says which side they favour and why, and how they would check it.",
+  "Narrows the cause step by step: reproduce, read logs and metrics, then change one thing at a time.",
+  "Describes a real situation, what was measured, what changed and the result.",
+  "Names a specific test, the failure it catches and why it is worth keeping.",
+  "Picks a measurable metric, its baseline and the value that would count as success.",
+  "Gives the rollback trigger, the steps and how data stays consistent.",
+  "States one assumption, a small prototype that would test it and what result changes the plan.",
+  "Checks what changed, compares error logs and metrics, contains the impact before fixing.",
+  "Names a specific edge case, its effect and how the design handles it.",
+  "Lists the decisions, constraints and failure modes the next engineer needs.",
+  "Describes rollout stages, the checks between them and when to stop.",
+  "Names the evidence that would change their approach and what they would do instead.",
+].map((guide) => (topicAnswer) => `${guide} For this topic: ${topicAnswer}`);
+
 export const recruitmentBankSize = 50;
 
 export const levelsForDemo = ["junior", "mid", "senior", "intern", "lead"];

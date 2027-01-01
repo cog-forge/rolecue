@@ -10,6 +10,7 @@ import (
 // skills it asks for, the interview time limit and the window. Only the single-Application read carries it.
 type CandidatePosting struct {
 	InterviewDuration    *int32                 `json:"interview_duration"`
+	QuestionCount        int32                  `json:"question_count"`
 	InterviewWindowHours int32                  `json:"interview_window_hours"`
 	RawText              string                 `json:"raw_text"`
 	Requirements         []CandidateRequirement `json:"requirements"`

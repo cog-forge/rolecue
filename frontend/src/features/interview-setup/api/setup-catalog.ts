@@ -91,7 +91,12 @@ export async function listUnfinishedPractice(signal?: AbortSignal) {
       title: rows[index]?.role_profile_title ?? null,
       focusItemId: session.focus_item_id,
       startedAt: session.started_at,
-      answeredCount: session.answered_count,
+      // The server counts a skipped question as stored; the callout says "answered", so those come off.
+      answeredCount:
+        session.answered_count -
+        (session.turns ?? []).filter(
+          (turn) => turn.skipped && turn.kind !== "follow_up",
+        ).length,
       questionCount: session.question_count,
     });
   }
