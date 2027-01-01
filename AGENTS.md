@@ -28,3 +28,9 @@ The steps above use [compound-engineering](https://github.com/EveryInc/compound-
 - **No plugin**: do the same steps by hand. The rules above still apply.
 
 Never put secrets, tokens or personal data in `docs/solutions/`.
+
+## QA reviews
+
+Read `docs/solutions/` before testing and run each lesson that touches the area. After the review, record new
+failure patterns there with `ce-compound` and merge them into `main`. The repository is public: lessons say what
+to check, never which bugs are still open.
