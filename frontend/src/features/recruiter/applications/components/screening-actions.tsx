@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { ClipboardCheck, Clock, LoaderCircle } from "lucide-react";
@@ -106,6 +106,8 @@ export function ScreeningActions({
   const user = useSessionUser();
   const cache = useQueryClient();
   const [approveOpen, setApproveOpen] = useState(false);
+  // Set on the first click: the button is only disabled after a re-render, too late for a double click.
+  const approving = useRef(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const blockedId = useId();
   const windowHintId = useId();
@@ -145,6 +147,9 @@ export function ScreeningActions({
   const approve = useMutation({
     mutationFn: () => approveApplicationCv(postingId, applicationId),
     retry: false,
+    onSettled: () => {
+      approving.current = false;
+    },
     onSuccess: (screening) => {
       cache.setQueryData<ApplicationDetail>(detailKey, (current) =>
         current ? applyScreening(current, screening, true) : current,
@@ -184,6 +189,7 @@ export function ScreeningActions({
     const closedFirst =
       approve.isError &&
       apiError(approve.error).code === "APPLICATION_NOT_PENDING" &&
+      application.status === "rejected" &&
       application.job_posting.status !== "open";
     const failure = closedFirst
       ? t("screening.closedFirst")
@@ -331,7 +337,11 @@ export function ScreeningActions({
               className="h-11"
               disabled={approve.isPending}
               aria-busy={approve.isPending}
-              onClick={() => approve.mutate()}
+              onClick={() => {
+                if (approving.current) return;
+                approving.current = true;
+                approve.mutate();
+              }}
             >
               {approve.isPending && (
                 <LoaderCircle

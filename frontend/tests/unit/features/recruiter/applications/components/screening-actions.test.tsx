@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, AxiosHeaders } from "axios";
@@ -340,6 +346,23 @@ describe("ScreeningActions", () => {
         "Intake closed first, so this CV was rejected automatically.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("sends one approval for a double click", async () => {
+    mocks.post.mockReturnValue(new Promise(() => {}));
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Approve CV" }));
+    const confirm = within(await screen.findByRole("dialog")).getByRole(
+      "button",
+      { name: "Confirm approval" },
+    );
+    // Both clicks land before the button is re-rendered as disabled.
+    act(() => {
+      confirm.click();
+      confirm.click();
+    });
+    await waitFor(() => expect(mocks.post).toHaveBeenCalled());
+    expect(mocks.post).toHaveBeenCalledTimes(1);
   });
 
   it("reloads the detail when the Application was already decided", async () => {

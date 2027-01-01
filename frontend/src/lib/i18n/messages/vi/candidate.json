@@ -359,7 +359,8 @@
       "title": "Việc làm khác cần {skill}",
       "more": "Mọi việc làm {skill}",
       "company": "Việc làm tại {company}"
-    }
+    },
+    "savedFull": "Chỉ lưu được tối đa {max} việc. Hãy bỏ lưu một việc để lưu thêm."
   },
   "report": {
     "backToHistory": "Quay lại lịch sử phỏng vấn",
@@ -502,7 +503,8 @@
         "counted_zero": "Chưa trả lời. Tính 0 điểm vì buổi phỏng vấn bị bỏ dở hoặc dừng sớm."
       },
       "editColours": "Màu điểm",
-      "notAsked": "Chưa được hỏi"
+      "notAsked": "Chưa được hỏi",
+      "aiNote": "Điểm do AI chấm. Chấm lại cùng câu trả lời có thể ra số hơi khác."
     },
     "skipped": "Đã bỏ qua.",
     "gradeColours": {
@@ -1136,7 +1138,8 @@
         }
       },
       "tooShort": "Cần thêm {count} ký tự",
-      "loadingJob": "Đang lấy mô tả công việc…"
+      "loadingJob": "Đang lấy mô tả công việc…",
+      "refusedTitle": "Nội dung này không được chấp nhận"
     },
     "upload": {
       "dropHere": "Thả tệp PDF của bạn vào đây",
@@ -1243,7 +1246,8 @@
       "pdfTitle": "PDF gốc của {title}",
       "loadingPdf": "Đang mở PDF…",
       "openPdf": "Mở trong tab mới",
-      "missing": "Hồ sơ vị trí cũ này không có văn bản gốc."
+      "missing": "Hồ sơ vị trí cũ này không có văn bản gốc.",
+      "textLabel": "Mô tả công việc"
     },
     "leaveDialog": {
       "title": "Rời trang mà không lưu?",
@@ -1562,7 +1566,8 @@
       "send": "Gửi đơn ứng tuyển",
       "notCv": {
         "title": "Đây có phải CV của bạn?",
-        "description": "Nội dung file không giống CV. Đơn đã được gửi; nếu nhầm file, hãy rút đơn và báo nhà tuyển dụng."
+        "description": "Tệp này không giống một CV nên chưa được gửi. Hãy chọn tệp khác, hoặc vẫn gửi tệp này.",
+        "sendAnyway": "Vẫn gửi"
       }
     },
     "applyErrors": {
@@ -1572,7 +1577,8 @@
       "FORBIDDEN": "Chỉ tài khoản ứng viên mới có thể ứng tuyển tin tuyển dụng.",
       "validation": "Hãy chọn tệp PDF tối đa 5 MB.",
       "uploadExpired": "Lượt tải lên này đã hết hạn. Hãy chọn lại CV.",
-      "upload": "Không thể tải CV của bạn lên. Hãy thử lại."
+      "upload": "Không thể tải CV của bạn lên. Hãy thử lại.",
+      "PDF_NO_TEXT": "PDF này không có chữ đọc được (ảnh scan hoặc trang trắng). Hãy tải CV có chữ chọn được."
     },
     "interviewer": {
       "title": "Người phỏng vấn của công ty",
@@ -2032,7 +2038,8 @@
           "withdrawn": "Đã rút"
         },
         "interviewerTitle": "Người phỏng vấn của bạn",
-        "timeRule": "Buổi phỏng vấn dài {minutes} phút. Câu chưa trả lời khi hết giờ tính 0 điểm."
+        "timeRule": "Buổi phỏng vấn dài {minutes} phút. Câu chưa trả lời khi hết giờ tính 0 điểm.",
+        "questionRule": "Buổi phỏng vấn có {count} câu hỏi, khoảng {each} phút mỗi câu."
       },
       "device": {
         "handheldTitle": "Nên dùng máy tính cho buổi phỏng vấn này",

@@ -21,6 +21,10 @@ export const interviewSessionSchema = z.object({
   completed_at: z.iso.datetime({ offset: true }).nullable(),
   question_count: z.number().int().min(0),
   answered_count: z.number().int().min(0),
+  // Practice only; read for which questions were skipped.
+  turns: z
+    .array(z.object({ kind: z.string(), skipped: z.boolean() }))
+    .optional(),
 });
 export type InterviewSession = z.infer<typeof interviewSessionSchema>;
 

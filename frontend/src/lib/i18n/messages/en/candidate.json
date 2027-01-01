@@ -359,7 +359,8 @@
       "title": "More jobs with {skill}",
       "more": "All {skill} jobs",
       "company": "Jobs at {company}"
-    }
+    },
+    "savedFull": "You can keep up to {max} saved jobs. Remove one to save another."
   },
   "report": {
     "backToHistory": "Back to interview history",
@@ -502,7 +503,8 @@
         "counted_zero": "Not answered. Counted as 0 points because the interview was left or stopped early."
       },
       "editColours": "Grade colours",
-      "notAsked": "Not asked"
+      "notAsked": "Not asked",
+      "aiNote": "Scored by AI. Grading the same answers again can give a somewhat different number."
     },
     "skipped": "Skipped.",
     "gradeColours": {
@@ -1136,7 +1138,8 @@
         }
       },
       "tooShort": "{count, plural, one {# more character needed} other {# more characters needed}}",
-      "loadingJob": "Getting the job description…"
+      "loadingJob": "Getting the job description…",
+      "refusedTitle": "This text was not accepted"
     },
     "upload": {
       "dropHere": "Drop your PDF here",
@@ -1243,7 +1246,8 @@
       "pdfTitle": "Original PDF of {title}",
       "loadingPdf": "Opening the PDF…",
       "openPdf": "Open in new tab",
-      "missing": "The original text is not available for this older Role Profile."
+      "missing": "The original text is not available for this older Role Profile.",
+      "textLabel": "Job description"
     },
     "leaveDialog": {
       "title": "Leave without saving?",
@@ -1562,7 +1566,8 @@
       "send": "Send application",
       "notCv": {
         "title": "Is this your CV?",
-        "description": "The file does not read like a CV. It was sent; if it is the wrong one, withdraw the application and tell the recruiter."
+        "description": "The file does not read like a CV, so nothing has been sent yet. Choose another file, or send this one anyway.",
+        "sendAnyway": "Send it anyway"
       }
     },
     "applyErrors": {
@@ -1572,7 +1577,8 @@
       "FORBIDDEN": "Only candidate accounts can apply to job postings.",
       "validation": "Choose a PDF file up to 5 MB.",
       "uploadExpired": "This upload expired. Choose your CV again.",
-      "upload": "We couldn't upload your CV. Try again."
+      "upload": "We couldn't upload your CV. Try again.",
+      "PDF_NO_TEXT": "This PDF has no text we can read (a scan or a blank page). Upload a CV with selectable text."
     },
     "interviewer": {
       "title": "Company interviewer",
@@ -2032,7 +2038,8 @@
           "withdrawn": "Withdrawn"
         },
         "interviewerTitle": "Your interviewer",
-        "timeRule": "The interview lasts {minutes} minutes. Questions left unanswered when the time runs out count as 0."
+        "timeRule": "The interview lasts {minutes} minutes. Questions left unanswered when the time runs out count as 0.",
+        "questionRule": "The interview has {count, plural, one {# question} other {# questions}}, about {each} min each."
       },
       "device": {
         "handheldTitle": "Use a computer for this interview",

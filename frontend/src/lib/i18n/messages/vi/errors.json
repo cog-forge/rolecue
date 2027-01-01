@@ -184,7 +184,8 @@
     "ACCOUNT_HAS_PENDING_PAYMENT": "Một giao dịch nạp xu đang được xử lý. Hãy thử lại khi giao dịch xong.",
     "WALLET_FORFEIT_NOT_CONFIRMED": "Hãy xác nhận số xu còn lại trong ví sẽ bị mất.",
     "STORAGE_UPLOAD_FAILED": "Không tải tệp lên được. Hãy kiểm tra kết nối rồi thử lại.",
-    "MARKETPLACE_EDIT_REQUIRED": "Hãy sửa listing bị từ chối trước khi nộp lại."
+    "MARKETPLACE_EDIT_REQUIRED": "Hãy sửa listing bị từ chối trước khi nộp lại.",
+    "CV_LOOKS_WRONG": "Tệp này không giống một CV."
   },
   "auth": {
     "accountLocked": "Tài khoản của bạn đã bị quản trị viên khóa. Hãy liên hệ bộ phận hỗ trợ để được xem xét. Bạn có thể đăng nhập lại khi khóa hết hạn hoặc khi quản trị viên mở khóa tài khoản.",

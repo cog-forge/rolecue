@@ -20,6 +20,8 @@ export type BoardLevel = (typeof BOARD_LEVELS)[number] | "";
 export const BOARD_EMPLOYMENT_TYPES = [
   "Full-time",
   "Part-time",
+  "Contract",
+  "Internship",
   "Freelance",
 ] as const;
 

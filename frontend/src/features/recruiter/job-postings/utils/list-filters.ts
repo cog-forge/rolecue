@@ -87,6 +87,8 @@ export function listApiParams(filters: ListFilters) {
     params.status = "pending";
     params.review_submitted = filters.status === "pending" ? "true" : "false";
   }
+  // Withdrawn drafts have their own filter, so "Draft" leaves them out.
+  if (filters.status === "draft") params.withdrawn = "false";
   // Withdrawn drafts are a subset of drafts: the Recruiter pulled them back from review.
   if (filters.status === "withdrawn") {
     params.status = "pending";

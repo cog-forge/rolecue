@@ -742,6 +742,16 @@ function RecruitmentReadiness({
       {/* Said before the start: the clock affects the score. */}
       {!blocked && data.posting?.interview_duration && (
         <p className="text-sm text-muted-foreground">
+          {data.posting.question_count > 0 &&
+            `${t("readiness.recruitment.questionRule", {
+              count: data.posting.question_count,
+              each: Math.max(
+                1,
+                Math.floor(
+                  data.posting.interview_duration / data.posting.question_count,
+                ),
+              ),
+            })} `}
           {t("readiness.recruitment.timeRule", {
             minutes: data.posting.interview_duration,
           })}

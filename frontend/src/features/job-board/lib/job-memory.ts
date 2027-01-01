@@ -1,4 +1,6 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useTranslations } from "next-intl";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import { z } from "zod";
 
 // What this browser remembers about someone's job hunt: saved jobs. It stays on the device,
@@ -50,9 +52,6 @@ function change(userId: string, next: (memory: JobMemory) => JobMemory) {
   window.dispatchEvent(new Event(CHANGED));
 }
 
-const first = (value: string, list: readonly string[], max: number) =>
-  [value, ...list.filter((item) => item !== value)].slice(0, max);
-
 function subscribe(onChange: () => void) {
   window.addEventListener(CHANGED, onChange);
   // Another tab of the same browser.
@@ -70,15 +69,23 @@ export function useJobMemory(userId: string) {
     () => "",
   );
   const memory = useMemo(() => parseJobMemory(raw), [raw]);
+  const t = useTranslations("candidate.jobBoard");
   const toggleSaved = useCallback(
     (id: string) =>
-      change(userId, (current) => ({
-        ...current,
-        saved: current.saved.includes(id)
-          ? current.saved.filter((item) => item !== id)
-          : first(id, current.saved, MAX_SAVED),
-      })),
-    [userId],
+      change(userId, (current) => {
+        if (current.saved.includes(id))
+          return {
+            ...current,
+            saved: current.saved.filter((item) => item !== id),
+          };
+        // A full list is said out loud; dropping the oldest job silently lost it.
+        if (current.saved.length >= MAX_SAVED) {
+          gooeyToast.error(t("savedFull", { max: MAX_SAVED }));
+          return current;
+        }
+        return { ...current, saved: [id, ...current.saved] };
+      }),
+    [userId, t],
   );
   return { memory, toggleSaved };
 }

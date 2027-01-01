@@ -88,7 +88,7 @@ export function RoleSourcePane({
 
   return (
     <section
-      aria-label={t("label")}
+      aria-label={t(profile.hasOriginalDocument ? "label" : "textLabel")}
       className={cn(
         "flex min-h-0 min-w-0 flex-col overflow-hidden rounded-3xl bg-card shadow-card ring-1 ring-border/70",
         className,
@@ -122,7 +122,7 @@ export function RoleSourcePane({
             className="size-4 shrink-0 text-rolecue-brand"
             aria-hidden
           />
-          <span>{t("title")}</span>
+          <span>{t(profile.hasOriginalDocument ? "title" : "textLabel")}</span>
         </button>
         <div className="flex flex-wrap items-center gap-2">
           {open && profile.hasOriginalDocument && (
