@@ -9,7 +9,7 @@ RETURNING id, role_profile_id, generation_status, created_at, updated_at;
 -- profile that was written some other way. It never touches an existing row, and only the owner's profile.
 -- name: EnsureOwnedRoadmap :one
 INSERT INTO public.roadmaps (role_profile_id)
-SELECT rp.id FROM public.role_profiles rp WHERE rp.id = @role_profile_id AND rp.candidate_id = @candidate_id
+SELECT rp.id FROM public.role_profiles rp WHERE rp.id = @role_profile_id AND rp.candidate_id = @candidate_id AND rp.hidden_at IS NULL
 ON CONFLICT (role_profile_id) DO UPDATE SET role_profile_id = EXCLUDED.role_profile_id
 RETURNING id, role_profile_id, generation_status, created_at, updated_at;
 
@@ -17,7 +17,7 @@ RETURNING id, role_profile_id, generation_status, created_at, updated_at;
 SELECT r.id, r.role_profile_id, r.generation_status, r.created_at, r.updated_at
 FROM public.roadmaps r
 JOIN public.role_profiles rp ON rp.id = r.role_profile_id
-WHERE r.role_profile_id = @role_profile_id AND rp.candidate_id = @candidate_id;
+WHERE r.role_profile_id = @role_profile_id AND rp.candidate_id = @candidate_id AND rp.hidden_at IS NULL;
 
 -- The owner and profile of a Roadmap, which name the practice start lock of that profile.
 -- name: GetRoadmapOwner :one
@@ -54,7 +54,7 @@ RETURNING r.updated_at, previous.generation_status AS previous_status;
 SELECT rp.jd_id, (rp.status = 'confirmed')::boolean AS confirmed,
        EXISTS (SELECT 1 FROM public.interviews i WHERE i.role_profile_id = rp.id)::boolean AS has_sessions
 FROM public.role_profiles rp
-WHERE rp.id = @role_profile_id AND rp.candidate_id = @candidate_id;
+WHERE rp.id = @role_profile_id AND rp.candidate_id = @candidate_id AND rp.hidden_at IS NULL;
 
 -- A result is written only while the fencing token is unchanged and the Roadmap is still generating.
 -- name: FinishRoadmapGeneration :execrows

@@ -304,6 +304,14 @@ func (r *RoleProfileRepository) DeleteProfile(ctx context.Context, user, id uuid
 	}
 	// A practised profile leaves the lists but stays behind its interviews and reports; no file is removed.
 	if used {
+		// Hiding it would leave a paid session that can no longer be resumed.
+		open, err := q.ProfileHasOpenInterview(ctx, id)
+		if err != nil {
+			return "", rolePersistenceError(err)
+		}
+		if open {
+			return "", conflict("Finish the interview you started with this Role Profile before deleting it.")
+		}
 		if err = q.HideProfile(ctx, HideProfileParams{ID: id, CandidateID: user}); err != nil {
 			return "", rolePersistenceError(err)
 		}

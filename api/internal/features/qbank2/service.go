@@ -480,11 +480,14 @@ func (s *Service) prepareExtras(ctx context.Context, ownerID, questionID uuid.UU
 		}
 		if int64(len(in.LabelIDs)) > limit {
 			// A question already over a lowered limit must still let labels be taken off one at a time.
-			var have int
-			if err := s.pool.QueryRow(ctx, "SELECT count(*) FROM public.reusable_question_labels WHERE question_id = $1", questionID).Scan(&have); err != nil {
+			// Only a request that adds no label the question does not already have may pass.
+			var added int
+			if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM unnest($2::uuid[]) AS wanted(id)
+				WHERE NOT EXISTS (SELECT 1 FROM public.reusable_question_labels x WHERE x.question_id = $1 AND x.label_id = wanted.id)`,
+				questionID, in.LabelIDs).Scan(&added); err != nil {
 				return nil, err
 			}
-			if len(in.LabelIDs) >= have {
+			if added > 0 {
 				return nil, apperror.New(apperror.CodeEntitlementLimitReached, "too many labels on one question").
 					WithDetails(map[string]any{"key": KeyMaxLabelsPerQ, "limit": limit, "usage": len(in.LabelIDs)})
 			}

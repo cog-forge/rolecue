@@ -182,7 +182,7 @@ func NewBankQuestion(id uuid.UUID, content, difficulty string, rubricID *uuid.UU
 // AnswerNeedsReview says whether a saved edit leaves the reference answer describing an older question.
 // Rewording with the answer untouched does; writing a new answer, or saving the same one again without
 // rewording (the Recruiter confirming it), settles it. No answer means there is nothing to review.
-func AnswerNeedsReview(was, contentChanged, answerSent bool, before, after *string) bool {
+func AnswerNeedsReview(was, contentChanged, gradingChanged, answerSent bool, before, after *string) bool {
 	if after == nil || strings.TrimSpace(*after) == "" {
 		return false
 	}
@@ -190,7 +190,9 @@ func AnswerNeedsReview(was, contentChanged, answerSent bool, before, after *stri
 	if contentChanged && same {
 		return true
 	}
-	if answerSent {
+	// The scoring form always resends the answer, so a save that changes another grading field is not a
+	// confirmation of it.
+	if answerSent && !(same && gradingChanged) {
 		return false
 	}
 	return was

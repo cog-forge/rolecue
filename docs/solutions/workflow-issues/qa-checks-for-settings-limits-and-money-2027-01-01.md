@@ -43,3 +43,17 @@ Before a review, and again on every item marked DONE that touches one of these c
 ## Examples
 Limit of 10 with 12 items: "create" being refused is not enough. Archive one, create one, restore the archived
 one, and count the active items.
+
+## While fixing one of these
+
+Learned while fixing the defects these checks found, and caught by tests or review before merge:
+
+- **A "confirm" signal inferred from a resent field is wrong** when a form always resends every field. Ask what
+  else changed in the same request.
+- **A confirm or quick-action button beside a form** must be disabled while the form has unsaved edits.
+- **Hiding instead of deleting** needs the filter on every read that offers an action, and a rule for work still
+  in progress on the hidden object.
+- **A stricter rule breaks old test data and old rows.** Run every touched package's tests and save an existing,
+  unchanged record once.
+- **A new refusal for a changed price or version** must also drop the server's read cache, or the screen reloads
+  the stale value.

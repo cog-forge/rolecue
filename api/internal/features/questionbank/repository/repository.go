@@ -428,7 +428,8 @@ func (r *Repository) writeLockedQuestion(ctx context.Context, q *Queries, recrui
 		return domain.BankQuestion{}, apperror.New(apperror.CodeExpectedAnswerReviewRequired, "review the expected answer or explicitly clear it when changing the rubric")
 	}
 	waiting := slices.Contains(before.GradingIssues, domain.IssueAnswerReview)
-	needsReview := domain.AnswerNeedsReview(waiting, before.Content != after.Content, patch.SetExpectedAnswer, before.ExpectedAnswer, after.ExpectedAnswer)
+	gradingChanged := before.Difficulty != after.Difficulty || !equalValue(before.RubricID, after.RubricID)
+	needsReview := domain.AnswerNeedsReview(waiting, before.Content != after.Content, gradingChanged, patch.SetExpectedAnswer, before.ExpectedAnswer, after.ExpectedAnswer)
 	if before.Content == after.Content && before.Difficulty == after.Difficulty && equalValue(before.RubricID, after.RubricID) && equalValue(before.ExpectedAnswer, after.ExpectedAnswer) && waiting == needsReview {
 		return before, nil
 	}

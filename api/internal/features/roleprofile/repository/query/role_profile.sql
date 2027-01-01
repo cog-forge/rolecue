@@ -21,10 +21,10 @@ SELECT rp.id, rp.jd_id, rp.candidate_id, rp.title, rp.status, rp.created_at,
        COALESCE(jd.refinement_note, '')::text AS refinement_note, l.name AS seniority_level
 FROM role_profiles rp JOIN job_descriptions jd ON jd.id = rp.jd_id
 LEFT JOIN levels l ON l.id = jd.level_id
-WHERE rp.id = @id AND rp.candidate_id = @candidate_id AND jd.raw_text IS NOT NULL;
+WHERE rp.id = @id AND rp.candidate_id = @candidate_id AND jd.raw_text IS NOT NULL AND rp.hidden_at IS NULL;
 
 -- name: LockOwnedProfile :one
-SELECT rp.id FROM role_profiles rp JOIN job_descriptions jd ON jd.id = rp.jd_id WHERE rp.id = @id AND rp.candidate_id = @candidate_id AND jd.raw_text IS NOT NULL FOR UPDATE OF rp;
+SELECT rp.id FROM role_profiles rp JOIN job_descriptions jd ON jd.id = rp.jd_id WHERE rp.id = @id AND rp.candidate_id = @candidate_id AND jd.raw_text IS NOT NULL AND rp.hidden_at IS NULL FOR UPDATE OF rp;
 
 -- name: ListRoleProfileSummaries :many
 SELECT rp.id, rp.title, rp.status, rp.created_at, l.name AS seniority_level
@@ -71,6 +71,9 @@ UPDATE role_profiles SET status = 'draft' WHERE id = @id AND status = 'analyzing
 
 -- name: ProfileHasInterviews :one
 SELECT EXISTS (SELECT 1 FROM interviews WHERE role_profile_id = @role_profile_id);
+
+-- name: ProfileHasOpenInterview :one
+SELECT EXISTS (SELECT 1 FROM interviews WHERE role_profile_id = @role_profile_id AND completed_at IS NULL);
 
 -- name: DeleteOwnedRoleProfile :exec
 DELETE FROM role_profiles WHERE id = @id AND candidate_id = @candidate_id;

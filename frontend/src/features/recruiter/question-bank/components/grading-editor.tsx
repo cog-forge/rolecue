@@ -142,7 +142,8 @@ export function GradingEditor({
           <Button
             variant="outline"
             className="min-h-11 text-xs"
-            disabled={disabled || save.isPending}
+            // Not while there are unsaved edits: confirming would save the stored values over them.
+            disabled={disabled || save.isPending || dirty}
             // Saving the same answer again is the Recruiter saying it still describes the question.
             onClick={() => save.mutate(valuesOf(question))}
           >
