@@ -218,9 +218,11 @@ func (s *Service) UpdateLabel(ctx context.Context, userID uuid.UUID, role string
 		args = args[:len(args)-1]
 	}
 	var l Label
-	err := s.pool.QueryRow(ctx, "UPDATE public.bank_labels SET "+strings.Join(sets, ", ")+" WHERE id = $1 AND "+scope+
-		" RETURNING id, name, slug, color, description, owner_id IS NULL, archived_at", args...).
-		Scan(&l.ID, &l.Name, &l.Slug, &l.Color, &l.Description, &l.System, &l.ArchivedAt)
+	err := s.writeWithinLimit(ctx, userID, role, in.Archived, "bank_labels", KeyMaxLabels, id, func(q rowQuerier) error {
+		return q.QueryRow(ctx, "UPDATE public.bank_labels SET "+strings.Join(sets, ", ")+" WHERE id = $1 AND "+scope+
+			" RETURNING id, name, slug, color, description, owner_id IS NULL, archived_at", args...).
+			Scan(&l.ID, &l.Name, &l.Slug, &l.Color, &l.Description, &l.System, &l.ArchivedAt)
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Label{}, apperror.New(apperror.CodeReusableQuestionNotFound, "label not found")
 	}
@@ -439,9 +441,12 @@ func (s *Service) UpdateFieldDefinition(ctx context.Context, userID uuid.UUID, r
 	}
 	var d FieldDefinition
 	var raw []byte
-	err := s.pool.QueryRow(ctx, "UPDATE public.bank_field_definitions SET "+strings.Join(sets, ", ")+" WHERE id = $1 AND "+scope+
-		" RETURNING id, key, name, type, options, required, owner_id IS NULL, archived_at, position", args...).
-		Scan(&d.ID, &d.Key, &d.Name, &d.Type, &raw, &d.Required, &d.System, &d.ArchivedAt, &d.Position)
+	// in.Archived false means restore.
+	err := s.writeWithinLimit(ctx, userID, role, in.Archived, "bank_field_definitions", KeyMaxCustomFields, id, func(q rowQuerier) error {
+		return q.QueryRow(ctx, "UPDATE public.bank_field_definitions SET "+strings.Join(sets, ", ")+" WHERE id = $1 AND "+scope+
+			" RETURNING id, key, name, type, options, required, owner_id IS NULL, archived_at, position", args...).
+			Scan(&d.ID, &d.Key, &d.Name, &d.Type, &raw, &d.Required, &d.System, &d.ArchivedAt, &d.Position)
+	})
 	if err != nil {
 		return FieldDefinition{}, err
 	}

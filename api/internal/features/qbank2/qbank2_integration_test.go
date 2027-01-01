@@ -380,3 +380,28 @@ func TestRecruiterTopLevelCustomTopics(t *testing.T) {
 		}
 	}
 }
+
+// Archive, create, restore must not pass a lowered limit: bringing an entry back takes room like a new one.
+func TestRestoringALabelNeedsRoom(t *testing.T) {
+	ctx, pool, svc, _ := setup(t)
+	owner := seedUser(t, ctx, pool, "recruiter")
+	admin := seedUser(t, ctx, pool, "admin")
+	if err := svc.AdminSetOverride(ctx, admin, "admin", owner, qbank2.KeyMaxLabels, float64(1), "test: one label", nil); err != nil {
+		t.Fatal(err)
+	}
+	first, err := svc.CreateLabel(ctx, owner, "recruiter", "Concurrency", "teal", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	archived, restore := true, false
+	if _, err := svc.UpdateLabel(ctx, owner, "recruiter", first.ID, qbank2.LabelInput{Archived: &archived}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.CreateLabel(ctx, owner, "recruiter", "Databases", "red", nil); err != nil {
+		t.Fatal(err)
+	}
+	_, err = svc.UpdateLabel(ctx, owner, "recruiter", first.ID, qbank2.LabelInput{Archived: &restore})
+	if !apperror.IsCode(err, apperror.CodeEntitlementLimitReached) {
+		t.Fatalf("restore = %v, want ENTITLEMENT_LIMIT_REACHED", err)
+	}
+}

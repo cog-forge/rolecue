@@ -393,7 +393,7 @@ func (s *Service) Patch(ctx context.Context, ownerID uuid.UUID, role string, id 
 	// Validate every extra before the first write so a bad value cannot leave a half-applied edit.
 	var prepared *preparedExtras
 	if extras {
-		p, err := s.prepareExtras(ctx, ownerID, in)
+		p, err := s.prepareExtras(ctx, ownerID, id, in)
 		if err != nil {
 			return WorkItem{}, err
 		}
@@ -436,7 +436,7 @@ type preparedExtras struct {
 	slugs  []string
 }
 
-func (s *Service) prepareExtras(ctx context.Context, ownerID uuid.UUID, in PatchInput) (*preparedExtras, error) {
+func (s *Service) prepareExtras(ctx context.Context, ownerID, questionID uuid.UUID, in PatchInput) (*preparedExtras, error) {
 	p := &preparedExtras{in: in}
 	var err error
 	if in.SetProbes {
@@ -479,8 +479,15 @@ func (s *Service) prepareExtras(ctx context.Context, ownerID uuid.UUID, in Patch
 			return nil, err
 		}
 		if int64(len(in.LabelIDs)) > limit {
-			return nil, apperror.New(apperror.CodeEntitlementLimitReached, "too many labels on one question").
-				WithDetails(map[string]any{"key": KeyMaxLabelsPerQ, "limit": limit, "usage": len(in.LabelIDs)})
+			// A question already over a lowered limit must still let labels be taken off one at a time.
+			var have int
+			if err := s.pool.QueryRow(ctx, "SELECT count(*) FROM public.reusable_question_labels WHERE question_id = $1", questionID).Scan(&have); err != nil {
+				return nil, err
+			}
+			if len(in.LabelIDs) >= have {
+				return nil, apperror.New(apperror.CodeEntitlementLimitReached, "too many labels on one question").
+					WithDetails(map[string]any{"key": KeyMaxLabelsPerQ, "limit": limit, "usage": len(in.LabelIDs)})
+			}
 		}
 		p.labels = in.LabelIDs
 		labels, err := s.store.listLabels(ctx, ownerID, false)
