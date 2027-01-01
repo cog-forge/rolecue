@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Filter, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,13 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import type { FieldDescriptor, FilterNode } from "../api/types";
-import { clausesOf, countClauses, isBasic, removeClause } from "./ast";
+import {
+  clausesOf,
+  countClauses,
+  dropEmptyRules,
+  isBasic,
+  removeClause,
+} from "./ast";
 import { FieldEditor } from "./filter-bar";
 import { useValueNames } from "./use-value-names";
 
@@ -60,9 +66,12 @@ export function FilterPanel(props: Props) {
     setDraft(props.filter);
   }
   const isDialog = props.variant === "dialog";
+  // The dialog has no Radix trigger, so focus is handed back to the Filter button by hand.
+  const opener = useRef<HTMLButtonElement>(null);
   const paneClass = isDialog ? "min-h-0 flex-1" : "h-[22rem] min-h-0 shrink";
   const setFilterDraft = (next: FilterNode) => setDraft(next);
-  const flush = (next: FilterNode = draft) => props.onChange(next);
+  const flush = (next: FilterNode = draft) =>
+    props.onChange(dropEmptyRules(next));
   const p = { ...props, filter: draft, onChange: setFilterDraft, paneClass };
   const count = countClauses(draft);
 
@@ -148,6 +157,7 @@ export function FilterPanel(props: Props) {
     return (
       <>
         <Button
+          ref={opener}
           variant="outline"
           size="sm"
           className={cn(
@@ -176,6 +186,10 @@ export function FilterPanel(props: Props) {
           }}
         >
           <DialogContent
+            onCloseAutoFocus={(e) => {
+              e.preventDefault();
+              opener.current?.focus();
+            }}
             closeClassName="rounded-full bg-tone-rose-soft text-tone-rose hover:bg-tone-rose hover:text-background"
             className="flex h-[min(40rem,90dvh)] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl"
           >
@@ -470,7 +484,7 @@ function AdvancedPane({
               </Button>
             </div>
             {openRule === i && (
-              <div className="h-72 border-t">
+              <div className="flex h-72 min-h-0 flex-col overflow-hidden border-t">
                 <FieldEditor
                   field={field}
                   filter={single}

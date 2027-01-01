@@ -271,7 +271,7 @@ func numberCompile(col string) func(*builder, string, []string) (string, error) 
 			}
 			return fmt.Sprintf("(%s >= %s AND %s <= %s)", col, b.arg(nums[0]), col, b.arg(nums[1])), nil
 		}
-		cmp, ok := map[string]string{"eq": "=", "ne": "<>", "gt": ">", "gte": ">=", "lt": "<", "lte": "<="}[op]
+		cmp, ok := map[string]string{"eq": "=", "ne": "IS DISTINCT FROM", "gt": ">", "gte": ">=", "lt": "<", "lte": "<="}[op]
 		if !ok || len(nums) != 1 {
 			return "", filterErr("operator " + op + " needs one number")
 		}

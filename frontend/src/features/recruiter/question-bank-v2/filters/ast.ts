@@ -45,6 +45,21 @@ export function getClause(f: FilterNode, field: string): Clause | undefined {
 
 const VALUELESS = new Set(["empty", "not_empty"]);
 
+/** Drops the rules that have no value yet: applying one would match nothing and look like an empty bank. */
+export function dropEmptyRules(f: FilterNode): FilterNode {
+  if (f.field)
+    return VALUELESS.has(f.op ?? "") || f.values?.length ? f : {};
+  if (f.not) {
+    const inner = dropEmptyRules(f.not);
+    return isEmptyFilter(inner) ? {} : { not: inner };
+  }
+  const key = f.or ? "or" : "and";
+  const kids = (f[key] ?? [])
+    .map(dropEmptyRules)
+    .filter((k) => !isEmptyFilter(k));
+  return kids.length ? { [key]: kids } : {};
+}
+
 /** Sets (or, when values are empty for a value operator, removes) the clause of a field. */
 export function setClause(f: FilterNode, clause: Clause): FilterNode {
   const rest = clausesOf(f).filter((c) => c.field !== clause.field);

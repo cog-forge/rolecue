@@ -170,6 +170,8 @@
       "all": "has all of",
       "not_in": "is none of"
     },
+    "containsOp": "contains",
+    "deletedValue": "(deleted)",
     "dialogDescription": "Choose fields and values, then press Apply.",
     "removeField": "Remove {name} from the list",
     "removeFieldTip": "Remove field (clears its values)"
