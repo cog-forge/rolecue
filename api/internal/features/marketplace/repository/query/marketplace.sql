@@ -25,8 +25,8 @@ ORDER BY av.created_at, av.id
 LIMIT 1;
 
 -- name: CreateListing :one
-INSERT INTO public.avatar_listings (seller_id, asset_id, title, description, default_personality, price_coins, rights_note)
-SELECT sqlc.arg(seller_id)::uuid, a.id, sqlc.arg(title), sqlc.narg(description), sqlc.arg(default_personality), sqlc.arg(price_coins), sqlc.arg(rights_note)
+INSERT INTO public.avatar_listings (seller_id, asset_id, title, description, price_coins)
+SELECT sqlc.arg(seller_id)::uuid, a.id, sqlc.arg(title), sqlc.narg(description), sqlc.arg(price_coins)
 FROM public.avatars av
 JOIN public.inventories inv ON inv.id = av.inventory_id
 JOIN public.avatar_assets a ON a.id = av.asset_id
@@ -65,8 +65,8 @@ WHERE l.seller_id = $1 AND (sqlc.narg(status)::text IS NULL OR l.status = sqlc.n
 
 -- name: UpdateListingPayload :one
 UPDATE public.avatar_listings
-SET title = sqlc.arg(title), description = sqlc.narg(description), default_personality = sqlc.arg(default_personality),
-    price_coins = sqlc.arg(price_coins), rights_note = sqlc.arg(rights_note), updated_at = now()
+SET title = sqlc.arg(title), description = sqlc.narg(description),
+    price_coins = sqlc.arg(price_coins), updated_at = now()
 WHERE id = sqlc.arg(id) AND seller_id = sqlc.arg(seller_id) AND status IN ('draft', 'rejected')
   AND updated_at = sqlc.arg(expected_updated_at)
 RETURNING id;
@@ -135,7 +135,7 @@ RETURNING id;
 -- transaction description. The pattern matches the title or the seller's display name; every filter is off when its
 -- argument is NULL (or false). popular orders by how many people other than the seller hold the avatar.
 -- name: ListCatalog :many
-SELECT l.id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.created_at, u.name AS seller_name,
+SELECT l.id, l.asset_id, l.title, l.description, l.price_coins, l.created_at, u.name AS seller_name,
        (l.seller_id = sqlc.arg(caller_id)::uuid) AS is_own_listing,
        EXISTS (SELECT 1 FROM public.avatars av JOIN public.inventories inv ON inv.id = av.inventory_id
                WHERE av.asset_id = l.asset_id AND inv.user_id = sqlc.arg(caller_id)::uuid) AS already_owned
@@ -172,7 +172,7 @@ WHERE l.status = 'active' AND NOT (u.is_locked IS TRUE AND (u.lock_expires_at IS
         WHERE av.asset_id = l.asset_id AND inv.user_id = sqlc.arg(caller_id)::uuid)));
 
 -- name: GetCatalogListing :one
-SELECT l.id, l.asset_id, l.title, l.description, l.default_personality, l.price_coins, l.created_at, u.name AS seller_name, a.model_path,
+SELECT l.id, l.asset_id, l.title, l.description, l.price_coins, l.created_at, u.name AS seller_name, a.model_path,
        (l.seller_id = sqlc.arg(caller_id)::uuid) AS is_own_listing,
        EXISTS (SELECT 1 FROM public.avatars av JOIN public.inventories inv ON inv.id = av.inventory_id
                WHERE av.asset_id = l.asset_id AND inv.user_id = sqlc.arg(caller_id)::uuid) AS already_owned
@@ -201,7 +201,7 @@ WHERE "from" = sqlc.arg(buyer)::text AND idempotency_key = sqlc.arg(idempotency_
 -- By id only, no status filter: a suspend or delist that committed first is re-read here and refused by the caller.
 -- FOR SHARE blocks a concurrent suspend/delist (an UPDATE) until this purchase commits.
 -- name: LockListingForPurchase :one
-SELECT id, seller_id, asset_id, status, title, default_personality, price_coins
+SELECT id, seller_id, asset_id, status, title, price_coins
 FROM public.avatar_listings WHERE id = $1 FOR SHARE;
 
 -- The asset delete path locks the asset FOR UPDATE, so a share lock keeps it alive until the grant commits.
@@ -216,15 +216,15 @@ SELECT EXISTS (
 -- The owned avatar of a purchase: it points at the shared asset (avatars has no model path of its own). The caller has
 -- the asset locked FOR SHARE. Zero rows means the inventory is full; the caller rolls the transaction back.
 -- name: GrantPurchasedAvatar :one
-INSERT INTO public.avatars (inventory_id, name, asset_id, personality)
-SELECT i.id, sqlc.arg(name)::text, sqlc.arg(asset_id)::uuid, sqlc.arg(personality)::text
+INSERT INTO public.avatars (inventory_id, name, asset_id)
+SELECT i.id, sqlc.arg(name)::text, sqlc.arg(asset_id)::uuid
 FROM public.inventories i
 WHERE i.user_id = sqlc.arg(user_id)
   AND (SELECT count(*) FROM public.avatars a WHERE a.inventory_id = i.id) < i.slot
-RETURNING id, name, personality, created_at, updated_at;
+RETURNING id, name, created_at, updated_at;
 
 -- name: GetBuyerAvatarOfAsset :one
-SELECT a.id, a.name, a.personality, a.created_at, a.updated_at
+SELECT a.id, a.name, a.created_at, a.updated_at
 FROM public.avatars a JOIN public.inventories i ON i.id = a.inventory_id
 WHERE i.user_id = $1 AND a.asset_id = $2
 ORDER BY a.created_at DESC, a.id DESC

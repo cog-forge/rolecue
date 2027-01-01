@@ -70,8 +70,8 @@ func newMatrixFixtures(t *testing.T, s *seed) matrixFixtures {
 		f.unlistedAvatars[role], _ = seedMatrixAvatar(s, inv, owner)
 		listing, photo, upload := uuid.New(), uuid.New(), uuid.New()
 		f.listings[role], f.photos[role], f.photoUploads[role] = listing, photo, upload
-		s.exec(`INSERT INTO public.avatar_listings (id,seller_id,asset_id,title,price_coins,rights_note,default_personality)
-		        VALUES ($1,$2,$3,'Matrix Listing',5,'Owned test asset','calm')`, listing, owner, asset)
+		s.exec(`INSERT INTO public.avatar_listings (id,seller_id,asset_id,title,price_coins)
+		        VALUES ($1,$2,$3,'Matrix Listing',5)`, listing, owner, asset)
 		s.later(`DELETE FROM public.avatar_listings WHERE id=$1`, listing)
 		s.exec(`UPDATE public.users SET profile_photo_key=$2 WHERE id=$1`, owner, photo)
 		s.exec(`INSERT INTO public.upload_grants (key,owner_id,purpose) VALUES ($1,$2,'profile_photo')`, upload, owner)
@@ -135,8 +135,8 @@ func seedMatrixAvatar(s *seed, inventory, owner uuid.UUID) (avatar, asset uuid.U
 	avatar, asset = uuid.New(), uuid.New()
 	s.exec(`INSERT INTO public.avatar_assets (id,created_by,model_path) VALUES ($1,$2,$3)`, asset, owner, fmt.Sprintf("matrix/%s.vrm", asset))
 	s.later(`DELETE FROM public.avatar_assets WHERE id=$1`, asset)
-	s.exec(`INSERT INTO public.avatars (id,inventory_id,name,asset_id,personality)
-	        VALUES ($1,$2,'Matrix Avatar',$3,'calm')`, avatar, inventory, asset)
+	s.exec(`INSERT INTO public.avatars (id,inventory_id,name,asset_id)
+	        VALUES ($1,$2,'Matrix Avatar',$3)`, avatar, inventory, asset)
 	s.later(`DELETE FROM public.avatars WHERE id=$1`, avatar)
 	return avatar, asset
 }

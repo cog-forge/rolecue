@@ -105,14 +105,6 @@ export function AvatarPreviewDialog({
             <div className="min-w-0 space-y-5">
               {avatar ? (
                 <dl className="space-y-4 text-sm">
-                  <div>
-                    <dt className="text-xs text-muted-foreground">
-                      {t("personality")}
-                    </dt>
-                    <dd className="mt-1 leading-relaxed whitespace-pre-line [overflow-wrap:anywhere]">
-                      {avatar.personality}
-                    </dd>
-                  </div>
                   {avatar.vrm && (
                     <div>
                       <dt className="text-xs text-muted-foreground">
@@ -155,7 +147,7 @@ export function AvatarPreviewDialog({
               ) : (
                 <div role="status" className="space-y-3">
                   <Skeleton className="h-4 w-24" />
-                  <Skeleton className="h-16 w-full" />
+                  <Skeleton className="h-4 w-32" />
                   <span className="sr-only">{t("loading")}</span>
                 </div>
               )}

@@ -10,11 +10,11 @@ import { aiReview } from "../ai-review-fixture";
 const review = aiReview({
   checks: {
     "JP-08": { status: "violation", suggestion: "Add the salary range." },
-    "JP-10": { status: "violation", suggestion: "Remove the phone number." },
+    "JP-10": { status: "violation", suggestion: "Replace question 2." },
     "JP-09": { status: "warning", suggestion: "Describe the duties." },
   },
 });
-const prefill = "JP-08: Add the salary range.\nJP-10: Remove the phone number.";
+const prefill = "JP-08: Add the salary range.\nJP-10: Replace question 2.";
 
 function mount(
   initial: { review?: AIReviewSummary | null; error?: unknown } = {},
@@ -69,16 +69,16 @@ function refused(fields: { field: string; reason: string }[]) {
 }
 
 describe("the rule picker", () => {
-  it("offers all 15 rules by severity and starts empty without an AI review", () => {
+  it("offers every rule by severity and starts empty without an AI review", () => {
     mount();
-    expect(screen.getAllByRole("checkbox")).toHaveLength(15);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(14);
     expect(checkedRules()).toEqual([]);
     expect(reason()).toHaveValue("");
     expect(screen.getByText("No rule chosen yet")).toBeInTheDocument();
     expect(screen.queryByText("AI suggestion")).not.toBeInTheDocument();
     for (const [name, count] of [
       ["Block", 7],
-      ["Must fix", 7],
+      ["Must fix", 6],
       ["Advice", 1],
     ] as const)
       expect(
@@ -93,7 +93,7 @@ describe("the rule picker", () => {
     mount({ review }, "vi");
     expect(
       screen.getByRole("checkbox", {
-        name: "JP-10 Không ghi thông tin liên hệ AI gợi ý",
+        name: "JP-10 Câu hỏi phỏng vấn đúng trọng tâm AI gợi ý",
       }),
     ).toBeChecked();
     expect(
@@ -158,10 +158,10 @@ describe("the reason", () => {
   it("follows the chosen rules until the Admin types", () => {
     mount({ review });
     fireEvent.click(rule("JP-08"));
-    expect(reason()).toHaveValue("JP-10: Remove the phone number.");
+    expect(reason()).toHaveValue("JP-10: Replace question 2.");
     fireEvent.click(rule("JP-09"));
     expect(reason()).toHaveValue(
-      "JP-09: Describe the duties.\nJP-10: Remove the phone number.",
+      "JP-09: Describe the duties.\nJP-10: Replace question 2.",
     );
     type("My own words");
     fireEvent.click(rule("JP-08"));

@@ -14,7 +14,6 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/scope"
 	"github.com/cog-forge/rolecue/api/internal/pkg/storage"
-	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 	"github.com/cog-forge/rolecue/api/internal/pkg/uploadgrant"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
@@ -89,8 +88,7 @@ func (s *Service) SetScopeChecker(c scope.Checker) { s.scope = c }
 // SetCache installs the optional cache store; nil disables caching.
 func (s *Service) SetCache(c cache.Store) { s.cache = c }
 
-// SetInputChecker turns on the plausibility warnings of a save. Without one, or with nil, a save warns only
-// about contact details.
+// SetInputChecker turns on the plausibility warnings of a save. Without one, or with nil, a save never warns.
 func (s *Service) SetInputChecker(checker InputChecker) { s.inputs = checker }
 
 func New(repository Repository, documents DocumentStore, parser PDFParser) (*Service, error) {
@@ -175,7 +173,7 @@ func (s *Service) UploadDocument(ctx context.Context, recruiterID uuid.UUID, rol
 	if err := s.repository.RecordUpload(ctx, recruiterID, id); err != nil {
 		return domain.Document{}, err
 	}
-	return domain.Document{DocumentID: key, RawText: text, ContactDetails: contactDetails(text)}, nil
+	return domain.Document{DocumentID: key, RawText: text}, nil
 }
 
 // Create reads the uploaded PDF again on the server, so the stored text of a PDF always comes from the
@@ -219,7 +217,7 @@ func (s *Service) Create(ctx context.Context, recruiterID uuid.UUID, role string
 	if !input.RequirementsChecked {
 		names = requirementNames(posting.Requirements)
 	}
-	posting.InputWarnings = s.inputWarnings(ctx, posting, names, true)
+	posting.InputWarnings = s.inputWarnings(ctx, posting, names)
 	logger.FromContext(ctx).Info("job posting created", logger.Op("jobposting.create"),
 		zap.String("posting_id", posting.ID.String()), zap.String("user_id", recruiterID.String()),
 		zap.String("status", string(posting.Status)), zap.Int("count", len(posting.Requirements)))
@@ -287,14 +285,13 @@ func (s *Service) Update(ctx context.Context, recruiterID uuid.UUID, role string
 		return domain.JobPosting{}, err
 	}
 	var document *domain.NewDocument
-	// The saved posting is read once, before the write: its PDF decides whether the text changes, its
-	// requirements tell which names are new, so only those are checked for plausibility, and its location
-	// tells whether the contact check has something new to read.
+	// The saved posting is read once, before the write: its PDF decides whether the text changes, and its
+	// requirements tell which names are new, so only those are checked for plausibility.
 	var current domain.Record
 	checkNames := s.inputs != nil && patch.Requirements.Present && !patch.RequirementsChecked
 	checkScope := s.scope != nil && patch.Requirements.Present
 	checkTitle := s.scope != nil && patch.Title.Present
-	if checkNames || checkScope || checkTitle || patch.DocumentID.Present || patch.RawText.Present || patch.Location.Present {
+	if checkNames || checkScope || checkTitle || patch.DocumentID.Present || patch.RawText.Present {
 		if current, err = s.repository.Get(ctx, recruiterID, id); err != nil {
 			return domain.JobPosting{}, err
 		}
@@ -351,8 +348,7 @@ func (s *Service) Update(ctx context.Context, recruiterID uuid.UUID, role string
 	if checkNames {
 		newNames = newRequirementNames(current.Requirements, *patch.Requirements.Value)
 	}
-	moved := patch.Location.Present && deref(patch.Location.Value) != deref(current.Location)
-	posting.InputWarnings = s.inputWarnings(ctx, posting, newNames, document != nil || moved)
+	posting.InputWarnings = s.inputWarnings(ctx, posting, newNames)
 	return posting, nil
 }
 
@@ -545,27 +541,17 @@ func storageError(err error) error {
 }
 
 // inputWarnings returns the remarks about a save, or nil when there are none. It runs after the save, so a
-// refused or failed save never pays for it, and its result is never stored. The plausibility check gets names;
-// it is fail-open and bounded by its own timeout. The contact check reads the location and the JD text when
-// checkContact is set; it is local code, so it runs whether or not the AI check can.
-func (s *Service) inputWarnings(ctx context.Context, posting domain.JobPosting, names []string, checkContact bool) *domain.InputWarnings {
-	warnings := domain.InputWarnings{UnrecognizedRequirements: []string{}, ContactDetails: []string{}}
-	if s.inputs != nil && len(names) > 0 {
-		warnings.UnrecognizedRequirements = append(warnings.UnrecognizedRequirements,
-			s.inputs.Unrecognized(ctx, posting.Title, string(posting.SeniorityLevel), names)...)
-	}
-	if checkContact {
-		warnings.ContactDetails = contactDetails(deref(posting.Location) + "\n" + posting.RawText)
-	}
-	if len(warnings.UnrecognizedRequirements)+len(warnings.ContactDetails) == 0 {
+// refused or failed save never pays for it, and its result is never stored. The check of names is fail-open and
+// bounded by its own timeout.
+func (s *Service) inputWarnings(ctx context.Context, posting domain.JobPosting, names []string) *domain.InputWarnings {
+	if s.inputs == nil || len(names) == 0 {
 		return nil
 	}
-	return &warnings
-}
-
-// contactDetails lists what looks like contact details in text; never nil, so JSON shows [].
-func contactDetails(text string) []string {
-	return append([]string{}, textsafe.FindContactDetails(text, domain.MaxContactDetails)...)
+	flagged := s.inputs.Unrecognized(ctx, posting.Title, string(posting.SeniorityLevel), names)
+	if len(flagged) == 0 {
+		return nil
+	}
+	return &domain.InputWarnings{UnrecognizedRequirements: flagged}
 }
 
 func deref(value *string) string {

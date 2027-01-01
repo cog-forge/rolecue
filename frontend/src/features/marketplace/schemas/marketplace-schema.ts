@@ -22,7 +22,6 @@ const publicFields = {
   id: z.string().uuid(),
   title: z.string(),
   description: z.string().nullable(),
-  default_personality: z.string(),
   price_coins: z.number().int().positive(),
   preview_url: z.string().nullable(),
   created_at: timestamp,
@@ -39,7 +38,6 @@ const privateFields = {
   ...publicFields,
   asset_id: z.string().uuid(),
   status: listingStatusSchema,
-  rights_note: z.string(),
   review_note: z.string().nullable(),
   reviewed_at: timestamp.nullable(),
   updated_at: timestamp,
@@ -82,7 +80,6 @@ export const receiptSchema = z.object({
     .object({
       id: z.string().uuid(),
       name: z.string(),
-      personality: z.string(),
       created_at: timestamp,
       updated_at: timestamp,
     })
@@ -110,6 +107,31 @@ const text = (max: number, required: boolean, message: string) =>
         !value.includes("\0"),
       message,
     );
+// What a listing says to buyers: long enough, and not only symbols or repeated characters. Mirrors contentText in
+// api/internal/features/marketplace/domain/listing.go.
+const differentLetters = (value: string) =>
+  new Set(value.toLowerCase().match(/\p{L}/gu) ?? []).size;
+const content = (
+  { min, max, letters }: { min: number; max: number; letters: number },
+  messages: { length: string; words: string },
+) =>
+  z
+    .string()
+    .trim()
+    .superRefine((value, ctx) => {
+      const length = Array.from(value).length;
+      const message =
+        length < min || length > max || value.includes("\0")
+          ? messages.length
+          : differentLetters(value) < letters
+            ? messages.words
+            : null;
+      if (message) ctx.addIssue({ code: "custom", message });
+    });
+export const listingTextLimits = {
+  title: { min: 3, max: 100, letters: 2 },
+  description: { min: 10, max: 2000, letters: 5 },
+} as const;
 // The price range a listing may carry when nothing narrower is known: the API's hard limits (the database CHECK).
 // An Admin can narrow it (GET /public/pricing); the API enforces the range either way.
 export const hardListingPriceRange = { min: 1, max: 1_000_000 } as const;
@@ -119,18 +141,31 @@ export function createListingFormSchema(
     key:
       | "required"
       | "titleLength"
-      | "textLength"
       | "descriptionLength"
+      | "realWords"
       | "priceInvalid",
   ) => string,
   range: { min: number; max: number } = hardListingPriceRange,
 ) {
   return z.object({
     avatar_id: z.string().uuid(message("required")),
-    title: text(100, true, message("titleLength")),
-    description: text(2000, false, message("descriptionLength")),
-    default_personality: text(2000, true, message("textLength")),
-    rights_note: text(2000, true, message("textLength")),
+    title: content(listingTextLimits.title, {
+      length: message("titleLength"),
+      words: message("realWords"),
+    }),
+    // Optional, so an empty one passes.
+    description: z
+      .string()
+      .trim()
+      .pipe(
+        z.union([
+          z.literal(""),
+          content(listingTextLimits.description, {
+            length: message("descriptionLength"),
+            words: message("realWords"),
+          }),
+        ]),
+      ),
     price_coins: z
       .number({ error: message("priceInvalid") })
       .int(message("priceInvalid"))

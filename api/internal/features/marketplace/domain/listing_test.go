@@ -33,7 +33,7 @@ func TestStatusGuards(t *testing.T) {
 
 func valid() domain.Payload {
 	desc := "  A calm interviewer  "
-	return domain.Payload{Title: "  Alex  ", Description: &desc, DefaultPersonality: " calm ", RightsNote: " I made it ", PriceCoins: 20}
+	return domain.Payload{Title: "  Alex  ", Description: &desc, PriceCoins: 20}
 }
 
 func TestPayloadNormalizeTrims(t *testing.T) {
@@ -41,7 +41,7 @@ func TestPayloadNormalizeTrims(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.Title != "Alex" || *p.Description != "A calm interviewer" || p.DefaultPersonality != "calm" || p.RightsNote != "I made it" {
+	if p.Title != "Alex" || *p.Description != "A calm interviewer" {
 		t.Errorf("not trimmed: %+v", p)
 	}
 	blank := "   "
@@ -53,15 +53,11 @@ func TestPayloadNormalizeTrims(t *testing.T) {
 }
 
 func TestPayloadNormalizeBounds(t *testing.T) {
-	long := func(n int) string { return strings.Repeat("é", n) }
+	long := func(n int) string { return string([]rune(strings.Repeat("áêôiu", n))[:n]) }
 	for name, mutate := range map[string]func(*domain.Payload){
 		"empty title":      func(p *domain.Payload) { p.Title = " " },
 		"long title":       func(p *domain.Payload) { p.Title = long(101) },
 		"long description": func(p *domain.Payload) { d := long(2001); p.Description = &d },
-		"empty persona":    func(p *domain.Payload) { p.DefaultPersonality = "" },
-		"long persona":     func(p *domain.Payload) { p.DefaultPersonality = long(2001) },
-		"empty rights":     func(p *domain.Payload) { p.RightsNote = "\n" },
-		"long rights":      func(p *domain.Payload) { p.RightsNote = long(2001) },
 		"zero price":       func(p *domain.Payload) { p.PriceCoins = 0 },
 		"negative price":   func(p *domain.Payload) { p.PriceCoins = -1 },
 		"huge price":       func(p *domain.Payload) { p.PriceCoins = 1_000_001 },
@@ -76,13 +72,50 @@ func TestPayloadNormalizeBounds(t *testing.T) {
 		func(p *domain.Payload) { p.Title = long(100) },
 		func(p *domain.Payload) { p.PriceCoins = 1 },
 		func(p *domain.Payload) { p.PriceCoins = 1_000_000 },
-		func(p *domain.Payload) { p.RightsNote = long(2000) },
 	} {
 		p := valid()
 		edge(&p)
 		if _, err := p.Normalize(); err != nil {
 			t.Errorf("edge must pass: %v", err)
 		}
+	}
+}
+
+// A listing is what buyers read, so symbols and mashed keys are refused in every text (D395).
+func TestPayloadNormalizeWantsRealWords(t *testing.T) {
+	for name, tc := range map[string]struct {
+		title, description string
+		field              string // the refused field, "" when the payload passes
+	}{
+		"English":                {"Mia 2.0", "A calm mentor", ""},
+		"Vietnamese":             {"Hạ", "Thân thiện, dễ gần", "title"},
+		"Vietnamese with a name": {"Chị Hạ", "Thân thiện, dễ gần", ""},
+		"no description":         {"Mia", " ", ""},
+		"dots everywhere":        {".", ".", "title"},
+		"title of symbols":       {"......", "A calm mentor", "title"},
+		"title of one letter":    {"aaaaaa", "A calm mentor", "title"},
+		"title of digits":        {"12345", "A calm mentor", "title"},
+		"short title":            {"ab", "A calm mentor", "title"},
+		"description of dots":    {"Mia", "............", "description"},
+		"short description":      {"Mia", "nice", "description"},
+		"mashed keys":            {"Mia", "asdf asdf asdf asdf asdf", "description"},
+	} {
+		p := domain.Payload{Title: tc.title, Description: &tc.description, PriceCoins: 5}
+		_, err := p.Normalize()
+		if tc.field == "" {
+			if err != nil {
+				t.Errorf("%s: %v", name, err)
+			}
+			continue
+		}
+		if !apperror.IsCode(err, apperror.CodeValidation) || !strings.Contains(err.Error(), tc.field+" ") {
+			t.Errorf("%s: want a validation error about %s, got %v", name, tc.field, err)
+		}
+	}
+	p := valid()
+	p.Title = "Calm\n  mentor"
+	if p, err := p.Normalize(); err != nil || p.Title != "Calm mentor" {
+		t.Errorf("a title is one line, got %q %v", p.Title, err)
 	}
 }
 

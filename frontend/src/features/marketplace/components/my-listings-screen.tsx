@@ -73,11 +73,11 @@ export function MyListingsScreen() {
                       <h2 className="break-words font-bold">{item.title}</h2>
                       <ListingStatusBadge status={item.status} />
                     </div>
-                    <p className="line-clamp-2 break-words text-sm text-muted-foreground">
-                      {item.review_note ||
-                        item.description ||
-                        item.default_personality}
-                    </p>
+                    {(item.review_note || item.description) && (
+                      <p className="line-clamp-2 break-words text-sm text-muted-foreground">
+                        {item.review_note || item.description}
+                      </p>
+                    )}
                     <p className="text-xs text-muted-foreground">
                       {t("updatedAt")} ·{" "}
                       {fmt.date(item.updated_at, "localDateTime")}

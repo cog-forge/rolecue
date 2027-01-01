@@ -19,12 +19,12 @@ describe("PolicyRules", () => {
     expect(within(items[0]).getByText("JP-08")).toBeInTheDocument();
     expect(within(items[1]).getByText("JP-10")).toBeInTheDocument();
     const link = within(items[1]).getByRole("link", {
-      name: "No contact details (opens in a new tab)",
+      name: "Relevant interview questions (opens in a new tab)",
     });
     expect(link).toHaveAttribute("href", "/posting-policy#jp-10");
     expect(link).toHaveAttribute("target", "_blank");
     expect(
-      within(items[1]).getByText(/must not contain an email address/),
+      within(items[1]).getByText(/follow the confirmed requirements/),
     ).toBeInTheDocument();
   });
 
@@ -32,17 +32,21 @@ describe("PolicyRules", () => {
     renderWithIntl(<PolicyRules ruleIds={["JP-10"]} />, { locale: "vi" });
     expect(
       screen.getByRole("link", {
-        name: "Không ghi thông tin liên hệ (mở trong tab mới)",
+        name: "Câu hỏi phỏng vấn đúng trọng tâm (mở trong tab mới)",
       }),
     ).toHaveAttribute("href", "/posting-policy#jp-10");
-    expect(screen.getByText(/Tin và JD không ghi email/)).toBeInTheDocument();
+    expect(screen.getByText(/bám các yêu cầu đã xác nhận/)).toBeInTheDocument();
   });
 
-  it("shows only the ID of a rule this build does not know", () => {
-    renderWithIntl(<PolicyRules ruleIds={["JP-99"]} />);
-    expect(screen.getByRole("listitem")).toHaveTextContent(/^JP-99$/);
-    expect(screen.queryByRole("link")).not.toBeInTheDocument();
-  });
+  // "JP-10 (v1.0)" is how a rejection under the first version of the policy cites the rule it no longer has.
+  it.each(["JP-99", "JP-10 (v1.0)"])(
+    "shows only the ID of a rule that is not in the policy (%s)",
+    (id) => {
+      renderWithIntl(<PolicyRules ruleIds={[id]} />);
+      expect(screen.getByRole("listitem").textContent).toBe(id);
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    },
+  );
 
   it("shows nothing, not even its label, for an empty list", () => {
     renderWithIntl(<PolicyRules ruleIds={[]} label="Rules to fix" />);

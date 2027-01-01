@@ -7,16 +7,19 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 )
 
-// Limits mirror the CHECK constraints of migration 000036; validation fails first so a client never sees a
-// raw constraint error.
+// The upper limits mirror the CHECK constraints of migration 000036; validation fails first so a client never
+// sees a raw constraint error. The minimums are checked here only: listings written before them stay as they are.
 const (
+	MinTitle       = 3
 	MaxTitle       = 100
+	MinDescription = 10
 	MaxText        = 2000
 	MinPriceCoins  = 1
 	MaxPriceCoins  = 1_000_000
@@ -65,11 +68,9 @@ func (s Status) Purchasable() bool { return s == StatusActive }
 
 // Payload is what a seller writes and an Admin reviews.
 type Payload struct {
-	Title              string
-	Description        *string
-	DefaultPersonality string
-	RightsNote         string
-	PriceCoins         int32
+	Title       string
+	Description *string
+	PriceCoins  int32
 }
 
 func invalid(msg string) error { return apperror.New(apperror.CodeValidation, msg) }
@@ -85,34 +86,59 @@ func requiredText(name, value string, max int) (string, error) {
 	return value, nil
 }
 
+// The fewest different letters a real name and a real sentence have. Fewer means symbols, digits or a few keys
+// pressed again and again.
+const (
+	nameLetters     = 2
+	sentenceLetters = 5
+)
+
+// contentText is requiredText for what buyers read: long enough, and not only symbols or repeated characters.
+func contentText(name, value string, minRunes, maxRunes, letters int) (string, error) {
+	value, err := requiredText(name, value, maxRunes)
+	if err != nil {
+		return "", err
+	}
+	if utf8.RuneCountInString(value) < minRunes {
+		return "", invalid(fmt.Sprintf("%s must be at least %d characters", name, minRunes))
+	}
+	seen := map[rune]bool{}
+	for _, r := range value {
+		if unicode.IsLetter(r) {
+			seen[unicode.ToLower(r)] = true
+		}
+	}
+	if len(seen) < letters {
+		return "", invalid(name + " must be real words, not symbols or repeated characters")
+	}
+	return value, nil
+}
+
 // Normalize trims the text and checks every bound, with the price inside the hard limits.
 func (p Payload) Normalize() (Payload, error) {
 	return p.NormalizeWithin(MinPriceCoins, MaxPriceCoins)
 }
 
 // NormalizeWithin is Normalize with the price inside the range an Admin configured (never wider than the hard
-// limits, which the database CHECK repeats). It applies to creating and editing a listing; a purchase of an
-// existing listing is checked against the hard limits only, so a listing stays buyable after the range narrows.
+// limits, which the database CHECK repeats). It applies to creating, editing and submitting a listing; a
+// purchase of an existing listing is checked against the hard limits only, so a listing stays buyable after the
+// range narrows.
 func (p Payload) NormalizeWithin(minPrice, maxPrice int32) (Payload, error) {
 	var err error
-	if p.Title, err = requiredText("title", p.Title, MaxTitle); err != nil {
+	// A title is one line.
+	title := strings.Join(strings.Fields(p.Title), " ")
+	if p.Title, err = contentText("title", title, MinTitle, MaxTitle, nameLetters); err != nil {
 		return Payload{}, err
 	}
-	if p.DefaultPersonality, err = requiredText("default_personality", p.DefaultPersonality, MaxText); err != nil {
-		return Payload{}, err
-	}
-	if p.RightsNote, err = requiredText("rights_note", p.RightsNote, MaxText); err != nil {
-		return Payload{}, err
+	if p.Description != nil && strings.TrimSpace(*p.Description) == "" {
+		p.Description = nil
 	}
 	if p.Description != nil {
-		d := strings.TrimSpace(*p.Description)
-		if utf8.RuneCountInString(d) > MaxText {
-			return Payload{}, invalid("description is too long")
+		description, err := contentText("description", *p.Description, MinDescription, MaxText, sentenceLetters)
+		if err != nil {
+			return Payload{}, err
 		}
-		p.Description = &d
-		if d == "" {
-			p.Description = nil
-		}
+		p.Description = &description
 	}
 	if p.PriceCoins < minPrice || p.PriceCoins > maxPrice {
 		return Payload{}, invalid(fmt.Sprintf("price_coins must be between %d and %d", minPrice, maxPrice))
@@ -158,17 +184,16 @@ type Listing struct {
 
 // CatalogItem is the buyer's view of an active listing.
 type CatalogItem struct {
-	ID                 uuid.UUID
-	AssetID            uuid.UUID
-	ModelPath          string `json:"-"`
-	Title              string
-	Description        *string
-	DefaultPersonality string
-	PriceCoins         int32
-	SellerName         string
-	AlreadyOwned       bool
-	IsOwnListing       bool
-	CreatedAt          time.Time
+	ID           uuid.UUID
+	AssetID      uuid.UUID
+	ModelPath    string `json:"-"`
+	Title        string
+	Description  *string
+	PriceCoins   int32
+	SellerName   string
+	AlreadyOwned bool
+	IsOwnListing bool
+	CreatedAt    time.Time
 }
 
 // EligibleAvatar is an avatar the seller may start a listing from.

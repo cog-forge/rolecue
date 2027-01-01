@@ -64,7 +64,7 @@ describe("studio journey in Vietnamese", () => {
     const steps = within(list).getAllByRole("listitem");
     expect(steps).toHaveLength(3);
     expect(steps[0]).toHaveTextContent("Thông tin (đã xong)");
-    expect(steps[0]).toHaveTextContent("Tên và tính cách");
+    expect(steps[0]).toHaveTextContent("Tên avatar");
     expect(steps[1]).toHaveTextContent("Tạo (bước hiện tại)");
     expect(steps[1]).toHaveAttribute("aria-current", "step");
     expect(steps[2]).toHaveTextContent("Lưu");
@@ -99,19 +99,14 @@ describe("avatar details form in Vietnamese", () => {
     const submit = screen.getByRole("button", { name: "Mở trình tạo Avaturn" });
     fireEvent.click(submit);
     expect(await screen.findByText("Vui lòng nhập tên.")).toBeInTheDocument();
-    expect(screen.getByText("Vui lòng nhập tính cách.")).toBeInTheDocument();
     expect(onStart).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Hỗ trợ" }));
-    expect(screen.getByLabelText("Tính cách")).toHaveValue(
-      "Patient and encouraging. Ask clear questions and help me feel comfortable sharing my thought process.",
-    );
     fireEvent.change(screen.getByLabelText("Tên avatar"), {
       target: { value: "Minh Thư" },
     });
     fireEvent.click(submit);
     await waitFor(() =>
-      expect(onStart.mock.calls[0]?.[0]).toMatchObject({ name: "Minh Thư" }),
+      expect(onStart.mock.calls[0]?.[0]).toEqual({ name: "Minh Thư" }),
     );
   });
 
@@ -174,7 +169,7 @@ describe("avatar studio in Vietnamese", () => {
     ).toHaveAttribute("href", "/avatar-studio");
     expect(
       screen.getByRole("heading", {
-        name: "Hãy tạo nét riêng cho người phỏng vấn của bạn.",
+        name: "Bắt đầu bằng một cái tên.",
       }),
     ).toBeInTheDocument();
     expect(

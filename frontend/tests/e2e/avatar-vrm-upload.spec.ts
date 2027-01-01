@@ -132,7 +132,6 @@ test("uploads a VRM straight to storage and completes it with the details", asyn
   await expect(page.getByText("no lip-sync expressions")).toBeVisible();
   expect(calls.tickets).toHaveLength(0);
 
-  await page.getByRole("button", { name: /Supportive/ }).click();
   // Saving needs the owner's confirmation; without it nothing is uploaded.
   await page.getByRole("button", { name: "Save avatar" }).click();
   await expect(page.getByText("Confirm this before saving.")).toBeVisible();
@@ -152,7 +151,6 @@ test("uploads a VRM straight to storage and completes it with the details", asyn
   expect(calls.completes).toEqual([
     {
       name: "Mia",
-      personality: expect.stringContaining("Patient"),
       rights_confirmed: true,
     },
   ]);
@@ -182,7 +180,6 @@ test("explains why the API refused the model", async ({ page }) => {
   });
   await page.locator("#vrm-file").setInputFiles(vrmFile(vrm1));
   await page.getByLabel("Avatar name").fill("Mia");
-  await page.getByRole("button", { name: /Supportive/ }).click();
   await page
     .getByRole("checkbox", { name: "I have the right to use this model." })
     .click();

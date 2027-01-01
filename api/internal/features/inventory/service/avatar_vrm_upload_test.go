@@ -27,22 +27,21 @@ type vrmRepo struct {
 }
 
 type vrmCreated struct {
-	owner       uuid.UUID
-	name, key   string
-	personality string
-	meta        domain.VRMMeta
+	owner     uuid.UUID
+	name, key string
+	meta      domain.VRMMeta
 }
 
 func (r *vrmRepo) Summary(context.Context, uuid.UUID) (domain.Capacity, error) {
 	return r.capacity, nil
 }
 
-func (r *vrmRepo) CreateUploaded(_ context.Context, owner uuid.UUID, name, personality, key string, meta domain.VRMMeta) (domain.Avatar, error) {
+func (r *vrmRepo) CreateUploaded(_ context.Context, owner uuid.UUID, name, key string, meta domain.VRMMeta) (domain.Avatar, error) {
 	if r.err != nil {
 		return domain.Avatar{}, r.err
 	}
-	r.created = append(r.created, vrmCreated{owner: owner, name: name, personality: personality, key: key, meta: meta})
-	return domain.Avatar{ID: uuid.New(), Name: name, Personality: personality, Source: domain.SourceUploaded, VRM: &meta}, nil
+	r.created = append(r.created, vrmCreated{owner: owner, name: name, key: key, meta: meta})
+	return domain.Avatar{ID: uuid.New(), Name: name, Source: domain.SourceUploaded, VRM: &meta}, nil
 }
 
 func (r *vrmRepo) ModelKeyReferenced(context.Context, string) (bool, error) {
@@ -123,7 +122,7 @@ func uploaderOf(u authdomain.User) authdomain.User {
 }
 
 func vrmInput() domain.VRMCompleteInput {
-	return domain.VRMCompleteInput{CreateAvatarInput: domain.CreateAvatarInput{Name: "Mia", Personality: "Friendly and direct"}, RightsConfirmed: true}
+	return domain.VRMCompleteInput{CreateAvatarInput: domain.CreateAvatarInput{Name: "Mia"}, RightsConfirmed: true}
 }
 
 func wantAppError(t *testing.T, err error, code apperror.Code) {
@@ -149,7 +148,7 @@ func TestAvatarVRMServiceStoresTheValidatedUpload(t *testing.T) {
 		t.Fatalf("created %d avatars", len(env.repo.created))
 	}
 	got := env.repo.created[0]
-	if got.owner != user.ID || got.key != "avatars/stored" || got.name != "Mia" || got.personality != "Friendly and direct" {
+	if got.owner != user.ID || got.key != "avatars/stored" || got.name != "Mia" {
 		t.Fatalf("stored %+v", got)
 	}
 	if got.meta.Name != "Model" || got.meta.LicenseURL != "https://vrm.dev/licenses/1.0/" || !got.meta.LipSync || got.meta.Textures != 2 {
@@ -176,7 +175,7 @@ func TestAvatarVRMServiceRefusals(t *testing.T) {
 		code  apperror.Code
 	}{
 		{"locked account", locked, vrmInput(), func(*vrmEnv) {}, apperror.CodeForbidden},
-		{"bad metadata", inventoryUser(), domain.VRMCompleteInput{CreateAvatarInput: domain.CreateAvatarInput{Name: " ", Personality: "x"}, RightsConfirmed: true}, func(*vrmEnv) {}, apperror.CodeValidation},
+		{"bad metadata", inventoryUser(), domain.VRMCompleteInput{CreateAvatarInput: domain.CreateAvatarInput{Name: " "}, RightsConfirmed: true}, func(*vrmEnv) {}, apperror.CodeValidation},
 		{"rights not confirmed", inventoryUser(), domain.VRMCompleteInput{CreateAvatarInput: vrmInput().CreateAvatarInput}, func(*vrmEnv) {}, apperror.CodeValidation},
 		{"inventory full", inventoryUser(), vrmInput(), func(e *vrmEnv) { e.repo.capacity.IsFull = true }, apperror.CodeInventoryFull},
 		{"invalid vrm", inventoryUser(), vrmInput(), func(e *vrmEnv) {

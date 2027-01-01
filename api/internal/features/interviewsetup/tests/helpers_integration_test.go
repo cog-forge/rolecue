@@ -154,8 +154,8 @@ func (s *seed) avatarOf(user uuid.UUID, name string) uuid.UUID {
 	id := uuid.New()
 	s.exec(`INSERT INTO public.inventories (user_id, slot) VALUES ($1, 1) ON CONFLICT (user_id) DO NOTHING`, user)
 	s.exec(`WITH s AS (INSERT INTO public.avatar_assets (created_by, model_path) VALUES ($1, 'models/setup-test.vrm') RETURNING id)
-		INSERT INTO public.avatars (id, inventory_id, name, asset_id, personality)
-		SELECT $2, inv.id, $3, s.id, 'calm' FROM public.inventories inv, s WHERE inv.user_id = $1`, user, id, name)
+		INSERT INTO public.avatars (id, inventory_id, name, asset_id)
+		SELECT $2, inv.id, $3, s.id FROM public.inventories inv, s WHERE inv.user_id = $1`, user, id, name)
 	return id
 }
 

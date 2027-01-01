@@ -41,7 +41,7 @@ func NewAvatarCreateHandler(service AvatarCreateService, maxSize int64, timeout 
 // @Security SessionCookie
 // @Param Origin header string true "Trusted frontend origin"
 // @Param file formData file true "Avaturn T2 binary GLB"
-// @Param metadata formData string true "JSON with name and personality"
+// @Param metadata formData string true "JSON with the name of the avatar"
 // @Success 201 {object} response.Envelope{data=domain.Avatar}
 // @Failure 400,401,403,409,413,422,429,503 {object} response.Envelope
 // @Router /inventory/avatars [post]

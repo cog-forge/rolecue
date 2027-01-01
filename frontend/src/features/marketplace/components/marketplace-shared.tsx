@@ -304,28 +304,14 @@ export function ListingStatusBadge({ status }: { status: ListingStatus }) {
     </Badge>
   );
 }
-export function ListingCopy({
-  description,
-  personality,
-}: {
-  description: string | null;
-  personality: string;
-}) {
+export function ListingCopy({ description }: { description: string | null }) {
   const t = useTranslations("marketplace");
   return (
-    <div className="space-y-7">
-      <section className="space-y-2">
-        <h2 className="font-bold">{t("description")}</h2>
-        <p className="whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground">
-          {description || t("noDescription")}
-        </p>
-      </section>
-      <section className="space-y-2 border-t pt-6">
-        <h2 className="font-bold">{t("personality")}</h2>
-        <p className="whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground">
-          {personality}
-        </p>
-      </section>
-    </div>
+    <section className="space-y-2">
+      <h2 className="font-bold">{t("description")}</h2>
+      <p className="whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground">
+        {description || t("noDescription")}
+      </p>
+    </section>
   );
 }

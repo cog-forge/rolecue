@@ -6,8 +6,11 @@ import { cn } from "@/lib/utils";
 // What the Terms, the Privacy Policy and the Job Posting Policy share, so the three read as one set.
 export const policySectionClass =
   "grid gap-8 border-b border-(--rolecue-border) py-14 last:border-b-0 sm:py-20 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20";
+/** The title column: it stays in view beside a section that is longer than the screen. */
+export const policySectionAsideClass =
+  "lg:sticky lg:top-header-10 lg:self-start";
 export const policySectionTitleClass =
-  "scroll-mt-8 text-3xl font-semibold tracking-tight text-balance text-(--rolecue-ink) sm:text-4xl";
+  "text-3xl font-semibold tracking-tight text-balance text-(--rolecue-ink) sm:text-4xl";
 export const policyLinkClass =
   "rounded-sm text-(--rolecue-brand-blue) underline underline-offset-4 hover:decoration-2 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(color:--ring)";
 

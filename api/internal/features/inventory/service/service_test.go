@@ -259,7 +259,7 @@ func TestServiceGetFiveMinuteReadGrant(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			user, id := inventoryUser(), uuid.New()
-			avatar := domain.Avatar{ID: id, Name: "Personal avatar", Personality: "Friendly", CreatedAt: time.Unix(100, 0), UpdatedAt: time.Unix(200, 0)}
+			avatar := domain.Avatar{ID: id, Name: "Personal avatar", CreatedAt: time.Unix(100, 0), UpdatedAt: time.Unix(200, 0)}
 			repo := &fakeRepository{avatar: domain.StoredAvatar{Avatar: avatar, ModelPath: "private/model.vrm"}}
 			signer := &fakeSigner{grant: storage.SignedRequest{URL: "https://storage.example/model?signature=test", Method: "GET", Headers: headers, ExpiresAt: time.Unix(500, 0)}}
 			detail, err := NewService(repo, signer).Get(context.Background(), user, id)

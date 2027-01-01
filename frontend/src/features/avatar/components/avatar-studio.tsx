@@ -75,13 +75,10 @@ const saveFailures = {
   AVATAR_PERSISTENCE_FAILED: { key: "persistenceFailed", retry: true },
 } as const;
 
-// Whether a refused save names only the details form's fields (name, personality).
+// Whether a refused save names only the field of the details form: the name.
 function detailsFieldsOnly(error: unknown) {
   const issues = readFieldIssues(error);
-  return (
-    issues.length > 0 &&
-    issues.every((i) => i.field === "name" || i.field === "personality")
-  );
+  return issues.length > 0 && issues.every((i) => i.field === "name");
 }
 
 function knownSaveFailure(code: string) {
@@ -98,7 +95,7 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
   const [metadata, setMetadata] = useState<AvatarMetadata | null>(null);
   const [saved, setSaved] = useState<Avatar | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // A save the API refused for the name or personality: the details form marks those fields.
+  // A save the API refused for the name: the details form marks the field.
   const [detailsError, setDetailsError] = useState<unknown>(null);
   const [canRetry, setCanRetry] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
@@ -446,14 +443,6 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
                     {metadata?.name}
                   </dd>
                 </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">
-                    {t("creating.personality")}
-                  </dt>
-                  <dd className="mt-1 text-sm leading-relaxed break-words">
-                    {metadata?.personality}
-                  </dd>
-                </div>
               </dl>
               <div className="space-y-2 border-t pt-5">
                 <h3 className="text-lg font-bold">
@@ -528,14 +517,6 @@ function PersonalAvatarStudio({ userId }: { userId: string }) {
             <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
               {t("success.body")}
             </p>
-            <div className="max-w-xl border-t pt-4">
-              <p className="text-xs font-medium text-muted-foreground">
-                {t("success.personality")}
-              </p>
-              <p className="mt-2 text-sm leading-relaxed break-words">
-                {saved.personality}
-              </p>
-            </div>
           </div>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Button className="min-h-11 px-4" asChild>

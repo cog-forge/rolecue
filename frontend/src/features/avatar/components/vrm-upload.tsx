@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
 import {
@@ -24,7 +24,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { FileUpload } from "@/components/ui/file-upload";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
-import { Textarea } from "@/components/ui/textarea";
 import { routes } from "@/config/routes";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { apiErrorMessage } from "@/lib/i18n/api-errors";
@@ -48,7 +47,6 @@ import {
   type Avatar,
   type AvatarMetadata,
 } from "../schemas/avatar-schema";
-import { personalities } from "./avatar-details-form";
 import { PageHeader } from "@/components/layout/page-header";
 
 export function VrmUpload() {
@@ -458,7 +456,6 @@ function ReadyStep({
   const {
     register,
     control,
-    setValue,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<VrmDetails>({
@@ -468,10 +465,8 @@ function ReadyStep({
       name: Array.from(info.name || file.name.replace(/\.vrm$/i, ""))
         .slice(0, 100)
         .join(""),
-      personality: "",
     },
   });
-  const personality = useWatch({ control, name: "personality" });
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
       <div className="space-y-4">
@@ -560,55 +555,6 @@ function ReadyStep({
               className="text-sm text-destructive"
             >
               {errors.name.message}
-            </p>
-          )}
-        </div>
-        <div className="space-y-2">
-          <label htmlFor="vrm-personality" className="text-sm font-medium">
-            {details("personalityLabel")}
-          </label>
-          <div
-            role="group"
-            aria-label={details("presetsLabel")}
-            className="flex flex-wrap gap-2 py-1"
-          >
-            {personalities.map((preset) => (
-              <Button
-                key={preset.label}
-                type="button"
-                variant="outline"
-                className="min-h-11 px-3 text-xs aria-pressed:border-rolecue-brand aria-pressed:bg-rolecue-brand/10"
-                aria-pressed={personality === preset.value}
-                disabled={disabled || isSubmitting}
-                onClick={() =>
-                  setValue("personality", preset.value, {
-                    shouldDirty: true,
-                    shouldValidate: true,
-                  })
-                }
-              >
-                {details(preset.label)}
-              </Button>
-            ))}
-          </div>
-          <Textarea
-            id="vrm-personality"
-            rows={4}
-            placeholder={details("personalityPlaceholder")}
-            {...register("personality")}
-            aria-invalid={!!errors.personality}
-            aria-describedby={
-              errors.personality ? "vrm-personality-error" : undefined
-            }
-            disabled={disabled || isSubmitting}
-          />
-          {errors.personality && (
-            <p
-              id="vrm-personality-error"
-              role="alert"
-              className="text-sm text-destructive"
-            >
-              {errors.personality.message}
             </p>
           )}
         </div>

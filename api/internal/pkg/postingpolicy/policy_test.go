@@ -18,8 +18,8 @@ func TestPolicyIsComplete(t *testing.T) {
 		t.Fatalf("effective_date: %v", err)
 	}
 	rules := Rules()
-	if len(rules) != 15 {
-		t.Fatalf("got %d rules, want 15", len(rules))
+	if len(rules) != 14 {
+		t.Fatalf("got %d rules, want 14", len(rules))
 	}
 	for i, rule := range rules {
 		if want := fmt.Sprintf("JP-%02d", i+1); rule.ID != want {
@@ -54,12 +54,15 @@ func TestFrontendCopyIsIdentical(t *testing.T) {
 }
 
 func TestNormalizeIDs(t *testing.T) {
-	got, ok := NormalizeIDs([]string{"JP-10", "JP-02", "JP-10"})
-	if !ok || !slices.Equal(got, []string{"JP-02", "JP-10"}) {
+	got, ok := NormalizeIDs([]string{"JP-09", "JP-02", "JP-09"})
+	if !ok || !slices.Equal(got, []string{"JP-02", "JP-09"}) {
 		t.Fatalf("got %v %v", got, ok)
 	}
 	if _, ok := NormalizeIDs([]string{"JP-02", "JP-99"}); ok {
 		t.Fatal("an unknown rule was accepted")
+	}
+	if _, ok := NormalizeIDs([]string{"JP-02", "JP-10 (v1.0)"}); ok {
+		t.Fatal("a rule of version 1.0 was accepted")
 	}
 	if got, ok := NormalizeIDs(nil); !ok || len(got) != 0 {
 		t.Fatalf("got %v %v for no IDs", got, ok)

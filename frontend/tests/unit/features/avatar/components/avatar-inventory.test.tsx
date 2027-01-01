@@ -42,7 +42,6 @@ vi.mock("@/components/avatar-viewer/render-portrait", () => ({
 const avatar = (n: number) => ({
   id: `1111111${n}-1111-4111-8111-111111111111`,
   name: `Avatar ${n}`,
-  personality: `Personality ${n}`,
   created_at: "2026-10-27T10:00:00Z",
   updated_at: "2026-10-27T10:00:00Z",
 });

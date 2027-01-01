@@ -51,7 +51,7 @@ func (s *seed) avatar(owner authdomain.User, modelKey string) uuid.UUID {
 		s.t.Fatal(err)
 	}
 	s.exec(`WITH s AS (INSERT INTO public.avatar_assets (created_by, model_path) VALUES ($4, $3) RETURNING id)
-		INSERT INTO public.avatars (id, inventory_id, name, asset_id, personality) SELECT $1::uuid, $2::uuid, 'Delete me', s.id, 'calm' FROM s`,
+		INSERT INTO public.avatars (id, inventory_id, name, asset_id) SELECT $1::uuid, $2::uuid, 'Delete me', s.id FROM s`,
 		avatar, inventory, modelKey, owner.ID)
 	s.t.Cleanup(func() {
 		// Runs before the seed cleanup (cleanups are last in, first out) because avatars reference inventories.

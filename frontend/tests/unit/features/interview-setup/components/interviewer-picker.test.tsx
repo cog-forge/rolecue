@@ -47,7 +47,6 @@ const retired = "55555555-5555-4555-8555-000000000009";
 const avatar = (id: string, name: string) => ({
   id,
   name,
-  personality: "Calm and precise; asks for trade-offs.",
   created_at: "2026-10-20T08:00:00Z",
   updated_at: "2026-10-20T08:00:00Z",
 });

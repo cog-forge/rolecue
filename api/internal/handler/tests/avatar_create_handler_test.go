@@ -49,7 +49,7 @@ func TestAvatarCreationExtendsServerWriteTimeout(t *testing.T) {
 	if _, err := io.WriteString(file, "test GLB"); err != nil {
 		t.Fatal(err)
 	}
-	if err := writer.WriteField("metadata", `{"name":"Test","personality":"Friendly"}`); err != nil {
+	if err := writer.WriteField("metadata", `{"name":"Test"}`); err != nil {
 		t.Fatal(err)
 	}
 	if err := writer.Close(); err != nil {

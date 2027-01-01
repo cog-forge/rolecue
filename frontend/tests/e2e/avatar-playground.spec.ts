@@ -41,7 +41,6 @@ test("compare two private VRMs with the shipped motions and local audio", async 
   const items = files.map((_, i) => ({
     id: `12345678-1234-4234-8234-12345678900${i}`,
     name: "Sample " + i,
-    personality: "Example",
     created_at: stamp,
     updated_at: stamp,
   }));

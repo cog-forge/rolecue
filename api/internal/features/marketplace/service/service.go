@@ -298,6 +298,18 @@ func (s *Service) Submit(ctx context.Context, seller, id uuid.UUID, expected tim
 	if err := s.repo.EnsureUser(ctx, seller); err != nil {
 		return domain.Listing{}, err
 	}
+	// A draft can be older than the rules it was saved under. An edit after this read moves updated_at, so the
+	// guarded UPDATE below refuses it.
+	l, err := s.own(ctx, seller, id)
+	if err != nil {
+		return domain.Listing{}, err
+	}
+	if l.Status.CanSubmit() && l.UpdatedAt.Equal(expected) {
+		minPrice, maxPrice := s.priceRange(ctx)
+		if _, err := l.NormalizeWithin(minPrice, maxPrice); err != nil {
+			return domain.Listing{}, err
+		}
+	}
 	ok, err := s.repo.Submit(ctx, id, seller, expected, domain.ImageSharingConsentVersion)
 	if err != nil {
 		return domain.Listing{}, err

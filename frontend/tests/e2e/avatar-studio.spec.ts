@@ -37,9 +37,6 @@ async function openCreator(page: Page) {
   ).toBeEnabled();
   await expect(page.locator("iframe")).toHaveCount(0);
   await page.getByLabel("Avatar name").fill(savedAvatar.name);
-  await page
-    .getByLabel("Personality", { exact: true })
-    .fill(savedAvatar.personality);
   await page.getByRole("button", { name: "Open Avaturn creator" }).click();
   await expect(
     page.getByText(
@@ -182,14 +179,13 @@ test("admin is redirected without inventory requests", async ({ page }) => {
   expect(calls.creates).toBe(0);
 });
 
-test("personality shortcuts stay editable and expanding keeps the active creator", async ({
+test("the name is all it asks for and expanding keeps the active creator", async ({
   page,
 }) => {
   const calls = await setup(page, "candidate");
-  await page.getByRole("button", { name: "Supportive", exact: true }).click();
-  await expect(page.getByLabel("Personality", { exact: true })).toHaveValue(
-    /Patient and encouraging/,
-  );
+  await expect(
+    page.getByRole("form", { name: "Avatar details" }).getByRole("textbox"),
+  ).toHaveCount(1);
   await openCreator(page);
   const frame = await page
     .locator('iframe[title="Avaturn avatar creator"]')
@@ -283,9 +279,6 @@ test("the studio speaks Vietnamese at 390 px, from the details form to the saved
   await open.click();
   await expect(page.getByText("Vui lòng nhập tên.")).toBeVisible();
   await page.getByLabel("Tên avatar").fill(savedAvatar.name);
-  await page
-    .getByLabel("Tính cách", { exact: true })
-    .fill(savedAvatar.personality);
   await open.click();
   await expect(
     page.getByText(

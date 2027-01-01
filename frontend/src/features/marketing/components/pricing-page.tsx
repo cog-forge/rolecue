@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { PricingArticles } from "./pricing-articles";
+import { policySectionAsideClass } from "./policy-layout";
 import { PricingAccountCta } from "./public-account-cta";
 import { PublicPageShell } from "./public-page-shell";
 
@@ -43,7 +44,7 @@ export async function PricingPage() {
           <PricingAccountCta guestLabel={t("accountCta")} />
         </section>
         <section className="grid gap-10 py-14 sm:py-24 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-          <div>
+          <div className={policySectionAsideClass}>
             <p className="text-xs font-semibold tracking-[0.16em] text-(--rolecue-brand-blue) uppercase tabular-nums">
               02 / {t("pricingSectionLabel")}
             </p>

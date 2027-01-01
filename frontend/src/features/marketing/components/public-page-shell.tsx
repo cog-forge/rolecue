@@ -5,6 +5,7 @@ import { RoleCueMark } from "@/components/brand/rolecue-mark";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/utils";
 import { PublicHeaderAccountButton } from "./public-account-cta";
+import { PublicHeaderMenu } from "./public-header-menu";
 
 const focusRing =
   "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(color:--ring)";
@@ -22,10 +23,6 @@ export async function PublicPageShell({
     ["pricing", routes.pricing, t("pricing")],
     ["privacy", routes.privacy, t("privacy")],
     ["terms", routes.terms, t("terms")],
-  ] as const;
-  // The Job Posting Policy is for recruiters only, so it stays out of the header.
-  const footerLinks = [
-    ...links,
     ["postingPolicy", routes.postingPolicy, t("postingPolicy")],
   ] as const;
   return (
@@ -42,8 +39,13 @@ export async function PublicPageShell({
       >
         {common("skipToContent")}
       </a>
-      <header className="border-b border-(--rolecue-border) bg-(--rolecue-canvas)">
-        <div className="mx-auto flex min-h-20 max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8">
+      {/* Sticky, so the other pages stay one click away from anywhere in a long policy. globals.css sets the
+          height and keeps anchors and sticky titles clear of it. */}
+      <header
+        data-slot="public-header"
+        className="sticky top-0 z-30 h-(--workspace-header-height) border-b border-(--rolecue-border) bg-(--rolecue-canvas)"
+      >
+        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-3 px-5 sm:px-8">
           <Link
             href={routes.home}
             className={cn(
@@ -56,7 +58,7 @@ export async function PublicPageShell({
           </Link>
           <nav
             aria-label={t("navigation")}
-            className="flex flex-wrap items-center gap-x-4 text-sm font-medium sm:gap-x-7"
+            className="flex items-center gap-x-2 text-sm font-medium lg:gap-x-7"
           >
             {links.map(([kind, href, label]) => {
               const isActive = activeKind === kind;
@@ -67,7 +69,7 @@ export async function PublicPageShell({
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
                     focusRing,
-                    "inline-flex min-h-11 items-center rounded-sm transition-[color,transform] duration-(--duration-quick) ease-(--ease-smooth-out) hover:text-(--rolecue-brand-blue) motion-safe:active:scale-[0.98] motion-reduce:transition-none",
+                    "hidden min-h-11 items-center rounded-sm whitespace-nowrap transition-[color,transform] duration-(--duration-quick) ease-(--ease-smooth-out) hover:text-(--rolecue-brand-blue) motion-safe:active:scale-[0.98] motion-reduce:transition-none lg:inline-flex",
                     isActive
                       ? "font-semibold text-(--rolecue-brand-blue)"
                       : "text-(--rolecue-ink-muted)",
@@ -78,7 +80,14 @@ export async function PublicPageShell({
               );
             })}
             <LanguageSwitcher />
-            <PublicHeaderAccountButton />
+            <PublicHeaderAccountButton className="whitespace-nowrap max-sm:hidden" />
+            <PublicHeaderMenu
+              links={links.map(([kind, href, label]) => ({
+                href,
+                label,
+                isActive: activeKind === kind,
+              }))}
+            />
           </nav>
         </div>
       </header>
@@ -95,7 +104,7 @@ export async function PublicPageShell({
             aria-label={t("footerNavigation")}
             className="flex flex-wrap gap-x-6"
           >
-            {footerLinks.map(([kind, href, label]) => {
+            {links.map(([kind, href, label]) => {
               const isActive = activeKind === kind;
               return (
                 <Link

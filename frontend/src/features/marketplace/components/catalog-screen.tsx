@@ -247,7 +247,7 @@ function CatalogCard({ item }: { item: CatalogItem }) {
             </p>
           </div>
           <p className="line-clamp-2 min-h-10 text-sm leading-5 text-muted-foreground [overflow-wrap:anywhere]">
-            {item.description || item.default_personality}
+            {item.description || t("noDescription")}
           </p>
           <div className="mt-auto flex items-center justify-between gap-3 pt-1">
             <PriceTag amount={item.price_coins} />
@@ -353,10 +353,7 @@ function CatalogDetail({
               className="font-heading text-3xl font-extrabold"
             />
           </header>
-          <ListingCopy
-            description={item.description}
-            personality={item.default_personality}
-          />
+          <ListingCopy description={item.description} />
           <div className="space-y-3 border-t pt-6">
             {item.is_own_listing ? (
               <Button asChild variant="outline" className="min-h-11 w-full">

@@ -51,7 +51,6 @@ export function avatarFixtures(add, transaction, time) {
         inventory_id: avatar.inventory,
         asset_id: avatar.asset,
         name: models[avatar.model][0],
-        personality: avatarDesigns[avatar.model],
         created_at: at,
         updated_at: at,
       });
@@ -69,11 +68,8 @@ export function avatarFixtures(add, transaction, time) {
       title,
       description:
         "RoleCue course demo listing. " + avatarDesigns[avatar.model],
-      default_personality: avatarDesigns[avatar.model],
       price_coins: price,
       status,
-      rights_note:
-        "Classroom demonstration using an existing RoleCue VRM. Source attribution and embedded terms retained.",
       reviewed_by: reviewed ? users.admin[ownerIndex % names.length].id : null,
       reviewed_at: reviewed ? time(-38 * day) : null,
       review_note:
@@ -92,7 +88,6 @@ export function avatarFixtures(add, transaction, time) {
         inventory_id: id("inventory", buyer.id),
         asset_id: avatar.asset,
         name: title,
-        personality: avatarDesigns[avatar.model],
         created_at: time(-5 * day),
         updated_at: time(-5 * day),
       });
@@ -121,7 +116,6 @@ export function avatarFixtures(add, transaction, time) {
       inventory_id: id("inventory", recruiter.id),
       asset_id: source.asset,
       name: title,
-      personality: avatarDesigns[source.model],
       created_at: at,
       updated_at: at,
     });
@@ -183,7 +177,6 @@ function uploadedAvatar(add, time) {
     inventory_id: id("inventory", owner.id),
     asset_id: uploaded.asset(),
     name: "Minh (own upload)",
-    personality: avatarDesigns[uploaded.model],
     created_at: at,
     updated_at: at,
   });

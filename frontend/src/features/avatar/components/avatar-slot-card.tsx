@@ -203,9 +203,6 @@ export function AvatarSlotCard({
             <Trash2 aria-hidden />
           </Button>
         </div>
-        <p className="line-clamp-2 shrink-0 pr-1.5 text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
-          {avatar.personality}
-        </p>
         <SaleState avatar={avatar} canSell={canSell} />
       </div>
     </li>

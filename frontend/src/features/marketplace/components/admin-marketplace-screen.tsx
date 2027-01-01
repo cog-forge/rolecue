@@ -291,17 +291,8 @@ function ReviewListing({
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-4">
           <div className="rounded-3xl bg-card p-5 shadow-card ring-1 ring-border/70 sm:p-6">
-            <ListingCopy
-              description={snapshot.description}
-              personality={snapshot.default_personality}
-            />
+            <ListingCopy description={snapshot.description} />
           </div>
-          <section className="space-y-2 rounded-2xl bg-card p-6 shadow-card ring-1 ring-border/70">
-            <h2 className="font-bold">{t("rights")}</h2>
-            <p className="whitespace-pre-wrap break-words text-sm leading-7">
-              {snapshot.rights_note}
-            </p>
-          </section>
           {snapshot.review_note && (
             <section className="space-y-2">
               <h2 className="font-bold">{t("reviewNote")}</h2>

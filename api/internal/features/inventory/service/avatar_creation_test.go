@@ -46,7 +46,7 @@ func (r *creationRepository) Summary(context.Context, uuid.UUID) (domain.Capacit
 func (r *creationRepository) CountRecentAvatars(context.Context, uuid.UUID, time.Time) (int64, error) {
 	return r.recent, nil
 }
-func (r *creationRepository) Create(_ context.Context, owner uuid.UUID, name, personality, key string) (domain.Avatar, error) {
+func (r *creationRepository) Create(_ context.Context, owner uuid.UUID, name, key string) (domain.Avatar, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.track {
@@ -62,7 +62,7 @@ func (r *creationRepository) Create(_ context.Context, owner uuid.UUID, name, pe
 	if r.cancel != nil {
 		r.cancel()
 	}
-	return domain.Avatar{Name: name, Personality: personality}, r.createErr
+	return domain.Avatar{Name: name}, r.createErr
 }
 
 type conversionRunner struct {
@@ -181,7 +181,7 @@ func TestAvatarCreationPersistence(t *testing.T) {
 			runner := &conversionRunner{asset: &converter.Asset{File: file}}
 			svc := &AvatarConversionService{repo: repo, store: store, runner: runner, config: config.AvatarConversionConfig{Enabled: true, MaxInputBytes: 50 << 20}}
 			user := inventoryUser()
-			avatar, err := svc.Create(ctx, user, bytes.NewReader(source), int64(len(source)), domain.CreateAvatarInput{Name: "Test", Personality: "Friendly"})
+			avatar, err := svc.Create(ctx, user, bytes.NewReader(source), int64(len(source)), domain.CreateAvatarInput{Name: "Test"})
 			switch {
 			case tc.uploadErr != nil:
 				if !apperror.IsCode(err, apperror.CodeAvatarPersistenceFailed) {
@@ -230,7 +230,7 @@ func TestAvatarCreationConverterErrors(t *testing.T) {
 	} {
 		runner := &conversionRunner{err: tc.err}
 		svc := &AvatarConversionService{repo: &creationRepository{}, runner: runner, config: config.AvatarConversionConfig{Enabled: true, MaxInputBytes: 50 << 20}}
-		_, err := svc.Create(context.Background(), inventoryUser(), bytes.NewReader(source), int64(len(source)), domain.CreateAvatarInput{Name: "Test", Personality: "Friendly"})
+		_, err := svc.Create(context.Background(), inventoryUser(), bytes.NewReader(source), int64(len(source)), domain.CreateAvatarInput{Name: "Test"})
 		if !apperror.IsCode(err, tc.code) || !errors.Is(err, tc.err) {
 			t.Fatalf("converter error = %v, want %s", err, tc.code)
 		}

@@ -38,10 +38,10 @@ const (
 )
 
 // rejectReasonKeys are the variables the hosted rejection template prints one after the other. Together they hold
-// 1,600 characters; the longest text is a 1,000-character reason behind the IDs of all 15 rules (106 characters).
+// 1,600 characters; the longest text is a 1,000-character reason behind the IDs of all 14 rules (99 characters).
 var rejectReasonKeys = [...]string{"REJECT_REASON_1", "REJECT_REASON_2", "REJECT_REASON_3", "REJECT_REASON_4"}
 
-// rejectText is the reason with the cited rules in front, "[JP-08, JP-10] reason": the template has no variable
+// rejectText is the reason with the cited rules in front, "[JP-08, JP-09] reason": the template has no variable
 // of its own for them.
 func rejectText(decision domain.Decision) string {
 	reason := ""

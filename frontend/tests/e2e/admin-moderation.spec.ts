@@ -18,32 +18,32 @@ const recruiter = {
   email: "rec@example.com",
 };
 
-// Two problems and one unchecked rule; the other twelve pass.
+// Two problems and one unchecked rule; the other eleven pass.
 function reviewResult(language: string) {
   const results: Record<string, [status: string, suggestion: string]> = {
     "JP-08": ["violation", "State the salary range in the JD."],
-    "JP-10": ["warning", "Remove the email address."],
-    "JP-11": ["unchecked", ""],
+    "JP-09": ["warning", "Describe the duties."],
+    "JP-10": ["unchecked", ""],
   };
   const severity = (rule: number) =>
-    [1, 2, 3, 4, 5, 12, 14].includes(rule)
+    [1, 2, 3, 4, 5, 11, 13].includes(rule)
       ? "block"
-      : rule === 15
+      : rule === 14
         ? "advice"
         : "must_fix";
   return {
     recommendation: "reject_recommended",
     summary: "The salary in the posting is not the one in the JD.",
     language,
-    policy_version: "1.0",
-    policy_checks: Array.from({ length: 15 }, (_, index) => {
+    policy_version: "1.1",
+    policy_checks: Array.from({ length: 14 }, (_, index) => {
       const rule_id = `JP-${String(index + 1).padStart(2, "0")}`;
       const [status, suggestion] = results[rule_id] ?? ["pass", ""];
       return {
         rule_id,
         severity: severity(index + 1),
         status,
-        evidence: rule_id === "JP-10" ? "Send your CV to hr@example.com" : "",
+        evidence: rule_id === "JP-09" ? "Details in the interview" : "",
         suggestion,
       };
     }),
@@ -258,7 +258,7 @@ test("the AI review fits a phone in Vietnamese and fills in the rejection", asyn
   await expect(problems.getByRole("listitem").first()).toContainText("JP-08");
   await expect(page.getByText(/JD dài hơn phần AI đã đọc/)).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "12 quy tắc đạt" }),
+    page.getByRole("button", { name: "11 quy tắc đạt" }),
   ).toBeVisible();
   await expect(
     page.getByRole("row", { name: /^Mức lương/ }).getByText("Không khớp"),

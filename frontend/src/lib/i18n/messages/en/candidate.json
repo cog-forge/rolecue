@@ -955,7 +955,6 @@
       "retry": "Try again",
       "viewerLabel": "3D preview of {name}",
       "viewerFallback": "your avatar",
-      "personality": "Personality",
       "created": "Created",
       "loading": "Loading avatar details…",
       "delete": "Delete avatar"
@@ -989,8 +988,6 @@
     "validation": {
       "nameRequired": "Name is required.",
       "nameInvalid": "Name must be at most {max} characters and contain no null characters.",
-      "personalityRequired": "Personality is required.",
-      "personalityInvalid": "Personality must be at most {max} characters and contain no null characters.",
       "amountRequired": "Enter a number of slots.",
       "amountInteger": "Enter a whole number of slots.",
       "amountMax": "Buy at most {max} slots at a time.",
@@ -1720,7 +1717,6 @@
       "asideLabel": "Your avatar details",
       "asideTitle": "Your avatar",
       "name": "Name",
-      "personality": "Personality",
       "beforeTitle": "Before you finish",
       "beforeBody": "Use an avatar with facial animation support (T2). RoleCue needs it for an expressive interviewer.",
       "finalTitle": "The final step",
@@ -1737,7 +1733,6 @@
       "eyebrow": "Saved to your personal inventory",
       "title": "{name} has been saved",
       "body": "Your personal avatar is in your inventory. Preview it in 3D or create another character.",
-      "personality": "Personality",
       "preview": "Preview in 3D",
       "back": "Back to inventory",
       "another": "Create another avatar"
@@ -1778,7 +1773,7 @@
       "label": "Avatar creation progress",
       "details": {
         "title": "Details",
-        "description": "Name & personality"
+        "description": "The avatar’s name"
       },
       "create": {
         "title": "Create",
@@ -1803,18 +1798,9 @@
     },
     "details": {
       "label": "Avatar details",
-      "step": "Step 01 / Details",
-      "title": "Give your interviewer a character.",
-      "intro": "Start with a name and a personality. You’ll create the appearance next.",
+      "title": "Start with a name.",
       "nameLabel": "Avatar name",
       "namePlaceholder": "Give your interviewer a name",
-      "personalityLabel": "Personality",
-      "presetsLabel": "Personality starting points",
-      "presetSupportive": "Supportive",
-      "presetDirect": "Direct",
-      "presetTechnical": "Technical",
-      "personalityPlaceholder": "Describe your interviewer's style and personality",
-      "hint": "Choose a starting point or write your own. You can edit the text above.",
       "checking": "Checking availability…",
       "open": "Open Avaturn creator",
       "footnote": "Nothing is saved until you finish in Avaturn and RoleCue confirms the save."
@@ -1829,7 +1815,7 @@
       "gettingReady": "Getting your studio ready",
       "frameTitle": "Avaturn avatar creator",
       "restartTitle": "Restart the Avaturn creator?",
-      "restartBody": "Reloading may discard your current appearance edits in Avaturn. Your RoleCue name and personality will stay here.",
+      "restartBody": "Reloading may discard your current appearance edits in Avaturn. The name you chose will stay here.",
       "keepEditing": "Keep editing",
       "restart": "Restart creator"
     }

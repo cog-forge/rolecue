@@ -45,7 +45,7 @@ export function NewJobPosting() {
       );
       void cache.invalidateQueries({ queryKey: jobPostingKeys.lists(user.id) });
       void cache.invalidateQueries({ queryKey: dashboardKeys.all(user.id) });
-      keepWarnings(posting, null);
+      keepWarnings(posting);
       guard.replaceAfterSave(routes.recruiter.jobPostingQuestions(posting.id));
     },
     onError: (error) => {

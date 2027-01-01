@@ -237,23 +237,23 @@ describe("AIReviewPanel with a stored review", () => {
           "JP-09": { status: "warning", suggestion: "Describe the duties." },
           "JP-10": {
             status: "violation",
-            evidence: "Gửi CV về hr@example.com",
-            suggestion: "Remove the email address.",
+            evidence: "Bạn thích màu gì?",
+            suggestion: "Replace question 2.",
           },
         },
       }),
     );
     const items = rules();
     expect(items).toHaveLength(3);
-    const [contact, detail, employer] = items.map((item) => within(item));
-    expect(contact.getByText("JP-10")).toBeInTheDocument();
-    expect(contact.getByText("Must fix")).toBeInTheDocument();
-    expect(contact.getByText("Violation")).toBeInTheDocument();
+    const [question, detail, employer] = items.map((item) => within(item));
+    expect(question.getByText("JP-10")).toBeInTheDocument();
+    expect(question.getByText("Must fix")).toBeInTheDocument();
+    expect(question.getByText("Violation")).toBeInTheDocument();
     expect(
-      contact.getByRole("link", { name: /^No contact details/ }),
+      question.getByRole("link", { name: /^Relevant interview questions/ }),
     ).toHaveAttribute("href", "/posting-policy#jp-10");
-    expect(contact.getByText("“Gửi CV về hr@example.com”")).toBeInTheDocument();
-    expect(contact.getByText("Remove the email address.")).toBeInTheDocument();
+    expect(question.getByText("“Bạn thích màu gì?”")).toBeInTheDocument();
+    expect(question.getByText("Replace question 2.")).toBeInTheDocument();
     expect(detail.getByText("Take a look")).toBeInTheDocument();
     expect(employer.getByText("Not enough information")).toBeInTheDocument();
   });
@@ -288,12 +288,12 @@ describe("AIReviewPanel with a stored review", () => {
         checks: {
           "JP-08": { status: "violation" },
           "JP-10": { status: "warning" },
-          "JP-13": { status: "unchecked" },
+          "JP-12": { status: "unchecked" },
         },
       }),
       "vi",
     );
-    const passed = screen.getByRole("button", { name: "12 quy tắc đạt" });
+    const passed = screen.getByRole("button", { name: "11 quy tắc đạt" });
     expect(passed).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText("JP-01")).not.toBeInTheDocument();
     fireEvent.click(passed);
@@ -310,7 +310,7 @@ describe("AIReviewPanel with a stored review", () => {
       screen.getByText("AI found nothing to look at."),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "15 rules passed" }),
+      screen.getByRole("button", { name: "14 rules passed" }),
     ).toBeInTheDocument();
     expect(screen.queryByText("Check these yourself")).not.toBeInTheDocument();
   });
@@ -320,8 +320,8 @@ describe("AIReviewPanel with a stored review", () => {
       aiReview({
         jd_truncated: true,
         checks: {
+          "JP-10": { status: "unchecked" },
           "JP-11": { status: "unchecked" },
-          "JP-12": { status: "unchecked" },
         },
       }),
     );
@@ -330,7 +330,7 @@ describe("AIReviewPanel with a stored review", () => {
       screen.getByText(/JD is longer than the part AI read/),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("AI has no result for 2 rules: JP-11 and JP-12."),
+      screen.getByText("AI has no result for 2 rules: JP-10 and JP-11."),
     ).toBeInTheDocument();
     expect(within(rules()[0]).getByText("Not checked")).toBeInTheDocument();
   });

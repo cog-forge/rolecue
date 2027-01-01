@@ -43,13 +43,13 @@ func newLoggedConversion(t *testing.T, repo *creationRepository, store *conversi
 	}
 }
 
-func TestAvatarCreationLogsStepsWithoutNameOrPersonality(t *testing.T) {
+func TestAvatarCreationLogsStepsWithoutTheName(t *testing.T) {
 	ctx, logs := observedContext()
 	source := avatarSource(t)
 	svc := newLoggedConversion(t, &creationRepository{}, &conversionStore{objects: map[string]bool{}})
 	user := inventoryUser()
 	if _, err := svc.Create(ctx, user, bytes.NewReader(source), int64(len(source)),
-		domain.CreateAvatarInput{Name: "SENTINEL-NAME-7f3a", Personality: "SENTINEL-PERSONALITY-7f3a"}); err != nil {
+		domain.CreateAvatarInput{Name: "SENTINEL-NAME-7f3a"}); err != nil {
 		t.Fatalf("Create: %v", err)
 	}
 	created := logs.FilterMessage("avatar created").All()
@@ -62,7 +62,7 @@ func TestAvatarCreationLogsStepsWithoutNameOrPersonality(t *testing.T) {
 		t.Fatalf("conversion step = %v", step)
 	}
 	if text := loggedText(logs); strings.Contains(text, "SENTINEL") {
-		t.Fatal("avatar name or personality reached the log")
+		t.Fatal("avatar name reached the log")
 	}
 }
 
@@ -73,7 +73,7 @@ func TestAvatarCleanupFailureIsLogged(t *testing.T) {
 	store := &conversionStore{objects: map[string]bool{}, deleteErr: errors.New("storage unavailable")}
 	svc := newLoggedConversion(t, repo, store)
 	if _, err := svc.Create(ctx, inventoryUser(), bytes.NewReader(source), int64(len(source)),
-		domain.CreateAvatarInput{Name: "Test", Personality: "Friendly"}); err == nil {
+		domain.CreateAvatarInput{Name: "Test"}); err == nil {
 		t.Fatal("Create must fail when the row cannot be written")
 	}
 	entries := logs.FilterMessage("unable to delete unreferenced avatar object").All()

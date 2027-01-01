@@ -49,7 +49,6 @@ it("streams a private model without sending session cookies to storage", async (
         data: {
           id,
           name: "A",
-          personality: "Test",
           created_at: stamp,
           updated_at: stamp,
           model_access: {

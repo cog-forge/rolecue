@@ -34,7 +34,7 @@ func (f *fixture) avatarOn(user, asset uuid.UUID) {
 		ON CONFLICT (user_id) DO UPDATE SET slot = public.inventories.slot RETURNING id`, user).Scan(&inv); err != nil {
 		f.t.Fatal(err)
 	}
-	f.exec(`INSERT INTO public.avatars (inventory_id, name, asset_id, personality) VALUES ($1, 'Avatar', $2, 'calm')`, inv, asset)
+	f.exec(`INSERT INTO public.avatars (inventory_id, name, asset_id) VALUES ($1, 'Avatar', $2)`, inv, asset)
 }
 
 // TestEraseSellerKeepsTheSharedAssetOfABuyer erases a seller whose model another account also uses: the seller's
@@ -48,8 +48,8 @@ func TestEraseSellerKeepsTheSharedAssetOfABuyer(t *testing.T) {
 	f.avatarOn(seller.ID, private)
 	f.avatarOn(buyer.ID, shared)
 	for _, asset := range []uuid.UUID{shared, listedOnly} {
-		f.exec(`INSERT INTO public.avatar_listings (seller_id, asset_id, title, default_personality, price_coins, rights_note)
-			VALUES ($1, $2, 'Listed', 'calm', 5, 'mine')`, seller.ID, asset)
+		f.exec(`INSERT INTO public.avatar_listings (seller_id, asset_id, title, price_coins)
+			VALUES ($1, $2, 'Listed', 5)`, seller.ID, asset)
 	}
 
 	if err := f.svc.Erase(f.ctx, seller, accountdomain.ErasureRequest{Confirm: "DELETE", ForfeitBalance: true}, nil); err != nil {

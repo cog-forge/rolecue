@@ -10,6 +10,7 @@ import {
 import { HashTarget } from "./hash-target";
 import {
   PolicyHeader,
+  policySectionAsideClass,
   policySectionClass,
   policySectionTitleClass,
 } from "./policy-layout";
@@ -63,7 +64,7 @@ export function PostingPolicyContent() {
           aria-labelledby={anchor}
           className={policySectionClass}
         >
-          <div className="lg:sticky lg:top-10 lg:self-start">
+          <div className={policySectionAsideClass}>
             <h2 id={anchor} className={policySectionTitleClass}>
               {tSeverity(severity)}
             </h2>
@@ -85,9 +86,11 @@ export function PostingPolicyContent() {
       ))}
 
       <section aria-labelledby={reviewAnchor} className={policySectionClass}>
-        <h2 id={reviewAnchor} className={policySectionTitleClass}>
-          {t("reviewTitle")}
-        </h2>
+        <div className={policySectionAsideClass}>
+          <h2 id={reviewAnchor} className={policySectionTitleClass}>
+            {t("reviewTitle")}
+          </h2>
+        </div>
         <ol>
           {steps.map((step, index) => (
             <li
@@ -125,7 +128,7 @@ function Rule({ rule }: { rule: PolicyRule }) {
     <article
       id={anchor}
       aria-labelledby={`${anchor}-title`}
-      className="-mx-4 grid scroll-mt-8 gap-3 rounded-xl px-4 py-4 target:bg-brand-primary/10 target:ring-2 target:ring-brand-primary/40 sm:grid-cols-[6rem_1fr] sm:gap-5"
+      className="-mx-4 grid gap-3 rounded-xl px-4 py-4 target:bg-brand-primary/10 target:ring-2 target:ring-brand-primary/40 sm:grid-cols-[6rem_1fr] sm:gap-5"
     >
       <div className="flex items-center gap-3 sm:flex-col sm:items-start sm:gap-2">
         <span className="text-sm leading-7 font-semibold text-(--rolecue-brand-blue) tabular-nums">

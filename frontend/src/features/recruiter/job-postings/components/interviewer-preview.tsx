@@ -85,11 +85,6 @@ export function InterviewerPreview({
           {detail.data?.name ?? t("fallbackName")}
         </h3>
         <p className="text-muted-foreground">{t("hint")}</p>
-        {detail.data?.personality && (
-          <p className="whitespace-pre-line text-muted-foreground">
-            {detail.data.personality}
-          </p>
-        )}
       </div>
     </section>
   );

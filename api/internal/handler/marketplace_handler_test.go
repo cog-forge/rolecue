@@ -34,19 +34,19 @@ func sampleListing(status domain.Status) domain.Listing {
 	now := time.Now()
 	admin := uuid.New()
 	return domain.Listing{ID: uuid.New(), SellerID: uuid.New(), SellerName: "Seller", AssetID: uuid.New(), AssetStatus: "ready",
-		Payload: domain.Payload{Title: "t", Description: &desc, DefaultPersonality: "p", RightsNote: "secret rights", PriceCoins: 5},
+		Payload: domain.Payload{Title: "t", Description: &desc, PriceCoins: 5},
 		Status:  status, ReviewedBy: &admin, ReviewedAt: &now, ReviewNote: &note, CreatedAt: now, UpdatedAt: now}
 }
 
 // The catalog DTO is an allow-list: a new field must be added here on purpose.
 func TestCatalogViewExposesOnlyBuyerFields(t *testing.T) {
 	got := strings.Join(keysOf(t, catalogItemView(domain.CatalogItem{ID: uuid.New(), AssetID: uuid.New()})), ",")
-	want := "already_owned,created_at,default_personality,description,id,is_own_listing,preview_url,price_coins,seller,title"
+	want := "already_owned,created_at,description,id,is_own_listing,preview_url,price_coins,seller,title"
 	if got != want {
 		t.Fatalf("catalog keys\n got %s\nwant %s", got, want)
 	}
 	raw, _ := json.Marshal(catalogItemView(domain.CatalogItem{AssetID: uuid.New()}))
-	for _, banned := range []string{"rights_note", "review_note", "reviewed", "email", "model", ".vrm", "seller_id"} {
+	for _, banned := range []string{"review_note", "reviewed", "email", "model", ".vrm", "seller_id"} {
 		if strings.Contains(string(raw), banned) {
 			t.Errorf("catalog JSON must not contain %q: %s", banned, raw)
 		}
@@ -78,7 +78,7 @@ func TestSellerViewHidesReviewNoteUnlessRejectedOrSuspended(t *testing.T) {
 
 func TestAdminViewCarriesReviewPayloadWithoutEmail(t *testing.T) {
 	raw, _ := json.Marshal(adminListingView(sampleListing(domain.StatusPending)))
-	for _, want := range []string{"rights_note", "asset_ready", "updated_at", "display_name", "image_sharing_consent_at", "image_sharing_consent_version"} {
+	for _, want := range []string{"asset_ready", "updated_at", "display_name", "image_sharing_consent_at", "image_sharing_consent_version"} {
 		if !strings.Contains(string(raw), want) {
 			t.Errorf("admin JSON must contain %q", want)
 		}
@@ -95,14 +95,14 @@ func TestAdminViewCarriesReviewPayloadWithoutEmail(t *testing.T) {
 func TestPurchaseViewExposesOnlyReceiptFields(t *testing.T) {
 	now := time.Now()
 	res := domain.PurchaseResult{
-		Avatar:  &domain.PurchasedAvatar{ID: uuid.New(), Name: "n", Personality: "p", CreatedAt: now, UpdatedAt: now},
+		Avatar:  &domain.PurchasedAvatar{ID: uuid.New(), Name: "n", CreatedAt: now, UpdatedAt: now},
 		Receipt: domain.Receipt{TransactionID: uuid.New(), Amount: 20, Currency: "COIN", CreatedAt: now}, Balance: 30,
 	}
 	v := purchaseView(res)
 	if got, want := strings.Join(keysOf(t, v), ","), "avatar,balance,replayed,transaction"; got != want {
 		t.Fatalf("keys %s want %s", got, want)
 	}
-	if got, want := strings.Join(keysOf(t, v.Avatar), ","), "created_at,id,name,personality,updated_at"; got != want {
+	if got, want := strings.Join(keysOf(t, v.Avatar), ","), "created_at,id,name,updated_at"; got != want {
 		t.Fatalf("avatar keys %s want %s", got, want)
 	}
 	if got, want := strings.Join(keysOf(t, v.Transaction), ","), "amount,created_at,currency,id"; got != want {

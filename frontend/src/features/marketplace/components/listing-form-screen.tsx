@@ -159,9 +159,8 @@ function ListingEditor({
         : "",
     title: item?.title ?? "",
     description: item?.description ?? "",
-    default_personality: item?.default_personality ?? "",
-    price_coins: item?.price_coins ?? 1,
-    rights_note: item?.rights_note ?? "",
+    // Empty for a new listing, so the seller chooses a price instead of keeping a default.
+    price_coins: item?.price_coins ?? Number.NaN,
   });
   const form = useForm<ListingFormValues>({
     resolver: zodResolver(schema),
@@ -208,6 +207,11 @@ function ListingEditor({
       setConfirmReload(false);
     }
   }
+  // A draft saved under older rules can hold text that is refused now: show what to fix before asking to submit it.
+  async function openSubmit() {
+    if (await form.trigger(undefined, { shouldFocus: true }))
+      setAction("submit");
+  }
   const pending = save.isPending || reloading;
   const errors = form.formState.errors;
   const fields = [
@@ -221,20 +225,6 @@ function ListingEditor({
       name: "description" as const,
       label: t("description"),
       placeholder: t("descriptionPlaceholder"),
-      multiline: true,
-    },
-    {
-      name: "default_personality" as const,
-      label: t("personality"),
-      placeholder: t("personalityPlaceholder"),
-      hint: t("personalityHint"),
-      multiline: true,
-    },
-    {
-      name: "rights_note" as const,
-      label: t("rights"),
-      placeholder: t("rightsPlaceholder"),
-      hint: t("rightsHint"),
       multiline: true,
     },
   ];
@@ -353,7 +343,7 @@ function ListingEditor({
                     <Textarea
                       id={`listing-${field.name}`}
                       placeholder={field.placeholder}
-                      rows={field.name === "description" ? 4 : 5}
+                      rows={4}
                       disabled={pending}
                       aria-invalid={!!errors[field.name]}
                       aria-describedby={`listing-${field.name}-help`}
@@ -371,15 +361,11 @@ function ListingEditor({
                     />
                   )}
                   <div id={`listing-${field.name}-help`}>
-                    {errors[field.name] ? (
+                    {errors[field.name] && (
                       <p role="alert" className="text-sm text-destructive">
                         {errors[field.name]?.message}
                       </p>
-                    ) : field.hint ? (
-                      <p className="text-xs leading-relaxed text-muted-foreground">
-                        {field.hint}
-                      </p>
-                    ) : null}
+                    )}
                   </div>
                 </div>
               ))}
@@ -442,7 +428,7 @@ function ListingEditor({
                     variant="outline"
                     className="min-h-11"
                     disabled={pending || stale || form.formState.isDirty}
-                    onClick={() => setAction("submit")}
+                    onClick={() => void openSubmit()}
                   >
                     {t("submit")}
                   </Button>
@@ -455,16 +441,7 @@ function ListingEditor({
                 <h2 className="break-words text-2xl font-bold">
                   {snapshot.title}
                 </h2>
-                <ListingCopy
-                  description={snapshot.description}
-                  personality={snapshot.default_personality}
-                />
-                <section className="space-y-2 border-t pt-6">
-                  <h2 className="font-bold">{t("rights")}</h2>
-                  <p className="whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground">
-                    {snapshot.rights_note}
-                  </p>
-                </section>
+                <ListingCopy description={snapshot.description} />
               </div>
             )
           )}

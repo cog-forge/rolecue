@@ -189,8 +189,6 @@ test("seller saves, submits and sees the frozen payload; unsaved changes are gua
     page.getByRole("dialog", { name: "Discard unsaved changes?" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Keep editing" }).click();
-  await page.getByLabel("Interviewer personality").fill("Calm and precise.");
-  await page.getByLabel("Rights declaration").fill("I own commercial rights.");
   await page.getByLabel("Price in coins").fill("20");
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page).toHaveURL(new RegExp(`/my-listings/${listingId}$`));
@@ -216,15 +214,13 @@ test("seller saves, submits and sees the frozen payload; unsaved changes are gua
     image_sharing_consent: true,
   });
 });
-test("admin reviews rights, approves the version and can suspend with a reason", async ({
+test("admin reviews the text, approves the version and can suspend with a reason", async ({
   page,
 }) => {
   const calls = await mockMarketplace(page, { role: "admin" });
   await page.goto("/admin/marketplace");
   await page.getByRole("link", { name: "Review Refund Bot" }).click();
-  await expect(
-    page.getByText("I created this avatar and own its commercial rights."),
-  ).toBeVisible();
+  await expect(page.getByText("A calm interview companion.")).toBeVisible();
   await page
     .getByRole("button", { name: "Approve listing", exact: true })
     .click();

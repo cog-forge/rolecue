@@ -38,13 +38,13 @@ afterEach(() => window.history.replaceState(null, "", "/"));
 
 describe("Job Posting Policy page", () => {
   it.each(["en", "vi"] as const)(
-    "shows all 15 rules in %s, each under its anchor with its severity",
+    "shows every rule in %s, each under its anchor with its severity",
     async (locale) => {
       const { container } = await mount(locale);
       const severity = messagesFor(locale).common.postingPolicy.severity;
 
-      expect(postingPolicy.rules).toHaveLength(15);
-      expect(screen.getAllByRole("article")).toHaveLength(15);
+      expect(postingPolicy.rules).toHaveLength(14);
+      expect(screen.getAllByRole("article")).toHaveLength(14);
       for (const rule of postingPolicy.rules) {
         const article = container.querySelector<HTMLElement>(
           `#${policyRuleAnchor(rule.id)}`,
@@ -69,9 +69,9 @@ describe("Job Posting Policy page", () => {
       screen.getByRole("heading", { level: 1, name: "Job Posting Policy" }),
     ).toBeInTheDocument();
     expect(screen.getByText(postingPolicy.version)).toBeInTheDocument();
-    expect(screen.getByText("Dec 25, 2026")).toHaveAttribute(
+    expect(screen.getByText("Dec 31, 2026")).toHaveAttribute(
       "datetime",
-      "2026-12-25",
+      "2026-12-31",
     );
     expect(
       within(screen.getByRole("region", { name: "Block" })).getByText(
@@ -103,7 +103,7 @@ describe("Job Posting Policy page", () => {
     ).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual([
       "Chặn (7)",
-      "Phải sửa (7)",
+      "Phải sửa (6)",
       "Nhắc (1)",
       "Tin được duyệt thế nào",
     ]);
@@ -113,19 +113,15 @@ describe("Job Posting Policy page", () => {
       ).toBeInTheDocument();
   });
 
-  it("is not marked as a draft and is the current page in the footer only", async () => {
+  it("is not marked as a draft and is the current page in the header and the footer", async () => {
     await mount("vi");
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
-    expect(
-      within(
-        screen.getByRole("navigation", { name: "Điều hướng chân trang" }),
-      ).getByRole("link", { name: "Chính sách đăng tin" }),
-    ).toHaveAttribute("aria-current", "page");
-    expect(
-      within(
-        screen.getByRole("navigation", { name: "Điều hướng trang công khai" }),
-      ).queryByRole("link", { name: "Chính sách đăng tin" }),
-    ).not.toBeInTheDocument();
+    for (const name of ["Điều hướng trang công khai", "Điều hướng chân trang"])
+      expect(
+        within(screen.getByRole("navigation", { name })).getByRole("link", {
+          name: "Chính sách đăng tin",
+        }),
+      ).toHaveAttribute("aria-current", "page");
   });
 
   it("has a translated title and description", async () => {

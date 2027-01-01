@@ -25,8 +25,8 @@ func TestCompanyInterviewerIsLimitedToThePostingsAvatar(t *testing.T) {
 	s.later(`DELETE FROM avatar_assets s WHERE s.model_path LIKE 'private/%' AND s.created_by IS NULL
 		AND NOT EXISTS (SELECT 1 FROM avatars a WHERE a.asset_id = s.id)`)
 	s.exec(`WITH s AS (INSERT INTO avatar_assets (model_path) VALUES ('private/posting.vrm'), ('private/personal.vrm'), ('private/foreign.vrm') RETURNING id, model_path)
-		INSERT INTO avatars (id,inventory_id,name,asset_id,personality)
-		SELECT v.id, v.inv, v.name, s.id, 'p' FROM (VALUES
+		INSERT INTO avatars (id,inventory_id,name,asset_id)
+		SELECT v.id, v.inv, v.name, s.id FROM (VALUES
 			($1::uuid,$4::uuid,'Posting avatar','private/posting.vrm'),
 			($2::uuid,$4::uuid,'Personal avatar','private/personal.vrm'),
 			($3::uuid,$5::uuid,'Foreign avatar','private/foreign.vrm')) AS v(id,inv,name,path) JOIN s ON s.model_path = v.path`,
@@ -73,7 +73,7 @@ func TestCompanyInterviewerReadsTheModelThroughTheAsset(t *testing.T) {
 	s.later(`DELETE FROM avatar_assets WHERE id=$1`, assetID)
 	s.exec(`INSERT INTO inventories (id,user_id,slot) VALUES ($1,$2,3)`, inventoryID, owner)
 	s.later(`DELETE FROM inventories WHERE id=$1`, inventoryID)
-	s.exec(`INSERT INTO avatars (id,inventory_id,name,asset_id,personality) VALUES ($1,$2,'Granted interviewer',$3,'p')`, avatarID, inventoryID, assetID)
+	s.exec(`INSERT INTO avatars (id,inventory_id,name,asset_id) VALUES ($1,$2,'Granted interviewer',$3)`, avatarID, inventoryID, assetID)
 	s.later(`DELETE FROM avatars WHERE id=$1`, avatarID)
 	s.exec(`INSERT INTO voices (id,name) VALUES ($1,'Company voice')`, voiceID)
 	s.later(`DELETE FROM voices WHERE id=$1`, voiceID)

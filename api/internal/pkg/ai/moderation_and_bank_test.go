@@ -86,7 +86,7 @@ func TestModerationReviewerFallsBackOnInvalidJSONAndSanitizesAndTagsTask(t *test
 	fallback := replyModel{generate: func([]*schema.Message) (*schema.Message, error) {
 		fallbackCalls.Add(1)
 		return schema.AssistantMessage(moderationReplyJSON(t, "Check <b>details</b> at https://evil.example.com", []modelCheck{
-			{RuleID: "JP-15", Status: "warning", Evidence: "ROCKSTAR <b>wanted</b>", Suggestion: "Drop <script>alert(1)</script> the [slang](https://evil.example.com)"},
+			{RuleID: "JP-14", Status: "warning", Evidence: "ROCKSTAR <b>wanted</b>", Suggestion: "Drop <script>alert(1)</script> the [slang](https://evil.example.com)"},
 		}, []modelField{{Field: "title", JDValue: "<b>Backend</b> Developer", Result: "mismatch"}}), nil), nil
 	}}
 	// Wrap fallback with metered to capture the aiusage task recorded inside Run.
@@ -118,7 +118,7 @@ func TestModerationReviewerFallsBackOnInvalidJSONAndSanitizesAndTagsTask(t *test
 	if got.Language != "en" {
 		t.Fatalf("language = %q, want en for an unknown language", got.Language)
 	}
-	wording := policyCheck(t, got, "JP-15")
+	wording := policyCheck(t, got, "JP-14")
 	// The quote is the posting's own text, so it stays as written; only what the model wrote is sanitized.
 	if wording.Status != moddomain.CheckWarning || wording.Evidence != "ROCKSTAR <b>wanted</b>" || wording.Suggestion != "Drop alert(1) the slang" {
 		t.Fatalf("unsanitized or lost finding: %+v", wording)

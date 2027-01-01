@@ -1018,8 +1018,6 @@ definitions:
         $ref: '#/definitions/domain.AvatarListing'
       name:
         type: string
-      personality:
-        type: string
       purchased:
         description: Purchased and Listing say why an avatar can or cannot be sold.
           They are set only in the list of the inventory.
@@ -1048,8 +1046,6 @@ definitions:
       model_access:
         $ref: '#/definitions/domain.ModelAccess'
       name:
-        type: string
-      personality:
         type: string
       purchased:
         description: Purchased and Listing say why an avatar can or cannot be sold.
@@ -2052,10 +2048,6 @@ definitions:
     type: object
   domain.Document:
     properties:
-      contact_details:
-        items:
-          type: string
-        type: array
       document_id:
         type: string
       raw_text:
@@ -2942,14 +2934,6 @@ definitions:
     type: object
   domain.InputWarnings:
     properties:
-      contact_details:
-        description: |-
-          ContactDetails lists up to MaxContactDetails excerpts of the JD or the location that look like contact
-          details, which rule JP-10 of the Job Posting Policy does not allow. Filled after a create and after an
-          edit that changed the JD or the location. It only warns: the check can be wrong, and an Admin decides.
-        items:
-          type: string
-        type: array
       unrecognized_requirements:
         description: |-
           UnrecognizedRequirements lists requirement names, as saved, that do not look like a real skill,
@@ -5294,8 +5278,6 @@ definitions:
     properties:
       name:
         type: string
-      personality:
-        type: string
       rights_confirmed:
         type: boolean
     type: object
@@ -5534,8 +5516,6 @@ definitions:
         type: boolean
       created_at:
         type: string
-      default_personality:
-        type: string
       description:
         type: string
       id:
@@ -5555,8 +5535,6 @@ definitions:
       reviewed_at:
         type: string
       reviewed_by:
-        type: string
-      rights_note:
         type: string
       seller:
         $ref: '#/definitions/handler.SellerPublicView'
@@ -5764,8 +5742,6 @@ definitions:
         type: boolean
       created_at:
         type: string
-      default_personality:
-        type: string
       description:
         type: string
       id:
@@ -5914,21 +5890,15 @@ definitions:
     properties:
       avatar_id:
         type: string
-      default_personality:
-        type: string
       description:
         type: string
       price_coins:
         type: integer
-      rights_note:
-        type: string
       title:
         type: string
     required:
     - avatar_id
-    - default_personality
     - price_coins
-    - rights_note
     - title
     type: object
   handler.CreateRecordingRequest:
@@ -5991,23 +5961,17 @@ definitions:
     type: object
   handler.EditListingRequest:
     properties:
-      default_personality:
-        type: string
       description:
         type: string
       expected_updated_at:
         type: string
       price_coins:
         type: integer
-      rights_note:
-        type: string
       title:
         type: string
     required:
-    - default_personality
     - expected_updated_at
     - price_coins
-    - rights_note
     - title
     type: object
   handler.EligibleAvatarView:
@@ -6358,10 +6322,10 @@ definitions:
         type: string
       rule_ids:
         description: RuleIDs are the Job Posting Policy rules the posting breaks,
-          1 to 15.
+          1 to 14.
         example:
         - JP-08
-        - JP-10
+        - JP-09
         items:
           type: string
         type: array
@@ -6576,8 +6540,6 @@ definitions:
         type: boolean
       created_at:
         type: string
-      default_personality:
-        type: string
       description:
         type: string
       id:
@@ -6589,8 +6551,6 @@ definitions:
       review_note:
         type: string
       reviewed_at:
-        type: string
-      rights_note:
         type: string
       status:
         enum:
@@ -8634,7 +8594,7 @@ paths:
       description: Admin only. Trusted Origin required. Moves pending to rejected
         and stores reject_reason (1-1000 characters) and rule_ids, the Job Posting
         Policy rules the posting breaks, for the Recruiter. Both are required; rule_ids
-        takes 1 to 15 known rules and is stored without duplicates, in policy order.
+        takes 1 to 14 known rules and is stored without duplicates, in policy order.
         A refused field is named in error.details.fields. Rejecting an already rejected
         posting returns it unchanged and keeps the first reason and rules; any other
         non-pending state is 409. Unknown fields reject the whole request.
@@ -8756,9 +8716,8 @@ paths:
       - admin-marketplace
   /admin/marketplace/listings/{id}:
     get:
-      description: Admin only. The exact payload (including rights_note), seller display
-        name, asset readiness and review trail. updated_at is the version to send
-        back to approve or reject.
+      description: Admin only. The exact payload, seller display name, asset readiness
+        and review trail. updated_at is the version to send back to approve or reject.
       parameters:
       - description: Listing ID
         format: uuid
@@ -11236,7 +11195,7 @@ paths:
         name: file
         required: true
         type: file
-      - description: JSON with name and personality
+      - description: JSON with the name of the avatar
         in: formData
         name: metadata
         required: true
@@ -11488,7 +11447,7 @@ paths:
         name: uploadId
         required: true
         type: string
-      - description: 'Name and personality of the avatar, and rights_confirmed: true'
+      - description: 'Name of the avatar, and rights_confirmed: true'
         in: body
         name: body
         required: true
@@ -12064,10 +12023,7 @@ paths:
         new requirement names that do not look like a real skill, technology, tool
         or domain come back in data.input_warnings.unrecognized_requirements; the
         save still succeeds, nothing is stored, and the check is skipped (no warning)
-        when it is off, the AI provider is not configured, or it fails or times out.
-        Up to 5 excerpts of the JD or the location that look like contact details
-        (Job Posting Policy rule JP-10) come back the same way in data.input_warnings.contact_details;
-        this check needs no AI provider.'
+        when it is off, the AI provider is not configured, or it fails or times out.'
       parameters:
       - description: Trusted frontend origin
         in: header
@@ -12243,9 +12199,7 @@ paths:
         or domain come back in data.input_warnings.unrecognized_requirements; the
         save still succeeds, nothing is stored, and the check is skipped (no warning)
         when it is off, the AI provider is not configured, or it fails or times out.
-        Only names the posting did not have before are checked for warnings. data.input_warnings.contact_details
-        lists up to 5 excerpts that look like contact details (Job Posting Policy
-        rule JP-10) after an edit that changes the JD or the location. salary_min
+        Only names the posting did not have before are checked for warnings. salary_min
         and salary_max (in USD) can change but not be null. Trusted Origin required.'
       parameters:
       - description: Trusted frontend origin
@@ -14580,10 +14534,10 @@ paths:
   /job-postings/document-uploads/{uploadId}/complete:
     post:
       description: 'Recruiter only. Reads the uploaded PDF back, checks it (type,
-        size, selectable text) and stores it. Returns the same document_id, raw_text
-        and contact_details as POST /job-postings/documents. Errors: INVALID_PDF (not
-        uploaded yet, not yours, used, expired or not a readable PDF), PDF_TOO_LARGE,
-        JD_TOO_SHORT, JD_TOO_LONG. Trusted Origin required.'
+        size, selectable text) and stores it. Returns the same document_id and raw_text
+        as POST /job-postings/documents. Errors: INVALID_PDF (not uploaded yet, not
+        yours, used, expired or not a readable PDF), PDF_TOO_LARGE, JD_TOO_SHORT,
+        JD_TOO_LONG. Trusted Origin required.'
       parameters:
       - description: Trusted frontend origin
         in: header
@@ -14636,12 +14590,10 @@ paths:
       deprecated: true
       description: 'Deprecated: kept for clients already in the field; new clients
         use POST /job-postings/document-uploads. Recruiter only. Stores the PDF (up
-        to 5 MB, with selectable text) and returns its document_id, the text read
-        from it and contact_details: up to 5 excerpts of that text that look like
-        contact details (Job Posting Policy rule JP-10), a warning only. Pass document_id
-        to POST /job-postings, or to PATCH /job-postings/{id} on a rejected posting;
-        pass raw_text to POST /job-postings/extract for suggestions. Trusted Origin
-        required.'
+        to 5 MB, with selectable text) and returns its document_id and the text read
+        from it. Pass document_id to POST /job-postings, or to PATCH /job-postings/{id}
+        on a rejected posting; pass raw_text to POST /job-postings/extract for suggestions.
+        Trusted Origin required.'
       parameters:
       - description: Trusted frontend origin
         in: header

@@ -101,7 +101,7 @@ func (f fixedSettings) Current(context.Context) bizsettings.Values {
 func TestCreateAndEditRefuseAPriceOutsideTheConfiguredRange(t *testing.T) {
 	svc := service.New(nil, nil)
 	svc.SetSettingsSource(fixedSettings{min: 10, max: 50})
-	p := domain.Payload{Title: "Alex", DefaultPersonality: "calm", RightsNote: "mine", PriceCoins: 5}
+	p := domain.Payload{Title: "Alex", PriceCoins: 5}
 	if _, err := svc.Create(context.Background(), uuid.New(), uuid.New(), p); !apperror.IsCode(err, apperror.CodeValidation) {
 		t.Fatalf("Create below the minimum: %v", err)
 	}

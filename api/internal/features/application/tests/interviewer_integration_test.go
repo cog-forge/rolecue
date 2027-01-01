@@ -21,7 +21,7 @@ func TestCompanyInterviewerAccess(t *testing.T) {
 	s.later(`DELETE FROM inventories WHERE id=$1`, inventoryID)
 	s.later(`DELETE FROM avatar_assets s WHERE s.model_path = 'private/model.vrm' AND NOT EXISTS (SELECT 1 FROM avatars a WHERE a.asset_id = s.id)`)
 	s.exec(`WITH s AS (INSERT INTO avatar_assets (created_by, model_path) VALUES ($3, 'private/model.vrm') RETURNING id)
-		INSERT INTO avatars (id,inventory_id,name,asset_id,personality) SELECT $1::uuid,$2::uuid,'Company interviewer',s.id,'private personality' FROM s`, avatarID, inventoryID, owner)
+		INSERT INTO avatars (id,inventory_id,name,asset_id) SELECT $1::uuid,$2::uuid,'Company interviewer',s.id FROM s`, avatarID, inventoryID, owner)
 	s.later(`DELETE FROM avatars WHERE id=$1`, avatarID)
 	s.exec(`INSERT INTO voices (id,name) VALUES ($1,'Company voice')`, voiceID)
 	s.later(`DELETE FROM voices WHERE id=$1`, voiceID)
@@ -101,7 +101,7 @@ func TestCompanyInterviewerAccess(t *testing.T) {
 				t.Fatalf("bad grant: %+v", got)
 			}
 			encoded, _ := json.Marshal(got)
-			for _, secret := range []string{"private personality", "inventory_id", "model_path", "core_questions", "weights", "transcript"} {
+			for _, secret := range []string{"inventory_id", "model_path", "core_questions", "weights", "transcript"} {
 				if strings.Contains(string(encoded), secret) {
 					t.Fatalf("leaked %s", secret)
 				}

@@ -15,10 +15,8 @@ type AvatarListing struct {
 	AssetID                    uuid.UUID
 	Title                      string
 	Description                *string
-	DefaultPersonality         string
 	PriceCoins                 int32
 	Status                     string
-	RightsNote                 string
 	ReviewedBy                 pgtype.UUID
 	ReviewedAt                 pgtype.Timestamptz
 	ReviewNote                 *string

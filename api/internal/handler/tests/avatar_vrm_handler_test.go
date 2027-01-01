@@ -67,11 +67,11 @@ func TestVRMTicketPassesTheDeclaredFileOn(t *testing.T) {
 func TestVRMCompleteReadsTheIdAndMetadata(t *testing.T) {
 	uploads := &fakeVRMUploads{}
 	id := uuid.New()
-	rec := postJSON(vrmRouter("recruiter", uploads), "/inventory/avatars/vrm-uploads/"+id.String()+"/complete", `{"name":"Mia","personality":"Calm","rights_confirmed":true}`)
+	rec := postJSON(vrmRouter("recruiter", uploads), "/inventory/avatars/vrm-uploads/"+id.String()+"/complete", `{"name":"Mia","rights_confirmed":true}`)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("status = %d body = %s", rec.Code, rec.Body)
 	}
-	if uploads.completed != id || uploads.metadata.Name != "Mia" || uploads.metadata.Personality != "Calm" || !uploads.metadata.RightsConfirmed {
+	if uploads.completed != id || uploads.metadata.Name != "Mia" || !uploads.metadata.RightsConfirmed {
 		t.Fatalf("completed %s with %+v", uploads.completed, uploads.metadata)
 	}
 }
@@ -81,7 +81,7 @@ func TestVRMCompleteChecksTheRoleBeforeThePath(t *testing.T) {
 	uploads := &fakeVRMUploads{}
 	router := vrmRouter("admin", uploads)
 	for _, path := range []string{"/inventory/avatars/vrm-uploads/not-a-uuid/complete", "/inventory/avatars/vrm-uploads/" + uuid.NewString() + "/complete"} {
-		rec := postJSON(router, path, `{"name":"Mia","personality":"Calm"}`)
+		rec := postJSON(router, path, `{"name":"Mia"}`)
 		if rec.Code != http.StatusForbidden {
 			t.Fatalf("%s: status = %d, want 403", path, rec.Code)
 		}
@@ -95,8 +95,8 @@ func TestVRMCompleteRejectsBadRequests(t *testing.T) {
 	router := vrmRouter("candidate", &fakeVRMUploads{})
 	id := uuid.NewString()
 	cases := map[string]string{
-		"/inventory/avatars/vrm-uploads/not-a-uuid/complete": `{"name":"Mia","personality":"Calm"}`,
-		"/inventory/avatars/vrm-uploads/" + id + "/complete": `{"name":"Mia","personality":"Calm","extra":1}`,
+		"/inventory/avatars/vrm-uploads/not-a-uuid/complete": `{"name":"Mia"}`,
+		"/inventory/avatars/vrm-uploads/" + id + "/complete": `{"name":"Mia","personality":"Calm"}`,
 	}
 	for path, body := range cases {
 		if rec := postJSON(router, path, body); rec.Code != http.StatusBadRequest {
@@ -107,7 +107,7 @@ func TestVRMCompleteRejectsBadRequests(t *testing.T) {
 
 func TestVRMInvalidFileIsAnUnprocessableEntityWithAReason(t *testing.T) {
 	uploads := &fakeVRMUploads{err: apperror.New(apperror.CodeAvatarVRMInvalid, "VRM 0.x is not supported").WithDetails(map[string]string{"reason": "vrm0_unsupported"})}
-	rec := postJSON(vrmRouter("candidate", uploads), "/inventory/avatars/vrm-uploads/"+uuid.NewString()+"/complete", `{"name":"Mia","personality":"Calm"}`)
+	rec := postJSON(vrmRouter("candidate", uploads), "/inventory/avatars/vrm-uploads/"+uuid.NewString()+"/complete", `{"name":"Mia"}`)
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("status = %d", rec.Code)
 	}

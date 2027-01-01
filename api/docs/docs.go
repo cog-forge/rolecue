@@ -2730,7 +2730,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Admin only. Trusted Origin required. Moves pending to rejected and stores reject_reason (1-1000 characters) and rule_ids, the Job Posting Policy rules the posting breaks, for the Recruiter. Both are required; rule_ids takes 1 to 15 known rules and is stored without duplicates, in policy order. A refused field is named in error.details.fields. Rejecting an already rejected posting returns it unchanged and keeps the first reason and rules; any other non-pending state is 409. Unknown fields reject the whole request.",
+                "description": "Admin only. Trusted Origin required. Moves pending to rejected and stores reject_reason (1-1000 characters) and rule_ids, the Job Posting Policy rules the posting breaks, for the Recruiter. Both are required; rule_ids takes 1 to 14 known rules and is stored without duplicates, in policy order. A refused field is named in error.details.fields. Rejecting an already rejected posting returns it unchanged and keeps the first reason and rules; any other non-pending state is 409. Unknown fields reject the whole request.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2919,7 +2919,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Admin only. The exact payload (including rights_note), seller display name, asset readiness and review trail. updated_at is the version to send back to approve or reject.",
+                "description": "Admin only. The exact payload, seller display name, asset readiness and review trail. updated_at is the version to send back to approve or reject.",
                 "produces": [
                     "application/json"
                 ],
@@ -6591,7 +6591,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "JSON with name and personality",
+                        "description": "JSON with the name of the avatar",
                         "name": "metadata",
                         "in": "formData",
                         "required": true
@@ -6802,7 +6802,7 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "description": "Name and personality of the avatar, and rights_confirmed: true",
+                        "description": "Name of the avatar, and rights_confirmed: true",
                         "name": "body",
                         "in": "body",
                         "required": true,
@@ -7778,7 +7778,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Recruiter only. Stores the JD, either the PDF uploaded through POST /job-postings/document-uploads (document_id, read again on the server) or text the Recruiter typed or pasted (raw_text, 100 to 20,000 characters after normalization; JD_TOO_SHORT, JD_TOO_LONG), never both, with the requirements confirmed in review. The posting is created pending but not yet submitted: generate its question bank, then submit it for Admin approval. The interviewer avatar must be one of the Recruiter's own avatars and the voice must be active. salary_min and salary_max (in USD) are required. Trusted Origin required. Unknown fields reject the whole request. Requirement names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field, index (a requirement's position), reason}, when a name is shorter than 2 characters (C and R excepted), has no letter, is one repeated character, or is a link, e-mail address or phone number, or when a name or the note looks like a prompt injection. After a successful save, new requirement names that do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements; the save still succeeds, nothing is stored, and the check is skipped (no warning) when it is off, the AI provider is not configured, or it fails or times out. Up to 5 excerpts of the JD or the location that look like contact details (Job Posting Policy rule JP-10) come back the same way in data.input_warnings.contact_details; this check needs no AI provider.",
+                "description": "Recruiter only. Stores the JD, either the PDF uploaded through POST /job-postings/document-uploads (document_id, read again on the server) or text the Recruiter typed or pasted (raw_text, 100 to 20,000 characters after normalization; JD_TOO_SHORT, JD_TOO_LONG), never both, with the requirements confirmed in review. The posting is created pending but not yet submitted: generate its question bank, then submit it for Admin approval. The interviewer avatar must be one of the Recruiter's own avatars and the voice must be active. salary_min and salary_max (in USD) are required. Trusted Origin required. Unknown fields reject the whole request. Requirement names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field, index (a requirement's position), reason}, when a name is shorter than 2 characters (C and R excepted), has no letter, is one repeated character, or is a link, e-mail address or phone number, or when a name or the note looks like a prompt injection. After a successful save, new requirement names that do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements; the save still succeeds, nothing is stored, and the check is skipped (no warning) when it is off, the AI provider is not configured, or it fails or times out.",
                 "consumes": [
                     "application/json"
                 ],
@@ -8047,7 +8047,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Recruiter only. Reads the uploaded PDF back, checks it (type, size, selectable text) and stores it. Returns the same document_id, raw_text and contact_details as POST /job-postings/documents. Errors: INVALID_PDF (not uploaded yet, not yours, used, expired or not a readable PDF), PDF_TOO_LARGE, JD_TOO_SHORT, JD_TOO_LONG. Trusted Origin required.",
+                "description": "Recruiter only. Reads the uploaded PDF back, checks it (type, size, selectable text) and stores it. Returns the same document_id and raw_text as POST /job-postings/documents. Errors: INVALID_PDF (not uploaded yet, not yours, used, expired or not a readable PDF), PDF_TOO_LARGE, JD_TOO_SHORT, JD_TOO_LONG. Trusted Origin required.",
                 "produces": [
                     "application/json"
                 ],
@@ -8125,7 +8125,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Deprecated: kept for clients already in the field; new clients use POST /job-postings/document-uploads. Recruiter only. Stores the PDF (up to 5 MB, with selectable text) and returns its document_id, the text read from it and contact_details: up to 5 excerpts of that text that look like contact details (Job Posting Policy rule JP-10), a warning only. Pass document_id to POST /job-postings, or to PATCH /job-postings/{id} on a rejected posting; pass raw_text to POST /job-postings/extract for suggestions. Trusted Origin required.",
+                "description": "Deprecated: kept for clients already in the field; new clients use POST /job-postings/document-uploads. Recruiter only. Stores the PDF (up to 5 MB, with selectable text) and returns its document_id and the text read from it. Pass document_id to POST /job-postings, or to PATCH /job-postings/{id} on a rejected posting; pass raw_text to POST /job-postings/extract for suggestions. Trusted Origin required.",
                 "consumes": [
                     "multipart/form-data"
                 ],
@@ -8598,7 +8598,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Recruiter only, while the posting is pending or rejected. Absent fields are unchanged; optional details may be cleared with null; unchanged values may be resent. document_id (a new PDF from POST /job-postings/document-uploads) or raw_text (a typed JD, which replaces the PDF) can change only on a rejected posting, and one edit gives at most one of them. Changing seniority, requirements or the JD while pending is refused once the question bank exists; on a rejected posting it clears the bank, unless keep_questions is true: then the questions stay, except those in remove_question_ids (POST /job-postings/{id}/question-impact suggests which). Saving does not resubmit. Requirement names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field, index (a requirement's position), reason}, when a name is shorter than 2 characters (C and R excepted), has no letter, is one repeated character, or is a link, e-mail address or phone number, or when a name or the note looks like a prompt injection. After a successful save, new requirement names that do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements; the save still succeeds, nothing is stored, and the check is skipped (no warning) when it is off, the AI provider is not configured, or it fails or times out. Only names the posting did not have before are checked for warnings. data.input_warnings.contact_details lists up to 5 excerpts that look like contact details (Job Posting Policy rule JP-10) after an edit that changes the JD or the location. salary_min and salary_max (in USD) can change but not be null. Trusted Origin required.",
+                "description": "Recruiter only, while the posting is pending or rejected. Absent fields are unchanged; optional details may be cleared with null; unchanged values may be resent. document_id (a new PDF from POST /job-postings/document-uploads) or raw_text (a typed JD, which replaces the PDF) can change only on a rejected posting, and one edit gives at most one of them. Changing seniority, requirements or the JD while pending is refused once the question bank exists; on a rejected posting it clears the bank, unless keep_questions is true: then the questions stay, except those in remove_question_ids (POST /job-postings/{id}/question-impact suggests which). Saving does not resubmit. Requirement names and the refinement note are checked before anything is saved: 400 JOB_POSTING_INPUT_INVALID, with error.details {field, index (a requirement's position), reason}, when a name is shorter than 2 characters (C and R excepted), has no letter, is one repeated character, or is a link, e-mail address or phone number, or when a name or the note looks like a prompt injection. After a successful save, new requirement names that do not look like a real skill, technology, tool or domain come back in data.input_warnings.unrecognized_requirements; the save still succeeds, nothing is stored, and the check is skipped (no warning) when it is off, the AI provider is not configured, or it fails or times out. Only names the posting did not have before are checked for warnings. salary_min and salary_max (in USD) can change but not be null. Trusted Origin required.",
                 "consumes": [
                     "application/json"
                 ],
@@ -18536,9 +18536,6 @@ const docTemplate = `{
                 "name": {
                     "type": "string"
                 },
-                "personality": {
-                    "type": "string"
-                },
                 "purchased": {
                     "description": "Purchased and Listing say why an avatar can or cannot be sold. They are set only in the list of the inventory.",
                     "type": "boolean"
@@ -18575,9 +18572,6 @@ const docTemplate = `{
                     "$ref": "#/definitions/domain.ModelAccess"
                 },
                 "name": {
-                    "type": "string"
-                },
-                "personality": {
                     "type": "string"
                 },
                 "purchased": {
@@ -19990,12 +19984,6 @@ const docTemplate = `{
         "domain.Document": {
             "type": "object",
             "properties": {
-                "contact_details": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
                 "document_id": {
                     "type": "string"
                 },
@@ -21268,13 +21256,6 @@ const docTemplate = `{
         "domain.InputWarnings": {
             "type": "object",
             "properties": {
-                "contact_details": {
-                    "description": "ContactDetails lists up to MaxContactDetails excerpts of the JD or the location that look like contact\ndetails, which rule JP-10 of the Job Posting Policy does not allow. Filled after a create and after an\nedit that changed the JD or the location. It only warns: the check can be wrong, and an Admin decides.",
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
                 "unrecognized_requirements": {
                     "description": "UnrecognizedRequirements lists requirement names, as saved, that do not look like a real skill,\ntechnology, tool or domain. The AI check behind it can be off or unavailable; the list is then empty.",
                     "type": "array",
@@ -24516,9 +24497,6 @@ const docTemplate = `{
                 "name": {
                     "type": "string"
                 },
-                "personality": {
-                    "type": "string"
-                },
                 "rights_confirmed": {
                     "type": "boolean"
                 }
@@ -24875,9 +24853,6 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
-                "default_personality": {
-                    "type": "string"
-                },
                 "description": {
                     "type": "string"
                 },
@@ -24904,9 +24879,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "reviewed_by": {
-                    "type": "string"
-                },
-                "rights_note": {
                     "type": "string"
                 },
                 "seller": {
@@ -25199,9 +25171,6 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
-                "default_personality": {
-                    "type": "string"
-                },
                 "description": {
                     "type": "string"
                 },
@@ -25395,16 +25364,11 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "avatar_id",
-                "default_personality",
                 "price_coins",
-                "rights_note",
                 "title"
             ],
             "properties": {
                 "avatar_id": {
-                    "type": "string"
-                },
-                "default_personality": {
                     "type": "string"
                 },
                 "description": {
@@ -25412,9 +25376,6 @@ const docTemplate = `{
                 },
                 "price_coins": {
                     "type": "integer"
-                },
-                "rights_note": {
-                    "type": "string"
                 },
                 "title": {
                     "type": "string"
@@ -25499,16 +25460,11 @@ const docTemplate = `{
         "handler.EditListingRequest": {
             "type": "object",
             "required": [
-                "default_personality",
                 "expected_updated_at",
                 "price_coins",
-                "rights_note",
                 "title"
             ],
             "properties": {
-                "default_personality": {
-                    "type": "string"
-                },
                 "description": {
                     "type": "string"
                 },
@@ -25517,9 +25473,6 @@ const docTemplate = `{
                 },
                 "price_coins": {
                     "type": "integer"
-                },
-                "rights_note": {
-                    "type": "string"
                 },
                 "title": {
                     "type": "string"
@@ -26037,14 +25990,14 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "rule_ids": {
-                    "description": "RuleIDs are the Job Posting Policy rules the posting breaks, 1 to 15.",
+                    "description": "RuleIDs are the Job Posting Policy rules the posting breaks, 1 to 14.",
                     "type": "array",
                     "items": {
                         "type": "string"
                     },
                     "example": [
                         "JP-08",
-                        "JP-10"
+                        "JP-09"
                     ]
                 },
                 "submission_count": {
@@ -26353,9 +26306,6 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
-                "default_personality": {
-                    "type": "string"
-                },
                 "description": {
                     "type": "string"
                 },
@@ -26372,9 +26322,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "reviewed_at": {
-                    "type": "string"
-                },
-                "rights_note": {
                     "type": "string"
                 },
                 "status": {

@@ -61,11 +61,10 @@ const (
 )
 
 type Avatar struct {
-	ID          uuid.UUID `json:"id"`
-	Name        string    `json:"name"`
-	Personality string    `json:"personality"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
+	ID        uuid.UUID `json:"id"`
+	Name      string    `json:"name"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 	// Source is "converted" or "uploaded"; VRM is set only for uploaded models.
 	Source string   `json:"source,omitempty"`
 	VRM    *VRMMeta `json:"vrm,omitempty"`
@@ -83,8 +82,7 @@ type AvatarListing struct {
 }
 
 type CreateAvatarInput struct {
-	Name        string `json:"name"`
-	Personality string `json:"personality"`
+	Name string `json:"name"`
 }
 
 func (m *CreateAvatarInput) Validate() error {
@@ -94,20 +92,13 @@ func (m *CreateAvatarInput) Validate() error {
 	return nil
 }
 
-// issues trims the text fields and lists the ones that are refused.
+// issues trims the name and says why it is refused, if it is.
 func (m *CreateAvatarInput) issues() []apperror.FieldIssue {
 	m.Name = strings.TrimSpace(m.Name)
-	m.Personality = strings.TrimSpace(m.Personality)
-	var issues []apperror.FieldIssue
-	for _, f := range []struct {
-		name, value string
-		max         int
-	}{{"name", m.Name, 100}, {"personality", m.Personality, 2000}} {
-		if issue, ok := metadataIssue(f.name, f.value, f.max); !ok {
-			issues = append(issues, issue)
-		}
+	if issue, ok := metadataIssue("name", m.Name, 100); !ok {
+		return []apperror.FieldIssue{issue}
 	}
-	return issues
+	return nil
 }
 
 // metadataIssue checks one trimmed avatar text field: required, at most max characters, valid UTF-8 without NUL.

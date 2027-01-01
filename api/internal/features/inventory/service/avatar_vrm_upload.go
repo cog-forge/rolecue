@@ -21,7 +21,7 @@ import (
 
 type VRMUploadRepository interface {
 	Summary(context.Context, uuid.UUID) (domain.Capacity, error)
-	CreateUploaded(ctx context.Context, owner uuid.UUID, name, personality, modelPath string, meta domain.VRMMeta) (domain.Avatar, error)
+	CreateUploaded(ctx context.Context, owner uuid.UUID, name, modelPath string, meta domain.VRMMeta) (domain.Avatar, error)
 	ModelKeyReferenced(ctx context.Context, key string) (bool, error)
 }
 
@@ -112,7 +112,7 @@ func (s *AvatarVRMService) CompleteUpload(ctx context.Context, user authdomain.U
 	if err != nil {
 		return domain.Avatar{}, apperror.Wrap(apperror.CodeAvatarPersistenceFailed, "unable to store the uploaded avatar", err)
 	}
-	avatar, err := s.repo.CreateUploaded(ctx, user.ID, metadata.Name, metadata.Personality, key, vrmMetaOf(checked, s.now()))
+	avatar, err := s.repo.CreateUploaded(ctx, user.ID, metadata.Name, key, vrmMetaOf(checked, s.now()))
 	if err != nil {
 		s.discardUnreferenced(context.WithoutCancel(ctx), key)
 		var appErr *apperror.AppError

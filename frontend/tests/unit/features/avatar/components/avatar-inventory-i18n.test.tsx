@@ -39,7 +39,6 @@ vi.mock("@/components/avatar-viewer/render-portrait", () => ({
 const avatar = (n: number) => ({
   id: `1111111${n}-1111-4111-8111-111111111111`,
   name: `Avatar ${n}`,
-  personality: `Personality ${n}`,
   created_at: "2026-10-27T10:00:00Z",
   updated_at: "2026-10-27T10:00:00Z",
 });
@@ -148,9 +147,9 @@ describe("avatar inventory in Vietnamese", () => {
     expect(
       screen.getByRole("button", { name: "Xóa Avatar 2" }),
     ).toBeInTheDocument();
-    // Avatar names and personalities are the user's own text.
+    // Avatar names are the user's own text.
     expect(screen.getByText("Avatar 1")).toBeInTheDocument();
-    expect(screen.getByText("Personality 2")).toBeInTheDocument();
+    expect(screen.getByText("Avatar 2")).toBeInTheDocument();
     expect(screen.getAllByText("27 thg 10, 2026")).toHaveLength(2);
     expect(screen.queryByText(/free slot/i)).not.toBeInTheDocument();
   });

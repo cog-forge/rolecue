@@ -65,8 +65,8 @@ func checkLine(t *testing.T, label, line string, maxWords int) {
 
 func TestTransitionPoolFollowsTheRules(t *testing.T) {
 	pool := ReactionPool(ReactionTransition)
-	if len(pool) != 8 {
-		t.Fatalf("transition pool has %d lines, want 8", len(pool))
+	if len(pool) != 11 {
+		t.Fatalf("transition pool has %d lines, want 11", len(pool))
 	}
 	seen := map[string]bool{}
 	for _, line := range pool {

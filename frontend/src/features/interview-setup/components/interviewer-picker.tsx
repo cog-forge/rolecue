@@ -436,9 +436,8 @@ function InterviewerChoices({
                           className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border/70"
                         >
                           <Skeleton className="aspect-[4/5] rounded-none" />
-                          <div className="space-y-2 p-3">
-                            <Skeleton className="h-4 w-2/3" />
-                            <Skeleton className="h-3 w-full" />
+                          <div className="p-3">
+                            <Skeleton className="h-5 w-2/3" />
                           </div>
                         </div>
                       ))}
@@ -449,10 +448,12 @@ function InterviewerChoices({
                         className={cardClass}
                       >
                         <AvatarPortrait avatar={avatar} userId={user.id} />
-                        <CardText
+                        <span
+                          className="truncate p-3 text-sm font-semibold"
                           title={avatar.name}
-                          detail={avatar.personality}
-                        />
+                        >
+                          {avatar.name}
+                        </span>
                         <RadioGroupItem
                           id={`${ids}-${avatar.id}`}
                           value={avatar.id}
@@ -742,19 +743,6 @@ function TabLabel({
           <CircleDashed aria-hidden="true" className="size-3 shrink-0" />
         )}
         <span className="truncate">{summary ?? empty}</span>
-      </span>
-    </span>
-  );
-}
-
-function CardText({ title, detail }: { title: string; detail: string }) {
-  return (
-    <span className="flex flex-1 flex-col gap-1 p-3">
-      <span className="truncate text-sm font-semibold" title={title}>
-        {title}
-      </span>
-      <span className="line-clamp-2 text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
-        {detail}
       </span>
     </span>
   );
