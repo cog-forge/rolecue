@@ -27,7 +27,9 @@ export function PracticeFocusCard({
   const user = useSessionUser();
   const fmt = useFormatters();
   const latest = recentPractice(query.data?.items ?? []).find(
-    (item) => item.status === "completed",
+    (item) =>
+      // An abandoned session is "completed" too but has no score and nothing to work on.
+      item.status === "completed" && item.score !== null,
   );
   const report = useQuery({
     queryKey: reportKeys.detail(user.id, latest?.id ?? "none"),

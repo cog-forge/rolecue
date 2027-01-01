@@ -47,12 +47,12 @@ UPDATE public.voices SET is_active = true WHERE id = @id;
 -- name: LockProviderSync :exec
 SELECT pg_advisory_xact_lock(hashtextextended('voice_sync:' || @provider::text, 0));
 
--- One statement upserts the whole fetched list, passed as a JSON array. A row that already matches is skipped by the WHERE,
+-- New voices arrive switched off: the Admin picks which ones to offer. One statement upserts the whole fetched list, passed as a JSON array. A row that already matches is skipped by the WHERE,
 -- so it is not returned and counts as unchanged. An update never touches is_active: an Admin's
 -- deactivation survives a sync. xmax = 0 is true only for a freshly inserted row.
 -- name: UpsertProviderVoices :many
-INSERT INTO public.voices (name, provider, provider_voice_id, locale, gender)
-SELECT t.value->>'name', @provider::text, t.value->>'provider_voice_id', t.value->>'locale', NULLIF(t.value->>'gender', '')
+INSERT INTO public.voices (name, provider, provider_voice_id, locale, gender, is_active)
+SELECT t.value->>'name', @provider::text, t.value->>'provider_voice_id', t.value->>'locale', NULLIF(t.value->>'gender', ''), false
 FROM jsonb_array_elements(@voices::jsonb) AS t
 ON CONFLICT (provider, provider_voice_id) WHERE provider_voice_id IS NOT NULL DO UPDATE
     SET name = EXCLUDED.name, locale = EXCLUDED.locale, gender = EXCLUDED.gender
@@ -64,4 +64,7 @@ RETURNING (xmax = 0)::boolean AS inserted;
 -- name: DeactivateMissingProviderVoices :execrows
 UPDATE public.voices SET is_active = false
 WHERE provider = @provider::text AND provider_voice_id IS NOT NULL AND is_active
-  AND provider_voice_id <> ALL(@provider_voice_ids::text[]);
+  AND provider_voice_id <> ALL(@provider_voice_ids::text[])
+  -- A voice a posting or a saved setup relies on stays on; the Admin turns it off by hand.
+  AND NOT EXISTS (SELECT 1 FROM public.job_postings jp WHERE jp.required_voice_id = voices.id)
+  AND NOT EXISTS (SELECT 1 FROM public.interview_setups s WHERE s.voice_id = voices.id);

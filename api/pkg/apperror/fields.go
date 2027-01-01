@@ -26,6 +26,7 @@ const (
 	ReasonNotFound    = "not_found"    // names a record that does not exist or is not yours
 	ReasonUnavailable = "unavailable"  // names a record that cannot be used now
 	ReasonTooLarge    = "too_large"    // a file over its size limit; params: max_mb
+	ReasonOutOfScope  = "out_of_scope" // not about software engineering work
 )
 
 // FieldIssue names one refused request field. Field is the JSON name in the request body, dotted for a

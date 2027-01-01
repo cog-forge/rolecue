@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"math"
 	"time"
 
 	"github.com/google/uuid"
@@ -267,6 +268,17 @@ type EndParams struct {
 // EvaluationMaxAttempts caps how many times one interview's evaluation may be claimed (the first run and
 // its retries), which bounds the LLM cost of a session the model cannot score.
 const EvaluationMaxAttempts int32 = 3
+
+// MaxEvaluationAttempts is the cap for one session type. A practice evaluation only fails through the System's
+// fault (the AI or our own code), and the Candidate already paid for it, so those failures are never counted out:
+// each retry is the Candidate's own click and spends their AI budget. A recruitment evaluation is retried by a
+// job, so it keeps the cap.
+func MaxEvaluationAttempts(sessionType Type) int32 {
+	if sessionType == TypePractice {
+		return math.MaxInt32
+	}
+	return EvaluationMaxAttempts
+}
 
 // EndResult is the session after an end. Ended is true only for the call that ended it now;
 // StartEvaluation only for the call that claimed its evaluation.

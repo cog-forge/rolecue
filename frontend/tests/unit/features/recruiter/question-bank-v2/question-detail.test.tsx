@@ -97,9 +97,6 @@ function item(over: Partial<WorkItem> = {}): WorkItem {
     import_count: 0,
     last_imported_at: null,
     postings_using: 0,
-    archived_at: null,
-    archive_reason: null,
-    archive_note: null,
     created_at: "2026-12-01T10:00:00Z",
     updated_at: "2026-12-02T10:00:00Z",
     ...over,
@@ -116,10 +113,6 @@ const withCustom = () =>
         color: "#7c3aed",
         position: 20,
       }),
-      option("status", "archived", "Archived", {
-        color: "#6b7280",
-        position: 30,
-      }),
     ],
     difficulty: [
       option("difficulty", "easy", "Easy"),
@@ -128,13 +121,6 @@ const withCustom = () =>
         system: false,
         color: "#7c3aed",
         position: 20,
-      }),
-    ],
-    archive_reason: [
-      option("archive_reason", "outdated", "Outdated"),
-      option("archive_reason", "policy", "Policy change", {
-        system: false,
-        position: 10,
       }),
     ],
   });
@@ -179,7 +165,7 @@ describe("question detail: no status", () => {
   });
 });
 
-describe("question detail: difficulty, type and archive reason", () => {
+describe("question detail: difficulty and type", () => {
   it("offers the account's own difficulties and keeps a hidden one the question holds", async () => {
     await renderDetail(item({ difficulty: "hard" }));
     const combo = await screen.findByRole("combobox", { name: "Difficulty" });
@@ -216,30 +202,5 @@ describe("question detail: difficulty, type and archive reason", () => {
     expect(mocks.patchQuestion.mock.calls[0][1]).toMatchObject({
       difficulty: "expert",
     });
-  });
-
-  it("names a custom archive reason on an archived question", async () => {
-    await renderDetail(
-      item({
-        status: "archived",
-        archived_at: "2026-12-03T00:00:00Z",
-        archive_reason: "policy",
-      }),
-    );
-    expect(
-      await screen.findByText(/Archived as Policy change/),
-    ).toBeInTheDocument();
-  });
-
-  it("does not let an archived question be edited", async () => {
-    await renderDetail(
-      item({
-        status: "archived",
-        archived_at: "2026-12-03T00:00:00Z",
-        archive_reason: "outdated",
-      }),
-    );
-    for (const c of await screen.findAllByRole("combobox"))
-      expect(c).toBeDisabled();
   });
 });

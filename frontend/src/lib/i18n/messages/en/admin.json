@@ -789,7 +789,10 @@
       "added": "Added",
       "updated": "Updated",
       "deactivated": "Deactivated",
-      "unchanged": "Unchanged"
+      "unchanged": "Unchanged",
+      "confirmTitle": "Sync voices?",
+      "confirmBody": "Adds {added} new voices (switched off until you activate them), updates {updated} and turns off {deactivated} unused voices the provider no longer lists. Voices in use stay on.",
+      "previewFailed": "Could not check what a sync would change."
     },
     "search": {
       "form": "Search voices",
@@ -972,7 +975,8 @@
         "maxAmountPlaceholder": "Max amount",
         "maxAmountLabel": "Maximum amount",
         "filters": "Filter transactions",
-        "count": "{count, plural, one {# transaction} other {# transactions}}"
+        "count": "{count, plural, one {# transaction} other {# transactions}}",
+        "amountOrder": "The maximum must be at least the minimum."
       },
       "table": {
         "columns": {
@@ -1253,28 +1257,28 @@
   "rubrics": {
     "adminEyebrow": "Evaluation standards",
     "recruiterEyebrow": "Evaluation library",
-    "title": "Scoring Rubrics",
-    "create": "Create rubric",
-    "rubricDetail": "Rubric details",
+    "title": "Scoring Guides",
+    "create": "Create scoring guide",
+    "rubricDetail": "Scoring guide details",
     "adminDescription": "Build consistent system templates. Define what a good answer looks like, one criterion at a time.",
-    "recruiterDescription": "Start with a system template or build your own. Your private rubrics stay in your library.",
+    "recruiterDescription": "Start with a system template or build your own. Your private scoring guides stay in your library.",
     "back": "Back to library",
-    "readOnly": "Read-only rubric",
+    "readOnly": "Read-only scoring guide",
     "unsaved": "Unsaved changes",
     "discard": "Discard your unsaved changes?",
-    "lockedReason": "Used by {count} questions. Content is locked; copy this rubric to make changes.",
-    "conflictHelp": "Your edits are still here. Reload to discard them, or review the shared impact before reapplying them to the latest rubric. No changes are saved automatically.",
+    "lockedReason": "Used by {count} questions. Content is locked; copy this scoring guide to make changes.",
+    "conflictHelp": "Your edits are still here. Reload to discard them, or review the shared impact before reapplying them to the latest scoring guide. No changes are saved automatically.",
     "reload": "Reload latest",
     "reapply": "Keep edits with latest revision",
     "required": "This field is required.",
     "invalid": "Check the value and its allowed length or range.",
     "validationSummary": "Some fields need your attention. Your changes have not been saved.",
     "reviewFields": "Review the highlighted fields",
-    "details": "Rubric information",
-    "name": "Rubric name",
+    "details": "Scoring guide information",
+    "name": "Scoring guide name",
     "description": "Description (optional)",
     "questionType": "Question type",
-    "typeHelp": "Pick the kind of question this rubric grades, or type a new one. It tells the AI which rubric fits a generated question.",
+    "typeHelp": "Pick the kind of question this scoring guide grades, or type a new one. It tells the AI which scoring guide fits a generated question.",
     "criteria": "Criteria",
     "criterion": "Criterion",
     "removeCriterion": "Remove criterion {number}",
@@ -1288,25 +1292,25 @@
     "summary": "At a glance",
     "totalPoints": "Total points",
     "saving": "Saving…",
-    "save": "Save rubric",
-    "loading": "Loading rubrics",
+    "save": "Save scoring guide",
+    "loading": "Loading scoring guides",
     "retry": "Try again",
     "references": "Referenced by {count} questions",
     "systemReadOnly": "System template · read-only. Copy to make it your own.",
     "copyEdit": "Duplicate and edit",
     "allScopes": "All",
     "system": "System templates",
-    "own": "My rubrics",
-    "count": "{count} rubrics",
+    "own": "My scoring guides",
+    "count": "{count} scoring guides",
     "search": "Search this page",
-    "status": "Rubric status",
+    "status": "Scoring guide status",
     "active": "Active",
     "archived": "Archived",
     "all": "All statuses",
-    "noResults": "No matching rubrics",
+    "noResults": "No matching scoring guides",
     "searchHelp": "Try another name or clear the search.",
     "empty": "Your next evaluation starts here",
-    "emptyHelp": "Create a rubric with clear criteria and scoring guidance.",
+    "emptyHelp": "Create a scoring guide with clear criteria and scoring guidance.",
     "clearSearch": "Clear search",
     "locked": "Locked",
     "criterionCount": "{count} criteria",
@@ -1321,11 +1325,11 @@
     "pageSearch": "Search filters the current page.",
     "previous": "Previous page",
     "next": "Next page",
-    "libraryHelp": "Archiving prevents new use and preserves existing references. Copy a rubric to adapt its content for a new evaluation.",
-    "deleteTitle": "Delete this rubric?",
-    "archiveTitle": "Archive this rubric?",
-    "deleteHelp": "This cannot be undone. Only unreferenced rubrics can be deleted.",
-    "archiveHelp": "Existing references stay intact. You can restore an archived rubric later.",
+    "libraryHelp": "Archiving prevents new use and preserves existing references. Copy a scoring guide to adapt its content for a new evaluation.",
+    "deleteTitle": "Delete this scoring guide?",
+    "archiveTitle": "Archive this scoring guide?",
+    "deleteHelp": "This cannot be undone. Only unreferenced scoring guides can be deleted.",
+    "archiveHelp": "Existing references stay intact. You can restore an archived scoring guide later.",
     "cancel": "Cancel",
     "confirm": "Confirm",
     "saved": "Changes saved successfully.",
@@ -1353,7 +1357,7 @@
         "hint": "Describe real hands-on work."
       }
     },
-    "restoreHelp": "The rubric returns to the library and can be assigned to questions again.",
+    "restoreHelp": "The scoring guide returns to the library and can be assigned to questions again.",
     "nameRule": "Use at least 3 characters, including a letter.",
     "guideRule": "Say how to score, in at least 20 characters.",
     "pointsRange": "Enter a whole number from 1 to 10."
@@ -1578,7 +1582,8 @@
         "renamed": "Renamed to \"{name}\"",
         "renameFailed": "Could not rename topic.",
         "deleted": "Topic removed. Existing questions were kept intact.",
-        "deleteFailed": "Could not delete topic."
+        "deleteFailed": "Could not delete topic.",
+        "duplicate": "A topic with this name already exists here."
       },
       "deleteDialog": {
         "title": "Delete topic?",
@@ -2047,6 +2052,24 @@
       "byTaskTitle": "Billed AI Calls by Task ({days}d)",
       "byTaskEmpty": "No billed AI calls recorded in this window.",
       "taskCallsSummary": "{calls} calls ({succeeded} ok / {failed} fail)"
+    }
+  },
+  "systemGuides": {
+    "mechanism": {
+      "name": "Explain a mechanism and justify a solution",
+      "description": "For questions that ask the candidate to explain how something works, discuss its limits and justify a choice for a situation."
+    },
+    "comparison": {
+      "name": "Compare options and choose",
+      "description": "For questions that ask the candidate to compare two or more approaches and pick one for a situation."
+    },
+    "scenario": {
+      "name": "Diagnose and resolve a scenario",
+      "description": "For questions that describe a problem, failure or debugging situation and ask how the candidate would find and fix it."
+    },
+    "experience": {
+      "name": "Describe hands-on technical experience",
+      "description": "For questions that ask the candidate to describe real work they did."
     }
   }
 }

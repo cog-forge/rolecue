@@ -90,6 +90,9 @@ func (f *fakeRepository) Decide(_ context.Context, _ uuid.UUID, decision domain.
 	if !f.posting.ReviewSubmitted {
 		return domain.ErrNotPending
 	}
+	if f.posting.SubmissionCount != decision.SubmissionCount {
+		return domain.ErrPostingChanged
+	}
 	if status == domain.PostingStatusOpen && f.posting.CoreQuestionCount == 0 {
 		return domain.ErrQuestionBankNotReady
 	}
@@ -197,9 +200,9 @@ func TestNonAdminsAreForbidden(t *testing.T) {
 			assertCode(t, err, apperror.CodeForbidden)
 			_, err = s.Get(ctx, role, id)
 			assertCode(t, err, apperror.CodeForbidden)
-			_, err = s.Approve(ctx, uuid.New(), role, id)
+			_, err = s.Approve(ctx, uuid.New(), role, id, 0)
 			assertCode(t, err, apperror.CodeForbidden)
-			_, err = s.Reject(ctx, uuid.New(), role, id, "Duplicate posting", citedRules)
+			_, err = s.Reject(ctx, uuid.New(), role, id, 0, "Duplicate posting", citedRules)
 			assertCode(t, err, apperror.CodeForbidden)
 			reviewer := &fakeReviewer{}
 			s.SetAIReviewer(reviewer)

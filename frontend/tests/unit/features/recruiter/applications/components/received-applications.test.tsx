@@ -215,6 +215,11 @@ describe("ReceivedApplications review inbox", () => {
     mount();
     const panel = await screen.findByRole("region", { name: "Candidate 1" });
     fireEvent.click(within(panel).getByRole("button", { name: "Approve CV" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Confirm approval",
+      }),
+    );
     await waitFor(() =>
       expect(push).toHaveBeenCalledWith(
         null,

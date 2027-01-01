@@ -561,7 +561,9 @@
       "recruitment": "Buổi này được tính là buổi phỏng vấn của đơn ứng tuyển. Bản ghi hình vẫn được tải lên như bình thường.",
       "stay": "Tiếp tục phỏng vấn",
       "confirm": "Rời phòng và nộp bài",
-      "submitting": "Đang nộp…"
+      "submitting": "Đang nộp…",
+      "unsent": "Bạn có một câu trả lời chưa gửi. Rời đi bây giờ sẽ mất câu đó.",
+      "sendAndLeave": "Gửi rồi rời"
     },
     "progress": "Câu {position}/{count}",
     "speech": {
@@ -1531,7 +1533,7 @@
       "keepBrowsing": "Tiếp tục xem tin",
       "viewMine": "Xem đơn ứng tuyển của tôi",
       "title": "Ứng tuyển {title}",
-      "terms": "Nhà tuyển dụng sẽ xem CV của bạn. Bạn chỉ ứng tuyển được một lần và không rút lại được. Nếu CV được duyệt, bạn có {hours} giờ để phỏng vấn."
+      "terms": "Nhà tuyển dụng sẽ xem CV của bạn. Bạn chỉ ứng tuyển được một lần: có thể rút đơn sau đó, nhưng không nộp lại được cho tin này. Nếu CV được duyệt, bạn có {hours} giờ để phỏng vấn."
     },
     "cvForm": {
       "errors": {

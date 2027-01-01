@@ -16,8 +16,8 @@ func TestCheckCapacityReplayRejectsCoinMismatch(t *testing.T) {
 	}
 }
 
-// Expired capacity archives at most what it added: a limit lowered for another reason archives nothing.
-func TestOverLimitArchivesNoMoreThanWhatExpired(t *testing.T) {
+// Expired capacity deletes at most what it added: a limit lowered for another reason deletes nothing.
+func TestOverLimitDeletesNoMoreThanWhatExpired(t *testing.T) {
 	for name, tc := range map[string]struct{ active, limit, lapsed, want int64 }{
 		"over by less than what expired": {150, 100, 100, 50},
 		"over by more than what expired": {400, 100, 100, 100},

@@ -1,6 +1,7 @@
 package service
 
 import (
+	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 	"strings"
 	"unicode/utf8"
 
@@ -68,6 +69,9 @@ func normalizeReason(reason string) (string, error) {
 	const message = "reject_reason must contain 1 to 1000 characters"
 	if reason == "" {
 		return "", apperror.Invalid(message, apperror.Field("reject_reason", apperror.ReasonRequired))
+	}
+	if !textsafe.Meaningful(reason, textsafe.MinReasonRunes) {
+		return "", apperror.Invalid("reject_reason is too short to act on", apperror.Field("reject_reason", apperror.ReasonTooShort))
 	}
 	if utf8.RuneCountInString(reason) > domain.MaxRejectReasonRunes {
 		return "", apperror.Invalid(message, apperror.TooLong("reject_reason", domain.MaxRejectReasonRunes))

@@ -223,11 +223,17 @@ function PersonalCheckout({
                       ? fmt.coins(wallet.data.balance)
                       : t("unavailable")}
                 </SummaryRow>
-                <SummaryRow label={t("balanceAfter")}>
-                  {wallet.data
-                    ? fmt.coins(Math.max(wallet.data.balance - intent.price, 0))
-                    : t("unavailable")}
-                </SummaryRow>
+                {wallet.data && wallet.data.balance < intent.price ? (
+                  <SummaryRow label={t("stillNeeded")}>
+                    {fmt.coins(intent.price - wallet.data.balance)}
+                  </SummaryRow>
+                ) : (
+                  <SummaryRow label={t("balanceAfter")}>
+                    {wallet.data
+                      ? fmt.coins(wallet.data.balance - intent.price)
+                      : t("unavailable")}
+                  </SummaryRow>
+                )}
                 <SummaryRow label={t("capacity")}>
                   {inventory.isPending
                     ? t("checking")

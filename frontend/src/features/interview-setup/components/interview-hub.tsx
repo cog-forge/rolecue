@@ -1,7 +1,11 @@
 "use client";
 
+import {
+  getSavedSetup,
+  savedSetupKeys,
+} from "@/features/interview-setup/api/saved-setup";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { ArrowRight, FileText, History, Plus, Zap } from "lucide-react";
 import { ArrowButton } from "@/components/ui/arrow-button";
@@ -31,6 +35,8 @@ import { IconTile } from "@/components/ui/icon-tile";
 import { SectionHeading } from "@/components/ui/section-heading";
 
 const QUICK_START_POOL = 20;
+// How many of the newest profiles are asked whether they have questions.
+const QUICK_START_CHECKS = 5;
 
 export function InterviewHub() {
   const t = useTranslations("candidate.interviewHub");
@@ -145,7 +151,6 @@ function QuickStart({
   const t = useTranslations("candidate.interviewHub");
   const errors = useTranslations("errors");
   const seniority = useTranslations("candidate.setup.roleProfile.seniority");
-  const [randomSeed] = useState(() => Math.random());
   const profiles = useQuery({
     queryKey: roleProfileKeys.confirmed(userId),
     // Extra profiles cover those hidden because a practice is unfinished and supply the random pick.
@@ -157,10 +162,28 @@ function QuickStart({
   const eligible = (profiles.data?.items ?? []).filter(
     (profile) => !unfinished?.has(profile.id),
   );
-  const featured =
-    eligible.length > 0
-      ? eligible[Math.floor(randomSeed * eligible.length)]
-      : undefined;
+  // A role without practice questions cannot be started, so the shortcut offers the newest one that can.
+  const checked = eligible.slice(0, QUICK_START_CHECKS);
+  const setups = useQueries({
+    queries: checked.map((profile) => {
+      const target = { mode: "practice" as const, roleProfileId: profile.id };
+      return {
+        queryKey: savedSetupKeys.detail(userId, target),
+        queryFn: ({ signal }: { signal: AbortSignal }) =>
+          getSavedSetup(target, signal),
+        retry: false,
+      };
+    }),
+  });
+  const startable = (index: number) =>
+    !setups[index]?.data?.blockers.some(
+      (b) => b.code === "question_bank_not_ready",
+    );
+  const firstOpen = checked.findIndex(
+    (_, i) => setups[i]?.isPending || startable(i),
+  );
+  const checking = firstOpen >= 0 && setups[firstOpen]?.isPending;
+  const featured = checking ? undefined : checked[firstOpen];
 
   return (
     <section
@@ -173,7 +196,7 @@ function QuickStart({
         title={t("profiles.title")}
         className="min-h-11"
       />
-      {profiles.isPending ? (
+      {profiles.isPending || checking ? (
         <Skeleton
           role="status"
           aria-label={t("profiles.loading")}

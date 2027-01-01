@@ -387,6 +387,9 @@ describe("ApplicationDetail in Vietnamese", () => {
     mountDetail();
     await screen.findByRole("heading", { level: 1, name: "Linh Tran" });
     fireEvent.click(screen.getByRole("button", { name: "Duyệt CV" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Xác nhận duyệt" }),
+    );
     expect(
       await screen.findByText(
         "Đơn ứng tuyển này đã được quyết định. Hãy tải lại để xem trạng thái hiện tại.",

@@ -78,7 +78,7 @@ func TestPreviewCacheIsBounded(t *testing.T) {
 }
 
 func TestPreviewRefusesOtherRoles(t *testing.T) {
-	for _, role := range []string{"admin", "", "owner"} {
+	for _, role := range []string{"", "owner"} {
 		repo := &fakeRepository{}
 		_, err := newService(t, repo).Preview(context.Background(), role, uuid.New())
 		assertCode(t, err, apperror.CodeForbidden)

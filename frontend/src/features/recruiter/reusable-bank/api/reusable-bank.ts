@@ -126,7 +126,6 @@ export type UpdateReusableQuestionBody = {
   question_type?: ReusableBankQuestionType | null;
   rubric_id?: string | null;
   expected_answer?: string | null;
-  is_active?: boolean;
 };
 
 export async function updateReusableQuestion(
@@ -178,6 +177,8 @@ export async function confirmBulkSave(
     posting_id: string;
     preview_id?: string;
     items: BulkSaveConfirmItemBody[];
+    /** Given to every new question of this save. */
+    custom_fields?: Record<string, unknown>;
   },
   idempotencyKey?: string,
 ) {

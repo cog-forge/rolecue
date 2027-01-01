@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 
 	"github.com/cog-forge/rolecue/api/internal/features/application/domain"
 	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
@@ -38,6 +39,8 @@ func (s *Service) Decide(ctx context.Context, recruiterID uuid.UUID, role string
 	} else if normalized == nil {
 		// The Candidate is told the outcome and why.
 		return domain.Detail{}, apperror.New(apperror.CodeValidation, "a reason is required to reject an application")
+	} else if !textsafe.Meaningful(*normalized, textsafe.MinReasonRunes) {
+		return domain.Detail{}, apperror.Invalid("the reason is too short to act on", apperror.Field("reason", apperror.ReasonTooShort))
 	}
 	repository, ok := s.repository.(DecisionRepository)
 	if !ok {

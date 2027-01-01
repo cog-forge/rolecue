@@ -50,7 +50,7 @@
     "createBlocked": "Ngân hàng câu hỏi của bạn đã đầy",
     "searchPlaceholder": "Tìm câu hỏi (nhấn / )",
     "tabs": {
-      "active": "Đang dùng ({count})",
+      "active": "Tất cả ({count})",
       "ready": "Sẵn sàng ({count})",
       "draft": "Nháp ({count})",
       "archived": "Đã lưu trữ ({count})",
@@ -77,7 +77,6 @@
       "removeLabel": "Gỡ nhãn",
       "setDifficulty": "Đặt độ khó",
       "clearDifficulty": "Xoá độ khó",
-      "restore": "Khôi phục",
       "clear": "Bỏ chọn",
       "setType": "Đặt loại",
       "clearType": "Xoá loại",
@@ -170,6 +169,8 @@
       "all": "có tất cả",
       "not_in": "không có"
     },
+    "containsOp": "chứa",
+    "deletedValue": "(đã xoá)",
     "dialogDescription": "Chọn trường và giá trị, rồi bấm Áp dụng.",
     "removeField": "Xóa {name} khỏi danh sách",
     "removeFieldTip": "Xóa trường (và bỏ các giá trị đã chọn)"
@@ -182,10 +183,7 @@
     "loadFailed": "Không thể tải câu hỏi này.",
     "openFull": "Mở trang đầy đủ",
     "actions": "Thao tác với câu hỏi",
-    "restore": "Khôi phục",
     "needsAttention": "Cần xử lý",
-    "archivedTitle": "Câu hỏi này đã được lưu trữ",
-    "archivedBody": "Hãy khôi phục để chỉnh sửa. Các tin tuyển dụng đang dùng câu hỏi này không bị ảnh hưởng.",
     "conflictTitle": "Đã thay đổi ở tab khác",
     "conflictBody": "Có người đã đổi {fields} trong lúc bạn chỉnh sửa. Thay đổi của bạn chưa được lưu.",
     "useTheirs": "Hiện bản mới nhất",
@@ -220,8 +218,7 @@
     "addItem": "Thêm một mục",
     "remove": "Gỡ",
     "shortcuts": "Phím tắt: e sửa · [ trước · ] sau",
-    "archivedAs": "Đã lưu trữ vì {reason}",
-    "status": "Trạng thái"
+    "emptyText": "Không được để trống ô này."
   },
   "history": {
     "activity": "Hoạt động",
@@ -231,7 +228,6 @@
     "events": {
       "created": "Đã tạo câu hỏi",
       "archived": "Đã lưu trữ",
-      "archivedWhy": "Đã lưu trữ ({reason})",
       "restored": "Đã khôi phục",
       "labels": "Đổi nhãn: {from} → {to}",
       "notes": "Đã cập nhật ghi chú riêng",
@@ -290,25 +286,12 @@
     "importCount": "Số lần nhập vào tin tuyển dụng",
     "postingsUsing": "Tin đang dùng",
     "lastImported": "Lần nhập gần nhất",
-    "usageNote": "Tin tuyển dụng giữ bản sao riêng, nên sửa câu hỏi này không bao giờ đổi tin đang chạy."
+    "usageNote": "Tin tuyển dụng giữ bản sao riêng, nên sửa câu hỏi này không bao giờ đổi tin đang chạy.",
+    "linkNotFound": "Không có câu nào mang mã đó. Nhập mã dạng QB-12.",
+    "linkReversed": "Đã có liên kết theo chiều ngược lại."
   },
   "archive": {
-    "restoredToast": "Đã khôi phục {key}",
-    "capacityFull": "Ngân hàng câu hỏi đã đầy. Hãy lưu trữ bớt một câu hỏi trước.",
-    "stale": "Câu hỏi này đã thay đổi ở nơi khác. Hãy tải lại và thử lại.",
-    "restoreFailed": "Không thể khôi phục câu hỏi này."
-  },
-  "restoreConflict": {
-    "title": "Đã có câu hỏi giống hệt đang dùng",
-    "description": "Khôi phục sẽ tạo bản trùng. Hãy so sánh, giữ nguyên lưu trữ, hoặc khôi phục thành biến thể với nội dung khác.",
-    "active": "Câu hỏi đang dùng",
-    "archived": "{key} đã lưu trữ",
-    "unknown": "(không khả dụng)",
-    "variantText": "Nội dung biến thể",
-    "variantHint": "Sửa nội dung cho khác đi. Câu hỏi được khôi phục sẽ liên kết với câu hỏi đang dùng như một biến thể.",
-    "keepArchived": "Giữ lưu trữ",
-    "restoreVariant": "Khôi phục thành biến thể",
-    "done": "Đã khôi phục {key} thành biến thể"
+    "capacityFull": "Ngân hàng câu hỏi đã đầy. Hãy lưu trữ bớt một câu hỏi trước."
   },
   "create": {
     "leaveDialog": {
@@ -363,7 +346,10 @@
       "sameText": "Hãy đổi nội dung câu hỏi. Nội dung vẫn trùng với {key}, mà hai câu hỏi không được trùng nội dung.",
       "exists": "Đã có câu hỏi trùng nội dung này trong ngân hàng của bạn. Hãy đổi nội dung để lưu bản nhân bản.",
       "loadFailed": "Không tải được câu hỏi cần nhân bản."
-    }
+    },
+    "stillNeeded": "Còn thiếu: {fields}",
+    "stillToFill": "{count, plural, =0 {Hãy điền các trường bắt buộc ở trên} other {# câu còn thiếu trường bắt buộc}}",
+    "requiredForAll": "Bắt buộc cho mọi câu được lưu"
   },
   "settings": {
     "title": "Cài đặt ngân hàng câu hỏi",
@@ -603,7 +589,8 @@
         "pinNeedsAvailable": "Hãy cho phép dùng trường này trước",
         "footnote": "Trường bạn tắt ở đây vẫn hoạt động trong bộ lọc đã lưu; chỉ không xuất hiện trong danh sách chọn của bộ lọc."
       }
-    }
+    },
+    "limitReached": "Đã đạt hạn mức: {used}/{limit}."
   },
   "admin": {
     "setupTitle": "Thiết lập Ngân hàng câu hỏi",
@@ -785,12 +772,11 @@
     "cancel": "Hủy",
     "confirm": "Mua ngay",
     "bought": "Xong: +{questions} câu hỏi. Giới hạn hiện tại là {limit}.",
-    "expiryRule": "Mỗi lần mua dùng được {days} ngày kể từ lúc mua. Nếu một gói hết hạn và bạn vượt hạn mức, bạn có {grace} ngày để mua thêm hoặc dọn bớt. Sau đó các câu mới nhất bị dư sẽ được lưu trữ, rồi xoá sau {purge} ngày. Không hoàn xu.",
+    "expiryRule": "Mỗi lần mua có hiệu lực {days} ngày. Nếu hết hạn mà bạn vượt hạn mức, bạn có {grace} ngày để mua thêm hoặc xoá bớt. Sau đó số câu dư, chọn ngẫu nhiên, sẽ bị xoá. Không hoàn tiền.",
     "status": {
       "open": "Mở Question Bank",
-      "warningTitle": "Câu hỏi sẽ bị lưu trữ vào {date}",
-      "warningBody": "Dung lượng đã mua hết hạn ngày {expired}. Hãy mua tiếp hoặc dọn bớt: {count} câu mới nhất vượt hạn mức sẽ bị lưu trữ, rồi bị xoá sau {days} ngày.",
-      "archived": "{count} câu đã bị lưu trữ do hết hạn dung lượng. Mua tiếp và khôi phục trước ngày {date}, khi bắt đầu xoá."
+      "warningTitle": "Câu hỏi sẽ bị xoá vào {date}",
+      "warningBody": "Dung lượng bạn mua đã hết vào {expired}. Hãy mua thêm hoặc xoá bớt: {count} câu vượt hạn mức, chọn ngẫu nhiên, sẽ bị xoá."
     },
     "again": "Mua lại"
   },

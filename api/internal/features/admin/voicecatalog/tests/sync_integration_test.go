@@ -46,7 +46,7 @@ func pv(id, name, locale, gender string) domain.ProviderVoice {
 }
 
 func (f *fixture) sync(svc *service.Service) (domain.VoiceSyncResult, error) {
-	return svc.Sync(f.ctx, uuid.New(), "admin")
+	return svc.Sync(f.ctx, uuid.New(), "admin", false)
 }
 
 // byProviderID reads one synced voice straight from the table.
@@ -265,7 +265,7 @@ func TestConcurrentSyncsAgree(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			results[i], errs[i] = svc.Sync(context.Background(), uuid.New(), "admin")
+			results[i], errs[i] = svc.Sync(context.Background(), uuid.New(), "admin", false)
 		}()
 	}
 	wg.Wait()

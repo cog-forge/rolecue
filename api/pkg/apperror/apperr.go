@@ -119,6 +119,7 @@ const (
 	CodeMarketplaceOwnListing         Code = "MARKETPLACE_OWN_LISTING"
 
 	CodeJobPostingNotPending Code = "JOB_POSTING_NOT_PENDING"
+	CodeJobPostingChanged    Code = "JOB_POSTING_CHANGED"
 	// CodeGuidelineVersionConflict is an Interview Behavior Guidelines save made against a version that is no
 	// longer the current one.
 	CodeGuidelineVersionConflict Code = "GUIDELINE_VERSION_CONFLICT"
@@ -178,6 +179,8 @@ const (
 
 	// Application screening codes.
 	CodeApplicationNotFound        Code = "APPLICATION_NOT_FOUND"
+	CodeMarketplaceEditRequired    Code = "MARKETPLACE_EDIT_REQUIRED"
+	CodeInterviewInProgress        Code = "APPLICATION_INTERVIEW_IN_PROGRESS"
 	CodeApplicationNotPending      Code = "APPLICATION_NOT_PENDING"
 	CodeApplicationNotEligible     Code = "APPLICATION_NOT_ELIGIBLE"
 	CodeIntakeNotOpen              Code = "INTAKE_NOT_OPEN"

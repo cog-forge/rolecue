@@ -1,5 +1,6 @@
 "use client";
 
+import { useAtLimit } from "./usage-banner";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -271,6 +272,8 @@ export function LabelsManager({
   api?: Api;
 }) {
   const t = useTranslations("qbank.settings.labels");
+  const tLimit = useTranslations("qbank.settings");
+  const cap = useAtLimit("qbank.max_custom_labels", scope === "owner");
   const user = useSessionUser();
   const cache = useQueryClient();
   const errorMessage = useApiErrorMessage();
@@ -429,12 +432,17 @@ export function LabelsManager({
         <ColorField value={color} onChange={setColor} label={t("color")} />
         <Button
           type="submit"
-          disabled={!name.trim() || create.isPending}
+          disabled={!name.trim() || create.isPending || cap.full}
           className="gap-1.5 bg-brand-primary text-brand-primary-foreground hover:bg-brand-primary/90"
         >
           <Plus className="size-4" aria-hidden />
           {t("create")}
         </Button>
+        {cap.full && (
+          <p role="status" className="basis-full text-xs text-muted-foreground">
+            {tLimit("limitReached", { used: cap.used, limit: cap.limit })}
+          </p>
+        )}
       </form>
 
       {labels.isLoading ? (
@@ -727,6 +735,8 @@ export function FieldsManager({
   api?: FieldApi;
 }) {
   const t = useTranslations("qbank.settings.fields");
+  const tLimit = useTranslations("qbank.settings");
+  const cap = useAtLimit("qbank.max_custom_fields", scope === "owner");
   const tType = useTranslations("qbank.settings.fieldTypes");
   const user = useSessionUser();
   const cache = useQueryClient();
@@ -810,7 +820,17 @@ export function FieldsManager({
           </h2>
           <p className="text-sm text-muted-foreground">{t("description")}</p>
         </div>
-        <Button size="sm" className="gap-1.5" onClick={() => setOpen(true)}>
+        {cap.full && (
+          <p role="status" className="text-xs text-muted-foreground">
+            {tLimit("limitReached", { used: cap.used, limit: cap.limit })}
+          </p>
+        )}
+        <Button
+          size="sm"
+          className="gap-1.5"
+          disabled={cap.full}
+          onClick={() => setOpen(true)}
+        >
           <Plus className="size-4" aria-hidden />
           {t("create")}
         </Button>

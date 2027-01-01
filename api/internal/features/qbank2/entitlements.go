@@ -22,14 +22,13 @@ const (
 )
 
 const (
-	KeyMaxActive        = "qbank.max_active_questions"
-	KeyMaxLabels        = "qbank.max_custom_labels"
-	KeyMaxLabelsPerQ    = "qbank.max_labels_per_question"
-	KeyMaxCustomFields  = "qbank.max_custom_fields"
-	KeyMaxSavedFilters  = "qbank.max_saved_filters"
-	KeyMaxBulkItems     = "qbank.max_bulk_items"
-	KeySemanticDedup    = "qbank.semantic_dedup_enabled"
-	KeyArchiveRetention = "qbank.archive_retention_days"
+	KeyMaxActive       = "qbank.max_active_questions"
+	KeyMaxLabels       = "qbank.max_custom_labels"
+	KeyMaxLabelsPerQ   = "qbank.max_labels_per_question"
+	KeyMaxCustomFields = "qbank.max_custom_fields"
+	KeyMaxSavedFilters = "qbank.max_saved_filters"
+	KeyMaxBulkItems    = "qbank.max_bulk_items"
+	KeySemanticDedup   = "qbank.semantic_dedup_enabled"
 
 	entitlementCacheTTL = 60 * time.Second
 )

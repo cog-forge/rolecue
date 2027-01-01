@@ -81,7 +81,7 @@ const LEAVE_EMPTY = "__none__";
 /** A status is a state, so it can be renamed and replaced but never hidden. */
 const canHide = (kind: OptionKind) => kind !== "status";
 
-// One manager for every configurable list: statuses, difficulties, question types, seniority levels and archive
+// One manager for every configurable list: statuses, difficulties, question types and seniority
 // reasons. Built-in values can be renamed, recoloured, hidden and reordered; custom values can also be deleted,
 // after choosing where their questions go.
 export function OptionsManager({ kind }: { kind: OptionKind }) {

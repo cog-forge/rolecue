@@ -1,6 +1,8 @@
 package service
 
 import (
+	"context"
+	"slices"
 	"strings"
 	"testing"
 
@@ -227,4 +229,39 @@ func TestCheckedAllWantsEveryHintOnce(t *testing.T) {
 			t.Errorf("checkedAll(%d, %v) = %v", tc.n, tc.keys, err)
 		}
 	}
+}
+
+// Points without a quote fail a normal attempt; the last attempt counts them as 0 and keeps the rest.
+func TestValidateLastGradeCountsUnsupportedPointsAsZero(t *testing.T) {
+	reply := wellFormedGrade()
+	reply.Criteria[0].Evidence = ""
+	if _, err := ValidateQuestionGrade(gradeInput(), reply); !IsInvalidGrade(err) {
+		t.Fatalf("error = %v, want an invalid grade", err)
+	}
+	grade, err := ValidateLastGrade(gradeInput(), reply)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c1, c2 := grade.Criteria[0], grade.Criteria[1]; c1.Points != 0 || c1.Feedback != unsupportedNote || c2.Points != 2 {
+		t.Fatalf("criteria = %+v", grade.Criteria)
+	}
+}
+
+func TestOnlyTheLastGradingAttemptIsLenient(t *testing.T) {
+	var lenient []bool
+	s := &Scoring{grader: gradeFunc(func(ctx context.Context) { lenient = append(lenient, LenientEvidence(ctx)) })}
+	call := s.gradeAttempt(domain.QuestionGradeInput{}, 2)
+	for range 3 {
+		_, _ = call(context.Background())
+	}
+	if !slices.Equal(lenient, []bool{false, false, true}) {
+		t.Fatalf("lenient per attempt = %v", lenient)
+	}
+}
+
+type gradeFunc func(context.Context)
+
+func (f gradeFunc) GradeQuestion(ctx context.Context, _ domain.QuestionGradeInput) (domain.QuestionGrade, error) {
+	f(ctx)
+	return domain.QuestionGrade{}, nil
 }

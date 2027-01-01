@@ -179,7 +179,8 @@
       "windowHours": "Nhập số giờ nguyên từ 1 đến {max}.",
       "textRequired": "Hãy dán nội dung mô tả công việc.",
       "textTooShort": "Mô tả công việc cần ít nhất {min} ký tự.",
-      "textTooLong": "Mô tả công việc chỉ được tối đa {max} ký tự."
+      "textTooLong": "Mô tả công việc chỉ được tối đa {max} ký tự.",
+      "salaryPositive": "Lương phải lớn hơn 0."
     },
     "guidance": {
       "action": {
@@ -447,11 +448,11 @@
         "disabledNoPdf": "Tải lên tệp PDF mô tả công việc có ít nhất {min} ký tự văn bản để bật gợi ý yêu cầu.",
         "disabledTooShort": "Tệp PDF hiện có {count} ký tự; cần ít nhất {min} ký tự để gợi ý yêu cầu.",
         "disabledLocked": "Các yêu cầu đã bị khóa khi tin tuyển dụng đã có câu hỏi phỏng vấn.",
-        "failed": "{reason} Tệp PDF của bạn vẫn đã được tải lên. Hãy thử lại hoặc tự thêm yêu cầu.",
+        "failed": "{reason} Tệp PDF của bạn vẫn đã được tải lên. Bạn cũng có thể tự thêm yêu cầu.",
         "failedReason": "Không thể đọc yêu cầu từ mô tả công việc này.",
         "disabledNoText": "Thêm mô tả công việc có ít nhất {min} ký tự để bật gợi ý yêu cầu.",
         "disabledTooShortText": "Mô tả công việc hiện có {count} ký tự; cần ít nhất {min} ký tự để gợi ý yêu cầu.",
-        "failedText": "{reason} Văn bản của bạn vẫn được giữ. Hãy thử lại hoặc tự thêm yêu cầu."
+        "failedText": "{reason} Văn bản của bạn vẫn được giữ. Bạn cũng có thể tự thêm yêu cầu."
       },
       "suggested": {
         "title": "Đã gợi ý yêu cầu",
@@ -721,7 +722,9 @@
       "lastSlotTitle": "Duyệt cho lượt phỏng vấn cuối cùng?",
       "lastSlotBody": "{name} sẽ nhận lượt phỏng vấn cuối cùng của tin tuyển dụng này. Tin sẽ ngừng nhận đơn và các CV đang chờ còn lại sẽ tự động bị từ chối.",
       "lastSlotWindowHint": "Việc này cũng cho {name} {hours} giờ để hoàn tất phỏng vấn.",
-      "rejectTitle": "Từ chối CV này?"
+      "rejectTitle": "Từ chối CV này?",
+      "confirmTitle": "Duyệt CV này?",
+      "confirmBody": "{name} sẽ giữ một trong {left} suất phỏng vấn còn lại. Không thể hoàn tác."
     },
     "dialog": {
       "confirmApproval": "Xác nhận duyệt",
@@ -1278,7 +1281,7 @@
       }
     },
     "grading": {
-      "chooseForAll": "Chọn rubric cho cả {count} câu",
+      "chooseForAll": "Chọn barem cho cả {count} câu",
       "showAll": "Xem cả {count} câu",
       "showFewer": "Thu gọn",
       "showMore": "Xem thêm {count} câu",

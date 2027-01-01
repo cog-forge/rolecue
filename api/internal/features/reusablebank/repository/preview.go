@@ -48,3 +48,30 @@ func (r *Repository) LoadPreviewHashes(ctx context.Context, ownerID, postingID, 
 	}
 	return out, true, nil
 }
+
+// LoadPreviewTargets returns, per core question of a live snapshot, the bank question the preview matched it
+// with: the only one a replace or a merge may write to.
+func (r *Repository) LoadPreviewTargets(ctx context.Context, ownerID, postingID, previewID uuid.UUID) (map[uuid.UUID]uuid.UUID, error) {
+	var raw []byte
+	err := r.pool.QueryRow(ctx,
+		`SELECT result FROM public.bank_save_previews
+		 WHERE id = $1 AND owner_id = $2 AND posting_id = $3 AND expires_at > now()`,
+		previewID, ownerID, postingID).Scan(&raw)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var result domain.BulkSavePreviewResult
+	if err := json.Unmarshal(raw, &result); err != nil {
+		return nil, err
+	}
+	out := map[uuid.UUID]uuid.UUID{}
+	for _, item := range result.Items {
+		if item.Existing != nil {
+			out[item.CoreQuestionID] = item.Existing.ID
+		}
+	}
+	return out, nil
+}

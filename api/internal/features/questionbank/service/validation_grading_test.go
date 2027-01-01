@@ -67,7 +67,7 @@ func TestValidateGradedKeepsRubricAndCleansAnswer(t *testing.T) {
 	if got[0].RubricID == nil || *got[0].RubricID != id {
 		t.Fatalf("rubric = %v, want %s", got[0].RubricID, id)
 	}
-	if want := "See docs at [link removed] for the guide."; got[0].ExpectedAnswer == nil || *got[0].ExpectedAnswer != want {
+	if want := "See <b>docs</b> at https://example.com for [the guide](https://x.test)."; got[0].ExpectedAnswer == nil || *got[0].ExpectedAnswer != want {
 		t.Fatalf("expected answer = %v, want %q", got[0].ExpectedAnswer, want)
 	}
 }

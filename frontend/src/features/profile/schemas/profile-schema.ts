@@ -67,6 +67,7 @@ export function createProfileFormSchema(
   messages?: {
     name: string;
     companyLength: string;
+    nameLetters?: string;
     website: string;
   },
 ) {
@@ -77,7 +78,17 @@ export function createProfileFormSchema(
       company_website: z.string(),
     })
     .superRefine((values, ctx) => {
-      if (!values.full_name.trim() || length(values.full_name.trim()) > 100)
+      // The server asks for two characters with a letter among them.
+      const name = values.full_name.trim();
+      if (name && (length(name) < 2 || !/\p{L}/u.test(name)))
+        ctx.addIssue({
+          code: "custom",
+          path: ["full_name"],
+          message:
+            messages?.nameLetters ??
+            "A name needs at least 2 characters, with a letter.",
+        });
+      if (!name || length(name) > 100)
         ctx.addIssue({
           code: "custom",
           path: ["full_name"],

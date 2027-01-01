@@ -204,5 +204,6 @@
     "description": "It was removed or paused by the seller or a moderator.",
     "back": "Back to the Marketplace"
   },
-  "consentBlocksApproval": "The seller has not consented to sharing this avatar's image. Reject it and ask them to resubmit with consent."
+  "consentBlocksApproval": "The seller has not consented to sharing this avatar's image. Reject it and ask them to resubmit with consent.",
+  "stillNeeded": "You still need"
 }

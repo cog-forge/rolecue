@@ -37,6 +37,23 @@ func invalidGrade(format string, args ...any) error {
 	return fmt.Errorf("%w: %s", errInvalidGrade, fmt.Sprintf(format, args...))
 }
 
+// unsupportedNote replaces the quote of a criterion that has points but no usable evidence on the last attempt.
+const unsupportedNote = "Not counted: no quote from your answer supported these points."
+
+type lenientEvidenceKey struct{}
+
+// withLenientEvidence marks the last attempt of one question's grading. A criterion the model gave points
+// without a usable quote then counts 0 and says so, instead of failing the whole interview.
+func withLenientEvidence(ctx context.Context) context.Context {
+	return context.WithValue(ctx, lenientEvidenceKey{}, true)
+}
+
+// LenientEvidence reports whether this attempt must settle for what the reply can support.
+func LenientEvidence(ctx context.Context) bool {
+	lenient, _ := ctx.Value(lenientEvidenceKey{}).(bool)
+	return lenient
+}
+
 // IsInvalidGrade reports whether err is a refused grading reply.
 func IsInvalidGrade(err error) bool { return errors.Is(err, errInvalidGrade) }
 
@@ -47,6 +64,15 @@ func IsInvalidGrade(err error) bool { return errors.Is(err, errInvalidGrade) }
 // with 0 points may have no quote. Feedback and the summary are bounded and sanitised: text that echoes an
 // instruction is dropped and flags the question, as before.
 func ValidateQuestionGrade(in domain.QuestionGradeInput, out domain.QuestionGradeCandidate) (domain.QuestionGrade, error) {
+	return validateQuestionGrade(in, out, false)
+}
+
+// ValidateLastGrade is ValidateQuestionGrade for the last attempt: points without a usable quote become 0.
+func ValidateLastGrade(in domain.QuestionGradeInput, out domain.QuestionGradeCandidate) (domain.QuestionGrade, error) {
+	return validateQuestionGrade(in, out, true)
+}
+
+func validateQuestionGrade(in domain.QuestionGradeInput, out domain.QuestionGradeCandidate, lenient bool) (domain.QuestionGrade, error) {
 	if err := validateGradeInput(in); err != nil {
 		return domain.QuestionGrade{}, err
 	}
@@ -82,10 +108,13 @@ func ValidateQuestionGrade(in domain.QuestionGradeInput, out domain.QuestionGrad
 			CriterionID: criterion.ID, MetricID: criterion.MetricID, MaxPoints: criterion.MaxPoints, Points: candidate.Points,
 		}
 		quote := strings.TrimSpace(candidate.Evidence)
+		unsupported := false
 		switch position, found := locateEvidence(quote, answers); {
 		case found:
 			result.Evidence, result.EvidencePosition = quote, &position
 		case quote == "" && candidate.Points == 0:
+		case lenient:
+			unsupported, result.Points = true, 0
 		case quote == "":
 			return domain.QuestionGrade{}, invalidGrade("criterion %s has points but no evidence", criterion.Key)
 		default:
@@ -96,6 +125,9 @@ func ValidateQuestionGrade(in domain.QuestionGradeInput, out domain.QuestionGrad
 			return domain.QuestionGrade{}, invalidGrade("feedback of criterion %s: %v", criterion.Key, err)
 		}
 		flagged = flagged || echoed
+		if unsupported {
+			feedback = unsupportedNote
+		}
 		result.Feedback = feedback
 		graded[criterion.ID] = result
 	}

@@ -1,5 +1,6 @@
 "use client";
 
+import { readFieldIssues } from "@/lib/forms/server-field-errors";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -137,7 +138,11 @@ export function AdminTaxonomyManager() {
       gooeyToast.success(t("topics.toast.added", { name: created.name }));
     },
     onError: (err) => {
-      gooeyToast.error(errorMessage(err, t("topics.toast.addFailed")));
+      gooeyToast.error(
+        readFieldIssues(err).some((f) => f.reason === "duplicate")
+          ? t("topics.toast.duplicate")
+          : errorMessage(err, t("topics.toast.addFailed")),
+      );
     },
   });
 
@@ -151,7 +156,11 @@ export function AdminTaxonomyManager() {
       gooeyToast.success(t("topics.toast.renamed", { name: updated.name }));
     },
     onError: (err) => {
-      gooeyToast.error(errorMessage(err, t("topics.toast.renameFailed")));
+      gooeyToast.error(
+        readFieldIssues(err).some((f) => f.reason === "duplicate")
+          ? t("topics.toast.duplicate")
+          : errorMessage(err, t("topics.toast.renameFailed")),
+      );
     },
   });
 

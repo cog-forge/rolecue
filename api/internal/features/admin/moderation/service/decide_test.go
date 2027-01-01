@@ -13,9 +13,28 @@ import (
 	"github.com/google/uuid"
 )
 
+// A decision made on a page opened before the Recruiter resubmitted must not decide the new content.
+func TestDecidingAnOlderSubmissionIsRefused(t *testing.T) {
+	repo := postingIn(domain.PostingStatusPending)
+	repo.posting.SubmissionCount = 2
+	s := newService(t, repo)
+	if _, err := s.Approve(context.Background(), uuid.New(), "admin", repo.posting.ID, 1); !errors.Is(err, domain.ErrPostingChanged) {
+		t.Fatalf("approve error = %v", err)
+	}
+	if _, err := s.Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, 1, "Not clear", citedRules); !errors.Is(err, domain.ErrPostingChanged) {
+		t.Fatalf("reject error = %v", err)
+	}
+	if repo.posting.Status != domain.PostingStatusPending {
+		t.Fatalf("status = %q, want it still pending", repo.posting.Status)
+	}
+	if _, err := s.Approve(context.Background(), uuid.New(), "admin", repo.posting.ID, 2); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestApproveOpensPendingPosting(t *testing.T) {
 	repo := postingIn(domain.PostingStatusPending)
-	got, err := newService(t, repo).Approve(context.Background(), uuid.New(), "admin", repo.posting.ID)
+	got, err := newService(t, repo).Approve(context.Background(), uuid.New(), "admin", repo.posting.ID, 0)
 	if err != nil || got.Status != domain.PostingStatusOpen {
 		t.Fatalf("status=%s err=%v", got.Status, err)
 	}
@@ -29,7 +48,7 @@ func TestApproveOpensPendingPosting(t *testing.T) {
 
 func TestRejectStoresTrimmedReason(t *testing.T) {
 	repo := postingIn(domain.PostingStatusPending)
-	got, err := newService(t, repo).Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, "  Salary range is missing  ", citedRules)
+	got, err := newService(t, repo).Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, 0, "  Salary range is missing  ", citedRules)
 	if err != nil || got.Status != domain.PostingStatusRejected {
 		t.Fatalf("status=%s err=%v", got.Status, err)
 	}
@@ -42,12 +61,12 @@ func TestRejectStoresTrimmedReason(t *testing.T) {
 func TestRepeatedDecisionReturnsCurrentState(t *testing.T) {
 	ctx := context.Background()
 	repo := postingIn(domain.PostingStatusOpen)
-	if got, err := newService(t, repo).Approve(ctx, uuid.New(), "admin", repo.posting.ID); err != nil || got.Status != domain.PostingStatusOpen {
+	if got, err := newService(t, repo).Approve(ctx, uuid.New(), "admin", repo.posting.ID, 0); err != nil || got.Status != domain.PostingStatusOpen {
 		t.Fatalf("approve again: status=%s err=%v", got.Status, err)
 	}
 	reason := "Duplicate posting"
 	repo = &fakeRepository{posting: &domain.ReviewPosting{ID: uuid.New(), Status: domain.PostingStatusRejected, RejectReason: &reason}}
-	got, err := newService(t, repo).Reject(ctx, uuid.New(), "admin", repo.posting.ID, "Another reason", citedRules)
+	got, err := newService(t, repo).Reject(ctx, uuid.New(), "admin", repo.posting.ID, 0, "Another reason", citedRules)
 	if err != nil || got.Status != domain.PostingStatusRejected || *got.RejectReason != reason {
 		t.Fatalf("reject again: status=%s reason=%v err=%v", got.Status, got.RejectReason, err)
 	}
@@ -64,7 +83,7 @@ func TestRejectPassesTheAdminAndTheRulesInPolicyOrder(t *testing.T) {
 	adminID := uuid.New()
 	s := newService(t, repo)
 	for i := 0; i < 2; i++ {
-		if _, err := s.Reject(context.Background(), adminID, "admin", repo.posting.ID, "Not clear", []string{"JP-10", "JP-02", "JP-10"}); err != nil {
+		if _, err := s.Reject(context.Background(), adminID, "admin", repo.posting.ID, 0, "Not clear", []string{"JP-10", "JP-02", "JP-10"}); err != nil {
 			t.Fatalf("attempt %d: %v", i+1, err)
 		}
 	}
@@ -95,7 +114,7 @@ func TestRejectNamesTheRefusedFields(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := postingIn(domain.PostingStatusPending)
-			_, err := newService(t, repo).Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, tt.reason, tt.rules)
+			_, err := newService(t, repo).Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, 0, tt.reason, tt.rules)
 			assertCode(t, err, apperror.CodeValidation)
 			if got := apperror.FieldsOf(err); !reflect.DeepEqual(got, tt.want) {
 				t.Fatalf("fields = %+v, want %+v", got, tt.want)
@@ -111,7 +130,7 @@ func TestApproveTwiceIsIdempotent(t *testing.T) {
 	repo := postingIn(domain.PostingStatusPending)
 	s, logs := newObservedService(t, repo)
 	for i := 0; i < 2; i++ {
-		got, err := s.Approve(context.Background(), uuid.New(), "admin", repo.posting.ID)
+		got, err := s.Approve(context.Background(), uuid.New(), "admin", repo.posting.ID, 0)
 		if err != nil || got.Status != domain.PostingStatusOpen {
 			t.Fatalf("attempt %d: status=%s err=%v", i+1, got.Status, err)
 		}
@@ -128,7 +147,7 @@ func TestDecisionIsLoggedEvenWhenReadFails(t *testing.T) {
 	repo.getErr = errors.New("pool timeout")
 	s, logs := newObservedService(t, repo)
 	adminID := uuid.New()
-	if _, err := s.Approve(context.Background(), adminID, "admin", repo.posting.ID); !errors.Is(err, repo.getErr) {
+	if _, err := s.Approve(context.Background(), adminID, "admin", repo.posting.ID, 0); !errors.Is(err, repo.getErr) {
 		t.Fatalf("error = %v", err)
 	}
 	if logs.Len() != 1 {
@@ -139,7 +158,7 @@ func TestDecisionIsLoggedEvenWhenReadFails(t *testing.T) {
 		t.Fatalf("audit fields = %v", fields)
 	}
 	repo.getErr = nil
-	if got, err := s.Approve(context.Background(), adminID, "admin", repo.posting.ID); err != nil || got.Status != domain.PostingStatusOpen {
+	if got, err := s.Approve(context.Background(), adminID, "admin", repo.posting.ID, 0); err != nil || got.Status != domain.PostingStatusOpen {
 		t.Fatalf("retry: status=%s err=%v", got.Status, err)
 	}
 	if logs.Len() != 1 {
@@ -163,9 +182,9 @@ func TestConflictingDecisionIsNotPending(t *testing.T) {
 			s := newService(t, repo)
 			var err error
 			if tt.approve {
-				_, err = s.Approve(context.Background(), uuid.New(), "admin", repo.posting.ID)
+				_, err = s.Approve(context.Background(), uuid.New(), "admin", repo.posting.ID, 0)
 			} else {
-				_, err = s.Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, "Not suitable", citedRules)
+				_, err = s.Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, 0, "Not suitable", citedRules)
 			}
 			assertCode(t, err, apperror.CodeJobPostingNotPending)
 			if repo.posting.Status != tt.current {
@@ -176,7 +195,7 @@ func TestConflictingDecisionIsNotPending(t *testing.T) {
 }
 
 func TestDecideMissingPostingIsNotFound(t *testing.T) {
-	_, err := newService(t, &fakeRepository{}).Approve(context.Background(), uuid.New(), "admin", uuid.New())
+	_, err := newService(t, &fakeRepository{}).Approve(context.Background(), uuid.New(), "admin", uuid.New(), 0)
 	assertCode(t, err, apperror.CodeJobPostingNotFound)
 }
 
@@ -184,7 +203,7 @@ func TestDecidePassesRepositoryErrorsThrough(t *testing.T) {
 	sentinel := errors.New("db down")
 	repo := postingIn(domain.PostingStatusPending)
 	repo.decideErr = sentinel
-	if _, err := newService(t, repo).Approve(context.Background(), uuid.New(), "admin", repo.posting.ID); !errors.Is(err, sentinel) {
+	if _, err := newService(t, repo).Approve(context.Background(), uuid.New(), "admin", repo.posting.ID, 0); !errors.Is(err, sentinel) {
 		t.Fatalf("error = %v", err)
 	}
 	if repo.getCalls != 0 {
@@ -204,7 +223,7 @@ func TestRejectReasonValidation(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := postingIn(domain.PostingStatusPending)
-			_, err := newService(t, repo).Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, tt.reason, citedRules)
+			_, err := newService(t, repo).Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, 0, tt.reason, citedRules)
 			assertCode(t, err, apperror.CodeValidation)
 			if repo.decideCalls != 0 {
 				t.Fatal("an invalid reason reached the repository")
@@ -212,7 +231,7 @@ func TestRejectReasonValidation(t *testing.T) {
 		})
 	}
 	repo := postingIn(domain.PostingStatusPending)
-	if _, err := newService(t, repo).Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, strings.Repeat("界", domain.MaxRejectReasonRunes), citedRules); err != nil {
+	if _, err := newService(t, repo).Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, 0, strings.Repeat("界", domain.MaxRejectReasonRunes), citedRules); err != nil {
 		t.Fatalf("reason at the limit rejected: %v", err)
 	}
 }

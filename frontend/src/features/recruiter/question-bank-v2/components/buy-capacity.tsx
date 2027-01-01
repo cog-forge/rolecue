@@ -1,10 +1,11 @@
 "use client";
 
+import { CoinIcon } from "@/components/icons/coin-icon";
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { gooeyToast } from "@/components/ui/goey-toaster";
-import { Coins, Minus, Plus } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -122,7 +123,7 @@ export function BuyCapacityButton({
           variant="outline"
           className="h-8 cursor-pointer gap-1.5 border-transparent bg-brand-secondary font-semibold text-brand-secondary-foreground hover:bg-brand-primary hover:text-brand-primary-foreground"
         >
-          <Coins className="size-3.5" aria-hidden />
+          <CoinIcon className="size-4" />
           {t(label)}
         </Button>
       </DialogTrigger>

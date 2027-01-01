@@ -1,5 +1,6 @@
 "use client";
 
+import { readFieldIssues } from "@/lib/forms/server-field-errors";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -120,6 +121,8 @@ export function diffCustomFields(
     const aEmpty = isEmptyFieldValue(a);
     const bEmpty = isEmptyFieldValue(b);
     if (aEmpty && bEmpty) continue;
+    // An unticked yes/no field saved with a new question is its default, not something the recruiter did.
+    if (aEmpty && b === false) continue;
     const label = labels[key] ?? humanizeFieldKey(key);
     if (aEmpty) {
       diffs.push({ kind: "added", label, from: "—", to: show(b) });
@@ -169,7 +172,7 @@ function Activity({ item }: { item: WorkItem }) {
   const t = useTranslations("qbank.history");
   const user = useSessionUser();
   const { date } = useFormatters();
-  const dateTime = (v: string) => date(v, "calendarDayTime");
+  const dateTime = (v: string) => date(v, "localDateTime");
   const bank = useBankOptions();
   const events = useQuery({
     queryKey: qbankKeys.events(user.id, item.id),
@@ -199,14 +202,8 @@ function Activity({ item }: { item: WorkItem }) {
     switch (e.type) {
       case "created":
         return t("events.created");
-      case "archived": {
-        const reason = (e.new_value as { reason?: string } | null)?.reason;
-        return reason
-          ? t("events.archivedWhy", {
-              reason: bank.label("archive_reason", reason),
-            })
-          : t("events.archived");
-      }
+      case "archived":
+        return t("events.archived");
       case "restored":
         return t("events.restored");
       case "labels_changed":
@@ -275,7 +272,7 @@ function Versions({ item }: { item: WorkItem }) {
   const cache = useQueryClient();
   const errorMessage = useApiErrorMessage();
   const { date } = useFormatters();
-  const dateTime = (v: string) => date(v, "calendarDayTime");
+  const dateTime = (v: string) => date(v, "localDateTime");
   const [open, setOpen] = useState<number | null>(null);
   const [reverting, setReverting] = useState<QuestionVersion | null>(null);
   const versions = useQuery({
@@ -472,13 +469,21 @@ function Links({ item }: { item: WorkItem }) {
       });
     }
   };
+  const [linkError, setLinkError] = useState("");
   const add = useMutation({
     mutationFn: () => addLink(item.id, to.trim(), type),
+    onMutate: () => setLinkError(""),
     onSuccess: () => {
       setTo("");
       invalidate();
     },
-    onError: (e) => gooeyToast.error(errorMessage(e)),
+    onError: (e) => {
+      // A code that matches nothing, or the opposite link, is said under the box where it was typed.
+      const issue = readFieldIssues(e).find((i) => i.field === "to");
+      if (issue?.reason === "not_found") return setLinkError(t("linkNotFound"));
+      if (issue?.reason === "duplicate") return setLinkError(t("linkReversed"));
+      gooeyToast.error(errorMessage(e));
+    },
   });
   const remove = useMutation({
     mutationFn: ({ id }: { id: string; otherId: string }) =>
@@ -566,6 +571,11 @@ function Links({ item }: { item: WorkItem }) {
         >
           {t("addLink")}
         </Button>
+        {linkError && (
+          <p role="alert" className="basis-full text-xs text-destructive">
+            {linkError}
+          </p>
+        )}
       </form>
     </div>
   );
@@ -574,7 +584,7 @@ function Links({ item }: { item: WorkItem }) {
 function Usage({ item }: { item: WorkItem }) {
   const t = useTranslations("qbank.history");
   const { date } = useFormatters();
-  const dateTime = (v: string) => date(v, "calendarDayTime");
+  const dateTime = (v: string) => date(v, "localDateTime");
   return (
     <dl className="grid max-w-md grid-cols-2 gap-y-2 text-sm">
       <dt className="text-muted-foreground">{t("importCount")}</dt>

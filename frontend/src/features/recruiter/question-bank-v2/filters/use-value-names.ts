@@ -1,6 +1,7 @@
 "use client";
 
 import { useQueries } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import { useSessionUser } from "@/features/auth/components/session-gate";
 import { getFieldOptions, qbankKeys } from "../api/qbank2";
 import type { FieldDescriptor, OptionKind } from "../api/types";
@@ -21,6 +22,7 @@ const KIND_OF_FIELD: Record<string, OptionKind> = {
 export function useValueNames(fields: FieldDescriptor[], keys: string[]) {
   const user = useSessionUser();
   const bank = useBankOptions();
+  const t = useTranslations("qbank.filters");
   const wanted = [...new Set(keys)].filter((k) => {
     if (KIND_OF_FIELD[k]) return false;
     const f = fields.find((x) => x.key === k);
@@ -36,15 +38,18 @@ export function useValueNames(fields: FieldDescriptor[], keys: string[]) {
   });
   return (field: string, value: string): string => {
     const kind = KIND_OF_FIELD[field];
-    if (kind) return bank.find(kind, value) ? bank.label(kind, value) : value;
+    if (kind) {
+      if (bank.find(kind, value)) return bank.label(kind, value);
+      return value.startsWith("opt_") ? t("deletedValue") : value;
+    }
     const f = fields.find((x) => x.key === field);
     const own = f?.options?.find((o) => o.id === value)?.label;
     if (own) return own;
     const i = wanted.indexOf(field);
-    return (
-      (i >= 0
-        ? results[i]?.data?.find((o) => o.id === value)?.label
-        : undefined) ?? value
-    );
+    const loaded = i >= 0 ? results[i]?.data : undefined;
+    const found = loaded?.find((o) => o.id === value)?.label;
+    if (found) return found;
+    // A saved filter can outlive its label or option: say so instead of showing an id.
+    return loaded || f?.options?.length ? t("deletedValue") : value;
   };
 }

@@ -33,7 +33,23 @@ vi.mock("@/lib/api/client", () => ({
     get: mocks.get,
     delete: mocks.delete,
     patch: mocks.patch,
-    post: mocks.post,
+    // The preview before a sync is answered here, so mocks.post sees only the real sync.
+    post: (url: string, ...rest: unknown[]) =>
+      url.includes("dry_run")
+        ? Promise.resolve({
+            data: {
+              success: true,
+              data: {
+                provider: "azure",
+                fetched: 6,
+                added: 3,
+                updated: 1,
+                deactivated: 1,
+                unchanged: 1,
+              },
+            },
+          })
+        : mocks.post(url, ...rest),
   },
 }));
 vi.mock("@/features/auth/components/session-gate", () => ({
@@ -41,6 +57,14 @@ vi.mock("@/features/auth/components/session-gate", () => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock("goey-toast", () => ({ gooeyToast: { success: mocks.toast } }));
+
+// The header button previews the sync; the change is made from the confirmation.
+async function syncFromButton(name: string) {
+  fireEvent.click(await screen.findByRole("button", { name }));
+  fireEvent.click(
+    within(await screen.findByRole("dialog")).getByRole("button", { name }),
+  );
+}
 
 const used = {
   id: "33333333-3333-4333-8333-333333333331",
@@ -239,10 +263,7 @@ describe("VoiceCatalog", () => {
       );
       mocks.get.mockResolvedValue(page([used]));
       mount();
-      const button = await screen.findByRole("button", {
-        name: "Sync from provider",
-      });
-      fireEvent.click(button);
+      await syncFromButton("Sync from provider");
 
       const syncing = await screen.findByRole("button", { name: "Syncing…" });
       expect(syncing).toBeDisabled();
@@ -295,9 +316,7 @@ describe("VoiceCatalog", () => {
         )
         .mockResolvedValueOnce(synced);
       mount();
-      fireEvent.click(
-        await screen.findByRole("button", { name: "Sync from provider" }),
-      );
+      await syncFromButton("Sync from provider");
       const alert = await screen.findByRole("alert");
       expect(alert).toHaveTextContent(
         "The voice provider couldn't be reached or sent an invalid list. The catalog was not changed.",
@@ -321,9 +340,7 @@ describe("VoiceCatalog", () => {
         ),
       );
       mount();
-      fireEvent.click(
-        await screen.findByRole("button", { name: "Sync from provider" }),
-      );
+      await syncFromButton("Sync from provider");
       expect(await screen.findByRole("alert")).toHaveTextContent(
         "The voice provider isn't configured. The catalog was not changed.",
       );
@@ -335,9 +352,7 @@ describe("VoiceCatalog", () => {
         failure(500, "INTERNAL_ERROR", "sql: secret detail"),
       );
       mount();
-      fireEvent.click(
-        await screen.findByRole("button", { name: "Sync from provider" }),
-      );
+      await syncFromButton("Sync from provider");
       const alert = await screen.findByRole("alert");
       expect(alert).toHaveTextContent(
         "We couldn't sync the voices from the provider.",
@@ -349,9 +364,7 @@ describe("VoiceCatalog", () => {
       mocks.get.mockResolvedValue(page([used]));
       mocks.post.mockRejectedValue(failure(403, "FORBIDDEN", "forbidden"));
       mount();
-      fireEvent.click(
-        await screen.findByRole("button", { name: "Sync from provider" }),
-      );
+      await syncFromButton("Sync from provider");
       expect(
         await screen.findByRole("heading", {
           name: /don't have access to voice profiles/,
@@ -801,9 +814,7 @@ describe("VoiceCatalog in Vietnamese", () => {
       ),
     );
     mount(defaultVoiceFilters, "vi");
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Đồng bộ từ nhà cung cấp" }),
-    );
+    await syncFromButton("Đồng bộ từ nhà cung cấp");
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(
       "Không kết nối được nhà cung cấp giọng nói hoặc danh sách trả về không hợp lệ. Danh mục chưa bị thay đổi.",

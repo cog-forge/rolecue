@@ -4,6 +4,10 @@ import "github.com/cog-forge/rolecue/api/pkg/apperror"
 
 var ErrNotPending = apperror.New(apperror.CodeJobPostingNotPending, "only a pending job posting can be approved or rejected")
 
+// ErrPostingChanged: the Recruiter resubmitted after the Admin opened the posting, so the Admin has not seen
+// what they would decide on.
+var ErrPostingChanged = apperror.New(apperror.CodeJobPostingChanged, "the recruiter changed this job posting after you opened it; review the new version before deciding")
+
 // ErrNotSubmitted: the Recruiter is still preparing the posting and has not sent it for review.
 var ErrNotSubmitted = apperror.New(apperror.CodeJobPostingNotPending, "this job posting has not been submitted for review")
 

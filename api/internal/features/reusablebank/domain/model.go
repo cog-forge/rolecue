@@ -52,7 +52,6 @@ const (
 
 const (
 	StatusActive         = "active"
-	StatusArchived       = "archived"
 	StatusNeedsAttention = "needs_attention"
 )
 
@@ -160,7 +159,6 @@ type CapacityConflictDetails struct {
 // Summary holds single-request tab badge counts and capacity metadata for the owner's Question Bank.
 type Summary struct {
 	ActiveCount         int64 `json:"active_count"`
-	ArchivedCount       int64 `json:"archived_count"`
 	NeedsAttentionCount int64 `json:"needs_attention_count"`
 	MaxCapacity         int   `json:"max_capacity"`
 }
@@ -225,7 +223,6 @@ type UpdatePatch struct {
 	RubricID          *uuid.UUID
 	SetExpectedAnswer bool
 	ExpectedAnswer    *string
-	IsActive          *bool
 }
 
 // HasContentOrMetadataChanges reports whether the patch edits anything other than is_active.

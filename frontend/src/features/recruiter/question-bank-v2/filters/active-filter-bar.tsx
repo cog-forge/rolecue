@@ -45,11 +45,31 @@ export function ActiveFilterBar({
       <AnimatePresence initial={false}>
         {clauses.map((c) => {
           const fname = fields.find((f) => f.key === c.field)?.name ?? c.field;
-          const shown = c.values
-            .slice(0, 2)
-            .map((v) => nameOf(c.field, v))
-            .join(", ");
-          const extra = c.values.length > 2 ? c.values.length - 2 : 0;
+          // The operator is part of the meaning: "is not Hard" must never read as "Hard".
+          const values = c.values.map((v) => nameOf(c.field, v));
+          let operator = "";
+          let shown = values.slice(0, 2).join(", ");
+          let extra = values.length > 2 ? values.length - 2 : 0;
+          if (c.op === "not_in" || c.op === "all") {
+            operator = t(`opLabel.${c.op}`);
+          } else if (c.op === "empty") {
+            operator = t("ops.empty");
+          } else if (c.op === "not_empty") {
+            operator = t("ops.notEmpty");
+          } else if (c.op === "ne") {
+            operator = t("not");
+          } else if (c.op === "contains") {
+            operator = t("containsOp");
+          } else if (c.op === "gt" || c.op === "gte") {
+            operator = t(`numberOps.${c.op}`);
+          } else if (c.op === "lt" || c.op === "lte") {
+            operator = t(`numberOps.${c.op}`);
+          } else if (c.op === "within_last") {
+            shown = t("withinLast", { n: c.values[0] ?? "" });
+          } else if (c.op === "between") {
+            shown = values.join(" – ");
+            extra = 0;
+          }
           return (
             <motion.span
               key={c.field}
@@ -65,6 +85,9 @@ export function ActiveFilterBar({
               <span className="font-semibold text-brand-primary-ink ">
                 {fname}
               </span>
+              {operator && (
+                <span className="text-muted-foreground">{operator}</span>
+              )}
               {shown && (
                 <span className="truncate text-foreground">{shown}</span>
               )}

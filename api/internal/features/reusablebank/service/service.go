@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -18,6 +19,7 @@ import (
 	"github.com/cog-forge/rolecue/api/internal/pkg/cache"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/cog-forge/rolecue/api/internal/pkg/questiontext"
+	"github.com/cog-forge/rolecue/api/internal/pkg/scope"
 	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
@@ -39,6 +41,7 @@ type capacitySummarizer interface {
 type previewStore interface {
 	SavePreviewSnapshot(ctx context.Context, ownerID, postingID uuid.UUID, hashes map[string]string, result domain.BulkSavePreviewResult) (uuid.UUID, error)
 	LoadPreviewHashes(ctx context.Context, ownerID, postingID, previewID uuid.UUID) (map[string]string, bool, error)
+	LoadPreviewTargets(ctx context.Context, ownerID, postingID, previewID uuid.UUID) (map[uuid.UUID]uuid.UUID, error)
 }
 
 // sourceHash fingerprints the parts of a posting question a save copies.
@@ -113,11 +116,15 @@ const (
 )
 
 type Service struct {
+	scope      scope.Checker
 	repo       Repository
 	classifier BankClassifier
 	options    OptionPolicy
 	cache      cache.Store
 }
+
+// SetScopeChecker turns on the software-engineering scope check of what is saved.
+func (s *Service) SetScopeChecker(c scope.Checker) { s.scope = c }
 
 func NewService(repo Repository) *Service {
 	return &Service{repo: repo}
@@ -454,6 +461,9 @@ func (s *Service) Create(ctx context.Context, ownerID uuid.UUID, role string, in
 	if err != nil {
 		return domain.Question{}, err
 	}
+	if err := scope.Refuse(ctx, s.scope, []string{content}, scope.Field("content")); err != nil {
+		return domain.Question{}, err
+	}
 
 	normalized := domain.CreateInput{
 		Content:        content,
@@ -483,7 +493,7 @@ func (s *Service) Create(ctx context.Context, ownerID uuid.UUID, role string, in
 	return created, nil
 }
 
-// Update validates and applies an edit, archive, or restore mutation.
+// Update validates and applies an edit.
 func (s *Service) Update(ctx context.Context, ownerID uuid.UUID, role string, id uuid.UUID, patch domain.UpdatePatch) (domain.Question, error) {
 	if err := requireRecruiter(role); err != nil {
 		return domain.Question{}, err
@@ -491,12 +501,15 @@ func (s *Service) Update(ctx context.Context, ownerID uuid.UUID, role string, id
 	if patch.ExpectedUpdatedAt.IsZero() {
 		return domain.Question{}, invalid("expected_updated_at is required")
 	}
-	if !patch.HasContentOrMetadataChanges() && patch.IsActive == nil {
+	if !patch.HasContentOrMetadataChanges() {
 		return domain.Question{}, invalid("at least one field must be provided")
 	}
 	if patch.Content != nil {
 		content, err := validateContent(*patch.Content)
 		if err != nil {
+			return domain.Question{}, err
+		}
+		if err := scope.Refuse(ctx, s.scope, []string{content}, scope.Field("content")); err != nil {
 			return domain.Question{}, err
 		}
 		hash := questiontext.NormalizedHash(content)
@@ -541,9 +554,6 @@ func (s *Service) Update(ctx context.Context, ownerID uuid.UUID, role string, id
 		s.cache.Bump(cache.NSQBankOwner(ownerID), cache.NSRubricsOwner(ownerID))
 	}
 	state := "active"
-	if !updated.IsActive {
-		state = "archived"
-	}
 	logger.FromContext(ctx).Info("reusable question updated",
 		logger.Op("reusablebank.update"),
 		logger.String("owner_id", ownerID.String()),
@@ -553,7 +563,7 @@ func (s *Service) Update(ctx context.Context, ownerID uuid.UUID, role string, id
 	return updated, nil
 }
 
-// Delete permanently removes an archived reusable question.
+// Delete permanently removes a reusable question.
 func (s *Service) Delete(ctx context.Context, ownerID uuid.UUID, role string, id uuid.UUID) error {
 	if err := requireRecruiter(role); err != nil {
 		return err
@@ -632,12 +642,10 @@ func (s *Service) BulkSavePreview(ctx context.Context, ownerID uuid.UUID, role s
 	items := make([]domain.BulkSavePreviewItem, 0, len(in.CoreQuestionIDs))
 	for _, id := range in.CoreQuestionIDs {
 		src := sources[id]
-		// A difficulty chosen for the whole save wins; otherwise each question keeps its own step (KAN-412).
-		// core_questions.difficulty is NOT NULL DEFAULT 'medium', so a question nobody classified (written by hand,
-		// or one the AI gave no step) is stored as medium too. That medium cannot be told from a chosen one, so it is
-		// not offered as if it were: the recruiter picks it, or the AI suggestion fills it in.
+		// A difficulty chosen for the whole save wins; otherwise each question keeps the step the posting shows
+		// (KAN-412), Medium included: the Recruiter saw it there and changes it in the dialog if it is wrong.
 		difficulty := defaultDifficulty
-		if difficulty == nil && src.Difficulty != "" && src.Difficulty != domain.DifficultyMedium {
+		if difficulty == nil && src.Difficulty != "" {
 			own := src.Difficulty
 			difficulty = &own
 		}
@@ -956,6 +964,34 @@ func (s *Service) BulkClassify(ctx context.Context, ownerID uuid.UUID, role stri
 	}, nil
 }
 
+// containsKeyword matches a keyword at the start of a word, and a short one only as a whole word (or its
+// plural): "ai" is not in "explain" or "details", and "rest" is not in "restore".
+func containsKeyword(text, keyword string) bool {
+	for from := 0; ; {
+		i := strings.Index(text[from:], keyword)
+		if i < 0 {
+			return false
+		}
+		start := from + i
+		end := start + len(keyword)
+		from = start + 1
+		if start > 0 && isWordByte(text[start-1]) {
+			continue
+		}
+		if len(keyword) > 5 {
+			return true
+		}
+		if end < len(text) && text[end] == 's' {
+			end++
+		}
+		if end == len(text) || !isWordByte(text[end]) {
+			return true
+		}
+	}
+}
+
+func isWordByte(b byte) bool { return b >= 'a' && b <= 'z' || b >= '0' && b <= '9' }
+
 func applyFallbackClassification(items []domain.BulkSavePreviewItem, topics []domain.Topic, frameworkName string, chunks []domain.FrameworkChunk, reasons map[uuid.UUID]string) {
 	topicByPath := make(map[string]domain.Topic, len(topics))
 	for _, t := range topics {
@@ -986,7 +1022,7 @@ func applyFallbackClassification(items []domain.BulkSavePreviewItem, topics []do
 		for _, r := range rules {
 			matched := false
 			for _, kw := range r.keywords {
-				if strings.Contains(lower, kw) {
+				if containsKeyword(lower, kw) {
 					matched = true
 					break
 				}
@@ -1127,7 +1163,9 @@ func (s *Service) BulkSaveConfirm(ctx context.Context, ownerID uuid.UUID, role s
 	if err != nil {
 		return domain.BulkSaveConfirmResult{}, err
 	}
-	for _, item := range normalized {
+	var saved []string
+	var savedAt []int
+	for i, item := range normalized {
 		src, ok := sources[item.CoreQuestionID]
 		if !ok {
 			return domain.BulkSaveConfirmResult{}, apperror.New(apperror.CodeCoreQuestionNotFound, "one or more selected questions do not belong to this job posting")
@@ -1138,9 +1176,15 @@ func (s *Service) BulkSaveConfirm(ctx context.Context, ownerID uuid.UUID, role s
 		if _, err := validateContent(src.Content); err != nil {
 			return domain.BulkSaveConfirmResult{}, err
 		}
+		if item.Action != domain.ActionMergeTags {
+			saved, savedAt = append(saved, src.Content), append(savedAt, i)
+		}
 		if src.ExpectedAnswer != nil && textsafe.LooksLikeInjection(*src.ExpectedAnswer) {
 			return domain.BulkSaveConfirmResult{}, invalid("expected answer contains unsafe instructions")
 		}
+	}
+	if err := scope.Refuse(ctx, s.scope, saved, func(i int) string { return fmt.Sprintf("items.%d", savedAt[i]) }); err != nil {
+		return domain.BulkSaveConfirmResult{}, err
 	}
 
 	idem, _ := s.repo.(idempotencyStore)
@@ -1158,6 +1202,11 @@ func (s *Service) BulkSaveConfirm(ctx context.Context, ownerID uuid.UUID, role s
 	}
 	// FR-S09: items whose source changed since the preview are not saved; they fail as failed_stale.
 	var staleOutcomes []domain.BulkSaveOutcome
+	if ps, ok := s.repo.(previewStore); ok {
+		if err := replaceOnlyMatched(ctx, ps, ownerID, in.PostingID, in.PreviewID, normalized); err != nil {
+			return domain.BulkSaveConfirmResult{}, err
+		}
+	}
 	if ps, ok := s.repo.(previewStore); ok && in.PreviewID != nil {
 		hashes, found, err := ps.LoadPreviewHashes(ctx, ownerID, in.PostingID, *in.PreviewID)
 		if err != nil {
@@ -1220,7 +1269,7 @@ func validateContent(raw string) (string, error) {
 	if strings.ContainsRune(raw, 0) {
 		return "", refuse("content must not contain null characters", "content", apperror.ReasonInvalid)
 	}
-	cleaned := textsafe.SanitizeOutput(raw)
+	cleaned := textsafe.CleanContent(raw)
 	n := utf8.RuneCountInString(cleaned)
 	if n < 1 || n > domain.MaxQuestionRunes {
 		issue := apperror.TooLong("content", domain.MaxQuestionRunes)
@@ -1238,6 +1287,9 @@ func validateContent(raw string) (string, error) {
 	return cleaned, nil
 }
 
+// minAnswerRunes is the shortest reference answer, the same floor generated answers have.
+const minAnswerRunes = 10
+
 func validateOptionalExpectedAnswer(raw *string) (*string, error) {
 	if raw == nil {
 		return nil, nil
@@ -1248,9 +1300,13 @@ func validateOptionalExpectedAnswer(raw *string) (*string, error) {
 	if strings.ContainsRune(*raw, 0) {
 		return nil, refuse("expected answer must not contain null characters", "expected_answer", apperror.ReasonInvalid)
 	}
-	cleaned := textsafe.SanitizeOutput(*raw)
+	cleaned := textsafe.CleanContent(*raw)
 	if cleaned == "" {
 		return nil, nil
+	}
+	// The grader compares answers with this text: "x" gives it nothing.
+	if !textsafe.Meaningful(cleaned, minAnswerRunes) {
+		return nil, refuse("expected answer is too short", "expected_answer", apperror.ReasonTooShort)
 	}
 	if textsafe.LooksLikeInjection(cleaned) {
 		return nil, refuse("expected answer contains unsafe instructions", "expected_answer", apperror.ReasonUnsafe)
@@ -1294,9 +1350,9 @@ func (s *Service) normalizeListQuery(ctx context.Context, ownerID uuid.UUID, q d
 		q.Status = domain.StatusActive
 	}
 	switch q.Status {
-	case domain.StatusActive, domain.StatusArchived, domain.StatusNeedsAttention:
+	case domain.StatusActive, domain.StatusNeedsAttention:
 	default:
-		return domain.ListQuery{}, invalid("status must be active, archived, or needs_attention")
+		return domain.ListQuery{}, invalid("status must be active or needs_attention")
 	}
 
 	if q.Sort == "" {
@@ -1406,6 +1462,30 @@ func (s *Service) DeleteCustomTopic(ctx context.Context, ownerID uuid.UUID, role
 	}
 	if s.cache != nil {
 		s.cache.Bump(cache.NSQBankOwner(ownerID))
+	}
+	return nil
+}
+
+// replaceOnlyMatched refuses a replace or merge into any question the preview did not offer, so a client bug or
+// a hand-made request cannot overwrite an unrelated question.
+func replaceOnlyMatched(ctx context.Context, ps previewStore, ownerID, postingID uuid.UUID, previewID *uuid.UUID, items []domain.BulkSaveConfirmItem) error {
+	writes := func(item domain.BulkSaveConfirmItem) bool {
+		return item.Action == domain.ActionReplaceOld || item.Action == domain.ActionMergeTags
+	}
+	if !slices.ContainsFunc(items, writes) {
+		return nil
+	}
+	var targets map[uuid.UUID]uuid.UUID
+	if previewID != nil {
+		var err error
+		if targets, err = ps.LoadPreviewTargets(ctx, ownerID, postingID, *previewID); err != nil {
+			return err
+		}
+	}
+	for _, item := range items {
+		if writes(item) && (item.TargetID == nil || targets[item.CoreQuestionID] != *item.TargetID) {
+			return invalid("only the question the preview matched can be replaced or merged; run the preview again")
+		}
 	}
 	return nil
 }

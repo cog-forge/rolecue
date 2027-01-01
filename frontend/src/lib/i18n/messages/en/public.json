@@ -175,7 +175,7 @@
     "avatarTitle": "Avatar storage · {avatarSlot, plural, one {# coin} other {# coins}} per slot",
     "avatarBody": "Each extra avatar storage slot costs {avatarSlot, plural, one {# coin} other {# coins}}. It does not expire and is not refundable. Creating an avatar is free while you have a storage slot.",
     "bankTitle": "Question Bank · 1 coin for 100 questions",
-    "bankBody": "For recruiters: 1 coin adds room for 100 questions for 30 days and is not refundable. If your bank is over its limit when that ends, the newest questions are archived after 14 days and deleted 30 days later. RoleCue warns you before this happens.",
+    "bankBody": "For recruiters: 1 coin adds room for 100 questions for 30 days and is not refundable. If your bank is over its limit when that ends, you have 14 days to buy more or make room; then the extra questions, picked at random, are deleted. RoleCue warns you before this happens.",
     "marketTitle": "Avatar marketplace · price set by the seller",
     "marketBody": "Avatars are bought and sold for coins and are for use inside RoleCue only. The seller receives the full price; RoleCue takes no fee. Completed purchases are not refunded.",
     "catalogSignIn": "Sign in and complete your account setup to see current packages and prices in your wallet."

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -84,7 +85,6 @@ type ReusableQuestionUpdateRequest struct {
 	QuestionType      json.RawMessage `json:"question_type,omitempty" swaggertype:"string"`
 	RubricID          json.RawMessage `json:"rubric_id,omitempty" swaggertype:"string" format:"uuid"`
 	ExpectedAnswer    json.RawMessage `json:"expected_answer,omitempty" swaggertype:"string"`
-	IsActive          *bool           `json:"is_active,omitempty"`
 }
 
 type BulkSavePreviewRequest struct {
@@ -130,6 +130,8 @@ type BulkSaveConfirmRequest struct {
 	PostingID uuid.UUID                    `json:"posting_id" format:"uuid"`
 	PreviewID *uuid.UUID                   `json:"preview_id,omitempty" format:"uuid"`
 	Items     []BulkSaveConfirmItemRequest `json:"items"`
+	// CustomFields are given to every new question this request saves.
+	CustomFields map[string]any `json:"custom_fields,omitempty"`
 }
 
 type ReusableBankTagsResponse struct {
@@ -296,7 +298,7 @@ func parseReusableBankListQuery(c *gin.Context) (domain.ListQuery, bool) {
 // @Tags recruiter-question-bank
 // @Produce json
 // @Security SessionCookie
-// @Param status query string false "active (default), archived, or needs_attention" Enums(active, archived, needs_attention)
+// @Param status query string false "active (default) or needs_attention" Enums(active, needs_attention)
 // @Param ready_only query bool false "Filter strictly to questions ready to import into a posting"
 // @Param search query string false "Substring search on question content"
 // @Param tags query []string false "Tags filter (AND semantics)"
@@ -694,8 +696,8 @@ func (h *ReusableBankHandler) Create(c *gin.Context) {
 }
 
 // Update godoc
-// @Summary Edit, archive, or restore a question in the Recruiter's private Question Bank
-// @Description Requires expected_updated_at for optimistic concurrency. Editing content or metadata while archived returns 409 QUESTION_BANK_ARCHIVED. Restoring enforces the 1,000 active cap and active-hash uniqueness. Archiving an already-archived item with matching expected_updated_at is an idempotent 200 no-op. Trusted Origin required; body limit 16 KiB.
+// @Summary Edit a question in the Recruiter's private Question Bank
+// @Description Requires expected_updated_at for optimistic concurrency. Trusted Origin required; body limit 16 KiB.
 // @Tags recruiter-question-bank
 // @Accept json
 // @Produce json
@@ -733,7 +735,6 @@ func (h *ReusableBankHandler) Update(c *gin.Context) {
 		SetQuestionType:   req.QuestionType != nil,
 		SetRubric:         req.RubricID != nil,
 		SetExpectedAnswer: req.ExpectedAnswer != nil,
-		IsActive:          req.IsActive,
 	}
 	if req.ExpectedUpdatedAt != nil {
 		patch.ExpectedUpdatedAt = *req.ExpectedUpdatedAt
@@ -777,7 +778,7 @@ func (h *ReusableBankHandler) Update(c *gin.Context) {
 
 // Delete godoc
 // @Summary Permanently delete a question from the Recruiter's private Question Bank
-// @Description Permanently deletes an active or archived question. Trusted Origin required.
+// @Description Permanently deletes a question. Trusted Origin required.
 // @Tags recruiter-question-bank
 // @Security SessionCookie
 // @Param Origin header string true "Trusted frontend origin"
@@ -928,6 +929,14 @@ func (h *ReusableBankHandler) BulkSaveConfirm(c *gin.Context) {
 		}
 		items = append(items, item)
 	}
+	var custom map[string]any
+	if h.QB2 != nil && role == "recruiter" && slices.ContainsFunc(items, isNewSave) {
+		var err error
+		if custom, err = h.bulkSaveRequired(c.Request.Context(), userID, items, req.CustomFields); err != nil {
+			response.Error(c, err)
+			return
+		}
+	}
 	res, err := h.service.BulkSaveConfirm(c.Request.Context(), userID, role, domain.BulkSaveConfirmInput{
 		PostingID:      req.PostingID,
 		PreviewID:      req.PreviewID,
@@ -938,5 +947,48 @@ func (h *ReusableBankHandler) BulkSaveConfirm(c *gin.Context) {
 		response.Error(c, err)
 		return
 	}
+	if err := h.saveBulkCustom(c.Request.Context(), userID, res.Outcomes, custom); err != nil {
+		response.Error(c, err)
+		return
+	}
 	response.OK(c, res)
+}
+
+func isNewSave(item domain.BulkSaveConfirmItem) bool { return item.Action == domain.ActionSaveNew }
+
+// bulkSaveRequired holds a bulk save to the fields the Recruiter made mandatory, as a question written by hand
+// is. The level comes from the posting unless the request clears it. It returns the custom values to store.
+func (h *ReusableBankHandler) bulkSaveRequired(ctx context.Context, userID uuid.UUID, items []domain.BulkSaveConfirmItem, custom map[string]any) (map[string]any, error) {
+	for _, item := range items {
+		if !isNewSave(item) {
+			continue
+		}
+		present := map[string]bool{
+			"difficulty":    item.Difficulty != nil && *item.Difficulty != "",
+			"question_type": item.QuestionType != nil && *item.QuestionType != "",
+			"level":         !item.HasLevelID || item.LevelID != nil,
+			"topic":         item.TopicID != nil,
+			"labels":        len(item.Tags) > 0,
+		}
+		if err := h.QB2.svc.CheckRequiredOnCreate(ctx, userID, present); err != nil {
+			return nil, err
+		}
+	}
+	return h.QB2.svc.PrepareCreateCustom(ctx, userID, custom)
+}
+
+// saveBulkCustom stores the custom values on the questions the bulk save created.
+func (h *ReusableBankHandler) saveBulkCustom(ctx context.Context, userID uuid.UUID, outcomes []domain.BulkSaveOutcome, custom map[string]any) error {
+	if len(custom) == 0 {
+		return nil
+	}
+	for _, outcome := range outcomes {
+		if outcome.Status != "saved" || outcome.QuestionID == nil {
+			continue
+		}
+		if err := h.QB2.svc.SaveCustomOnSaved(ctx, userID, *outcome.QuestionID, custom); err != nil {
+			return err
+		}
+	}
+	return nil
 }

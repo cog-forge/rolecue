@@ -41,6 +41,9 @@ func ProvideJobPostingService(repo *repository.Repository, store storage.Store, 
 	if err := svc.SetNotices(dispatcher, cfg.Auth.PublicURL, cfg.Email.PostingSubmittedTemplateID); err != nil {
 		return nil, err
 	}
+	if checker, err := ai.NewScopeChecker(context.Background(), cfg); err == nil {
+		svc.SetScopeChecker(checker)
+	}
 	// A nil *PostingInputCheck must not become a non-nil interface, or every edit would read the posting first.
 	if check := ai.NewPostingInputCheck(logger.ToContext(context.Background(), log), cfg); check != nil {
 		svc.SetInputChecker(check)

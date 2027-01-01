@@ -134,7 +134,7 @@ func TestPurchaseCapacityRefusals(t *testing.T) {
 
 // QB2-C03: a block lasts 30 days; after the 14-day warning the newest questions over the limit are archived,
 // and 30 days later they are deleted. Each purchase starts at once.
-func TestCapacityExpiryArchivesThenDeletesWhatIsOverTheLimit(t *testing.T) {
+func TestCapacityExpiryDeletesWhatIsOverTheLimit(t *testing.T) {
 	ctx, pool, svc, core := setup(t)
 	owner := seedUser(t, ctx, pool, "recruiter")
 	fundWallet(t, ctx, pool, owner, 3)
@@ -182,40 +182,28 @@ func TestCapacityExpiryArchivesThenDeletesWhatIsOverTheLimit(t *testing.T) {
 		t.Fatal(err)
 	}
 	if status.Warning == nil || status.Warning.Questions != 1 {
-		t.Fatalf("warning = %+v, want 1 question about to be archived", status.Warning)
+		t.Fatalf("warning = %+v, want 1 question about to be deleted", status.Warning)
 	}
 	if _, err := svc.EnforceCapacityExpiry(ctx, time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	active := func(id uuid.UUID) (ok bool) {
+	left := func() (count int) {
 		t.Helper()
-		if err := pool.QueryRow(ctx, `SELECT is_active FROM public.reusable_questions WHERE id = $1`, id).Scan(&ok); err != nil {
+		if err := pool.QueryRow(ctx, `SELECT count(*) FROM public.reusable_questions WHERE id IN ($1, $2)`, oldest.ID, newest.ID).Scan(&count); err != nil {
 			t.Fatal(err)
 		}
-		return ok
+		return count
 	}
-	if !active(oldest.ID) || !active(newest.ID) {
-		t.Fatal("a question was archived inside the grace time")
+	if got := left(); got != 2 {
+		t.Fatalf("questions left inside the grace time = %d, want 2", got)
 	}
 
-	// After the grace time the newest one over the limit is archived; the oldest stays.
+	// After the grace time the one over the limit, picked at random, is deleted.
 	expire(15)
 	if _, err := svc.EnforceCapacityExpiry(ctx, time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	if !active(oldest.ID) || active(newest.ID) {
-		t.Fatal("want only the newest question archived")
-	}
-
-	// 30 days after the archive it is deleted.
-	if _, err := svc.EnforceCapacityExpiry(ctx, time.Now().AddDate(0, 0, 31)); err != nil {
-		t.Fatal(err)
-	}
-	var left int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM public.reusable_questions WHERE owner_id = $1`, owner).Scan(&left); err != nil {
-		t.Fatal(err)
-	}
-	if left != 1 {
-		t.Fatalf("questions left = %d, want 1", left)
+	if got := left(); got != 1 {
+		t.Fatalf("questions left = %d, want 1", got)
 	}
 }

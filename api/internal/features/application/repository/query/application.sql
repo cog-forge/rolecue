@@ -259,6 +259,13 @@ FROM public.applications a
 JOIN public.job_postings jp ON jp.id = a.job_posting_id
 WHERE a.id = @id AND a.candidate_id = @candidate_id;
 
+-- A started, unfinished interview: its room is open and recording.
+-- name: HasRunningInterview :one
+SELECT EXISTS (
+    SELECT 1 FROM public.interviews
+    WHERE application_id = @application_id AND completed_at IS NULL
+) AS running;
+
 -- name: SetApplicationWithdrawn :execrows
 UPDATE public.applications
 SET status = 'withdrawn', updated_at = statement_timestamp()

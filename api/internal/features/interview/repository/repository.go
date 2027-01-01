@@ -733,7 +733,7 @@ func (r *Repository) End(ctx context.Context, params domain.EndParams) (result d
 		claimed := false
 		if mayEvaluate {
 			attempt, err := q.ClaimInterviewEvaluation(ctx, ClaimInterviewEvaluationParams{
-				ID: params.ID, StaleSeconds: evaluationStaleAfter.Seconds(), MaxAttempts: domain.EvaluationMaxAttempts,
+				ID: params.ID, StaleSeconds: evaluationStaleAfter.Seconds(), MaxAttempts: domain.MaxEvaluationAttempts(domain.Type(header.Type)),
 			})
 			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 				return internal(err)
@@ -748,12 +748,12 @@ func (r *Repository) End(ctx context.Context, params domain.EndParams) (result d
 			// The last allowed claim may have gone stale mid-run: nothing can ever finish it, so persist
 			// a terminal state before reporting the exhaustion.
 			if _, err := q.FailExhaustedStaleEvaluation(ctx, FailExhaustedStaleEvaluationParams{
-				ID: params.ID, StaleSeconds: evaluationStaleAfter.Seconds(), MaxAttempts: domain.EvaluationMaxAttempts,
+				ID: params.ID, StaleSeconds: evaluationStaleAfter.Seconds(), MaxAttempts: domain.MaxEvaluationAttempts(domain.Type(header.Type)),
 			}); err != nil {
 				return internal(err)
 			}
 			exhausted, err := q.EvaluationAttemptsExhausted(ctx, EvaluationAttemptsExhaustedParams{
-				ID: params.ID, StaleSeconds: evaluationStaleAfter.Seconds(), MaxAttempts: domain.EvaluationMaxAttempts,
+				ID: params.ID, StaleSeconds: evaluationStaleAfter.Seconds(), MaxAttempts: domain.MaxEvaluationAttempts(domain.Type(header.Type)),
 			})
 			if err != nil {
 				return internal(err)

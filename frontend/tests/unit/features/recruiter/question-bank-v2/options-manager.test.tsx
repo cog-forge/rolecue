@@ -137,7 +137,7 @@ describe("OptionsManager list", () => {
     expect(
       screen.queryByRole("button", { name: /^Hide / }),
     ).not.toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /^Edit / })).toHaveLength(3);
+    expect(screen.getAllByRole("button", { name: /^Edit / })).toHaveLength(2);
   });
 
   it("offers Hide on other lists and Show on a hidden value", async () => {
@@ -308,16 +308,6 @@ describe("adding a value", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
     expect(mocks.createOption).not.toHaveBeenCalled();
-  });
-
-  it("names the thing being added for each list", async () => {
-    load(optionSets());
-    renderWithProviders(<OptionsManager kind="archive_reason" />);
-    await screen.findByText("Outdated");
-    fireEvent.click(screen.getByRole("button", { name: /Add value/ }));
-    expect(
-      await screen.findByRole("heading", { name: "Add a archive reason" }),
-    ).toBeInTheDocument();
   });
 });
 

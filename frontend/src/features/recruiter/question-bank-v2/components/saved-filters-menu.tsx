@@ -1,5 +1,6 @@
 "use client";
 
+import { useAtLimit } from "./usage-banner";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -36,6 +37,7 @@ type Props = {
 
 export function SavedFiltersMenu({ filter, sort, columns, onApply }: Props) {
   const t = useTranslations("qbank.savedFilters");
+  const cap = useAtLimit("qbank.max_saved_filters");
   const tList = useTranslations("qbank.list");
   const tFilters = useTranslations("qbank.filters");
   const user = useSessionUser();
@@ -140,7 +142,7 @@ export function SavedFiltersMenu({ filter, sort, columns, onApply }: Props) {
             type="submit"
             size="sm"
             className="h-8 shrink-0 cursor-pointer gap-1 bg-brand-primary text-brand-primary-foreground hover:bg-brand-primary/90"
-            disabled={!name.trim() || create.isPending}
+            disabled={!name.trim() || create.isPending || cap.full}
           >
             <Plus className="size-3.5" aria-hidden />
             {tFilters("saveFilter")}

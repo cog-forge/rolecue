@@ -50,7 +50,7 @@
     "createBlocked": "Your Question Bank is full",
     "searchPlaceholder": "Search questions (press / )",
     "tabs": {
-      "active": "All active ({count})",
+      "active": "All ({count})",
       "ready": "Ready ({count})",
       "draft": "Draft ({count})",
       "archived": "Archived ({count})",
@@ -77,7 +77,6 @@
       "removeLabel": "Remove label",
       "setDifficulty": "Set difficulty",
       "clearDifficulty": "Clear difficulty",
-      "restore": "Restore",
       "clear": "Clear selection",
       "setType": "Set type",
       "clearType": "Clear type",
@@ -170,6 +169,8 @@
       "all": "has all of",
       "not_in": "is none of"
     },
+    "containsOp": "contains",
+    "deletedValue": "(deleted)",
     "dialogDescription": "Choose fields and values, then press Apply.",
     "removeField": "Remove {name} from the list",
     "removeFieldTip": "Remove field (clears its values)"
@@ -182,10 +183,7 @@
     "loadFailed": "Could not load this question.",
     "openFull": "Open full page",
     "actions": "Question actions",
-    "restore": "Restore",
     "needsAttention": "Needs attention",
-    "archivedTitle": "This question is archived",
-    "archivedBody": "Restore it to edit. Job postings that already use it are not affected.",
     "conflictTitle": "Changed in another tab",
     "conflictBody": "Someone changed {fields} while you were editing. Your change was not saved.",
     "useTheirs": "Show the latest version",
@@ -220,8 +218,7 @@
     "addItem": "Add an item",
     "remove": "Remove",
     "shortcuts": "Shortcuts: e edit · [ previous · ] next",
-    "archivedAs": "Archived as {reason}",
-    "status": "Status"
+    "emptyText": "This cannot be left empty."
   },
   "history": {
     "activity": "Activity",
@@ -231,7 +228,6 @@
     "events": {
       "created": "Question created",
       "archived": "Archived",
-      "archivedWhy": "Archived ({reason})",
       "restored": "Restored",
       "labels": "Labels changed: {from} → {to}",
       "notes": "Private notes updated",
@@ -290,25 +286,12 @@
     "importCount": "Times imported into postings",
     "postingsUsing": "Postings using it now",
     "lastImported": "Last imported",
-    "usageNote": "Postings keep their own copy, so editing this question never changes a live posting."
+    "usageNote": "Postings keep their own copy, so editing this question never changes a live posting.",
+    "linkNotFound": "No question has that code. Use a code like QB-12.",
+    "linkReversed": "The opposite link already exists."
   },
   "archive": {
-    "restoredToast": "{key} restored",
-    "capacityFull": "Your Question Bank is full. Archive another question first.",
-    "stale": "This question changed elsewhere. Reload and try again.",
-    "restoreFailed": "Could not restore this question."
-  },
-  "restoreConflict": {
-    "title": "An identical question is already active",
-    "description": "Restoring this question would create a duplicate. Compare them, keep it archived, or restore it as a variant with different text.",
-    "active": "Active question",
-    "archived": "Archived {key}",
-    "unknown": "(unavailable)",
-    "variantText": "Variant text",
-    "variantHint": "Edit the text so it differs. The restored question is linked to the active one as a variant.",
-    "keepArchived": "Keep archived",
-    "restoreVariant": "Restore as variant",
-    "done": "{key} restored as a variant"
+    "capacityFull": "Your Question Bank is full. Archive another question first."
   },
   "create": {
     "leaveDialog": {
@@ -363,7 +346,10 @@
       "sameText": "Change the question text. It still matches {key}, and two questions cannot have the same text.",
       "exists": "A question with this text already exists in your bank. Change the text to save a duplicate.",
       "loadFailed": "We couldn't load the question to duplicate."
-    }
+    },
+    "stillNeeded": "Still needed: {fields}",
+    "stillToFill": "{count, plural, =0 {Fill the required fields above} one {# question still misses a required field} other {# questions still miss required fields}}",
+    "requiredForAll": "Required for every saved question"
   },
   "settings": {
     "title": "Question Bank Settings",
@@ -603,7 +589,8 @@
         "pinNeedsAvailable": "Make the field available first",
         "footnote": "A field you turn off here still works in saved filters; it is only left out of the filter pickers."
       }
-    }
+    },
+    "limitReached": "Limit reached: {used} of {limit}."
   },
   "admin": {
     "setupTitle": "Question Bank Setup",
@@ -785,12 +772,11 @@
     "cancel": "Cancel",
     "confirm": "Buy now",
     "bought": "Done: +{questions} questions. Your limit is now {limit}.",
-    "expiryRule": "Each purchase lasts {days} days from when you buy it. If one ends and you're over your limit, you have {grace} days to buy more or make room. Then the newest extra questions are archived, and deleted {purge} days later. No refunds.",
+    "expiryRule": "Each purchase lasts {days} days from when you buy it. If one ends and you're over your limit, you have {grace} days to buy more or make room. Then the extra questions, picked at random, are deleted. No refunds.",
     "status": {
       "open": "Open Question Bank",
-      "warningTitle": "Questions will be archived on {date}",
-      "warningBody": "Capacity you bought ended on {expired}. Buy again, or make room: {count, plural, one {# newest question} other {# newest questions}} over your limit will be archived, then deleted {days} days later.",
-      "archived": "{count, plural, one {# question was} other {# questions were}} archived because capacity ended. Buy again and restore them before {date}, when deletion starts."
+      "warningTitle": "Questions will be deleted on {date}",
+      "warningBody": "Capacity you bought ended on {expired}. Buy again, or make room: {count, plural, one {# question} other {# questions}} over your limit, picked at random, will be deleted."
     },
     "again": "Buy again"
   },

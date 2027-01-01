@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -129,6 +131,9 @@ func (s *Service) CreateLabel(ctx context.Context, userID uuid.UUID, role, name,
 		return Label{}, refuse("colour must be a palette name or a hex colour such as #fff or #3366ff", apperror.Field("color", apperror.ReasonInvalid))
 	}
 	color = normalized
+	if err := requireReadable(display, "name"); err != nil {
+		return Label{}, err
+	}
 	var owner *uuid.UUID
 	if role == "recruiter" {
 		owner = &userID
@@ -144,9 +149,12 @@ func (s *Service) CreateLabel(ctx context.Context, userID uuid.UUID, role, name,
 		}
 	}
 	var l Label
-	err = s.pool.QueryRow(ctx, `INSERT INTO public.bank_labels (owner_id, name, slug, color, description) VALUES ($1,$2,$3,$4,$5)
-		RETURNING id, name, slug, color, description, owner_id IS NULL, archived_at`, owner, display, slug, color, desc).
-		Scan(&l.ID, &l.Name, &l.Slug, &l.Color, &l.Description, &l.System, &l.ArchivedAt)
+	err = s.withRoom(ctx, owner, KeyMaxLabels, `SELECT count(*) FROM public.bank_labels WHERE owner_id=$1 AND archived_at IS NULL`,
+		func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, `INSERT INTO public.bank_labels (owner_id, name, slug, color, description) VALUES ($1,$2,$3,$4,$5)
+				RETURNING id, name, slug, color, description, owner_id IS NULL, archived_at`, owner, display, slug, color, desc).
+				Scan(&l.ID, &l.Name, &l.Slug, &l.Color, &l.Description, &l.System, &l.ArchivedAt)
+		})
 	if isUniqueViolation(err) {
 		return Label{}, apperror.New(apperror.CodeQuestionBankLabelExists, "a label with this name already exists").WithFields(apperror.Field("name", apperror.ReasonDuplicate))
 	}
@@ -247,12 +255,17 @@ func cleanOptions(in []FieldOption) ([]FieldOption, error) {
 		return nil, refuse("a select field has at most 50 options", apperror.FieldIssue{Field: "options", Reason: apperror.ReasonTooMany, Params: map[string]int{"max": 50}})
 	}
 	seen := map[string]struct{}{}
+	labels := map[string]bool{}
 	out := make([]FieldOption, 0, len(in))
 	for index, o := range in {
 		label, err := cleanShort(o.Label, 40, apperror.FieldIssue{Field: "options.label"}.At(index))
 		if err != nil {
 			return nil, err
 		}
+		if labels[strings.ToLower(label)] {
+			return nil, refuse("two options have the same name", apperror.FieldIssue{Field: "options.label", Reason: apperror.ReasonDuplicate}.At(index))
+		}
+		labels[strings.ToLower(label)] = true
 		id := o.ID
 		if id == "" {
 			id = "opt_" + strings.ReplaceAll(uuid.NewString(), "-", "")[:10]
@@ -330,13 +343,22 @@ func (s *Service) CreateFieldDefinition(ctx context.Context, userID uuid.UUID, r
 	if role == "recruiter" {
 		owner = &userID
 	}
+	taken, err := s.fieldNames(ctx, owner, uuid.Nil)
+	if err != nil {
+		return FieldDefinition{}, err
+	}
+	if err := checkFieldName(name, taken); err != nil {
+		return FieldDefinition{}, err
+	}
 	var d FieldDefinition
 	var raw []byte
-	err = s.pool.QueryRow(ctx, `INSERT INTO public.bank_field_definitions (owner_id, key, name, type, options, required, position)
+	err = s.withRoom(ctx, owner, KeyMaxCustomFields, `SELECT count(*) FROM public.bank_field_definitions WHERE owner_id=$1 AND archived_at IS NULL`, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `INSERT INTO public.bank_field_definitions (owner_id, key, name, type, options, required, position)
 		VALUES ($1,$2,$3,$4,$5,$6, COALESCE((SELECT max(position)+1 FROM public.bank_field_definitions WHERE owner_id IS NOT DISTINCT FROM $1), 0))
 		RETURNING id, key, name, type, options, required, owner_id IS NULL, archived_at, position`,
-		owner, in.Key, name, in.Type, mustJSON(opts), in.Required).
-		Scan(&d.ID, &d.Key, &d.Name, &d.Type, &raw, &d.Required, &d.System, &d.ArchivedAt, &d.Position)
+			owner, in.Key, name, in.Type, mustJSON(opts), in.Required).
+			Scan(&d.ID, &d.Key, &d.Name, &d.Type, &raw, &d.Required, &d.System, &d.ArchivedAt, &d.Position)
+	})
 	if isUniqueViolation(err) {
 		return FieldDefinition{}, apperror.New(apperror.CodeQuestionBankFieldInvalid, "a field with this key already exists").WithFields(apperror.Field("key", apperror.ReasonDuplicate))
 	}
@@ -374,6 +396,17 @@ func (s *Service) UpdateFieldDefinition(ctx context.Context, userID uuid.UUID, r
 	if in.Name != "" {
 		name, err := cleanShort(in.Name, 40, apperror.FieldIssue{Field: "name"})
 		if err != nil {
+			return FieldDefinition{}, err
+		}
+		var owner *uuid.UUID
+		if role == "recruiter" {
+			owner = &userID
+		}
+		taken, err := s.fieldNames(ctx, owner, id)
+		if err != nil {
+			return FieldDefinition{}, err
+		}
+		if err := checkFieldName(name, taken); err != nil {
 			return FieldDefinition{}, err
 		}
 		add("name", name)
@@ -500,7 +533,7 @@ func validateCustom(defs []FieldDefinition, in map[string]any) (map[string]any, 
 			}
 			if d.Type == "url" && str != "" {
 				u, err := url.Parse(str)
-				if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+				if err != nil || (u.Scheme != "http" && u.Scheme != "https") || strings.Trim(u.Hostname(), ".") == "" {
 					return nil, bad(k, "must be an http(s) URL")
 				}
 			}
@@ -509,6 +542,9 @@ func validateCustom(defs []FieldDefinition, in map[string]any) (map[string]any, 
 			f, ok := v.(float64)
 			if !ok {
 				return nil, bad(k, "must be a number")
+			}
+			if math.Abs(f) > maxCustomNumber {
+				return nil, bad(k, "is out of range")
 			}
 			out[k] = f
 		case "boolean":
@@ -522,10 +558,12 @@ func validateCustom(defs []FieldDefinition, in map[string]any) (map[string]any, 
 			if !ok {
 				return nil, bad(k, "must be a date")
 			}
-			if _, err := time.Parse("2006-01-02", str); err != nil {
-				if _, err2 := time.Parse(time.RFC3339, str); err2 != nil {
-					return nil, bad(k, "must be a date like 2026-01-31")
-				}
+			day, err := time.Parse("2006-01-02", str)
+			if err != nil {
+				return nil, bad(k, "must be a date like 2026-01-31")
+			}
+			if day.Year() < 1900 || day.Year() > 2100 {
+				return nil, bad(k, "must be between the years 1900 and 2100")
 			}
 			out[k] = str
 		case "select":
@@ -545,7 +583,9 @@ func validateCustom(defs []FieldDefinition, in map[string]any) (map[string]any, 
 				if !ok || !hasOption(d, str) {
 					return nil, bad(k, "must be a list of options")
 				}
-				ids = append(ids, str)
+				if !slices.Contains(ids, str) {
+					ids = append(ids, str)
+				}
 			}
 			out[k] = ids
 		}
@@ -567,6 +607,20 @@ func hasOption(d FieldDefinition, id string) bool {
 		}
 	}
 	return false
+}
+
+// maxCustomNumber is the largest size a number field takes; beyond it a value is a typing accident.
+const maxCustomNumber = 1e12
+
+// fieldNames returns the names of the live custom fields an owner sees (their own and the system ones), without
+// the field being renamed.
+func (s *Service) fieldNames(ctx context.Context, owner *uuid.UUID, except uuid.UUID) ([]string, error) {
+	rows, err := s.pool.Query(ctx, `SELECT name FROM public.bank_field_definitions
+		WHERE archived_at IS NULL AND (owner_id IS NULL OR owner_id = $1) AND id <> $2`, owner, except)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 // ---- saved filters ----
@@ -634,8 +688,11 @@ func (s *Service) CreateSavedFilter(ctx context.Context, ownerID uuid.UUID, role
 		in.Columns = json.RawMessage(`[]`)
 	}
 	var id uuid.UUID
-	err = s.pool.QueryRow(ctx, `INSERT INTO public.bank_saved_filters (owner_id, name, filter, sort, columns, is_starred) VALUES ($1,$2,$3,$4,$5,COALESCE($6,false)) RETURNING id`,
-		ownerID, name, []byte(in.Filter), []byte(in.Sort), []byte(in.Columns), in.IsStarred).Scan(&id)
+	err = s.withRoom(ctx, &ownerID, KeyMaxSavedFilters, `SELECT count(*) FROM public.bank_saved_filters WHERE owner_id=$1`,
+		func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, `INSERT INTO public.bank_saved_filters (owner_id, name, filter, sort, columns, is_starred) VALUES ($1,$2,$3,$4,$5,COALESCE($6,false)) RETURNING id`,
+				ownerID, name, []byte(in.Filter), []byte(in.Sort), []byte(in.Columns), in.IsStarred).Scan(&id)
+		})
 	if isUniqueViolation(err) {
 		return SavedFilter{}, apperror.New(apperror.CodeQuestionBankLabelExists, "a saved filter with this name already exists").WithFields(apperror.Field("name", apperror.ReasonDuplicate))
 	}
@@ -953,6 +1010,15 @@ func (s *Service) SaveCustomOnCreate(ctx context.Context, owner uuid.UUID, id uu
 	}
 	_, err := s.Patch(ctx, owner, "recruiter", id, PatchInput{ExpectedUpdatedAt: updatedAt, CustomFields: custom})
 	return err
+}
+
+// SaveCustomOnSaved stores custom values on a question a bulk save has just created.
+func (s *Service) SaveCustomOnSaved(ctx context.Context, owner, id uuid.UUID, custom map[string]any) error {
+	var updatedAt time.Time
+	if err := s.pool.QueryRow(ctx, `SELECT updated_at FROM public.reusable_questions WHERE id=$1 AND owner_id=$2`, id, owner).Scan(&updatedAt); err != nil {
+		return err
+	}
+	return s.SaveCustomOnCreate(ctx, owner, id, updatedAt, custom)
 }
 
 // hasValue reports whether a stored custom value counts as filled in (false and 0 do).

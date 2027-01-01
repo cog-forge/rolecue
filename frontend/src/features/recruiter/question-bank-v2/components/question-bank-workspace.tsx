@@ -21,7 +21,6 @@ import { useTranslations } from "next-intl";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
-  ArchiveRestore,
   Trash2,
   ArrowDown,
   ArrowUp,
@@ -72,7 +71,6 @@ import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import {
   bulkEdit,
-  bulkRestore,
   getFields,
   patchQuestion,
   qbankKeys,
@@ -159,7 +157,7 @@ export function QuestionBankWorkspace({
   const params = useSearchParams();
   const errorMessage = useApiErrorMessage();
   const { date } = useFormatters();
-  const dateTime = (v: string) => date(v, "calendarDayTime");
+  const dateTime = (v: string) => date(v, "localDateTime");
   const usage = useBankUsage();
 
   // ---- URL state: filters are shareable and survive reload ----
@@ -168,6 +166,7 @@ export function QuestionBankWorkspace({
   const urlText = params.get("q") ?? "";
   const peek = params.get("peek");
 
+  const openedPeek = useRef(false);
   const replace = useCallback(
     (patch: Record<string, string | null>) => {
       const next = new URLSearchParams(params.toString());
@@ -183,11 +182,19 @@ export function QuestionBankWorkspace({
       // whole page (filter dialog included) and made it flash open and shut after "Apply". Next syncs
       // history.replaceState into useSearchParams, so the page re-renders in place. The state argument must stay
       // null: passing the router's own history.state makes Next skip that sync and the list never refetches.
-      window.history.replaceState(
-        null,
-        "",
-        qs ? `${pathname}?${qs}` : pathname,
-      );
+      const url = qs ? `${pathname}?${qs}` : pathname;
+      // Opening a question adds a history entry, so Back closes it instead of leaving the Question Bank.
+      if ("peek" in patch && patch.peek && !params.get("peek")) {
+        openedPeek.current = true;
+        window.history.pushState(null, "", url);
+        return;
+      }
+      if ("peek" in patch && !patch.peek && openedPeek.current) {
+        openedPeek.current = false;
+        window.history.back();
+        return;
+      }
+      window.history.replaceState(null, "", url);
     },
     [params, pathname],
   );
@@ -440,25 +447,6 @@ export function QuestionBankWorkspace({
   });
 
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const restoreMany = useMutation({
-    mutationFn: () =>
-      bulkRestore(
-        selectedItems.map((i) => ({ id: i.id, updated_at: i.updated_at })),
-      ),
-    onSuccess: (res) => {
-      const ok = res.items.filter((o) => o.outcome === "restored").length;
-      const full = res.items.some((o) => o.outcome === "failed_capacity");
-      const dup = res.items.filter(
-        (o) => o.outcome === "failed_duplicate_active",
-      ).length;
-      void refresh();
-      setSelected(new Set());
-      if (ok) gooeyToast.success(t("restored", { count: ok }));
-      if (full) gooeyToast.error(t("restoreFull"));
-      if (dup) gooeyToast.error(t("restoreDuplicate", { count: dup }));
-    },
-    onError: (e) => gooeyToast.error(errorMessage(e)),
-  });
   const bulkLabels = useMutation({
     mutationFn: (v: { add?: string[]; remove?: string[] }) =>
       bulkEdit({
@@ -588,29 +576,6 @@ export function QuestionBankWorkspace({
                 )}
                 {t("tabs.active", { count: counts?.active ?? 0 })}
               </TabsTrigger>
-              {(["archived"] as const).map((key) => (
-                <TabsTrigger
-                  key={key}
-                  value={key}
-                  aria-controls={undefined}
-                  className="isolate flex-none cursor-pointer gap-1.5 data-active:bg-transparent data-active:shadow-none dark:data-active:border-transparent dark:data-active:bg-transparent"
-                >
-                  {tab === key && (
-                    <motion.span
-                      aria-hidden="true"
-                      layoutId="qbank-tab-pill"
-                      transition={
-                        reducedMotion ? { duration: 0 } : MOTION_SPRING
-                      }
-                      className="pointer-events-none absolute inset-0 -z-10 rounded-md border border-transparent bg-card shadow-sm dark:border-input dark:bg-input/30"
-                    />
-                  )}
-                  {t("tabs.named", {
-                    name: bank.label("status", key),
-                    count: counts?.[key] ?? 0,
-                  })}
-                </TabsTrigger>
-              ))}
             </TabsList>
           </LayoutGroup>
         </Tabs>
@@ -771,17 +736,6 @@ export function QuestionBankWorkspace({
             nameOf={bank.nameOf}
             onPick={(v) => bulkSet.mutate({ question_type: v })}
           />
-          {tab === "archived" && (
-            <Button
-              size="sm"
-              className="gap-1.5"
-              onClick={() => restoreMany.mutate()}
-              disabled={restoreMany.isPending}
-            >
-              <ArchiveRestore className="size-4" aria-hidden />
-              {t("bulk.restore")}
-            </Button>
-          )}
           <Button
             size="sm"
             variant="destructive"

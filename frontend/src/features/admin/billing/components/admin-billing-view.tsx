@@ -52,6 +52,10 @@ export function AdminBillingView() {
       ? Number(amountMax)
       : undefined;
 
+  // A minimum above the maximum is said at the inputs; the server is not asked for an impossible range.
+  const amountError =
+    parsedMin !== undefined && parsedMax !== undefined && parsedMin > parsedMax;
+
   const queryFilter: AdminTransactionQuery = useMemo(
     () => ({
       tab,
@@ -61,8 +65,8 @@ export function AdminBillingView() {
       status: status !== "all" ? status : undefined,
       type: tab !== "all" ? tab : undefined,
       package: packageFilter !== "all" ? packageFilter : undefined,
-      amountMin: parsedMin,
-      amountMax: parsedMax,
+      amountMin: amountError ? undefined : parsedMin,
+      amountMax: amountError ? undefined : parsedMax,
       dateFrom,
       dateTo,
       sortBy,
@@ -77,6 +81,7 @@ export function AdminBillingView() {
       packageFilter,
       parsedMin,
       parsedMax,
+      amountError,
       dateFrom,
       dateTo,
       sortBy,
@@ -239,6 +244,7 @@ export function AdminBillingView() {
             setPage(1);
           }}
           amountMax={amountMax}
+          amountError={amountError}
           onAmountMaxChange={(val) => {
             setAmountMax(val);
             setPage(1);

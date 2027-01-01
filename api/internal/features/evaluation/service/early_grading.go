@@ -120,9 +120,7 @@ func (s *Scoring) gradeEarly(ctx context.Context, interviewID uuid.UUID, input d
 			logger.String("interview_id", interviewID.String()), logger.Int("question_position", int(input.QuestionPosition)),
 			logger.Duration("duration", time.Since(started)))
 	}()
-	grade, err = llmerr.Do(ctx, s.retry, func(ctx context.Context) (domain.QuestionGrade, error) {
-		return s.grader.GradeQuestion(ctx, input)
-	})
+	grade, err = llmerr.Do(ctx, s.retry, s.gradeAttempt(input, s.retry.MaxRetries))
 	if err == nil && (grade.QuestionPosition != input.QuestionPosition || len(grade.Criteria) != len(input.Criteria)) {
 		err = fmt.Errorf("grade of question %d does not match its input", input.QuestionPosition)
 	}
