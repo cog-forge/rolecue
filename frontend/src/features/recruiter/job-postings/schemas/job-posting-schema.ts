@@ -520,7 +520,7 @@ export const createPostingFormSchema = (
       if (Array.isArray(values.requirements)) {
         values.requirements.forEach((row, index) => {
           if (!row || typeof row.name !== "string") return;
-          const key = `${row.name.trim().toLowerCase()}\u0000${row.target}`;
+          const key = row.name.trim().toLowerCase();
           if (row.name.trim() && seen.has(key))
             ctx.addIssue({
               code: "custom",

@@ -359,7 +359,12 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
         {closed &&
           posting.interview_slot !== null &&
           posting.refunded !== null && (
-            <Notice tone="locked" title={t("refunded.title")}>
+            <Notice
+              tone="locked"
+              title={t(
+                posting.refunded === 0 ? "refunded.noneTitle" : "refunded.title",
+              )}
+            >
               <p className="text-muted-foreground">
                 {posting.refunded === 0
                   ? t("refunded.none")

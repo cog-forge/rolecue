@@ -1093,6 +1093,7 @@
     },
     "refunded": {
       "title": "Đã hoàn lượt phỏng vấn",
+      "noneTitle": "Không hoàn xu",
       "none": "Không có xu nào được hoàn vào ví của bạn khi tin tuyển dụng này đóng.",
       "returned": "{amount} đã được hoàn vào ví của bạn khi tin tuyển dụng này đóng."
     },

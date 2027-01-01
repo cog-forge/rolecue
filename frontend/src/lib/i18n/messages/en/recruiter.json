@@ -1093,6 +1093,7 @@
     },
     "refunded": {
       "title": "Interview slots refunded",
+      "noneTitle": "No refund",
       "none": "No coins were returned to your wallet when this posting closed.",
       "returned": "{amount} were returned to your wallet when this posting closed."
     },
@@ -1338,7 +1339,7 @@
         "missing_expected_answer": "Write an expected answer",
         "expected_answer_invalid": "Expected answer exceeds the limits"
       },
-      "rubricStep": "Check the scoring scoring guide",
+      "rubricStep": "Check the scoring guide",
       "selectionActions": "Selected question actions",
       "clearSelection": "Clear selection",
       "changeSelectedRubric": "Change scoring guide",
