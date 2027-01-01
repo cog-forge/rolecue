@@ -136,18 +136,17 @@ describe("password reset safety", () => {
 
 describe("sign-up for an address that already has an account", () => {
   it("answers with the same fields and values as a new address", async () => {
-    // The in-memory store leaves out empty fields, Postgres returns them as null.
-    const shape = (user: Record<string, unknown>) =>
-      Object.fromEntries(
-        Object.keys(
-          syntheticUser({ coreFields: {}, additionalFields: {}, id: "" }),
-        )
-          .filter((key) => key !== "id")
-          .map((key) => [key, user[key] ?? null]),
-      );
     const existing = await signUp(email);
     const fresh = await signUp("new@example.com");
-    expect(shape(existing)).toEqual(shape(fresh));
+    const perAccount = ["id", "email", "createdAt", "updatedAt"];
+    // The in-memory store leaves out empty fields, Postgres returns them as null. Every field either answer
+    // has is compared, so a plugin that adds one has to be followed by the stand-in.
+    for (const key of new Set([
+      ...Object.keys(existing),
+      ...Object.keys(fresh),
+    ]))
+      if (!perAccount.includes(key))
+        expect([key, existing[key] ?? null]).toEqual([key, fresh[key] ?? null]);
     expect(existing.role).toBe("candidate");
   });
 });
