@@ -33,5 +33,5 @@ Never put secrets, tokens or personal data in `docs/solutions/`.
 ## QA reviews
 
 Read `docs/solutions/` before testing and run each lesson that touches the area. After the review, record new
-failure patterns there with `ce-compound` and merge them into `main`. The repository is public: lessons say what
+failure patterns there with `ce-compound` and open a pull request; merge only when the user asks. The repository is public: lessons say what
 to check, never which bugs are still open.

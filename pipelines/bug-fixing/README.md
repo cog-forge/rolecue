@@ -54,7 +54,8 @@ A message with a heart is being fixed by someone: leave it alone. A message that
 6b. **Verify on the running app.** Restart what changed (check the API process is not a stale build), run the same
    steps as in step 1 and record the result in `verify.after`. A passing unit test is not enough: PR #317 had two
    tested fixes that never ran in the app. Review the diff with `ce-code-review`. If the cause was not obvious,
-   record it with `ce-compound` (`docs/solutions/`, local only) and search there before the next fix.
+   record it with `ce-compound` (`docs/solutions/`, committed with the fix; the repository is public, so say what to check, not how to exploit it)
+   and search there before the next fix.
 6c. **Check for regressions** and record it in `verify.regression`:
    - the tests of every package and folder you touched, and the type check and lint of the frontend if it changed;
    - every other screen and role that uses the changed function (grep its callers), with the normal valid input still

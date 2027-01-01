@@ -87,9 +87,9 @@ A field fails when a bad value is accepted, silently changed or cut, refused wit
 
 A review that forgets what the last one learned lets the same bug back in.
 
-- **Before testing:** read every file in `docs/solutions/` (or run `ce-compound`'s store search for the area). Each lesson that touches the area becomes a line in the ledger, run on the app and closed with `pass`, `bug <link>` or `not tested: <why>`.
+- **Before testing:** read every file in `docs/solutions/`. Each lesson that touches the area becomes a line in the ledger, run on the app and closed with `pass`, `bug <link>` or `not tested: <why>`.
 - **Root cause before reporting:** for a Critical or High bug use `ce-debug` in diagnosis-only mode, so the report names every path with the same rule, not just the one that was clicked.
-- **After the review:** record each new *pattern* of failure with `ce-compound` (update the existing lesson if one covers it) and merge it into `main` so the whole team and their agents get it. The repository is public: write what to check, never the list of open bugs or how to exploit one.
+- **After the review:** record each new *pattern* of failure with `ce-compound` (update the existing lesson if one covers it) and put it in a pull request so the whole team and their agents get it; merge into `main` only when the user asks. The repository is public: write what to check, never the list of open bugs or how to exploit one.
 - The final report says which lessons were re-run and which were added.
 
 ## Procedure
@@ -120,7 +120,7 @@ One bug per message, in Vietnamese: title (screen + what is wrong), area, severi
 
 ## Final verdict
 
-End every review with, in Vietnamese: **Đậu / Đậu có điều kiện / Rớt**; a score out of 10 for each lens above with one line of reason; the five things most likely to fail the team; ten questions the committee will ask and whether the app can answer each; the ledger totals (pass, bug, not tested).
+End every review with, in Vietnamese: **Đậu / Đậu có điều kiện / Rớt**; a score out of 10 for each lens above with one line of reason; the five things most likely to fail the team; ten questions the committee will ask and whether the app can answer each; which lessons in `docs/solutions/` were re-run and which were added; the ledger totals (pass, bug, not tested).
 
 ## Tools
 
