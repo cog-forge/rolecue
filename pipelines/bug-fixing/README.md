@@ -26,6 +26,9 @@ A message with a heart is being fixed by someone: leave it alone. A message that
    - `Mong đợi` (expected) is what the fix must achieve. `Đề xuất sửa` (proposed fix) is a suggestion: check it
      against the code and choose better if there is a better way.
    - A cause in `Ghi chú` (notes) marked as read from code, not reproduced, is a guess. Reproduce it first.
+   - **Reproduce every bug on the running app before changing code**, with the report's own steps, and write down
+     what you saw (`verify.before`). Use `ce-debug` (compound-engineering) to trace the root cause, and check every
+     caller: the same rule may live in another handler, on another AI route, or in both server and form.
    - `Mong đợi` marked "team chốt" is a decision still open. Ask before changing behaviour.
    - Its pictures show the bug but are not the BEFORE picture: step 2 takes that with the same data as AFTER.
 2. **Capture BEFORE and AFTER from one scenario** (UI bugs only; a bug in behaviour or data gets a test instead, then goes straight to step 7). Write `scenarios/<bug>.mjs` (page path, viewport, the mocked API
@@ -48,10 +51,14 @@ A message with a heart is being fixed by someone: leave it alone. A message that
    `node pipelines/bug-fixing/scripts/post-bug.mjs pipelines/bug-fixing/work/<bug>/bug.json` (add `--dry-run` to
    preview the text). The message has the description, the BEFORE picture and the AFTER picture, in that order.
    It prints the message link and writes `posted.json`, which blocks a second post (`--force` overrides).
-7. **Reply `DONE` to the report.** Put the link of each message that reported the bug (right-click > Copy Message
+6b. **Verify on the running app.** Restart what changed (check the API process is not a stale build), run the same
+   steps as in step 1 and record the result in `verify.after`. A passing unit test is not enough: PR #317 had two
+   tested fixes that never ran in the app. Review the diff with `ce-code-review`. If the cause was not obvious,
+   record it with `ce-compound` (`docs/solutions/`, local only) and search there before the next fix.
+7. **Reply `DONE` to the report.** `reply-done.mjs` refuses without the `verify` record. Put the link of each message that reported the bug (right-click > Copy Message
    Link) in `"source"` in `bug.json` (for a bug-report bug, the `link` in its `posted.json` if you have it), then:
    `node pipelines/bug-fixing/scripts/reply-done.mjs pipelines/bug-fixing/work/<bug>/bug.json` (add `--dry-run` to list the targets).
-   For a finished item without pictures, pass the message link instead of a `bug.json`. A message that already has the
+   A finished item without pictures still needs a `bug.json` with `source` and `verify`. A message that already has the
    bot's `DONE` is skipped. Reply only when **everything** in that message is finished: not for a bug that was only
    explained, left out or half fixed. The bot needs View Channel, Read Message History and Send Messages there.
 8. Open or update the PR (all bugs of one run go in one PR), and link the posted messages in it if useful.
