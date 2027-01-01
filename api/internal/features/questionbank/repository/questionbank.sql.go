@@ -82,6 +82,7 @@ FROM public.core_questions cq
 LEFT JOIN public.rubrics r ON r.id = cq.rubric_id
 WHERE cq.jd_id = $1
   AND NOT (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = $2::uuid)
+           AND NOT cq.answer_review_needed
            AND cq.expected_answer IS NOT NULL AND cq.expected_answer ~ '\S'
            AND char_length(cq.expected_answer) <= $3::int
            AND cardinality(regexp_split_to_array(btrim(cq.expected_answer), '\s+')) <= $4::int)
@@ -160,7 +161,7 @@ func (q *Queries) DeleteJDCoreQuestions(ctx context.Context, jdID uuid.UUID) err
 }
 
 const getBankQuestion = `-- name: GetBankQuestion :one
-SELECT cq.id, cq.content, cq.difficulty, cq.rubric_id, cq.expected_answer, cq.source_bank_question_id, cq.admin_comment,
+SELECT cq.id, cq.content, cq.difficulty, cq.rubric_id, cq.expected_answer, cq.source_bank_question_id, cq.admin_comment, cq.answer_review_needed,
        COALESCE(r.is_active, false)::boolean AS rubric_active,
        (r.id IS NOT NULL AND (r.scope = 'system' OR r.owner_id = $1::uuid))::boolean AS rubric_permitted
 FROM public.core_questions cq
@@ -181,6 +182,7 @@ type GetBankQuestionRow struct {
 	ExpectedAnswer       *string
 	SourceBankQuestionID *uuid.UUID
 	AdminComment         *string
+	AnswerReviewNeeded   bool
 	RubricActive         bool
 	RubricPermitted      bool
 }
@@ -196,6 +198,7 @@ func (q *Queries) GetBankQuestion(ctx context.Context, arg GetBankQuestionParams
 		&i.ExpectedAnswer,
 		&i.SourceBankQuestionID,
 		&i.AdminComment,
+		&i.AnswerReviewNeeded,
 		&i.RubricActive,
 		&i.RubricPermitted,
 	)
@@ -468,7 +471,7 @@ func (q *Queries) ListActiveBankHashesByOwner(ctx context.Context, arg ListActiv
 }
 
 const listBankQuestions = `-- name: ListBankQuestions :many
-SELECT cq.id, cq.content, cq.difficulty, cq.rubric_id, cq.expected_answer, cq.source_bank_question_id, cq.admin_comment,
+SELECT cq.id, cq.content, cq.difficulty, cq.rubric_id, cq.expected_answer, cq.source_bank_question_id, cq.admin_comment, cq.answer_review_needed,
        COALESCE(r.is_active, false)::boolean AS rubric_active,
        (r.id IS NOT NULL AND (r.scope = 'system' OR r.owner_id = $1::uuid))::boolean AS rubric_permitted
 FROM public.core_questions cq
@@ -490,6 +493,7 @@ type ListBankQuestionsRow struct {
 	ExpectedAnswer       *string
 	SourceBankQuestionID *uuid.UUID
 	AdminComment         *string
+	AnswerReviewNeeded   bool
 	RubricActive         bool
 	RubricPermitted      bool
 }
@@ -514,6 +518,7 @@ func (q *Queries) ListBankQuestions(ctx context.Context, arg ListBankQuestionsPa
 			&i.ExpectedAnswer,
 			&i.SourceBankQuestionID,
 			&i.AdminComment,
+			&i.AnswerReviewNeeded,
 			&i.RubricActive,
 			&i.RubricPermitted,
 		); err != nil {
@@ -1069,10 +1074,11 @@ SET content = $1::text,
     difficulty = $2::text,
     rubric_id = $3::uuid,
     expected_answer = $4::text,
-    source_bank_question_id = CASE WHEN $5::boolean THEN NULL ELSE source_bank_question_id END,
-    follow_up_probes = CASE WHEN $5::boolean THEN '{}'::text[] ELSE follow_up_probes END,
-    red_flags = CASE WHEN $5::boolean THEN '{}'::text[] ELSE red_flags END
-WHERE id = $6
+    answer_review_needed = $5::boolean,
+    source_bank_question_id = CASE WHEN $6::boolean THEN NULL ELSE source_bank_question_id END,
+    follow_up_probes = CASE WHEN $6::boolean THEN '{}'::text[] ELSE follow_up_probes END,
+    red_flags = CASE WHEN $6::boolean THEN '{}'::text[] ELSE red_flags END
+WHERE id = $7
 `
 
 type WriteQuestionGradingParams struct {
@@ -1080,6 +1086,7 @@ type WriteQuestionGradingParams struct {
 	Difficulty          string
 	RubricID            *uuid.UUID
 	ExpectedAnswer      *string
+	AnswerReviewNeeded  bool
 	ClearSourceBankLink bool
 	ID                  uuid.UUID
 }
@@ -1090,6 +1097,7 @@ func (q *Queries) WriteQuestionGrading(ctx context.Context, arg WriteQuestionGra
 		arg.Difficulty,
 		arg.RubricID,
 		arg.ExpectedAnswer,
+		arg.AnswerReviewNeeded,
 		arg.ClearSourceBankLink,
 		arg.ID,
 	)

@@ -46,6 +46,9 @@ func ProvideRoleProfileService(cfg *config.Config, extraction *service.Extractio
 	if check := ai.NewPostingInputCheck(context.Background(), cfg); check != nil {
 		app.WithRequirementChecker(check)
 	}
+	if checker, err := ai.NewScopeChecker(context.Background(), cfg); err == nil {
+		app.WithScopeChecker(checker)
+	}
 	return app.WithRoadmap(roadmap).WithDocumentDeleter(store), nil
 }
 

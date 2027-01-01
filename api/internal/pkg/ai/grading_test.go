@@ -10,6 +10,7 @@ import (
 	"github.com/cloudwego/eino/schema"
 	"github.com/cog-forge/rolecue/api/internal/config"
 	ed "github.com/cog-forge/rolecue/api/internal/features/evaluation/domain"
+	"github.com/cog-forge/rolecue/api/internal/pkg/llmerr"
 	"github.com/cog-forge/rolecue/api/internal/pkg/logger"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -102,6 +103,21 @@ func TestRejectedGradeLogsTheRuleWithoutText(t *testing.T) {
 		rendered := fmt.Sprintf("%v", rejected[0].ContextMap())
 		if !strings.Contains(rendered, rule) || strings.Contains(rendered, "SECRET") || strings.Contains(rendered, "full table scan") {
 			t.Fatalf("log = %s, want the rule %q and no text", rendered, rule)
+		}
+	}
+}
+
+// The legacy LLM_* route is the default local and demo setup. Its unusable replies must be marked invalid
+// output too, or grading never retries them and one bad sample loses the whole interview.
+func TestLegacyGradeQuestionInvalidReplyIsRetryable(t *testing.T) {
+	for _, bad := range []string{`not JSON`, `{"criteria":[],"feedback":"","summary":"","injection_suspected":false}`} {
+		m := replyModel{generate: func([]*schema.Message) (*schema.Message, error) {
+			return schema.AssistantMessage(bad, nil), nil
+		}}
+		a := &TaskAdapter{route: &Route{legacy: true, entries: []routeEntry{{model: m}}}}
+		_, err := a.GradeQuestion(context.Background(), gradeAdapterInput())
+		if !llmerr.TransientOrInvalid(err) {
+			t.Errorf("reply %q: err = %v, want a retryable invalid output", bad, err)
 		}
 	}
 }

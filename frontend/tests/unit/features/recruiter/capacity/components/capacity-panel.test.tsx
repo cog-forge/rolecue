@@ -160,7 +160,10 @@ describe("CapacityPanel funding", () => {
     );
 
     await waitFor(() =>
-      expect(mocks.post).toHaveBeenCalledWith(capacityPath, { slots: 5 }),
+      expect(mocks.post).toHaveBeenCalledWith(capacityPath, {
+        slots: 5,
+        price_per_slot: expect.any(Number),
+      }),
     );
     expect(await screen.findByText("Funded slots")).toBeInTheDocument();
     expect(fundingForm()).not.toBeInTheDocument();

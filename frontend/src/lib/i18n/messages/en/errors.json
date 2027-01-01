@@ -5,6 +5,8 @@
   "api": {
     "ROLE_PROFILE_CONFLICT": "A role profile with these details already exists.",
     "INVALID_PDF": "This file isn't a valid PDF.",
+    "PRICE_CHANGED": "The price has changed. Check the new total and confirm again. Nothing was charged.",
+    "PDF_NO_TEXT": "This PDF has no text we can read (it may be a scan or a blank page). Paste the job description as text instead.",
     "PDF_TOO_LARGE": "That PDF is too large. Choose a smaller file.",
     "PDF_UNAVAILABLE": "PDF reading is temporarily unavailable. Please try again later.",
     "DOCUMENT_STORAGE_UNAVAILABLE": "Document storage is unavailable right now. Try again in a moment.",

@@ -133,6 +133,25 @@ export function GradingEditor({
   const id = `grading-${question.id}`;
   return (
     <div className={cn("space-y-3", !expanded && "mt-3 pl-0 sm:pl-11")}>
+      {question.grading_issues.includes("answer_review") && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-tone-sun/25 bg-tone-sun-soft px-3 py-2 text-sm text-tone-sun"
+        >
+          <span>{t("issues.answer_review")}</span>
+          <Button
+            variant="outline"
+            className="min-h-11 text-xs"
+            // Not while there are unsaved edits: confirming would save the stored values over them.
+            disabled={disabled || save.isPending || dirty}
+            // Saving the same answer again is the Recruiter saying it still describes the question.
+            onClick={() => save.mutate(valuesOf(question))}
+          >
+            <Check className="size-3.5" aria-hidden />
+            {t("confirmAnswer")}
+          </Button>
+        </div>
+      )}
       {!expanded && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span

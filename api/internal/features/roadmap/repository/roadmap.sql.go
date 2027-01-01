@@ -77,7 +77,7 @@ func (q *Queries) DeleteRoadmapItems(ctx context.Context, roadmapID uuid.UUID) e
 
 const ensureOwnedRoadmap = `-- name: EnsureOwnedRoadmap :one
 INSERT INTO public.roadmaps (role_profile_id)
-SELECT rp.id FROM public.role_profiles rp WHERE rp.id = $1 AND rp.candidate_id = $2
+SELECT rp.id FROM public.role_profiles rp WHERE rp.id = $1 AND rp.candidate_id = $2 AND rp.hidden_at IS NULL
 ON CONFLICT (role_profile_id) DO UPDATE SET role_profile_id = EXCLUDED.role_profile_id
 RETURNING id, role_profile_id, generation_status, created_at, updated_at
 `
@@ -126,7 +126,7 @@ const getOwnedProfileState = `-- name: GetOwnedProfileState :one
 SELECT rp.jd_id, (rp.status = 'confirmed')::boolean AS confirmed,
        EXISTS (SELECT 1 FROM public.interviews i WHERE i.role_profile_id = rp.id)::boolean AS has_sessions
 FROM public.role_profiles rp
-WHERE rp.id = $1 AND rp.candidate_id = $2
+WHERE rp.id = $1 AND rp.candidate_id = $2 AND rp.hidden_at IS NULL
 `
 
 type GetOwnedProfileStateParams struct {
@@ -152,7 +152,7 @@ const getOwnedRoadmapByProfile = `-- name: GetOwnedRoadmapByProfile :one
 SELECT r.id, r.role_profile_id, r.generation_status, r.created_at, r.updated_at
 FROM public.roadmaps r
 JOIN public.role_profiles rp ON rp.id = r.role_profile_id
-WHERE r.role_profile_id = $1 AND rp.candidate_id = $2
+WHERE r.role_profile_id = $1 AND rp.candidate_id = $2 AND rp.hidden_at IS NULL
 `
 
 type GetOwnedRoadmapByProfileParams struct {

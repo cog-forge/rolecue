@@ -6,7 +6,7 @@
 -- name: GetOwnedRoleProfile :one
 SELECT id, jd_id, status
 FROM public.role_profiles
-WHERE id = @id AND candidate_id = @candidate_id;
+WHERE id = @id AND candidate_id = @candidate_id AND hidden_at IS NULL;
 
 -- The bank a session samples from (Decision 14, KAN-333): every core question of the Job Description with
 -- the distinct metrics its rubric has criteria for. metric_ids is empty for a question without a rubric

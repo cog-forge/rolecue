@@ -1093,6 +1093,7 @@
     },
     "refunded": {
       "title": "Đã hoàn lượt phỏng vấn",
+      "noneTitle": "Không hoàn xu",
       "none": "Không có xu nào được hoàn vào ví của bạn khi tin tuyển dụng này đóng.",
       "returned": "{amount} đã được hoàn vào ví của bạn khi tin tuyển dụng này đóng."
     },
@@ -1336,7 +1337,8 @@
         "rubric_archived": "Barem đã lưu trữ",
         "rubric_unavailable": "Barem không còn khả dụng",
         "missing_expected_answer": "Viết đáp án kỳ vọng",
-        "expected_answer_invalid": "Đáp án vượt giới hạn"
+        "expected_answer_invalid": "Đáp án vượt giới hạn",
+        "answer_review": "Câu hỏi đã đổi: hãy xem lại đáp án mẫu"
       },
       "rubricStep": "Kiểm tra barem chấm",
       "selectionActions": "Thao tác với các câu đã chọn",
@@ -1353,7 +1355,8 @@
       "difficulty": "Độ khó",
       "reviewShort": "Cấu hình chấm điểm",
       "viewShort": "Xem cấu hình chấm điểm",
-      "viewFull": "Xem cấu hình chấm điểm câu {number}"
+      "viewFull": "Xem cấu hình chấm điểm câu {number}",
+      "confirmAnswer": "Đáp án vẫn đúng"
     },
     "hybrid": {
       "targetLabel": "Tổng số câu hỏi phỏng vấn",

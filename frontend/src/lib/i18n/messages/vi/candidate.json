@@ -1090,7 +1090,7 @@
       },
       "delete": {
         "title": "Xóa hồ sơ vị trí này?",
-        "description": "Xóa “{title}” và các yêu cầu đã lưu? Thao tác này không thể hoàn tác.",
+        "description": "Xóa “{title}” khỏi danh sách hồ sơ vị trí? Nếu bạn đã luyện tập với hồ sơ này, lịch sử phỏng vấn và báo cáo vẫn được giữ. Thao tác này không thể hoàn tác.",
         "keep": "Giữ hồ sơ",
         "confirm": "Xóa hồ sơ vị trí",
         "pending": "Đang xóa…"
@@ -1244,6 +1244,12 @@
       "loadingPdf": "Đang mở PDF…",
       "openPdf": "Mở trong tab mới",
       "missing": "Hồ sơ vị trí cũ này không có văn bản gốc."
+    },
+    "leaveDialog": {
+      "title": "Rời trang mà không lưu?",
+      "description": "Những thay đổi của hồ sơ vị trí này chưa được lưu và sẽ bị mất.",
+      "stay": "Tiếp tục sửa",
+      "leave": "Rời trang"
     }
   },
   "billing": {

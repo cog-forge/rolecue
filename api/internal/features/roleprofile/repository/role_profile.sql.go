@@ -57,7 +57,7 @@ func (q *Queries) ConfirmRoleProfile(ctx context.Context, arg ConfirmRoleProfile
 }
 
 const countRoleProfiles = `-- name: CountRoleProfiles :one
-SELECT count(*) FROM role_profiles rp JOIN job_descriptions jd ON jd.id = rp.jd_id WHERE rp.candidate_id = $1 AND jd.raw_text IS NOT NULL
+SELECT count(*) FROM role_profiles rp JOIN job_descriptions jd ON jd.id = rp.jd_id WHERE rp.candidate_id = $1 AND jd.raw_text IS NOT NULL AND rp.hidden_at IS NULL
 `
 
 func (q *Queries) CountRoleProfiles(ctx context.Context, candidateID uuid.UUID) (int64, error) {
@@ -170,7 +170,7 @@ SELECT rp.id, rp.jd_id, rp.candidate_id, rp.title, rp.status, rp.created_at,
        COALESCE(jd.refinement_note, '')::text AS refinement_note, l.name AS seniority_level
 FROM role_profiles rp JOIN job_descriptions jd ON jd.id = rp.jd_id
 LEFT JOIN levels l ON l.id = jd.level_id
-WHERE rp.id = $1 AND rp.candidate_id = $2 AND jd.raw_text IS NOT NULL
+WHERE rp.id = $1 AND rp.candidate_id = $2 AND jd.raw_text IS NOT NULL AND rp.hidden_at IS NULL
 `
 
 type GetRoleProfileParams struct {
@@ -207,6 +207,20 @@ func (q *Queries) GetRoleProfile(ctx context.Context, arg GetRoleProfileParams) 
 		&i.SeniorityLevel,
 	)
 	return i, err
+}
+
+const hideProfile = `-- name: HideProfile :exec
+UPDATE role_profiles SET hidden_at = now() WHERE id = $1 AND candidate_id = $2
+`
+
+type HideProfileParams struct {
+	ID          uuid.UUID
+	CandidateID uuid.UUID
+}
+
+func (q *Queries) HideProfile(ctx context.Context, arg HideProfileParams) error {
+	_, err := q.db.Exec(ctx, hideProfile, arg.ID, arg.CandidateID)
+	return err
 }
 
 const insertProfileRequirement = `-- name: InsertProfileRequirement :exec
@@ -282,7 +296,7 @@ const listRoleProfileSummaries = `-- name: ListRoleProfileSummaries :many
 SELECT rp.id, rp.title, rp.status, rp.created_at, l.name AS seniority_level
 FROM role_profiles rp JOIN job_descriptions jd ON jd.id = rp.jd_id
 LEFT JOIN levels l ON l.id = jd.level_id
-WHERE rp.candidate_id = $1 AND jd.raw_text IS NOT NULL
+WHERE rp.candidate_id = $1 AND jd.raw_text IS NOT NULL AND rp.hidden_at IS NULL
 ORDER BY rp.created_at DESC, rp.id DESC LIMIT $3 OFFSET $2
 `
 
@@ -327,7 +341,7 @@ func (q *Queries) ListRoleProfileSummaries(ctx context.Context, arg ListRoleProf
 }
 
 const lockOwnedProfile = `-- name: LockOwnedProfile :one
-SELECT rp.id FROM role_profiles rp JOIN job_descriptions jd ON jd.id = rp.jd_id WHERE rp.id = $1 AND rp.candidate_id = $2 AND jd.raw_text IS NOT NULL FOR UPDATE OF rp
+SELECT rp.id FROM role_profiles rp JOIN job_descriptions jd ON jd.id = rp.jd_id WHERE rp.id = $1 AND rp.candidate_id = $2 AND jd.raw_text IS NOT NULL AND rp.hidden_at IS NULL FOR UPDATE OF rp
 `
 
 type LockOwnedProfileParams struct {
@@ -348,6 +362,17 @@ SELECT EXISTS (SELECT 1 FROM interviews WHERE role_profile_id = $1)
 
 func (q *Queries) ProfileHasInterviews(ctx context.Context, roleProfileID uuid.UUID) (bool, error) {
 	row := q.db.QueryRow(ctx, profileHasInterviews, roleProfileID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const profileHasOpenInterview = `-- name: ProfileHasOpenInterview :one
+SELECT EXISTS (SELECT 1 FROM interviews WHERE role_profile_id = $1 AND completed_at IS NULL)
+`
+
+func (q *Queries) ProfileHasOpenInterview(ctx context.Context, roleProfileID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, profileHasOpenInterview, roleProfileID)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err

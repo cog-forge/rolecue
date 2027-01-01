@@ -1093,6 +1093,7 @@
     },
     "refunded": {
       "title": "Interview slots refunded",
+      "noneTitle": "No refund",
       "none": "No coins were returned to your wallet when this posting closed.",
       "returned": "{amount} were returned to your wallet when this posting closed."
     },
@@ -1336,9 +1337,10 @@
         "rubric_archived": "Scoring guide archived",
         "rubric_unavailable": "Scoring guide unavailable",
         "missing_expected_answer": "Write an expected answer",
-        "expected_answer_invalid": "Expected answer exceeds the limits"
+        "expected_answer_invalid": "Expected answer exceeds the limits",
+        "answer_review": "Question changed: check the expected answer"
       },
-      "rubricStep": "Check the scoring scoring guide",
+      "rubricStep": "Check the scoring guide",
       "selectionActions": "Selected question actions",
       "clearSelection": "Clear selection",
       "changeSelectedRubric": "Change scoring guide",
@@ -1353,7 +1355,8 @@
       "difficulty": "Difficulty",
       "reviewShort": "Scoring setup",
       "viewShort": "View scoring setup",
-      "viewFull": "View scoring setup for question {number}"
+      "viewFull": "View scoring setup for question {number}",
+      "confirmAnswer": "Answer still fits"
     },
     "hybrid": {
       "targetLabel": "Total Interview Questions",

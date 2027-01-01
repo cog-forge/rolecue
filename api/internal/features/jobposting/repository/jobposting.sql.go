@@ -43,6 +43,7 @@ FROM public.core_questions cq
 LEFT JOIN public.rubrics r ON r.id = cq.rubric_id
 WHERE cq.jd_id = $1
   AND NOT (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = $2::uuid)
+           AND NOT cq.answer_review_needed
            AND cq.expected_answer IS NOT NULL AND cq.expected_answer ~ '\S'
            AND char_length(cq.expected_answer) <= $3::int
            AND cardinality(regexp_split_to_array(btrim(cq.expected_answer), '\s+')) <= $4::int)

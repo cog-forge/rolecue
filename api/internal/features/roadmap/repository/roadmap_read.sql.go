@@ -21,7 +21,7 @@ SELECT r.id, r.role_profile_id, r.generation_status,
        )::bool AS practice_started
 FROM public.roadmaps r
 JOIN public.role_profiles rp ON rp.id = r.role_profile_id
-WHERE r.role_profile_id = $1 AND rp.candidate_id = $2
+WHERE r.role_profile_id = $1 AND rp.candidate_id = $2 AND rp.hidden_at IS NULL
 `
 
 type GetOwnedRoadmapReadParams struct {

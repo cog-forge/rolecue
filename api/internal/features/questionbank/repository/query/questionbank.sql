@@ -17,7 +17,7 @@ ORDER BY id;
 -- be used (KAN-329, KAN-331). The interview runtime keeps using ListCoreQuestions, which never selects
 -- rubric_id or expected_answer. A rubric is permitted when it is a system rubric or one the Recruiter owns.
 -- name: ListBankQuestions :many
-SELECT cq.id, cq.content, cq.difficulty, cq.rubric_id, cq.expected_answer, cq.source_bank_question_id, cq.admin_comment,
+SELECT cq.id, cq.content, cq.difficulty, cq.rubric_id, cq.expected_answer, cq.source_bank_question_id, cq.admin_comment, cq.answer_review_needed,
        COALESCE(r.is_active, false)::boolean AS rubric_active,
        (r.id IS NOT NULL AND (r.scope = 'system' OR r.owner_id = @recruiter_id::uuid))::boolean AS rubric_permitted
 FROM public.core_questions cq
@@ -26,7 +26,7 @@ WHERE cq.jd_id = @jd_id
 ORDER BY cq.id;
 
 -- name: GetBankQuestion :one
-SELECT cq.id, cq.content, cq.difficulty, cq.rubric_id, cq.expected_answer, cq.source_bank_question_id, cq.admin_comment,
+SELECT cq.id, cq.content, cq.difficulty, cq.rubric_id, cq.expected_answer, cq.source_bank_question_id, cq.admin_comment, cq.answer_review_needed,
        COALESCE(r.is_active, false)::boolean AS rubric_active,
        (r.id IS NOT NULL AND (r.scope = 'system' OR r.owner_id = @recruiter_id::uuid))::boolean AS rubric_permitted
 FROM public.core_questions cq
@@ -51,6 +51,7 @@ FROM public.core_questions cq
 LEFT JOIN public.rubrics r ON r.id = cq.rubric_id
 WHERE cq.jd_id = @jd_id
   AND NOT (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = @recruiter_id::uuid)
+           AND NOT cq.answer_review_needed
            AND cq.expected_answer IS NOT NULL AND cq.expected_answer ~ '\S'
            AND char_length(cq.expected_answer) <= @max_runes::int
            AND cardinality(regexp_split_to_array(btrim(cq.expected_answer), '\s+')) <= @max_words::int);
@@ -212,6 +213,7 @@ SET content = @content::text,
     difficulty = @difficulty::text,
     rubric_id = sqlc.narg(rubric_id)::uuid,
     expected_answer = sqlc.narg(expected_answer)::text,
+    answer_review_needed = @answer_review_needed::boolean,
     source_bank_question_id = CASE WHEN @clear_source_bank_link::boolean THEN NULL ELSE source_bank_question_id END,
     follow_up_probes = CASE WHEN @clear_source_bank_link::boolean THEN '{}'::text[] ELSE follow_up_probes END,
     red_flags = CASE WHEN @clear_source_bank_link::boolean THEN '{}'::text[] ELSE red_flags END

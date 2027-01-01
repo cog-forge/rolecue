@@ -194,6 +194,9 @@ func (s *Service) Create(ctx context.Context, recruiterID uuid.UUID, role string
 			return domain.JobPosting{}, err
 		}
 	}
+	if err := scope.Refuse(ctx, s.scope, []string{input.Title}, scope.Field("title")); err != nil {
+		return domain.JobPosting{}, err
+	}
 	if err := s.refuseRequirements(ctx, input.Requirements); err != nil {
 		return domain.JobPosting{}, err
 	}
@@ -290,7 +293,8 @@ func (s *Service) Update(ctx context.Context, recruiterID uuid.UUID, role string
 	var current domain.Record
 	checkNames := s.inputs != nil && patch.Requirements.Present && !patch.RequirementsChecked
 	checkScope := s.scope != nil && patch.Requirements.Present
-	if checkNames || checkScope || patch.DocumentID.Present || patch.RawText.Present || patch.Location.Present {
+	checkTitle := s.scope != nil && patch.Title.Present
+	if checkNames || checkScope || checkTitle || patch.DocumentID.Present || patch.RawText.Present || patch.Location.Present {
 		if current, err = s.repository.Get(ctx, recruiterID, id); err != nil {
 			return domain.JobPosting{}, err
 		}
@@ -316,6 +320,12 @@ func (s *Service) Update(ctx context.Context, recruiterID uuid.UUID, role string
 				return domain.JobPosting{}, domain.ErrTextLocked
 			}
 			document = &domain.NewDocument{RawText: *patch.RawText.Value}
+		}
+	}
+	// Only a changed title is checked, so resubmitting the whole form costs no AI call.
+	if checkTitle && *patch.Title.Value != current.Title {
+		if err := scope.Refuse(ctx, s.scope, []string{*patch.Title.Value}, scope.Field("title")); err != nil {
+			return domain.JobPosting{}, err
 		}
 	}
 	if checkScope {

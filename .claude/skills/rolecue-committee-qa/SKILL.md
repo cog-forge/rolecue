@@ -83,15 +83,25 @@ Write the answer on the ledger line: what you checked and which what-ifs you tri
 
 A field fails when a bad value is accepted, silently changed or cut, refused with a wrong or generic message, or reported only after another error is fixed.
 
+## Lessons first (compound engineering)
+
+A review that forgets what the last one learned lets the same bug back in.
+
+- **Before testing:** read every file in `docs/solutions/`. Each lesson that touches the area becomes a line in the ledger, run on the app and closed with `pass`, `bug <link>` or `not tested: <why>`.
+- **Root cause before reporting:** for a Critical or High bug use `ce-debug` in diagnosis-only mode, so the report names every path with the same rule, not just the one that was clicked.
+- **After the review:** record each new *pattern* of failure with `ce-compound` (update the existing lesson if one covers it) and put it in a pull request so the whole team and their agents get it; merge into `main` only when the user asks. The repository is public: write what to check, never the list of open bugs or how to exploit one.
+- The final report says which lessons were re-run and which were added.
+
 ## Procedure
 
 1. **Run the latest code** (check uncommitted work first). Before new migrations, back up the database outside the repo: `docker exec rolecue-postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > ../backup.dump`. Start with `pipelines/local-dev/start.ps1`.
 2. **Check the fakes.** `INTERVIEW_STT_PROVIDER=fake` in `.env` turns every spoken answer into a placeholder; use `azure` to review interviews (restart needed). Missing AI routes hide features (hiring advice, video analysis): record that as a demo risk.
-3. **Read what is already reported** (the bug channel, and `references/known-bugs.md` if the team gave you one; it is not committed because the repository is public). Re-check old bugs marked fixed; never post a duplicate.
+3. **Read the lessons** (`docs/solutions/`, see above), then **what is already reported** (the bug channel, and `references/known-bugs.md` if the team gave you one; it is not committed because the repository is public). Re-check old bugs marked fixed; never post a duplicate.
 4. **One flow at a time**, start to finish, then every remaining function in the ledger, then mobile (390px), Vietnamese, and keyboard only.
 5. **Post as you go.**
 6. **Restore** what you changed (passwords, names, limits, approvals). Know what a button does before clicking it: list screens have several identical Approve buttons.
-7. **Verdict** (below).
+7. **Write the lessons** (see above).
+8. **Verdict** (below).
 
 ## Before posting: do not report your own artifacts
 
@@ -110,7 +120,7 @@ One bug per message, in Vietnamese: title (screen + what is wrong), area, severi
 
 ## Final verdict
 
-End every review with, in Vietnamese: **Đậu / Đậu có điều kiện / Rớt**; a score out of 10 for each lens above with one line of reason; the five things most likely to fail the team; ten questions the committee will ask and whether the app can answer each; the ledger totals (pass, bug, not tested).
+End every review with, in Vietnamese: **Đậu / Đậu có điều kiện / Rớt**; a score out of 10 for each lens above with one line of reason; the five things most likely to fail the team; ten questions the committee will ask and whether the app can answer each; which lessons in `docs/solutions/` were re-run and which were added; the ledger totals (pass, bug, not tested).
 
 ## Tools
 

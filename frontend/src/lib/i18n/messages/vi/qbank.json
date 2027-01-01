@@ -669,7 +669,8 @@
       "max_labels_per_question": "Số nhãn trên một câu hỏi",
       "max_saved_filters": "Số bộ lọc đã lưu được giữ",
       "semantic_dedup_enabled": "AI kiểm tra câu hỏi diễn đạt lại khi lưu vào ngân hàng"
-    }
+    },
+    "integerError": "Chỉ nhập số nguyên."
   },
   "topics": {
     "title": "Chủ đề",

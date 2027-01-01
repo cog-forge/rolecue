@@ -1502,7 +1502,9 @@
       "required": "Hãy nhập một số.",
       "integer": "Chỉ dùng số nguyên.",
       "range": "Hãy nhập số từ {min, number} đến {max, number}.",
-      "minAboveMax": "Giá tối thiểu không được cao hơn giá tối đa."
+      "minAboveMax": "Giá tối thiểu không được cao hơn giá tối đa.",
+      "aboveBank": "Không được lớn hơn Số câu mỗi ngân hàng câu hỏi.",
+      "aboveSession": "Không được lớn hơn Số lần hỏi lại mỗi buổi."
     },
     "summary": {
       "title": "Thay đổi có hiệu lực thế nào",

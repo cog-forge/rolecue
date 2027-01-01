@@ -31,6 +31,13 @@ func TestValidateAcceptsDefaultsAndEdges(t *testing.T) {
 			if f.Key == "marketplace_min_price_coins" && edge > v.MarketplaceMaxPriceCoins {
 				continue
 			}
+			// The cross-field rules need the partner field to follow an edge.
+			switch f.Key {
+			case "question_bank_size":
+				v.CoreQuestions = min(v.CoreQuestions, edge)
+			case "clarifications_per_question":
+				v.ClarificationsPerSession = max(v.ClarificationsPerSession, edge)
+			}
 			if err := v.Validate(); err != nil {
 				t.Errorf("%s=%d should be accepted: %v", f.Key, edge, err)
 			}
@@ -59,6 +66,20 @@ func TestValidateMarketplaceRange(t *testing.T) {
 	v.MarketplaceMinPriceCoins, v.MarketplaceMaxPriceCoins = 50, 50
 	if err := v.Validate(); err != nil {
 		t.Fatalf("min equal to max is a valid single price: %v", err)
+	}
+}
+
+func TestValidateRejectsContradictoryPairs(t *testing.T) {
+	for name, change := range map[string]func(*Values){
+		"more core questions than the bank holds":  func(v *Values) { v.CoreQuestions, v.QuestionBankSize = 20, 5 },
+		"a topic minimum above the bank":           func(v *Values) { v.CoreQuestions, v.MinQuestionsPerTopic, v.QuestionBankSize = 5, 20, 5 },
+		"clarifications per question over the cap": func(v *Values) { v.ClarificationsPerQuestion, v.ClarificationsPerSession = 5, 0 },
+	} {
+		v := valid()
+		change(&v)
+		if err := v.Validate(); err == nil {
+			t.Errorf("%s must be rejected", name)
+		}
 	}
 }
 

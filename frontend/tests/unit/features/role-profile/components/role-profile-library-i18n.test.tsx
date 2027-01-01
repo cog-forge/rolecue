@@ -5,6 +5,9 @@ import { AxiosError, AxiosHeaders } from "axios";
 import { renderWithIntl } from "@tests/helpers/intl";
 import { RoleProfileLibrary } from "@/features/role-profile/components/role-profile-library";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   user: {
@@ -109,7 +112,7 @@ describe("RoleProfileLibrary in Vietnamese", () => {
     ).toBeInTheDocument();
     expect(
       within(dialog).getByText(
-        "Xóa “Senior Backend Engineer (Go)” và các yêu cầu đã lưu? Thao tác này không thể hoàn tác.",
+        "Xóa “Senior Backend Engineer (Go)” khỏi danh sách hồ sơ vị trí? Nếu bạn đã luyện tập với hồ sơ này, lịch sử phỏng vấn và báo cáo vẫn được giữ. Thao tác này không thể hoàn tác.",
       ),
     ).toBeInTheDocument();
     expect(

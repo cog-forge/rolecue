@@ -11,7 +11,7 @@ SELECT r.id, r.role_profile_id, r.generation_status,
        )::bool AS practice_started
 FROM public.roadmaps r
 JOIN public.role_profiles rp ON rp.id = r.role_profile_id
-WHERE r.role_profile_id = @role_profile_id AND rp.candidate_id = @candidate_id;
+WHERE r.role_profile_id = @role_profile_id AND rp.candidate_id = @candidate_id AND rp.hidden_at IS NULL;
 
 -- Every assigned core question of a session of this profile whose bank question maps to a topic of the Roadmap,
 -- with the stored facts the Roadmap rules need (see roadmap/domain/practice_result.go). The domain decides

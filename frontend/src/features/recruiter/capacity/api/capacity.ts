@@ -19,10 +19,17 @@ export async function getCapacity(postingId: string, signal?: AbortSignal) {
 }
 
 // One purchase per posting: the server answers the current state when the same count repeats.
-export async function fundCapacity(postingId: string, slots: number) {
+// shownPrice is the price on screen: the server refuses the purchase when it no longer charges that.
+export async function fundCapacity(
+  postingId: string,
+  slots: number,
+  shownPrice?: number,
+) {
   const response = await apiClient.post<unknown>(
     `${postingPath(postingId)}/interview-capacity`,
-    { slots },
+    shownPrice === undefined
+      ? { slots }
+      : { slots, price_per_slot: shownPrice },
   );
   return capacityEnvelopeSchema.parse(response.data).data;
 }

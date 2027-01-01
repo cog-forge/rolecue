@@ -28,7 +28,7 @@ func TestSetLockKeepsLimitsBetterAuthDoesNotReturn(t *testing.T) {
 	}}
 	svc := New(repo, partialAuth{})
 	for _, locking := range []bool{true, false} {
-		result, err := svc.SetLock(context.Background(), uuid.Nil, "cookie", repo.account.ID, locking, domain.LockRequest{Reason: "Spam"})
+		result, err := svc.SetLock(context.Background(), uuid.Nil, "cookie", repo.account.ID, locking, domain.LockRequest{Reason: "policy breach"})
 		if err != nil {
 			t.Fatalf("locking=%v: %v", locking, err)
 		}
@@ -61,12 +61,26 @@ func TestGetShowsTheEffectiveQuestionBankLimit(t *testing.T) {
 	}
 }
 
+// The reason is emailed to the locked person, so "." is refused before anything changes.
+func TestSetLockRefusesAReasonThatSaysNothing(t *testing.T) {
+	repo := &accountRepository{account: domain.Account{ID: uuid.New(), Role: "candidate", Email: "user@example.com", Name: "Alex"}}
+	svc := New(repo, &authAdmin{repo: repo, mail: &notifications{}})
+	for _, reason := range []string{".", "......", "12345"} {
+		if _, err := svc.SetLock(context.Background(), uuid.New(), "cookie", repo.account.ID, true, domain.LockRequest{Reason: reason}); err == nil {
+			t.Errorf("reason %q was accepted", reason)
+		}
+	}
+	if len(repo.lockAudits) != 0 {
+		t.Fatalf("audits = %v, want none", repo.lockAudits)
+	}
+}
+
 // A lock or unlock the identity service confirmed is audited with the Admin who did it; a no-op is not.
 func TestSetLockWritesTheAuditRowOnlyForARealChange(t *testing.T) {
 	repo := &accountRepository{account: domain.Account{ID: uuid.New(), Role: "candidate", Email: "user@example.com", Name: "Alex"}}
 	svc := New(repo, &authAdmin{repo: repo, mail: &notifications{}})
 	admin := uuid.New()
-	request := domain.LockRequest{Reason: "Spam"}
+	request := domain.LockRequest{Reason: "policy breach"}
 	if _, err := svc.SetLock(context.Background(), admin, "cookie", repo.account.ID, true, request); err != nil {
 		t.Fatal(err)
 	}

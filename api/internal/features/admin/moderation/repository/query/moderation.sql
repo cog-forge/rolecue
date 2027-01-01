@@ -43,6 +43,7 @@ SELECT jp.id, jp.jd_id, jp.title, jp.status::text AS status, jp.reject_reason, j
        (SELECT count(*) FROM public.core_questions cq WHERE cq.jd_id = jp.jd_id) AS core_question_count,
        (SELECT count(*) FROM public.core_questions cq LEFT JOIN public.rubrics r ON r.id = cq.rubric_id
         WHERE cq.jd_id = jp.jd_id AND NOT (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = jp.recruiter_id)
+           AND NOT cq.answer_review_needed
            AND cq.expected_answer IS NOT NULL AND cq.expected_answer ~ '\S'
            AND char_length(cq.expected_answer) <= @max_runes::int
            AND cardinality(regexp_split_to_array(btrim(cq.expected_answer), '\s+')) <= @max_words::int)) AS grading_incomplete_count,
@@ -71,6 +72,7 @@ FROM public.core_questions cq
 LEFT JOIN public.rubrics r ON r.id = cq.rubric_id
 WHERE cq.jd_id = @jd_id
   AND NOT (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = @recruiter_id::uuid)
+           AND NOT cq.answer_review_needed
            AND cq.expected_answer IS NOT NULL AND cq.expected_answer ~ '\S'
            AND char_length(cq.expected_answer) <= @max_runes::int
            AND cardinality(regexp_split_to_array(btrim(cq.expected_answer), '\s+')) <= @max_words::int);
@@ -132,7 +134,8 @@ SELECT name, target, type::text AS type FROM public.requirements WHERE jd_id = @
 -- name: ListReviewQuestions :many
 SELECT cq.id, cq.content, cq.expected_answer, cq.rubric_id, r.name AS rubric_name, cq.admin_comment,
        NOT (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = @recruiter_id::uuid)
-            AND cq.expected_answer IS NOT NULL AND cq.expected_answer ~ '\S'
+            AND NOT cq.answer_review_needed
+           AND cq.expected_answer IS NOT NULL AND cq.expected_answer ~ '\S'
             AND char_length(cq.expected_answer) <= @max_runes::int
             AND cardinality(regexp_split_to_array(btrim(cq.expected_answer), '\s+')) <= @max_words::int) AS grading_incomplete
 FROM public.core_questions cq

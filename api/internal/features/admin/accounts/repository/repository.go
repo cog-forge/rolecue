@@ -170,6 +170,10 @@ func (r *Repository) UpdateUserConfig(ctx context.Context, actorAdminID, targetU
 	return updated, nil
 }
 
+func sameLimit(a, b *int32) bool {
+	return (a == nil && b == nil) || (a != nil && b != nil && *a == *b)
+}
+
 func writeConfig(ctx context.Context, q *Queries, actorAdminID, targetUserID uuid.UUID, account domain.Account, req domain.UserConfigRequest) (domain.Account, error) {
 	flagsJSON, _ := json.Marshal(req.FeatureFlags)
 	if len(flagsJSON) == 0 || string(flagsJSON) == "null" {
@@ -193,6 +197,13 @@ func writeConfig(ctx context.Context, q *Queries, actorAdminID, targetUserID uui
 
 	if err := q.UpsertUserConfig(ctx, params); err != nil {
 		return domain.Account{}, persistenceError(err)
+	}
+	// A Limits-tab override outranks this value. Saving a new one here is the later decision, so the override
+	// goes; left in place, the Admin would see "saved" while the Recruiter keeps the old limit.
+	if account.Role == "recruiter" && !sameLimit(account.QuestionBankCustomLimit, req.QuestionBankLimit) {
+		if _, err := q.db.Exec(ctx, `DELETE FROM public.account_entitlement_overrides WHERE user_id = $1 AND key = 'qbank.max_active_questions'`, targetUserID); err != nil {
+			return domain.Account{}, persistenceError(err)
+		}
 	}
 
 	updated, err := getAccount(ctx, q, targetUserID)

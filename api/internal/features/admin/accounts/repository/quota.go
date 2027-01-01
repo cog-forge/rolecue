@@ -8,6 +8,7 @@ import (
 
 	"github.com/cog-forge/rolecue/api/internal/features/admin/accounts/domain"
 	"github.com/cog-forge/rolecue/api/internal/pkg/bizsettings"
+	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -149,6 +150,9 @@ func (r *Repository) DecideQuota(ctx context.Context, admin, id uuid.UUID, d dom
 	d.Note = strings.TrimSpace(d.Note)
 	if d.Approve == nil || (!*d.Approve && d.Note == "") || utf8.RuneCountInString(d.Note) > 500 {
 		return apperror.New(apperror.CodeValidation, "invalid decision or note")
+	}
+	if !*d.Approve && !textsafe.Meaningful(d.Note, textsafe.MinReasonRunes) {
+		return apperror.New(apperror.CodeValidation, "write a reason the user can understand, at least 5 characters")
 	}
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {

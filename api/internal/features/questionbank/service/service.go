@@ -484,6 +484,12 @@ func (s *Service) WriteQuestion(ctx context.Context, recruiterID uuid.UUID, role
 	if questionID == nil && patch.Content == nil {
 		return domain.QuestionMutation{}, refuse("content is required", "content", apperror.ReasonRequired)
 	}
+	// The endpoint behind hand-written and edited questions: the scope rule has to run here.
+	if patch.Content != nil {
+		if err := scope.Refuse(ctx, s.scope, []string{*patch.Content}, scope.Field("content")); err != nil {
+			return domain.QuestionMutation{}, err
+		}
+	}
 	question, err := s.repository.WriteQuestion(ctx, recruiterID, postingID, questionID, patch)
 	if err != nil {
 		return domain.QuestionMutation{}, err

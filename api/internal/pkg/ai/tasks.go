@@ -255,10 +255,13 @@ func (a *TaskAdapter) GradeQuestion(ctx context.Context, in ed.QuestionGradeInpu
 			grade, err = validate(in, candidate)
 		}
 		logRejectedGrade(ctx, err, in.QuestionPosition)
-		if a.route.legacy {
-			return grade, err
+		err = outputError(err)
+		// A routed chain classifies its failures itself. A legacy LLM_* route returns the raw error, and
+		// without a reason the grading retry (and its lenient last attempt) never runs.
+		if err != nil && a.route.legacy {
+			err = errors.Join(&llmerr.Failure{Kind: llmFailureReason(err)}, err)
 		}
-		return grade, outputError(err)
+		return grade, err
 	})
 }
 

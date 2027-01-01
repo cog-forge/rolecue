@@ -1090,7 +1090,7 @@
       },
       "delete": {
         "title": "Delete this Role Profile?",
-        "description": "Remove “{title}” and its saved requirements? This cannot be undone.",
+        "description": "Remove “{title}” from your Role Profiles? If you have practiced with it, your interview history and reports are kept. This cannot be undone.",
         "keep": "Keep profile",
         "confirm": "Delete Role Profile",
         "pending": "Deleting…"
@@ -1244,6 +1244,12 @@
       "loadingPdf": "Opening the PDF…",
       "openPdf": "Open in new tab",
       "missing": "The original text is not available for this older Role Profile."
+    },
+    "leaveDialog": {
+      "title": "Leave without saving?",
+      "description": "Your changes to this Role Profile have not been saved and will be lost.",
+      "stay": "Keep editing",
+      "leave": "Leave"
     }
   },
   "billing": {

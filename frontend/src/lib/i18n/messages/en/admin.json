@@ -1502,7 +1502,9 @@
       "required": "Enter a number.",
       "integer": "Use whole numbers only.",
       "range": "Enter a number from {min, number} to {max, number}.",
-      "minAboveMax": "The minimum price can't be above the maximum price."
+      "minAboveMax": "The minimum price can't be above the maximum price.",
+      "aboveBank": "This can't be more than Questions per question bank.",
+      "aboveSession": "This can't be more than Clarifications per interview."
     },
     "summary": {
       "title": "How changes apply",
