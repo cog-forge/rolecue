@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 import { SeedError, id, required, identifier, insertRows } from "./seed-demo/core.mjs";
 import { identities, userRow } from "./seed-demo/accounts.mjs";
 import { buildFixtures } from "./seed-demo/fixtures.mjs";
@@ -161,7 +162,8 @@ async function seed() {
   );
   const { Client } = requireAuth("pg");
   const { hashPassword, verifyPassword } = await import(
-    requireAuth.resolve("better-auth/crypto")
+    // A bare Windows path is not a URL, and import() refuses it.
+    pathToFileURL(requireAuth.resolve("better-auth/crypto")).href
   );
   const db = new Client({ connectionString, connectionTimeoutMillis: 10_000 });
   await db.connect();

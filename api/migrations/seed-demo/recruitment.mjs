@@ -580,7 +580,7 @@ export function recruitmentFixtures(add, transaction, time, catalog) {
       policy_accepted_at: policyAcceptedAt,
       policy_accepted_version: policyAcceptedAt ? policyVersion : null,
       location: plan.location,
-      employment_type: index % 5 === 3 ? "contract" : "full_time",
+      employment_type: index % 5 === 3 ? "Contract" : "Full-time",
       salary_min: 800 + 100 * postingIndex,
       salary_max: 1400 + 200 * postingIndex,
       salary_currency: "USD",
