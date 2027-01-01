@@ -255,6 +255,10 @@ func cleanOptions(in []FieldOption) ([]FieldOption, error) {
 		return nil, refuse("a select field has at most 50 options", apperror.FieldIssue{Field: "options", Reason: apperror.ReasonTooMany, Params: map[string]int{"max": 50}})
 	}
 	seen := map[string]struct{}{}
+	// A choice list with nothing to choose would show on every question and never take a value.
+	if len(in) == 0 {
+		return nil, refuse("a select field needs at least one option", apperror.FieldIssue{Field: "options", Reason: apperror.ReasonTooFew, Params: map[string]int{"min": 1}})
+	}
 	labels := map[string]bool{}
 	out := make([]FieldOption, 0, len(in))
 	for index, o := range in {

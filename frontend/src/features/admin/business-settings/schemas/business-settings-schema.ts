@@ -157,7 +157,15 @@ export function toForm(values: SettingValues): SettingsForm {
   ) as SettingsForm;
 }
 
-export type FieldErrorCode = "required" | "integer" | "range" | "minAboveMax";
+export type FieldErrorCode =
+  "required" | "integer" | "range" | "minAboveMax" | "aboveBank" | "aboveSession";
+
+// The other cross-field rules of the server: the first field may not exceed the second.
+const atMost: [SettingKey, SettingKey, FieldErrorCode][] = [
+  ["core_questions", "question_bank_size", "aboveBank"],
+  ["min_questions_per_topic", "question_bank_size", "aboveBank"],
+  ["clarifications_per_question", "clarifications_per_session", "aboveSession"],
+];
 export type FieldError = { code: FieldErrorCode; min?: number; max?: number };
 export type FormErrors = Partial<Record<SettingKey, FieldError>>;
 
@@ -192,6 +200,14 @@ export function validateForm(
       Number(form.marketplace_max_price_coins)
   ) {
     errors.marketplace_min_price_coins = { code: "minAboveMax" };
+  }
+  for (const [small, large, code] of atMost) {
+    if (
+      !errors[small] &&
+      !errors[large] &&
+      Number(form[small]) > Number(form[large])
+    )
+      errors[small] = { code };
   }
   return errors;
 }
