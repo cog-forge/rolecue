@@ -2648,6 +2648,15 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "description": "The submission the Admin read; 409 JOB_POSTING_CHANGED when it is no longer the current one",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.ApprovePostingRequest"
+                        }
                     }
                 ],
                 "responses": {
@@ -4066,6 +4075,12 @@ const docTemplate = `{
                 ],
                 "summary": "Sync the voice catalog from the TTS provider",
                 "parameters": [
+                    {
+                        "type": "boolean",
+                        "description": "Only count what a sync would change",
+                        "name": "dry_run",
+                        "in": "query"
+                    },
                     {
                         "type": "string",
                         "description": "Trusted frontend origin",
@@ -5577,7 +5592,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Candidate only. Ends the session through the one end path shared with the live socket and the abandoned-session job. Called before every core question is answered it is the room's Leave: the session ends with end_reason left and is evaluated on what was answered; unanswered questions have no turn. Idempotent: the first call sets completed_at and end_reason, and later calls (a double click, a second tab) return the session as it is. A recruitment session also moves its Application to interviewed; nothing is charged, refunded or consumed again. An open live socket of the session receives session.completed and closes with 1000. The evaluation starts in the background after the first ending. A recruitment session whose window closed is APPLICATION_NOT_ELIGIBLE. A failed evaluation of a practice session is retried by a repeated call at most 3 times in all; after that the call answers EVALUATION_ATTEMPTS_EXCEEDED (409). A repeated call on a recruitment session never retries its evaluation and shows a failed one as completed. Each user may call this endpoint a limited number of times per minute (429 RATE_LIMITED, with Retry-After).",
+                "description": "Candidate only. Ends the session through the one end path shared with the live socket and the abandoned-session job. Called before every core question is answered it is the room's Leave: the session ends with end_reason left and is evaluated on what was answered; unanswered questions have no turn. Idempotent: the first call sets completed_at and end_reason, and later calls (a double click, a second tab) return the session as it is. A recruitment session also moves its Application to interviewed; nothing is charged, refunded or consumed again. An open live socket of the session receives session.completed and closes with 1000. The evaluation starts in the background after the first ending. A recruitment session whose window closed is APPLICATION_NOT_ELIGIBLE. A failed evaluation of a practice session is retried by every repeated call, however often it failed: only the System can make it fail. A repeated call on a recruitment session never retries its evaluation and shows a failed one as completed. Each user may call this endpoint a limited number of times per minute (429 RATE_LIMITED, with Retry-After).",
                 "produces": [
                     "application/json"
                 ],
@@ -14491,11 +14506,10 @@ const docTemplate = `{
                     {
                         "enum": [
                             "active",
-                            "archived",
                             "needs_attention"
                         ],
                         "type": "string",
-                        "description": "active (default), archived, or needs_attention",
+                        "description": "active (default) or needs_attention",
                         "name": "status",
                         "in": "query"
                     },
@@ -14975,7 +14989,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Permanently deletes an active or archived question. Trusted Origin required.",
+                "description": "Permanently deletes a question. Trusted Origin required.",
                 "tags": [
                     "recruiter-question-bank"
                 ],
@@ -15039,7 +15053,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Requires expected_updated_at for optimistic concurrency. Editing content or metadata while archived returns 409 QUESTION_BANK_ARCHIVED. Restoring enforces the 1,000 active cap and active-hash uniqueness. Archiving an already-archived item with matching expected_updated_at is an idempotent 200 no-op. Trusted Origin required; body limit 16 KiB.",
+                "description": "Requires expected_updated_at for optimistic concurrency. Trusted Origin required; body limit 16 KiB.",
                 "consumes": [
                     "application/json"
                 ],
@@ -15049,7 +15063,7 @@ const docTemplate = `{
                 "tags": [
                     "recruiter-question-bank"
                 ],
-                "summary": "Edit, archive, or restore a question in the Recruiter's private Question Bank",
+                "summary": "Edit a question in the Recruiter's private Question Bank",
                 "parameters": [
                     {
                         "type": "string",
@@ -17401,6 +17415,7 @@ const docTemplate = `{
                 "MARKETPLACE_ALREADY_OWNED",
                 "MARKETPLACE_OWN_LISTING",
                 "JOB_POSTING_NOT_PENDING",
+                "JOB_POSTING_CHANGED",
                 "GUIDELINE_VERSION_CONFLICT",
                 "BUSINESS_SETTINGS_VERSION_CONFLICT",
                 "QUESTION_BANK_NOT_READY",
@@ -17432,6 +17447,8 @@ const docTemplate = `{
                 "QUESTION_STALE",
                 "EXPECTED_ANSWER_REVIEW_REQUIRED",
                 "APPLICATION_NOT_FOUND",
+                "MARKETPLACE_EDIT_REQUIRED",
+                "APPLICATION_INTERVIEW_IN_PROGRESS",
                 "APPLICATION_NOT_PENDING",
                 "APPLICATION_NOT_ELIGIBLE",
                 "INTAKE_NOT_OPEN",
@@ -17509,6 +17526,9 @@ const docTemplate = `{
                 "",
                 "",
                 "wire string kept as USER_INACTIVE for client compatibility",
+                "",
+                "",
+                "",
                 "",
                 "",
                 "",
@@ -17760,6 +17780,7 @@ const docTemplate = `{
                 "CodeMarketplaceAlreadyOwned",
                 "CodeMarketplaceOwnListing",
                 "CodeJobPostingNotPending",
+                "CodeJobPostingChanged",
                 "CodeGuidelineVersionConflict",
                 "CodeBusinessSettingsVersionConflict",
                 "CodeQuestionBankNotReady",
@@ -17791,6 +17812,8 @@ const docTemplate = `{
                 "CodeQuestionStale",
                 "CodeExpectedAnswerReviewRequired",
                 "CodeApplicationNotFound",
+                "CodeMarketplaceEditRequired",
+                "CodeInterviewInProgress",
                 "CodeApplicationNotPending",
                 "CodeApplicationNotEligible",
                 "CodeIntakeNotOpen",
@@ -24815,9 +24838,6 @@ const docTemplate = `{
                 "active_count": {
                     "type": "integer"
                 },
-                "archived_count": {
-                    "type": "integer"
-                },
                 "max_capacity": {
                     "type": "integer"
                 },
@@ -24932,6 +24952,17 @@ const docTemplate = `{
                 }
             }
         },
+        "handler.ApprovePostingRequest": {
+            "type": "object",
+            "required": [
+                "submission_count"
+            ],
+            "properties": {
+                "submission_count": {
+                    "type": "integer"
+                }
+            }
+        },
         "handler.BulkSaveConfirmItemRequest": {
             "type": "object",
             "properties": {
@@ -24981,6 +25012,11 @@ const docTemplate = `{
         "handler.BulkSaveConfirmRequest": {
             "type": "object",
             "properties": {
+                "custom_fields": {
+                    "description": "CustomFields are given to every new question this request saves.",
+                    "type": "object",
+                    "additionalProperties": {}
+                },
                 "items": {
                     "type": "array",
                     "items": {
@@ -25982,7 +26018,8 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "reject_reason",
-                "rule_ids"
+                "rule_ids",
+                "submission_count"
             ],
             "properties": {
                 "reject_reason": {
@@ -25998,6 +26035,10 @@ const docTemplate = `{
                         "JP-08",
                         "JP-10"
                     ]
+                },
+                "submission_count": {
+                    "description": "SubmissionCount is the submission_count of the posting the Admin read.",
+                    "type": "integer"
                 }
             }
         },
@@ -26070,9 +26111,6 @@ const docTemplate = `{
                 "expected_updated_at": {
                     "type": "string",
                     "format": "date-time"
-                },
-                "is_active": {
-                    "type": "boolean"
                 },
                 "level_id": {
                     "type": "string",

@@ -97,6 +97,7 @@ definitions:
     - MARKETPLACE_ALREADY_OWNED
     - MARKETPLACE_OWN_LISTING
     - JOB_POSTING_NOT_PENDING
+    - JOB_POSTING_CHANGED
     - GUIDELINE_VERSION_CONFLICT
     - BUSINESS_SETTINGS_VERSION_CONFLICT
     - QUESTION_BANK_NOT_READY
@@ -128,6 +129,8 @@ definitions:
     - QUESTION_STALE
     - EXPECTED_ANSWER_REVIEW_REQUIRED
     - APPLICATION_NOT_FOUND
+    - MARKETPLACE_EDIT_REQUIRED
+    - APPLICATION_INTERVIEW_IN_PROGRESS
     - APPLICATION_NOT_PENDING
     - APPLICATION_NOT_ELIGIBLE
     - INTAKE_NOT_OPEN
@@ -204,6 +207,9 @@ definitions:
     - ""
     - ""
     - wire string kept as USER_INACTIVE for client compatibility
+    - ""
+    - ""
+    - ""
     - ""
     - ""
     - ""
@@ -454,6 +460,7 @@ definitions:
     - CodeMarketplaceAlreadyOwned
     - CodeMarketplaceOwnListing
     - CodeJobPostingNotPending
+    - CodeJobPostingChanged
     - CodeGuidelineVersionConflict
     - CodeBusinessSettingsVersionConflict
     - CodeQuestionBankNotReady
@@ -485,6 +492,8 @@ definitions:
     - CodeQuestionStale
     - CodeExpectedAnswerReviewRequired
     - CodeApplicationNotFound
+    - CodeMarketplaceEditRequired
+    - CodeInterviewInProgress
     - CodeApplicationNotPending
     - CodeApplicationNotEligible
     - CodeIntakeNotOpen
@@ -5498,8 +5507,6 @@ definitions:
     properties:
       active_count:
         type: integer
-      archived_count:
-        type: integer
       max_capacity:
         type: integer
       needs_attention_count:
@@ -5579,6 +5586,13 @@ definitions:
       cv_upload_id:
         type: string
     type: object
+  handler.ApprovePostingRequest:
+    properties:
+      submission_count:
+        type: integer
+    required:
+    - submission_count
+    type: object
   handler.BulkSaveConfirmItemRequest:
     properties:
       action:
@@ -5614,6 +5628,10 @@ definitions:
     type: object
   handler.BulkSaveConfirmRequest:
     properties:
+      custom_fields:
+        additionalProperties: {}
+        description: CustomFields are given to every new question this request saves.
+        type: object
       items:
         items:
           $ref: '#/definitions/handler.BulkSaveConfirmItemRequest'
@@ -6336,9 +6354,14 @@ definitions:
         items:
           type: string
         type: array
+      submission_count:
+        description: SubmissionCount is the submission_count of the posting the Admin
+          read.
+        type: integer
     required:
     - reject_reason
     - rule_ids
+    - submission_count
     type: object
   handler.ReusableBankTagsResponse:
     properties:
@@ -6389,8 +6412,6 @@ definitions:
       expected_updated_at:
         format: date-time
         type: string
-      is_active:
-        type: boolean
       level_id:
         format: uuid
         type: string
@@ -8543,6 +8564,13 @@ paths:
         name: id
         required: true
         type: string
+      - description: The submission the Admin read; 409 JOB_POSTING_CHANGED when it
+          is no longer the current one
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.ApprovePostingRequest'
       produces:
       - application/json
       responses:
@@ -9607,6 +9635,10 @@ paths:
         If the provider fails or answers with an invalid or empty list, nothing changes
         and the call fails. Repeating it changes nothing. Trusted Origin required.'
       parameters:
+      - description: Only count what a sync would change
+        in: query
+        name: dry_run
+        type: boolean
       - description: Trusted frontend origin
         in: header
         name: Origin
@@ -10405,11 +10437,11 @@ paths:
         or consumed again. An open live socket of the session receives session.completed
         and closes with 1000. The evaluation starts in the background after the first
         ending. A recruitment session whose window closed is APPLICATION_NOT_ELIGIBLE.
-        A failed evaluation of a practice session is retried by a repeated call at
-        most 3 times in all; after that the call answers EVALUATION_ATTEMPTS_EXCEEDED
-        (409). A repeated call on a recruitment session never retries its evaluation
-        and shows a failed one as completed. Each user may call this endpoint a limited
-        number of times per minute (429 RATE_LIMITED, with Retry-After).'
+        A failed evaluation of a practice session is retried by every repeated call,
+        however often it failed: only the System can make it fail. A repeated call
+        on a recruitment session never retries its evaluation and shows a failed one
+        as completed. Each user may call this endpoint a limited number of times per
+        minute (429 RATE_LIMITED, with Retry-After).'
       parameters:
       - description: Trusted frontend origin
         in: header
@@ -16553,10 +16585,9 @@ paths:
       description: Paginated list with search, tag (AND), metric (OR), level, difficulty,
         rubric, status, and ready_only filters, plus single-request summary counts.
       parameters:
-      - description: active (default), archived, or needs_attention
+      - description: active (default) or needs_attention
         enum:
         - active
-        - archived
         - needs_attention
         in: query
         name: status
@@ -16714,8 +16745,7 @@ paths:
       - recruiter-question-bank
   /recruiter/question-bank/{id}:
     delete:
-      description: Permanently deletes an active or archived question. Trusted Origin
-        required.
+      description: Permanently deletes a question. Trusted Origin required.
       parameters:
       - description: Trusted frontend origin
         in: header
@@ -16760,10 +16790,7 @@ paths:
     patch:
       consumes:
       - application/json
-      description: Requires expected_updated_at for optimistic concurrency. Editing
-        content or metadata while archived returns 409 QUESTION_BANK_ARCHIVED. Restoring
-        enforces the 1,000 active cap and active-hash uniqueness. Archiving an already-archived
-        item with matching expected_updated_at is an idempotent 200 no-op. Trusted
+      description: Requires expected_updated_at for optimistic concurrency. Trusted
         Origin required; body limit 16 KiB.
       parameters:
       - description: Trusted frontend origin
@@ -16821,8 +16848,7 @@ paths:
             $ref: '#/definitions/response.Envelope'
       security:
       - SessionCookie: []
-      summary: Edit, archive, or restore a question in the Recruiter's private Question
-        Bank
+      summary: Edit a question in the Recruiter's private Question Bank
       tags:
       - recruiter-question-bank
   /recruiter/question-bank/bulk-save/confirm:
