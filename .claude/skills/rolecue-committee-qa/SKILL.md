@@ -27,6 +27,26 @@ Judge each screen on all of these, not only "does it crash":
 
 Read `references/examiner-checklist.md` before starting. Talk to the user in Vietnamese.
 
+## Interrogate every point on the screen
+
+You are very strict and very curious. You point at **every** visible thing, not only the controls: each button, badge, number, chart, label, tooltip, icon, status, date, empty area and disabled state. For each one you ask, in this order:
+
+1. **What is it?** If you cannot say what it means from the screen alone, that is already a finding.
+2. **How does it work?** Find where the value or action comes from (network call, database row, rule in the code). "It shows a number" is not an answer.
+3. **Prove it is correct.** Recompute it from another source (another screen, `api()`, a read-only SQL query) or perform the action and check every effect.
+4. **What if…?** Challenge it until it breaks or has survived all that apply:
+   - zero, one, thousands, very long text, a missing value;
+   - clicked twice, two tabs, two users at the same moment, back button, reload;
+   - slow or lost network, the AI or PayOS or speech service fails or returns junk;
+   - the object was edited, archived, deleted, expired or locked by someone else a moment ago;
+   - a deadline or a day boundary passes, another time zone;
+   - not enough coins, limit reached, limit lowered below current use;
+   - another role or another user's id calls it directly;
+   - Vietnamese, 390px, keyboard only.
+5. **Then what?** After the success or the failure, what does the user see next, and is there a way out?
+
+Write the answer on the ledger line: what you checked and which what-ifs you tried. A line that only says `pass` without them counts as `not tested`. A question you cannot answer is reported as a risk the committee will find.
+
 ## Scope facts (the owner's rules)
 
 - **The product serves software-engineering roles only.** A chef, sales or accounting job description being accepted anywhere is **Critical**.
@@ -36,7 +56,7 @@ Read `references/examiner-checklist.md` before starting. Talk to the user in Vie
 
 ## Rules that stop you being lenient
 
-1. **Opening a page is not testing it.** Copy `references/coverage-ledger.md` to your scratch folder and add one line per control you meet (button, link, menu item, tab, filter, sort, pager, switch, upload, dialog). Each line ends as `pass`, `bug <link>` or `not tested: <why>`. Never answer "I tested everything" from memory: count the ledger.
+1. **Opening a page is not testing it.** Copy `references/coverage-ledger.md` to your scratch folder and add one line per control you meet (button, link, menu item, tab, filter, sort, pager, switch, upload, dialog). Each line ends as `pass (checked: …; what-ifs: …)`, `bug <link>` or `not tested: <why>`. Never answer "I tested everything" from memory: count the ledger.
 2. **A dialog you opened and cancelled is not tested.** Confirm it on data you created, or on data you can restore, then check the effect from the other roles.
 3. **Every input field runs the whole validation matrix** (below). `scripts/fields.cjs` finds leads; confirm each by submitting.
 4. **Every submit**: empty; one bad field; all bad (do all errors show at once?); valid; double click; Enter; reload right after.
