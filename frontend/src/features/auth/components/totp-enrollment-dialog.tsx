@@ -31,7 +31,7 @@ import {
 import { securityData } from "../utils/security-errors";
 import { PasswordField } from "./password-field";
 import { SecurityRequestError } from "./security-request-error";
-import { BackupCodes } from "./backup-codes";
+import { BackupCodes, UnsavedCodesDialog } from "./backup-codes";
 import { CopyButton } from "./copy-button";
 import { useTranslations } from "next-intl";
 
@@ -75,6 +75,8 @@ export function TotpEnrollmentDialog({
   const passwordFormRef = useRef<HTMLFormElement>(null);
   const codeFormRef = useRef<HTMLFormElement>(null);
   const [verified, setVerified] = useState(false);
+  const [codesSaved, setCodesSaved] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
   const password = useForm<CurrentPasswordValues>({
     resolver: zodResolver(currentPasswordSchema),
     defaultValues: { password: "" },
@@ -144,6 +146,8 @@ export function TotpEnrollmentDialog({
     code.reset();
     setSetup(null);
     setVerified(false);
+    setCodesSaved(false);
+    setConfirmClose(false);
     enrollment.reset();
     verification.reset();
     setOpen(false);
@@ -165,6 +169,7 @@ export function TotpEnrollmentDialog({
       onOpenChange={(next) => {
         if (pending) return;
         if (next) setOpen(true);
+        else if (verified && !codesSaved) setConfirmClose(true);
         else close();
       }}
     >
@@ -201,7 +206,17 @@ export function TotpEnrollmentDialog({
               </span>
               <p className="text-sm font-medium">{t("enabled")}</p>
             </div>
-            <BackupCodes codes={setup.backupCodes} onDone={close} />
+            <BackupCodes
+              codes={setup.backupCodes}
+              saved={codesSaved}
+              onSavedChange={setCodesSaved}
+              onDone={close}
+            />
+            <UnsavedCodesDialog
+              open={confirmClose}
+              onKeep={() => setConfirmClose(false)}
+              onClose={close}
+            />
             <Button variant="ghost" className="min-h-11 w-full" onClick={close}>
               {t("closeWithoutSaving")}
             </Button>

@@ -353,7 +353,7 @@
     },
     "rights": {
       "title": "Quyền của bạn",
-      "export": "Tải một bản sao dữ liệu của bạn trong <settings>Cài đặt</settings>. Bản sao chưa gồm ví xu và avatar.",
+      "export": "Tải một bản sao dữ liệu của bạn trong <settings>Cài đặt</settings>. Bản sao gồm số dư xu, giao dịch, avatar và các tin bán trên chợ avatar.",
       "deletion": "Xóa tài khoản trong <settings>Cài đặt</settings>. Hồ sơ, đơn ứng tuyển, câu trả lời, bản ghi và các tệp của bạn bị xóa theo và không khôi phục được. Avatar bạn đã bán vẫn thuộc về người mua, và lịch sử giao dịch xu được giữ lại với mã tài khoản cũ.",
       "recruiter": "Nhà tuyển dụng chưa xóa được tài khoản khi còn tin đang mở hoặc còn đơn ứng tuyển trên tin của mình.",
       "recording": "Bạn có thể không đồng ý ghi hình. Khi đó buổi phỏng vấn tuyển dụng không bắt đầu và không có gì được ghi lại."

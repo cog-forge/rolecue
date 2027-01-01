@@ -7,6 +7,7 @@ vi.mock("@/features/auth/components/session-gate", () => ({
   useSessionUser: () => ({ id: "test" }),
 }));
 const post = vi.hoisted(() => vi.fn());
+const pending = vi.hoisted(() => ({ value: true }));
 vi.mock("@/lib/api/client", () => ({
   apiClient: {
     post,
@@ -16,9 +17,10 @@ vi.mock("@/lib/api/client", () => ({
           limits: { daily_ai_actions_limit: 100 },
           requests: [
             {
+              ...(pending.value ? {} : { approved: 100 }),
               id: "request",
               key: "daily_ai_actions_limit",
-              status: "pending",
+              status: pending.value ? "pending" : "approved",
               current: 100,
               requested: 150,
               reason: "More interviews",
@@ -94,4 +96,41 @@ it("allows a different approved total within bounds", async () => {
       { approve: true, value: 125, note: "" },
     ),
   );
+});
+
+it("shows every problem of the request at once and refuses a reason without words", async () => {
+  post.mockReset();
+  pending.value = false;
+  renderWithIntl(
+    <QueryClientProvider client={new QueryClient()}>
+      <QuotaDialog />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(screen.getByRole("button"));
+  const send = await screen.findByRole("button", { name: "Send request" });
+  fireEvent.click(send);
+  await waitFor(() => expect(screen.getAllByRole("alert")).toHaveLength(2));
+  expect(screen.getByText("Enter a reason.")).toBeVisible();
+
+  fireEvent.change(screen.getByRole("spinbutton"), {
+    target: { value: "300" },
+  });
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "!!!!!" } });
+  fireEvent.click(send);
+  expect(await screen.findByText(/Say why in words/)).toBeVisible();
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  expect(post).not.toHaveBeenCalled();
+
+  fireEvent.change(screen.getByRole("textbox"), {
+    target: { value: "Five postings this week" },
+  });
+  fireEvent.click(send);
+  await waitFor(() =>
+    expect(post).toHaveBeenCalledWith("/quota-requests", {
+      key: "daily_ai_actions_limit",
+      value: 300,
+      reason: "Five postings this week",
+    }),
+  );
+  pending.value = true;
 });

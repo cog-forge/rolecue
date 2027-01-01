@@ -144,7 +144,12 @@ describe("account security components in Vietnamese", () => {
 
   it("translates the backup codes and leaves the codes themselves alone", () => {
     renderWithIntl(
-      <BackupCodes codes={["abcd-1234", "efgh-5678"]} onDone={vi.fn()} />,
+      <BackupCodes
+        codes={["abcd-1234", "efgh-5678"]}
+        saved={false}
+        onSavedChange={vi.fn()}
+        onDone={vi.fn()}
+      />,
       {
         locale: "vi",
       },

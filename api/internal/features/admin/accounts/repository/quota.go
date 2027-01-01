@@ -106,6 +106,9 @@ func (r *Repository) RequestQuota(ctx context.Context, user uuid.UUID, in domain
 	if utf8.RuneCountInString(in.Reason) > 500 {
 		return uuid.Nil, apperror.Invalid("provide a reason up to 500 characters", apperror.TooLong("reason", 500))
 	}
+	if !textsafe.Meaningful(in.Reason, textsafe.MinReasonRunes) {
+		return uuid.Nil, apperror.Invalid("write a reason an administrator can act on, at least 5 characters", apperror.TooShort("reason", textsafe.MinReasonRunes))
+	}
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return uuid.Nil, persistenceError(err)

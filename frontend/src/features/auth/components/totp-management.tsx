@@ -25,7 +25,7 @@ import { securityData } from "../utils/security-errors";
 import { PasswordField } from "./password-field";
 import { SecurityRow } from "./security-section";
 import { SecurityRequestError } from "./security-request-error";
-import { BackupCodes } from "./backup-codes";
+import { BackupCodes, UnsavedCodesDialog } from "./backup-codes";
 import { useTranslations } from "next-intl";
 
 export function TotpManagement({
@@ -45,6 +45,8 @@ export function TotpManagement({
   );
   const [action, setAction] = useState<"disable" | "regenerate" | null>(null);
   const [codes, setCodes] = useState<string[] | null>(null);
+  const [codesSaved, setCodesSaved] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const form = useForm<CurrentPasswordValues>({
     resolver: zodResolver(currentPasswordSchema),
@@ -86,6 +88,8 @@ export function TotpManagement({
     if (mutation.isPending) return;
     form.reset();
     setCodes(null);
+    setCodesSaved(false);
+    setConfirmClose(false);
     setAction(null);
     mutation.reset();
   }
@@ -126,7 +130,9 @@ export function TotpManagement({
       <Dialog
         open={action !== null}
         onOpenChange={(open) => {
-          if (!open) close();
+          if (open) return;
+          if (codes && !codesSaved) setConfirmClose(true);
+          else close();
         }}
       >
         <DialogContent
@@ -152,7 +158,17 @@ export function TotpManagement({
           </DialogHeader>
           {codes ? (
             <div className="space-y-3">
-              <BackupCodes codes={codes} onDone={close} />
+              <BackupCodes
+                codes={codes}
+                saved={codesSaved}
+                onSavedChange={setCodesSaved}
+                onDone={close}
+              />
+              <UnsavedCodesDialog
+                open={confirmClose}
+                onKeep={() => setConfirmClose(false)}
+                onClose={close}
+              />
               <Button
                 variant="ghost"
                 className="min-h-11 w-full"

@@ -5,17 +5,46 @@ import { Download } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CopyButton } from "./copy-button";
+
+// The codes are shown once, so Escape or the close button must not drop them by accident.
+export function UnsavedCodesDialog({
+  open,
+  onKeep,
+  onClose,
+}: {
+  open: boolean;
+  onKeep: () => void;
+  onClose: () => void;
+}) {
+  const t = useTranslations("auth.security.backupCodes");
+  return (
+    <ConfirmDialog
+      open={open}
+      tone="warning"
+      title={t("unsavedTitle")}
+      description={t("unsavedDescription")}
+      cancelLabel={t("unsavedKeep")}
+      confirmLabel={t("unsavedClose")}
+      onCancel={onKeep}
+      onConfirm={onClose}
+    />
+  );
+}
 
 export function BackupCodes({
   codes,
+  saved,
+  onSavedChange,
   onDone,
 }: {
   codes: readonly string[];
+  saved: boolean;
+  onSavedChange: (saved: boolean) => void;
   onDone: () => void;
 }) {
   const t = useTranslations("auth.security.backupCodes");
-  const [saved, setSaved] = useState(false);
   const [message, setMessage] = useState("");
   function download() {
     const url = URL.createObjectURL(
@@ -60,7 +89,7 @@ export function BackupCodes({
         <Checkbox
           id="backup-codes-saved"
           checked={saved}
-          onCheckedChange={(checked) => setSaved(checked === true)}
+          onCheckedChange={(checked) => onSavedChange(checked === true)}
         />
         <label htmlFor="backup-codes-saved" className="cursor-pointer text-sm">
           {t("saved")}

@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { routes } from "@/config/routes";
 import { meSchema, type SessionUser } from "../schemas/session-schema";
 export type { SessionUser } from "../schemas/session-schema";
 import { apiClient } from "@/lib/api/client";
@@ -96,6 +97,12 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (unauthorized) {
       const { pathname, search } = window.location;
+      const params = new URLSearchParams(search);
+      // A broken verification link lands here with the failure in the URL: say so where a new one can be sent.
+      if (params.get("auth") === "email-verified" && params.has("error")) {
+        router.replace(routes.verificationFailed);
+        return;
+      }
       // A guest has no session to lose: send them to sign in without saying one ended.
       router.replace(
         hadSignIn()
@@ -136,12 +143,21 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
         id: "auth-sign-in",
       });
     } else if (event === "email-verified" && validated) {
+      const failed = url.searchParams.has("error");
       url.searchParams.delete("auth");
+      url.searchParams.delete("error");
       window.history.replaceState(
         window.history.state,
         "",
         url.pathname + url.search + url.hash,
       );
+      if (failed) {
+        gooeyToast.error(t("linkFailedTitle"), {
+          description: t("linkFailedDescription"),
+          id: "auth-email-verified",
+        });
+        return;
+      }
       gooeyToast.success(t("verifiedTitle"), {
         description: t("verifiedDescription"),
         id: "auth-email-verified",

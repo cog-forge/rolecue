@@ -211,7 +211,8 @@
     "changePasswordWrongCurrent": "Current password is incorrect.",
     "changePasswordSessionExpired": "Your session expired. Sign in again to change your password.",
     "changePasswordRateLimited": "Too many attempts. Wait a few seconds and try again.",
-    "changePasswordFailed": "Your password could not be changed. Please try again."
+    "changePasswordFailed": "Your password could not be changed. Please try again.",
+    "passwordUnchanged": "Choose a password that is different from your current one."
   },
   "field": {
     "required": "This field is required.",

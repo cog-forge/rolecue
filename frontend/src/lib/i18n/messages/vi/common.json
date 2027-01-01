@@ -34,7 +34,8 @@
     "confirmReject": "Từ chối yêu cầu này?",
     "approveSummary": "{email}: {limit} tăng từ {current} lên {value}. Không thể hoàn tác.",
     "rejectSummary": "{email}: {limit} giữ nguyên {current}. Không thể hoàn tác.",
-    "cancel": "Hủy"
+    "cancel": "Hủy",
+    "reasonTooShort": "Hãy nêu lý do bằng lời, ít nhất 5 ký tự."
   },
   "places": {
     "remote": "Làm việc từ xa",
@@ -307,7 +308,9 @@
       "signedInWelcomeAdmin": "Chào mừng bạn trở lại không gian quản trị.",
       "verifiedTitle": "Đã xác minh email",
       "verifiedDescription": "Tài khoản của bạn đã sẵn sàng. Chào mừng đến với RoleCue.",
-      "accountLocked": "Tài khoản này đã bị khóa. Hãy đăng xuất để dùng tài khoản khác, hoặc liên hệ hỗ trợ."
+      "accountLocked": "Tài khoản này đã bị khóa. Hãy đăng xuất để dùng tài khoản khác, hoặc liên hệ hỗ trợ.",
+      "linkFailedTitle": "Liên kết không dùng được",
+      "linkFailedDescription": "Liên kết xác minh không hợp lệ hoặc đã hết hạn."
     },
     "breadcrumb": "Đường dẫn",
     "crumbs": {
@@ -388,7 +391,8 @@
       "name": "Nhập tên hiển thị từ 1 đến 100 ký tự.",
       "companyLength": "Tên công ty không được vượt quá 200 ký tự.",
       "website": "Dùng URL website HTTPS không chứa thông tin đăng nhập, tối đa 2048 ký tự.",
-      "nameLetters": "Tên cần ít nhất 2 ký tự và có chữ cái."
+      "nameLetters": "Tên cần ít nhất 2 ký tự và có chữ cái.",
+      "companyLetters": "Tên công ty cần ít nhất 2 ký tự, trong đó có chữ cái."
     },
     "photo": {
       "label": "Ảnh đại diện",

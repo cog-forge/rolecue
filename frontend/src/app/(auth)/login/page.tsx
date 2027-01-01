@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
-  const { oauth, error, session, returnTo } = await searchParams;
+  const { oauth, error, session, returnTo, verification } = await searchParams;
   // The URL alone is not proof: a shared or typed link must not tell a guest a session ended.
   const hadSession = (await cookies()).has(SESSION_MEMORY_COOKIE);
   return (
@@ -21,6 +21,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <LoginForm
         oauthFailed={oauth === "failed"}
         oauthError={typeof error === "string" ? error : undefined}
+        verificationFailed={verification === "failed"}
         sessionEnded={session === "ended" && hadSession}
         guest={!hadSession}
         returnTo={workspaceReturnTo(returnTo)}
