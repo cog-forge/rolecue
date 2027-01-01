@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Replies "DONE" to the Discord message that reported a bug, once that bug is finished.
 //
-//   node pipelines/bug-fixing/scripts/reply-done.mjs <bug.json | message link> ... [--dry-run]
+//   node pipelines/bug-fixing/scripts/reply-done.mjs <bug.json> ... [--dry-run]
 //
 // A bug.json names the reports it closes in "source": ["https://discord.com/channels/<guild>/<channel>/<message>"].
-// A message link can be passed directly for a finished item that has no pictures.
+// DONE is refused unless "verify" records the report's own steps run on the running app: failing before the fix
+// and passing after it. A unit test alone is not that proof. Pictures are optional.
 // A message that already has the bot's DONE reply is skipped, so running this twice is safe.
 //
 // The bot token is read from secrets/discord-token.txt (or DISCORD_TOKEN) and never printed.
@@ -17,13 +18,28 @@ const repo = resolve(here, "../../..");
 const dryRun = process.argv.includes("--dry-run");
 const args = process.argv.slice(2).filter((a) => a !== "--dry-run");
 if (args.length === 0) {
-  console.error("usage: reply-done.mjs <bug.json | message link> ... [--dry-run]");
+  console.error("usage: reply-done.mjs <bug.json> ... [--dry-run]");
   process.exit(2);
 }
 
 const LINK = /^https:\/\/discord\.com\/channels\/\d+\/(\d+)\/(\d+)$/;
+function verifiedSources(arg) {
+  if (LINK.test(arg)) {
+    console.error(`refused: ${arg}: pass a bug.json with a "verify" record, not a bare link`);
+    process.exit(2);
+  }
+  const bug = JSON.parse(readFileSync(resolve(arg), "utf8"));
+  const missing = ["steps", "before", "after"].filter((k) => !String(bug.verify?.[k] ?? "").trim());
+  if (missing.length || bug.verify.before.trim() === bug.verify.after.trim()) {
+    const why = missing.length ? `missing verify.${missing.join(", verify.")}` : "verify.before equals verify.after";
+    console.error(`refused: ${arg}: ${why}. Run the report's steps on the running app before and after the fix.`);
+    process.exit(2);
+  }
+  return bug.source ?? [];
+}
+
 const targets = args.flatMap((arg) => {
-  const links = LINK.test(arg) ? [arg] : (JSON.parse(readFileSync(resolve(arg), "utf8")).source ?? []);
+  const links = verifiedSources(arg);
   if (links.length === 0) console.log(`no "source" message in ${arg}: nothing to reply to`);
   return links.map((link) => {
     const match = LINK.exec(link);
