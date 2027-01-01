@@ -14,6 +14,7 @@ export function createOnboardingSchema(
   messages?: {
     name: string;
     companyLength: string;
+    companyLetters?: string;
     website: string;
     companyRequired: string;
     websiteRequired: string;

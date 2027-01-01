@@ -68,6 +68,7 @@ export function createProfileFormSchema(
     name: string;
     companyLength: string;
     nameLetters?: string;
+    companyLetters?: string;
     website: string;
   },
 ) {
@@ -97,7 +98,20 @@ export function createProfileFormSchema(
             "Enter a display name between 1 and 100 characters.",
         });
       if (profile.role !== "recruiter") return;
-      if (length(values.company_name.trim()) > 200)
+      const company = values.company_name.trim();
+      if (
+        company &&
+        values.company_name !== (profile.company_name ?? "") &&
+        (length(company) < 2 || !/\p{L}/u.test(company))
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["company_name"],
+          message:
+            messages?.companyLetters ??
+            "A company name needs at least 2 characters, with a letter.",
+        });
+      if (length(company) > 200)
         ctx.addIssue({
           code: "custom",
           path: ["company_name"],

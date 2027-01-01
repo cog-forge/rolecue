@@ -58,6 +58,26 @@ describe("profile contract", () => {
       profilePatch({ ...profileValues(p), full_name: "New name" }, p),
     ).toEqual({ full_name: "New name" });
   });
+  it("says what a company name needs, and leaves a stored one alone", () => {
+    const stored = {
+      ...profile,
+      role: "recruiter" as const,
+      company_name: "123",
+      company_website: "https://acme.example",
+    };
+    const check = (company_name: string) =>
+      createProfileFormSchema(stored).safeParse({
+        ...profileValues(stored),
+        company_name,
+      });
+    for (const value of ["123456", "!!!", "x"])
+      expect(check(value).error?.issues[0]).toMatchObject({
+        path: ["company_name"],
+        message: "A company name needs at least 2 characters, with a letter.",
+      });
+    expect(check("123").success).toBe(true);
+    expect(check("3M").success).toBe(true);
+  });
   it("normalizes recruiter blanks to null and does not overwrite omitted fields", () => {
     const p = {
       ...profile,

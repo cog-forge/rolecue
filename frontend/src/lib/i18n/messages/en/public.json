@@ -353,7 +353,7 @@
     },
     "rights": {
       "title": "Your choices",
-      "export": "Download a copy of your data in <settings>Settings</settings>. The copy does not include your coin wallet or avatars yet.",
+      "export": "Download a copy of your data in <settings>Settings</settings>. The copy includes your coin balance, transactions, avatars and Marketplace listings.",
       "deletion": "Delete your account in <settings>Settings</settings>. Your profile, applications, answers, recordings and files are deleted with it and cannot be restored. Avatars you sold stay with their buyers, and the coin transaction history is kept under the old account ID.",
       "recruiter": "Recruiters cannot delete their account while they have an open posting or any application on their postings.",
       "recording": "You can decline to be recorded. The recruitment interview then does not start and nothing is recorded."

@@ -84,6 +84,7 @@ export function LoginForm({
   oauthFailed = false,
   oauthError,
   sessionEnded = false,
+  verificationFailed = false,
   guest = false,
   returnTo,
   enabledProviders = [],
@@ -92,6 +93,8 @@ export function LoginForm({
   oauthFailed?: boolean;
   oauthError?: string;
   sessionEnded?: boolean;
+  /** The verification link that led here was invalid or expired. */
+  verificationFailed?: boolean;
   /** Never signed in here: nothing may say "sign in again". */
   guest?: boolean;
   returnTo?: string;
@@ -118,6 +121,8 @@ export function LoginForm({
   const {
     register,
     handleSubmit,
+    getValues,
+    trigger,
     formState: { errors, isSubmitting, submitCount },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -166,15 +171,21 @@ export function LoginForm({
     }
   };
 
-  const resendVerification = async () => {
+  // `known` is an address the server just called unverified; a typed one may be verified or unknown, and the
+  // server answers the same way, so the message must not claim an email went out.
+  const resendVerification = async (email: string, known: boolean) => {
     if (isResending) return;
     setIsResending(true);
     try {
       const { error } = await authClient.sendVerificationEmail({
-        email: verificationEmail,
+        email,
         callbackURL: routes.afterEmailVerification,
       });
       if (error) throw error;
+      if (!known) {
+        setVerificationMessage(t("newLinkSent"));
+        return;
+      }
       setVerificationMessage(t("sentMessage"));
       toast.success(t("sent"), {
         description: t("sentDescription"),
@@ -277,6 +288,40 @@ export function LoginForm({
               : t("socialFailedMessage")}
           </p>
         </div>
+      ) : verificationFailed && !retried ? (
+        <div
+          role="alert"
+          className="mb-4 flex items-start gap-2.5 rounded-xl bg-tone-rose-soft p-3 text-sm text-foreground"
+        >
+          <AlertCircle
+            className="mt-0.5 size-4 shrink-0 text-destructive"
+            aria-hidden
+          />
+          <div className="min-w-0">
+            <p>{t("verificationFailed")}</p>
+            <Button
+              type="button"
+              variant="link"
+              onClick={async () => {
+                if (await trigger("email", { shouldFocus: true }))
+                  void resendVerification(getValues("email"), false);
+              }}
+              disabled={isResending}
+              aria-busy={isResending}
+              className="mt-1.5 h-auto min-h-6 p-0 text-sm font-semibold text-brand-primary-ink"
+            >
+              {isResending && (
+                <LoaderCircle className="animate-spin" aria-hidden />
+              )}
+              {isResending ? t("resending") : t("sendNewLink")}
+            </Button>
+            {verificationMessage && (
+              <p role="status" className="mt-1">
+                {verificationMessage}
+              </p>
+            )}
+          </div>
+        </div>
       ) : sessionEnded ? (
         <div
           role="status"
@@ -301,7 +346,7 @@ export function LoginForm({
               <Button
                 type="button"
                 variant="link"
-                onClick={resendVerification}
+                onClick={() => void resendVerification(verificationEmail, true)}
                 disabled={isResending}
                 aria-busy={isResending}
                 className="mt-1.5 h-auto p-0 text-sm font-semibold text-brand-primary-ink"

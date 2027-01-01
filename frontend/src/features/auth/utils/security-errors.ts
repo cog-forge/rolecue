@@ -14,6 +14,8 @@ export function securityErrorMessage(error: unknown, t: ErrorTranslator) {
   switch (securityErrorCode(error)) {
     case "INVALID_PASSWORD":
       return t("auth.wrongCurrentPassword");
+    case "PASSWORD_UNCHANGED":
+      return t("auth.passwordUnchanged");
     case "INVALID_CODE":
       return t("auth.invalidCode");
     case "INVALID_BACKUP_CODE":

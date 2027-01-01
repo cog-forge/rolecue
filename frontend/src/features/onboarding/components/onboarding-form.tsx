@@ -73,6 +73,7 @@ export function OnboardingForm({
       createOnboardingSchema(profile, {
         name: t("nameValidation"),
         companyLength: t("companyLength"),
+        companyLetters: t("companyLetters"),
         website: t("websiteValidation"),
         companyRequired: t("companyRequired"),
         websiteRequired: t("websiteRequired"),

@@ -51,6 +51,34 @@ describe("LoginForm", () => {
     sendVerificationEmail.mockResolvedValue({ data: {}, error: null });
   });
 
+  it("offers a new link after a broken verification link without claiming one was sent", async () => {
+    renderWithIntl(<LoginForm verificationFailed />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "This verification link is invalid or has expired.",
+    );
+    const send = screen.getByRole("button", { name: "Send a new link" });
+    fireEvent.click(send);
+    await waitFor(() =>
+      expect(screen.getByLabelText("Email address")).toHaveAttribute(
+        "aria-invalid",
+        "true",
+      ),
+    );
+    expect(sendVerificationEmail).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("Email address"), {
+      target: { value: "new@example.com" },
+    });
+    fireEvent.click(send);
+    expect(
+      await screen.findByText(/If this address still needs verifying/),
+    ).toBeVisible();
+    expect(sendVerificationEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ email: "new@example.com" }),
+    );
+    expect(toastSuccess).not.toHaveBeenCalled();
+  });
+
   it("signs in with Better Auth and continues to the dashboard", async () => {
     renderWithIntl(<LoginForm enabledProviders={configuredProviders} />);
     fireEvent.change(screen.getByLabelText("Email address"), {

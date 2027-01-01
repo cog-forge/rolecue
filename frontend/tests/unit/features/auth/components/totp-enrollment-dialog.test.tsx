@@ -71,6 +71,29 @@ describe("authenticator enrollment", () => {
     );
     expect(onChanged).toHaveBeenCalledOnce();
   });
+  it("asks before Escape drops codes that were not saved", async () => {
+    renderEnrollment();
+    await start();
+    fireEvent.change(screen.getByLabelText("Authenticator code"), {
+      target: { value: "012345" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Verify authenticator" }),
+    );
+    await screen.findByText("ABCDE-12345");
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Keep them open" }),
+    );
+    expect(await screen.findByText("ABCDE-12345")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText("I have saved my backup codes"));
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    await waitFor(() =>
+      expect(screen.queryByText("ABCDE-12345")).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByText("Close without saving your codes?")).toBeNull();
+  });
   it("clears a cancelled setup and requires the password on reopening", async () => {
     renderEnrollment();
     await start();
