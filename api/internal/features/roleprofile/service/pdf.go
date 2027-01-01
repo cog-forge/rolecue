@@ -127,7 +127,7 @@ func (PopplerParser) Parse(ctx context.Context, data []byte) (text string, err e
 		return "", apperror.New(apperror.CodeJDTooLong, "The PDF contains too much text. Use a JD of 100–20,000 characters.")
 	}
 	if len(bytes.TrimSpace(output.Bytes())) == 0 {
-		return "", apperror.New(apperror.CodeInvalidPDF, "This PDF has no readable text. Scanned PDFs need OCR; paste your JD text instead.")
+		return "", apperror.New(apperror.CodePDFNoText, "This PDF has no readable text. Scanned PDFs need OCR; paste your JD text instead.")
 	}
 	return NormalizeInput(output.String())
 }

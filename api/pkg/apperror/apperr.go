@@ -10,6 +10,7 @@ type Code string
 const (
 	CodeRoleConflict            Code = "ROLE_PROFILE_CONFLICT"
 	CodeInvalidPDF              Code = "INVALID_PDF"
+	CodePDFNoText               Code = "PDF_NO_TEXT"
 	CodePDFTooLarge             Code = "PDF_TOO_LARGE"
 	CodePDFUnavailable          Code = "PDF_UNAVAILABLE"
 	CodeDocumentStorage         Code = "DOCUMENT_STORAGE_UNAVAILABLE"
