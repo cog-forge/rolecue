@@ -157,7 +157,7 @@ export function QuestionBankWorkspace({
   const params = useSearchParams();
   const errorMessage = useApiErrorMessage();
   const { date } = useFormatters();
-  const dateTime = (v: string) => date(v, "calendarDayTime");
+  const dateTime = (v: string) => date(v, "localDateTime");
   const usage = useBankUsage();
 
   // ---- URL state: filters are shareable and survive reload ----

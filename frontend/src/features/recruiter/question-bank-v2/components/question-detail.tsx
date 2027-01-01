@@ -150,7 +150,7 @@ function DetailBody({
   const errorMessage = useApiErrorMessage();
   const [formRef, fieldErrors] = useServerFieldErrors<HTMLDivElement>();
   const { date } = useFormatters();
-  const dateTime = (v: string) => date(v, "calendarDayTime");
+  const dateTime = (v: string) => date(v, "localDateTime");
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const router = useRouter();

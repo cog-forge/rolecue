@@ -170,7 +170,7 @@ function Activity({ item }: { item: WorkItem }) {
   const t = useTranslations("qbank.history");
   const user = useSessionUser();
   const { date } = useFormatters();
-  const dateTime = (v: string) => date(v, "calendarDayTime");
+  const dateTime = (v: string) => date(v, "localDateTime");
   const bank = useBankOptions();
   const events = useQuery({
     queryKey: qbankKeys.events(user.id, item.id),
@@ -270,7 +270,7 @@ function Versions({ item }: { item: WorkItem }) {
   const cache = useQueryClient();
   const errorMessage = useApiErrorMessage();
   const { date } = useFormatters();
-  const dateTime = (v: string) => date(v, "calendarDayTime");
+  const dateTime = (v: string) => date(v, "localDateTime");
   const [open, setOpen] = useState<number | null>(null);
   const [reverting, setReverting] = useState<QuestionVersion | null>(null);
   const versions = useQuery({
@@ -582,7 +582,7 @@ function Links({ item }: { item: WorkItem }) {
 function Usage({ item }: { item: WorkItem }) {
   const t = useTranslations("qbank.history");
   const { date } = useFormatters();
-  const dateTime = (v: string) => date(v, "calendarDayTime");
+  const dateTime = (v: string) => date(v, "localDateTime");
   return (
     <dl className="grid max-w-md grid-cols-2 gap-y-2 text-sm">
       <dt className="text-muted-foreground">{t("importCount")}</dt>

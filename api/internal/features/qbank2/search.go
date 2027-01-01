@@ -191,7 +191,10 @@ func uuidCompile(col string) func(*builder, string, []string) (string, error) {
 	}
 }
 
-func dateExprCompile(col string) func(*builder, string, []string) (string, error) {
+// A day picked in the filter is a day of the place whose dates the screens show.
+var vietnamTime = time.FixedZone("ICT", 7*60*60)
+
+func dateExprCompile(col string, zone *time.Location) func(*builder, string, []string) (string, error) {
 	return func(b *builder, op string, vals []string) (string, error) {
 		if s, ok := isNullOps(col, op); ok {
 			return s, nil
@@ -200,7 +203,7 @@ func dateExprCompile(col string) func(*builder, string, []string) (string, error
 			if t, err := time.Parse(time.RFC3339, s); err == nil {
 				return t, false, nil
 			}
-			if t, err := time.Parse("2006-01-02", s); err == nil {
+			if t, err := time.ParseInLocation("2006-01-02", s, zone); err == nil {
 				return t, true, nil
 			}
 			return time.Time{}, false, filterErr("invalid date " + s)
@@ -426,7 +429,8 @@ func customCompile(def FieldDefinition) func(*builder, string, []string) (string
 		}
 	case "date":
 		return func(b *builder, op string, vals []string) (string, error) {
-			return dateExprCompile("(rq.custom_fields ->> "+b.arg(def.Key)+")::timestamptz")(b, op, vals)
+			// A custom date is a plain day stored without a zone; the database reads it as UTC.
+			return dateExprCompile("(rq.custom_fields ->> "+b.arg(def.Key)+")::timestamptz", time.UTC)(b, op, vals)
 		}
 	case "boolean":
 		return func(b *builder, op string, vals []string) (string, error) {
@@ -504,9 +508,9 @@ func BuildRegistry(defs []FieldDefinition, labels []Label, sets OptionSets) *Reg
 		Options: []FieldOption{{ID: "manual", Label: "Manual"}, {ID: "job_posting", Label: "Job posting"}, {ID: "practice_interview", Label: "Practice interview"}}},
 		compile: enumCompile("rq.source_type", sources)})
 	r.add(&field{desc: FieldDescriptor{Key: "created", Name: "Created", Type: "date", Operators: []string{"between", "within_last", "gte", "lte"}, Source: "builtin", Sortable: true},
-		compile: dateExprCompile("rq.created_at")})
+		compile: dateExprCompile("rq.created_at", vietnamTime)})
 	r.add(&field{desc: FieldDescriptor{Key: "updated", Name: "Updated", Type: "date", Operators: []string{"between", "within_last", "gte", "lte"}, Source: "builtin", Sortable: true},
-		compile: dateExprCompile("rq.updated_at")})
+		compile: dateExprCompile("rq.updated_at", vietnamTime)})
 	r.add(&field{desc: FieldDescriptor{Key: "used", Name: "Times imported", Type: "number", Operators: []string{"eq", "gt", "gte", "lt", "lte", "between"}, Source: "builtin", Sortable: true},
 		compile: numberCompile("rq.import_count")})
 	r.add(&field{desc: FieldDescriptor{Key: "answer_time", Name: "Answer time (s)", Type: "number", Operators: []string{"eq", "gt", "gte", "lt", "lte", "between", "empty", "not_empty"}, Source: "builtin"},
