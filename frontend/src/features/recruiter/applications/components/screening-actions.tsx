@@ -75,13 +75,12 @@ function applyScreening(
   };
 }
 
-// Screening is repeated many times in a row, so Approve asks for confirmation only when it takes
-// the last interview slot: that approval also closes intake and rejects the other pending CVs.
-function takesLastSlot(posting: ApplicationDetail["job_posting"]) {
-  return (
-    posting.interview_slot !== null &&
-    posting.cv_approvals + 1 >= posting.interview_slot
-  );
+// An approval cannot be undone: it holds a paid slot and starts the Candidate's interview window. It is
+// always confirmed, and the one that takes the last slot says what that also does.
+function slotsLeft(posting: ApplicationDetail["job_posting"]) {
+  return posting.interview_slot === null
+    ? 0
+    : posting.interview_slot - posting.cv_approvals;
 }
 
 // The CV decision for a pending Application: Approve and Reject (optional reason). The server
@@ -243,8 +242,7 @@ export function ScreeningActions({
               aria-busy={approve.isPending && !approveOpen}
               onClick={() => {
                 approve.reset();
-                if (takesLastSlot(posting)) setApproveOpen(true);
-                else approve.mutate();
+                setApproveOpen(true);
               }}
             >
               {approve.isPending && !approveOpen && (
@@ -296,11 +294,20 @@ export function ScreeningActions({
       >
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{t("screening.lastSlotTitle")}</DialogTitle>
+            <DialogTitle>
+              {slotsLeft(posting) <= 1
+                ? t("screening.lastSlotTitle")
+                : t("screening.confirmTitle")}
+            </DialogTitle>
             <DialogDescription>
-              {t("screening.lastSlotBody", {
-                name: application.candidate.name,
-              })}
+              {slotsLeft(posting) <= 1
+                ? t("screening.lastSlotBody", {
+                    name: application.candidate.name,
+                  })
+                : t("screening.confirmBody", {
+                    name: application.candidate.name,
+                    left: slotsLeft(posting),
+                  })}
             </DialogDescription>
             <p className="text-sm text-muted-foreground">
               {t("screening.lastSlotWindowHint", {

@@ -972,7 +972,8 @@
         "maxAmountPlaceholder": "Số tiền tối đa",
         "maxAmountLabel": "Số tiền tối đa",
         "filters": "Lọc giao dịch",
-        "count": "{count} giao dịch"
+        "count": "{count} giao dịch",
+        "amountOrder": "Số tối đa phải lớn hơn hoặc bằng số tối thiểu."
       },
       "table": {
         "columns": {

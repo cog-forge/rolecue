@@ -722,7 +722,9 @@
       "lastSlotTitle": "Duyệt cho lượt phỏng vấn cuối cùng?",
       "lastSlotBody": "{name} sẽ nhận lượt phỏng vấn cuối cùng của tin tuyển dụng này. Tin sẽ ngừng nhận đơn và các CV đang chờ còn lại sẽ tự động bị từ chối.",
       "lastSlotWindowHint": "Việc này cũng cho {name} {hours} giờ để hoàn tất phỏng vấn.",
-      "rejectTitle": "Từ chối CV này?"
+      "rejectTitle": "Từ chối CV này?",
+      "confirmTitle": "Duyệt CV này?",
+      "confirmBody": "{name} sẽ giữ một trong {left} suất phỏng vấn còn lại. Không thể hoàn tác."
     },
     "dialog": {
       "confirmApproval": "Xác nhận duyệt",

@@ -972,7 +972,8 @@
         "maxAmountPlaceholder": "Max amount",
         "maxAmountLabel": "Maximum amount",
         "filters": "Filter transactions",
-        "count": "{count, plural, one {# transaction} other {# transactions}}"
+        "count": "{count, plural, one {# transaction} other {# transactions}}",
+        "amountOrder": "The maximum must be at least the minimum."
       },
       "table": {
         "columns": {

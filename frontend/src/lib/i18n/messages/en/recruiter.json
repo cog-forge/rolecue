@@ -722,7 +722,9 @@
       "lastSlotTitle": "Approve the last interview slot?",
       "lastSlotBody": "{name} takes this posting's last interview slot. Intake then closes and the other pending CVs are rejected automatically.",
       "lastSlotWindowHint": "This also gives {name} {hours, plural, one {# hour} other {# hours}} to complete the interview.",
-      "rejectTitle": "Reject this CV?"
+      "rejectTitle": "Reject this CV?",
+      "confirmTitle": "Approve this CV?",
+      "confirmBody": "{name} takes one of the {left} interview slots left. This cannot be undone."
     },
     "dialog": {
       "confirmApproval": "Confirm approval",

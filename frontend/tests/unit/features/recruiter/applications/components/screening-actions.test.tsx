@@ -89,6 +89,16 @@ function failure(status: number, code: string, message = "boom") {
   });
 }
 const onDecided = vi.fn();
+// Approve opens the confirmation; the approval is sent from there.
+async function confirmApproval() {
+  fireEvent.click(screen.getByRole("button", { name: "Approve CV" }));
+  fireEvent.click(
+    within(await screen.findByRole("dialog")).getByRole("button", {
+      name: "Confirm approval",
+    }),
+  );
+}
+
 function mount(app: ApplicationDetail = application()) {
   const client = new QueryClient({
     defaultOptions: {
@@ -120,10 +130,16 @@ beforeEach(() => {
 });
 
 describe("ScreeningActions", () => {
-  it("approves in one click while slots remain, writes the new state and reports the decision", async () => {
+  it("confirms an approval, writes the new state and reports the decision", async () => {
     mocks.post.mockResolvedValue(screening());
     const client = mount();
     fireEvent.click(screen.getByRole("button", { name: "Approve CV" }));
+    expect(mocks.post).not.toHaveBeenCalled();
+    fireEvent.click(
+      within(
+        await screen.findByRole("dialog", { name: "Approve this CV?" }),
+      ).getByRole("button", { name: "Confirm approval" }),
+    );
 
     await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -137,7 +153,7 @@ describe("ScreeningActions", () => {
     expect(onDecided).toHaveBeenCalledWith("approved");
   });
 
-  it("asks for confirmation before taking the last interview slot", async () => {
+  it("says what taking the last interview slot also does", async () => {
     mocks.post.mockResolvedValue(
       screening({ job_posting_status: "intake_closed" }),
     );
@@ -243,7 +259,7 @@ describe("ScreeningActions", () => {
   it("shows the capacity message and reloads the detail when the slots are full", async () => {
     mocks.post.mockRejectedValue(failure(409, "INTERVIEW_CAPACITY_FULL"));
     const client = mount();
-    fireEvent.click(screen.getByRole("button", { name: "Approve CV" }));
+    await confirmApproval();
 
     expect(
       await screen.findByText(
@@ -308,7 +324,7 @@ describe("ScreeningActions", () => {
       </QueryClientProvider>
     );
     const view = renderWithIntl(tree(application()));
-    fireEvent.click(screen.getByRole("button", { name: "Approve CV" }));
+    await confirmApproval();
     await screen.findByText(/already been decided/);
 
     const closed = application({ status: "rejected" });
@@ -347,7 +363,7 @@ describe("ScreeningActions", () => {
   it("re-checks the session when access is denied", async () => {
     mocks.post.mockRejectedValue(failure(403, "FORBIDDEN"));
     const client = mount();
-    fireEvent.click(screen.getByRole("button", { name: "Approve CV" }));
+    await confirmApproval();
 
     await waitFor(() =>
       expect(client.getQueryState(["auth", "me"])?.isInvalidated).toBe(true),
@@ -374,11 +390,15 @@ describe("ScreeningActions", () => {
       }),
     );
     mount();
-    fireEvent.click(screen.getByRole("button", { name: "Approve CV" }));
+    await confirmApproval();
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Approve CV" })).toBeDisabled(),
+      expect(
+        screen.getByRole("button", { name: "Approve CV", hidden: true }),
+      ).toBeDisabled(),
     );
-    expect(screen.getByRole("button", { name: "Reject CV" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Reject CV", hidden: true }),
+    ).toBeDisabled();
     finish(screening());
     await waitFor(() => expect(onDecided).toHaveBeenCalledWith("approved"));
   });
@@ -394,7 +414,7 @@ describe("ScreeningActions", () => {
     async (code, message) => {
       mocks.post.mockRejectedValue(failure(409, code));
       const client = mount();
-      fireEvent.click(screen.getByRole("button", { name: "Approve CV" }));
+      await confirmApproval();
       expect(await screen.findByText(message)).toBeInTheDocument();
       expect(client.getQueryState(detailKey)?.isInvalidated).toBe(true);
     },

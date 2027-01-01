@@ -166,6 +166,7 @@ export function QuestionBankWorkspace({
   const urlText = params.get("q") ?? "";
   const peek = params.get("peek");
 
+  const openedPeek = useRef(false);
   const replace = useCallback(
     (patch: Record<string, string | null>) => {
       const next = new URLSearchParams(params.toString());
@@ -181,11 +182,19 @@ export function QuestionBankWorkspace({
       // whole page (filter dialog included) and made it flash open and shut after "Apply". Next syncs
       // history.replaceState into useSearchParams, so the page re-renders in place. The state argument must stay
       // null: passing the router's own history.state makes Next skip that sync and the list never refetches.
-      window.history.replaceState(
-        null,
-        "",
-        qs ? `${pathname}?${qs}` : pathname,
-      );
+      const url = qs ? `${pathname}?${qs}` : pathname;
+      // Opening a question adds a history entry, so Back closes it instead of leaving the Question Bank.
+      if ("peek" in patch && patch.peek && !params.get("peek")) {
+        openedPeek.current = true;
+        window.history.pushState(null, "", url);
+        return;
+      }
+      if ("peek" in patch && !patch.peek && openedPeek.current) {
+        openedPeek.current = false;
+        window.history.back();
+        return;
+      }
+      window.history.replaceState(null, "", url);
     },
     [params, pathname],
   );
