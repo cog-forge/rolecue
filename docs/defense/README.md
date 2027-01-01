@@ -10,6 +10,11 @@ Nghiệp vụ và business rules của các luồng chính, viết theo hành tr
 | [02-practice-journey.md](02-practice-journey.md) | Luyện phỏng vấn: Role Profile → chọn người phỏng vấn → phỏng vấn → báo cáo → Learning Roadmap |
 | [03-coins-and-marketplace.md](03-coins-and-marketplace.md) | Coin, nạp tiền PayOS, giá, hoàn tiền, Avatar Marketplace |
 | [04-accounts-admin-security.md](04-accounts-admin-security.md) | Đăng ký, đăng nhập, phân quyền, quản trị, cấu hình, quyền riêng tư |
+| [05-question-bank.md](05-question-bank.md) | Question Bank: danh sách, tạo câu, lịch sử, lưu và import, nhãn và trường, dung lượng |
+| [06-scoring-guides.md](06-scoring-guides.md) | Scoring Guides (rubric) và dải màu điểm |
+| [07-ai-assist-and-knowledge.md](07-ai-assist-and-knowledge.md) | AI dùng ở đâu, gợi ý tuyển, phân tích video, tài liệu công ty, chi phí AI |
+| [08-admin-screens.md](08-admin-screens.md) | Các màn hình Admin còn lại |
+| [09-other-flows.md](09-other-flows.md) | Hồ sơ, dashboard, quản lý tin, Avatar Studio, email, xóa tài khoản |
 
 ## Ba vai
 
