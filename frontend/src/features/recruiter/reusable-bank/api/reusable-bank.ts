@@ -178,6 +178,8 @@ export async function confirmBulkSave(
     posting_id: string;
     preview_id?: string;
     items: BulkSaveConfirmItemBody[];
+    /** Given to every new question of this save. */
+    custom_fields?: Record<string, unknown>;
   },
   idempotencyKey?: string,
 ) {

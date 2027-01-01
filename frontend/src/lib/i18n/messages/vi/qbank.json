@@ -365,7 +365,10 @@
       "sameText": "Hãy đổi nội dung câu hỏi. Nội dung vẫn trùng với {key}, mà hai câu hỏi không được trùng nội dung.",
       "exists": "Đã có câu hỏi trùng nội dung này trong ngân hàng của bạn. Hãy đổi nội dung để lưu bản nhân bản.",
       "loadFailed": "Không tải được câu hỏi cần nhân bản."
-    }
+    },
+    "stillNeeded": "Còn thiếu: {fields}",
+    "stillToFill": "{count, plural, =0 {Hãy điền các trường bắt buộc ở trên} other {# câu còn thiếu trường bắt buộc}}",
+    "requiredForAll": "Bắt buộc cho mọi câu được lưu"
   },
   "settings": {
     "title": "Cài đặt ngân hàng câu hỏi",

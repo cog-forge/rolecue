@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -130,6 +131,8 @@ type BulkSaveConfirmRequest struct {
 	PostingID uuid.UUID                    `json:"posting_id" format:"uuid"`
 	PreviewID *uuid.UUID                   `json:"preview_id,omitempty" format:"uuid"`
 	Items     []BulkSaveConfirmItemRequest `json:"items"`
+	// CustomFields are given to every new question this request saves.
+	CustomFields map[string]any `json:"custom_fields,omitempty"`
 }
 
 type ReusableBankTagsResponse struct {
@@ -928,6 +931,14 @@ func (h *ReusableBankHandler) BulkSaveConfirm(c *gin.Context) {
 		}
 		items = append(items, item)
 	}
+	var custom map[string]any
+	if h.QB2 != nil && role == "recruiter" && slices.ContainsFunc(items, isNewSave) {
+		var err error
+		if custom, err = h.bulkSaveRequired(c.Request.Context(), userID, items, req.CustomFields); err != nil {
+			response.Error(c, err)
+			return
+		}
+	}
 	res, err := h.service.BulkSaveConfirm(c.Request.Context(), userID, role, domain.BulkSaveConfirmInput{
 		PostingID:      req.PostingID,
 		PreviewID:      req.PreviewID,
@@ -938,5 +949,48 @@ func (h *ReusableBankHandler) BulkSaveConfirm(c *gin.Context) {
 		response.Error(c, err)
 		return
 	}
+	if err := h.saveBulkCustom(c.Request.Context(), userID, res.Outcomes, custom); err != nil {
+		response.Error(c, err)
+		return
+	}
 	response.OK(c, res)
+}
+
+func isNewSave(item domain.BulkSaveConfirmItem) bool { return item.Action == domain.ActionSaveNew }
+
+// bulkSaveRequired holds a bulk save to the fields the Recruiter made mandatory, as a question written by hand
+// is. The level comes from the posting unless the request clears it. It returns the custom values to store.
+func (h *ReusableBankHandler) bulkSaveRequired(ctx context.Context, userID uuid.UUID, items []domain.BulkSaveConfirmItem, custom map[string]any) (map[string]any, error) {
+	for _, item := range items {
+		if !isNewSave(item) {
+			continue
+		}
+		present := map[string]bool{
+			"difficulty":    item.Difficulty != nil && *item.Difficulty != "",
+			"question_type": item.QuestionType != nil && *item.QuestionType != "",
+			"level":         !item.HasLevelID || item.LevelID != nil,
+			"topic":         item.TopicID != nil,
+			"labels":        len(item.Tags) > 0,
+		}
+		if err := h.QB2.svc.CheckRequiredOnCreate(ctx, userID, present); err != nil {
+			return nil, err
+		}
+	}
+	return h.QB2.svc.PrepareCreateCustom(ctx, userID, custom)
+}
+
+// saveBulkCustom stores the custom values on the questions the bulk save created.
+func (h *ReusableBankHandler) saveBulkCustom(ctx context.Context, userID uuid.UUID, outcomes []domain.BulkSaveOutcome, custom map[string]any) error {
+	if len(custom) == 0 {
+		return nil
+	}
+	for _, outcome := range outcomes {
+		if outcome.Status != "saved" || outcome.QuestionID == nil {
+			continue
+		}
+		if err := h.QB2.svc.SaveCustomOnSaved(ctx, userID, *outcome.QuestionID, custom); err != nil {
+			return err
+		}
+	}
+	return nil
 }

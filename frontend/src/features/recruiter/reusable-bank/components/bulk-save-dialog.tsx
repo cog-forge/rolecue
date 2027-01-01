@@ -67,6 +67,13 @@ import {
   type ReusableBankDifficulty,
   type ReusableBankQuestionType,
 } from "../schemas/reusable-bank-schema";
+import { CustomFieldEditor } from "@/features/recruiter/question-bank-v2/components/question-detail";
+import {
+  listCustomFields,
+  qbankKeys,
+} from "@/features/recruiter/question-bank-v2/api/qbank2";
+import { useBankPrefs } from "@/features/recruiter/question-bank-v2/hooks/use-bank-options";
+import { missingRequired } from "@/features/recruiter/question-bank-v2/utils/options";
 
 type DecisionAction = "save_new" | "skip" | "replace_old" | "merge_tags";
 type ReviewFilter = "all" | "needs_decision" | "new";
@@ -169,6 +176,18 @@ function BulkSaveToBankDialogInner({
 }: Omit<BulkSaveDialogProps, "open">) {
   const t = useTranslations("recruiter.reusableBank.bulkSave");
   const tq = useTranslations("qbank.bulkSave");
+  const tc = useTranslations("qbank.create");
+  // The fields a question written by hand must have are required here too.
+  const required = useBankPrefs().prefs.required;
+  const fieldDefs = useQuery({
+    queryKey: qbankKeys.customFields(userId),
+    queryFn: () => listCustomFields(),
+    staleTime: 5 * 60_000,
+  });
+  const requiredCustom = (fieldDefs.data ?? []).filter(
+    (d) => d.required && !d.archived_at,
+  );
+  const [custom, setCustom] = useState<Record<string, unknown>>({});
   const bank = useBankOptions();
   const errorMessage = useApiErrorMessage();
   const cache = useQueryClient();
@@ -345,6 +364,23 @@ function BulkSaveToBankDialogInner({
     item.core_question_id in tagOverrides
       ? tagOverrides[item.core_question_id]
       : (item.tags ?? []);
+
+  // The level is the posting's, so it is never missing here.
+  const missingFor = (item: BulkSavePreviewItem) =>
+    missingRequired(required, {
+      difficulty: getItemDifficulty(item),
+      question_type: getItemType(item),
+      level_id: "posting",
+      topic_id: getItemTopic(item),
+      labels: getItemTags(item),
+    });
+  const FIELD_LABEL = {
+    difficulty: "difficulty",
+    question_type: "type",
+    level: "level",
+    topic: "topic",
+    labels: "labels",
+  } as const;
 
   const isItemClassified = (item: BulkSavePreviewItem) =>
     Boolean(getItemTopic(item) && getItemType(item) && getItemDifficulty(item));
@@ -529,6 +565,23 @@ function BulkSaveToBankDialogInner({
   }, [shownRows, visibleItems.length]);
   const renderedItems = visibleItems.slice(0, shownRows);
 
+  const newSaves = remainingItems.filter(
+    (item) =>
+      (actionOverrides[item.core_question_id] ?? defaultAction(item)) ===
+      "save_new",
+  );
+  const incomplete = newSaves.filter((item) => missingFor(item).length > 0);
+  const customMissing =
+    newSaves.length > 0 &&
+    requiredCustom.some((d) => {
+      const v = custom[d.key];
+      if (d.type === "boolean") return false;
+      return Array.isArray(v)
+        ? v.length === 0
+        : v === undefined || v === null || v === "";
+    });
+  const blockedByRequired = incomplete.length > 0 || customMissing;
+
   const submitSave = (onlyClassified: boolean) => {
     if (!preview) return;
     const items: BulkSaveConfirmItemBody[] = preview.items.map((item) => {
@@ -569,6 +622,7 @@ function BulkSaveToBankDialogInner({
       posting_id: postingId,
       preview_id: preview?.preview_id,
       items,
+      ...(Object.keys(custom).length > 0 ? { custom_fields: custom } : {}),
     });
   };
 
@@ -765,6 +819,30 @@ function BulkSaveToBankDialogInner({
 
             {preview && (
               <div className="space-y-4">
+                {confirmResult === null && requiredCustom.length > 0 && (
+                  <fieldset className="mb-2 rounded-lg border px-3 pt-1 pb-3">
+                    <legend className="px-1 text-xs font-semibold">
+                      {tc("requiredForAll")}
+                    </legend>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {requiredCustom.map((def) => (
+                        <div key={def.id} className="space-y-1">
+                          <p className="text-xs text-muted-foreground">
+                            {def.name}
+                          </p>
+                          <CustomFieldEditor
+                            def={def}
+                            value={custom[def.key]}
+                            disabled={busy}
+                            onSave={(v) =>
+                              setCustom((c) => ({ ...c, [def.key]: v }))
+                            }
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2.5">
                     {confirmResult === null && remainingItems.length > 0 && (
@@ -1115,6 +1193,17 @@ function BulkSaveToBankDialogInner({
                                   {item.content}
                                 </p>
 
+                                {confirmResult === null &&
+                                  newSaves.includes(item) &&
+                                  missingFor(item).length > 0 && (
+                                    <p className="pt-1 text-xs text-tone-rose">
+                                      {tc("stillNeeded", {
+                                        fields: missingFor(item)
+                                          .map((f) => tc(FIELD_LABEL[f]))
+                                          .join(", "),
+                                      })}
+                                    </p>
+                                  )}
                                 {/* Per-question classification controls: Topic, Type, Difficulty, #Tags */}
                                 <div className="flex flex-wrap items-center gap-1.5 pt-1">
                                   {(preview.topics?.length ?? 0) > 0 && (
@@ -1513,13 +1602,15 @@ function BulkSaveToBankDialogInner({
                     : "text-muted-foreground"
                 }`}
               >
-                {isCapacityExceeded
-                  ? `Saving ${newToSave} new — remove ${overBy} to save`
-                  : `Saving ${newToSave} new${
-                      effectiveUpdateCount > 0
-                        ? ` · ${effectiveUpdateCount} replace/merge (0 slots)`
-                        : ""
-                    }`}
+                {blockedByRequired
+                  ? tc("stillToFill", { count: incomplete.length })
+                  : isCapacityExceeded
+                    ? `Saving ${newToSave} new — remove ${overBy} to save`
+                    : `Saving ${newToSave} new${
+                        effectiveUpdateCount > 0
+                          ? ` · ${effectiveUpdateCount} replace/merge (0 slots)`
+                          : ""
+                      }`}
               </p>
             ) : (
               <span />
@@ -1541,7 +1632,8 @@ function BulkSaveToBankDialogInner({
                       busy ||
                       checkingMeaning ||
                       !preview ||
-                      activeSaveItems.length === 0
+                      activeSaveItems.length === 0 ||
+                      blockedByRequired
                     }
                     onClick={handleSaveClick}
                   >

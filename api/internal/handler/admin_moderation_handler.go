@@ -39,8 +39,8 @@ type ApprovePostingRequest struct {
 // returned in the posting. The service refuses a missing field like an empty one, naming the field.
 type RejectPostingRequest struct {
 	// SubmissionCount is the submission_count of the posting the Admin read.
-	SubmissionCount int32 `json:"submission_count" binding:"required"`
-	RejectReason string `json:"reject_reason" binding:"required"`
+	SubmissionCount int32  `json:"submission_count" binding:"required"`
+	RejectReason    string `json:"reject_reason" binding:"required"`
 	// RuleIDs are the Job Posting Policy rules the posting breaks, 1 to 15.
 	RuleIDs []string `json:"rule_ids" binding:"required" example:"JP-08,JP-10"`
 }

@@ -365,7 +365,10 @@
       "sameText": "Change the question text. It still matches {key}, and two questions cannot have the same text.",
       "exists": "A question with this text already exists in your bank. Change the text to save a duplicate.",
       "loadFailed": "We couldn't load the question to duplicate."
-    }
+    },
+    "stillNeeded": "Still needed: {fields}",
+    "stillToFill": "{count, plural, =0 {Fill the required fields above} one {# question still misses a required field} other {# questions still miss required fields}}",
+    "requiredForAll": "Required for every saved question"
   },
   "settings": {
     "title": "Question Bank Settings",

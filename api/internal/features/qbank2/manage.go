@@ -1012,6 +1012,15 @@ func (s *Service) SaveCustomOnCreate(ctx context.Context, owner uuid.UUID, id uu
 	return err
 }
 
+// SaveCustomOnSaved stores custom values on a question a bulk save has just created.
+func (s *Service) SaveCustomOnSaved(ctx context.Context, owner, id uuid.UUID, custom map[string]any) error {
+	var updatedAt time.Time
+	if err := s.pool.QueryRow(ctx, `SELECT updated_at FROM public.reusable_questions WHERE id=$1 AND owner_id=$2`, id, owner).Scan(&updatedAt); err != nil {
+		return err
+	}
+	return s.SaveCustomOnCreate(ctx, owner, id, updatedAt, custom)
+}
+
 // hasValue reports whether a stored custom value counts as filled in (false and 0 do).
 func hasValue(v any) bool {
 	switch x := v.(type) {
