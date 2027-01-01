@@ -82,7 +82,7 @@ func TestLegacyGradeQuestionAppliesTheSameValidator(t *testing.T) {
 func TestRejectedGradeLogsTheRuleWithoutText(t *testing.T) {
 	for reply, rule := range map[string]string{
 		`{"criteria":[{"key":"C1","points":2,"evidence":"SECRET-INVENTED-QUOTE","feedback":"SECRET-FEEDBACK"}],"feedback":"","summary":"","injection_suspected":false}`: "quotes text that is not in this question's answers",
-		`{"criteria":[{"key":"C1","points":2,"evidence":"SECRET","feedback":"x"}],"feedback":"SECRET-TOP","summary":"","injection_suspected":false,"extra":"SECRET"}`:   "not the expected JSON",
+		`{"criteria":[{"key":"C1","points":2,"evidence":"SECRET","feedback":"x"}],"feedback":"SECRET-TOP","summary":"","injection_suspected":"SECRET"}`:                 "not the expected JSON",
 	} {
 		core, logs := observer.New(zap.DebugLevel)
 		ctx := logger.ToContext(context.Background(), &logger.Logger{Logger: zap.New(core)})

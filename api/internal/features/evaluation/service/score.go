@@ -417,9 +417,7 @@ func (s *Scoring) gradeAll(ctx context.Context, interviewID uuid.UUID, inputs []
 				logger.FromContext(ctx).Warn("grading call failed, retrying", logger.Op("evaluation.grade"),
 					logger.Int("question_position", int(input.QuestionPosition)), logger.Int("retry", retry), logger.String("reason", llmerr.Reason(cause)))
 			}
-			grades[i], errs[i] = llmerr.Do(ctx, policy, func(ctx context.Context) (domain.QuestionGrade, error) {
-				return s.grader.GradeQuestion(ctx, input)
-			})
+			grades[i], errs[i] = llmerr.Do(ctx, policy, s.gradeAttempt(input, policy.MaxRetries))
 			settled = true
 			finish(grades[i], errs[i])
 			if errs[i] != nil && !llmerr.Transient(errs[i]) {

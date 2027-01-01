@@ -248,7 +248,11 @@ func (a *TaskAdapter) GradeQuestion(ctx context.Context, in ed.QuestionGradeInpu
 		candidate, err := g.Grade(ctx, in)
 		var grade ed.QuestionGrade
 		if err == nil {
-			grade, err = es.ValidateQuestionGrade(in, candidate)
+			validate := es.ValidateQuestionGrade
+			if es.LenientEvidence(ctx) {
+				validate = es.ValidateLastGrade
+			}
+			grade, err = validate(in, candidate)
 		}
 		logRejectedGrade(ctx, err, in.QuestionPosition)
 		if a.route.legacy {

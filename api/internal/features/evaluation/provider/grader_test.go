@@ -122,8 +122,6 @@ func TestGradeKeepsUntrustedTextInFencedDataOnly(t *testing.T) {
 func TestGradeRejectsMalformedReplies(t *testing.T) {
 	tests := map[string]string{
 		"not JSON":               `points: 2`,
-		"markdown fence":         "```json\n" + wellFormedReply + "\n```",
-		"unknown field":          `{"criteria":[],"feedback":"","summary":"","injection_suspected":false,"overall":100}`,
 		"trailing data":          wellFormedReply + ` {}`,
 		"truncated":              `{"criteria":[{"key":"C1","points":1,"evidence":"It co`,
 		"non-integer points":     `{"criteria":[{"key":"C1","points":1.5,"evidence":"","feedback":""}],"feedback":"","summary":"","injection_suspected":false}`,
@@ -132,10 +130,8 @@ func TestGradeRejectsMalformedReplies(t *testing.T) {
 		"missing key":            `{"criteria":[{"points":1,"evidence":"","feedback":""}],"feedback":"","summary":"","injection_suspected":false}`,
 		"unknown key":            `{"criteria":[{"key":"C9","points":1,"evidence":"","feedback":""}],"feedback":"","summary":"","injection_suspected":false}`,
 		"criterion UUID as key":  `{"criteria":[{"key":"` + criterionMechanism.String() + `","points":1,"evidence":"","feedback":""}],"feedback":"","summary":"","injection_suspected":false}`,
-		"missing evidence":       `{"criteria":[{"key":"C1","points":1,"feedback":""}],"feedback":"","summary":"","injection_suspected":false}`,
 		"missing injection flag": `{"criteria":[],"feedback":"","summary":""}`,
 		"missing criteria":       `{"feedback":"","summary":"","injection_suspected":false}`,
-		"missing summary":        `{"criteria":[],"feedback":"","injection_suspected":false}`,
 		"non-boolean flag":       `{"criteria":[],"feedback":"","summary":"","injection_suspected":"no"}`,
 		"empty reply":            ``,
 		"invalid UTF-8":          "{\"criteria\":[],\"feedback\":\"\xff\",\"summary\":\"\",\"injection_suspected\":false}",
@@ -152,6 +148,17 @@ func TestGradeRejectsMalformedReplies(t *testing.T) {
 				t.Fatalf("error = %v, want a cause without reply or prompt text", err)
 			}
 		})
+	}
+}
+
+// A model that adds fields of its own, leaves evidence and the summary out or fences the object still graded
+// the answer; refusing the reply lost the Candidate's whole interview.
+func TestGradeAcceptsHarmlessVariations(t *testing.T) {
+	object := `{"criteria":[{"key":"C1","points":0,"feedback":"x","untrusted_name":"y"}],"feedback":"f","injection_suspected":false,"overall":100}`
+	grader, _ := NewGrader(gradeReplying("```json\n" + object + "\n```"))
+	out, err := grader.Grade(context.Background(), gradingInput())
+	if err != nil || len(out.Criteria) != 1 || out.Criteria[0].Evidence != "" || out.Summary != "" || out.Feedback != "f" {
+		t.Fatalf("grade = %+v, %v", out, err)
 	}
 }
 
