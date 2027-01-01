@@ -34,7 +34,7 @@ func (f *capacityFake) GetCapacity(_ context.Context, recruiterID, postingID uui
 	return f.state, nil
 }
 
-func (f *capacityFake) FundCapacity(_ context.Context, recruiterID, postingID uuid.UUID, slots int32) (domain.CapacityState, error) {
+func (f *capacityFake) FundCapacity(_ context.Context, recruiterID, postingID uuid.UUID, slots int32, _ ...int32) (domain.CapacityState, error) {
 	f.fundCalls++
 	f.fundRecruiter, f.fundPosting, f.fundSlots = recruiterID, postingID, slots
 	if f.fundErr != nil {

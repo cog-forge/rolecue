@@ -45,7 +45,7 @@ func (r *Repository) GetCapacity(ctx context.Context, recruiterID, postingID uui
 //   - a posting that is not open is INTAKE_NOT_OPEN;
 //   - otherwise the Recruiter's wallet is debited first, then interview_slot is set. A low balance
 //     returns INSUFFICIENT_BALANCE and rolls the whole call back.
-func (r *Repository) FundCapacity(ctx context.Context, recruiterID, postingID uuid.UUID, slots int32) (domain.CapacityState, error) {
+func (r *Repository) FundCapacity(ctx context.Context, recruiterID, postingID uuid.UUID, slots int32, shownPrice ...int32) (domain.CapacityState, error) {
 	var state domain.CapacityState
 	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		q := r.queries.WithTx(tx)
@@ -67,6 +67,10 @@ func (r *Repository) FundCapacity(ctx context.Context, recruiterID, postingID uu
 		} else {
 			if status != "open" {
 				return domain.ErrIntakeNotOpen
+			}
+			// Nobody is charged an amount they did not confirm: the Admin may have changed the price meanwhile.
+			if len(shownPrice) > 0 && shownPrice[0] != price {
+				return apperror.New(apperror.CodePriceChanged, "the price per slot has changed; check the new total and confirm again")
 			}
 			description := fmt.Sprintf("Interview capacity of job posting %s: %s, %d slots", postingID, ledgerTitle(posting.Title), slots)
 			if err := ledger.Debit(ctx, tx, recruiterID, slots*price, description); err != nil {
