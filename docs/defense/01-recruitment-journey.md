@@ -100,7 +100,7 @@ Năm metric: Answer Relevance, Communication Clarity, Depth of Understanding, Pr
 **Rules**
 
 - Admin **chỉ đọc** cấu hình; không sửa hộ Recruiter.
-- AI review chỉ tư vấn ("It only advises; you decide"), dựa trên Job Posting Policy 15 rule (JP-01 … JP-15: việc thật, không thu phí, không lừa đảo, không phân biệt đối xử, đúng level và JD, lương/địa điểm rõ, không thông tin liên hệ, câu hỏi liên quan, không câu riêng tư, đáp án dùng được, không lèo lái AI, câu chữ chuyên nghiệp…).
+- AI review chỉ tư vấn ("It only advises; you decide"), dựa trên Job Posting Policy 14 rule (JP-01 … JP-14: việc thật, không thu phí, không lừa đảo, không phân biệt đối xử, đúng level và JD, lương/địa điểm rõ, câu hỏi liên quan, không câu riêng tư, đáp án dùng được, không lèo lái AI, câu chữ chuyên nghiệp…).
 - Reject bắt buộc: lý do có nghĩa (≤ 1.000 ký tự) **và** ít nhất một mã rule.
 - Quyết định gắn với **đúng lần submit đang xem**: Recruiter đổi tin giữa chừng thì Admin nhận `JOB_POSTING_CHANGED` và phải xem lại.
 - Approve → `open` nhưng **chưa** lên Job Board.
