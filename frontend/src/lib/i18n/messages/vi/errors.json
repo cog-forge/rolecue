@@ -124,6 +124,7 @@
     "EVALUATION_WEIGHTS_LOCKED": "Trọng số đánh giá đã bị khóa và không thể thay đổi.",
     "APPLICATION_NOT_FOUND": "Đơn ứng tuyển này không còn tồn tại.",
     "APPLICATION_NOT_PENDING": "Đơn ứng tuyển này đã được xem xét.",
+    "APPLICATION_INTERVIEW_IN_PROGRESS": "Buổi phỏng vấn của đơn này đang mở. Hãy kết thúc hoặc rời phòng trước khi rút đơn.",
     "APPLICATION_NOT_ELIGIBLE": "Đơn ứng tuyển này chưa đủ điều kiện phỏng vấn.",
     "INTAKE_NOT_OPEN": "Tin tuyển dụng này không còn nhận đơn.",
     "INTERVIEW_CAPACITY_NOT_FUNDED": "Tin tuyển dụng này chưa được nạp lượt phỏng vấn.",

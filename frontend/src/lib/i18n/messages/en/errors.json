@@ -124,6 +124,7 @@
     "EVALUATION_WEIGHTS_LOCKED": "The evaluation weights are locked and can't be changed.",
     "APPLICATION_NOT_FOUND": "This application no longer exists.",
     "APPLICATION_NOT_PENDING": "This application has already been reviewed.",
+    "APPLICATION_INTERVIEW_IN_PROGRESS": "Your interview for this application is still open. Finish or leave it before withdrawing.",
     "APPLICATION_NOT_ELIGIBLE": "This application isn't eligible for an interview.",
     "INTAKE_NOT_OPEN": "This posting is no longer accepting applications.",
     "INTERVIEW_CAPACITY_NOT_FUNDED": "Interview slots aren't funded for this posting yet.",

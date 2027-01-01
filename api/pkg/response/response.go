@@ -141,6 +141,7 @@ var httpStatusByCode = map[apperror.Code]int{
 	apperror.CodeRubricStale:                      http.StatusConflict,
 	apperror.CodeRoadmapItemNotFound:              http.StatusNotFound,
 	apperror.CodeApplicationNotFound:              http.StatusNotFound,
+	apperror.CodeInterviewInProgress:              http.StatusConflict,
 	apperror.CodeApplicationNotPending:            http.StatusConflict,
 	apperror.CodeApplicationNotEligible:           http.StatusConflict,
 	apperror.CodeIntakeNotOpen:                    http.StatusConflict,

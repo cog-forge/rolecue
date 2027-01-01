@@ -179,6 +179,7 @@ const (
 
 	// Application screening codes.
 	CodeApplicationNotFound        Code = "APPLICATION_NOT_FOUND"
+	CodeInterviewInProgress        Code = "APPLICATION_INTERVIEW_IN_PROGRESS"
 	CodeApplicationNotPending      Code = "APPLICATION_NOT_PENDING"
 	CodeApplicationNotEligible     Code = "APPLICATION_NOT_ELIGIBLE"
 	CodeIntakeNotOpen              Code = "INTAKE_NOT_OPEN"

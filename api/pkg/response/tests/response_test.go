@@ -77,6 +77,7 @@ func TestError(t *testing.T) {
 		{"evaluation weight total mismatch", apperror.CodeEvaluationWeightTotalMismatch, http.StatusBadRequest},
 		{"evaluation weights locked", apperror.CodeEvaluationWeightsLocked, http.StatusConflict},
 		{"application missing", apperror.CodeApplicationNotFound, http.StatusNotFound},
+		{"interview in progress", apperror.CodeInterviewInProgress, http.StatusConflict},
 		{"application not pending", apperror.CodeApplicationNotPending, http.StatusConflict},
 		{"application not eligible", apperror.CodeApplicationNotEligible, http.StatusConflict},
 		{"intake not open", apperror.CodeIntakeNotOpen, http.StatusConflict},
