@@ -447,11 +447,11 @@
         "disabledNoPdf": "Tải lên tệp PDF mô tả công việc có ít nhất {min} ký tự văn bản để bật gợi ý yêu cầu.",
         "disabledTooShort": "Tệp PDF hiện có {count} ký tự; cần ít nhất {min} ký tự để gợi ý yêu cầu.",
         "disabledLocked": "Các yêu cầu đã bị khóa khi tin tuyển dụng đã có câu hỏi phỏng vấn.",
-        "failed": "{reason} Tệp PDF của bạn vẫn đã được tải lên. Hãy thử lại hoặc tự thêm yêu cầu.",
+        "failed": "{reason} Tệp PDF của bạn vẫn đã được tải lên. Bạn cũng có thể tự thêm yêu cầu.",
         "failedReason": "Không thể đọc yêu cầu từ mô tả công việc này.",
         "disabledNoText": "Thêm mô tả công việc có ít nhất {min} ký tự để bật gợi ý yêu cầu.",
         "disabledTooShortText": "Mô tả công việc hiện có {count} ký tự; cần ít nhất {min} ký tự để gợi ý yêu cầu.",
-        "failedText": "{reason} Văn bản của bạn vẫn được giữ. Hãy thử lại hoặc tự thêm yêu cầu."
+        "failedText": "{reason} Văn bản của bạn vẫn được giữ. Bạn cũng có thể tự thêm yêu cầu."
       },
       "suggested": {
         "title": "Đã gợi ý yêu cầu",

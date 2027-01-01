@@ -10,6 +10,7 @@ import (
 
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
+	"github.com/cog-forge/rolecue/api/internal/features/roleprofile/domain"
 	"github.com/cog-forge/rolecue/api/internal/features/roleprofile/service"
 	"github.com/cog-forge/rolecue/api/internal/pkg/textsafe"
 	"github.com/cog-forge/rolecue/api/pkg/apperror"
@@ -111,8 +112,28 @@ func TestInvalidStructuredContent(t *testing.T) {
 	assertCode(t, err, apperror.CodeInvalidExtractionOutput)
 }
 
+// One invented category or level used to throw away every requirement the model had read.
+func TestAnOddSkillValueIsRepairedNotRefused(t *testing.T) {
+	content := strings.Replace(candidateJSON, "programming_language", "soft", 1)
+	content = strings.Replace(content, `"requirement":"required"`, `"requirement":"required","target":"Guru"`, 1)
+	f := &fakeChatModel{fn: func(context.Context, []*schema.Message, ...model.Option) (*schema.Message, error) {
+		return &schema.Message{Content: content}, nil
+	}}
+	s, err := service.NewExtractionService(adapter(t, f), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Extract(context.Background(), strings.Repeat("a", 100))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if skill := got.Skills[0]; skill.Category != domain.Other || skill.Target != "" {
+		t.Fatalf("skill = %+v, want the odd values repaired", skill)
+	}
+}
+
 func TestServiceOwnsRegenerationAndValidation(t *testing.T) {
-	for _, content := range []string{"{", `{"title":"Only title"}`, strings.Replace(candidateJSON, "programming_language", "soft", 1), strings.Replace(candidateJSON, `"requirement":"required"`, `"requirement":"required","target":"Guru"`, 1)} {
+	for _, content := range []string{"{", `{"title":"Only title"}`} {
 		for _, retries := range []int{0, 1} {
 			f := &fakeChatModel{}
 			f.fn = func(context.Context, []*schema.Message, ...model.Option) (*schema.Message, error) {
@@ -138,7 +159,7 @@ func TestServiceOwnsRegenerationAndValidation(t *testing.T) {
 	}
 	// Decoding is not domain validation.
 	f := &fakeChatModel{fn: func(context.Context, []*schema.Message, ...model.Option) (*schema.Message, error) {
-		return &schema.Message{Content: strings.Replace(candidateJSON, "programming_language", "soft", 1)}, nil
+		return &schema.Message{Content: `{"title":"Only title"}`}, nil
 	}}
 	c, err := adapter(t, f).Extract(context.Background(), "JD")
 	if err != nil {

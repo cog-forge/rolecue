@@ -447,11 +447,11 @@
         "disabledNoPdf": "Upload a job description PDF with at least {min} characters of text to enable suggestions.",
         "disabledTooShort": "The PDF has {count} characters; at least {min} characters are needed to suggest requirements.",
         "disabledLocked": "Requirements are locked while this posting has interview questions.",
-        "failed": "{reason} Your PDF is still uploaded. Try again, or add the requirements yourself.",
+        "failed": "{reason} Your PDF is still uploaded. You can also add the requirements yourself.",
         "failedReason": "We couldn't read requirements from this job description.",
         "disabledNoText": "Add a job description with at least {min} characters to enable suggestions.",
         "disabledTooShortText": "The job description has {count} characters; at least {min} characters are needed to suggest requirements.",
-        "failedText": "{reason} Your text is kept. Try again, or add the requirements yourself."
+        "failedText": "{reason} Your text is kept. You can also add the requirements yourself."
       },
       "suggested": {
         "title": "Requirements suggested",
