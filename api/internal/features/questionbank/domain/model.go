@@ -192,7 +192,7 @@ func AnswerNeedsReview(was, contentChanged, gradingChanged, answerSent bool, bef
 	}
 	// The scoring form always resends the answer, so a save that changes another grading field is not a
 	// confirmation of it.
-	if answerSent && !(same && gradingChanged) {
+	if answerSent && (!same || !gradingChanged) {
 		return false
 	}
 	return was

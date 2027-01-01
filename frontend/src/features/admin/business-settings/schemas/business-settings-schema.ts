@@ -158,7 +158,12 @@ export function toForm(values: SettingValues): SettingsForm {
 }
 
 export type FieldErrorCode =
-  "required" | "integer" | "range" | "minAboveMax" | "aboveBank" | "aboveSession";
+  | "required"
+  | "integer"
+  | "range"
+  | "minAboveMax"
+  | "aboveBank"
+  | "aboveSession";
 
 // The other cross-field rules of the server: the first field may not exceed the second.
 const atMost: [SettingKey, SettingKey, FieldErrorCode][] = [

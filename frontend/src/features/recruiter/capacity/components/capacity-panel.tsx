@@ -364,7 +364,9 @@ export function CapacityPanel({ postingId }: { postingId: string }) {
             <Notice
               tone="locked"
               title={t(
-                posting.refunded === 0 ? "refunded.noneTitle" : "refunded.title",
+                posting.refunded === 0
+                  ? "refunded.noneTitle"
+                  : "refunded.title",
               )}
             >
               <p className="text-muted-foreground">

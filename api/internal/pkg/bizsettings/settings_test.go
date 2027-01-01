@@ -32,10 +32,10 @@ func TestValidateAcceptsDefaultsAndEdges(t *testing.T) {
 				continue
 			}
 			// The cross-field rules need the partner field to follow an edge.
-			switch {
-			case f.Key == "question_bank_size":
+			switch f.Key {
+			case "question_bank_size":
 				v.CoreQuestions = min(v.CoreQuestions, edge)
-			case f.Key == "clarifications_per_question":
+			case "clarifications_per_question":
 				v.ClarificationsPerSession = max(v.ClarificationsPerSession, edge)
 			}
 			if err := v.Validate(); err != nil {
