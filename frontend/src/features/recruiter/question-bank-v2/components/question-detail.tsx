@@ -9,7 +9,6 @@ import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   CopyPlus,
   Trash2,
-  ArchiveRestore,
   CircleHelp,
   Ellipsis,
   ExternalLink,
@@ -69,8 +68,6 @@ import { HistoryTabs } from "./history-tabs";
 import { PerformanceCard } from "./performance-card";
 import { LabelChip } from "./label-chip";
 import { LabelPicker } from "./label-picker";
-import { RestoreConflictDialog } from "./restore-conflict-dialog";
-import { useRestore } from "./use-restore";
 
 const NONE = "__none__";
 const wordCount = (v: string) => (v.trim() ? v.trim().split(/\s+/).length : 0);
@@ -154,12 +151,10 @@ function DetailBody({
   const [formRef, fieldErrors] = useServerFieldErrors<HTMLDivElement>();
   const { date } = useFormatters();
   const dateTime = (v: string) => date(v, "calendarDayTime");
-  const archived = item.status === "archived";
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const router = useRouter();
   const duplicateHref = `${routes.recruiter.questionBankNew}?from=${encodeURIComponent(item.key)}`;
-  const restore = useRestore(item);
 
   const rubrics = useQuery({
     queryKey: rubricKeys.active(user.id),
@@ -219,13 +214,6 @@ function DetailBody({
           <span className="rounded-md bg-brand-primary/15 px-2 py-0.5 font-mono text-sm font-semibold text-brand-primary-ink ">
             {item.key}
           </span>
-          {archived && (
-            <OptionChip
-              name={bank.label("status", "archived")}
-              color={bank.color("status", "archived")}
-              className="px-2.5 py-1 text-xs font-semibold"
-            />
-          )}
           {item.needs_attention && (
             <Badge variant="destructive">{t("needsAttention")}</Badge>
           )}
@@ -245,29 +233,17 @@ function DetailBody({
                 {t("openFull")}
               </Link>
             </Button>
-            {archived ? (
-              <Button
-                size="sm"
-                className="cursor-pointer gap-1.5 bg-tone-mint text-background shadow-none hover:bg-tone-mint/90"
-                onClick={() => restore.run()}
-                disabled={restore.pending}
-              >
-                <ArchiveRestore className="size-4" aria-hidden />
-                {t("restore")}
-              </Button>
-            ) : (
-              <Button
-                asChild
-                variant="outline"
-                size="sm"
-                className="cursor-pointer gap-1.5"
-              >
-                <Link href={duplicateHref}>
-                  <CopyPlus className="size-4" aria-hidden />
-                  {tDel("duplicate")}
-                </Link>
-              </Button>
-            )}
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="cursor-pointer gap-1.5"
+            >
+              <Link href={duplicateHref}>
+                <CopyPlus className="size-4" aria-hidden />
+                {tDel("duplicate")}
+              </Link>
+            </Button>
             <Button
               variant="destructive"
               size="sm"
@@ -285,13 +261,6 @@ function DetailBody({
       ) : (
         header(
           <>
-            {archived && (
-              <OptionChip
-                name={bank.label("status", "archived")}
-                color={bank.color("status", "archived")}
-                className="px-2.5 py-1 text-xs font-semibold"
-              />
-            )}
             {item.needs_attention && (
               <Badge variant="destructive">{t("needsAttention")}</Badge>
             )}
@@ -307,24 +276,13 @@ function DetailBody({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                {archived ? (
-                  <DropdownMenuItem
-                    className="cursor-pointer"
-                    disabled={restore.pending}
-                    onSelect={() => restore.run()}
-                  >
-                    <ArchiveRestore className="size-4" aria-hidden />
-                    {t("restore")}
-                  </DropdownMenuItem>
-                ) : (
-                  <DropdownMenuItem
-                    className="cursor-pointer"
-                    onSelect={() => router.push(duplicateHref)}
-                  >
-                    <CopyPlus className="size-4" aria-hidden />
-                    {tDel("duplicate")}
-                  </DropdownMenuItem>
-                )}
+                <DropdownMenuItem
+                  className="cursor-pointer"
+                  onSelect={() => router.push(duplicateHref)}
+                >
+                  <CopyPlus className="size-4" aria-hidden />
+                  {tDel("duplicate")}
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   variant="destructive"
                   className="cursor-pointer"
@@ -346,20 +304,6 @@ function DetailBody({
             : "space-y-6",
         )}
       >
-        {archived && (
-          <div role="status" className="rounded-xl bg-muted p-3 text-sm">
-            <p className="font-medium">{t("archivedTitle")}</p>
-            <p className="text-muted-foreground">
-              {item.archive_reason
-                ? t("archivedAs", {
-                    reason: bank.label("archive_reason", item.archive_reason),
-                  })
-                : t("archivedBody")}
-              {item.archive_note ? ` — ${item.archive_note}` : ""}
-            </p>
-          </div>
-        )}
-
         {conflict && (
           <div
             role="alert"
@@ -400,7 +344,6 @@ function DetailBody({
               value={item.content}
               rows={3}
               max={1000}
-              disabled={archived}
               required
               error={fieldErrors.errors.content}
               onSave={(v) => save({ content: v })}
@@ -413,7 +356,6 @@ function DetailBody({
               hint={t("referenceHint")}
               value={item.expected_answer ?? ""}
               rows={4}
-              disabled={archived}
               error={fieldErrors.errors.expected_answer}
               onSave={(v) =>
                 save({ expected_answer: v.trim() === "" ? null : v })
@@ -421,7 +363,7 @@ function DetailBody({
             />
             <ScoringSection
               item={item}
-              disabled={archived}
+              disabled={false}
               onAssign={(id) => save({ rubric_id: id })}
             />
             <ListBlock
@@ -430,7 +372,6 @@ function DetailBody({
               label={t("probes")}
               hint={t("probesHint")}
               items={item.follow_up_probes}
-              disabled={archived}
               onSave={(v) => save({ follow_up_probes: v })}
             />
             <ListBlock
@@ -439,7 +380,6 @@ function DetailBody({
               label={t("redFlags")}
               hint={t("redFlagsHint")}
               items={item.red_flags}
-              disabled={archived}
               onSave={(v) => save({ red_flags: v })}
             />
             <TextBlock
@@ -450,7 +390,6 @@ function DetailBody({
               value={item.private_notes ?? ""}
               rows={3}
               max={2000}
-              disabled={archived}
               error={fieldErrors.errors.private_notes}
               onSave={(v) =>
                 save({ private_notes: v.trim() === "" ? null : v })
@@ -473,29 +412,24 @@ function DetailBody({
                     key={l.id}
                     name={l.name}
                     color={l.color}
-                    onRemove={
-                      archived
-                        ? undefined
-                        : () =>
-                            save({
-                              label_ids: item.labels
-                                .filter((x) => x.id !== l.id)
-                                .map((x) => x.id),
-                            })
+                    onRemove={() =>
+                      save({
+                        label_ids: item.labels
+                          .filter((x) => x.id !== l.id)
+                          .map((x) => x.id),
+                      })
                     }
                   />
                 ))}
                 <LabelPicker
                   value={item.labels}
                   onChange={(ids) => save({ label_ids: ids })}
-                  disabled={archived}
                 >
                   <Button
                     variant="ghost"
                     size="sm"
                     className="h-8 min-w-8 gap-1 px-2 text-xs"
                     aria-label={t("addLabel")}
-                    disabled={archived}
                   >
                     <Tag className="size-3.5" aria-hidden />
                     {item.labels.length === 0 ? (
@@ -515,7 +449,6 @@ function DetailBody({
                 value={item.topic_id}
                 onChange={(id) => save({ topic_id: id })}
                 placeholder={t("none")}
-                disabled={archived}
                 compact
               />
             </Row>
@@ -524,7 +457,6 @@ function DetailBody({
               <SimpleSelect
                 label={t("level")}
                 value={item.level_id}
-                disabled={archived}
                 options={bank.pickable("seniority", item.level_id).map((o) => ({
                   id: o.key,
                   label: bank.nameOf(o),
@@ -538,7 +470,6 @@ function DetailBody({
               <SimpleSelect
                 label={t("difficulty")}
                 value={item.difficulty}
-                disabled={archived}
                 options={bank
                   .pickable("difficulty", item.difficulty)
                   .map((o) => ({
@@ -554,7 +485,6 @@ function DetailBody({
               <SimpleSelect
                 label={t("type")}
                 value={item.question_type}
-                disabled={archived}
                 options={bank
                   .pickable("question_type", item.question_type)
                   .map((o) => ({
@@ -570,7 +500,6 @@ function DetailBody({
               <SimpleSelect
                 label={t("scoringGuide")}
                 value={item.rubric_needs_update ? null : item.rubric_id}
-                disabled={archived}
                 options={(rubrics.data ?? []).map((r) => ({
                   id: r.id,
                   label: r.name,
@@ -591,7 +520,6 @@ function DetailBody({
                   <CustomFieldEditor
                     def={def}
                     value={item.custom_fields[def.key]}
-                    disabled={archived}
                     onSave={(v) => save({ custom_fields: { [def.key]: v } })}
                   />
                 </Row>
@@ -623,11 +551,6 @@ function DetailBody({
           if (mode === "peek") onClose?.();
           else router.replace(routes.recruiter.questionBank);
         }}
-      />
-      <RestoreConflictDialog
-        state={restore.conflict}
-        onClose={restore.clearConflict}
-        item={item}
       />
     </div>
   );

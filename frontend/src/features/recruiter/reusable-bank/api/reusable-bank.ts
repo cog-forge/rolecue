@@ -126,7 +126,6 @@ export type UpdateReusableQuestionBody = {
   question_type?: ReusableBankQuestionType | null;
   rubric_id?: string | null;
   expected_answer?: string | null;
-  is_active?: boolean;
 };
 
 export async function updateReusableQuestion(

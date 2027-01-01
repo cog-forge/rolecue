@@ -348,8 +348,6 @@ func statusCompile(custom map[string]struct{}) func(*builder, string, []string) 
 		parts := make([]string, 0, len(vals))
 		for _, v := range vals {
 			switch v {
-			case StatusArchived:
-				parts = append(parts, "NOT rq.is_active")
 			case StatusReady:
 				parts = append(parts, "("+readySQL+" AND rq.status_key IS NULL)")
 			case StatusDraft:
@@ -621,24 +619,6 @@ func (r *Registry) compile(b *builder, n Node) (string, error) {
 	}
 }
 
-// mentionsField reports whether the AST has a clause on the field (used for the implicit "hide archived").
-func mentionsField(n Node, key string) bool {
-	if n.Field == key {
-		return true
-	}
-	for _, c := range n.And {
-		if mentionsField(c, key) {
-			return true
-		}
-	}
-	for _, c := range n.Or {
-		if mentionsField(c, key) {
-			return true
-		}
-	}
-	return n.Not != nil && mentionsField(*n.Not, key)
-}
-
 // stripField removes every clause on one field (for facet counts: all other clauses stay applied).
 func stripField(n Node, key string) Node {
 	switch {
@@ -683,15 +663,12 @@ type whereClause struct {
 }
 
 // buildWhere compiles filter + free text into one WHERE fragment for the owner ($1).
-func (r *Registry) buildWhere(ownerID uuid.UUID, filter Node, text string, hideArchived bool) (whereClause, error) {
+func (r *Registry) buildWhere(ownerID uuid.UUID, filter Node, text string) (whereClause, error) {
 	if err := r.Validate(filter); err != nil {
 		return whereClause{}, err
 	}
 	b := &builder{args: []any{ownerID}}
 	parts := []string{"rq.owner_id = $1"}
-	if hideArchived {
-		parts = append(parts, "rq.is_active")
-	}
 	if !filter.isEmpty() {
 		s, err := r.compile(b, filter)
 		if err != nil {
@@ -756,7 +733,7 @@ func (s *Service) searchUncached(ctx context.Context, ownerID uuid.UUID, req Sea
 	if err != nil {
 		return SearchResult{}, err
 	}
-	where, err := reg.buildWhere(ownerID, req.Filter, req.Text, !mentionsField(req.Filter, "status"))
+	where, err := reg.buildWhere(ownerID, req.Filter, req.Text)
 	if err != nil {
 		return SearchResult{}, err
 	}
@@ -838,7 +815,7 @@ func (s *Service) FieldOptions(ctx context.Context, ownerID uuid.UUID, key, sear
 	if !ok {
 		return nil, nil, filterErr("unknown field " + key)
 	}
-	where, err := reg.buildWhere(ownerID, stripField(filter, key), "", key != "status" && !mentionsField(filter, "status"))
+	where, err := reg.buildWhere(ownerID, stripField(filter, key), "")
 	if err != nil {
 		return nil, nil, err
 	}

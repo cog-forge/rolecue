@@ -175,7 +175,7 @@
     "avatarTitle": "Lưu avatar · {avatarSlot} xu mỗi chỗ",
     "avatarBody": "Mỗi chỗ lưu avatar mua thêm có giá {avatarSlot} xu, dùng lâu dài và không hoàn lại. Tạo avatar khi còn chỗ lưu thì không mất phí.",
     "bankTitle": "Ngân hàng câu hỏi · 1 xu cho 100 câu",
-    "bankBody": "Dành cho nhà tuyển dụng: 1 xu thêm chỗ lưu 100 câu hỏi trong 30 ngày, không hoàn lại. Hết hạn mà ngân hàng vượt giới hạn, các câu mới nhất bị lưu trữ sau 14 ngày rồi bị xóa sau 30 ngày nữa. RoleCue báo trước khi việc đó xảy ra.",
+    "bankBody": "Dành cho nhà tuyển dụng: 1 xu thêm chỗ cho 100 câu hỏi trong 30 ngày và không hoàn lại. Nếu hết hạn mà ngân hàng vượt hạn mức, bạn có 14 ngày để mua thêm hoặc xoá bớt; sau đó số câu dư, chọn ngẫu nhiên, sẽ bị xoá. RoleCue cảnh báo trước khi việc này xảy ra.",
     "marketTitle": "Chợ avatar · giá do người bán đặt",
     "marketBody": "Avatar được mua bán bằng xu và chỉ dùng trong RoleCue. Người bán nhận đủ số xu, RoleCue không thu phí. Giao dịch đã xong thì không hoàn xu.",
     "catalogSignIn": "Đăng nhập và hoàn tất thiết lập tài khoản để xem gói và giá hiện tại trong ví."

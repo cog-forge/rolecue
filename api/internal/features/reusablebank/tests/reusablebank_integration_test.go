@@ -100,8 +100,6 @@ func seedRecruiterRubric(t *testing.T, ctx context.Context, pool *pgxpool.Pool, 
 }
 
 func strPtr(s string) *string { return &s }
-func boolPtr(b bool) *bool    { return &b }
-
 func TestReusableBankCRUDDedupAndLifecycle(t *testing.T) {
 	ctx, pool := openPool(t)
 	owner := seedUser(t, ctx, pool, "recruiter")
@@ -190,40 +188,9 @@ func TestReusableBankCRUDDedupAndLifecycle(t *testing.T) {
 		t.Fatalf("expected 2 needs_attention items after rubric delete, got %d err=%v", len(listNeeds.Items), err)
 	}
 
-	// 7. Archive, idempotent re-archive, archived-edit 409 and permanent delete (an active question can be deleted too).
-	archived, err := svc.Update(ctx, owner, "recruiter", q2.ID, domain.UpdatePatch{
-		ExpectedUpdatedAt: q2.UpdatedAt,
-		IsActive:          boolPtr(false),
-	})
-	if err != nil || archived.IsActive {
-		t.Fatalf("archive q2 failed: %+v err=%v", archived, err)
-	}
-	// Idempotent archive keeps updated_at identical.
-	reArchived, err := svc.Update(ctx, owner, "recruiter", q2.ID, domain.UpdatePatch{
-		ExpectedUpdatedAt: archived.UpdatedAt,
-		IsActive:          boolPtr(false),
-	})
-	if err != nil || !reArchived.UpdatedAt.Equal(archived.UpdatedAt) {
-		t.Fatalf("expected idempotent archive no-op, got %v vs %v err=%v", reArchived.UpdatedAt, archived.UpdatedAt, err)
-	}
-	// Editing content while archived returns 409 QUESTION_BANK_ARCHIVED.
-	_, err = svc.Update(ctx, owner, "recruiter", q2.ID, domain.UpdatePatch{
-		ExpectedUpdatedAt: archived.UpdatedAt,
-		Content:           strPtr("Edited archived question"),
-	})
-	if !apperror.IsCode(err, apperror.CodeQuestionBankArchived) {
-		t.Fatalf("expected QUESTION_BANK_ARCHIVED, got %v", err)
-	}
-	// Stale token returns 409 QUESTION_BANK_STALE.
-	_, err = svc.Update(ctx, owner, "recruiter", q2.ID, domain.UpdatePatch{
-		ExpectedUpdatedAt: q2.UpdatedAt,
-		IsActive:          boolPtr(true),
-	})
-	if !apperror.IsCode(err, apperror.CodeQuestionBankStale) {
-		t.Fatalf("expected QUESTION_BANK_STALE, got %v", err)
-	}
+	// 7. Permanent delete of one question.
 	if err := svc.Delete(ctx, owner, "recruiter", q2.ID); err != nil {
-		t.Fatalf("delete archived q2: %v", err)
+		t.Fatalf("delete q2: %v", err)
 	}
 
 	// 8. GDPR export includes recruiter question_bank, and DELETE /account erases all rows cleanly.

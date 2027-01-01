@@ -47,8 +47,7 @@ const VALUELESS = new Set(["empty", "not_empty"]);
 
 /** Drops the rules that have no value yet: applying one would match nothing and look like an empty bank. */
 export function dropEmptyRules(f: FilterNode): FilterNode {
-  if (f.field)
-    return VALUELESS.has(f.op ?? "") || f.values?.length ? f : {};
+  if (f.field) return VALUELESS.has(f.op ?? "") || f.values?.length ? f : {};
   if (f.not) {
     const inner = dropEmptyRules(f.not);
     return isEmptyFilter(inner) ? {} : { not: inner };

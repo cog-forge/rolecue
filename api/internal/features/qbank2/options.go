@@ -104,8 +104,6 @@ func (s *Service) optionUsage(ctx context.Context, owner uuid.UUID, kind string)
 		sql = `SELECT question_type, count(*) FROM public.reusable_questions WHERE owner_id = $1 AND question_type IS NOT NULL GROUP BY 1`
 	case KindSeniority:
 		sql = `SELECT level_id::text, count(*) FROM public.reusable_questions WHERE owner_id = $1 AND level_id IS NOT NULL GROUP BY 1`
-	case KindArchiveReason:
-		sql = `SELECT archive_reason, count(*) FROM public.reusable_questions WHERE owner_id = $1 AND NOT is_active AND archive_reason IS NOT NULL GROUP BY 1`
 	case KindStatus:
 		counts, err := s.store.statusCounts(ctx, owner)
 		if err != nil {
@@ -498,8 +496,6 @@ func (s *Service) DeleteOption(ctx context.Context, owner uuid.UUID, role, kind,
 			col = "question_type"
 		case KindStatus:
 			col = "status_key"
-		case KindArchiveReason:
-			col, guard = "archive_reason", " AND NOT is_active"
 		case KindSeniority:
 			col = "level_id"
 		}

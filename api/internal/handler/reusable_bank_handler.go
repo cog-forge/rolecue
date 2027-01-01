@@ -85,7 +85,6 @@ type ReusableQuestionUpdateRequest struct {
 	QuestionType      json.RawMessage `json:"question_type,omitempty" swaggertype:"string"`
 	RubricID          json.RawMessage `json:"rubric_id,omitempty" swaggertype:"string" format:"uuid"`
 	ExpectedAnswer    json.RawMessage `json:"expected_answer,omitempty" swaggertype:"string"`
-	IsActive          *bool           `json:"is_active,omitempty"`
 }
 
 type BulkSavePreviewRequest struct {
@@ -299,7 +298,7 @@ func parseReusableBankListQuery(c *gin.Context) (domain.ListQuery, bool) {
 // @Tags recruiter-question-bank
 // @Produce json
 // @Security SessionCookie
-// @Param status query string false "active (default), archived, or needs_attention" Enums(active, archived, needs_attention)
+// @Param status query string false "active (default) or needs_attention" Enums(active, needs_attention)
 // @Param ready_only query bool false "Filter strictly to questions ready to import into a posting"
 // @Param search query string false "Substring search on question content"
 // @Param tags query []string false "Tags filter (AND semantics)"
@@ -697,8 +696,8 @@ func (h *ReusableBankHandler) Create(c *gin.Context) {
 }
 
 // Update godoc
-// @Summary Edit, archive, or restore a question in the Recruiter's private Question Bank
-// @Description Requires expected_updated_at for optimistic concurrency. Editing content or metadata while archived returns 409 QUESTION_BANK_ARCHIVED. Restoring enforces the 1,000 active cap and active-hash uniqueness. Archiving an already-archived item with matching expected_updated_at is an idempotent 200 no-op. Trusted Origin required; body limit 16 KiB.
+// @Summary Edit a question in the Recruiter's private Question Bank
+// @Description Requires expected_updated_at for optimistic concurrency. Trusted Origin required; body limit 16 KiB.
 // @Tags recruiter-question-bank
 // @Accept json
 // @Produce json
@@ -736,7 +735,6 @@ func (h *ReusableBankHandler) Update(c *gin.Context) {
 		SetQuestionType:   req.QuestionType != nil,
 		SetRubric:         req.RubricID != nil,
 		SetExpectedAnswer: req.ExpectedAnswer != nil,
-		IsActive:          req.IsActive,
 	}
 	if req.ExpectedUpdatedAt != nil {
 		patch.ExpectedUpdatedAt = *req.ExpectedUpdatedAt
@@ -780,7 +778,7 @@ func (h *ReusableBankHandler) Update(c *gin.Context) {
 
 // Delete godoc
 // @Summary Permanently delete a question from the Recruiter's private Question Bank
-// @Description Permanently deletes an active or archived question. Trusted Origin required.
+// @Description Permanently deletes a question. Trusted Origin required.
 // @Tags recruiter-question-bank
 // @Security SessionCookie
 // @Param Origin header string true "Trusted frontend origin"

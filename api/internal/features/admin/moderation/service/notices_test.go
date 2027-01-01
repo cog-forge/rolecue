@@ -137,7 +137,10 @@ func TestSlowNoticeDoesNotBlockDecision(t *testing.T) {
 		t.Fatal(err)
 	}
 	done := make(chan error, 1)
-	go func() { _, err := s.Approve(context.Background(), uuid.New(), "admin", repo.posting.ID, 0); done <- err }()
+	go func() {
+		_, err := s.Approve(context.Background(), uuid.New(), "admin", repo.posting.ID, 0)
+		done <- err
+	}()
 	select {
 	case err := <-done:
 		if err != nil {

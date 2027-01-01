@@ -381,17 +381,9 @@ func (s *Service) Patch(ctx context.Context, ownerID uuid.UUID, role string, id 
 
 	extras := in.SetLabels || in.SetAnswerTime || in.SetProbes || in.SetRedFlags || in.SetNotes || in.SetStatus || len(in.CustomFields) > 0
 	core := in.Content != nil || in.SetExpectedAnswer || in.SetRubric || in.SetTopic || in.SetLevel ||
-		in.SetDifficulty || in.SetQuestionType || in.IsActive != nil
+		in.SetDifficulty || in.SetQuestionType
 	if !extras && !core {
 		return WorkItem{}, invalid("at least one field must be provided")
-	}
-
-	archiving := in.IsActive != nil && !*in.IsActive
-	if archiving {
-		if extras || in.Content != nil || in.SetExpectedAnswer || in.SetRubric || in.SetTopic || in.SetLevel || in.SetDifficulty || in.SetQuestionType {
-			return WorkItem{}, invalid("archive a question on its own")
-		}
-		return s.archiveOne(ctx, ownerID, id, in.ExpectedUpdatedAt, in.ArchiveReason, in.ArchiveNote)
 	}
 
 	if err := s.checkRequiredOnPatch(ctx, ownerID, in); err != nil {
@@ -418,11 +410,10 @@ func (s *Service) Patch(ctx context.Context, ownerID uuid.UUID, role string, id 
 			SetLevel: in.SetLevel, LevelID: in.LevelID,
 			SetDifficulty: in.SetDifficulty, Difficulty: in.Difficulty,
 			SetQuestionType: in.SetQuestionType, QuestionType: in.QuestionType,
-			IsActive: in.IsActive,
 		}
 		updated, err := s.core.Update(ctx, ownerID, role, id, patch)
 		if err != nil {
-			return WorkItem{}, mapRestoreConflict(err)
+			return WorkItem{}, err
 		}
 		expected = updated.UpdatedAt
 	}
@@ -433,15 +424,6 @@ func (s *Service) Patch(ctx context.Context, ownerID uuid.UUID, role string, id 
 	}
 	s.bumpOwner(ownerID, true)
 	return s.store.getByRef(ctx, s.pool, ownerID, id.String())
-}
-
-// mapRestoreConflict turns the duplicate error of a restore into the v2 conflict error (same details).
-func mapRestoreConflict(err error) error {
-	var ae *apperror.AppError
-	if errors.As(err, &ae) && ae.Code == apperror.CodeQuestionBankDuplicateActive {
-		return apperror.New(apperror.CodeQuestionBankRestoreConflict, "an identical active question already exists").WithDetails(ae.Details)
-	}
-	return err
 }
 
 type preparedExtras struct {
@@ -537,13 +519,6 @@ func (s *Service) applyExtras(ctx context.Context, ownerID, id uuid.UUID, expect
 		if !updatedAt.Equal(expected) {
 			return apperror.New(apperror.CodeQuestionBankStale, "question was modified by another request; reload and retry")
 		}
-		var active bool
-		if err := tx.QueryRow(ctx, `SELECT is_active FROM public.reusable_questions WHERE id=$1`, id).Scan(&active); err != nil {
-			return err
-		}
-		if !active {
-			return apperror.New(apperror.CodeQuestionBankArchived, "restore this archived question before editing it")
-		}
 		sets := []string{"updated_at = now()"}
 		args := []any{id}
 		add := func(col string, v any) {
@@ -584,52 +559,6 @@ func nonNil(in []string) []string {
 	return in
 }
 
-// archiveOne archives with a reason in a single statement (the history trigger records the reason).
-func (s *Service) archiveOne(ctx context.Context, ownerID, id uuid.UUID, expected time.Time, reason, note *string) (WorkItem, error) {
-	if reason != nil {
-		allowed, err := s.Allowed(ctx, ownerID, KindArchiveReason)
-		if err != nil {
-			return WorkItem{}, err
-		}
-		if !allowed(*reason) {
-			return WorkItem{}, refuse("unknown archive reason", apperror.Field("archive_reason", apperror.ReasonInvalid))
-		}
-	}
-	var cleanNote *string
-	if note != nil {
-		n := strings.TrimSpace(textsafe.Clean(*note))
-		if utf8.RuneCountInString(n) > 500 {
-			return WorkItem{}, refuse("archive note is limited to 500 characters", apperror.TooLong("archive_note", 500))
-		}
-		cleanNote = &n
-	}
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		var updatedAt time.Time
-		var active bool
-		err := tx.QueryRow(ctx, `SELECT updated_at, is_active FROM public.reusable_questions WHERE id=$1 AND owner_id=$2 FOR UPDATE`, id, ownerID).Scan(&updatedAt, &active)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return notFound()
-		}
-		if err != nil {
-			return err
-		}
-		if !updatedAt.Equal(expected) {
-			return apperror.New(apperror.CodeQuestionBankStale, "question was modified by another request; reload and retry")
-		}
-		if !active {
-			return nil // idempotent
-		}
-		_, err = tx.Exec(ctx, `UPDATE public.reusable_questions
-			SET is_active=false, archive_reason=$3, archive_note=$4, archived_by=$2, updated_at=now() WHERE id=$1`, id, ownerID, reason, cleanNote)
-		return err
-	})
-	if err != nil {
-		return WorkItem{}, err
-	}
-	s.bumpOwner(ownerID, true)
-	return s.store.getByRef(ctx, s.pool, ownerID, id.String())
-}
-
 // ---- bulk actions ----
 
 // BulkItem identifies one question in a bulk action with an optional stale guard.
@@ -653,89 +582,6 @@ func (s *Service) bulkLimit(ctx context.Context, ownerID uuid.UUID, n int) error
 		return invalid("too many items in one bulk action")
 	}
 	return nil
-}
-
-// BulkArchive archives up to the plan limit of questions, reporting a per-item outcome.
-func (s *Service) BulkArchive(ctx context.Context, ownerID uuid.UUID, role string, items []BulkItem, reason, note *string) (BulkResult, error) {
-	if err := requireRecruiter(role); err != nil {
-		return BulkResult{}, err
-	}
-	if err := s.bulkLimit(ctx, ownerID, len(items)); err != nil {
-		return BulkResult{}, err
-	}
-	res := BulkResult{Items: make([]BulkOutcome, 0, len(items))}
-	for _, it := range items {
-		out := BulkOutcome{ID: it.ID}
-		cur, err := s.store.getByRef(ctx, s.pool, ownerID, it.ID.String())
-		if err != nil {
-			out.Outcome, out.Message = "failed_not_found", "question not found"
-			res.Items = append(res.Items, out)
-			continue
-		}
-		out.Key = cur.Key
-		expected := cur.UpdatedAt
-		if it.UpdatedAt != nil {
-			expected = *it.UpdatedAt
-		}
-		w, err := s.archiveOne(ctx, ownerID, it.ID, expected, reason, note)
-		switch {
-		case err == nil:
-			out.Outcome, out.UpdatedAt = "archived", &w.UpdatedAt
-		case apperror.IsCode(err, apperror.CodeQuestionBankStale):
-			out.Outcome = "failed_stale"
-		default:
-			out.Outcome, out.Message = "failed", err.Error()
-		}
-		res.Items = append(res.Items, out)
-	}
-	return res, nil
-}
-
-// BulkRestore restores archived questions through the core rules (capacity, duplicate guard).
-func (s *Service) BulkRestore(ctx context.Context, ownerID uuid.UUID, role string, items []BulkItem) (BulkResult, error) {
-	if err := requireRecruiter(role); err != nil {
-		return BulkResult{}, err
-	}
-	if err := s.bulkLimit(ctx, ownerID, len(items)); err != nil {
-		return BulkResult{}, err
-	}
-	active := true
-	res := BulkResult{Items: make([]BulkOutcome, 0, len(items))}
-	for _, it := range items {
-		out := BulkOutcome{ID: it.ID}
-		cur, err := s.store.getByRef(ctx, s.pool, ownerID, it.ID.String())
-		if err != nil {
-			out.Outcome, out.Message = "failed_not_found", "question not found"
-			res.Items = append(res.Items, out)
-			continue
-		}
-		out.Key = cur.Key
-		expected := cur.UpdatedAt
-		if it.UpdatedAt != nil {
-			expected = *it.UpdatedAt
-		}
-		q, err := s.core.Update(ctx, ownerID, role, it.ID, rbdomain.UpdatePatch{ExpectedUpdatedAt: expected, IsActive: &active})
-		var ae *apperror.AppError
-		switch {
-		case err == nil:
-			t := q.UpdatedAt
-			out.Outcome, out.UpdatedAt = "restored", &t
-		case errors.As(err, &ae) && ae.Code == apperror.CodeQuestionBankStale:
-			out.Outcome = "failed_stale"
-		case errors.As(err, &ae) && ae.Code == apperror.CodeQuestionBankCapacityReached:
-			out.Outcome, out.Message = "failed_capacity", "question limit reached"
-		case errors.As(err, &ae) && ae.Code == apperror.CodeQuestionBankDuplicateActive:
-			out.Outcome = "failed_duplicate_active"
-			if d, ok := ae.Details.(rbdomain.DuplicateConflictDetails); ok {
-				out.Existing = &LinkedQ{ID: d.Existing.ID, Content: d.Existing.Content}
-			}
-		default:
-			out.Outcome, out.Message = "failed", err.Error()
-		}
-		res.Items = append(res.Items, out)
-	}
-	s.bumpOwner(ownerID, true)
-	return res, nil
 }
 
 // BulkEditInput changes the same fields on many questions.
@@ -798,89 +644,12 @@ func (s *Service) BulkEdit(ctx context.Context, ownerID uuid.UUID, role string, 
 			out.Outcome, out.UpdatedAt = "updated", &w.UpdatedAt
 		case apperror.IsCode(err, apperror.CodeQuestionBankStale):
 			out.Outcome = "failed_stale"
-		case apperror.IsCode(err, apperror.CodeQuestionBankArchived):
-			out.Outcome, out.Message = "failed_archived", "restore the question before editing it"
 		default:
 			out.Outcome, out.Message = "failed", err.Error()
 		}
 		res.Items = append(res.Items, out)
 	}
 	return res, nil
-}
-
-// RestoreAsVariant restores an archived question under new text when an identical active one exists
-// (spec §8): the text must differ, and the restored question links to the active one as variant_of.
-func (s *Service) RestoreAsVariant(ctx context.Context, ownerID uuid.UUID, role string, id uuid.UUID, content string) (WorkItem, error) {
-	if err := requireRecruiter(role); err != nil {
-		return WorkItem{}, err
-	}
-	content = strings.TrimSpace(textsafe.Clean(content))
-	if content == "" || utf8.RuneCountInString(content) > rbdomain.MaxQuestionRunes {
-		issue := apperror.TooLong("content", rbdomain.MaxQuestionRunes)
-		if content == "" {
-			issue = apperror.Field("content", apperror.ReasonRequired)
-		}
-		return WorkItem{}, apperror.New(apperror.CodeQuestionContentLength, "content must be 1 to 1000 characters").WithFields(issue)
-	}
-	if textsafe.LooksLikeInjection(content) {
-		return WorkItem{}, refuse("content contains unsafe instructions", apperror.Field("content", apperror.ReasonUnsafe))
-	}
-	hash := questiontext.NormalizedHash(content)
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		if err := lockOwner(ctx, tx, ownerID); err != nil {
-			return err
-		}
-		var active bool
-		var oldHash string
-		err := tx.QueryRow(ctx, `SELECT is_active, normalized_hash FROM public.reusable_questions WHERE id=$1 AND owner_id=$2 FOR UPDATE`, id, ownerID).Scan(&active, &oldHash)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return notFound()
-		}
-		if err != nil {
-			return err
-		}
-		if active {
-			return apperror.New(apperror.CodeQuestionBankNotArchived, "question is not archived")
-		}
-		if hash == oldHash {
-			return refuse("change the text so it differs from the active question", apperror.Field("content", apperror.ReasonDuplicate))
-		}
-		var activeCount int64
-		if err := tx.QueryRow(ctx, `SELECT count(*) FROM public.reusable_questions WHERE owner_id=$1 AND is_active`, ownerID).Scan(&activeCount); err != nil {
-			return err
-		}
-		var limit int32
-		if err := tx.QueryRow(ctx, `SELECT public.resolve_entitlement_int($1,'qbank.max_active_questions',100)`, ownerID).Scan(&limit); err != nil {
-			return err
-		}
-		if activeCount >= int64(limit) {
-			return apperror.New(apperror.CodeQuestionBankCapacityReached, "question bank capacity limit reached")
-		}
-		var existingID uuid.UUID
-		err = tx.QueryRow(ctx, `SELECT id FROM public.reusable_questions WHERE owner_id=$1 AND is_active AND normalized_hash=$2`, ownerID, hash).Scan(&existingID)
-		if err == nil {
-			return apperror.New(apperror.CodeQuestionBankDuplicateActive, "an identical active question already exists")
-		} else if !errors.Is(err, pgx.ErrNoRows) {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `UPDATE public.reusable_questions
-			SET content=$2, normalized_hash=$3, search_tokens=$4, is_active=true, updated_at=now() WHERE id=$1`,
-			id, content, hash, questiontext.SortedTokens(content)); err != nil {
-			return err
-		}
-		// The variant relates to the active question that blocked the plain restore, when it is known.
-		var original uuid.UUID
-		if err := tx.QueryRow(ctx, `SELECT id FROM public.reusable_questions WHERE owner_id=$1 AND is_active AND normalized_hash=$2 AND id<>$3`, ownerID, oldHash, id).Scan(&original); err == nil {
-			_, err = tx.Exec(ctx, `INSERT INTO public.reusable_question_links (owner_id, from_id, to_id, type) VALUES ($1,$2,$3,'variant_of') ON CONFLICT DO NOTHING`, ownerID, id, original)
-			return err
-		}
-		return nil
-	})
-	if err != nil {
-		return WorkItem{}, err
-	}
-	s.bumpOwner(ownerID, true)
-	return s.store.getByRef(ctx, s.pool, ownerID, id.String())
 }
 
 // Revert restores the gradable content of an earlier version as a new edit (history is never rewritten).

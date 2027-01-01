@@ -491,7 +491,7 @@ func (s *Service) Create(ctx context.Context, ownerID uuid.UUID, role string, in
 	return created, nil
 }
 
-// Update validates and applies an edit, archive, or restore mutation.
+// Update validates and applies an edit.
 func (s *Service) Update(ctx context.Context, ownerID uuid.UUID, role string, id uuid.UUID, patch domain.UpdatePatch) (domain.Question, error) {
 	if err := requireRecruiter(role); err != nil {
 		return domain.Question{}, err
@@ -499,7 +499,7 @@ func (s *Service) Update(ctx context.Context, ownerID uuid.UUID, role string, id
 	if patch.ExpectedUpdatedAt.IsZero() {
 		return domain.Question{}, invalid("expected_updated_at is required")
 	}
-	if !patch.HasContentOrMetadataChanges() && patch.IsActive == nil {
+	if !patch.HasContentOrMetadataChanges() {
 		return domain.Question{}, invalid("at least one field must be provided")
 	}
 	if patch.Content != nil {
@@ -552,9 +552,6 @@ func (s *Service) Update(ctx context.Context, ownerID uuid.UUID, role string, id
 		s.cache.Bump(cache.NSQBankOwner(ownerID), cache.NSRubricsOwner(ownerID))
 	}
 	state := "active"
-	if !updated.IsActive {
-		state = "archived"
-	}
 	logger.FromContext(ctx).Info("reusable question updated",
 		logger.Op("reusablebank.update"),
 		logger.String("owner_id", ownerID.String()),
@@ -564,7 +561,7 @@ func (s *Service) Update(ctx context.Context, ownerID uuid.UUID, role string, id
 	return updated, nil
 }
 
-// Delete permanently removes an archived reusable question.
+// Delete permanently removes a reusable question.
 func (s *Service) Delete(ctx context.Context, ownerID uuid.UUID, role string, id uuid.UUID) error {
 	if err := requireRecruiter(role); err != nil {
 		return err
@@ -1339,9 +1336,9 @@ func (s *Service) normalizeListQuery(ctx context.Context, ownerID uuid.UUID, q d
 		q.Status = domain.StatusActive
 	}
 	switch q.Status {
-	case domain.StatusActive, domain.StatusArchived, domain.StatusNeedsAttention:
+	case domain.StatusActive, domain.StatusNeedsAttention:
 	default:
-		return domain.ListQuery{}, invalid("status must be active, archived, or needs_attention")
+		return domain.ListQuery{}, invalid("status must be active or needs_attention")
 	}
 
 	if q.Sort == "" {

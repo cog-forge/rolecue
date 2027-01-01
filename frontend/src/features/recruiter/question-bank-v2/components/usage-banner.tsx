@@ -105,7 +105,7 @@ export function UsageBanner() {
           )}
           aria-label={t("title")}
         />
-        {/* "Nothing was removed" would contradict a warning that questions are about to be archived. */}
+        {/* "Nothing was removed" would contradict a warning that questions are about to be deleted. */}
         {over && !capacity.data?.warning && (
           <p className="mt-2 text-xs text-muted-foreground">
             {t("grandfathered")}

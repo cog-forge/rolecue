@@ -30,7 +30,6 @@ SELECT public.resolve_entitlement_int(@owner_id::uuid, 'qbank.max_active_questio
 -- name: GetOwnerSummary :one
 SELECT
     count(*) FILTER (WHERE rq.is_active)::bigint AS active_count,
-    count(*) FILTER (WHERE NOT rq.is_active)::bigint AS archived_count,
     count(*) FILTER (
         WHERE rq.is_active AND (
             NOT (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = @owner_id::uuid))
@@ -224,7 +223,6 @@ LEFT JOIN public.rubrics r ON r.id = rq.rubric_id
 WHERE rq.owner_id = @owner_id::uuid
   AND (
       (@status::text = 'active' AND rq.is_active = true)
-      OR (@status::text = 'archived' AND rq.is_active = false)
       OR (@status::text = 'needs_attention' AND rq.is_active = true AND (
           NOT (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = @owner_id::uuid))
           OR NOT (
@@ -280,7 +278,6 @@ LEFT JOIN public.rubrics r ON r.id = rq.rubric_id
 WHERE rq.owner_id = @owner_id::uuid
   AND (
       (@status::text = 'active' AND rq.is_active = true)
-      OR (@status::text = 'archived' AND rq.is_active = false)
       OR (@status::text = 'needs_attention' AND rq.is_active = true AND (
           NOT (r.id IS NOT NULL AND r.is_active AND (r.scope = 'system' OR r.owner_id = @owner_id::uuid))
           OR NOT (

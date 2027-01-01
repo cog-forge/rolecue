@@ -11,7 +11,6 @@ export const EMPTY_SETS: OptionSets = {
   difficulty: [],
   question_type: [],
   seniority: [],
-  archive_reason: [],
 };
 
 /** The values a picker may offer: hidden ones are left out unless a question still holds one (`keep`). */

@@ -1,6 +1,6 @@
 // Question Bank 2.0 contract (spec/SPEC-question-bank-v2.md §10). Mirrors api/internal/features/qbank2.
 
-/** A system status (draft, ready, archived) or the key of a custom status the account added. */
+/** A system status (draft, ready) or the key of a custom status the account added. */
 export type QuestionStatus = string;
 
 export type LabelRef = {
@@ -49,9 +49,6 @@ export type WorkItem = {
   import_count: number;
   last_imported_at: string | null;
   postings_using: number;
-  archived_at: string | null;
-  archive_reason: string | null;
-  archive_note: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -78,7 +75,7 @@ export type SearchResult = {
   items: WorkItem[];
   next_cursor: string | null;
   total: number;
-  /** One count per status key (system and custom) plus "active" (everything not archived). */
+  /** One count per status key (system and custom) plus "active" (all of them). */
   counts: Record<string, number>;
 };
 
@@ -201,7 +198,6 @@ export type CapacityStatus = {
   questions_per_coin: number;
   period_days: number;
   grace_days: number;
-  purge_days: number;
   blocks: {
     coins: number;
     questions: number;
@@ -210,11 +206,9 @@ export type CapacityStatus = {
   }[];
   warning: {
     expired_at: string;
-    archives_at: string;
+    deletes_at: string;
     questions: number;
   } | null;
-  archived: number;
-  purges_at: string | null;
 };
 
 export type EntitlementDefinition = {
@@ -250,9 +244,6 @@ export type PatchBody = {
   red_flags?: string[];
   private_notes?: string | null;
   custom_fields?: Record<string, unknown>;
-  is_active?: boolean;
-  archive_reason?: string;
-  archive_note?: string;
 };
 
 // ---- configurable value lists and preferences ----
@@ -262,7 +253,6 @@ export const OPTION_KINDS = [
   "difficulty",
   "question_type",
   "seniority",
-  "archive_reason",
 ] as const;
 export type OptionKind = (typeof OPTION_KINDS)[number];
 

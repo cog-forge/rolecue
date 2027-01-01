@@ -9,12 +9,11 @@ import (
 	"github.com/google/uuid"
 )
 
-// System statuses of a work item. draft/ready are derived from completeness; archived mirrors is_active=false.
+// System statuses of a work item. draft/ready are derived from completeness.
 // An account can add custom statuses (a stored status_key) that take the place of draft/ready while the question is active.
 const (
-	StatusDraft    = "draft"
-	StatusReady    = "ready"
-	StatusArchived = "archived"
+	StatusDraft = "draft"
+	StatusReady = "ready"
 )
 
 // Label is a managed, coloured label.
@@ -42,7 +41,7 @@ type WorkItem struct {
 	ID                uuid.UUID      `json:"id" format:"uuid"`
 	Key               string         `json:"key"`
 	Number            int64          `json:"number"`
-	Status            string         `json:"status"`     // archived, a custom status key, ready or draft (in that order)
+	Status            string         `json:"status"`     // a custom status key, ready or draft (in that order)
 	StatusKey         *string        `json:"status_key"` // the custom status chosen on purpose; null means automatic
 	SourceType        string         `json:"source_type"`
 	Content           string         `json:"content"`
@@ -69,9 +68,6 @@ type WorkItem struct {
 	ImportCount       int32          `json:"import_count"`
 	LastImportedAt    *time.Time     `json:"last_imported_at"`
 	PostingsUsing     int64          `json:"postings_using"`
-	ArchivedAt        *time.Time     `json:"archived_at"`
-	ArchiveReason     *string        `json:"archive_reason"`
-	ArchiveNote       *string        `json:"archive_note"`
 	CreatedAt         time.Time      `json:"created_at"`
 	UpdatedAt         time.Time      `json:"updated_at"`
 }
@@ -181,9 +177,6 @@ type PatchInput struct {
 
 	CustomFields map[string]any // merged by key; a nil value clears the field
 
-	IsActive      *bool
-	ArchiveReason *string
-	ArchiveNote   *string
 }
 
 // BulkOutcome is the per-item result of a bulk action.

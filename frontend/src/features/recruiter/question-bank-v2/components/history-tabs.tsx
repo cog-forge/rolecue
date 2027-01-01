@@ -199,14 +199,8 @@ function Activity({ item }: { item: WorkItem }) {
     switch (e.type) {
       case "created":
         return t("events.created");
-      case "archived": {
-        const reason = (e.new_value as { reason?: string } | null)?.reason;
-        return reason
-          ? t("events.archivedWhy", {
-              reason: bank.label("archive_reason", reason),
-            })
-          : t("events.archived");
-      }
+      case "archived":
+        return t("events.archived");
       case "restored":
         return t("events.restored");
       case "labels_changed":

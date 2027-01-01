@@ -3,7 +3,6 @@ import { z } from "zod";
 export const reusableBankStatuses = [
   "active",
   "needs_attention",
-  "archived",
 ] as const;
 export type ReusableBankStatus = (typeof reusableBankStatuses)[number];
 
@@ -122,7 +121,6 @@ export type DuplicateConflictDetails = z.infer<
 
 export const bankSummarySchema = z.object({
   active_count: z.number().int().nonnegative(),
-  archived_count: z.number().int().nonnegative(),
   needs_attention_count: z.number().int().nonnegative(),
   max_capacity: z.number().int().positive(),
 });
