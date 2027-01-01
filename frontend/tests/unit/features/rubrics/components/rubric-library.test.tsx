@@ -82,7 +82,7 @@ function mount() {
 async function edit() {
   await openRowMenu();
   fireEvent.click(await screen.findByRole("menuitem", { name: "Edit" }));
-  await screen.findByLabelText("Rubric name");
+  await screen.findByLabelText("Scoring guide name");
 }
 beforeEach(() => {
   vi.resetAllMocks();
@@ -103,7 +103,7 @@ describe("rubric editor draft safety", () => {
   it("keeps the loaded draft token when background data advances", async () => {
     const client = mount();
     await edit();
-    fireEvent.change(screen.getByLabelText("Rubric name"), {
+    fireEvent.change(screen.getByLabelText("Scoring guide name"), {
       target: { value: "Local draft" },
     });
     mocks.get.mockResolvedValue({
@@ -116,7 +116,7 @@ describe("rubric editor draft safety", () => {
         queryKey: ["rubrics", "review-user", "detail", rubric.id],
       });
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save rubric" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save scoring guide" }));
     await waitFor(() =>
       expect(mocks.write).toHaveBeenCalledWith({
         id: rubric.id,
@@ -130,7 +130,7 @@ describe("rubric editor draft safety", () => {
   it("preserves dirty fields and guards through failed background detail and metric refreshes", async () => {
     const client = mount();
     await edit();
-    fireEvent.change(screen.getByLabelText("Rubric name"), {
+    fireEvent.change(screen.getByLabelText("Scoring guide name"), {
       target: { value: "Retained draft" },
     });
     mocks.get.mockRejectedValue(new Error("offline"));
@@ -138,7 +138,9 @@ describe("rubric editor draft safety", () => {
     await act(async () => {
       await client.refetchQueries({ queryKey: ["rubrics", "review-user"] });
     });
-    expect(screen.getByLabelText("Rubric name")).toHaveValue("Retained draft");
+    expect(screen.getByLabelText("Scoring guide name")).toHaveValue(
+      "Retained draft",
+    );
     expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Back to library" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -149,10 +151,12 @@ describe("rubric editor draft safety", () => {
       .mockResolvedValue([{ id: metric, name: "Accuracy" }]);
     mount();
     await screen.findByRole("button", { name: /^More actions/ });
-    fireEvent.click(screen.getByRole("button", { name: "Create rubric" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Create scoring guide" }),
+    );
     await screen.findByRole("button", { name: "Try again" });
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await screen.findByLabelText("Rubric name");
+    await screen.findByLabelText("Scoring guide name");
     expect(mocks.get).not.toHaveBeenCalled();
     expect(mocks.metrics).toHaveBeenCalledTimes(2);
   });
@@ -163,7 +167,7 @@ describe("rubric editor draft safety", () => {
     fireEvent.click(await screen.findByRole("menuitem", { name: "Duplicate" }));
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Create rubric" }),
+        screen.getByRole("button", { name: "Create scoring guide" }),
       ).toBeDisabled(),
     );
     expect(
@@ -181,16 +185,16 @@ describe("rubric editor draft safety", () => {
     mocks.write.mockRejectedValue(stale);
     mount();
     await edit();
-    fireEvent.change(screen.getByLabelText("Rubric name"), {
+    fireEvent.change(screen.getByLabelText("Scoring guide name"), {
       target: { value: "Draft" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save rubric" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save scoring guide" }));
     await screen.findByRole("button", { name: "Reload latest" });
     mocks.get.mockReturnValue(new Promise(() => {}));
     fireEvent.click(screen.getByRole("button", { name: "Reload latest" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     await waitFor(() =>
-      expect(screen.getByLabelText("Rubric name")).toBeDisabled(),
+      expect(screen.getByLabelText("Scoring guide name")).toBeDisabled(),
     );
     expect(
       screen.getByRole("button", { name: "Reload latest" }),

@@ -1531,7 +1531,7 @@
       "keepBrowsing": "Tiếp tục xem tin",
       "viewMine": "Xem đơn ứng tuyển của tôi",
       "title": "Ứng tuyển {title}",
-      "terms": "Nhà tuyển dụng sẽ xem CV của bạn. Bạn chỉ ứng tuyển được một lần và không rút lại được. Nếu CV được duyệt, bạn có {hours} giờ để phỏng vấn."
+      "terms": "Nhà tuyển dụng sẽ xem CV của bạn. Bạn chỉ ứng tuyển được một lần: có thể rút đơn sau đó, nhưng không nộp lại được cho tin này. Nếu CV được duyệt, bạn có {hours} giờ để phỏng vấn."
     },
     "cvForm": {
       "errors": {

@@ -387,7 +387,8 @@
     "validation": {
       "name": "Nhập tên hiển thị từ 1 đến 100 ký tự.",
       "companyLength": "Tên công ty không được vượt quá 200 ký tự.",
-      "website": "Dùng URL website HTTPS không chứa thông tin đăng nhập, tối đa 2048 ký tự."
+      "website": "Dùng URL website HTTPS không chứa thông tin đăng nhập, tối đa 2048 ký tự.",
+      "nameLetters": "Tên cần ít nhất 2 ký tự và có chữ cái."
     },
     "photo": {
       "label": "Ảnh đại diện",

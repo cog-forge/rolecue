@@ -179,7 +179,8 @@
       "windowHours": "Enter a whole number of hours from 1 to {max}.",
       "textRequired": "Paste the job description text.",
       "textTooShort": "The job description needs at least {min} characters.",
-      "textTooLong": "The job description can have at most {max} characters."
+      "textTooLong": "The job description can have at most {max} characters.",
+      "salaryPositive": "The salary must be more than 0."
     },
     "guidance": {
       "action": {
@@ -953,11 +954,11 @@
           "detail": "Generate or import questions before you submit the posting."
         },
         "incomplete_grading": {
-          "title": "{count, plural, one {# question has} other {# questions have}} no rubric or expected answer",
-          "detail": "Every question needs a scoring rubric and an expected answer before the posting can be submitted."
+          "title": "{count, plural, one {# question has} other {# questions have}} no scoring guide or expected answer",
+          "detail": "Every question needs a scoring scoring guide and an expected answer before the posting can be submitted."
         },
         "grading_complete": {
-          "title": "{count, plural, one {The question has a rubric and an expected answer} other {All # questions have a rubric and an expected answer}}",
+          "title": "{count, plural, one {The question has a scoring guide and an expected answer} other {All # questions have a scoring guide and an expected answer}}",
           "detail": "The grading setup is complete."
         },
         "admin_comments_present": {
@@ -1278,7 +1279,7 @@
       }
     },
     "grading": {
-      "chooseForAll": "Choose a rubric for all {count}",
+      "chooseForAll": "Choose a scoring guide for all {count}",
       "showAll": "Show all {count}",
       "showFewer": "Show fewer",
       "showMore": "Show {count} more",
@@ -1291,8 +1292,8 @@
       "questionLabel": "Question {number}",
       "counter": "{words} words · {characters} characters",
       "mustReview": "Review the expected answer",
-      "reviewHint": "Check the answer against this rubric. Leaving it blank saves an incomplete draft.",
-      "confirmed": "I reviewed this answer against the selected rubric.",
+      "reviewHint": "Check the answer against this scoring guide. Leaving it blank saves an incomplete draft.",
+      "confirmed": "I reviewed this answer against the selected scoring guide.",
       "save": "Save draft",
       "saved": "Draft saved.",
       "failed": "Could not save. Your draft is still here.",
@@ -1304,7 +1305,7 @@
       "reloadFailed": "Could not load the current question. It may have been removed.",
       "incomplete": "{count, plural, one {# question needs} other {# questions need}} grading configuration",
       "questionIssue": "Question {number}",
-      "bulkTitle": "Apply a rubric to selected questions",
+      "bulkTitle": "Apply a scoring guide to selected questions",
       "selected": "{count, plural, one {# selected} other {# selected}}",
       "deleteSelected": "Delete selected",
       "bulkDeleteTitle": "Delete {count, plural, one {# question} other {# questions}}?",
@@ -1313,15 +1314,15 @@
       "bulkDeleting": "Deleting…",
       "bulkDeletedToast": "Deleted {count, plural, one {# question} other {# questions}}.",
       "bulkDeleteFailed": "Could not delete all selected questions. Please try again.",
-      "apply": "Apply rubric",
+      "apply": "Apply scoring guide",
       "saveFirst": "Save or discard your current edits before continuing.",
-      "bulkHint": "Applying saves immediately. Answers are cleared only for questions whose rubric changes; review and save each answer afterwards.",
-      "loadingRubrics": "Loading available rubrics…",
-      "rubricsFailed": "Could not load available rubrics.",
+      "bulkHint": "Applying saves immediately. Answers are cleared only for questions whose scoring guide changes; review and save each answer afterwards.",
+      "loadingRubrics": "Loading available scoring guides…",
+      "rubricsFailed": "Could not load available scoring guides.",
       "bulkFailed": "No questions were changed. Try again.",
       "bulkRetryHint": "Reload the bank before retrying if another tab changed it.",
-      "bulkSaved": "Rubric applied. Review the expected answers that were cleared.",
-      "unavailableRubric": "Rubric unavailable",
+      "bulkSaved": "Scoring guide applied. Review the expected answers that were cleared.",
+      "unavailableRubric": "Scoring guide unavailable",
       "groupCount": "{count} in group",
       "selectQuestion": "Select question {number}",
       "leaveTitle": "Leave unsaved changes?",
@@ -1329,20 +1330,20 @@
       "stay": "Keep editing",
       "leave": "Discard and leave",
       "issues": {
-        "missing_rubric": "Choose a rubric",
-        "rubric_archived": "Rubric archived",
-        "rubric_unavailable": "Rubric unavailable",
+        "missing_rubric": "Choose a scoring guide",
+        "rubric_archived": "Scoring guide archived",
+        "rubric_unavailable": "Scoring guide unavailable",
         "missing_expected_answer": "Write an expected answer",
         "expected_answer_invalid": "Expected answer exceeds the limits"
       },
-      "rubricStep": "Check the scoring rubric",
+      "rubricStep": "Check the scoring scoring guide",
       "selectionActions": "Selected question actions",
       "clearSelection": "Clear selection",
-      "changeSelectedRubric": "Change rubric",
+      "changeSelectedRubric": "Change scoring guide",
       "selectGroupCount": "{count, plural, one {Select this question} other {Select all # questions}}",
-      "newQuestionHint": "Write the question first, then configure its rubric and expected answer in this window. It stays open while you work.",
-      "bulkPurpose": "Choose a different rubric for the selected questions. This changes which criteria are used, not the rubric’s definition.",
-      "editorHint": "The rubric describes how to score this question. The expected answer describes what a good answer should cover.",
+      "newQuestionHint": "Write the question first, then configure its scoring guide and expected answer in this window. It stays open while you work.",
+      "bulkPurpose": "Choose a different scoring guide for the selected questions. This changes which criteria are used, not the scoring guide’s definition.",
+      "editorHint": "The scoring guide describes how to score this question. The expected answer describes what a good answer should cover.",
       "reviewUpdated": "Review the updated questions",
       "closeDraftHint": "Your latest changes in this window have not been saved. Discard those changes?",
       "discardDraft": "Discard draft changes",

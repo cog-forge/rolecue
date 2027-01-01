@@ -113,6 +113,7 @@ export function ProfileForm({
     () =>
       createProfileFormSchema(profile, {
         name: t("validation.name"),
+        nameLetters: t("validation.nameLetters"),
         companyLength: t("validation.companyLength"),
         website: t("validation.website"),
       }),

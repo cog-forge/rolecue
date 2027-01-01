@@ -1,5 +1,6 @@
 "use client";
 
+import { useGuideText } from "@/features/rubrics/hooks/use-guide-text";
 import { useTranslations } from "next-intl";
 import { BookOpen } from "lucide-react";
 import { ActionSearchBar } from "@/components/ui/action-search-bar";
@@ -21,6 +22,7 @@ export function RubricPicker({
   allowClear?: boolean;
 }) {
   const t = useTranslations("common.rubricReview");
+  const guideText = useGuideText();
   return (
     <div className="min-w-0 space-y-2">
       <label htmlFor={id} className="sr-only">
@@ -40,7 +42,7 @@ export function RubricPicker({
           ...(allowClear ? [{ value: "", label: t("none") }] : []),
           ...rubrics.map((rubric) => ({
             value: rubric.id,
-            label: rubric.name,
+            label: guideText.name(rubric.name),
             icon: <BookOpen className="size-4" />,
           })),
         ]}

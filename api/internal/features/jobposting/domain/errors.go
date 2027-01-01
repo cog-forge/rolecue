@@ -135,7 +135,11 @@ func SalaryRequired(fields ...string) error {
 // CheckSalary is the cross-field rule shared by create and the merged result of an edit.
 func CheckSalary(min, max *int32) error {
 	// A maximum of zero offers nothing.
-	if max != nil && *max == 0 || min != nil && max != nil && *min > *max {
+	if max != nil && *max == 0 {
+		return apperror.New(apperror.CodeJobPostingSalaryInvalid, "the salary must be more than 0").
+			WithFields(apperror.Field("salary_max", apperror.ReasonOutOfRange))
+	}
+	if min != nil && max != nil && *min > *max {
 		return ErrSalaryRange
 	}
 	return nil

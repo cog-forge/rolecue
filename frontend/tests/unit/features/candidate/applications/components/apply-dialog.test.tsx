@@ -60,7 +60,9 @@ describe("ApplyDialog", () => {
       screen.getByRole("dialog", { name: "Apply for Backend Engineer" }),
     ).toBeInTheDocument();
     expect(screen.getByText(/The recruiter sees your CV/)).toBeInTheDocument();
-    expect(screen.getByText(/can't withdraw/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/can't apply to this posting again/),
+    ).toBeInTheDocument();
     expect(screen.getByText(/you have 24 hours/i)).toBeInTheDocument();
   });
 

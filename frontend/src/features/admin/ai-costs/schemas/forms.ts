@@ -33,7 +33,12 @@ const meter = z.enum(meters);
 export const thresholdForm = z.object({
   usd: z.union([
     z.literal(""),
-    decimal(16, 2).refine(positive, "Enter a positive amount."),
+    // A negative number is refused for its sign, not for its decimal places.
+    z
+      .string()
+      .trim()
+      .refine((value) => !value.startsWith("-"), "Enter a positive amount.")
+      .pipe(decimal(16, 2).refine(positive, "Enter a positive amount.")),
   ]),
 });
 

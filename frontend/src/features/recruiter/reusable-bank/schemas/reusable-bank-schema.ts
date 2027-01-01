@@ -1,9 +1,6 @@
 import { z } from "zod";
 
-export const reusableBankStatuses = [
-  "active",
-  "needs_attention",
-] as const;
+export const reusableBankStatuses = ["active", "needs_attention"] as const;
 export type ReusableBankStatus = (typeof reusableBankStatuses)[number];
 
 // The built-in values. An account can add its own difficulties and question types, so a stored value is any

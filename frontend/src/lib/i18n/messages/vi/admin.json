@@ -1578,7 +1578,8 @@
         "renamed": "Đã đổi tên thành \"{name}\"",
         "renameFailed": "Không thể đổi tên chủ đề.",
         "deleted": "Đã xóa chủ đề. Các câu hỏi hiện có vẫn được giữ nguyên.",
-        "deleteFailed": "Không thể xóa chủ đề."
+        "deleteFailed": "Không thể xóa chủ đề.",
+        "duplicate": "Đã có topic cùng tên ở cấp này."
       },
       "deleteDialog": {
         "title": "Xóa chủ đề này?",
@@ -2047,6 +2048,24 @@
       "byTaskTitle": "Lượt gọi AI tính phí theo tác vụ ({days} ngày)",
       "byTaskEmpty": "Chưa ghi nhận lượt gọi AI tính phí nào trong khoảng này.",
       "taskCallsSummary": "{calls} lượt gọi ({succeeded} thành công / {failed} lỗi)"
+    }
+  },
+  "systemGuides": {
+    "mechanism": {
+      "name": "Giải thích cơ chế và biện luận giải pháp",
+      "description": "Dành cho câu hỏi yêu cầu giải thích một thứ hoạt động ra sao, giới hạn của nó và biện luận lựa chọn cho một tình huống."
+    },
+    "comparison": {
+      "name": "So sánh phương án và lựa chọn",
+      "description": "Dành cho câu hỏi yêu cầu so sánh hai hay nhiều cách làm và chọn một cho tình huống cụ thể."
+    },
+    "scenario": {
+      "name": "Chẩn đoán và xử lý tình huống",
+      "description": "Dành cho câu hỏi mô tả sự cố hoặc lỗi và hỏi cách tìm ra, sửa lỗi."
+    },
+    "experience": {
+      "name": "Mô tả kinh nghiệm kỹ thuật thực tế",
+      "description": "Dành cho câu hỏi yêu cầu kể về công việc thật đã làm."
     }
   }
 }

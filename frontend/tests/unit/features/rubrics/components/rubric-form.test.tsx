@@ -19,7 +19,7 @@ const props = {
 describe("rubric form", () => {
   it("retains field errors and blocks an invalid save", async () => {
     renderWithIntl(<RubricForm {...props} />);
-    fireEvent.click(screen.getByRole("button", { name: "Save rubric" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save scoring guide" }));
     await waitFor(() =>
       expect(
         screen.getByText(
@@ -44,7 +44,9 @@ describe("rubric form", () => {
   });
   it("holds the draft and blocks saving on conflict", () => {
     renderWithIntl(<RubricForm {...props} conflict error="Stale" />);
-    expect(screen.getByRole("button", { name: "Save rubric" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Save scoring guide" }),
+    ).toBeDisabled();
     fireEvent.click(
       screen.getByRole("button", { name: "Keep edits with latest revision" }),
     );
@@ -53,9 +55,12 @@ describe("rubric form", () => {
   it("uses the shared discard dialog and preserves input when cancelled", () => {
     const onClose = vi.fn();
     renderWithIntl(<RubricForm {...props} onClose={onClose} />);
-    fireEvent.change(screen.getByLabelText("Rubric name", { exact: true }), {
-      target: { value: "Draft" },
-    });
+    fireEvent.change(
+      screen.getByLabelText("Scoring guide name", { exact: true }),
+      {
+        target: { value: "Draft" },
+      },
+    );
     fireEvent.click(
       screen.getAllByRole("button", { name: "Back to library" })[0],
     );
@@ -67,9 +72,9 @@ describe("rubric form", () => {
       "destructive",
     );
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.getByLabelText("Rubric name", { exact: true })).toHaveValue(
-      "Draft",
-    );
+    expect(
+      screen.getByLabelText("Scoring guide name", { exact: true }),
+    ).toHaveValue("Draft");
     expect(onClose).not.toHaveBeenCalled();
   });
 });

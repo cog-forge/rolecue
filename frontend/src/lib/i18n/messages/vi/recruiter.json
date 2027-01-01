@@ -179,7 +179,8 @@
       "windowHours": "Nhập số giờ nguyên từ 1 đến {max}.",
       "textRequired": "Hãy dán nội dung mô tả công việc.",
       "textTooShort": "Mô tả công việc cần ít nhất {min} ký tự.",
-      "textTooLong": "Mô tả công việc chỉ được tối đa {max} ký tự."
+      "textTooLong": "Mô tả công việc chỉ được tối đa {max} ký tự.",
+      "salaryPositive": "Lương phải lớn hơn 0."
     },
     "guidance": {
       "action": {
@@ -1278,7 +1279,7 @@
       }
     },
     "grading": {
-      "chooseForAll": "Chọn rubric cho cả {count} câu",
+      "chooseForAll": "Chọn barem cho cả {count} câu",
       "showAll": "Xem cả {count} câu",
       "showFewer": "Thu gọn",
       "showMore": "Xem thêm {count} câu",

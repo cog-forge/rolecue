@@ -1531,7 +1531,7 @@
       "keepBrowsing": "Keep browsing",
       "viewMine": "View my application",
       "title": "Apply for {title}",
-      "terms": "The recruiter sees your CV. You can apply once and can't withdraw. If your CV is approved, you have {hours, plural, one {# hour} other {# hours}} for the interview."
+      "terms": "The recruiter sees your CV. You can apply once: you can withdraw later, but you can't apply to this posting again. If your CV is approved, you have {hours, plural, one {# hour} other {# hours}} for the interview."
     },
     "cvForm": {
       "errors": {

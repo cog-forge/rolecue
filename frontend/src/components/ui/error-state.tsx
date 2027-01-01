@@ -89,7 +89,8 @@ export function ErrorState({
       <div
         className={cn(
           "relative mb-4 flex items-center justify-center",
-          compact && "mb-3",
+          // A compact state shows its icon beside the title instead.
+          compact && "hidden",
         )}
       >
         <div className="flex size-14 items-center justify-center rounded-2xl bg-tone-rose-soft text-tone-rose">
@@ -105,6 +106,11 @@ export function ErrorState({
             compact && "justify-start",
           )}
         >
+          {compact && (
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-tone-rose-soft text-tone-rose">
+              <Icon className="size-5" aria-hidden="true" />
+            </span>
+          )}
           {heading ??
             (effectiveTitle && (
               <Heading

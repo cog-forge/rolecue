@@ -1,4 +1,5 @@
 "use client";
+import { useGuideText } from "@/features/rubrics/hooks/use-guide-text";
 import { ErrorState } from "@/components/ui/error-state";
 
 import {
@@ -890,13 +891,15 @@ function RubricGroupName({
   fallback: string;
 }) {
   const user = useSessionUser();
+  const guideText = useGuideText();
   const rubric = useQuery({
     queryKey: rubricKeys.detail(user.id, id),
     queryFn: ({ signal }) => getRubric(id, signal),
     enabled: load,
     retry: false,
   });
-  return name ?? rubric.data?.name ?? fallback;
+  const shown = name ?? rubric.data?.name;
+  return shown ? guideText.name(shown) : fallback;
 }
 
 // The status pill. When something is missing the reason sits in a tooltip (and stays readable to screen readers).
