@@ -17322,6 +17322,8 @@ const docTemplate = `{
             "enum": [
                 "ROLE_PROFILE_CONFLICT",
                 "INVALID_PDF",
+                "PDF_NO_TEXT",
+                "PRICE_CHANGED",
                 "PDF_TOO_LARGE",
                 "PDF_UNAVAILABLE",
                 "DOCUMENT_STORAGE_UNAVAILABLE",
@@ -17525,6 +17527,8 @@ const docTemplate = `{
                 "",
                 "",
                 "",
+                "",
+                "",
                 "wire string kept as USER_INACTIVE for client compatibility",
                 "",
                 "",
@@ -17687,6 +17691,8 @@ const docTemplate = `{
             "x-enum-varnames": [
                 "CodeRoleConflict",
                 "CodeInvalidPDF",
+                "CodePDFNoText",
+                "CodePriceChanged",
                 "CodePDFTooLarge",
                 "CodePDFUnavailable",
                 "CodeDocumentStorage",
@@ -25595,6 +25601,11 @@ const docTemplate = `{
         "handler.FundCapacityRequest": {
             "type": "object",
             "properties": {
+                "price_per_slot": {
+                    "description": "PricePerSlot is the price the Recruiter was shown. A different current price is refused, not charged.",
+                    "type": "integer",
+                    "example": 20
+                },
                 "slots": {
                     "description": "Slots is the number of interview slots to buy at 1 coin each.",
                     "type": "integer",

@@ -4,6 +4,8 @@ definitions:
     enum:
     - ROLE_PROFILE_CONFLICT
     - INVALID_PDF
+    - PDF_NO_TEXT
+    - PRICE_CHANGED
     - PDF_TOO_LARGE
     - PDF_UNAVAILABLE
     - DOCUMENT_STORAGE_UNAVAILABLE
@@ -206,6 +208,8 @@ definitions:
     - ""
     - ""
     - ""
+    - ""
+    - ""
     - wire string kept as USER_INACTIVE for client compatibility
     - ""
     - ""
@@ -367,6 +371,8 @@ definitions:
     x-enum-varnames:
     - CodeRoleConflict
     - CodeInvalidPDF
+    - CodePDFNoText
+    - CodePriceChanged
     - CodePDFTooLarge
     - CodePDFUnavailable
     - CodeDocumentStorage
@@ -6054,6 +6060,11 @@ definitions:
     type: object
   handler.FundCapacityRequest:
     properties:
+      price_per_slot:
+        description: PricePerSlot is the price the Recruiter was shown. A different
+          current price is refused, not charged.
+        example: 20
+        type: integer
       slots:
         description: Slots is the number of interview slots to buy at 1 coin each.
         example: 5
