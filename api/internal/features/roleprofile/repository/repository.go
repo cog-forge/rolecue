@@ -302,9 +302,15 @@ func (r *RoleProfileRepository) DeleteProfile(ctx context.Context, user, id uuid
 	if err != nil {
 		return "", rolePersistenceError(err)
 	}
+	// A practised profile leaves the lists but stays behind its interviews and reports; no file is removed.
 	if used {
-		logConflict(ctx, "roleprofile.delete", id, string(profile.Status))
-		return "", apperror.New(apperror.CodeJDInUse, "This Role Profile has interviews and cannot be deleted.")
+		if err = q.HideProfile(ctx, HideProfileParams{ID: id, CandidateID: user}); err != nil {
+			return "", rolePersistenceError(err)
+		}
+		if err = tx.Commit(ctx); err != nil {
+			return "", rolePersistenceError(err)
+		}
+		return "", nil
 	}
 	for _, remove := range []func(context.Context, uuid.UUID) error{q.DeleteProfileQuestions, q.DeleteProfileRequirements} {
 		if err = remove(ctx, profile.JDID); err != nil {

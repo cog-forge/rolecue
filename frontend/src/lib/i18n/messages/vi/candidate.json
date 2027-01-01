@@ -1090,7 +1090,7 @@
       },
       "delete": {
         "title": "Xóa hồ sơ vị trí này?",
-        "description": "Xóa “{title}” và các yêu cầu đã lưu? Thao tác này không thể hoàn tác.",
+        "description": "Xóa “{title}” khỏi danh sách hồ sơ vị trí? Nếu bạn đã luyện tập với hồ sơ này, lịch sử phỏng vấn và báo cáo vẫn được giữ. Thao tác này không thể hoàn tác.",
         "keep": "Giữ hồ sơ",
         "confirm": "Xóa hồ sơ vị trí",
         "pending": "Đang xóa…"

@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	accountrepo "github.com/cog-forge/rolecue/api/internal/features/account/repository"
-	"github.com/cog-forge/rolecue/api/pkg/apperror"
 	"github.com/google/uuid"
 )
 
@@ -59,14 +58,21 @@ func TestDeletingAProfileWithRoadmapRowsStillWorks(t *testing.T) {
 	}
 }
 
-func TestDeletingAProfileWithInterviewsIsStillRefused(t *testing.T) {
+func TestDeletingAProfileWithInterviewsHidesItAndKeepsTheHistory(t *testing.T) {
 	e := newEnv(t)
 	owner := e.user(t, "candidate")
 	profile := e.profile(t, owner)
 	items := e.publish(t, e.roadmap(t, owner, profile.ID).ID, "SQL")
 	e.interview(t, profile.ID, e.question(t, profile.JDID, items[0].ID), items[0].ID)
-	if _, err := e.profiles.DeleteProfile(e.ctx, owner, profile.ID); !apperror.IsCode(err, apperror.CodeJDInUse) {
-		t.Fatalf("delete = %v, want JD_IN_USE", err)
+	if _, err := e.profiles.DeleteProfile(e.ctx, owner, profile.ID); err != nil {
+		t.Fatalf("delete = %v, want the profile hidden", err)
+	}
+	if _, total, err := e.profiles.ListProfiles(e.ctx, owner, 20, 0); err != nil || total != 0 {
+		t.Fatalf("listed = %d, err = %v, want none", total, err)
+	}
+	var interviews int
+	if err := e.pool.QueryRow(e.ctx, `SELECT count(*) FROM public.interviews WHERE role_profile_id=$1`, profile.ID).Scan(&interviews); err != nil || interviews != 1 {
+		t.Fatalf("interviews = %d, err = %v, want the history kept", interviews, err)
 	}
 }
 

@@ -516,7 +516,7 @@ const getOwnedRoleProfile = `-- name: GetOwnedRoleProfile :one
 
 SELECT id, jd_id, status
 FROM public.role_profiles
-WHERE id = $1 AND candidate_id = $2
+WHERE id = $1 AND candidate_id = $2 AND hidden_at IS NULL
 `
 
 type GetOwnedRoleProfileParams struct {

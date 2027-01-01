@@ -1090,7 +1090,7 @@
       },
       "delete": {
         "title": "Delete this Role Profile?",
-        "description": "Remove “{title}” and its saved requirements? This cannot be undone.",
+        "description": "Remove “{title}” from your Role Profiles? If you have practiced with it, your interview history and reports are kept. This cannot be undone.",
         "keep": "Keep profile",
         "confirm": "Delete Role Profile",
         "pending": "Deleting…"

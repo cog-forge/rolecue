@@ -30,11 +30,14 @@ SELECT rp.id FROM role_profiles rp JOIN job_descriptions jd ON jd.id = rp.jd_id 
 SELECT rp.id, rp.title, rp.status, rp.created_at, l.name AS seniority_level
 FROM role_profiles rp JOIN job_descriptions jd ON jd.id = rp.jd_id
 LEFT JOIN levels l ON l.id = jd.level_id
-WHERE rp.candidate_id = @candidate_id AND jd.raw_text IS NOT NULL
+WHERE rp.candidate_id = @candidate_id AND jd.raw_text IS NOT NULL AND rp.hidden_at IS NULL
 ORDER BY rp.created_at DESC, rp.id DESC LIMIT @page_limit OFFSET @page_offset;
 
 -- name: CountRoleProfiles :one
-SELECT count(*) FROM role_profiles rp JOIN job_descriptions jd ON jd.id = rp.jd_id WHERE rp.candidate_id = @candidate_id AND jd.raw_text IS NOT NULL;
+SELECT count(*) FROM role_profiles rp JOIN job_descriptions jd ON jd.id = rp.jd_id WHERE rp.candidate_id = @candidate_id AND jd.raw_text IS NOT NULL AND rp.hidden_at IS NULL;
+
+-- name: HideProfile :exec
+UPDATE role_profiles SET hidden_at = now() WHERE id = @id AND candidate_id = @candidate_id;
 
 -- name: ListProfileRequirements :many
 SELECT name, target, kind, category, type, evidence_text FROM requirements

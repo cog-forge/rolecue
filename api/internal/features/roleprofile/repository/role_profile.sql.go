@@ -57,7 +57,7 @@ func (q *Queries) ConfirmRoleProfile(ctx context.Context, arg ConfirmRoleProfile
 }
 
 const countRoleProfiles = `-- name: CountRoleProfiles :one
-SELECT count(*) FROM role_profiles rp JOIN job_descriptions jd ON jd.id = rp.jd_id WHERE rp.candidate_id = $1 AND jd.raw_text IS NOT NULL
+SELECT count(*) FROM role_profiles rp JOIN job_descriptions jd ON jd.id = rp.jd_id WHERE rp.candidate_id = $1 AND jd.raw_text IS NOT NULL AND rp.hidden_at IS NULL
 `
 
 func (q *Queries) CountRoleProfiles(ctx context.Context, candidateID uuid.UUID) (int64, error) {
@@ -209,6 +209,20 @@ func (q *Queries) GetRoleProfile(ctx context.Context, arg GetRoleProfileParams) 
 	return i, err
 }
 
+const hideProfile = `-- name: HideProfile :exec
+UPDATE role_profiles SET hidden_at = now() WHERE id = $1 AND candidate_id = $2
+`
+
+type HideProfileParams struct {
+	ID          uuid.UUID
+	CandidateID uuid.UUID
+}
+
+func (q *Queries) HideProfile(ctx context.Context, arg HideProfileParams) error {
+	_, err := q.db.Exec(ctx, hideProfile, arg.ID, arg.CandidateID)
+	return err
+}
+
 const insertProfileRequirement = `-- name: InsertProfileRequirement :exec
 INSERT INTO requirements(jd_id, name, target, kind, category, type, evidence_text)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -282,7 +296,7 @@ const listRoleProfileSummaries = `-- name: ListRoleProfileSummaries :many
 SELECT rp.id, rp.title, rp.status, rp.created_at, l.name AS seniority_level
 FROM role_profiles rp JOIN job_descriptions jd ON jd.id = rp.jd_id
 LEFT JOIN levels l ON l.id = jd.level_id
-WHERE rp.candidate_id = $1 AND jd.raw_text IS NOT NULL
+WHERE rp.candidate_id = $1 AND jd.raw_text IS NOT NULL AND rp.hidden_at IS NULL
 ORDER BY rp.created_at DESC, rp.id DESC LIMIT $3 OFFSET $2
 `
 
