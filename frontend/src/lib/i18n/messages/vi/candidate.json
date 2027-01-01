@@ -561,7 +561,9 @@
       "recruitment": "Buổi này được tính là buổi phỏng vấn của đơn ứng tuyển. Bản ghi hình vẫn được tải lên như bình thường.",
       "stay": "Tiếp tục phỏng vấn",
       "confirm": "Rời phòng và nộp bài",
-      "submitting": "Đang nộp…"
+      "submitting": "Đang nộp…",
+      "unsent": "Bạn có một câu trả lời chưa gửi. Rời đi bây giờ sẽ mất câu đó.",
+      "sendAndLeave": "Gửi rồi rời"
     },
     "progress": "Câu {position}/{count}",
     "speech": {

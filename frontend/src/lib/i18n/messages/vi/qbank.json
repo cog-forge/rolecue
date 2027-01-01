@@ -217,7 +217,8 @@
     "add": "Thêm",
     "addItem": "Thêm một mục",
     "remove": "Gỡ",
-    "shortcuts": "Phím tắt: e sửa · [ trước · ] sau"
+    "shortcuts": "Phím tắt: e sửa · [ trước · ] sau",
+    "emptyText": "Không được để trống ô này."
   },
   "history": {
     "activity": "Hoạt động",

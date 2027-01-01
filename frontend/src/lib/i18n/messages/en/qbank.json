@@ -217,7 +217,8 @@
     "add": "Add",
     "addItem": "Add an item",
     "remove": "Remove",
-    "shortcuts": "Shortcuts: e edit · [ previous · ] next"
+    "shortcuts": "Shortcuts: e edit · [ previous · ] next",
+    "emptyText": "This cannot be left empty."
   },
   "history": {
     "activity": "Activity",

@@ -561,7 +561,9 @@
       "recruitment": "This counts as your interview for this application. Your recording is uploaded as usual.",
       "stay": "Keep interviewing",
       "confirm": "Leave and submit",
-      "submitting": "Submitting…"
+      "submitting": "Submitting…",
+      "unsent": "You have an answer that has not been sent. Leaving now drops it.",
+      "sendAndLeave": "Send and leave"
     },
     "progress": "Question {position} of {count}",
     "speech": {

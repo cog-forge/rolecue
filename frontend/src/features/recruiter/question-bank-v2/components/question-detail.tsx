@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  type ReactNode,
+  useCallback,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -51,7 +58,8 @@ import { listActiveRubrics, rubricKeys } from "@/features/rubrics/api/rubrics";
 import { ScoringSection } from "./scoring-section";
 import { FieldError } from "@/components/ui/field";
 import { useServerFieldErrors } from "@/lib/forms/use-server-field-errors";
-import { onlyFields } from "@/lib/forms/server-field-errors";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useUnsavedChangesGuard } from "@/lib/hooks/use-unsaved-changes-guard";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import { useFormatters } from "@/lib/i18n/use-formatters";
 import { routes } from "@/config/routes";
@@ -152,6 +160,18 @@ function DetailBody({
   const { date } = useFormatters();
   const dateTime = (v: string) => date(v, "localDateTime");
 
+  const [refused, setRefused] = useState(0);
+  // Text typed and not saved yet, per box: leaving the page would drop it.
+  const [unsaved, setUnsaved] = useState<Record<string, boolean>>({});
+  const markDirty = useCallback(
+    (box: string, dirty: boolean) =>
+      setUnsaved((cur) =>
+        Boolean(cur[box]) === dirty ? cur : { ...cur, [box]: dirty },
+      ),
+    [],
+  );
+  const guard = useUnsavedChangesGuard(Object.values(unsaved).some(Boolean));
+  const tLeave = useTranslations("qbank.create.leaveDialog");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const router = useRouter();
   const duplicateHref = `${routes.recruiter.questionBankNew}?from=${encodeURIComponent(item.key)}`;
@@ -192,7 +212,17 @@ function DetailBody({
         return;
       }
       // Fields shown as their own block take the message; anything else goes in the toast, which names it.
-      if (fieldErrors.capture(e, onlyFields(...detailFields))) return;
+      // A refused custom value goes back to what is stored, with the reason under its box.
+      setRefused((n) => n + 1);
+      if (
+        fieldErrors.capture(e, {
+          name: ({ field }) =>
+            detailFields.has(field) || field.startsWith("custom_fields.")
+              ? field
+              : null,
+        })
+      )
+        return;
       gooeyToast.error(errorMessage(e));
     },
   });
@@ -346,6 +376,8 @@ function DetailBody({
               max={1000}
               required
               error={fieldErrors.errors.content}
+              box="content"
+              onDirty={markDirty}
               onSave={(v) => save({ content: v })}
               large
             />
@@ -357,6 +389,8 @@ function DetailBody({
               value={item.expected_answer ?? ""}
               rows={4}
               error={fieldErrors.errors.expected_answer}
+              box="answer"
+              onDirty={markDirty}
               onSave={(v) =>
                 save({ expected_answer: v.trim() === "" ? null : v })
               }
@@ -391,6 +425,8 @@ function DetailBody({
               rows={3}
               max={2000}
               error={fieldErrors.errors.private_notes}
+              box="notes"
+              onDirty={markDirty}
               onSave={(v) =>
                 save({ private_notes: v.trim() === "" ? null : v })
               }
@@ -518,10 +554,16 @@ function DetailBody({
               .map((def) => (
                 <Row key={def.id} label={def.name}>
                   <CustomFieldEditor
+                    key={refused}
                     def={def}
                     value={item.custom_fields[def.key]}
                     onSave={(v) => save({ custom_fields: { [def.key]: v } })}
                   />
+                  {fieldErrors.errors[`custom_fields.${def.key}`] && (
+                    <p role="alert" className="mt-1 text-xs text-destructive">
+                      {fieldErrors.errors[`custom_fields.${def.key}`]}
+                    </p>
+                  )}
                 </Row>
               ))}
 
@@ -543,6 +585,15 @@ function DetailBody({
         </div>
       </div>
 
+      <ConfirmDialog
+        open={guard.leaving}
+        title={tLeave("title")}
+        description={tLeave("description")}
+        cancelLabel={tLeave("stay")}
+        confirmLabel={tLeave("leave")}
+        onCancel={guard.stay}
+        onConfirm={guard.leave}
+      />
       <DeleteQuestionDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
@@ -689,7 +740,11 @@ function TextBlock({
   large,
   error,
   onSave,
+  box,
+  onDirty,
 }: {
+  box: string;
+  onDirty: (box: string, dirty: boolean) => void;
   icon: LucideIcon;
   tone: keyof typeof TONE;
   label: string;
@@ -714,6 +769,10 @@ function TextBlock({
     setDraft(value);
   }
   const dirty = draft !== value;
+  useEffect(() => {
+    onDirty(box, dirty);
+    return () => onDirty(box, false);
+  }, [box, dirty, onDirty]);
   const words = wordCount(draft);
   const empty = required && draft.trim() === "";
   return (
@@ -746,6 +805,11 @@ function TextBlock({
           if (e.key === "Escape") setDraft(value);
         }}
       />
+      {empty && (
+        <p role="alert" className="mt-1 text-xs text-destructive">
+          {t("emptyText")}
+        </p>
+      )}
       {error && (
         <FieldError id={errorId} className="text-xs">
           {error}

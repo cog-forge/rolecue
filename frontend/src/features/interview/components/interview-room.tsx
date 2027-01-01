@@ -523,6 +523,10 @@ function LiveRoom({
               userId={userId}
               exitHref={exitHref}
               submitting={view.leaving === "submitting"}
+              unsent={
+                view.draft !== null && view.draft.position === view.position
+              }
+              onSendUnsent={() => session.confirmDraft()}
               onLeave={() => {
                 entrance.finish();
                 void session.leave();
