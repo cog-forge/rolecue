@@ -138,6 +138,13 @@ func SanitizeOutput(text string) string {
 	return strings.TrimSpace(text)
 }
 
+// CleanContent cleans question and answer text, whoever wrote it: invisible characters go and runs of blank
+// lines collapse. Tags, generics, links and code fences stay, because they are the subject of a software
+// question and every screen shows this text escaped.
+func CleanContent(text string) string {
+	return strings.TrimSpace(blankLinesRe.ReplaceAllString(Clean(text), "\n\n"))
+}
+
 var (
 	emailRe = regexp.MustCompile(`[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+`)
 	urlRe   = regexp.MustCompile(`(?i)\b(?:(?:https?|ftp)://|www\.)[^\s<>"')\]]+|\b(?:[a-z0-9\-]+\.)?(?:linkedin|github|gitlab|facebook|twitter|instagram|medium|behance|dribbble)\.com/[^\s<>"')\]]+`)

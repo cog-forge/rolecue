@@ -169,7 +169,7 @@ func fencedExisting(existing []string) []string {
 	}
 	out := make([]string, 0, len(existing))
 	for _, q := range existing {
-		cleaned := textsafe.SanitizeOutput(q)
+		cleaned := textsafe.CleanContent(q)
 		if cleaned == "" {
 			continue
 		}

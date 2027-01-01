@@ -1150,13 +1150,13 @@ func (r *Repository) BulkSaveConfirm(ctx context.Context, ownerID uuid.UUID, in 
 				})
 
 			case domain.ActionSaveNew:
-				content := strings.TrimSpace(textsafe.SanitizeOutput(src.Content))
+				content := strings.TrimSpace(textsafe.CleanContent(src.Content))
 				if content == "" || utf8.RuneCountInString(content) > domain.MaxQuestionRunes || textsafe.LooksLikeInjection(content) {
 					return apperror.New(apperror.CodeValidation, "question content contains invalid or disallowed instructions")
 				}
 				var answer *string
 				if src.ExpectedAnswer != nil {
-					cleanAnswer := strings.TrimSpace(textsafe.SanitizeOutput(*src.ExpectedAnswer))
+					cleanAnswer := strings.TrimSpace(textsafe.CleanContent(*src.ExpectedAnswer))
 					if cleanAnswer != "" {
 						if textsafe.LooksLikeInjection(cleanAnswer) {
 							return apperror.New(apperror.CodeValidation, "expected_answer contains disallowed instructions")
@@ -1249,13 +1249,13 @@ func (r *Repository) BulkSaveConfirm(ctx context.Context, ownerID uuid.UUID, in 
 					})
 					continue
 				}
-				content := strings.TrimSpace(textsafe.SanitizeOutput(src.Content))
+				content := strings.TrimSpace(textsafe.CleanContent(src.Content))
 				if content == "" || utf8.RuneCountInString(content) > domain.MaxQuestionRunes || textsafe.LooksLikeInjection(content) {
 					return apperror.New(apperror.CodeValidation, "question content contains invalid or disallowed instructions")
 				}
 				var answer *string
 				if src.ExpectedAnswer != nil {
-					cleanAnswer := strings.TrimSpace(textsafe.SanitizeOutput(*src.ExpectedAnswer))
+					cleanAnswer := strings.TrimSpace(textsafe.CleanContent(*src.ExpectedAnswer))
 					if cleanAnswer != "" {
 						if textsafe.LooksLikeInjection(cleanAnswer) {
 							return apperror.New(apperror.CodeValidation, "expected_answer contains disallowed instructions")

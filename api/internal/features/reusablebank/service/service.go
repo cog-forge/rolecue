@@ -1220,7 +1220,7 @@ func validateContent(raw string) (string, error) {
 	if strings.ContainsRune(raw, 0) {
 		return "", refuse("content must not contain null characters", "content", apperror.ReasonInvalid)
 	}
-	cleaned := textsafe.SanitizeOutput(raw)
+	cleaned := textsafe.CleanContent(raw)
 	n := utf8.RuneCountInString(cleaned)
 	if n < 1 || n > domain.MaxQuestionRunes {
 		issue := apperror.TooLong("content", domain.MaxQuestionRunes)
@@ -1248,7 +1248,7 @@ func validateOptionalExpectedAnswer(raw *string) (*string, error) {
 	if strings.ContainsRune(*raw, 0) {
 		return nil, refuse("expected answer must not contain null characters", "expected_answer", apperror.ReasonInvalid)
 	}
-	cleaned := textsafe.SanitizeOutput(*raw)
+	cleaned := textsafe.CleanContent(*raw)
 	if cleaned == "" {
 		return nil, nil
 	}
