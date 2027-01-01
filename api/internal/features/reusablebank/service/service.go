@@ -967,6 +967,34 @@ func (s *Service) BulkClassify(ctx context.Context, ownerID uuid.UUID, role stri
 	}, nil
 }
 
+// containsKeyword matches a keyword at the start of a word, and a short one only as a whole word (or its
+// plural): "ai" is not in "explain" or "details", and "rest" is not in "restore".
+func containsKeyword(text, keyword string) bool {
+	for from := 0; ; {
+		i := strings.Index(text[from:], keyword)
+		if i < 0 {
+			return false
+		}
+		start := from + i
+		end := start + len(keyword)
+		from = start + 1
+		if start > 0 && isWordByte(text[start-1]) {
+			continue
+		}
+		if len(keyword) > 5 {
+			return true
+		}
+		if end < len(text) && text[end] == 's' {
+			end++
+		}
+		if end == len(text) || !isWordByte(text[end]) {
+			return true
+		}
+	}
+}
+
+func isWordByte(b byte) bool { return b >= 'a' && b <= 'z' || b >= '0' && b <= '9' }
+
 func applyFallbackClassification(items []domain.BulkSavePreviewItem, topics []domain.Topic, frameworkName string, chunks []domain.FrameworkChunk, reasons map[uuid.UUID]string) {
 	topicByPath := make(map[string]domain.Topic, len(topics))
 	for _, t := range topics {
@@ -997,7 +1025,7 @@ func applyFallbackClassification(items []domain.BulkSavePreviewItem, topics []do
 		for _, r := range rules {
 			matched := false
 			for _, kw := range r.keywords {
-				if strings.Contains(lower, kw) {
+				if containsKeyword(lower, kw) {
 					matched = true
 					break
 				}

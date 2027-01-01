@@ -425,8 +425,13 @@ function BulkSaveToBankDialogInner({
     if (cached) applyClassify(cached, preview.items);
   }
 
+  // A double click lands before the button re-renders as disabled and would pay for two AI calls.
+  const classifying = useRef(false);
   const classifyMut = useMutation({
     mutationFn: classifyBulkSave,
+    onSettled: () => {
+      classifying.current = false;
+    },
     onSuccess: (res) => {
       cache.setQueryData(classifyKey, res);
       applyClassify(res, preview?.items ?? []);
@@ -438,9 +443,17 @@ function BulkSaveToBankDialogInner({
           `${fromBank} of ${res.items.length} suggestions follow how you classified similar questions in your own bank.`,
         );
       }
-      gooeyToast.success(
-        `AI categorized ${res.items.length} ${res.items.length === 1 ? "question" : "questions"}. Please review before saving.`,
-      );
+      // "rules" means the AI did not answer for that question: never present keyword guesses as its work.
+      const guessed = res.items.filter((it) => it.basis === "rules").length;
+      if (guessed > 0) {
+        gooeyToast.warning(
+          `The AI is not available. ${guessed} ${guessed === 1 ? "suggestion comes" : "suggestions come"} from keyword rules: check ${guessed === 1 ? "it" : "them"}, or try again.`,
+        );
+      } else {
+        gooeyToast.success(
+          `AI categorized ${res.items.length} ${res.items.length === 1 ? "question" : "questions"}. Please review before saving.`,
+        );
+      }
     },
     onError: (err) => {
       gooeyToast.error(
@@ -761,14 +774,16 @@ function BulkSaveToBankDialogInner({
                         variant="outline"
                         className="h-8 gap-1.5 rounded-full border-rolecue-brand/40 bg-rolecue-brand/8 px-3 text-xs font-medium text-rolecue-brand hover:bg-rolecue-brand/15"
                         disabled={busy}
-                        onClick={() =>
+                        onClick={() => {
+                          if (classifying.current) return;
+                          classifying.current = true;
                           classifyMut.mutate({
                             posting_id: postingId,
                             core_question_ids: remainingItems.map(
                               (i) => i.core_question_id,
                             ),
-                          })
-                        }
+                          });
+                        }}
                       >
                         {classifyMut.isPending ? (
                           <LoaderCircle className="size-3.5 animate-spin" />
