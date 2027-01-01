@@ -211,15 +211,15 @@ func (s *Service) CommentQuestion(ctx context.Context, adminID uuid.UUID, role s
 	return domain.QuestionCommentResult{QuestionID: questionID, AdminComment: commentPtr}, nil
 }
 
-func (s *Service) Approve(ctx context.Context, adminID uuid.UUID, role string, id uuid.UUID) (domain.ReviewPosting, error) {
+func (s *Service) Approve(ctx context.Context, adminID uuid.UUID, role string, id uuid.UUID, submission int32) (domain.ReviewPosting, error) {
 	if err := requireAdmin(role); err != nil {
 		return domain.ReviewPosting{}, err
 	}
-	return s.decide(ctx, id, domain.Decision{AdminID: adminID, Status: domain.PostingStatusOpen})
+	return s.decide(ctx, id, domain.Decision{AdminID: adminID, Status: domain.PostingStatusOpen, SubmissionCount: submission})
 }
 
 // Reject sends the posting back with a reason and the Job Posting Policy rules it breaks, at least one.
-func (s *Service) Reject(ctx context.Context, adminID uuid.UUID, role string, id uuid.UUID, reason string, ruleIDs []string) (domain.ReviewPosting, error) {
+func (s *Service) Reject(ctx context.Context, adminID uuid.UUID, role string, id uuid.UUID, submission int32, reason string, ruleIDs []string) (domain.ReviewPosting, error) {
 	if err := requireAdmin(role); err != nil {
 		return domain.ReviewPosting{}, err
 	}
@@ -227,7 +227,7 @@ func (s *Service) Reject(ctx context.Context, adminID uuid.UUID, role string, id
 	if err != nil {
 		return domain.ReviewPosting{}, err
 	}
-	return s.decide(ctx, id, domain.Decision{AdminID: adminID, Status: domain.PostingStatusRejected, Reason: &reason, RuleIDs: ruleIDs})
+	return s.decide(ctx, id, domain.Decision{AdminID: adminID, Status: domain.PostingStatusRejected, SubmissionCount: submission, Reason: &reason, RuleIDs: ruleIDs})
 }
 
 // decide applies the transition. When the posting is no longer pending, repeating the decision it

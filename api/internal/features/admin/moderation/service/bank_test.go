@@ -15,7 +15,7 @@ func TestApproveNeedsCoreQuestions(t *testing.T) {
 	repo := postingIn(domain.PostingStatusPending)
 	repo.posting.CoreQuestionCount = 0
 	s, logs := newObservedService(t, repo)
-	_, err := s.Approve(context.Background(), uuid.New(), "admin", repo.posting.ID)
+	_, err := s.Approve(context.Background(), uuid.New(), "admin", repo.posting.ID, 0)
 	assertCode(t, err, apperror.CodeQuestionBankNotReady)
 	if repo.posting.Status != domain.PostingStatusPending {
 		t.Fatal("a posting with an empty bank was approved")
@@ -28,7 +28,7 @@ func TestApproveNeedsCoreQuestions(t *testing.T) {
 func TestApproveWithOneCoreQuestion(t *testing.T) {
 	repo := postingIn(domain.PostingStatusPending)
 	repo.posting.CoreQuestionCount = 1
-	got, err := newService(t, repo).Approve(context.Background(), uuid.New(), "admin", repo.posting.ID)
+	got, err := newService(t, repo).Approve(context.Background(), uuid.New(), "admin", repo.posting.ID, 0)
 	if err != nil || got.Status != domain.PostingStatusOpen {
 		t.Fatalf("status=%s err=%v", got.Status, err)
 	}
@@ -39,7 +39,7 @@ func TestApproveWithOneCoreQuestion(t *testing.T) {
 func TestRejectSubmittedPostingWithEmptyBank(t *testing.T) {
 	repo := postingIn(domain.PostingStatusPending)
 	repo.posting.CoreQuestionCount = 0
-	got, err := newService(t, repo).Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, "Add questions", citedRules)
+	got, err := newService(t, repo).Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, 0, "Add questions", citedRules)
 	if err != nil || got.Status != domain.PostingStatusRejected {
 		t.Fatalf("status=%s err=%v", got.Status, err)
 	}
@@ -50,7 +50,7 @@ func TestRejectSubmittedPostingWithEmptyBank(t *testing.T) {
 func TestEmptyBankDoesNotBreakRepeatedApproval(t *testing.T) {
 	repo := postingIn(domain.PostingStatusOpen)
 	repo.posting.CoreQuestionCount = 0
-	if got, err := newService(t, repo).Approve(context.Background(), uuid.New(), "admin", repo.posting.ID); err != nil || got.Status != domain.PostingStatusOpen {
+	if got, err := newService(t, repo).Approve(context.Background(), uuid.New(), "admin", repo.posting.ID, 0); err != nil || got.Status != domain.PostingStatusOpen {
 		t.Fatalf("status=%s err=%v", got.Status, err)
 	}
 }
@@ -59,11 +59,11 @@ func TestEmptyBankDoesNotBreakRepeatedApproval(t *testing.T) {
 func TestDecisionRequiresSubmission(t *testing.T) {
 	for name, decide := range map[string]func(*Service, uuid.UUID) error{
 		"approve": func(s *Service, id uuid.UUID) error {
-			_, err := s.Approve(context.Background(), uuid.New(), "admin", id)
+			_, err := s.Approve(context.Background(), uuid.New(), "admin", id, 0)
 			return err
 		},
 		"reject": func(s *Service, id uuid.UUID) error {
-			_, err := s.Reject(context.Background(), uuid.New(), "admin", id, "Not yet", citedRules)
+			_, err := s.Reject(context.Background(), uuid.New(), "admin", id, 0, "Not yet", citedRules)
 			return err
 		},
 	} {
@@ -84,12 +84,12 @@ func TestApproveNeedsCompleteGrading(t *testing.T) {
 	repo.posting.CoreQuestionCount = 3
 	repo.posting.GradingIncompleteCount = 1
 	s, logs := newObservedService(t, repo)
-	_, err := s.Approve(context.Background(), uuid.New(), "admin", repo.posting.ID)
+	_, err := s.Approve(context.Background(), uuid.New(), "admin", repo.posting.ID, 0)
 	assertCode(t, err, apperror.CodeGradingConfigIncomplete)
 	if repo.posting.Status != domain.PostingStatusPending || logs.Len() != 0 {
 		t.Fatal("a posting with incomplete grading was approved or audited")
 	}
-	if _, err := newService(t, repo).Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, "needs work", citedRules); err != nil {
+	if _, err := newService(t, repo).Reject(context.Background(), uuid.New(), "admin", repo.posting.ID, 0, "needs work", citedRules); err != nil {
 		t.Fatalf("rejecting must not depend on grading: %v", err)
 	}
 }

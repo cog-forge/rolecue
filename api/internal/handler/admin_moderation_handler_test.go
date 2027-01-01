@@ -36,7 +36,7 @@ func (f *fakeModeration) ReviewWithAI(_ context.Context, adminID uuid.UUID, _ st
 	return domain.AIReviewSummary{Recommendation: domain.RecommendReview, Language: language}, nil
 }
 
-func (f *fakeModeration) Reject(_ context.Context, adminID uuid.UUID, _ string, id uuid.UUID, reason string, ruleIDs []string) (domain.ReviewPosting, error) {
+func (f *fakeModeration) Reject(_ context.Context, adminID uuid.UUID, _ string, id uuid.UUID, _ int32, reason string, ruleIDs []string) (domain.ReviewPosting, error) {
 	f.calls++
 	f.admin, f.id, f.reason, f.ruleIDs = adminID, id, reason, ruleIDs
 	return domain.ReviewPosting{ID: id, Status: domain.PostingStatusRejected, RejectRuleIDs: ruleIDs}, nil

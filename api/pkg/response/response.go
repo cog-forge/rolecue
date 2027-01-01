@@ -115,6 +115,7 @@ var httpStatusByCode = map[apperror.Code]int{
 	apperror.CodeInterviewStartIntentConflict:     http.StatusConflict,
 	apperror.CodeSetupNotReady:                    http.StatusConflict,
 	apperror.CodeJobPostingNotPending:             http.StatusConflict,
+	apperror.CodeJobPostingChanged:                http.StatusConflict,
 	apperror.CodeJobPostingLimitReached:           http.StatusConflict,
 	apperror.CodeGuidelineVersionConflict:         http.StatusConflict,
 	apperror.CodeBusinessSettingsVersionConflict:  http.StatusConflict,

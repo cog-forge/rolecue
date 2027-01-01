@@ -59,7 +59,7 @@ WHERE jp.id = @id;
 -- Recruiter's bank edit holds, so an edit and an approval run one after the other. Everything the decision
 -- reads from other tables is read by the statements after the lock.
 -- name: LockPostingForDecision :one
-SELECT jd_id, recruiter_id, status::text AS status, review_submitted
+SELECT jd_id, recruiter_id, status::text AS status, review_submitted, submission_count
 FROM public.job_postings
 WHERE id = @id
 FOR UPDATE;

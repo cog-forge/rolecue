@@ -479,7 +479,7 @@ func (q *Queries) ListReviewRequirements(ctx context.Context, jdID uuid.UUID) ([
 }
 
 const lockPostingForDecision = `-- name: LockPostingForDecision :one
-SELECT jd_id, recruiter_id, status::text AS status, review_submitted
+SELECT jd_id, recruiter_id, status::text AS status, review_submitted, submission_count
 FROM public.job_postings
 WHERE id = $1
 FOR UPDATE
@@ -490,6 +490,7 @@ type LockPostingForDecisionRow struct {
 	RecruiterID     uuid.UUID
 	Status          string
 	ReviewSubmitted bool
+	SubmissionCount int32
 }
 
 // Approval (KAN-331): the decision runs in one transaction that first locks the posting row, the lock a
@@ -503,6 +504,7 @@ func (q *Queries) LockPostingForDecision(ctx context.Context, id uuid.UUID) (Loc
 		&i.RecruiterID,
 		&i.Status,
 		&i.ReviewSubmitted,
+		&i.SubmissionCount,
 	)
 	return i, err
 }

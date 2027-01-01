@@ -40,17 +40,22 @@ export async function getPosting(id: string, signal?: AbortSignal) {
   return reviewPostingEnvelopeSchema.parse(response.data).data;
 }
 
-export async function approvePosting(id: string) {
-  const response = await apiClient.post<unknown>(`${postingPath(id)}/approve`);
+// `submissionCount` is the one of the posting on screen: the server refuses to decide a newer submission.
+export async function approvePosting(id: string, submissionCount: number) {
+  const response = await apiClient.post<unknown>(`${postingPath(id)}/approve`, {
+    submission_count: submissionCount,
+  });
   return reviewPostingEnvelopeSchema.parse(response.data).data;
 }
 
 export async function rejectPosting(
   id: string,
+  submissionCount: number,
   rejectReason: string,
   ruleIds: string[],
 ) {
   const response = await apiClient.post<unknown>(`${postingPath(id)}/reject`, {
+    submission_count: submissionCount,
     reject_reason: rejectReason,
     rule_ids: ruleIds,
   });

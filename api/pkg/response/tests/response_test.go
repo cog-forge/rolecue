@@ -63,6 +63,7 @@ func TestError(t *testing.T) {
 		{"question bank unavailable", apperror.CodeQuestionBankUnavailable, http.StatusServiceUnavailable},
 		{"ai service busy", apperror.CodeAIServiceBusy, http.StatusServiceUnavailable},
 		{"posting not pending", apperror.CodeJobPostingNotPending, http.StatusConflict},
+		{"posting changed", apperror.CodeJobPostingChanged, http.StatusConflict},
 		{"guideline version conflict", apperror.CodeGuidelineVersionConflict, http.StatusConflict},
 		{"bank not ready", apperror.CodeQuestionBankNotReady, http.StatusConflict},
 		{"bank coverage insufficient", apperror.CodeQuestionBankCoverageInsufficient, http.StatusConflict},

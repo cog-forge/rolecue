@@ -100,6 +100,7 @@
     "PAYMENT_GATEWAY_ERROR": "Dịch vụ thanh toán đang gặp sự cố. Vui lòng thử lại sau ít phút.",
     "PAYOS_ERROR": "Dịch vụ thanh toán đang gặp sự cố. Vui lòng thử lại sau ít phút.",
     "WEBHOOK_SIGNATURE_INVALID": "Không thể xác minh thông báo thanh toán này.",
+    "JOB_POSTING_CHANGED": "Nhà tuyển dụng đã sửa tin sau khi bạn mở. Hãy xem lại bản mới rồi quyết định.",
     "JOB_POSTING_NOT_PENDING": "Tin tuyển dụng này hiện không ở trạng thái chờ duyệt.",
     "QUESTION_BANK_NOT_READY": "Bộ câu hỏi chưa sẵn sàng.",
     "QUESTION_BANK_COVERAGE_INSUFFICIENT": "Hiện chưa thể bắt đầu buổi phỏng vấn này. Vui lòng thử lại sau.",

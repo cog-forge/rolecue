@@ -119,6 +119,7 @@ const (
 	CodeMarketplaceOwnListing         Code = "MARKETPLACE_OWN_LISTING"
 
 	CodeJobPostingNotPending Code = "JOB_POSTING_NOT_PENDING"
+	CodeJobPostingChanged    Code = "JOB_POSTING_CHANGED"
 	// CodeGuidelineVersionConflict is an Interview Behavior Guidelines save made against a version that is no
 	// longer the current one.
 	CodeGuidelineVersionConflict Code = "GUIDELINE_VERSION_CONFLICT"

@@ -81,6 +81,8 @@ type Decision struct {
 	AdminID uuid.UUID
 	// Status is the posting's new status: open for an approval, rejected for a rejection.
 	Status PostingStatus
+	// SubmissionCount names the submission the Admin read; deciding any other one is refused.
+	SubmissionCount int32
 	// Reason and RuleIDs are the text and the policy rules of a rejection; an approval has neither.
 	Reason  *string
 	RuleIDs []string

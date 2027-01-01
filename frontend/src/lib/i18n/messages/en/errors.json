@@ -100,6 +100,7 @@
     "PAYMENT_GATEWAY_ERROR": "The payment service had a problem. Try again in a moment.",
     "PAYOS_ERROR": "The payment service had a problem. Try again in a moment.",
     "WEBHOOK_SIGNATURE_INVALID": "We couldn't verify this payment notification.",
+    "JOB_POSTING_CHANGED": "The recruiter changed this posting after you opened it. Review the new version before deciding.",
     "JOB_POSTING_NOT_PENDING": "This posting isn't waiting for review.",
     "QUESTION_BANK_NOT_READY": "The question bank isn't ready yet.",
     "QUESTION_BANK_COVERAGE_INSUFFICIENT": "This interview can't be started right now. Please try again later.",

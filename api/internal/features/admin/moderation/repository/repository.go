@@ -236,6 +236,9 @@ func (r *Repository) Decide(ctx context.Context, id uuid.UUID, decision domain.D
 		if locked.Status != string(domain.PostingStatusPending) || !locked.ReviewSubmitted {
 			return domain.ErrNotPending
 		}
+		if locked.SubmissionCount != decision.SubmissionCount {
+			return domain.ErrPostingChanged
+		}
 		if decision.Status == domain.PostingStatusOpen {
 			count, err := q.CountCoreQuestions(ctx, locked.JdID)
 			if err != nil {

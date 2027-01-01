@@ -90,6 +90,14 @@ func (s *seed) recruiter() uuid.UUID {
 }
 
 // admin is a real account: a decision and an AI review reference the Admin who made them.
+func (s *seed) submission(postingID uuid.UUID) (count int32) {
+	s.t.Helper()
+	if err := s.pool.QueryRow(s.ctx, `SELECT submission_count FROM public.job_postings WHERE id = $1`, postingID).Scan(&count); err != nil {
+		s.t.Fatalf("submission count: %v", err)
+	}
+	return count
+}
+
 func (s *seed) admin() uuid.UUID {
 	id := uuid.New()
 	s.exec(`INSERT INTO public.users (id, name, email, role, email_verified)
@@ -160,7 +168,7 @@ func TestApprovedPostingIsOpenWithoutCapacityForTheAdmin(t *testing.T) {
 	text := "Senior Go engineer."
 	postingID := s.submittedPosting(s.recruiter(), nil, &text)
 
-	approved, err := svc.Approve(ctx, s.admin(), "admin", postingID)
+	approved, err := svc.Approve(ctx, s.admin(), "admin", postingID, s.submission(postingID))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -252,9 +260,9 @@ func TestModerationNoticeAfterCommit(t *testing.T) {
 			decide := func() {
 				var err error
 				if status == "open" {
-					_, err = svc.Approve(ctx, admin, "admin", id)
+					_, err = svc.Approve(ctx, admin, "admin", id, seed.submission(id))
 				} else {
-					_, err = svc.Reject(ctx, admin, "admin", id, "Add salary", []string{"JP-08"})
+					_, err = svc.Reject(ctx, admin, "admin", id, seed.submission(id), "Add salary", []string{"JP-08"})
 				}
 				if err != nil {
 					t.Fatal(err)
