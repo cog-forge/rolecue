@@ -643,12 +643,10 @@ func (s *Service) BulkSavePreview(ctx context.Context, ownerID uuid.UUID, role s
 	items := make([]domain.BulkSavePreviewItem, 0, len(in.CoreQuestionIDs))
 	for _, id := range in.CoreQuestionIDs {
 		src := sources[id]
-		// A difficulty chosen for the whole save wins; otherwise each question keeps its own step (KAN-412).
-		// core_questions.difficulty is NOT NULL DEFAULT 'medium', so a question nobody classified (written by hand,
-		// or one the AI gave no step) is stored as medium too. That medium cannot be told from a chosen one, so it is
-		// not offered as if it were: the recruiter picks it, or the AI suggestion fills it in.
+		// A difficulty chosen for the whole save wins; otherwise each question keeps the step the posting shows
+		// (KAN-412), Medium included: the Recruiter saw it there and changes it in the dialog if it is wrong.
 		difficulty := defaultDifficulty
-		if difficulty == nil && src.Difficulty != "" && src.Difficulty != domain.DifficultyMedium {
+		if difficulty == nil && src.Difficulty != "" {
 			own := src.Difficulty
 			difficulty = &own
 		}
