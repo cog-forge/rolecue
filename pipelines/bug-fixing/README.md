@@ -66,6 +66,8 @@ A message with a heart is being fixed by someone: leave it alone. A message that
    A finished item without pictures still needs a `bug.json` with `source` and `verify`. A message that already has the
    bot's `DONE` is skipped. Reply only when **everything** in that message is finished: not for a bug that was only
    explained, left out or half fixed. The bot needs View Channel, Read Message History and Send Messages there.
+7b. **Before the batch is called finished**, run `/code-review` on the whole branch, fix what is real, and record
+   the non-obvious failure patterns with `ce-compound` (`docs/solutions/`).
 8. Open or update the PR (all bugs of one run go in one PR), and link the posted messages in it if useful.
 
 Run every command from the repository root.

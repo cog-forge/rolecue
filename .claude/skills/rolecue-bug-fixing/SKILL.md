@@ -28,7 +28,8 @@ post, `DONE`). This is the order of work. Reply to the user in Vietnamese.
 
 ## After the batch
 
-1. `ce-code-review` on the branch diff; fix what is real.
+1. Before calling the batch finished, run `/code-review` on the whole branch diff; fix what is real and re-run the
+   affected checks.
 2. `ce-compound` for each non-obvious failure *pattern* (update an existing lesson first). The repository is
    public: write what to check, not how to exploit it.
 3. Push all fixes to one pull request, wait for CI, merge only when the user asks.
